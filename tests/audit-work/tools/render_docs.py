@@ -233,10 +233,39 @@ def tidy(text):
         out.append(line)
     return '\n'.join(out)
 written = []
+BARE_ID = re.compile(r'(?<![\w#-])((?:U(?:0[1-9]|1[0-3])|X[1-5])-[FD]\d{2})(?![\w-])')
+def publish_ids(text, adr=False, plain=False, where=''):
+    """A review item is published under its CR- or TD- number; a working id that slipped into any text becomes that reference."""
+    to_audit = '../audit-2026-12/' if adr else ''
+    def rep(m):
+        x = m.group(1)
+        if x in CR: n = CR[x]['n']; return f'CR-{n:03d}' if plain else f'[CR-{n:03d}]({to_audit}code-review.md#cr-{n:03d})'
+        if x in TD: n = TD[x]['n']; return f'TD-{n:03d}' if plain else f'[TD-{n:03d}]({to_audit}tech-debt-register.md#td-{n:03d})'
+        problem(f'{where}: review id {x} is not a published finding or debt item'); return 'a review item that was not confirmed'
+    text = re.sub(r'`((?:U(?:0[1-9]|1[0-3])|X[1-5])-[FD]\d{2})`', r'\1', text)
+    return BARE_ID.sub(rep, text)
+def plain_tokens(text):
+    """For the CSV: reference tokens become plain published identifiers."""
+    def rep(m):
+        t = m.group(1).strip()
+        if t.startswith('CR:') and t[3:] in CR: return f'CR-{CR[t[3:]]["n"]:03d}'
+        if t.startswith('TD:') and t[3:] in TD: return f'TD-{TD[t[3:]]["n"]:03d}'
+        if re.fullmatch(r'G-Q\d{3}-\d+', t):
+            ns = [f'#{issue_number(k)}' for k in GAP_TO_ISSUE.get(t, []) if issue_number(k) is not None]
+            return ', '.join(ns) if ns else 'the gap recorded for ' + t[2:6]
+        if t in ISSUES: return f'#{issue_number(t)}' if issue_number(t) is not None else ISSUES[t].get('title', t)
+        return t
+    return publish_ids(TOKEN.sub(rep, text), plain=True, where='question-register.csv')
+NOT_PUBLISHABLE = re.compile(r'research note R[1-4]|scratchpad|/tmp/claude|tests/audit-work|(?<![\w-])C(?:0[1-9]|1[0-2])[a-f](?![\w-])|\[\[[^\]]*\]\]|\b(?:the digest|answers digest|review digest)\b')
+def check_publishable(name, text):
+    for m in NOT_PUBLISHABLE.finditer(text):
+        problem(f'{name}: internal label or unresolved token in published text: ...{text[max(0, m.start() - 40):m.end() + 30]!r}')
 def write(name, text, adr=False):
     d = ADR_OUT if adr else OUT
     os.makedirs(d, exist_ok=True)
     text = re.sub(r'<!-- [A-Z0-9-]+-COMPLETE -->\n?', '', text)
+    text = publish_ids(text, adr=adr, where=name)
+    check_publishable(name, text)
     text = tidy(text)
     text = re.sub(r'\n{3,}', '\n\n', text).rstrip() + '\n'
     open(os.path.join(d, name), 'w', encoding='utf-8').write(text)
@@ -365,7 +394,7 @@ def render_csv():
             if m and MILESTONES.get(m) and MILESTONES[m]['title'] not in ms: ms.append(MILESTONES[m]['title'])
         ext = list(r.get('external_sources') or []) + [e['ref'] for e in r['evidence'] if e['type'] == 'external']
         ext = list(dict.fromkeys(ext))
-        one = lambda s: re.sub(r'\s+', ' ', str(s)).strip()
+        one = lambda s: plain_tokens(re.sub(r'\s+', ' ', str(s)).strip())
         w.writerow([q, Q['primary_category'], Q['subcategory'], Q['question'], r['decision_status'], r['implementation_status'],
                     r['evidence_status'], r['investigation_class'], one(r['csv_summary']['current_state_summary']),
                     one(r['csv_summary']['assessment']), one(r['csv_summary']['target_recommendation']), r['decision_owner'],
@@ -564,8 +593,7 @@ def render_code_review():
               '| Field | Value |', '|---|---|',
               f'| Location | {loc(f)} |', f'| Category | {f["kind"]} |', f'| Severity | {f["severity"]} |',
               f'| Second reviewer | {f["verdict"]} |',
-              f'| Review unit and identifier | {f["unit"]}, {code(f["id"])}'
-              + (f'; also reported as {", ".join(code(x) for x in f["also_reported_as"])}' if f.get('also_reported_as') else '') + ' |',
+              f'| Independent reports merged here | {1 + len(f.get("also_reported_as") or [])} |',
               f'| Already tracked before this review | {cell(f.get("already_tracked") or "no")} |',
               f'| GitHub issue | {tracked(keys)} |', '',
               f'**What is wrong.** {f["description"].strip()}', '',
@@ -604,8 +632,7 @@ def render_tech_debt():
               f'| Priority score | {d["priority_score"]} |',
               f'| Locations | {", ".join(code(x) for x in d["locations"])} |',
               f'| Second reviewer | {d["verdict"]} |',
-              f'| Review unit and identifier | {d["unit"]}, {code(d["id"])}'
-              + (f'; also reported as {", ".join(code(x) for x in d["also_reported_as"])}' if d.get('also_reported_as') else '') + ' |',
+              f'| Independent reports merged here | {1 + len(d.get("also_reported_as") or [])} |',
               f'| Already tracked before this review | {cell(d.get("already_tracked") or "no")} |',
               f'| GitHub issue | {tracked(DEBT_TO_ISSUE.get(d["id"], []))} |', '',
               f'**What it is.** {d["description"].strip()}', '',

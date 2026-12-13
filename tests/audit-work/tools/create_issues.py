@@ -67,7 +67,24 @@ def ref(key):
     return f'#{n}' if n else f'"{i["title"]}" (number assigned when created)'
 def marker(key): return f'<!-- audit-2026-12:{key} -->'
 def title_of(i): return f'[{i["type"]}] {i["title"]}'
+_REVIEW = {}
+for _f in W['findings'].values():
+    _REVIEW[_f['id']] = ('CR', _f['n'], 'code-review.md')
+    for _a in _f.get('also_reported_as') or []: _REVIEW.setdefault(_a, ('CR', _f['n'], 'code-review.md'))
+for _d in W['debt'].values():
+    _REVIEW[_d['id']] = ('TD', _d['n'], 'tech-debt-register.md')
+    for _a in _d.get('also_reported_as') or []: _REVIEW.setdefault(_a, ('TD', _d['n'], 'tech-debt-register.md'))
 def linkify(text):
+    text = str(text)
+    # reference tokens and working ids that reached an issue text become published references
+    text = re.sub(r'\[\[(?:CR|TD):([^\]]+)\]\]', r'\1', text)
+    text = re.sub(r'\[\[(Q\d{3}|#\d+|R-\d{2,3}|ADR-\d{4})\]\]', r'\1', text)
+    text = re.sub(r'`((?:U(?:0[1-9]|1[0-3])|X[1-5])-[FD]\d{2})`', r'\1', text)
+    def rid(m):
+        k = _REVIEW.get(m.group(1))
+        if not k: return 'a review item'
+        return f'[{k[0]}-{k[1]:03d}]({blob(DOCS + "/" + k[2])}#{k[0].lower()}-{k[1]:03d})'
+    text = re.sub(r'(?<![\w#-])((?:U(?:0[1-9]|1[0-3])|X[1-5])-[FD]\d{2})(?![\w-])', rid, text)
     text = re.sub(r'(?<![\w/#\[])(Q\d{3})(?!\d)', lambda m: qlink(m.group(1)) if m.group(1) in W['qids'] else m.group(1), text)
     return text
 def body(key):

@@ -121,7 +121,7 @@
      "note": "Workspace licence is Apache-2.0 (LICENSE is the Apache-2.0 text). Nothing in the repository restricts or conditions use by plan."
     }
    ],
-   "assessment": "Fact: nothing to map tiers onto. Inference: all datasets are public portal data, so any tier boundary would be about service (rate, freshness, support) rather than data ownership; whether charging for access to public data is acceptable is a legal and policy question reserved for people (see R3 research on source licences via Legal Counsel). No legal conclusion is drawn here.",
+   "assessment": "Fact: nothing to map tiers onto. Inference: all datasets are public portal data, so any tier boundary would be about service (rate, freshness, support) rather than data ownership; whether charging for access to public data is acceptable is a legal and policy question reserved for people (see the licence questions [[Q057]] to [[Q059]], which need Legal Counsel). No legal conclusion is drawn here.",
    "target_recommendation": "PROPOSAL: do not define tiers until the Commercial Owner decides whether a commercial model exists (shared gap). If it does, list candidate differentiators as options for the owner: request allowance, concurrency, result size limits, cross-portal tools, support level. Legal Counsel should confirm source-licence compatibility before any charge relating to portal data.",
    "validation": "Owner-approved tier table (or recorded decision that none exist) cross-checked against the tool list and the source licences by Legal Counsel.",
    "related_questions": [

@@ -1,0 +1,1371 @@
+{
+ "milestones": [
+  {
+   "key": "M1",
+   "title": "Architecture baseline and owner decisions",
+   "goal": "The foundational product, scope, data-model, rights and commercial decisions that frame the rest of the backlog are recorded by their accountable roles, so implementation work starts from accepted decisions rather than precedent.",
+   "success_criteria": [
+    "Each framing decision issue in this milestone is closed with an accepted decision record linked from the architecture documentation",
+    "Every implementation issue blocked by a decision in this milestone names the accepted option it implements"
+   ],
+   "sequence_note": "Start first and in parallel with the build baseline; most other milestones have issues blocked by decisions here."
+  },
+  {
+   "key": "M2",
+   "title": "Verified build, supply chain and first release",
+   "goal": "The project has a working CI verdict, a green dependency and licence scan gating releases, pinned workflow dependencies, and a rehearsed first release whose artefacts verify.",
+   "success_criteria": [
+    "CI runs on every push to the default branch and the dependency and licence scan passes and is required by release verification",
+    "A release-candidate rehearsal completes every release job on a real runner and the published artefacts verify against their checksums"
+   ],
+   "sequence_note": "No decision prerequisites; start immediately, because every later change should land on a verified baseline."
+  },
+  {
+   "key": "M3",
+   "title": "Truthful, complete and faithful results",
+   "goal": "Tool results never silently omit, alter or misdate data: failures, truncation, continuation, cache age, provenance and reuse terms are stated in the result, and source files are read without silent alteration.",
+   "success_criteria": [
+    "Conformance tests fail when a tool hides a failed portal, an absent indicator, a dropped row or a truncated page",
+    "Every data-bearing result carries its retrieval or cache age and source provenance, checked by an offline test per server family"
+   ],
+   "sequence_note": "Bug fixes for silent omissions and alteration can start at once; the general completeness, quality and date vocabularies wait for their decisions in this milestone and the product boundary in the baseline milestone."
+  },
+  {
+   "key": "M4",
+   "title": "Security, privacy and abuse resistance",
+   "goal": "Hostile portal content is contained within its bounds, the remote edge has a decided identity, revocation, abuse and audit model, and personal data in relayed rows is handled under a posture decided by Legal Counsel.",
+   "success_criteria": [
+    "Regression tests show hostile spreadsheet, PDF and XML inputs stay within the documented memory and time bounds",
+    "Remote-mode authentication failures, rate-limit refusals and tool calls produce structured audit events, and a credential can be revoked without restart"
+   ],
+   "sequence_note": "Parser-bound fixes and allowlist clean-up start at once; edge hardening follows the identity decision; any personal-data filtering waits for the legal posture decision."
+  },
+  {
+   "key": "M5",
+   "title": "Shared semantics and Tunisian reference data",
+   "goal": "Numbers, dates, units, missing values, place names and language of text are represented consistently across sources, anchored on an authoritative, versioned Tunisian geography reference.",
+   "success_criteria": [
+    "A localised Arabic and French fixture corpus passes semantic-quality tests for normalisation, place resolution, numbers and dates",
+    "Place resolution across statistics, Interior and catalogue results uses codes from one versioned gazetteer with no substring merges"
+   ],
+   "sequence_note": "Follows the canonical-model and reference-authority decisions in the baseline milestone; normalisation bug fixes can start earlier."
+  },
+  {
+   "key": "M6",
+   "title": "Measured performance and efficient upstream use",
+   "goal": "Performance objectives and a per-call deadline are decided, an offline measurement base exists, worst-case latency is bounded, and caching avoids repeated upstream work while reporting its staleness truthfully.",
+   "success_criteria": [
+    "An offline harness reports per-tool latency, response size and upstream request counts on recorded fixtures, with regression guards in CI",
+    "No tool call can exceed the decided per-call deadline in retries, refresh or fan-out, shown by tests with a paused clock"
+   ],
+   "sequence_note": "Decisions on workload classes, deadline and staleness come first; build the harness before optimisation work so each change is measured."
+  },
+  {
+   "key": "M7",
+   "title": "Stable contracts, client compatibility and developer readiness",
+   "goal": "The tool contract is versioned beyond schemas, the capability surface follows a written principle, client support claims are evidenced, and documentation matches the code.",
+   "success_criteria": [
+    "Contract goldens cover every server binary and a release-time check compares them with the previous release",
+    "Every client marked as tested in the compatibility documentation links a dated verification entry"
+   ],
+   "sequence_note": "Can proceed alongside the other milestones; optional MCP features wait for the product and security decisions on new capabilities."
+  }
+ ],
+ "issues": [
+  {
+   "key": "I-001",
+   "title": "Product boundary, analytical scope and commercial model decided by their owners",
+   "type": "Epic",
+   "priority": "P1",
+   "owner_role": "Product Owner",
+   "milestone": "M1",
+   "summary": "Outcome: the product definition, source and client scope, analytical and orchestration scope, and whether any commercial or multi-tenant model exists are decided and recorded, giving every later item an admission criterion. Related existing issues: #67 (roadmap) and #68 (owner decisions), whose unticked scope items these decisions answer.",
+   "labels": [],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-002",
+   "title": "Supply chain and CI verdict restored: green dependency scan, running CI and pinned workflow actions",
+   "type": "Epic",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Outcome: CI produces a verdict on every push again, the dependency and licence scan is green and gates releases, and workflow actions and dependency updates follow enforced pinning rules. Related existing issues: #93 (open items, CI not running and unpinned actions) and #77 (first release).",
+   "labels": [
+    "area:ci"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-003",
+   "title": "Results state their completeness, failures and continuation truthfully",
+   "type": "Epic",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Outcome: no tool hides a failed portal, an absent indicator, a truncated list or a missing next page; one completeness and failure vocabulary and consistent paging signals apply across all server families.",
+   "labels": [],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-004",
+   "title": "Results carry provenance, freshness, quality and reuse-terms metadata",
+   "type": "Epic",
+   "priority": "P1",
+   "owner_role": "Product Owner",
+   "milestone": "M3",
+   "summary": "Outcome: every data-bearing result states where and when its data came from, its true cache age, the committed quality signals and, once Legal Counsel has reviewed them, the source reuse terms.",
+   "labels": [],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-005",
+   "title": "Spreadsheet, CSV and PDF content is read without silent alteration",
+   "type": "Epic",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Outcome: merged cells, hidden sheets, year-label headers, legacy encodings, decimal commas, cut cells and dropped rows are either read correctly or reported to the caller as caveats, with regression fixtures for each case.",
+   "labels": [
+    "area:tabular"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-006",
+   "title": "Source adapters follow one contract with a checked source register and uniform drift detection",
+   "type": "Epic",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Outcome: each source adapter publishes its capabilities and limitations under a written contract, a machine-checked source register records ownership, access, cadence and verification dates, and schema or markup drift is signalled the same way by every adapter.",
+   "labels": [],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-007",
+   "title": "Shared semantics, multilingual matching and Tunisian reference data",
+   "type": "Epic",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M5",
+   "summary": "Outcome: a decided model strategy, a versioned administrative-geography reference, consistent number, date, unit and missing-value handling, and Arabic and French matching without false merges. Related existing issue: #81 (French and Arabic reach).",
+   "labels": [
+    "area:foundation"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-008",
+   "title": "Remote edge with decided identity, revocable credentials, abuse limits and an audit trail",
+   "type": "Epic",
+   "priority": "P1",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Outcome: the remote Streamable HTTP edge has a recorded identity and authorization model, credential reload and revocation without restart, decided abuse limits and structured security audit events, with over-the-wire abuse tests. Related existing issue: #57 (OAuth 2.1 option).",
+   "labels": [
+    "area:security"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-009",
+   "title": "Hostile portal content is contained, sanitised and fetched only from trusted hosts",
+   "type": "Epic",
+   "priority": "P1",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Outcome: hostile spreadsheet, PDF and XML inputs stay within their documented bounds under a decided isolation model, untrusted text is sanitised on every success path, and the download allowlist and redirect handling admit only trusted hosts.",
+   "labels": [
+    "area:security"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-010",
+   "title": "Personal data in relayed portal rows is handled under a posture decided by Legal Counsel",
+   "type": "Epic",
+   "priority": "P1",
+   "owner_role": "Legal Counsel",
+   "milestone": "M4",
+   "summary": "Outcome: a decided personal-data posture, a classification register of person-level columns in portal datasets, a data-handling statement for operators and, only if the posture requires it, a central omit or redact hook.",
+   "labels": [
+    "area:security"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-011",
+   "title": "Caching and retrieval are explicit, truthful and efficient",
+   "type": "Epic",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Outcome: the retrieval mode and acceptable staleness of every source are decided and documented, cache keys and refresh behaviour are correct, and paging, fan-out and repeated reads no longer re-read the portal unnecessarily.",
+   "labels": [],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-012",
+   "title": "Performance measured against decided objectives, with bounded worst-case latency",
+   "type": "Epic",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Outcome: workload classes, provisional objectives and a per-call deadline are decided, an offline benchmark and evaluation base exists, and retries, refresh and admission control keep each call within its budget. Related existing issues: #79 (test and engineering foundation) and #83 (evaluation).",
+   "labels": [],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-013",
+   "title": "Versioned tool contracts and a principled capability surface",
+   "type": "Epic",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Outcome: versioning covers identifiers and query semantics as well as schemas, deprecation is mechanised, goldens cover every binary, the capability-surface principle and MCP feature boundary are recorded, and client and protocol support claims are evidenced. Related existing issues: #80 (distribution) and #82 (capability expansion).",
+   "labels": [],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-014",
+   "title": "Decide the product definition, derived-value boundary rule, source scope and extension model",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M1",
+   "summary": "Approve or replace the proposal in ADR-0001: the product as a read-only, provenance-first access and lookup layer with a named primary consumer and non-goal list, a rule separating source-verbatim from derived values, a platform-or-domain classification of every tool, the v1 source scope and admission rule for new or non-government sources, and the extension model. Answers items 26 and 28 of #68 in part.",
+   "parent": "I-001",
+   "gap_ids": [
+    "G-Q001-1",
+    "G-Q003-1",
+    "G-Q005-1",
+    "G-Q002-1",
+    "G-Q006-1",
+    "G-Q007-1",
+    "G-Q004-1",
+    "G-Q021-1",
+    "G-Q100-2",
+    "G-Q101-1",
+    "G-Q102-1"
+   ],
+   "qids": [
+    "Q001",
+    "Q003",
+    "Q005",
+    "Q002",
+    "Q006",
+    "Q007",
+    "Q004",
+    "Q021",
+    "Q100",
+    "Q101",
+    "Q102"
+   ],
+   "risk_ids": [
+    "R-15",
+    "R-21"
+   ],
+   "adr_ids": [
+    "ADR-0001"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-015",
+   "title": "Decide the v1 client and transport targets and how search and fetch behave across installed servers",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M1",
+   "summary": "Part of decision record ADR-0001: name the clients and transports v1 commits to support and who records dated client verification (item 29 of #68), and decide how the generic search and fetch tools behave when several family servers or an aggregated server are installed together (item 18 of #68). Related existing epic: #80.",
+   "parent": "I-001",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q090-2",
+    "G-Q095-3"
+   ],
+   "qids": [
+    "Q090",
+    "Q095"
+   ],
+   "risk_ids": [
+    "R-15",
+    "R-21"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-016",
+   "title": "Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M1",
+   "summary": "Approve or replace the proposal in ADR-0005: record pass-through retrieval with no store, index, planner or engine as the current scope, and decide whether structured range and aggregate predicates (item 21 of #68), summary or aggregate tools, precomputed metrics or joins, and derived indicators with versioned methodologies are in scope. Related existing epic: #82.",
+   "parent": "I-001",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q060-1",
+    "G-Q061-1",
+    "G-Q064-1",
+    "G-Q065-1",
+    "G-Q067-1",
+    "G-Q069-1",
+    "G-Q070-1",
+    "G-Q071-1",
+    "G-Q072-1",
+    "G-Q199-1",
+    "G-Q200-1",
+    "G-Q201-1",
+    "G-Q204-1",
+    "G-Q205-1",
+    "G-Q230-1",
+    "G-Q217-1",
+    "G-Q051-1"
+   ],
+   "qids": [
+    "Q060",
+    "Q061",
+    "Q064",
+    "Q065",
+    "Q067",
+    "Q069",
+    "Q070",
+    "Q071",
+    "Q072",
+    "Q199",
+    "Q200",
+    "Q201",
+    "Q204",
+    "Q205",
+    "Q230",
+    "Q217",
+    "Q051"
+   ],
+   "risk_ids": [
+    "R-15",
+    "R-13"
+   ],
+   "adr_ids": [
+    "ADR-0005"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": []
+  },
+  {
+   "key": "I-017",
+   "title": "Decide the orchestration boundary between client-driven tool calls and server-side composite tools",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M1",
+   "summary": "Part of decision record ADR-0005, decidable independently of the analytical-scope choice: record whether multi-step workflows stay client-driven, the written admission criteria for any composite tool, and the policy for multi-entity retrieval in one call.",
+   "parent": "I-001",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q074-1",
+    "G-Q075-1",
+    "G-Q077-1",
+    "G-Q188-1"
+   ],
+   "qids": [
+    "Q074",
+    "Q075",
+    "Q077",
+    "Q188"
+   ],
+   "risk_ids": [
+    "R-15",
+    "R-13"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-018",
+   "title": "Decide which operations accept several identifiers per call and the per-call caps that apply",
+   "type": "Decision",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Part of decision record ADR-0005: once the orchestration boundary is decided, list the operations that accept multiple identifiers or compose several upstream reads, their per-call caps, and those that deliberately stay single-entity, informed by measured call counts.",
+   "parent": "I-001",
+   "gap_ids": [
+    "G-Q189-1"
+   ],
+   "qids": [
+    "Q189"
+   ],
+   "risk_ids": [
+    "R-15",
+    "R-13"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": [
+    "I-017"
+   ]
+  },
+  {
+   "key": "I-019",
+   "title": "Decide whether the product has any commercial access model, and if so its entitlements and metering",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Commercial Owner",
+   "milestone": "M1",
+   "summary": "Decide, using the options set out in ADR-0008 without a recommendation, whether any data or capability will be restricted by customer, tier or use case; only if a commercial model is chosen, decide how entitlements, lifecycle events, the billable unit, attribution, multi-step counting, usage-record reconciliation and per-caller quotas are expressed. Inputs include the hosted-endpoint question (item 19 of #68) and Legal Counsel's review of source terms.",
+   "parent": "I-001",
+   "blocked_by": [
+    "I-014",
+    "I-023"
+   ],
+   "gap_ids": [
+    "G-Q008-1",
+    "G-Q103-1",
+    "G-Q104-1",
+    "G-Q105-1",
+    "G-Q106-1",
+    "G-Q107-1",
+    "G-Q108-1",
+    "G-Q109-1",
+    "G-Q110-1",
+    "G-Q111-1",
+    "G-Q167-1"
+   ],
+   "qids": [
+    "Q008",
+    "Q103",
+    "Q104",
+    "Q105",
+    "Q106",
+    "Q107",
+    "Q108",
+    "Q109",
+    "Q110",
+    "Q111",
+    "Q167"
+   ],
+   "risk_ids": [
+    "R-23",
+    "R-08",
+    "R-03"
+   ],
+   "adr_ids": [
+    "ADR-0008"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": []
+  },
+  {
+   "key": "I-020",
+   "title": "Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M1",
+   "summary": "Part of decision record ADR-0008: decide whether one deployment will ever serve several tenants and, if it will, the isolation model for caches, rate limits, credentials and logs, noting that the current shared cache design only allows process-per-tenant isolation.",
+   "parent": "I-001",
+   "blocked_by": [
+    "I-019",
+    "I-032"
+   ],
+   "gap_ids": [
+    "G-Q129-1",
+    "G-Q130-1",
+    "G-Q131-1",
+    "G-Q132-1",
+    "G-Q133-1"
+   ],
+   "qids": [
+    "Q129",
+    "Q130",
+    "Q131",
+    "Q132",
+    "Q133"
+   ],
+   "risk_ids": [
+    "R-23",
+    "R-08",
+    "R-03"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-021",
+   "title": "Decide the quality signals every result envelope commits to and what is explicitly not measured",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M3",
+   "summary": "Approve or replace the proposal in ADR-0004: a short, named list of observable quality signals at source, dataset, field and result level in the shared envelope, with an explicit statement of what is not measured. The date vocabulary, reuse terms and commercial combining rule in the same record are decided by their own owners in linked issues.",
+   "parent": "I-004",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q044-1",
+    "G-Q046-1",
+    "G-Q052-2"
+   ],
+   "qids": [
+    "Q044",
+    "Q046",
+    "Q052"
+   ],
+   "risk_ids": [
+    "R-03",
+    "R-06",
+    "R-01"
+   ],
+   "adr_ids": [
+    "ADR-0004"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": []
+  },
+  {
+   "key": "I-022",
+   "title": "Decide a date vocabulary that separates source period, source update time and retrieval time",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Data Steward",
+   "milestone": "M3",
+   "summary": "Part of decision record ADR-0004: define the date terms results use (period covered, source-stated update time, retrieval or cache time) and record per source which of them are available.",
+   "parent": "I-004",
+   "gap_ids": [
+    "G-Q053-1",
+    "G-Q056-2"
+   ],
+   "qids": [
+    "Q053",
+    "Q056"
+   ],
+   "risk_ids": [
+    "R-03",
+    "R-06",
+    "R-01"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-023",
+   "title": "Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source",
+   "type": "Decision",
+   "priority": "P1",
+   "owner_role": "Legal Counsel",
+   "milestone": "M1",
+   "summary": "Part of decision record ADR-0004: Legal Counsel answers the interpretation questions on reuse, redistribution and commercial access for each source and role, and decides the languages and rendering rules for attribution and licence notices; the choice of rights option is counsel's and the Product Owner's. Inputs are the per-source terms inventory, the list of unreachable sources and the product definition.",
+   "parent": "I-004",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q057-1",
+    "G-Q058-1",
+    "G-Q059-1",
+    "G-Q247-1",
+    "G-Q250-1"
+   ],
+   "qids": [
+    "Q057",
+    "Q058",
+    "Q059",
+    "Q247",
+    "Q250"
+   ],
+   "risk_ids": [
+    "R-03",
+    "R-06",
+    "R-01"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-024",
+   "title": "Decide the rule for combining sources and for any paid capability before one is built",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Commercial Owner",
+   "milestone": "M1",
+   "summary": "Part of decision record ADR-0004: once the commercial access model and the legal review of source terms are settled, decide whether and how results combining several sources may be offered, and the conditions any paid capability must meet.",
+   "parent": "I-004",
+   "blocked_by": [
+    "I-019",
+    "I-023"
+   ],
+   "gap_ids": [
+    "G-Q058-3"
+   ],
+   "qids": [
+    "Q058"
+   ],
+   "risk_ids": [
+    "R-03",
+    "R-06",
+    "R-01"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-025",
+   "title": "Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Approve or replace the proposal in ADR-0006: one vocabulary for complete, partial, truncated, sampled and approximate results with consistent totals and next-page fields, a written partial-failure and no-automatic-fallback policy, whether large or reusable results need handles, Resources or stable continuation tokens, and whether the error taxonomy gains kinds for stale data, deadline overrun and partial results.",
+   "parent": "I-003",
+   "gap_ids": [
+    "G-Q076-1",
+    "G-Q078-1",
+    "G-Q079-1",
+    "G-Q080-2",
+    "G-Q081-1",
+    "G-Q083-1"
+   ],
+   "qids": [
+    "Q076",
+    "Q078",
+    "Q079",
+    "Q080",
+    "Q081",
+    "Q083"
+   ],
+   "risk_ids": [
+    "R-02",
+    "R-13"
+   ],
+   "adr_ids": [
+    "ADR-0006"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-026",
+   "title": "Decide the supported result-delivery patterns and a per-tool response-size budget",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M3",
+   "summary": "Part of decision record ADR-0006: decide which delivery patterns are supported (inline, paged, search and fetch, MCP Resources) and the per-tool token or size budget results target, after response sizes are measured by envelope part. Answers the response-size half of item 15 of #68.",
+   "parent": "I-003",
+   "gap_ids": [
+    "G-Q225-1",
+    "G-Q226-1",
+    "G-Q228-1"
+   ],
+   "qids": [
+    "Q225",
+    "Q226",
+    "Q228"
+   ],
+   "risk_ids": [
+    "R-02",
+    "R-13"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-027",
+   "title": "Decide the canonical-model strategy and which entity types receive shared identity first",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M1",
+   "summary": "Approve or replace the proposal in ADR-0002: keep verbatim source values as the default and add a thin shared reference layer (geography, periods, units, language tags, missing-value vocabulary) rather than a full canonical schema, and give shared identity first to geography, then institutions, other entity types only on demonstrated need.",
+   "parent": "I-007",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q033-1",
+    "G-Q035-1",
+    "G-Q036-1",
+    "G-Q041-1"
+   ],
+   "qids": [
+    "Q033",
+    "Q035",
+    "Q036",
+    "Q041"
+   ],
+   "risk_ids": [
+    "R-01",
+    "R-11",
+    "R-10"
+   ],
+   "adr_ids": [
+    "ADR-0002"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": []
+  },
+  {
+   "key": "I-028",
+   "title": "Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Data Steward",
+   "milestone": "M5",
+   "summary": "Part of decision record ADR-0002: decide how terminology and code lists are standardised (external standards by reference plus a reviewed crosswalk with explicit relation types), the shared geography key, entity vocabulary, units and time basis for cross-dataset use, and one vocabulary for missing, suppressed, not-applicable and unknown values.",
+   "parent": "I-007",
+   "gap_ids": [
+    "G-Q037-1",
+    "G-Q039-1",
+    "G-Q066-1",
+    "G-Q047-1"
+   ],
+   "qids": [
+    "Q037",
+    "Q039",
+    "Q066",
+    "Q047"
+   ],
+   "risk_ids": [
+    "R-01",
+    "R-11",
+    "R-10"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-029",
+   "title": "Decide how cross-dataset relationships are represented: fields on results or a persisted link index",
+   "type": "Decision",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M5",
+   "summary": "Part of decision record ADR-0002 (which proposes fields on results): choose the representation, list the relations in scope and how each is validated, after the model strategy and the geography authority are decided.",
+   "parent": "I-007",
+   "gap_ids": [
+    "G-Q042-1"
+   ],
+   "qids": [
+    "Q042"
+   ],
+   "risk_ids": [
+    "R-01",
+    "R-11",
+    "R-10"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": [
+    "I-027",
+    "I-030"
+   ]
+  },
+  {
+   "key": "I-030",
+   "title": "Decide the authoritative, versioned source for Tunisian administrative geography and reference registries",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Data Steward",
+   "milestone": "M1",
+   "summary": "Approve or replace the proposal in ADR-0003: after a dated inventory of candidate registries, name the authoritative, versioned source for governorates, delegations and sectors and for any other reference registry, subject to its licence review, and decide the scope of any bilingual institutional, legal-form, procurement and budget vocabulary once that inventory exists.",
+   "parent": "I-007",
+   "gap_ids": [
+    "G-Q243-1",
+    "G-Q244-2",
+    "G-Q245-1"
+   ],
+   "qids": [
+    "Q243",
+    "Q244",
+    "Q245"
+   ],
+   "risk_ids": [
+    "R-10",
+    "R-12",
+    "R-11"
+   ],
+   "adr_ids": [
+    "ADR-0003"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-031",
+   "title": "Decide language and script labelling of returned text and the cross-language query policy",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M5",
+   "summary": "Part of decision record ADR-0003: decide whether returned text fields carry language or script labels, confirm that source text is never rewritten, and decide whether cross-language querying stays with the client with zero-result hints. Answers the language part of item 28 of #68; related existing epic: #81.",
+   "parent": "I-007",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q239-1",
+    "G-Q242-1"
+   ],
+   "qids": [
+    "Q239",
+    "Q242"
+   ],
+   "risk_ids": [
+    "R-10",
+    "R-12",
+    "R-11"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-032",
+   "title": "Decide which identity classes the product needs and whether OAuth-only clients are v1 targets",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M1",
+   "summary": "Part of decision record ADR-0007: record which caller identities the product needs (none, client application, organisation, end user) and whether clients that only support OAuth 2.1, such as ChatGPT, are v1 targets. Answers item 20 of #68 and decides whether the conditions recorded in #57 are met.",
+   "parent": "I-008",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q117-1",
+    "G-Q118-1",
+    "G-Q119-1"
+   ],
+   "qids": [
+    "Q117",
+    "Q118",
+    "Q119"
+   ],
+   "risk_ids": [
+    "R-08",
+    "R-23"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-033",
+   "title": "Decide the remote-mode authorization model and when credential revocation and external token validation apply",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Approve or replace the proposal in ADR-0007: record a single endpoint-level gate over read-only tools with per-call independent authorization and no token passthrough as standing rules, the condition under which scope-based authorization would be adopted, the revocation-without-restart requirement and its latency target, and whether validating externally issued OAuth 2.1 tokens is adopted. The OAuth option itself is costed in #57.",
+   "parent": "I-008",
+   "gap_ids": [
+    "G-Q123-1",
+    "G-Q124-1",
+    "G-Q125-1",
+    "G-Q126-2",
+    "G-Q127-1",
+    "G-Q128-2"
+   ],
+   "qids": [
+    "Q123",
+    "Q124",
+    "Q125",
+    "Q126",
+    "Q127",
+    "Q128"
+   ],
+   "risk_ids": [
+    "R-08",
+    "R-23"
+   ],
+   "adr_ids": [
+    "ADR-0007"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "blocked_by": [
+    "I-032"
+   ]
+  },
+  {
+   "key": "I-034",
+   "title": "Decide the abuse-prevention model for remote deployments and whether public mode is acceptable",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Part of decision record ADR-0007: decide per-credential or per-client limits, the extraction signals worth detecting, and what an unauthenticated public-mode deployment may expose; accepting public mode for a real deployment is a risk-acceptance decision for the owners (item 16 of #68).",
+   "parent": "I-008",
+   "gap_ids": [
+    "G-Q163-1",
+    "G-Q164-1",
+    "G-Q166-1"
+   ],
+   "qids": [
+    "Q163",
+    "Q164",
+    "Q166"
+   ],
+   "risk_ids": [
+    "R-08",
+    "R-23"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": [
+    "I-032"
+   ]
+  },
+  {
+   "key": "I-035",
+   "title": "Decide the security audit-event model for remote mode: events, fields, retention and access",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Part of decision record ADR-0007: define the minimal structured, attributable audit record for remote mode (authentication outcome, credential label, peer address as seen, tool, outcome, call identifier), its retention and who may read it, so that the edge can emit it.",
+   "parent": "I-008",
+   "gap_ids": [
+    "G-Q168-1",
+    "G-Q169-1",
+    "G-Q170-1",
+    "G-Q171-2"
+   ],
+   "qids": [
+    "Q168",
+    "Q169",
+    "Q170",
+    "Q171"
+   ],
+   "risk_ids": [
+    "R-08",
+    "R-23"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-036",
+   "title": "Decide parser isolation for portal files: in-process guards only or a resource-limited child process",
+   "type": "Decision",
+   "priority": "P1",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Choose among the isolation options in ADR-0009 (in-process guards, a resource-limited child process, and any interim format restrictions such as legacy XLS or PDF reading), given that only a separate process contains an allocation abort. Closes item 13 and informs item 14 of #68; the confirmed bound violations are fixed in their own issues regardless of the choice.",
+   "parent": "I-009",
+   "gap_ids": [
+    "G-Q146-1"
+   ],
+   "qids": [
+    "Q146"
+   ],
+   "risk_ids": [
+    "R-05",
+    "R-07",
+    "R-19",
+    "R-20"
+   ],
+   "adr_ids": [
+    "ADR-0009"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-037",
+   "title": "Decide the content-integrity limit for portal data, the on-disk cache tamper control and malware scanning scope",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Part of decision record ADR-0009: record what is verified about portal content beyond transport and which residual risk is accepted, whether pinned-resource fingerprints are worth adding, whether the on-disk cache relies on a private directory or a content hash checked on read, and whether anomaly or malware detection on downloaded files is in scope.",
+   "parent": "I-009",
+   "gap_ids": [
+    "G-Q154-1",
+    "G-Q156-1",
+    "G-Q156-2",
+    "G-Q155-3"
+   ],
+   "qids": [
+    "Q154",
+    "Q156",
+    "Q155"
+   ],
+   "risk_ids": [
+    "R-05",
+    "R-07",
+    "R-19",
+    "R-20"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-038",
+   "title": "Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Part of decision record ADR-0009: decide the review rule for changes to the golden tool surface, workflow files, the host allowlist and the pinned trust anchors (for example required code-owner review once rulesets are available), and how it is enforced. Related: item 5 of #68.",
+   "parent": "I-009",
+   "gap_ids": [
+    "G-Q156-3",
+    "G-Q159-2"
+   ],
+   "qids": [
+    "Q156",
+    "Q159"
+   ],
+   "risk_ids": [
+    "R-05",
+    "R-07",
+    "R-19",
+    "R-20",
+    "R-17"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-039",
+   "title": "Decide how outbound tool arguments are bounded as a possible exfiltration channel",
+   "type": "Decision",
+   "priority": "P3",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Part of decision record ADR-0009: decide whether model-supplied arguments sent to portals get length limits and whether plaintext portals are refused for hosted use, or record the residual risk as accepted.",
+   "parent": "I-009",
+   "gap_ids": [
+    "G-Q162-1"
+   ],
+   "qids": [
+    "Q162"
+   ],
+   "risk_ids": [
+    "R-05",
+    "R-07",
+    "R-19",
+    "R-20"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-040",
+   "title": "Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Approve or replace the proposal in ADR-0010: record on-demand reads with bounded caches as the retrieval mode of each built source in one table checked against the host lists, correcting the portal matrix's local-index claim, and decide whether catalogue-wide operations use the CKAN bulk export where measured validator and cadence support justify it.",
+   "parent": "I-011",
+   "gap_ids": [
+    "G-Q023-1",
+    "G-Q026-2",
+    "G-Q207-2"
+   ],
+   "qids": [
+    "Q023",
+    "Q026",
+    "Q207"
+   ],
+   "risk_ids": [
+    "R-06",
+    "R-20",
+    "R-09"
+   ],
+   "adr_ids": [
+    "ADR-0010"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-041",
+   "title": "Decide the acceptable staleness of each information type so cache windows can be aligned to it",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M6",
+   "summary": "Part of decision record ADR-0010: record, per information type (catalogue metadata, file contents, statistics series, pinned maps), how old an answer may be before it must be refreshed or caveated, so the Technical Lead can align cache windows and refresh triggers to it.",
+   "parent": "I-011",
+   "gap_ids": [
+    "G-Q213-1"
+   ],
+   "qids": [
+    "Q213"
+   ],
+   "risk_ids": [
+    "R-06",
+    "R-20",
+    "R-09"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-042",
+   "title": "Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope",
+   "type": "Decision",
+   "priority": "P3",
+   "owner_role": "Product Owner",
+   "milestone": "M1",
+   "summary": "Part of decision record ADR-0010: decide whether any dataset is snapshotted locally or ingested into a store and at what freshness, and whether revisions, corrections and as-known-at queries are represented, or the product is documented as current-view-only (the record proposes the latter).",
+   "parent": "I-011",
+   "blocked_by": [
+    "I-014",
+    "I-016"
+   ],
+   "gap_ids": [
+    "G-Q211-1",
+    "G-Q198-2",
+    "G-Q054-1",
+    "G-Q055-1"
+   ],
+   "qids": [
+    "Q211",
+    "Q198",
+    "Q054",
+    "Q055"
+   ],
+   "risk_ids": [
+    "R-06",
+    "R-20",
+    "R-09"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-043",
+   "title": "Decide whether operators need a way to withdraw a dataset or resource without a release",
+   "type": "Decision",
+   "priority": "P3",
+   "owner_role": "Data Steward",
+   "milestone": "M6",
+   "summary": "Part of decision record ADR-0010: decide whether an operator must be able to stop the servers relaying a specific dataset or resource (for example after a takedown request) without shipping a new release, and if so what control and audit it needs.",
+   "parent": "I-011",
+   "gap_ids": [
+    "G-Q142-3"
+   ],
+   "qids": [
+    "Q142"
+   ],
+   "risk_ids": [
+    "R-06",
+    "R-20",
+    "R-09"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "X-76",
+   "reuse": 76,
+   "title": "M14 — Documentation that is true on first run",
+   "type": "Epic",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "reuse_note": "Its goal (nothing the documentation claims is contradicted by the code) and its exit criteria (dated client-verification log, one evidence document of record) match the audit's documentation-drift findings: claimed per-client rate limits, sibling-portal fallback wording, the licence sentence, untested client cells and drift signals that are never emitted. The audit adds re-verified evidence at the audit commit and child issues for each correction.",
+   "labels": [
+    "area:docs"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "X-77",
+   "reuse": 77,
+   "title": "M15 — First public release (v0.7.0), rehearsed before it is permanent",
+   "type": "Epic",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "reuse_note": "Its goal (a rehearsed, verifiable first release), root cause (the publish and image jobs have never executed) and exit criteria match the audit's release findings: tag hand-off that never starts the release workflow, SBOM built from the default branch, image without a CA bundle, and release verification without dependency scan or locked builds. The audit adds re-verified evidence at the audit commit and child issues for each defect.",
+   "labels": [
+    "area:release"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  }
+ ],
+ "not_tracked": []
+}

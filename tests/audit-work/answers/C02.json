@@ -285,7 +285,7 @@
      "priority": "P3",
      "owner_role": "Technical Lead",
      "title": "Correct ARCHITECTURE.md's 'what varies by portal' section to match PORTAL_TOOLS, host maps and per-portal tool modules",
-     "summary": "ARCHITECTURE.md:84-91 and :41-56 claim portal specifics are only profile values and that rmcp references number fifteen; code has per-portal tool routing and 19 rmcp mentions in server.rs (review finding X4-F02).",
+     "summary": "ARCHITECTURE.md:84-91 and :41-56 claim portal specifics are only profile values and that rmcp references number fifteen; code has per-portal tool routing and 19 rmcp mentions in server.rs (review finding [[CR:X4-F02]]).",
      "acceptance": "The section lists every place a new portal must be added and a test or grep recipe in the doc reproduces the counts it states."
     },
     {
@@ -415,10 +415,10 @@
     {
      "type": "external",
      "ref": "https://modelcontextprotocol.io/specification/2025-11-25/server/resources",
-     "note": "Per the research notes: the protocol defines resources as application-controlled context identified by URI and prompts as user-controlled templates; tools are model-controlled."
+     "note": "Per the MCP specification: the protocol defines resources as application-controlled context identified by URI and prompts as user-controlled templates; tools are model-controlled."
     }
    ],
-   "assessment": "Tools-only is a valid and widely supported baseline and gives every client full capability, but it forgoes: stable URIs for datasets and governorate/portal profiles (resources), parameterised workflows such as 'find a dataset, check queryability, read rows' (prompts), and argument completion for `portal`, `theme`, `agency`, `cube`. The `search`/`fetch` pair already behaves like a resource listing/reading surface for clients that cannot use anything else. Client support for resources and prompts is uneven (research note R1; not re-verified here), so a Tools-only default with additive resources is lower risk than a switch. Adding capabilities would change `server/discover` output and the golden test (`client_simulation.rs:714` says where to update).",
+   "assessment": "Tools-only is a valid and widely supported baseline and gives every client full capability, but it forgoes: stable URIs for datasets and governorate/portal profiles (resources), parameterised workflows such as 'find a dataset, check queryability, read rows' (prompts), and argument completion for `portal`, `theme`, `agency`, `cube`. The `search`/`fetch` pair already behaves like a resource listing/reading surface for clients that cannot use anything else. Client support for resources and prompts is uneven (from the client documentation read for this audit; not re-verified here), so a Tools-only default with additive resources is lower risk than a switch. Adding capabilities would change `server/discover` output and the golden test (`client_simulation.rs:714` says where to update).",
    "target_recommendation": "PROPOSAL (Product Owner decision): keep Tools as the only required primitive; add (a) resource templates for datasets and cubes that return the same text as `fetch`, (b) two or three prompts for the documented workflows, (c) completions for enumerated arguments, each behind the same sanitisation. Decide scope under #82. Alternative: stay tools-only and document why. Trade-off: more surface to keep stable and to sanitise (resource content is portal text) against better discoverability for clients that surface prompts and resources to users.",
    "decision_owner": "Product Owner",
    "validation": "Product Owner decision recorded on #82/#68; if accepted, a conformance test lists the resource templates and prompts per server and the prompt text is checked by routing.rs-style tests.",
@@ -429,7 +429,7 @@
     "Q033"
    ],
    "external_sources": [
-    "Model Context Protocol specification, resources and prompts — modelcontextprotocol.io — https://modelcontextprotocol.io/specification/2025-11-25/server/resources — retrieved 2026-12-11 (via research note R1)"
+    "Model Context Protocol specification, resources and prompts — modelcontextprotocol.io — https://modelcontextprotocol.io/specification/2025-11-25/server/resources — retrieved 2026-12-11"
    ],
    "gaps": [
     {
@@ -455,7 +455,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document states criteria for choosing tool, resource or prompt, so UNDECIDED; only one primitive exists, so no criteria are applied anywhere (NOT_IMPLEMENTED), established by reading the capability builder and searching the authoritative documents. The protocol's definitions of the primitives are external input, but they do not choose the criteria for this product; adopting criteria is a Product Owner decision, so the class is HUMAN_DECISION_REQUIRED.",
-   "current_state": "No criteria are written. The practical rule in force is 'everything is a tool': even static or slowly changing reference information is a tool call, for example `list_portals` (portal coverage, status), `list_themes`, `list_organizations`, `list_ins_cubes`, `list_environment_inventories` and `get_administrative_divisions`. Identifiable documents are fetched through the `fetch` tool by opaque id (`crates/tn-ckan-server/src/server.rs:1207-1260`). The Engineering Handbook states generic external guidance (resources for identifiable data with stable URIs, tools for parameterised work) at `docs/MCP-Server-Engineering-Handbook.md:190-198` (Part V, Resource design), but it is not a repository decision and no tool was classified against it. The MCP specification distinguishes the primitives by who controls them: model (tools), application (resources), user (prompts), per research note R1.",
+   "current_state": "No criteria are written. The practical rule in force is 'everything is a tool': even static or slowly changing reference information is a tool call, for example `list_portals` (portal coverage, status), `list_themes`, `list_organizations`, `list_ins_cubes`, `list_environment_inventories` and `get_administrative_divisions`. Identifiable documents are fetched through the `fetch` tool by opaque id (`crates/tn-ckan-server/src/server.rs:1207-1260`). The Engineering Handbook states generic external guidance (resources for identifiable data with stable URIs, tools for parameterised work) at `docs/MCP-Server-Engineering-Handbook.md:190-198` (Part V, Resource design), but it is not a repository decision and no tool was classified against it. The MCP specification distinguishes the primitives by who controls them: model (tools), application (resources), user (prompts), according to the MCP specification (see the external sources).",
    "evidence": [
     {
      "type": "code",
@@ -480,7 +480,7 @@
     {
      "type": "external",
      "ref": "https://modelcontextprotocol.io/specification/2025-11-25/server/tools",
-     "note": "Per research note R1: tools are model-controlled; resources are application-controlled context; prompts are user-controlled templates."
+     "note": "Per the MCP specification: tools are model-controlled; resources are application-controlled context; prompts are user-controlled templates."
     }
    ],
    "assessment": "Without criteria, the decision in Q014 will be made ad hoc. Candidate criteria that fit this corpus (inference): *tool* when the call takes parameters, hits an upstream portal, or can fail (all current tools); *resource* when the content is a stable, citeable document with an id and a retrieval date (dataset record, cube description, governorate table, portal profile) and a client UI may want to attach it; *prompt* when a multi-step workflow repeats and benefits from user selection (flagship path: list_portals, search, get_dataset_metadata, read rows). Risks to weigh: resources carry portal-authored text, so each must pass the same sanitiser; clients that expose only tools would see no benefit.",
@@ -493,7 +493,7 @@
     "Q009"
    ],
    "external_sources": [
-    "Model Context Protocol specification, server concepts — modelcontextprotocol.io — https://modelcontextprotocol.io/specification/2025-11-25/server/tools — retrieved 2026-12-11 (via research note R1)"
+    "Model Context Protocol specification, server concepts — modelcontextprotocol.io — https://modelcontextprotocol.io/specification/2025-11-25/server/tools — retrieved 2026-12-11"
    ],
    "gaps": [
     {

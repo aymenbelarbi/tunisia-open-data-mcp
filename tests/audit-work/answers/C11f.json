@@ -421,7 +421,7 @@
      "note": "AuthFailure reasons (missing, malformed, rejected) are for logs only; every failure returns 401."
     }
    ],
-   "assessment": "The existing log is designed for troubleshooting, not audit: it lacks caller attribution, success events at the edge, arguments or resource identifiers, and the OBSERVABILITY.md 'Audit' section is an operational note. Several categories asked about are not applicable because the product has no users, Resources, exports or admin plane (inference from the surface: tools only). Log lines are unbounded (no sampling), so a failed-auth flood writes one WARN per request (U10 finding, #93).",
+   "assessment": "The existing log is designed for troubleshooting, not audit: it lacks caller attribution, success events at the edge, arguments or resource identifiers, and the OBSERVABILITY.md 'Audit' section is an operational note. Several categories asked about are not applicable because the product has no users, Resources, exports or admin plane (inference from the surface: tools only). Log lines are unbounded (no sampling), so a failed-auth flood writes one WARN per request ([[CR:U10-F07]], #93).",
    "target_recommendation": "PROPOSAL: define a minimal security event list for remote mode: auth success/failure with token label, refusal reasons, rate-limit refusals, tool call with tool name and argument digest, startup/config mode (public mode), probe detail access. Emit as structured events on a stable target so a collector can route them. Alternatives: treat the fronting proxy's access log as the audit source.",
    "decision_owner": "Security Owner",
    "validation": "A conformance test enumerating the required events and asserting each is emitted with required fields and no secrets.",

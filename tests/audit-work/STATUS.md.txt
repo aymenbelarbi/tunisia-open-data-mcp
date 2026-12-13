@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 02:30 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 02:34 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -193,7 +193,7 @@ _Derived from the files on 2026-12-13 02:30 UTC by `tools/status.py`._
 | C12d.json | valid: OK: 13 records, 19 gaps; verified |
 | C12e.json | valid: OK: 15 records, 20 gaps; verified |
 
-Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, quality.json, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, target-architecture.md, verification
+Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, quality.json, readme-narrative.md, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, target-architecture.md, verification
 <!-- progress:end -->
 
 ## Session log
@@ -305,3 +305,13 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
   review unit; P8-P9 debt (P9 ends with the final validator); V1-V4 adversarial verification in parts (log:
   `gh/plan_verification.jsonl`); narrate. Args used: `{model:'opus', placeModel:'sonnet', verifyModel:'opus',
   narrateModel:'sonnet'}`. A step that was cut off is simply run again: it starts from `plan.py list` / `unassigned`.
+
+- 2026-12-13 02:50 UTC — Target architecture written (stronger tier) and verified with the 13 decision records (VADR: 13 of 16
+  files corrected), checkpoint `5c8d287`. Running: planning step P1 (`w7rhmt9lq`) and README + VMISC (`wza6xuo9p`).
+  INTERNAL LABELS CLEANED: `tools/fix_labels.py` rewrote the answer records in place (bare review ids → `[[CR:..]]` /
+  `[[TD:..]]` tokens; research-note names, batch ids and scratch paths → plain descriptions; 0 left; all 23 files still
+  validate; digests regenerated). Re-run it after any step that edits answers. The renderer now (a) publishes any bare review
+  id as its CR-/TD- number with a link, (b) writes plain identifiers into the CSV, (c) no longer prints the working
+  identifier row in the code review and debt register, (d) reports any unpublishable label as a problem.
+  `create_issues.py` converts the same ids in issue text; the issue-text validator rejects gap ids, group ids and planned keys.
+  Trial render: 37 files, Markdown lint clean, 7 Mermaid blocks parse, no internal label in any rendered file.

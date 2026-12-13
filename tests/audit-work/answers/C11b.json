@@ -261,7 +261,7 @@
      "priority": "P3",
      "owner_role": "Technical Lead",
      "title": "Correct TESTING-STRATEGY.md claim of per-client rate limits in remote mode",
-     "summary": "docs/01-program/TESTING-STRATEGY.md says per-client RPS and burst caps are enforced in remote mode; the code has one global limiter and the library docs say per-client limiting is deliberately absent (prior review item X2-F08).",
+     "summary": "docs/01-program/TESTING-STRATEGY.md says per-client RPS and burst caps are enforced in remote mode; the code has one global limiter and the library docs say per-client limiting is deliberately absent (prior review item [[CR:X2-F08]]).",
      "acceptance": "TESTING-STRATEGY.md describes the limit as global, consistent with crates/tn-mcp-remote/src/lib.rs and serve.rs, and check-docs passes."
     },
     {

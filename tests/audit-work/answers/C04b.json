@@ -130,7 +130,7 @@
     },
     {
      "type": "command",
-     "ref": "cd scratch/C04b/verify && cargo run --offline -q (probe calling tn_mcp_common::fold and tn_mcp_common::governorate)",
+     "ref": "a small probe program written for this audit and run with cargo run --offline, calling tn_mcp_common::fold and tn_mcp_common::governorate",
      "note": "Output: NFD==NFC false; NBSP kept true; U+FEFB==لا false; U+02BC folds like ' false; governorate('ڨابس') None; governorate with U+2019 found; with U+02BC not found."
     },
     {
@@ -216,7 +216,7 @@
     },
     {
      "type": "command",
-     "ref": "cd scratch/C04b/verify && cargo run --offline -q (probe calling tn_mcp_common::same_place)",
+     "ref": "a small probe program written for this audit and run with cargo run --offline, calling tn_mcp_common::same_place",
      "note": "Output (verifier re-run): Tunisie~Tunis true, Sfax Sud~Sfax true, Ben Arous~Arous true, قرطاج~Carthage false."
     },
     {
@@ -424,7 +424,7 @@
      "note": "Search hit (Match) returned to callers has key, name, path, measurable, attribution; no ISO."
     }
    ],
-   "assessment": "Fact: the project does not hardcode counts; it reads them at run time and surfaces disagreement, which is honest. But there is no stable identifier, so INS series by region, CKAN `spatial_geoName`, taxi governorates and Interior divisions cannot be joined by key (prior audit TOOL-24, still present). Inference from R4-type external evidence: the 264-delegation figure matches the INS 2012 edition and the 274 figure may be a later vintage; no decree text was read, so which is legally current is not established and needs official sources and legal review. Two code systems exist (INS 11..63 and ISO 3166-2:TN with different numbers for 17 of 24 governorates, both present in the INS fixture); the governorates.rs comment already mixes them, which shows the risk. Municipalities (264 in 2012; reported to have been extended after 2015 by secondary sources, unverified) and the 2023 districts are not modelled; boundaries are absent, so the 'boundary concepts' of the question are not served at all.",
+   "assessment": "Fact: the project does not hardcode counts; it reads them at run time and surfaces disagreement, which is honest. But there is no stable identifier, so INS series by region, CKAN `spatial_geoName`, taxi governorates and Interior divisions cannot be joined by key (prior audit TOOL-24, still present). Inference from external reference sources: the 264-delegation figure matches the INS 2012 edition and the 274 figure may be a later vintage; no decree text was read, so which is legally current is not established and needs official sources and legal review. Two code systems exist (INS 11..63 and ISO 3166-2:TN with different numbers for 17 of 24 governorates, both present in the INS fixture); the governorates.rs comment already mixes them, which shows the risk. Municipalities (264 in 2012; reported to have been extended after 2015 by secondary sources, unverified) and the 2023 districts are not modelled; boundaries are absent, so the 'boundary concepts' of the question are not served at all.",
    "target_recommendation": "PROPOSAL: create a versioned gazetteer (data file plus loader) holding governorate, delegation, sector and commune records with INS code, ISO 3166-2 code, French and Arabic names, aliases, parent link, `valid_from`/`valid_to`, source and retrieval date, seeded from INS CNUA 2012 and the INS region dimension and reconciled against the Interior datasets; expose the code on divisions, taxi, places and INS results. Treat imada as sector. Boundaries only if an authorised source is chosen (owner decision, #68 item 26). Alternative: keep deriving from the Interior portal only (no new data, but no codes and unstable). Trade-off: committed reference data needs an update procedure and a freshness check against the sources.",
    "decision_owner": "Data Steward",
    "validation": "A gazetteer test: every governorate resolves from French, Arabic and one Latin variant to one INS code and one ISO code; counts equal the cited INS edition; a drift check compares the gazetteer with the Interior datasets and INS dimension and reports differences with dates.",
@@ -590,7 +590,7 @@
     {
      "type": "external",
      "ref": "https://www.finances.gov.tn/fr/budgets_ministeres",
-     "note": "Ministry of Finance page listing per-ministry budget documents; entries seen were Arabic PDFs, so budget vocabulary is published in Arabic by default (retrieval and check per the research notes, 2026-12-12)."
+     "note": "Ministry of Finance page listing per-ministry budget documents; entries seen were Arabic PDFs, so budget vocabulary is published in Arabic by default (retrieved and checked for this audit, 2026-12-12)."
     }
    ],
    "assessment": "Fact: preservation of official spellings is satisfied by pass-through. The mapping part is absent, so a French query for `Ministère de l'Agriculture` cannot reach rows whose institution is only in Arabic, and the reverse. Inference: an institution mapping is only trustworthy if it hangs on an authoritative identifier (Q244) and carries source and date, because institution names change with government reorganisations; a free-standing translation list would age silently. Who reviews Arabic translations is an open owner question.",
@@ -644,7 +644,7 @@
     },
     {
      "type": "command",
-     "ref": "cd scratch/C04b/verify && cargo run --offline -q (probe calling tn_tabular::Cell::as_f64)",
+     "ref": "a small probe program written for this audit and run with cargo run --offline, calling tn_tabular::Cell::as_f64",
      "note": "Output (verifier re-run): '1,234' -> Some(1.234); '4 069 681' -> None; '1.234,5' -> None; '1 234,5' -> None; '12,5' -> Some(12.5)."
     },
     {
@@ -759,7 +759,7 @@
     },
     {
      "type": "command",
-     "ref": "cd scratch/C04b/verify && cargo run --offline -q (probe of tn_mcp_common::fold, governorate and tn_tabular::Cell::as_f64)",
+     "ref": "a small probe program written for this audit and run with cargo run --offline, of tn_mcp_common::fold, governorate and tn_tabular::Cell::as_f64",
      "note": "Verifier re-run: NFD!=NFC, NBSP kept, ڨابس unresolved, '1,234' -> 1.234; none of these cases is asserted by an existing test."
     },
     {

@@ -114,7 +114,7 @@
      "note": "5 hits, none a benchmark (IP-range comments and the phrase 'exit criterion'); no benches directory exists. No benchmark, load test or latency budget is present."
     }
    ],
-   "assessment": "Fact: ceilings exist for every dimension asked about, but no expected characteristics are documented or measured. Inference: the worst cases are a 32 MiB file read (download, then a parse on two slots, bytes held while waiting; review finding X2-F02 confirmed) and fan-out discovery tools; lookups are bounded by window sizes.",
+   "assessment": "Fact: ceilings exist for every dimension asked about, but no expected characteristics are documented or measured. Inference: the worst cases are a 32 MiB file read (download, then a parse on two slots, bytes held while waiting; review finding [[CR:X2-F02]] confirmed) and fan-out discovery tools; lookups are bounded by window sizes.",
    "target_recommendation": "PROPOSAL: after the classes of Q175 are agreed, add a table per class with input bounds, rows/bytes touched and typical response size, taken from the harness proposed under Q181 rather than estimated.",
    "decision_owner": "Technical Lead",
    "validation": "Per-class table generated from the measurement harness over fixtures and checked against the enforced limits.",
@@ -255,7 +255,7 @@
      "note": "Owner-decisions issue, item 15 'Deadlines and budgets' is still unticked: what per-call deadline a client should be able to rely on (e.g. 60 s) and what per-call response size results should target."
     }
    ],
-   "assessment": "Fact: no target exists. Inference: because worst-case latency is not bounded by retries (X2-F03: up to about 5 minutes per CKAN request and 15 minutes for INS in arithmetic from constants, versus a 600 s deadline), a target cannot be met under degradation today. Differentiating lookups from analytical and multi-dataset operations is a product decision; stated client timeouts (about 60 s default in some SDKs, see `docs/01-program/COMPATIBILITY.md:225-243`) are a constraint to design against.",
+   "assessment": "Fact: no target exists. Inference: because worst-case latency is not bounded by retries ([[CR:X2-F03]]: up to about 5 minutes per CKAN request and 15 minutes for INS in arithmetic from constants, versus a 600 s deadline), a target cannot be met under degradation today. Differentiating lookups from analytical and multi-dataset operations is a product decision; stated client timeouts (about 60 s default in some SDKs, see `docs/01-program/COMPATIBILITY.md:225-243`) are a constraint to design against.",
    "target_recommendation": "PROPOSAL (unapproved): set separate targets for cache-hit or small lookups, cold catalogue calls, cold file reads and fan-out tools, each stated for warm and cold, plus a maximum worst-case bound under degradation that sits below common client timeouts or relies on progress notifications. Owner approves numbers only after measurements exist.",
    "decision_owner": "Product Owner",
    "validation": "Targets written, then asserted in the harness; degraded-portal test shows worst case within the bound.",
@@ -282,7 +282,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Bound a tool call's worst-case latency with an overall retry budget",
-     "summary": "send_with_retry has no overall time bound; five attempts of 60 s (CKAN) or 180 s (INS) exceed client timeouts and, for INS, the 600 s deadline (review finding X2-F03, CONFIRMED; crates/tn-http/src/client.rs:417-470). Also a stale cached value is served only after the refresh fails (X2-F04).",
+     "summary": "send_with_retry has no overall time bound; five attempts of 60 s (CKAN) or 180 s (INS) exceed client timeouts and, for INS, the 600 s deadline (review finding [[CR:X2-F03]], CONFIRMED; crates/tn-http/src/client.rs:417-470). Also a stale cached value is served only after the refresh fails ([[CR:X2-F04]]).",
      "acceptance": "A test with a scripted portal that never answers shows a call finishing or failing within a documented overall bound, for CKAN and INS hosts, and a stale value is returned within that bound when one exists."
     }
    ],
@@ -300,7 +300,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No latency budget division is documented (undecided). Several stages are structurally bounded (partial); verified by tracing the call path; no per-stage measurement exists.",
-   "current_state": "The call path is: remote edge checks and rate limit, rmcp parse, `dispatch` argument checks, handler, outbound HTTP with retry and per-host rate limiting, parse on the blocking pool, sanitising, envelope build, a response-size check by serialisation, then rmcp serialisation and write (`crates/tn-mcp-common/src/instrument.rs:196-215`, `:688-738`; `crates/tn-mcp-remote/src/serve.rs:455-482`). There is no query planner: handlers translate arguments to CKAN or INS requests directly. Stage time budgets exist only for outbound waits and parse (30 s slot wait, 30 s run, `crates/tn-mcp-common/src/blocking.rs:40-56`). Metrics record total per-tool time in buckets, not per stage (`crates/tn-observability/src/metrics.rs:31-137`). Review finding X2-F07 (CONFIRMED) notes JSON bodies up to 32 MiB are deserialised on the async worker (`crates/tn-http/src/client.rs:304-311`). Division of a budget among stages: not established.",
+   "current_state": "The call path is: remote edge checks and rate limit, rmcp parse, `dispatch` argument checks, handler, outbound HTTP with retry and per-host rate limiting, parse on the blocking pool, sanitising, envelope build, a response-size check by serialisation, then rmcp serialisation and write (`crates/tn-mcp-common/src/instrument.rs:196-215`, `:688-738`; `crates/tn-mcp-remote/src/serve.rs:455-482`). There is no query planner: handlers translate arguments to CKAN or INS requests directly. Stage time budgets exist only for outbound waits and parse (30 s slot wait, 30 s run, `crates/tn-mcp-common/src/blocking.rs:40-56`). Metrics record total per-tool time in buckets, not per stage (`crates/tn-observability/src/metrics.rs:31-137`). Review finding [[CR:X2-F07]] (CONFIRMED) notes JSON bodies up to 32 MiB are deserialised on the async worker (`crates/tn-http/src/client.rs:304-311`). Division of a budget among stages: not established.",
    "evidence": [
     {
      "type": "code",
@@ -339,7 +339,7 @@
     }
    ],
    "assessment": "Inference: for portal-backed calls the upstream round trip and retry waits dominate by construction (the code does no local planning or computation beyond parsing), but this has not been measured; sequential portal baselines were 178/336 ms (agridata) and 173/180 ms (transport) p50/p95 on 2026-08-15 (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:519-535`), and the national catalogue showed a stall at concurrency 24 with p50 15,189 ms on 2026-08-15, recorded as an open observation (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:553-557`).",
-   "target_recommendation": "PROPOSAL: add per-stage timing to the existing tracing spans (edge, argument checks, upstream wait, parse, serialisation) and derive the budget from measured data; fix X2-F01/F03 first since they move upstream-wait. Owner: Technical Lead for the instrumentation; Product Owner for the targets.",
+   "target_recommendation": "PROPOSAL: add per-stage timing to the existing tracing spans (edge, argument checks, upstream wait, parse, serialisation) and derive the budget from measured data; fix [[CR:X2-F01]]/F03 first since they move upstream-wait. Owner: Technical Lead for the instrumentation; Product Owner for the targets.",
    "decision_owner": "Technical Lead",
    "validation": "A trace or metric per stage on fixtures; a budget table checked by the harness.",
    "related_questions": [
@@ -382,7 +382,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No objectives for cold, repeated, warm or first-time access are stated (undecided). Mechanisms that make repeated access cheaper exist for some paths only (partial); verified by tracing the cache code.",
-   "current_state": "Differences between access types come from caches, not objectives. Parsed spreadsheets, INS catalogue and dimension elements, Interior listing and pages, and Environment workbooks are cached with freshness plus stale grace (for example 24 h plus 24 h and 64 entries or 256 MiB for CKAN files, `crates/tn-cache/src/policy.rs:146-183`, `crates/tn-ckan-server/src/rows.rs:1097-1110`); concurrent callers of one key share one fetch. Not cached: CKAN metadata, DataStore rows, PDFs, INS observations, fan-out discovery results (current-state description; `crates/tn-ckan-server/src/climate.rs:530-539`). A repeated file read still starts with an uncached `resource_show` before the cache is consulted (`crates/tn-ckan-server/src/rows.rs:398`, `:462-470`; review finding X2-F01, CONFIRMED). A stale value is served only after the refresh has failed, so a degraded portal makes every post-TTL read wait the full retry window (`crates/tn-cache/src/cache.rs:540-650`; X2-F04, CONFIRMED). First-time access to a dataset has no warm-up: nothing is ingested ahead of a request; the only start-up work is a capability probe per portal, and the server answers `tools/list` before any portal answers (`servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe`). Warm sessions: HTTP mode is stateless, so there is no session warmth; the caches are process-wide. Cold versus warm timing: not measured.",
+   "current_state": "Differences between access types come from caches, not objectives. Parsed spreadsheets, INS catalogue and dimension elements, Interior listing and pages, and Environment workbooks are cached with freshness plus stale grace (for example 24 h plus 24 h and 64 entries or 256 MiB for CKAN files, `crates/tn-cache/src/policy.rs:146-183`, `crates/tn-ckan-server/src/rows.rs:1097-1110`); concurrent callers of one key share one fetch. Not cached: CKAN metadata, DataStore rows, PDFs, INS observations, fan-out discovery results (current-state description; `crates/tn-ckan-server/src/climate.rs:530-539`). A repeated file read still starts with an uncached `resource_show` before the cache is consulted (`crates/tn-ckan-server/src/rows.rs:398`, `:462-470`; review finding [[CR:X2-F01]], CONFIRMED). A stale value is served only after the refresh has failed, so a degraded portal makes every post-TTL read wait the full retry window (`crates/tn-cache/src/cache.rs:540-650`; [[CR:X2-F04]], CONFIRMED). First-time access to a dataset has no warm-up: nothing is ingested ahead of a request; the only start-up work is a capability probe per portal, and the server answers `tools/list` before any portal answers (`servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe`). Warm sessions: HTTP mode is stateless, so there is no session warmth; the caches are process-wide. Cold versus warm timing: not measured.",
    "evidence": [
     {
      "type": "code",
@@ -446,7 +446,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Make a cached file read independent of an uncached resource_show and serve stale-while-refreshing",
-     "summary": "read_tabular and read_pdf call resource_show before the cache lookup (X2-F01) and a stale entry is served only after the refresh fails (X2-F04), so repeated and degraded-portal reads pay full upstream latency. Fix needs a decision on staleness limits.",
+     "summary": "read_tabular and read_pdf call resource_show before the cache lookup ([[CR:X2-F01]]) and a stale entry is served only after the refresh fails ([[CR:X2-F04]]), so repeated and degraded-portal reads pay full upstream latency. Fix needs a decision on staleness limits.",
      "acceptance": "A conformance test with a scripted portal shows a repeat read inside the freshness window issues no upstream request, and a stale-in-grace read returns within a stated bound while a refresh runs."
     }
    ],
@@ -512,7 +512,7 @@
      "note": "One RateLimiter::direct per listener (global bucket), not per client."
     }
    ],
-   "assessment": "The only transport measurements in the repository are of upstream portals. Review finding X2-F08 (CONFIRMED): TESTING-STRATEGY justifies not load-testing by citing 'per-client RPS and burst caps in remote mode', but the edge limiter is one global bucket per listener, so that sentence is wrong (`crates/tn-mcp-remote/src/serve.rs:222-225`, `:467`). Inference: stdio avoids HTTP overhead and the edge; HTTP adds auth, rate limit and JSON framing, but the size of that is unknown. Infrastructure sizing is out of scope; only the application-level overhead is in question here.",
+   "assessment": "The only transport measurements in the repository are of upstream portals. Review finding [[CR:X2-F08]] (CONFIRMED): TESTING-STRATEGY justifies not load-testing by citing 'per-client RPS and burst caps in remote mode', but the edge limiter is one global bucket per listener, so that sentence is wrong (`crates/tn-mcp-remote/src/serve.rs:222-225`, `:467`). Inference: stdio avoids HTTP overhead and the edge; HTTP adds auth, rate limit and JSON framing, but the size of that is unknown. Infrastructure sizing is out of scope; only the application-level overhead is in question here.",
    "target_recommendation": "PROPOSAL: build the harness described in the gap (stdio and HTTP, same fixtures, representative call sequences) and report latency, throughput, memory and connection counts; correct the TESTING-STRATEGY wording. Keep the 'no load test without a deployment target' decision for throughput claims, but allow relative comparisons.",
    "decision_owner": "Technical Lead",
    "validation": "Harness output for both transports on one commit; TESTING-STRATEGY text matches the code.",
@@ -540,7 +540,7 @@
      "priority": "P3",
      "owner_role": "Technical Lead",
      "title": "Correct TESTING-STRATEGY: remote mode has one global rate bucket, not per-client caps",
-     "summary": "docs/01-program/TESTING-STRATEGY.md:10-22 cites per-client RPS and burst caps; the edge uses a single global limiter counted per HTTP request (review finding X2-F08, CONFIRMED). Per-client limits are tracked with the OAuth/multi-tenant discussion (#57).",
+     "summary": "docs/01-program/TESTING-STRATEGY.md:10-22 cites per-client RPS and burst caps; the edge uses a single global limiter counted per HTTP request (review finding [[CR:X2-F08]], CONFIRMED). Per-client limits are tracked with the OAuth/multi-tenant discussion (#57).",
      "acceptance": "The document describes the global limiter accurately and a docs check or review confirms no other file claims per-client caps."
     }
    ],
@@ -749,7 +749,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "No stage-level overhead is measured or targeted (undecided); the stages exist and one is bounded (partial); verified by code reading, not by timing.",
-   "current_state": "Stages: JSON-RPC framing and parsing are done by rmcp (a dependency; not modified by this project); `dispatch` then checks argument names against the tool's schema, clamps counts and refuses out-of-range numbers (`crates/tn-mcp-common/src/instrument.rs:196-215`, `:486-551`); handlers deserialise portal JSON (`crates/tn-http/src/client.rs:304-311`); results are sanitised and wrapped in an envelope; the response is serialised once by `serialized_len` through a counting sink that stops at the 1 MiB ceiling, then serialised again by rmcp for the wire (`crates/tn-mcp-common/src/instrument.rs:688-738`, `:756-790`), and the structured content is mirrored as text, so a result is held in more than one form. None of these stages is timed or benchmarked (no benches; CODE-28 in `docs/07-reference/AUDIT-2026-11-27.md:1772` records this and an unnecessary input copy in `crates/tn-tabular/src/parse.rs`, review finding X2-F02). A JSON body up to 32 MiB is decoded on the async worker (X2-F07, CONFIRMED, with the stall stated as inference by the reviewer). Which stages merit optimisation: not established.",
+   "current_state": "Stages: JSON-RPC framing and parsing are done by rmcp (a dependency; not modified by this project); `dispatch` then checks argument names against the tool's schema, clamps counts and refuses out-of-range numbers (`crates/tn-mcp-common/src/instrument.rs:196-215`, `:486-551`); handlers deserialise portal JSON (`crates/tn-http/src/client.rs:304-311`); results are sanitised and wrapped in an envelope; the response is serialised once by `serialized_len` through a counting sink that stops at the 1 MiB ceiling, then serialised again by rmcp for the wire (`crates/tn-mcp-common/src/instrument.rs:688-738`, `:756-790`), and the structured content is mirrored as text, so a result is held in more than one form. None of these stages is timed or benchmarked (no benches; CODE-28 in `docs/07-reference/AUDIT-2026-11-27.md:1772` records this and an unnecessary input copy in `crates/tn-tabular/src/parse.rs`, review finding [[CR:X2-F02]]). A JSON body up to 32 MiB is decoded on the async worker ([[CR:X2-F07]], CONFIRMED, with the stall stated as inference by the reviewer). Which stages merit optimisation: not established.",
    "evidence": [
     {
      "type": "code",

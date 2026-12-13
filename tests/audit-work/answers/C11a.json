@@ -546,7 +546,7 @@
     {
      "type": "external",
      "ref": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
-     "note": "Servers implementing authorization MUST validate that tokens were issued for them as audience (research note B4.6)."
+     "note": "Servers implementing authorization MUST validate that tokens were issued for them as audience (MCP specification, authorization section, as read for this audit)."
     },
     {
      "type": "issue",

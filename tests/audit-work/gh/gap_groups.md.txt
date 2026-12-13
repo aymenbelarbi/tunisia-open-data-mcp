@@ -34,7 +34,7 @@
 
 ## GG-007 [Documentation; P3; Technical Lead; categories [2]] Correct ARCHITECTURE.md's 'what varies by portal' section to match PORTAL_TOOLS, host maps and per-portal tool modules
 - gaps: G-Q012-1
-- summary: ARCHITECTURE.md:84-91 and :41-56 claim portal specifics are only profile values and that rmcp references number fifteen; code has per-portal tool routing and 19 rmcp mentions in server.rs (review finding X4-F02).
+- summary: ARCHITECTURE.md:84-91 and :41-56 claim portal specifics are only profile values and that rmcp references number fifteen; code has per-portal tool routing and 19 rmcp mentions in server.rs (review finding [[CR:X4-F02]]).
 - acceptance: The section lists every place a new portal must be added and a test or grep recipe in the doc reproduces the counts it states.
 
 ## GG-008 [Engineering; P2; Technical Lead; categories [2]] Add an overlap review step and a search/fetch-versus-typed-tool consistency test
@@ -89,7 +89,7 @@
 
 ## GG-018 [Bug; P1; Technical Lead; categories [3]] Cache hits inside the freshness window are reported as freshly retrieved with no age caveat
 - gaps: G-Q026-1, G-Q029-2
-- summary: Fresh cache entries (up to 24 h for parsed files, 12 h for crawl indexes and INS catalogue) yield `stale_age() == None`, so the envelope's retrieved_at shows the call time and no caveat marks the age. A correction or removal published inside the window is invisible and provenance overstates freshness. Review findings U02-F01 and X3-F01 (both CONFIRMED); not tracked by an existing issue.
+- summary: Fresh cache entries (up to 24 h for parsed files, 12 h for crawl indexes and INS catalogue) yield `stale_age() == None`, so the envelope's retrieved_at shows the call time and no caveat marks the age. A correction or removal published inside the window is invisible and provenance overstates freshness. Review findings [[CR:X3-F01]] (both CONFIRMED); not tracked by an existing issue.
 - acceptance: A test fetches a cached resource twice with a controlled clock; the second envelope states the original retrieval time or a cache-age caveat, and `retrieved_at` is not the call time; all cache call sites covered (extend tests/conformance/tests/cache_freshness.rs to behaviour).
 
 ## GG-019 [Bug; P3; Technical Lead; categories [3]] Parsed-file cache key omits portal and download URL, so a changed file URL serves the old parse until expiry
@@ -99,7 +99,7 @@
 
 ## GG-020 [Engineering; P2; Technical Lead; categories [3]] Make schema and markup drift detection uniform across adapters (interior emits no signal; two drift signal kinds are never emitted)
 - gaps: G-Q028-1
-- summary: Only the environment server emits `SelectorMatchedNothing`; the interior server fails per request without a signal or incomplete-refresh record, and `MappedResourceMissing` and `DatastoreDeactivated` have no production emitter, so health output cannot show those drifts. Review finding U07-F06 (CONFIRMED). Also covers null-tolerant CKAN models (U04-F01) and a recognised WAF block-page error (REVERIFY-2026-12-11 section 5).
+- summary: Only the environment server emits `SelectorMatchedNothing`; the interior server fails per request without a signal or incomplete-refresh record, and `MappedResourceMissing` and `DatastoreDeactivated` have no production emitter, so health output cannot show those drifts. Review finding [[CR:U07-F06]] (CONFIRMED). Also covers null-tolerant CKAN models ([[CR:U04-F01]]) and a recognised WAF block-page error (REVERIFY-2026-12-11 section 5).
 - acceptance: A test per adapter changes a fixture's markup or schema and asserts a typed error and a drift signal in the health report; no DriftSignal variant without a production emitter; a CKAN fixture with a null optional-in-practice field parses.
 
 ## GG-021 [Documentation; P2; Technical Lead; categories [3]] Define a source-adapter contract: responsibilities, and a typed capability and limitation descriptor each adapter publishes
@@ -229,13 +229,13 @@
 
 ## GG-046 [Bug; P2; Technical Lead; categories [5]] Report cache age on fresh-window cache hits instead of stamping retrieved_at as the call time
 - gaps: G-Q044-2, G-Q049-1
-- summary: Freshness::Fresh has no age, so a cache hit up to 24 h (parsed files, INS catalogue) or 12 h (crawl indexes) old is stamped retrieved_at = now with no caveat (X3-F01, U02-F01 confirmed). The timeliness of the answer is therefore misreported for these paths; tests/conformance/tests/cache_freshness.rs is a lexical ledger only.
+- summary: Freshness::Fresh has no age, so a cache hit up to 24 h (parsed files, INS catalogue) or 12 h (crawl indexes) old is stamped retrieved_at = now with no caveat ([[CR:X3-F01]] confirmed). The timeliness of the answer is therefore misreported for these paths; tests/conformance/tests/cache_freshness.rs is a lexical ledger only.
 - acceptance: A behavioural conformance test fetches a cached value twice and asserts retrieved_at equals the original fetch time (or a cached-age field is present) on the second call, for the interior, environment, INS and CKAN file read paths.
 
 ## GG-047 [Bug; P1; Technical Lead; categories [5]] Stop silent data alteration in tabular ingestion: merged cells, hidden or unreadable sheets, year-label headers, non-UTF-8 encodings, decimal-comma CSVs, cell cut-off, integer-valued floats
 - gaps: G-Q045-1, G-Q048-1
-- summary: Confirmed review findings (X3-F02..F05, U06-F03..F05, F08..F10, F13) show tn-tabular can return altered or incomplete tables with header_confidence High and no caveat: merged label cells become null, a hidden sheet is the default sheet, a failing sheet is skipped silently, Windows-1256 CSV decodes as Latin mojibake, cells are cut at 32 KiB without a flag, impossible date serials render as plausible dates. No open GitHub issue found in the local index tracks these.
-- acceptance: For each listed case a fixture test in crates/tn-tabular shows either corrected output or a caveat (uncertain_header or partial_coverage) naming the alteration; the fuzz/test coverage gap in U06-F12 is closed for TSV, XLSM and hidden sheets.
+- summary: Confirmed review findings ([[CR:X3-F02]]..F05, [[CR:U06-F03]]..F05, F08..F10, F13) show tn-tabular can return altered or incomplete tables with header_confidence High and no caveat: merged label cells become null, a hidden sheet is the default sheet, a failing sheet is skipped silently, Windows-1256 CSV decodes as Latin mojibake, cells are cut at 32 KiB without a flag, impossible date serials render as plausible dates. No open GitHub issue found in the local index tracks these.
+- acceptance: For each listed case a fixture test in crates/tn-tabular shows either corrected output or a caveat (uncertain_header or partial_coverage) naming the alteration; the fuzz/test coverage gap in [[CR:U06-F12]] is closed for TSV, XLSM and hidden sheets.
 
 ## GG-048 [Engineering; P2; Technical Lead; categories [5]] Report every row dropped by validation to the caller, not only in logs
 - gaps: G-Q045-2, G-Q048-2
@@ -434,12 +434,12 @@
 
 ## GG-087 [Validation; P2; Technical Lead; categories [8]] Add a cross-SDK interoperability run (non-rmcp client) and protocol suites for the four single-portal binaries
 - gaps: G-Q090-3
-- summary: Every conformance client is rmcp, the same SDK as the servers, with empty client capabilities, so a bug shared by both halves or a capability-dependent path is invisible; the single-portal binaries (11-16 tools each) are checked only for their golden surface and portal routing (review finding U11-F11, not otherwise tracked).
+- summary: Every conformance client is rmcp, the same SDK as the servers, with empty client capabilities, so a bug shared by both halves or a capability-dependent path is invisible; the single-portal binaries (11-16 tools each) are checked only for their golden surface and portal routing (review finding [[CR:U11-F11]], not otherwise tracked).
 - acceptance: A scripted run with a second MCP client implementation (TypeScript SDK or MCP Inspector CLI) completes discover/initialize, tools/list and one tools/call against the stdio binary and the HTTP edge; the protocol, portability and annotation suites iterate the single-portal binaries too and fail when a
 
 ## GG-088 [Bug; P3; Technical Lead; categories [8]] Bound the progress-heartbeat write so a client that stops reading cannot stall a call past its deadline
 - gaps: G-Q091-1
-- summary: In dispatch the heartbeat notification is awaited inside the select arm (instrument.rs:269-273); while the transport write blocks, the call future, the 600 s deadline and the cancellation token are not polled (review finding U09-F05, code-read only, not reproduced; not tracked in any issue).
+- summary: In dispatch the heartbeat notification is awaited inside the select arm (instrument.rs:269-273); while the transport write blocks, the call future, the 600 s deadline and the cancellation token are not polled (review finding [[CR:U09-F05]], code-read only, not reproduced; not tracked in any issue).
 - acceptance: A test with a client that sends a progress token and then stops draining the transport shows the call still ends with the deadline answer or cancellation within TOOL_DEADLINE plus a small bound; the heartbeat send is wrapped in a timeout or moved off the select loop.
 
 ## GG-089 [Documentation; P3; Technical Lead; categories [8]] Document client-capability behaviour (text always complete, no structuredContent on errors, progress on request, nothing needs sampling/elicitation/roots) and test it with a capability-declaring client
@@ -449,7 +449,7 @@
 
 ## GG-090 [Bug; P2; Technical Lead; categories [8]] fetch advertises resource ids it then refuses: PDF resources are listed as fetchable but unsupported
 - gaps: G-Q092-1
-- summary: fetch_dataset renders every resource as 'fetch <portal>:resource:<uuid>' while fetch_resource sends every id to the tabular reader, which refuses PDFs and other formats; read_pdf_resource exists but is unreachable through fetch, and the refusal text wrongly says PDFs cannot be parsed. A search-and-fetch-only client hits a dead end. Found in review (U01-F05); not tracked in any issue.
+- summary: fetch_dataset renders every resource as 'fetch <portal>:resource:<uuid>' while fetch_resource sends every id to the tabular reader, which refuses PDFs and other formats; read_pdf_resource exists but is unreachable through fetch, and the refusal text wrongly says PDFs cannot be parsed. A search-and-fetch-only client hits a dead end. Found in review ([[CR:U01-F05]]); not tracked in any issue.
 - acceptance: A test fetches every resource id that a fetched dataset advertises (PDF, CSV, XLSX fixtures) and gets text or a correct refusal naming a reachable alternative; the refusal wording no longer says PDFs cannot be parsed.
 
 ## GG-091 [Validation; P2; Product Owner; categories [8]] Build an opt-in tool-selection and answer-quality evaluation harness (TOOL-27, #83)
@@ -559,7 +559,7 @@
 
 ## GG-112 [Documentation; P3; Technical Lead; categories [11]] Correct TESTING-STRATEGY.md claim of per-client rate limits in remote mode
 - gaps: G-Q126-1
-- summary: docs/01-program/TESTING-STRATEGY.md says per-client RPS and burst caps are enforced in remote mode; the code has one global limiter and the library docs say per-client limiting is deliberately absent (prior review item X2-F08).
+- summary: docs/01-program/TESTING-STRATEGY.md says per-client RPS and burst caps are enforced in remote mode; the code has one global limiter and the library docs say per-client limiting is deliberately absent (prior review item [[CR:X2-F08]]).
 - acceptance: TESTING-STRATEGY.md describes the limit as global, consistent with crates/tn-mcp-remote/src/lib.rs and serve.rs, and check-docs passes.
 
 ## GG-113 [Engineering; P2; Security Owner; categories [11]] Support removing a bearer token without restarting the remote edge
@@ -594,7 +594,7 @@
 
 ## GG-119 [Engineering; P3; Technical Lead; categories [11]] Declare and enforce maximum lengths for every free-text and list tool argument, and validate identifiers before the portal lookup
 - gaps: G-Q140-1
-- summary: Only `tags` carries a size cap; free-text `query`, `sort`, `fields`, `filters` and place names are unbounded. Review finding U01-F02 (confirmed) adds that malformed ids are checked after the ten-second portal lookup and are reported as a portal outage.
+- summary: Only `tags` carries a size cap; free-text `query`, `sort`, `fields`, `filters` and place names are unbounded. Review finding [[CR:U01-F02]] (confirmed) adds that malformed ids are checked after the ten-second portal lookup and are reported as a portal outage.
 - acceptance: A conformance test fails if any string property in any tool schema lacks maxLength or any array lacks maxItems; a malformed id is refused immediately with invalid_arguments while the portal check is still pending.
 
 ## GG-120 [Engineering; P3; Technical Lead; categories [11]] Constrain model-supplied DataStore sort, fields and free-text query to a validated grammar before they reach the portal
@@ -604,7 +604,7 @@
 
 ## GG-121 [Bug; P1; Security Owner; categories [11]] Remove dead and third-party-controlled hosts from the HTTPS resource-download allowlist (openbaladiati.tn and app.openbaladiati.tn)
 - gaps: G-Q142-1, G-Q143-1
-- summary: RESOURCE_HOSTS still permits openbaladiati.tn, which the code itself says now serves an unrelated blog, and app.openbaladiati.tn, which is NXDOMAIN. They carry the ordinary public-CA TLS profile, so an https resource URL listed by a portal for those names is fetched and handed to the in-process spreadsheet and PDF parsers that have open memory-exhaustion findings (U06-F01, U06-F02). Allowlist membership is the only control on a portal-supplied URL. Closed issue #59 discussed the hosts but they r
+- summary: RESOURCE_HOSTS still permits openbaladiati.tn, which the code itself says now serves an unrelated blog, and app.openbaladiati.tn, which is NXDOMAIN. They carry the ordinary public-CA TLS profile, so an https resource URL listed by a portal for those names is fetched and handed to the in-process spreadsheet and PDF parsers that have open memory-exhaustion findings ([[CR:U06-F01]], [[CR:U06-F02]]). Allowlist membership is the only control on a portal-supplied URL. Closed issue #59 discussed the ho
 - acceptance: A test asserts every RESOURCE_HOSTS entry is either exercised by a recorded fixture as government-controlled or removed; HostAllowlist::portal_family().permits("openbaladiati.tn") is false; the orphaned-host hint still explains why such resources are unreadable.
 
 ## GG-122 [Decision; P3; Data Steward; categories [11]] Decide whether operators need a way to withdraw a dataset or resource from the servers without a release
@@ -614,7 +614,7 @@
 
 ## GG-123 [Bug; P2; Technical Lead; categories [11]] Treat a redirect-hop cap or an unfollowed 3xx response as an error instead of a successful body
 - gaps: G-Q143-2
-- summary: Review finding U05-F01, reproduced with a scratch loopback server: the redirect policy stops at five hops and only 429/4xx/5xx statuses become errors, so a 3xx body is parsed as the resource. Not an SSRF escape (every hop is allowlisted) but it turns a redirect loop into plausible data.
+- summary: Review finding [[CR:U05-F01]], reproduced with a scratch loopback server: the redirect policy stops at five hops and only 429/4xx/5xx statuses become errors, so a 3xx body is parsed as the resource. Not an SSRF escape (every hop is allowlisted) but it turns a redirect loop into plausible data.
 - acceptance: A test with a six-hop chain and a 302 without Location both return HttpError, not bytes; existing redirect tests still pass.
 
 ## GG-124 [Engineering; P2; Technical Lead; categories [11]] Verify read-only behaviour at the connector boundary: method allowlist in tn-http and a recording-portal test over every tool
@@ -624,12 +624,12 @@
 
 ## GG-125 [Decision; P1; Security Owner; categories [11]] Decide parser isolation: in-process guards only or a resource-limited child process
 - gaps: G-Q146-1
-- summary: Already tracked as item 13 of #68 (milestone M8, #70). Hostile spreadsheets and PDFs are still parsed in-process; review findings U06-F01 and U06-F02 show a 1 KB PDF and a 1.2 MB XLS driving gigabytes of memory, and an abandoned parse keeps its slot until it ends. Listed here so Q146's acceptance has an owner; do not duplicate the issue.
-- acceptance: #68 item 13 is ticked with the chosen option; the crafted U06 inputs are refused or contained without the server process terminating, shown by a test.
+- summary: Already tracked as item 13 of #68 (milestone M8, #70). Hostile spreadsheets and PDFs are still parsed in-process; review findings [[CR:U06-F01]] and [[CR:U06-F02]] show a 1 KB PDF and a 1.2 MB XLS driving gigabytes of memory, and an abandoned parse keeps its slot until it ends. Listed here so Q146's acceptance has an owner; do not duplicate the issue.
+- acceptance: #68 item 13 is ticked with the chosen option; the crafted XLS and PDF inputs of [[CR:U06-F02]] and [[CR:U06-F01]] are refused or contained without the server process terminating, shown by a test.
 
 ## GG-126 [Bug; P2; Technical Lead; categories [11]] Make the drift baseline write race-free: unique staging name, cleanup on failure and a per-binary default path
 - gaps: G-Q146-2
-- summary: Review findings U10-F02 and U10-F03 (confirmed). All CKAN binaries share one default baseline file guarded only by an in-process mutex, the staging file name is fixed and not cleaned on failure, and a signal is absorbed into the baseline after one log line. tn-cache already solved the same problem for its files.
+- summary: Review findings [[CR:U10-F02]] and [[CR:U10-F03]] (confirmed). All CKAN binaries share one default baseline file guarded only by an in-process mutex, the staging file name is fixed and not cleaned on failure, and a signal is absorbed into the baseline after one log line. tn-cache already solved the same problem for its files.
 - acceptance: Two processes writing concurrently leave a valid JSON file and no *.tmp file; a failed write removes its staging file; each binary defaults to its own baseline path or locks the shared one.
 
 ## GG-127 [Decision; P1; Legal Counsel; categories [11]] Decide the personal-data handling posture for portal rows relayed to AI clients (classification, filtering, retention, escalation)
@@ -659,12 +659,12 @@
 
 ## GG-132 [Bug; P1; Technical Lead; categories [11]] Hostile or corrupted spreadsheet and PDF inputs still exceed the documented memory and time bounds (XLS shared strings, pdf_guard /Length resolution)
 - gaps: G-Q155-1
-- summary: Review U06-F02 (confirmed): a 1.2 MB XLS takes about 7.7 GB because calamine clones shared strings per cell at open and the cap applies afterwards; U06-F06: pdf_guard's own /Length resolution is quadratic (42 s on a 4 MB PDF before any parser runs); U06-F07: page count makes PDF reading super-quadratic. The security model claims these inputs are bounded before parsing; parser isolation under RLIMIT is deferred (#68 item 13, #93).
+- summary: Review [[CR:U06-F02]] (confirmed): a 1.2 MB XLS takes about 7.7 GB because calamine clones shared strings per cell at open and the cap applies afterwards; [[CR:U06-F06]]: pdf_guard's own /Length resolution is quadratic (42 s on a 4 MB PDF before any parser runs); [[CR:U06-F07]]: page count makes PDF reading super-quadratic. The security model claims these inputs are bounded before parsing; parser isolation under RLIMIT is deferred (#68 item 13, #93).
 - acceptance: The recorded hostile XLS and PDF fixtures complete within the documented memory and time limits in a test that fails if the bound is removed, and SECURITY-MODEL.md states the measured bound.
 
 ## GG-133 [Engineering; P2; Technical Lead; categories [11]] Report silently corrupted spreadsheet and CSV content as caveats (hidden sheets, clamped Excel dates, undetected legacy encodings)
 - gaps: G-Q155-2
-- summary: Confirmed reviews U06-F08, U06-F10, U06-F05: a hidden sheet is returned as the default sheet, impossible date serials render as plausible dates, and non-UTF-8 CSV is always decoded as Windows-1252 with header confidence High. Each lets corrupted or manipulated content reach a model with no signal.
+- summary: Confirmed reviews [[CR:U06-F08]], [[CR:U06-F10]], [[CR:U06-F05]]: a hidden sheet is returned as the default sheet, impossible date serials render as plausible dates, and non-UTF-8 CSV is always decoded as Windows-1252 with header confidence High. Each lets corrupted or manipulated content reach a model with no signal.
 - acceptance: Each of the three cases has a test that produces a caveat or an explicit refusal, and the envelope schema names the new caveat wording.
 
 ## GG-134 [Decision; P3; Security Owner; categories [11]] Decide whether content-level anomaly or malware detection on downloaded portal files is in scope
@@ -684,27 +684,27 @@
 
 ## GG-137 [Bug; P1; Technical Lead; categories [11]] Restore a green dependency scan and gate releases on it: bump yanked serde 1.0.229, add cargo-audit/cargo-deny and --locked tests to release verification, scan fuzz/Cargo.lock
 - gaps: G-Q157-1
-- summary: On the audit commit `cargo deny check` fails because serde, serde_core and serde_derive 1.0.229 are yanked (yanked = deny), cargo-audit reports the same as warnings; release.yml has no scan step and its verify job's `cargo test` runs without --locked (the archive build in scripts/package-release.sh:66 is --locked) (review U12-F01, U12-F03, U12-F10; audit items SEC-13/CI-10 listed under #77); and fuzz/Cargo.lock holds the same yanked serde and zip 9.9.0 versus 9.7.3 shipped and is scanned by noth
+- summary: On the audit commit `cargo deny check` fails because serde, serde_core and serde_derive 1.0.229 are yanked (yanked = deny), cargo-audit reports the same as warnings; release.yml has no scan step and its verify job's `cargo test` runs without --locked (the archive build in scripts/package-release.sh:66 is --locked) (review [[CR:U12-F01]], [[CR:U12-F03]], [[CR:U12-F10]]; audit items SEC-13/CI-10 listed under #77); and fuzz/Cargo.lock holds the same yanked serde and zip 9.9.0 versus 9.7.3 shipped a
 - acceptance: `cargo deny check` and `cargo audit --deny warnings` exit 0 on main; release.yml runs both before any publish job and its verify job tests with --locked; a conformance test fails if either is removed; fuzz/Cargo.lock is covered by a scan or removed.
 
 ## GG-138 [Engineering; P2; Technical Lead; categories [11]] Pin every GitHub Action to a full commit SHA and enforce it with a conformance test
 - gaps: G-Q157-2
-- summary: All `uses:` entries are mutable tags or branches (`@v5`, `@v2`, `@stable`, `@master`), including jobs with id-token, attestations and packages write. Already listed as an open item in #93 (CI-21, SEC-15) and U12-F07; no test enforces SHA pinning and EmbarkStudios/cargo-deny-action@v2 lets the cargo-deny version float.
+- summary: All `uses:` entries are mutable tags or branches (`@v5`, `@v2`, `@stable`, `@master`), including jobs with id-token, attestations and packages write. Already listed as an open item in #93 (CI-21, SEC-15) and [[CR:U12-F07]]; no test enforces SHA pinning and EmbarkStudios/cargo-deny-action@v2 lets the cargo-deny version float.
 - acceptance: `grep -rnE 'uses: [^@]+@[^0-9a-f]' .github/workflows` finds nothing except local actions; a workflow_hygiene test asserts 40-hex pins with a version comment; Dependabot proposes SHA bumps.
 
 ## GG-139 [Engineering; P3; Technical Lead; categories [11]] Make Dependabot pull requests pass the commit-reference check and stop it bumping the MSRV toolchain pin
 - gaps: G-Q157-3
-- summary: Review U12-F08/U12-F09: check-commit-refs.sh rejects every Dependabot commit message, so all open dependency PRs (#84-#91) are red, and PR #87 would change `dtolnay/rust-toolchain@1.89` to a different version. This slows security updates.
+- summary: Review [[CR:U12-F08]]/[[CR:U12-F09]]: check-commit-refs.sh rejects every Dependabot commit message, so all open dependency PRs (#84-#91) are red, and PR #87 would change `dtolnay/rust-toolchain@1.89` to a different version. This slows security updates.
 - acceptance: A Dependabot PR on a trivial bump passes the references job and the MSRV pin is excluded in dependabot.yml.
 
 ## GG-140 [Bug; P2; Technical Lead; categories [11]] Close the remaining untrusted-content gaps: scrub caveats in search/fetch metadata, validate scraped workbook URLs, and make the sanitisation tests fail on real regressions
 - gaps: G-Q158-1, G-Q161-1
-- summary: Portal text is sanitised and labelled by one mechanism, but review found places it is bypassed or weakly guarded: (a) U09-F01 (plausible): `DocumentMetadata::new` renders caveats with `Caveat::describe` on raw caveats, skipping the scrub `ResultEnvelope::with_caveat` applies, so the `search`/`fetch` path does not get the hidden-character cleaning (`crates/tn-mcp-common/src/discovery.rs:129-135`); (b) U07-F07 (confirmed): `list_environment_inventories` returns workbook URLs scraped from page link
+- summary: Portal text is sanitised and labelled by one mechanism, but review found places it is bypassed or weakly guarded: (a) [[CR:U09-F01]] (plausible): `DocumentMetadata::new` renders caveats with `Caveat::describe` on raw caveats, skipping the scrub `ResultEnvelope::with_caveat` applies, so the `search`/`fetch` path does not get the hidden-character cleaning (`crates/tn-mcp-common/src/discovery.rs:129-135`); (b) [[CR:U07-F07]] (confirmed): `list_environment_inventories` returns workbook URLs scraped 
 - acceptance: Each of (a)-(d) has a test that fails when the fix is reverted: the fetch-metadata caveats contain no hidden characters on a hostile portal, a workbook link to another host is dropped or flagged before being returned, the ledger test fails when a tool's own module does not use the sanitiser, and the
 
 ## GG-141 [Engineering; P2; Technical Lead; categories [11]] Pin server instructions and single-portal binary tool objects in the golden conformance record
 - gaps: G-Q159-1
-- summary: Golden JSON covers full tool objects only for tn-opendata-mcp, tn-ins-mcp, tn-environnement-mcp and tn-interieur-mcp; the four single-portal binaries are pinned by name only and no server's `instructions` string is pinned beyond substring assertions (review U11-F11). A change to instructions or to a single-portal description would pass CI.
+- summary: Golden JSON covers full tool objects only for tn-opendata-mcp, tn-ins-mcp, tn-environnement-mcp and tn-interieur-mcp; the four single-portal binaries are pinned by name only and no server's `instructions` string is pinned beyond substring assertions (review [[CR:U11-F11]]). A change to instructions or to a single-portal description would pass CI.
 - acceptance: Golden files hold instructions and the tool objects of every shipped binary, and editing any of them fails a named conformance test.
 
 ## GG-142 [Decision; P3; Security Owner; categories [11]] Decide how outbound tool arguments are treated as an exfiltration channel (length limits and plaintext portals)
@@ -759,17 +759,17 @@
 
 ## GG-152 [Bug; P2; Technical Lead; categories [12]] Bound a tool call's worst-case latency with an overall retry budget
 - gaps: G-Q178-3
-- summary: send_with_retry has no overall time bound; five attempts of 60 s (CKAN) or 180 s (INS) exceed client timeouts and, for INS, the 600 s deadline (review finding X2-F03, CONFIRMED; crates/tn-http/src/client.rs:417-470). Also a stale cached value is served only after the refresh fails (X2-F04).
+- summary: send_with_retry has no overall time bound; five attempts of 60 s (CKAN) or 180 s (INS) exceed client timeouts and, for INS, the 600 s deadline (review finding [[CR:X2-F03]], CONFIRMED; crates/tn-http/src/client.rs:417-470). Also a stale cached value is served only after the refresh fails ([[CR:X2-F04]]).
 - acceptance: A test with a scripted portal that never answers shows a call finishing or failing within a documented overall bound, for CKAN and INS hosts, and a stale value is returned within that bound when one exists.
 
 ## GG-153 [Engineering; P2; Technical Lead; categories [12]] Make a cached file read independent of an uncached resource_show and serve stale-while-refreshing
 - gaps: G-Q180-3
-- summary: read_tabular and read_pdf call resource_show before the cache lookup (X2-F01) and a stale entry is served only after the refresh fails (X2-F04), so repeated and degraded-portal reads pay full upstream latency. Fix needs a decision on staleness limits.
+- summary: read_tabular and read_pdf call resource_show before the cache lookup ([[CR:X2-F01]]) and a stale entry is served only after the refresh fails ([[CR:X2-F04]]), so repeated and degraded-portal reads pay full upstream latency. Fix needs a decision on staleness limits.
 - acceptance: A conformance test with a scripted portal shows a repeat read inside the freshness window issues no upstream request, and a stale-in-grace read returns within a stated bound while a refresh runs.
 
 ## GG-154 [Documentation; P3; Technical Lead; categories [12]] Correct TESTING-STRATEGY: remote mode has one global rate bucket, not per-client caps
 - gaps: G-Q181-3, G-Q224-3
-- summary: docs/01-program/TESTING-STRATEGY.md:10-22 cites per-client RPS and burst caps; the edge uses a single global limiter counted per HTTP request (review finding X2-F08, CONFIRMED). Per-client limits are tracked with the OAuth/multi-tenant discussion (#57).
+- summary: docs/01-program/TESTING-STRATEGY.md:10-22 cites per-client RPS and burst caps; the edge uses a single global limiter counted per HTTP request (review finding [[CR:X2-F08]], CONFIRMED). Per-client limits are tracked with the OAuth/multi-tenant discussion (#57).
 - acceptance: The document describes the global limiter accurately and a docs check or review confirms no other file claims per-client caps.
 - also titled: Correct TESTING-STRATEGY: the remote edge limiter is one global bucket, not per-client caps
 
@@ -800,7 +800,7 @@
 
 ## GG-160 [Engineering; P2; Technical Lead; categories [12]] Cache resource metadata and built listings so paging and repeated reads do not re-read the portal
 - gaps: G-Q190-1, G-Q191-1
-- summary: read_tabular and read_pdf call resource_show before the cache, query_rows and get_resource_schema repeat it uncached, and find_* listings and PDF pages re-read the whole upstream on every page. Issue #93 records the listing part and proposes a short-lived tn_cache entry keyed without offset and limit; the metadata part (review X2-F01) is not recorded there. state-and-cache-policy.md currently says CKAN metadata is never cached, so the policy must be amended by the owner first.
+- summary: read_tabular and read_pdf call resource_show before the cache, query_rows and get_resource_schema repeat it uncached, and find_* listings and PDF pages re-read the whole upstream on every page. Issue #93 records the listing part and proposes a short-lived tn_cache entry keyed without offset and limit; the metadata part (review [[CR:X2-F01]]) is not recorded there. state-and-cache-policy.md currently says CKAN metadata is never cached, so the policy must be amended by the owner first.
 - acceptance: Following next_offset through a find_* listing, and next_page through a PDF, issues the upstream reads once (asserted by a counting fake portal); a repeat read of a cached resource issues no resource_show or has an explicit, documented freshness rule; state-and-cache-policy.md states the new rule.
 
 ## GG-161 [Investigation; P3; Product Owner; categories [12]] Evaluate richer tool outputs (resource ids in search summaries, sample rows in schema output) against measured call counts
@@ -845,12 +845,12 @@
 
 ## GG-169 [Engineering; P2; Technical Lead; categories [12]] Bound the total time one tool call can spend in retries and backoff
 - gaps: G-Q206-2, G-Q210-2
-- summary: send_with_retry has no overall elapsed-time bound: five attempts at up to 180 s each against INS exceed the 600 s tool deadline, and a stale cached value is served only after the whole retry window has failed (review X2-F03, X2-F04, both confirmed). Add a per-call time budget shared across attempts, and consider returning a stale value early once a budget is spent.
+- summary: send_with_retry has no overall elapsed-time bound: five attempts at up to 180 s each against INS exceed the 600 s tool deadline, and a stale cached value is served only after the whole retry window has failed (review [[CR:X2-F03]], [[CR:X2-F04]], both confirmed). Add a per-call time budget shared across attempts, and consider returning a stale value early once a budget is spent.
 - acceptance: A test with a fake portal that always times out shows a call finishing inside the decided budget with a stale-or-clear error, and no retry sequence can exceed the tool deadline.
 
 ## GG-170 [Engineering; P2; Technical Lead; categories [12]] Stop uncached resource_show from sitting in front of every file read
 - gaps: G-Q206-3, G-Q208-1
-- summary: read_tabular_resource and the PDF reader call resource_show on every call before consulting the cache (rows.rs:398, :720), so a cache hit cannot survive a failing or slow metadata call and every page of a file costs one extra portal round trip (review X2-F01, confirmed). Cache the resource record briefly or key the file cache so a fresh hit needs no metadata call.
+- summary: read_tabular_resource and the PDF reader call resource_show on every call before consulting the cache (rows.rs:398, :720), so a cache hit cannot survive a failing or slow metadata call and every page of a file costs one extra portal round trip (review [[CR:X2-F01]], confirmed). Cache the resource record briefly or key the file cache so a fresh hit needs no metadata call.
 - acceptance: A test with a portal that answers resource_show once then fails shows a second read of the same file within the TTL succeeding from cache with one upstream metadata call in total.
 
 ## GG-171 [Engineering; P2; Technical Lead; categories [12]] Hold built listings and PDF text so paging does not re-read the portal on every page
@@ -870,7 +870,7 @@
 
 ## GG-174 [Engineering; P2; Technical Lead; categories [12]] Coalesce and bound fan-out requests so identical concurrent calls do not multiply upstream load
 - gaps: G-Q208-3
-- summary: list_climate_stations, taxi and agriculture discovery issue one uncached request per item through unbounded join_all, with no single-flight, so identical concurrent calls multiply upstream load (review X2-F06, confirmed). Add a result cache or single-flight and a concurrency cap.
+- summary: list_climate_stations, taxi and agriculture discovery issue one uncached request per item through unbounded join_all, with no single-flight, so identical concurrent calls multiply upstream load (review [[CR:X2-F06]], confirmed). Add a result cache or single-flight and a concurrency cap.
 - acceptance: A test running ten identical concurrent calls against a counting fake portal sees one set of upstream requests, and no tool exceeds a stated concurrent-request cap.
 
 ## GG-175 [Engineering; P2; Technical Lead; categories [12]] Tell the caller which portals a deep search left out and fail when none answered

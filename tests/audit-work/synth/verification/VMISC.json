@@ -1,0 +1,6 @@
+{ "verifier": "VMISC", "complete": false, "items": [
+ {"file": "synth/review_dedupe.json", "verdict": "IN_PROGRESS", "changes": "pending", "checked": "all five merges opened in review/*.json"},
+ {"file": "synth/review_narrative.json", "verdict": "IN_PROGRESS", "changes": "pending: X4-D09 effort 3 not 2; X1-D01 effort 3 not 4; pdf_hostile 36 tests not ~60; archive test lives in tests/ingest.rs", "checked": "stats vs review_all.json"},
+ {"file": "synth/prior-audit-crosswalk.md", "verdict": "IN_PROGRESS", "changes": "pending", "checked": "pending"},
+ {"file": "synth/readme-narrative.md", "verdict": "IN_PROGRESS", "changes": "pending: CR:U07-F02 wrong citation for spreadsheet; one shared token -> shared tokens; revocation needs restart", "checked": "README.md, golden file, logs"}
+]}

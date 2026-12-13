@@ -137,7 +137,7 @@
     {
      "type": "external",
      "ref": "https://www.ins.tn/publication/classification-nationale-des-unites-administratives",
-     "note": "INS publishes an official code system for governorates, delegations and sectors that could serve as the identifier basis (per research note, French half legible)."
+     "note": "INS publishes an official code system for governorates, delegations and sectors that could serve as the identifier basis (read from the source PDF; only the French half was legible)."
     },
     {
      "type": "code",
@@ -150,7 +150,7 @@
      "note": "XLSX cells: Int and Float kept as numbers, DateTime rendered to text, ISO date strings kept as text; no period type."
     }
    ],
-   "assessment": "Fact: preserving values as sent avoids silent errors but pushes interpretation to the client. Risk reported by the research notes from fixture data (not re-verified by the verifier): real sources mix DD/MM/YYYY with time, ISO dates, French and Arabic month names, space-separated thousands and comma decimals ('4 069 681', '47,5'), and currency labels 'Dt', 'DT', 'millime'; the number parser would fail or misread thousands separators (inference from code: `replace(',', \".\")` then parse). A spreadsheet year can serialise as `2011.0`. Tunisian time is fixed UTC+1; the code has no time-zone handling, and CKAN timestamps are naive strings. Limitation: no live data was reachable, so behaviour on current portal data is not established.",
+   "assessment": "Fact: preserving values as sent avoids silent errors but pushes interpretation to the client. Risk seen in fixture data while reading the reference sources for this audit (not re-verified by the verifier): real sources mix DD/MM/YYYY with time, ISO dates, French and Arabic month names, space-separated thousands and comma decimals ('4 069 681', '47,5'), and currency labels 'Dt', 'DT', 'millime'; the number parser would fail or misread thousands separators (inference from code: `replace(',', \".\")` then parse). A spreadsheet year can serialise as `2011.0`. Tunisian time is fixed UTC+1; the code has no time-zone handling, and CKAN timestamps are naive strings. Limitation: no live data was reachable, so behaviour on current portal data is not established.",
    "target_recommendation": "PROPOSAL: define a minimal representation contract per concept and add it incrementally: administrative unit = code + names in fr/ar + source + validity; coordinates = WGS84 decimal degrees with the source column named; period = ISO 8601 interval plus the source string; currency = ISO 4217 TND with a decimal-scale note (millime); unit = source text plus an optional normalised code, never replacing the source; language = BCP 47 tag on bilingual fields. Alternatives: leave to clients and document only. Trade-off: normalisation can hide upstream errors (the climate unit case), so keep the verbatim value beside the normalised one.",
    "decision_owner": "Technical Lead",
    "validation": "A fixture-driven test per concept using the real formats (INS DD/MM/YYYY timestamps, comma decimals, 'Dt'/'DT') asserting normalised plus verbatim output; a review of the contract by a Data Steward.",
@@ -884,7 +884,7 @@
     {
      "type": "external",
      "ref": "https://www.ins.tn/publication/classification-nationale-des-unites-administratives",
-     "note": "INS publishes the national classification of administrative units (code geographique 2012) with INS governorate codes 11-83; per the research note the PDF lists the 24 governorates, delegations and sectors."
+     "note": "INS publishes the national classification of administrative units (code geographique 2012) with INS governorate codes 11-83; the PDF lists the 24 governorates, delegations and sectors."
     },
     {
      "type": "code",

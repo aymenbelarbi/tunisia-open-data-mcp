@@ -693,7 +693,7 @@
 ### Q091 (C08.json) — How will the MCP behave when clients differ in their support for Tools, Resources, Prompts, streaming, progress notifications, sampling, elicitation, or other protocol capabilities?
 - statuses: decision UNDECIDED; implementation IMPLEMENTED; evidence CODE_VERIFIED; class CODE_VERIFIABLE; owner Technical Lead
 - current state: Tools-only; nothing branches on client identity or capabilities; text mirror readable without structuredContent; progress only on request; sampling/elicitation/roots unused; suite client declares no capabilities.
-- assessment: Variance is avoided rather than handled; doubled payload (MCP-12), no Tasks fallback and an unbounded progress write (U09-F05) remain; policy is undocumented.
+- assessment: Variance is avoided rather than handled; doubled payload (MCP-12), no Tasks fallback and an unbounded progress write ([[CR:U09-F05]]) remain; policy is undocumented.
 - proposed: Document client-capability behaviour, bound the heartbeat write, test with a capability-declaring client, decide the response-size target (#68 item 15).
 - gap G-Q091-1 [Bug, P3, Technical Lead]: Bound the progress-heartbeat write so a client that stops reading cannot stall a call past its deadline
 - gap G-Q091-2 [Documentation, P3, Technical Lead]: Document client-capability behaviour (text always complete, no structuredContent on errors, progress on request, nothing needs sampling/elicitation/roots) and test it with a capability-declaring client
@@ -701,7 +701,7 @@
 ### Q092 (C08.json) — What client-side assumptions must the server avoid, particularly around client identity, context, tool selection, and interpretation of returned content?
 - statuses: decision DECIDED; implementation PARTIAL; evidence CODE_VERIFIED; class CODE_VERIFIABLE; owner Technical Lead
 - current state: Server uses no client identity, context or declared capability; ids are opaque and copied; descriptions, instructions, annotations and routing text are tested; portal text is labelled untrusted; fetch advertises PDF ids it refuses.
-- assessment: Assumptions are avoided in code but listed nowhere; tool selection is steered, never measured; fetch dead-end for PDFs (U01-F05); untrusted-text handling depends on the consuming model.
+- assessment: Assumptions are avoided in code but listed nowhere; tool selection is steered, never measured; fetch dead-end for PDFs ([[CR:U01-F05]]); untrusted-text handling depends on the consuming model.
 - proposed: Write the assumptions-to-avoid list, fix fetch/PDF ids, and run the TOOL-27 evaluation (#83) to measure tool selection.
 - gap G-Q092-1 [Bug, P2, Technical Lead]: fetch advertises resource ids it then refuses: PDF resources are listed as fetchable but unsupported
 - gap G-Q092-2 [Validation, P2, Product Owner]: Build an opt-in tool-selection and answer-quality evaluation harness (TOOL-27, #83)
@@ -1058,7 +1058,7 @@
 ### Q140 (C11c.json) — How will every tool enforce input validation, type checking, parameter constraints, schema validation, and operation-specific authorization before execution?
 - statuses: decision DECIDED; implementation PARTIAL; evidence TEST_VERIFIED; class CODE_VERIFIABLE; owner Technical Lead
 - current state: One dispatch point refuses undeclared arguments, non-whole integers and out-of-range numbers from each tool's schema; tools add per-field validators; schemas say additionalProperties false; tests passed.
-- assessment: Strong, tested central validation, but string lengths are unbounded, some id checks follow the portal lookup (U01-F02), and operation-specific authorization is moot while all tools are read-only.
+- assessment: Strong, tested central validation, but string lengths are unbounded, some id checks follow the portal lookup ([[CR:U01-F02]]), and operation-specific authorization is moot while all tools are read-only.
 - proposed: Add maxLength/maxItems to schemas with a conformance test and validate ids before the portal lookup; defer tool-level authorization.
 - gap G-Q140-1 [Engineering, P3, Technical Lead]: Declare and enforce maximum lengths for every free-text and list tool argument, and validate identifiers before the portal lookup
 
@@ -1072,7 +1072,7 @@
 ### Q142 (C11c.json) — How will execution be constrained to approved datasets, fields, functions, operations, and underlying connectors?
 - statuses: decision UNDECIDED; implementation PARTIAL; evidence CODE_VERIFIED; class CODE_VERIFIABLE; owner Data Steward
 - current state: Portals are a closed enum, hosts are allowlisted on default ports, the tool surface is golden-pinned and read-only; any dataset or resource on a configured portal and any column name is accepted.
-- assessment: Connector and operation limits are strong and tested; dataset and field limits do not exist and the resource-host allowlist still holds dead and third-party hosts (X1-F01).
+- assessment: Connector and operation limits are strong and tested; dataset and field limits do not exist and the resource-host allowlist still holds dead and third-party hosts ([[CR:X1-F01]]).
 - proposed: Remove the dead hosts, validate sort and fields, and let the Data Steward decide whether an operator deny list for datasets is needed.
 - gap G-Q142-1 [Bug, P1, Security Owner]: Remove dead and third-party-controlled hosts from the HTTPS resource-download allowlist (openbaladiati.tn and app.openbaladiati.tn)
 - gap G-Q142-2 [Engineering, P3, Technical Lead]: Constrain model-supplied DataStore sort, fields and free-text query to a validated grammar before they reach the portal
@@ -1103,7 +1103,7 @@
 ### Q146 (C11c.json) — How will execution contexts, temporary files, intermediate results, query parameters, and sensitive variables be isolated and cleaned up after execution?
 - statuses: decision UNDECIDED; implementation PARTIAL; evidence CODE_VERIFIED; class HUMAN_DECISION_REQUIRED; owner Security Owner
 - current state: Calls are stateless with deadline and panic containment; portal data stays in memory; the INS cache cleans its staging files, the drift baseline does not; parsers run in-process; tokens are not zeroed.
-- assessment: Mostly sound by design, but parser aborts are not contained, the baseline write has a race and fixed temp name (U10-F02), and no rule documents clean-up or isolation.
+- assessment: Mostly sound by design, but parser aborts are not contained, the baseline write has a race and fixed temp name ([[CR:U10-F02]]), and no rule documents clean-up or isolation.
 - proposed: Owner decides parser isolation (#68 item 13); give the baseline the cache's unique-staging pattern; document the no-portal-data-on-disk rule.
 - gap G-Q146-1 [Decision, P1, Security Owner]: Decide parser isolation: in-process guards only or a resource-limited child process
 - gap G-Q146-2 [Bug, P2, Technical Lead]: Make the drift baseline write race-free: unique staging name, cleanup on failure and a per-binary default path

@@ -726,7 +726,7 @@
      "note": "Comment cites the 2.3 MB INS dictionary taking 40 s as an observation."
     }
    ],
-   "assessment": "Inference: the data volumes are driven by external portals the project does not control, so benchmarks should rely on frozen recorded fixtures (deterministic, offline, licence-checked) plus an optional live profile. Licensing of redistributing portal data as fixtures needs the Data Steward (see R3 source licences category).",
+   "assessment": "Inference: the data volumes are driven by external portals the project does not control, so benchmarks should rely on frozen recorded fixtures (deterministic, offline, licence-checked) plus an optional live profile. Licensing of redistributing portal data as fixtures needs the Data Steward (see the licence questions [[Q057]] to [[Q059]]).",
    "target_recommendation": "PROPOSAL: build a frozen corpus spanning small/medium/large tables (hundreds, tens of thousands, hundreds of thousands of rows where a source offers them), wide sheets, PDF, and filter selectivity from exact id to broad text; add a query suite with expected cost class. Keep fixtures under a licence review. See Q252 for the Tunisia-specific selection.",
    "decision_owner": "Data Steward",
    "validation": "Corpus manifest committed with sizes, licence status and retrieval dates; the bench runner executes the suite offline.",
@@ -1111,7 +1111,7 @@
     {
      "type": "external",
      "ref": "https://www.ins.tn/publication/classification-nationale-des-unites-administratives",
-     "note": "INS publication of the national classification of administrative units states 24 governorates, 264 delegations and 2,083 sectors at 31 December 2012 (per the research note, read from the PDF)."
+     "note": "INS publication of the national classification of administrative units states 24 governorates, 264 delegations and 2,083 sectors at 31 December 2012 (read from the PDF for this audit)."
     },
     {
      "type": "code",

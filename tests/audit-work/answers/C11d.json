@@ -617,7 +617,7 @@
     },
     {
      "type": "absence",
-     "ref": "grep -niE \"privacy|personal|PII|retention\" /tmp/claude-0/s/915362962993/scratchpad/audit/existing_issues_open.md",
+     "ref": "grep -niE \"privacy|personal|PII|retention\" over the bodies of every open GitHub issue, as fetched on 2026-12-11",
      "note": "Run during the audit: no output. No open issue (#57, #67, #68, #76-#83, #93) in the saved export concerns privacy, personal data or retention."
     },
     {
