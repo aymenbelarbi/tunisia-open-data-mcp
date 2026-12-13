@@ -4,7 +4,12 @@
 //! before any cap here can apply, so a small file can ask for gigabytes. The files below are
 //! written by the generator in this test: a BIFF8 workbook inside a compound file.
 
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 use std::io::{Cursor, Write as _};
 
