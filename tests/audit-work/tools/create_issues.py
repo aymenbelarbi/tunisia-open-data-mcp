@@ -38,7 +38,7 @@ def save():
     tmp = MAP_PATH + '.tmp'; json.dump(MAP, open(tmp, 'w', encoding='utf-8'), indent=1); os.replace(tmp, MAP_PATH)
 def api(method, path, payload=None, ok404=False):
     cmd = ['gh', 'api', '-X', method, path, '-H', 'X-GitHub-Api-Version: 2022-11-28']
-    for attempt in range(5):
+    for attempt in range(12):
         r = subprocess.run(cmd + (['--input', '-'] if payload is not None else []), input=json.dumps(payload) if payload is not None else None,
                            capture_output=True, text=True, cwd=REPO)
         LOG.write(json.dumps({'t': time.strftime('%FT%TZ', time.gmtime()), 'method': method, 'path': path, 'rc': r.returncode, 'err': r.stderr[:300]}) + '\n'); LOG.flush()
@@ -47,7 +47,7 @@ def api(method, path, payload=None, ok404=False):
         blob = (r.stdout + r.stderr).lower()
         if ok404 and ('404' in blob or 'not found' in blob): return None
         if any(x in blob for x in ('rate limit', 'secondary', 'abuse', '502', '503', '504', 'timeout', 'connection')):
-            time.sleep(20 * (attempt + 1)); continue
+            wait = min(30 * (attempt + 1), 300); print(f'  GitHub asked to slow down or was unreachable ({method} {path}); waiting {wait}s', flush=True); time.sleep(wait); continue
         raise RuntimeError(f'{method} {path} failed: {r.stdout[:400]} {r.stderr[:400]}')
     raise RuntimeError(f'{method} {path} failed after retries')
 def paged(path):
@@ -182,7 +182,7 @@ if MODE == '--create':
             payload = {'title': title_of(i), 'body': body(k), 'labels': labels(i)}
             if i.get('milestone'): payload['milestone'] = MAP['milestones'][i['milestone']]['number']
             x = api('POST', f'{API}/issues', payload); time.sleep(3)
-            print('created', k, '->', x['number'])
+            print('created', k, '->', x['number'], flush=True)
         MAP['issues'][k] = {'number': x['number'], 'id': x['id'], 'url': x['html_url'], 'reused': bool(i.get('reuse'))}; save()
     for k in keys:
         i = ISSUES[k]
@@ -190,18 +190,21 @@ if MODE == '--create':
         n = i['reuse']; x = by_number[n]
         if i.get('milestone') and not x.get('milestone'):
             api('PATCH', f'{API}/issues/{n}', {'milestone': MAP['milestones'][i['milestone']]['number']})
-    for k in keys:
+    subs = {}   # parent number -> ids already linked, read once per parent
+    for n_, k in enumerate(keys, 1):
         i = ISSUES[k]; me = MAP['issues'][k]
         if i.get('parent'):
             par = MAP['issues'][i['parent']]
-            cur = api('GET', f'{API}/issues/{par["number"]}/sub_issues?per_page=100') or []
-            if me['id'] not in [c['id'] for c in cur]:
-                api('POST', f'{API}/issues/{par["number"]}/sub_issues', {'sub_issue_id': me['id']}); time.sleep(1)
-        for b in i.get('blocked_by') or []:
-            blk = MAP['issues'][b]
-            cur = api('GET', f'{API}/issues/{me["number"]}/dependencies/blocked_by?per_page=100') or []
-            if blk['id'] not in [c['id'] for c in cur]:
-                api('POST', f'{API}/issues/{me["number"]}/dependencies/blocked_by', {'issue_id': blk['id']}); time.sleep(1)
+            if par['number'] not in subs: subs[par['number']] = {c['id'] for c in (api('GET', f'{API}/issues/{par["number"]}/sub_issues?per_page=100') or [])}
+            if me['id'] not in subs[par['number']]:
+                api('POST', f'{API}/issues/{par["number"]}/sub_issues', {'sub_issue_id': me['id']}); subs[par['number']].add(me['id']); time.sleep(1.5)
+        if i.get('blocked_by'):
+            cur = {c['id'] for c in (api('GET', f'{API}/issues/{me["number"]}/dependencies/blocked_by?per_page=100') or [])}
+            for b in i['blocked_by']:
+                blk = MAP['issues'][b]
+                if blk['id'] not in cur:
+                    api('POST', f'{API}/issues/{me["number"]}/dependencies/blocked_by', {'issue_id': blk['id']}); time.sleep(1.5)
+        if n_ % 25 == 0: print(f'  links: {n_}/{len(keys)}', flush=True)
     print(f'pass 1 done: {len(MAP["issues"])} issues mapped'); sys.exit(0)
 if MODE == '--finalise':
     if not DOCREF: print('--finalise needs --doc-ref <commit sha>'); sys.exit(2)

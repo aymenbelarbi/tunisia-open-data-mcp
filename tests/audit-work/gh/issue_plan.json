@@ -2046,30 +2046,6 @@
    "blocked_by": []
   },
   {
-   "key": "I-064",
-   "title": "Place results keep unmapped source columns or point to the tool that returns the full row",
-   "type": "Engineering",
-   "priority": "P3",
-   "owner_role": "Technical Lead",
-   "milestone": "M3",
-   "summary": "When a resource map projects source rows onto Place, keep a bounded verbatim copy of the unmapped columns, or state in the tool description which tabular tool returns the full row; covered by a unit test.",
-   "labels": [
-    "area:ckan"
-   ],
-   "parent": "I-003",
-   "gap_ids": [
-    "G-Q035-2"
-   ],
-   "qids": [
-    "Q035"
-   ],
-   "finding_ids": [],
-   "debt_ids": [],
-   "risk_ids": [],
-   "adr_ids": [],
-   "blocked_by": []
-  },
-  {
    "key": "I-065",
    "title": "Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time",
    "type": "Bug",
@@ -3479,30 +3455,6 @@
    "adr_ids": []
   },
   {
-   "key": "I-113",
-   "title": "Per-source acquisition lifecycle and failure behaviour documented as a table backed by tests",
-   "type": "Documentation",
-   "priority": "P3",
-   "owner_role": "Technical Lead",
-   "milestone": "M3",
-   "summary": "Add to ARCHITECTURE.md or the source register a table per source covering discovery, fetch, parse, validate, normalise, publish and refresh, with the code location and failure behaviour of each stage, every failure behaviour citing a passing test.",
-   "labels": [
-    "area:docs"
-   ],
-   "parent": "I-006",
-   "gap_ids": [
-    "G-Q025-1"
-   ],
-   "qids": [
-    "Q025"
-   ],
-   "finding_ids": [],
-   "debt_ids": [],
-   "risk_ids": [],
-   "adr_ids": [],
-   "blocked_by": []
-  },
-  {
    "key": "I-114",
    "title": "Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter",
    "type": "Engineering",
@@ -3535,12 +3487,12 @@
   },
   {
    "key": "I-115",
-   "title": "Written source-adapter contract with a typed capability and limitation descriptor per server family",
+   "title": "Written source-adapter contract with per-family capability descriptors and a per-source lifecycle table",
    "type": "Documentation",
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M3",
-   "summary": "Write the contract separating adapter responsibilities from common-layer behaviour, have each server family (CKAN, INS, interior, environment) publish a descriptor of filters, paging, maximum window, response caps, update metadata and limitations, and check both with conformance tests; correct the layering claims in ARCHITECTURE.md.",
+   "summary": "Write the contract separating adapter responsibilities from common-layer behaviour; have each server family (CKAN, INS, interior, environment) publish a descriptor of filters, paging, maximum window, response caps, update metadata and limitations, checked by conformance tests; and add a per-source table of discovery, fetch, parse, validate, normalise, publish and refresh stages with code locations and test-cited failure behaviour. Correct the layering claims in ARCHITECTURE.md.",
    "labels": [
     "area:docs",
     "area:foundation"
@@ -3548,11 +3500,13 @@
    "parent": "I-006",
    "gap_ids": [
     "G-Q030-1",
-    "G-Q032-1"
+    "G-Q032-1",
+    "G-Q025-1"
    ],
    "qids": [
     "Q030",
-    "Q032"
+    "Q032",
+    "Q025"
    ],
    "finding_ids": [],
    "debt_ids": [],
@@ -4208,39 +4162,13 @@
    "blocked_by": []
   },
   {
-   "key": "I-138",
-   "title": "Place resolution returns typed match, ambiguous or none results and knows superseded identities",
-   "type": "Engineering",
-   "priority": "P3",
-   "owner_role": "Technical Lead",
-   "milestone": "M5",
-   "summary": "Replace the ad hoc None, refusal and disagreement paths with one typed resolution result (match, ambiguous with candidates, none) and give gazetteer records validity and replaced_by fields; unit tests cover each case.",
-   "labels": [
-    "area:foundation"
-   ],
-   "parent": "I-007",
-   "blocked_by": [
-    "I-134"
-   ],
-   "gap_ids": [
-    "G-Q043-2"
-   ],
-   "qids": [
-    "Q043"
-   ],
-   "finding_ids": [],
-   "debt_ids": [],
-   "risk_ids": [],
-   "adr_ids": []
-  },
-  {
    "key": "I-139",
-   "title": "Place filters resolve by code, never merge distinct places, and label each hit identity or containment",
+   "title": "Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places",
    "type": "Engineering",
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M5",
-   "summary": "Replace the silent folded-substring fallback in same_place (which matches Tunisie to Tunis and Ben Arous to Arous) with code-based resolution, an explicit opt-in fuzzy mode or a caveat, and a match-kind label on each result; a table-driven test asserts the must-not-match pairs, delegation and commune aliases carry a recorded source, and the MCP-03 spec line on transliteration-tolerant matching is corrected or implemented.",
+   "summary": "Replace the silent folded-substring fallback in same_place (which matches Tunisie to Tunis and Ben Arous to Arous) with code-based resolution returning one typed result (match, ambiguous with candidates, none), an explicit opt-in fuzzy mode or a caveat, and a match-kind label on each hit; gazetteer records gain validity and replaced_by fields. Table-driven tests assert the must-not-match pairs and each resolution case, aliases carry a recorded source, and the MCP-03 transliteration claim is corrected or implemented.",
    "labels": [
     "area:foundation",
     "area:ckan"
@@ -4252,11 +4180,13 @@
    ],
    "gap_ids": [
     "G-Q241-1",
-    "G-Q039-2"
+    "G-Q039-2",
+    "G-Q043-2"
    ],
    "qids": [
     "Q241",
-    "Q039"
+    "Q039",
+    "Q043"
    ],
    "finding_ids": [],
    "debt_ids": [
@@ -4787,12 +4717,12 @@
   },
   {
    "key": "I-158",
-   "title": "Workflow tests guard SHA pinning, locked builds, release checkout refs and the image TLS capability",
+   "title": "Workflow tests guard locked builds, release checkout refs, Dependabot messages and the image TLS capability",
    "type": "Validation",
    "priority": "P3",
    "owner_role": "Technical Lead",
    "milestone": "M2",
-   "summary": "Add conformance tests, each with a break-it check, for the release-engineering contracts nothing guards today: pinned actions, locked builds outside the main CI workflow, release checkouts using the resolved ref, Dependabot commit messages and the image's ability to build a TLS client. Complements the defect fixes in the linked issues.",
+   "summary": "Add conformance tests, each with a break-it check, for the release-engineering contracts nothing guards today: locked builds outside the main CI workflow, release checkouts using the resolved ref, Dependabot commit messages and the image's ability to build a TLS client. The SHA-pinning guard is delivered by I-148.",
    "labels": [
     "area:ci",
     "area:testing",
@@ -5493,7 +5423,7 @@
    "labels": [
     "area:foundation"
    ],
-   "parent": "I-069",
+   "parent": "I-243",
    "debt_ids": [
     "U01-D01",
     "U08-D02",
@@ -5522,7 +5452,7 @@
     "area:docs",
     "area:foundation"
    ],
-   "parent": "I-069",
+   "parent": "I-243",
    "debt_ids": [
     "U08-D01",
     "U01-D05",
@@ -5551,7 +5481,7 @@
    "labels": [
     "area:ckan"
    ],
-   "parent": "I-069",
+   "parent": "I-243",
    "debt_ids": [
     "U03-D03"
    ],
@@ -5583,30 +5513,6 @@
    "qids": [
     "Q241",
     "Q039"
-   ],
-   "gap_ids": [],
-   "finding_ids": [],
-   "risk_ids": [],
-   "adr_ids": [],
-   "blocked_by": []
-  },
-  {
-   "key": "I-188",
-   "title": "Live suites sit in the crate they test, survey scripts stop writing fixtures, and slug slicing is safe",
-   "type": "Validation",
-   "priority": "P3",
-   "owner_role": "Technical Lead",
-   "milestone": "M7",
-   "summary": "Move live suites that exercise other crates to their owners, separate fixture-recording scripts from tests, and fix the byte-slice of dataset slugs that can panic on non-ASCII input.",
-   "labels": [
-    "area:testing"
-   ],
-   "parent": "I-068",
-   "debt_ids": [
-    "U03-D06"
-   ],
-   "qids": [
-    "Q090"
    ],
    "gap_ids": [],
    "finding_ids": [],
@@ -5671,12 +5577,12 @@
   },
   {
    "key": "I-191",
-   "title": "HTTP client retry contract, jitter and per-host table normalisation are explicit and tested",
+   "title": "HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested",
    "type": "Engineering",
    "priority": "P3",
    "owner_role": "Technical Lead",
    "milestone": "M6",
-   "summary": "State that POST retries are limited to read-only queries, seed jitter from a random source, and normalise host keys the same way in the rate, retry and unmeasured-host tables with a coverage test.",
+   "summary": "PortalClient::for_host silently replaces caller-supplied retry, timeout and rate settings from per-host tables: let explicit values win or reject them and document the rule. In the same change, state that POST retries are limited to read-only queries, seed jitter from a random source, and normalise host keys the same way in the rate, retry and unmeasured-host tables, with a coverage test. Related: I-054 (shared retry budget).",
    "labels": [
     "area:foundation"
    ],
@@ -5689,22 +5595,25 @@
    "qids": [
     "Q178",
     "Q206",
-    "Q210"
+    "Q210",
+    "Q086"
    ],
    "gap_ids": [],
-   "finding_ids": [],
+   "finding_ids": [
+    "U05-F02"
+   ],
    "risk_ids": [],
    "adr_ids": [],
    "blocked_by": []
   },
   {
    "key": "I-192",
-   "title": "Interior tools handle hyphenated delegation names, offer a row window and describe partial failure",
+   "title": "Interior tools handle hyphenated names, offer a row window, describe partial failure and dedupe the index",
    "type": "Bug",
    "priority": "P2",
    "owner_role": "Technical Lead",
    "milestone": "M3",
-   "summary": "Stop splitting delegation names on hyphens and check names against the stated count at runtime, give get_interior_dataset the limit it tells callers to use or change the refusal text, and make the division tool's partial-failure rule (fetch failure versus changed shape) uniform and described.",
+   "summary": "Stop splitting delegation names on hyphens and check names against the stated count at runtime, give get_interior_dataset the limit it tells callers to use or change the refusal text, and make the division tool's partial-failure rule uniform and described. De-duplicate the crawled catalogue index by slug, compare its row count with the stated total, add a caveat when the page cap stops the crawl early, and correct the total_in_catalogue documentation.",
    "labels": [
     "area:crawl",
     "portal:interieur"
@@ -5719,7 +5628,9 @@
     "Q092"
    ],
    "gap_ids": [],
-   "finding_ids": [],
+   "finding_ids": [
+    "U07-F10"
+   ],
    "risk_ids": [],
    "adr_ids": [],
    "blocked_by": []
@@ -5833,12 +5744,12 @@
   },
   {
    "key": "I-197",
-   "title": "Place and taxi tools stop silently excluding resources and misparsing or ignoring location arguments",
+   "title": "Place and taxi tools stop silently dropping resources, columns or location arguments",
    "type": "Bug",
    "priority": "P3",
    "owner_role": "Technical Lead",
    "milestone": "M3",
-   "summary": "Keep taxi resources whose title names no governorate (Djerba, Ben Guerdane) under the governorate filter, make parse_dms refuse empty or unparseable components instead of shifting them, and enforce near_latitude, near_longitude and within_km ranges at runtime (refusing within_km without a point); each with a unit test.",
+   "summary": "Keep taxi resources whose title names no governorate (Djerba, Ben Guerdane) under the governorate filter, make parse_dms refuse empty or unparseable components, and enforce near_latitude, near_longitude and within_km ranges at runtime. When a resource map projects rows onto Place, keep a bounded verbatim copy of unmapped source columns or state which tabular tool returns the full row; each change has a unit test.",
    "labels": [
     "area:ckan",
     "portal:transport"
@@ -5850,9 +5761,12 @@
     "U03-F04"
    ],
    "qids": [
-    "Q045"
+    "Q045",
+    "Q035"
    ],
-   "gap_ids": [],
+   "gap_ids": [
+    "G-Q035-2"
+   ],
    "debt_ids": [],
    "risk_ids": [],
    "adr_ids": [],
@@ -5903,30 +5817,6 @@
    ],
    "qids": [
     "Q026"
-   ],
-   "gap_ids": [],
-   "debt_ids": [],
-   "risk_ids": [],
-   "adr_ids": [],
-   "blocked_by": []
-  },
-  {
-   "key": "I-200",
-   "title": "Callers' retry and request-timeout settings are honoured or rejected by the HTTP client constructor",
-   "type": "Bug",
-   "priority": "P3",
-   "owner_role": "Technical Lead",
-   "milestone": "M6",
-   "summary": "PortalClient::for_host silently replaces caller-supplied retry, timeout and rate settings from per-host tables; let explicit values win or reject them, document the rule, and move live tests that rely on 'no retries' to an explicit profile. Related: I-054 (shared retry budget).",
-   "labels": [
-    "area:foundation"
-   ],
-   "parent": "I-012",
-   "finding_ids": [
-    "U05-F02"
-   ],
-   "qids": [
-    "Q086"
    ],
    "gap_ids": [],
    "debt_ids": [],
@@ -5986,12 +5876,12 @@
   },
   {
    "key": "I-203",
-   "title": "Live test suites fail loudly when a portal is unreachable and probe only allowlisted hosts",
+   "title": "Live test suites fail loudly when a portal is unreachable, probe only allowlisted hosts, sit in their crate",
    "type": "Validation",
    "priority": "P3",
    "owner_role": "Technical Lead",
    "milestone": "M7",
-   "summary": "Make the cfg-gated live suites report skipped or failed rather than green when the portal cannot be reached, and make the resource-liveness probe use the allowlisted, redirect-restricted client instead of a default reqwest client; the plausible probe finding is confirmed first.",
+   "summary": "Make the cfg-gated live suites report skipped or failed rather than green when the portal cannot be reached, and make the resource-liveness probe use the allowlisted, redirect-restricted client instead of a default reqwest client (the plausible probe finding is confirmed first). In the same change, move live suites that exercise other crates to their owners, separate fixture-recording scripts from tests, and fix the byte-slice of dataset slugs that can panic on non-ASCII input.",
    "labels": [
     "area:ckan",
     "area:testing",
@@ -6003,10 +5893,13 @@
     "U03-F13"
    ],
    "qids": [
-    "Q092"
+    "Q092",
+    "Q090"
    ],
    "gap_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "U03-D06"
+   ],
    "risk_ids": [],
    "adr_ids": [],
    "blocked_by": []
@@ -6127,29 +6020,6 @@
    "finding_ids": [
     "U07-F09",
     "U07-F08"
-   ],
-   "qids": [],
-   "gap_ids": [],
-   "debt_ids": [],
-   "risk_ids": [],
-   "adr_ids": [],
-   "blocked_by": []
-  },
-  {
-   "key": "I-209",
-   "title": "Interior catalogue index is de-duplicated, reconciled with the stated total and reports page-cap truncation",
-   "type": "Bug",
-   "priority": "P3",
-   "owner_role": "Technical Lead",
-   "milestone": "M3",
-   "summary": "De-duplicate crawled rows by slug, compare the row count with the stated total, and add a caveat when the page cap stops the crawl early; correct the total_in_catalogue documentation to say what is counted.",
-   "labels": [
-    "area:crawl",
-    "portal:interieur"
-   ],
-   "parent": "I-003",
-   "finding_ids": [
-    "U07-F10"
    ],
    "qids": [],
    "gap_ids": [],
@@ -6330,14 +6200,12 @@
    "priority": "P1",
    "owner_role": "Technical Lead",
    "milestone": "M2",
-   "summary": "Restore runner execution for the repository (the account's billing or spending-limit refusal tracked in #93) so continuous integration, the scheduled security scan, drift checks and Dependabot validation run, and verify the macOS and Windows legs once runs resume. Related existing issues: #93, #68.",
+   "summary": "Once the repository owner clears the account's billing or spending-limit refusal (owner action item 2 in #68, also tracked in #93), confirm that continuous integration, the scheduled security scan, drift checks and Dependabot validation start and give a verdict, including the macOS and Windows legs. Related existing issues: #68, #93.",
    "labels": [
     "area:ci"
    ],
    "parent": "I-002",
-   "blocked_by": [
-    "X-55"
-   ],
+   "blocked_by": [],
    "debt_ids": [
     "U12-D01"
    ],
@@ -7160,7 +7028,10 @@
    "finding_ids": [],
    "risk_ids": [],
    "adr_ids": [],
-   "blocked_by": []
+   "blocked_by": [
+    "I-217",
+    "I-147"
+   ]
   },
   {
    "key": "X-76",

@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 02:44 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 02:47 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -338,3 +338,11 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
 - PZ (duplicates, oversize, Epics with few children, merge of tiny related P3 issues, repository-health items, final validator) launched on the larger tier.
 - Issue-text rules tightened: `validate_detail` rejects planned-issue keys and scratch paths; `w4b-details.js` tells writers to cite review items by their `[[CR:..]]` / `[[TD:..]]` tokens.
 - NEXT: V1-V4 (one run, sequential), narrate, then `validate_plan.py --batches 8` and `w4b-details.js` in several parallel runs.
+
+### 2026-12-13T02:47:15Z — plan complete (246 issues); verification in nine fixed parts running
+- PZ done: final validator OK; 243 new issues + 3 reused (#55, #76, #77), 7 milestones. Repository-health items are planned (yanked serde: I-147; Actions billing: I-217, which now blocks the release issue).
+- New `workflows/w4c-verify-plan.js` replaces V1-V4 of `w4a-plan.js`: args `{parts:[{id,kind?,keys}], model, whole?}`; parts are fixed key lists saved in `gh/verify_parts.json` (VA decisions, VB epics and reused, VC-VI the rest grouped by milestone and parent). `show.py brief <keys>` is the compact view the verifiers read.
+- Running now (larger tier): VA+VB `wf_96d154f8-9e2`, VC+VD `wf_e7ac0ab9-812`, VE+VF `wf_8396abd1-17d`, VG+VH `wf_60fe6718-73a`, VI `wf_ff22db75-fd8`. Changes are logged in `gh/plan_verification.jsonl`.
+- If cut off: re-launch the same script with the same part (verifiers continue after the last key in the log). When all nine are done, run the whole-plan step: `{parts: [], whole: true, model: 'opus'}`.
+- `create_issues.py`: retries up to 12 times with waits up to 300 s when GitHub asks to slow down; reads each parent's sub-issue list once. Run `--create` in the background (about 45 minutes for this plan).
+- NEXT after verification: narrate (`w4a-plan.js {only:['narrate'], narrateModel:'sonnet'}`), `validate_plan.py --batches 8`, issue text with `w4b-details.js` in parallel runs.
