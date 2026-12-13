@@ -158,6 +158,38 @@ impl HeaderConfidence {
     }
 }
 
+/// What the reader had to decide about a delimited text file, and what it lost (#195).
+///
+/// A CSV or TSV names neither its separator nor its character set, so the reader guesses
+/// both, and a guess the caller cannot see is a confident wrong table. This records each
+/// one so a caveat can say it. Cell text is never altered by it: a decimal comma stays a
+/// comma in the cell.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextRead {
+    /// The field separator used.
+    pub delimiter: char,
+    /// The separator was inferred from the first lines, not the one the format implies.
+    pub delimiter_inferred: bool,
+    /// The character set the bytes were decoded as: `UTF-8`, `windows-1252`,
+    /// `windows-1256` or `IBM850`.
+    pub encoding: String,
+    /// The bytes were not valid UTF-8 and the character set is the reader's guess.
+    pub encoding_guessed: bool,
+    /// Cells cut at the cell size limit.
+    pub cells_cut: usize,
+    /// Line breaks inside the longest cell that was cut. A cell that long holding many lines
+    /// is what an unbalanced quote makes of the rest of the file.
+    pub cut_cell_line_breaks: usize,
+}
+
+impl TextRead {
+    /// Whether any of it is something the caller must be told.
+    #[must_use]
+    pub fn needs_caveat(&self) -> bool {
+        self.delimiter_inferred || self.encoding_guessed || self.cells_cut > 0
+    }
+}
+
 /// A parsed table.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TabularTable {
@@ -209,6 +241,10 @@ pub struct TabularTable {
     /// filled in, so a label merged over three rows labels one of them.
     #[serde(default)]
     pub merged_regions: usize,
+    /// How a CSV or TSV was read: separator, character set and cut cells. `None` for a
+    /// workbook.
+    #[serde(default)]
+    pub text_read: Option<TextRead>,
 }
 
 impl TabularTable {
@@ -271,6 +307,7 @@ impl TabularTable {
             || self.sheet_hidden
             || !self.unreadable_sheets.is_empty()
             || self.merged_regions > 0
+            || self.text_read.as_ref().is_some_and(TextRead::needs_caveat)
     }
 }
 
@@ -359,6 +396,7 @@ mod tests {
             sheet_hidden: false,
             unreadable_sheets: Vec::new(),
             merged_regions: 0,
+            text_read: None,
         }
     }
 
@@ -424,6 +462,7 @@ mod tests {
             sheet_hidden: false,
             unreadable_sheets: Vec::new(),
             merged_regions: 0,
+            text_read: None,
         };
         assert!(!t.needs_caveat());
 

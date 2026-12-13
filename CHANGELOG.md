@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Fixed — CSV reading says when it guessed the separator or the character set, or cut a cell (#195)
+
+- **Semicolon files are read in their columns.** A French-locale export
+  (`Gouvernorat;Population;Taux`) was split at its decimal commas into two columns, header
+  confidence High, no caveat. A CSV whose commas do not give a steady field count on the
+  first lines is now tried with semicolon, tab and pipe, and read with the one that does. A
+  `partial_coverage` caveat names the separator. Cell text is never rewritten: `12,5` stays
+  `12,5`, so the raw value is recoverable. A TSV keeps its tab.
+- **Legacy encodings are named.** A file that is not UTF-8 was decoded as Windows-1252 with
+  no word said, so Windows-1256 Arabic came back as Latin mojibake. The reader now scores the
+  bytes: Windows-1256 when they decode to mostly Arabic letters, IBM850 (the MS-DOS codepage)
+  when they hold the DOS accent bytes, Windows-1252 otherwise. Every such guess is named in a
+  `partial_coverage` caveat, and an IBM850 guess also lowers header confidence to Low.
+- **Cut cells are reported.** A cell over the 32 KiB cell limit was cut with nothing recording
+  it, and a stray opening quote made the rest of a 5,000-row file one cut cell: 50 rows
+  returned, `truncated` false. The table now records the cut and a `partial_coverage` caveat
+  says how many cells were cut and at what size; when the longest held line breaks it says an
+  unbalanced quote is the likely cause and that later rows may be missing. Workbook cells cut
+  at the limit are not yet reported.
+- **A comment corrected.** The text-folding function's CP850 repair applies to U+0082 and
+  U+008A, which Windows-1252 decoding never produces; the comment now says which inputs reach it.
+
 ### Fixed — a cached answer reports when its value was fetched, not when it was read (#159)
 
 - **The defect.** A value served from inside its freshness window (24 hours for the INS
