@@ -1,0 +1,161 @@
+[
+{
+"name": "Functional correctness and data correctness",
+"anchor": "functional-and-data-correctness",
+"rating": "NEEDS_IMPROVEMENT",
+"summary": "The request path is carefully built: inputs are validated centrally, results travel in one envelope with a fixed caveat vocabulary, and the tested behaviours pass. The material weakness is on the data side: several paths can return a wrong or incomplete answer that looks complete, because the shared result contract has no way to say 'a source was left out' or 'this value was guessed'.",
+"criteria": "Whether a tool call returns what the source published, whether a wrong or partial answer is visible to the caller, and whether the rules that turn files and numbers into answers are written down and tested. Looked at: the shared envelope and error taxonomy, the tabular reader, the INS observation path, the deep search fan-out, the paging conventions, and the conformance tests that pin them.",
+"strengths": [
+"Every result except search and fetch is wrapped in one envelope with data, source, caveats and warnings, and a test enforces it: `crates/tn-mcp-common/src/envelope.rs:264-317`, `tests/conformance/tests/protocol.rs::every_result_is_wrapped_in_the_family_envelope` ([[Q079]]).",
+"Argument validation is central and strict: an argument a tool does not declare is refused by name, and a negative offset is refused rather than clamped: `tests/conformance/tests/client_simulation.rs::an_argument_the_tool_does_not_take_is_refused_by_name`, `tests/conformance/tests/instrumentation.rs::a_negative_offset_is_refused_rather_than_clamped` ([[Q018]], [[Q020]]).",
+"Errors use a nine-kind taxonomy with a retryability answer per kind, and a panicking tool is answered and counted without taking the connection down: `crates/tn-mcp-common/src/error.rs:62-98`, `tests/conformance/tests/instrumentation.rs::a_panicking_tool_is_answered_and_counted` ([[Q083]], [[Q139]]).",
+"Where INS observations are read, a missing attribution fails the whole call rather than returning an unattributed series, and dimension ids are checked against the cube before the request because an unknown id would silently return the whole cube: `crates/tn-ins-client/src/observations.rs:1155-1168`, `crates/tn-ins-client/src/observations.rs:477-494` ([[Q048]], [[Q068]]).",
+"Truncation is reported and tested: a capped table or PDF names the cap that applied (`crates/tn-tabular/src/mcp.rs::the_truncation_caveat_names_the_cap_that_was_applied`), and a paging test checks that every capped tool offers a way past its cap (`tests/conformance/tests/paging.rs::every_capped_tool_can_read_past_its_cap`) ([[Q081]], [[Q020]]).",
+"The baseline run passed all 1,289 tests with clean formatting and lints (audit baseline log). This shows the tested behaviour holds at the audit commit; it does not show that untested data paths are right."
+],
+"weaknesses": [
+"The tabular reader guesses header rows, delimiters, encodings and column types and does not tell the caller when a guess dropped or shifted data. An encoding fallback to Windows-1252 carries no caveat: `crates/tn-tabular/src/parse.rs:713-775`; merged cells, hidden sheets and cell-length cuts are further silent paths ([[R-01]], [[Q045]], [[Q048]], [[CR:X3-F02]], [[CR:U06-F03]]).",
+"Deep search keeps the portals that answered and logs the ones that did not; if every portal fails the caller gets an empty successful list, and the search hit type has no caveat field: `crates/tn-ckan-server/src/server.rs:1161-1202` ([[R-02]], [[Q019]], [[Q031]], [[Q081]], [[CR:U01-F01]]).",
+"Number handling is lossy and undocumented as a rule: every comma is replaced by a dot before parsing, so a thousands-separated value reads as a small decimal, while a space-grouped number does not parse at all. A verification probe returned 1.234 for '1,234' and nothing for '4 069 681': `crates/tn-tabular/src/table.rs:43-49` ([[R-11]], [[Q246]], [[Q068]], [[CR:X3-F04]]).",
+"Some rows are dropped without telling the caller, for example coordinates outside Tunisia are skipped with only a debug log: `crates/tn-ckan-server/src/places.rs:320-378`. The same failure class is handled three different ways across tools ([[Q048]]).",
+"A request that waits behind this process's own rate limiter can be reported to the caller as a portal outage, which misattributes the cause ([[R-02]], [[Q083]]).",
+"The 264 versus 274 delegation count and the vintage of place data are unresolved, so correctness of place lookups cannot be confirmed without Data Steward review ([[Q043]], [[Q252]])."
+],
+"risks": "[[R-01]] (silent alteration of tabular content) and [[R-02]] (silent omission presented as complete) bear most directly; [[R-11]] (numbers, dates, units and missing-value markers misread) and [[R-10]] (place identity) bear on the correctness of specific answers. They are rated by the risk register as High, High, Medium and Medium. The common cause is that the result contract cannot express uncertainty or omission.",
+"not_assessed": "No measurement exists of how often wrong or partial answers occur on real portal files, so the size of the impact is not established. Live portals could not be reached from the audit environment, so correctness against current portal content was not tested.",
+"qids": ["Q018", "Q019", "Q020", "Q031", "Q043", "Q045", "Q048", "Q068", "Q079", "Q081", "Q083", "Q246"]
+},
+{
+"name": "Source reliability and workflow resilience",
+"anchor": "source-reliability-and-resilience",
+"rating": "NEEDS_IMPROVEMENT",
+"summary": "Handling of unreliable portals is a visible strength: bounded retry with backoff, per-host rate profiles that carry recorded evidence, single-flight caching with stale fallback, and independent portal slots. The rating is held back by failure paths that end as a quiet empty success, by parser limits that hostile files can exceed, and by source-change detection that is uneven and manually evidenced.",
+"criteria": "How the system behaves when a portal is slow, down, changed or hostile: retry and rate policy, caching and stale fallback, isolation between portals, startup behaviour, drift detection, and the bounds on file parsing.",
+"strengths": [
+"Retry is bounded and transient-only, with the rate limit applied before every attempt: `crates/tn-http/src/retry.rs:30-80`, `crates/tn-http/src/client.rs:395-460` ([[Q086]]).",
+"Per-host rate profiles live in one place and each carries its evidence: `crates/tn-http/src/rate.rs:159-275` ([[Q029]]).",
+"The cache collapses concurrent misses and concurrent failures into one upstream attempt, serves a stale but complete value when a refresh fails, and cannot store a partial value: `crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh`, `crates/tn-cache/tests/cache.rs::a_stale_but_complete_value_is_served_when_a_refresh_fails`, `crates/tn-cache/tests/cache.rs::there_is_no_way_to_publish_a_partial_value` ([[Q027]], [[Q086]]).",
+"Startup does not wait for portals: the real binary answers the tool list while portals never respond (`servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe`), and per-portal health is tracked in independent slots (`crates/tn-ckan-server/src/registry.rs:66-118`) ([[Q031]]).",
+"Drift is detected in several places: capability baseline comparison, a mapped resource going missing, a DataStore being deactivated, and a crawl selector matching nothing: `crates/tn-observability/src/drift.rs:46-100`, `crates/tn-ckan-server/src/resource_map.rs:330-372`, `crates/tn-html-crawl/src/environnement_server.rs:610-640` ([[Q028]]).",
+"A down portal produces an error that points at the national catalogue when it is reachable, tested in `crates/tn-ckan-server/src/registry.rs::a_down_portal_points_at_the_harvester_that_has_a_copy` ([[Q031]])."
+],
+"weaknesses": [
+"Total failure of deep search is an empty success rather than an error, and README and architecture wording imply a sibling fallback the code only suggests: `crates/tn-ckan-server/src/server.rs:1148-1175` ([[R-02]], [[Q031]], [[Q085]]).",
+"Memory and time bounds for XLS shared strings, PDF text output and XML nesting are hand-maintained models of third-party library behaviour that review showed can be exceeded; downloaded bytes are held before a parse slot is granted, and a parse thread cannot be killed after the deadline: `crates/tn-mcp-common/src/blocking.rs:129-147`, `crates/tn-ckan-server/src/rows.rs:462-470` ([[R-05]], [[Q146]], [[Q155]], [[Q221]], [[CR:U08-F01]], [[CR:U06-F02]]).",
+"Retry, deadline and cache refresh are separate mechanisms with no overall time budget: the retry loop has no elapsed bound and the INS request timeout alone is 180 s: `crates/tn-http/src/client.rs:426-475`, `crates/tn-http/src/rate.rs:241-251` ([[R-13]], [[Q206]], [[Q210]]).",
+"Drift detection is non-uniform and reports once then absorbs the change; no source register or adapter contract exists, and live checks are manual because CI could not run: [[R-09]], [[Q022]], [[Q028]], [[Q030]].",
+"Cache TTLs are fixed presets (`crates/tn-cache/src/policy.rs:146-199`), not derived from measured source cadence, and portals with no fallback data have nothing to serve when unreachable ([[Q023]], [[Q029]]).",
+"Two hosts that are dead or third-party-controlled remain on the download allowlist, and a redirect that hits the hop cap is returned as a successful body: `crates/tn-http/src/tls.rs:495-538` ([[R-19]], [[Q143]])."
+],
+"risks": "[[R-02]] (failure presented as completeness), [[R-05]] (hostile files exhaust memory or time or abort the serving process), [[R-09]] (source fragility with manual live evidence), [[R-13]] (no overall latency budget) and [[R-19]] (stale hosts on the allowlist). [[R-05]] is rated High because one bad file can affect every caller of a process.",
+"not_assessed": "Live portal behaviour was not exercised: the Tunisian portals were unreachable from the audit environment and live suites were not run. Resilience under concurrent load was not measured because no load or benchmark harness exists.",
+"qids": ["Q022", "Q023", "Q027", "Q028", "Q029", "Q030", "Q031", "Q085", "Q086", "Q143", "Q146", "Q155", "Q206", "Q210", "Q221"]
+},
+{
+"name": "Data quality, provenance, lineage and temporal integrity",
+"anchor": "data-quality-provenance-temporal-integrity",
+"rating": "NEEDS_IMPROVEMENT",
+"summary": "Provenance is a design strength: every data-bearing result names its portal and retrieval time, and INS series require attribution. But a fresh cache hit is stamped as retrieved now, search hits carry no provenance, and nothing separates the period a figure covers from the time the source updated it or the time it was fetched. Reuse terms are not carried in results at all.",
+"criteria": "Whether a consumer can tell where a value came from, when it was true, when it was fetched, how complete it is and what terms govern its reuse. Looked at: the provenance structure, cache entry age handling, temporal fields in tool outputs, quality signals, and the licence fields that are modelled.",
+"strengths": [
+"Result-level provenance is mandatory by construction: the portal URL is a required argument when building a source record: `crates/tn-mcp-common/src/envelope.rs:264-277`, `crates/tn-mcp-common/src/envelope.rs:347-356` ([[Q049]]).",
+"INS observations carry mandatory per-indicator attribution and fail the call without it: `crates/tn-ins-client/src/observations.rs:1131-1224` ([[Q049]]).",
+"The pass-through stance preserves source spellings, units and column names instead of silently normalising them, and a recorded decision explains why (30 distinct column-name sets across 31 sampled Interior datasets): `crates/tn-tabular/src/table.rs:77-86`, `docs/01-program/COMPATIBILITY.md:530-535` ([[Q063]]).",
+"Disagreement between sources is shown, not resolved: the Interior divisions tool lists conflicting values: `crates/tn-html-crawl/src/divisions.rs:189-219` ([[Q044]]).",
+"A stale cache hit is back-dated and given a Stale caveat, and this is tested: `crates/tn-mcp-common/src/envelope.rs::a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer` ([[Q056]]).",
+"Dataset metadata output carries the temporal start, end and frequency strings the portal published: `crates/tn-ckan-server/src/server.rs:1666-1676` ([[Q053]])."
+],
+"weaknesses": [
+"A fresh cache hit has no age, so the answer is stamped as retrieved at call time and misstates freshness; only a stale hit is back-dated: `crates/tn-cache/src/entry.rs:40-56`, `crates/tn-mcp-common/src/envelope.rs:385-406` ([[R-06]], [[Q049]], [[Q056]], [[CR:X3-F01]]).",
+"Search hits carry no provenance field, and the provenance record has only portal, optional URL and retrieved_at: no source version, publication date, covered period or source-modified time: `crates/tn-mcp-common/src/discovery.rs:76-120` ([[R-06]], [[Q049]], [[Q053]]).",
+"The parsed-file cache key does not include the portal or the download URL, so a replaced file under the same resource id is not seen until expiry: `crates/tn-ckan-server/src/rows.rs:419-431` ([[R-20]], [[Q026]], [[Q215]]).",
+"Callers cannot distinguish unavailable, unknown, not-applicable, suppressed and empty; one null can mean several things ([[Q047]], [[R-11]]).",
+"Only the licence identifier and title are modelled; the licence URL and open flag the portals send are never read, search summaries have no licence field, and no attribution or last-update field is carried in data-bearing results: `crates/tn-ckan-client/src/models.rs:133-139`, `crates/tn-ckan-server/src/catalog.rs:168-210` ([[R-03]], [[Q057]], [[Q058]], [[Q059]]).",
+"Quality is signalled ad hoc: uniqueness, accuracy and referential integrity are unmeasured, and the header-confidence score has three levels only: `crates/tn-tabular/src/parse.rs:874-925` ([[Q044]], [[Q046]]).",
+"Corrections and retroactive changes at the source are invisible to callers, and knowledge-time questions cannot be answered ([[Q054]], [[Q055]])."
+],
+"risks": "[[R-06]] (cached answers reported as freshly retrieved; period, update time and retrieval time not separated) and [[R-03]] (reuse, attribution and commercial-use terms not established and not carried) are the direct risks; [[R-01]] affects the accuracy dimension. Whether the reuse terms permit any given use is a question for Legal Counsel and is not decided here.",
+"not_assessed": "Source update cadence is unrecorded, so timeliness could not be judged against a requirement. The legal meaning of the licence strings and of 'tous droits reserves' needs qualified legal review ([[Q057]], [[Q247]], [[Q248]]). Lineage and valid-time versus knowledge-time handling were not assessed as defects because the design stores nothing; they become material if aggregation or storage is added ([[Q050]], [[Q051]]).",
+"qids": ["Q026", "Q044", "Q046", "Q047", "Q049", "Q050", "Q051", "Q053", "Q054", "Q055", "Q056", "Q057", "Q058", "Q059", "Q063"]
+},
+{
+"name": "Privacy and security",
+"anchor": "privacy-and-security",
+"rating": "NEEDS_IMPROVEMENT",
+"summary": "Security design for a read-only public-data reader is a strength: no write path exists, outbound hosts are allowlisted with address and redirect checks, portal text is cleaned and labelled, and the remote edge refuses anonymous callers by default. The rating reflects open items: the supply-chain verdict is red and CI is not running, parser abuse can abort a process, the remote edge has one shared token and no audit trail, and whether personal data in portal rows reaches AI clients is unexamined.",
+"criteria": "Threat model coverage, read-only guarantees, input validation, outbound request controls, handling of untrusted portal content, remote edge authentication and rate limiting, secret handling in logs, supply-chain posture, and handling of personal data.",
+"strengths": [
+"No write capability exists and this is checked by test: `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal`, the general SQL endpoint is never called (`tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql`), and every tool declares read-only annotations (`tests/conformance/tests/protocol.rs::every_tool_is_annotated_read_only_and_titled`) ([[Q016]], [[Q141]], [[Q144]]). The scan is textual, so a write built dynamically would not be seen ([[Q145]]).",
+"Outbound requests are layered: host allowlist with port rule, public-address resolver, and a redirect policy that re-checks the allowlist on every hop and refuses downgrades: `crates/tn-http/src/allowlist.rs:249-277`, `crates/tn-http/src/resolve.rs:17-53`, `crates/tn-http/src/tls.rs:495-538`; a real-socket test shows an off-list redirect is never contacted: `crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent` ([[Q143]]).",
+"Portal text is cleaned of hidden and format characters in one definition, capped and labelled; a conformance test serves a hostile portal and checks no tool returns bidi or tag characters: `crates/tn-mcp-security/src/hidden.rs:77-80`, `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` ([[Q158]], [[Q161]]).",
+"The remote edge refuses unauthenticated requests before the tool surface, enforces Origin validation, runs stateless, and does not spend rate quota on failed authentication: `crates/tn-mcp-remote/src/serve.rs:189-210`, `crates/tn-mcp-remote/src/serve.rs:448-482`, `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface` ([[Q113]], [[Q114]]).",
+"Log hygiene: URLs are redacted before logging, tokens are never printed by Debug output, and debug logging does not write SDK payloads: `crates/tn-mcp-security/src/redact.rs:98-110`, `crates/tn-mcp-remote/src/auth.rs:56-74`, `crates/tn-observability/src/logging.rs::debug_logging_does_not_write_rmcp_payloads` ([[Q170]]).",
+"The threat model is written by attack, names what each control does not cover, and admits that a hostile maintainer is out of reach: `docs/01-program/SECURITY-MODEL.md:18-32` ([[Q113]], [[Q159]]).",
+"Dependency tooling is configured: yanked crates denied, pinned cargo-audit, weekly Dependabot, keyless build provenance and SBOM attestation steps: `deny.toml:1-50`, `.github/workflows/security-scan.yml:47-72`, `.github/workflows/release.yml:294-310` ([[Q157]])."
+],
+"weaknesses": [
+"The dependency scan is red at the audit commit: the lockfile pins serde releases the registry has yanked while the policy denies yanked crates, GitHub Actions starts no job because of an account billing block, and release verification has no scan gate ([[R-04]], [[Q157]], [[Q156]], [[Q174]], [[CR:U12-F01]], [[CR:U12-F03]]).",
+"Hostile or corrupted files can exceed memory or time bounds and abort the process serving all callers ([[R-05]], [[Q155]], [[Q146]], [[CR:U08-F01]]).",
+"The remote edge offers one shared anonymous bearer, one global rate bucket, no per-caller identity, no audit trail, no revocation of one caller, and token reload needs a restart; a placeholder token from an example file is accepted as strong: `crates/tn-mcp-remote/src/config.rs:310-353`, `crates/tn-mcp-remote/src/auth.rs:85-107` ([[R-08]], [[Q117]], [[Q121]], [[Q128]], [[Q163]], [[CR:X1-F02]], [[CR:U10-F01]]).",
+"Sanitisation is opt-in per tool rather than applied where dispatch sees every result, and prompt injection is mitigated by labelling, not prevented: `crates/tn-mcp-security/src/budget.rs:94-107` ([[R-07]], [[Q158]], [[Q116]], [[CR:U09-F01]]).",
+"Two allowlisted download hosts are dead or third-party-controlled and a redirect failure can pass as a body ([[R-19]], [[Q142]], [[Q143]], [[CR:X1-F01]]).",
+"No classification of person-level columns exists, and rows are relayed verbatim with no column omit or redact hook; whether any portal dataset carries personal data is unknown ([[R-22]], [[Q147]], [[Q148]], [[Q149]]).",
+"Cache entries on disk carry no version or hash and are trusted unconditionally ([[R-20]], [[Q156]])."
+],
+"risks": "[[R-04]] and [[R-05]] (both High), [[R-08]], [[R-07]], [[R-19]] (Medium), [[R-20]] (Low) and [[R-22]] (rating Unknown). Single-maintainer review risk ([[R-17]]) is relevant because code review enforcement is unavailable.",
+"not_assessed": "Whether the portals hold personal data, and whether the 2004 Tunisian personal-data law applies to the operator, are not established and need Data Steward and qualified legal review ([[Q147]], [[Q148]], [[Q248]]). Behaviour of rmcp on malformed JSON-RPC is inherited and not tested in this repository ([[Q134]], [[Q139]]). TLS termination, network controls and key management are outside the scope of this audit.",
+"qids": ["Q016", "Q113", "Q114", "Q116", "Q117", "Q121", "Q128", "Q141", "Q142", "Q143", "Q144", "Q145", "Q146", "Q147", "Q148", "Q149", "Q155", "Q156", "Q157", "Q158", "Q159", "Q161", "Q163", "Q170", "Q248"]
+},
+{
+"name": "Performance and scalability at the application and query level",
+"anchor": "performance-and-scalability",
+"rating": "NEEDS_IMPROVEMENT",
+"summary": "Resource bounds are real and consistent: row windows, response ceiling, parse slots, a connection cap and per-host rate limits. But nothing has ever been measured, no target exists, and worst-case latency is not bounded by any overall budget: the INS request timeout alone exceeds the tool deadline logic's intent, and retries have no elapsed limit. The rating records missing validation, not a demonstrated slowdown.",
+"criteria": "Bounds on work per call, latency budgets, concurrency control, query pushdown, caching effect on latency, and whether performance is measured or tested. Infrastructure sizing is out of scope; only application-level behaviour is judged.",
+"strengths": [
+"Per-call work is capped: row window 50 default and 500 maximum, catalogue window 10 and 50, a 1 MiB response ceiling that refuses oversize results, and parser ingestion limits: `crates/tn-ckan-server/src/rows.rs:45`, `crates/tn-ckan-server/src/catalog.rs:60`, `crates/tn-mcp-common/src/instrument.rs:688-738`, `crates/tn-tabular/src/limits.rs:51-74` ([[Q176]]).",
+"Parsing is moved off the async workers onto a blocking pool with two slots and a 30 s deadline, because one parser held a worker for seconds: `crates/tn-mcp-common/src/blocking.rs:5-12`, `crates/tn-mcp-common/src/blocking.rs:40-56` ([[Q221]], [[Q222]]).",
+"Filtering, field selection, sorting and paging are pushed to CKAN where the source allows it: `crates/tn-ckan-client/src/client.rs:524-553` ([[Q071]], [[Q202]], [[Q207]]).",
+"Single-flight caching prevents duplicate downloads under concurrency: `crates/tn-cache/src/cache.rs:540-624` ([[Q208]], [[Q216]]).",
+"Deep search fans out to portals concurrently with a per-portal 20 s budget, and the remote edge caps connections at 512: `crates/tn-ckan-server/src/server.rs:1469-1477`, `crates/tn-mcp-remote/src/serve.rs:305-330` ([[Q189]], [[Q221]]).",
+"The tool list is a single cached page with a size budget test: `crates/tn-mcp-common/src/surface.rs:53-88`, `tests/conformance/tests/protocol.rs::every_tool_list_fits_its_budget` ([[Q184]])."
+],
+"weaknesses": [
+"No benchmark, load test or performance baseline exists in the tree, and the testing strategy records load testing as deliberately absent: `docs/01-program/TESTING-STRATEGY.md:5-26`. Regressions in speed, size or query cost are invisible to CI ([[R-13]], [[Q187]], [[Q199]], [[Q235]]).",
+"No latency target is stated and worst-case latency exceeds client timeouts: the tool deadline is 600 s, the INS timeout is 180 s, and the retry loop has no overall elapsed bound: `crates/tn-mcp-common/src/instrument.rs:139`, `crates/tn-http/src/client.rs:426-475` ([[Q178]], [[Q206]], [[Q210]]).",
+"Fan-out tools issue one request per candidate with no concurrency cap and no cache, and identical concurrent calls multiply upstream load on the shared rate bucket: `crates/tn-ckan-server/src/climate.rs:525-560`, `crates/tn-ckan-server/src/taxi.rs:255-270` ([[Q189]], [[Q190]], [[Q216]]).",
+"The find tools page through up to 20,000 rows and filter in Rust, and INS search re-folds every element per query; sizes are probably small but unmeasured: `crates/tn-ckan-server/src/places.rs:476-585` ([[Q194]], [[Q197]]).",
+"Downloaded bytes are held before a parse slot is granted and one JSON decode runs inline on an async worker: `crates/tn-ckan-server/src/rows.rs:462-470`, `crates/tn-http/src/client.rs:304-306` ([[Q222]], [[R-05]]).",
+"One global limiter and no admission control: a cheap lookup can wait behind a fan-out or a parse, and one caller can drain the shared allowance ([[Q219]], [[Q221]], [[Q224]]).",
+"Range predicates cannot be pushed down because the SQL endpoint is refused by design, so older time windows are unreachable and analytic questions fall to the model over capped row windows ([[Q195]], [[Q065]])."
+],
+"risks": "[[R-13]] (performance unmeasured and worst-case latency unbounded) is the direct risk. [[R-05]] bears on memory behaviour under hostile files and [[R-08]] on the shared limiter.",
+"not_assessed": "Actual latency, throughput, memory use and context cost per tool were not measured; no profile of cold versus warm paths exists ([[Q179]], [[Q180]], [[Q185]]). Whether the real mix of workloads matches the assumed one is a Product Owner question ([[Q177]]). Capacity and infrastructure sizing are outside the scope of this audit.",
+"qids": ["Q065", "Q071", "Q176", "Q177", "Q178", "Q179", "Q184", "Q187", "Q189", "Q190", "Q194", "Q195", "Q197", "Q199", "Q206", "Q208", "Q210", "Q216", "Q219", "Q221", "Q222", "Q224", "Q235"]
+},
+{
+"name": "Maintainability, modularity and separation of concerns",
+"anchor": "maintainability-and-modularity",
+"rating": "ADEQUATE",
+"summary": "The code is split along clear seams: shared crates carry the transport, security, cache, envelope and error contracts, and the binaries are thin. Mechanical guards stop known divergences from returning. No material structural defect was found, but several maintainability costs are recorded: hand-kept bookkeeping, a very large server file with portal-specific tool routing, and documents whose counts and claims have drifted from the code.",
+"criteria": "Crate boundaries, how portal-specific behaviour is isolated, duplication control, size and cohesion of the main modules, how many places must change to add a portal or tool, and whether documentation matches the code.",
+"strengths": [
+"Shared invariants live in shared crates and are listed with their location: `docs/01-program/ARCHITECTURE.md:27-39`; the repository contract says portal quirks stay out of shared crates unless permanent: `CONTRIBUTING.md:38-40` ([[Q012]], [[Q030]]).",
+"Duplication is prevented mechanically: tests fail if a second accent-fold map appears or if a binary starts its own transport: `tests/conformance/tests/one_implementation.rs::accent_folding_has_one_implementation`, `tests/conformance/tests/one_implementation.rs::no_binary_starts_its_own_transport` ([[Q013]], [[Q102]]).",
+"All tool calls pass through one dispatch path that enforces deadline, cancellation, argument checks and response budget regardless of transport: `crates/tn-mcp-common/src/instrument.rs:126-325` ([[Q088]], [[Q105]]).",
+"Per-portal differences are expressed as data: a closed portal enum with a const profile mapping and pinned resource maps compiled into the binary: `crates/tn-ckan-server/src/profile.rs:15-45`, `crates/tn-ckan-server/src/profile.rs:200-203`, `crates/tn-ckan-server/src/resource_map.rs:36-38` ([[Q100]]).",
+"Tool naming is strong and tested, and the tool-surface golden files make unintended surface changes visible in review ([[Q011]], [[Q096]])."
+],
+"weaknesses": [
+"Portal-specific behaviour is also expressed as tool routing, with nine portal-tied tools pinned by hand in the large server file: `crates/tn-ckan-server/src/server.rs:228-246`, `crates/tn-ckan-server/src/server.rs:236-246`. Adding a portal means touching the enum, the profile, the tool list and several tests that hard-code counts: `tests/conformance/tests/client_simulation.rs:480-495`, `tests/conformance/tests/single_portal.rs:32-37` ([[Q100]], [[Q012]]).",
+"Documents state behaviour the code does not have: the architecture document claims all rmcp references in the CKAN server sit in one file where the code has two files with more references (a hand-kept count has gone stale), the portal matrix promises a local index that does not exist, and the testing strategy claims per-client caps: `docs/01-program/ARCHITECTURE.md:84-87`, `docs/04-ops-reference/PORTAL-MATRIX.md:18` ([[R-16]], [[Q012]], [[Q023]], [[Q111]], [[CR:U13-F02]], [[TD:U13-D04]]).",
+"Four tools named search differ in contract, and the search and fetch adapter pair is documented debt with no provenance and a different result shape: `tests/conformance/tests/protocol.rs:65-100` ([[Q011]], [[Q013]], [[Q079]]).",
+"There is no contributor step for adding a tool or reviewing capability overlap: a search of the contributor documents found none ([[Q013]]).",
+"The three accent-fold-style implementations of place matching are reconciled only for governorates; the Interior join key is separate: `crates/tn-html-crawl/src/divisions.rs:535-570` ([[R-10]], [[Q040]]).",
+"CI tooling is thousands of lines of shell and review enforcement is unavailable for a single maintainer ([[R-17]], [[Q174]])."
+],
+"risks": "[[R-16]] (documentation and decision drift), [[R-17]] (single-maintainer and review process risk), [[R-09]] (each portal family wired by hand) and [[R-15]] (product boundary undecided, so the criteria for splitting platform from domain code are unwritten, [[Q004]]).",
+"not_assessed": "Cyclomatic or coupling metrics were not computed; the judgement rests on reading boundaries and the guard tests. Change effort for a new portal was inferred from the files touched, not measured by making one.",
+"qids": ["Q004", "Q011", "Q012", "Q013", "Q023", "Q030", "Q040", "Q079", "Q088", "Q096", "Q100", "Q102", "Q105", "Q111", "Q174"]
+}
+]

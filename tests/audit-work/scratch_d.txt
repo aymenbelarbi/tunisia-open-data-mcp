@@ -1,0 +1,252 @@
+Q001 IMPL Implemented abstraction is thin access plus lookups, not a normalised service or analytics engine; no document records the choice, so roadmap prioritisation lacks a crite
+Q002 PART Boundary is implicit and decided case by case; no general rule or per-tool classification exists, risking silent blending later.
+Q003 PART Scope is implicit (factual lookups via an assistant); exclusions rest on data quality rather than product intent; roadmap expansion lacks a need-based criterion.
+Q004 PART Separation exists in code but the platform-versus-product intent is not recorded; expanding domain tools without a rule raises per-portal drift exposure.
+Q005 PART De facto unit is a cited bounded fragment of source data; no decision names it and workflow assembly is left to the client model.
+Q006 PART Practice is consistent but the rule is implicit and untested as a general property; new tools rely on precedent.
+Q007 PART Provenance is strong but value-class labelling is absent; consumers must read prose; one shared envelope makes an additive fix cheap.
+Q008 NOT_ Universal access is an accident of scope, not a recorded decision; any restriction depends on licence review and the hosted-endpoint decision (#68 item 19).
+Q009 IMPL Coherent in practice but implicit: no document states the organising principle, so all six candidate principles coexist and new sources have no rule to follow.
+Q010 IMPL Fits the corpus and context cost, but the build-or-decline criteria live in ledger rows and the budget is raised by editing a constant; no selection-accuracy measurement 
+Q011 PART Naming is strong and tested; grouping is thin and the verb vocabulary is a test convention not a written rule; four same-named search tools differ in contract.
+Q012 PART Seam is well placed, but ARCHITECTURE.md overstates uniformity versus PORTAL_TOOLS and per-portal modules; transport map validity is unknown; no shared cross-source ident
+Q013 PART Guards stop primitive divergence and silent surface changes but no process compares what tools do; the search/fetch adapter pair is documented debt.
+Q014 PART Tools-only is a sound baseline but forgoes stable dataset URIs, workflow prompts and argument completion; client support is uneven so additions should be additive.
+Q015 NOT_ Unwritten criteria will make the resources/prompts decision ad hoc; candidate criteria (parameterised, citeable, repeated workflow) fit the corpus but client benefit is u
+Q016 IMPL Strong and mechanically enforced; the guard is textual so an unforeseen library write would pass; no state-changing requirement exists.
+Q017 IMPL Sound split: shape static and reviewable, corpus facts dynamic; tools stay listed when a portal is down; enumerable arguments are discoverable only by calling list tools.
+Q018 PART Strong input contract; output units, null-versus-omitted rules and the meaning of limit per tool are stripped from schemas and undocumented in one place; search/fetch are
+Q019 PART Honest about content variability but tool descriptions do not state determinism; deep search can return empty success after total failure, with no field to carry the sign
+Q020 PART Conventions are strong but undocumented as one contract; departures (from/to vs from_year/to_year, limit semantics, offset-past-end, search/fetch) can cause wrong calls.
+Q021 IMPL Accurate but scattered over an enum, an allowlist and prose; new sources are an open owner decision (#68 item 26).
+Q022 PART Well-practised but not a checkable process; facts in three places can drift and a source can be added with no record.
+Q023 IMPL Sound default but unreachable portals have no fallback data, and PORTAL-MATRIX promises a transport 'local index' that does not exist.
+Q024 PART Adequate for on-demand reads; every refresh re-downloads whole files and validator support is unknown except environment's single deploy-stamp Last-Modified.
+Q025 PART Coherent and loud on structural change, but the stages are unwritten and validation differs by source.
+Q026 NOT_ Acceptable for on-demand reads, but a fresh cache hit misstates freshness and paged reads can mix source states; snapshot semantics are undesigned.
+Q027 IMPL Repeatable and safe to retry; one low-severity weakness: the parsed-file cache key ignores portal and download URL.
+Q028 PART Good loud-failure policy but uneven detection; undocumented portal behaviours (INS refusal, firewall blocks) were found by hand; CI-dependent live checks are blocked.
+Q029 PART Sensible, evidence-based reliability handling but TTLs are not tied to measured cadence, which is unrecorded; fresh hits are unlabelled and degraded portals slow post-TTL
+Q030 PART Sound split enforced by crate boundaries, but the adapter contract is implicit, families diverge on drift, paging and limits, and ARCHITECTURE.md overstates uniformity.
+Q031 PART Good isolation of failure and startup, but README/ARCHITECTURE wording implies a sibling fallback the code only suggests, and search can return an empty list when all por
+Q032 PART Limits reach the model reliably via schemas, but exposure is per channel and per family; nothing forces a new adapter to publish capabilities.
+Q033 NOT_ Verbatim pass-through protects source meaning but leaves heterogeneous shapes for callers; no recorded decision on the target model, so private shapes keep accumulating.
+Q034 PART Verbatim values avoid silent errors but leave real mixed formats (DD/MM/YYYY, comma decimals, Dt/DT) to clients; no codes or validity periods for administrative units.
+Q035 PART Explicit and fail-loud, but hand-curated per resource with no canonical target beyond Place; information loss is limited to the place tools.
+Q036 PART Distinctions are source-technical; the measure/dimension split exists only where INS declares it, and 'measurable' is a heuristic.
+Q037 NOT_ Heterogeneity is documented but not resolved; standardising across institutions is a stewardship task the code cannot settle.
+Q038 PART Structure is machine-readable but meaning is not; CKAN declared types are unreliable and portal field info is not read.
+Q039 PART Consistent 'report, do not choose' stance with tests, but no way to express related-not-equivalent terms; the 264/274 gap may be a vintage difference needing qualified re
+Q040 PART Conservative approach avoids false merges but leaves cross-source identity unresolved; latent gaps for NFD, NBSP and gaf spellings; matches TOOL-24 in #82.
+Q041 NOT_ Geography has clear authoritative code systems and is the natural first shared identity; later types depend on unverified sources and legal review.
+Q042 NOT_ Stateless design is simple and read-only but cannot answer cross-source questions; the name-keyed join is brittle (known misspelling workaround).
+Q043 PART Avoids silent false merges, but identity over time cannot be expressed; the 264 vs 274 delegation gap may be a vintage difference needing an authoritative check.
+Q044 PART Quality is signalled ad hoc; uniqueness, accuracy and referential integrity are unmeasured and timeliness is misreported on fresh cache hits.
+Q045 PART Uneven coverage with silent alteration paths (merged cells, encodings, cell cut-off); duplicates and outliers are not handled.
+Q046 PART Levels exist only where a tool author added a flag; no consistent field or record measure and any computed measure would describe the returned window only.
+Q047 PART Callers cannot distinguish unavailable, unknown, not-applicable, suppressed and empty; a null can mean several things.
+Q048 PART Same failure class is handled three different ways and some drops are invisible to the caller; quarantine is not meaningful in a no-store design.
+Q049 PART Result-level provenance is strong, but fresh cache hits are stamped as retrieved now, search hits carry none, and no source version exists.
+Q050 NOT_ Formal lineage is not needed for a pass-through design, but undeclared transformations will matter once aggregation or linking is added.
+Q051 NOT_ Not a defect today; becomes critical if aggregation is added, and INS methodology text is not carried into observation answers.
+Q052 PART Disciplined, versioned mechanism, but the vocabulary is coarse and overloaded, and some conditions never reach the caller.
+Q053 PART Pass-through is honest about being a live reader but does not separate publication, collection, period, effective and source-modification dates; formats differ and are no
+Q054 NOT_ Coherent for a pass-through reader but corrections and retroactive changes are invisible to callers and the limit is not stated anywhere.
+Q055 NOT_ Valid-time questions work only while the portal serves the period; knowledge-time questions cannot be answered and revisions are undetectable.
+Q056 PART Stale case handled and tested, but cached-fresh answers show call time, row tools omit period and cadence, and no overdue check exists.
+Q057 PART Operative terms are clear only for national-portal records; placeholders and 'tous droits reserves' leave reuse rights unestablished; samples are one record per portal.
+Q058 NOT_ Harmless while free and read-only but any commercial offering needs counsel-cleared terms and propagation rules first; some hosts have unknown terms.
+Q059 NOT_ Users and models may read access as permission; the distinction is not communicated and is a legal question for counsel.
+Q060 PART Adequate for bounded on-demand reads; no representation exists for analytics, text ranking or spatial queries, and no decision says which workloads need one.
+Q061 NOT_ Not shown to be a problem at current scale but unmeasured; indexing need depends on whether a local engine is ever adopted.
+Q062 NOT_ Not applicable to a stateless read-through layer; the real risk is a fixed recent window that cannot answer older-range queries, which a caveat discloses.
+Q063 PART The no-normalisation rule is documented but the allocation of transforms between parse time and call time is not written down, so intent must be read from code.
+Q064 PART The same argument names mean different things across adapters and expressiveness is limited; owner question #68 item 21 on structured predicates is unanswered.
+Q065 PART Missing range comparison already limits answers (local date windows cannot reach older rows); aggregate questions fall to the model over capped row windows.
+Q066 NOT_ Consistency across datasets is left to the model with governorate names as the only shared key; the geography spine source is an open owner question.
+Q067 PART Users needing statistics, joins or ranges are not told where to go; #68 item 21 is the open owner question.
+Q068 PART Rules are scattered and non-uniform; a comma-as-decimal assumption and cell/type disagreement are unspecified edge cases.
+Q069 NOT_ Nothing needs planning at present; a planner matters only if cross-dataset or aggregate queries are accepted.
+Q070 NOT_ Not needed for single-source retrieval; contingent on the analytical-scope decision.
+Q071 PART Pushdown is maximal within the permitted surface; the loss is range predicates; a stale doc comment contradicts the corrected SQL record.
+Q072 NOT_ The choice depends on whether the product stays a retrieval gateway or becomes analytical; nothing in the repository measures either path.
+Q073 NOT_ Risk concentrates in windows presented as series and distance rounding; any future statistic must state method, population and precision.
+Q074 PART Sensible for a read-only flaky-portal family but unrecorded; the ad hoc compositions each handle partial failure differently.
+Q075 PART Fine for lookups; cross-source combination is unchecked and left to the model; paging repeats depend on total order.
+Q076 PART Provenance per answer is good; reuse by copying loses the link, and nothing breaks only because the server derives no values.
+Q077 PART Existing shortcuts follow an evidence rule; remaining candidates are product judgments with no usage data to rank them.
+Q078 PART Simple and safe, but the size target is an open owner item, the budget double-counts, and re-querying is the only way past a cap.
+Q079 PART Convention is strong and tested; search/fetch lose provenance, the total/next vocabulary is inconsistent, and no shape exists for derived values.
+Q080 PART Works on stable portals with an honest shift warning; Environment fetch loses continuation and some tools return empty pages past the end.
+Q081 PART Truncation is honest and tested, but no caveat cannot be read as complete and partial_coverage is not machine-branchable.
+Q082 PART Enough context for citing in most tools, but search hits and cached-fresh answers mislead; answer size was never measured.
+Q083 PART Small, stable and tested, but does not separate server-deadline or self-throttling from portal outages and has no stated rule for stale/partial channel.
+Q084 deta Well judged for model recovery and tested for cleaning and panic hiding; recovery hints are prose only and truncation is unmarked.
+Q085 PART Good pattern in two tools, hand-built and absent where deep-research clients rely on it; no shared per-source status structure.
+Q086 PART Retry and cache fallback are measured and tested; the governing rule is unwritten and docs overstate fallback.
+Q087 IMPL Policy documented and tested; wire-level version errors are SDK-delegated and untested here; suite client is rmcp itself; owner has not ticked the floor decision (#68 ite
+Q088 IMPL Consistent design; SDK-owned wire behaviour (version error, headers, 404/405, resultType, serverInfo, disconnect cancellation) has no repository test, so an rmcp upgrade 
+Q089 PART Declaring only what exists is correct and tested; the v1 feature boundary is undecided (MCP-10, MCP-24 unstarted) and not documented for client authors.
+Q090 PART Doc says Tested, repo holds no evidence (evidence-rule breach); simulated client shares the SDK and has no capabilities; single-portal binaries not under protocol suites;
+Q091 IMPL Variance is avoided rather than handled; doubled payload (MCP-12), no Tasks fallback and an unbounded progress write (U09-F05) remain; policy is undocumented.
+Q092 PART Assumptions are avoided in code but listed nowhere; tool selection is steered, never measured; fetch dead-end for PDFs (U01-F05); untrusted-text handling depends on the c
+Q093 PART Protocol-level discovery is strong and guarded; README argument tables are unchecked, limitations are not reachable via MCP, non-CKAN servers have no coverage listing, an
+Q094 PART Well guarded for the Claude Desktop/Cursor stdio path; thin for other clients, languages and pre-install discovery; the required documentation set itself is undecided (#6
+Q095 PART Structural ambiguity is controlled and tested; description quality gate is length only, authoring rules unwritten, search/fetch collision recorded as debt, and no evaluat
+Q096 PART Strong gate for the tool surface; id grammar and query meaning can change without a bump rule; semantic changes could land as patch.
+Q097 PART Detection is strong; deprecation marking, announcement and migration checks are manual and unexercised; description rewording is a patch.
+Q098 PART Separation relies on not normalising; pinned-map tools expose source spellings and no per-tool statement says which fields are interface.
+Q099 PART Detects drift from last-accepted state only; no previous-release comparison, single-portal schemas unpinned, no recorded-behaviour goldens.
+Q100 PART Moderate coupling and bookkeeping-heavy but safe; languages, geography and analytics have no architectural slot; #82 (M20) not started.
+Q101 NOT_ Absence fits the security and no-write rules but leaves third-party and customer requests unanswered; composition at the MCP layer is the de facto path.
+Q102 NOT_ Strong internal guards do not reach third-party code; in-process versus out-of-process extension is undecided and blocks governance design.
+Q103 NOT_ Absence is consistent with a free open-source tool, but the commercial direction is unstated, so identity work (#57) has no target.
+Q104 NOT_ Nothing to map tiers onto; any differentiator would be about service, and charging for public portal data needs legal review.
+Q105 NOT_ The dispatch layer is a natural single enforcement point (inference), but needs identity (#57) and a decision first.
+Q106 NOT_ Lifecycle events have nothing to act on; relevant only if commercial entities are introduced (#57 notes revocation without restart).
+Q107 NOT_ Candidate units differ in stability and cost fidelity; choosing is a commercial decision, with no figures proposed.
+Q108 NOT_ Coarse attribution needs edge tagging; finer needs cross-cutting changes; the required granularity depends on the undecided model.
+Q109 NOT_ Counting internal operations would make equal requests cost different amounts (inference); a unit at the customer-visible call is stable.
+Q110 NOT_ Nothing meets auditable, deduplicated, reconciled or accurate; stdio mode cannot be metered server-side; privacy review needed.
+Q111 PART Limits are uniform and shared; one caller can consume everyone's allowance. TESTING-STRATEGY.md wrongly claims per-client caps.
+Q112 PART Asset set is small but only implied in prose; query strings and usage counters have no stated classification, and the set changes if per-user data arrives.
+Q113 PART Defence is strong against anonymous and hostile-portal actors, absent against a malicious token holder or insider; shared global limit lets one holder starve others.
+Q114 PART Mostly enforced and tested; user, LLM and client boundaries are invisible to the server, and TLS/client attribution rest on an unverified external proxy assumption.
+Q115 PART Surface is small and read-only; injection is mitigated by labelling, not prevented; new tools get no abuse-case checklist and unused features are not stated as off.
+Q116 PART Invariants are enforced but unstated as a set; future features could break them without an explicit guard; prompt injection is a silent accepted risk.
+Q117 NOT_ Fits a public-data capacity guard but gives no attribution, per-client limit or single-client revocation; OAuth-only clients must use weaker public mode; #68 items 16/20 
+Q118 PART Permitted by the spec and low risk, but OAuth-only clients are pushed to public mode; static tokens have no expiry, scope or per-client revocation.
+Q119 NOT_ Consistent for shared secrets, but a leaked token never expires and works on any binary configured with it; OAuth would make claim checks mandatory.
+Q120 NOT_ Deliberate and safe from confused-deputy and passthrough risks today; becomes a requirement if per-user data or an authenticated upstream is added.
+Q121 PART Fine for a small shared-secret setup, slow and blind for suspected compromise; open work already listed in #93.
+Q122 NOT_ Session attacks do not apply; remaining risks are token replay and an unasserted dependency on rmcp for 405 and no session header.
+Q123 NOT_ Proportionate for read-only public data, but undecided for any caller-differentiated future; OAuth/scopes remain open under #57.
+Q124 NOT_ No finer granularity exists or is needed for public read-only data; becomes a gap only with restricted data or caller tiers.
+Q125 PART Strong structural guarantee but no permission layer to gate a future write or admin operation.
+Q126 PART Sound default-deny, but one token equals total access; docs overstate by claiming per-client limits.
+Q127 NOT_ Low escalation risk today because all tools are equally read-only; no mechanism for privileged or delegated composition.
+Q128 PART Revocation is slow and all-or-nothing per token, with no per-caller identity to target.
+Q129 NOT_ A prohibition, not a model; process-per-tenant is the only workable approach today and is not enforced or tested by the code.
+Q130 PART Safe for public data, but no tenant dimension exists in keys, ids or cursors; private data would leak across callers.
+Q131 NOT_ Nothing to preserve today; adding customer-specific behaviour would need a request-context mechanism that does not exist.
+Q132 NOT_ Adequate single-tenant; shared readiness counters would leak usage patterns in any shared hosting.
+Q133 NOT_ The suite pattern is reusable, but without a tenancy decision any isolation test is speculative.
+Q134 PART Tool-argument validation is strong and tested; structural protocol validation is inherited from rmcp unverified, so malformed-message behaviour is an assumption.
+Q135 PART Safe by non-use rather than by rule; a future feature could start trusting client metadata, and control characters in client-chosen names reaching human-format logs is un
+Q136 PART Consistent today because only tools exist and every tool is read-only public data; no recorded rule governs authorization for any future capability.
+Q137 PART Adequate for public read-only content; replay and enumeration are unprotected by design, and Interior dataset_page_in relies on callers to validate its slug.
+Q138 IMPL Safest handling by non-use, verified by absence search; nothing records or tests the rule, so a future addition would be unguarded.
+Q139 PART Tool-layer error handling avoids leaking internals and is test-passed; behaviour for malformed JSON-RPC, odd sequences and version mismatches is delegated to rmcp and unv
+Q140 PART Strong, tested central validation, but string lengths are unbounded, some id checks follow the portal lookup (U01-F02), and operation-specific authorization is moot while
+Q141 PART Per-sink defences are sound and tested for INS XML; free-form sort, fields and Solr q rely on CKAN as the only validator, untested across portal versions.
+Q142 PART Connector and operation limits are strong and tested; dataset and field limits do not exist and the resource-host allowlist still holds dead and third-party hosts (X1-F01
+Q143 PART Layered and well tested, but two allowlisted hosts are dead or third-party, an exceeded redirect cap or bare 3xx is returned as a successful body, and the address filter 
+Q144 IMPL Correct and cheap to maintain; no approval flow exists or is needed, and a future write tool would have no pre-built authorization or idempotency pattern.
+Q145 PART Verification is static: annotations are hints and the lexical scan misses dynamically built endpoints and write-on-GET cases; post_bytes is an unrestricted public method.
+Q146 PART Mostly sound by design, but parser aborts are not contained, the baseline write has a race and fixed temp name (U10-F02), and no rule documents clean-up or isolation.
+Q147 NOT_ Nothing identifies which portal datasets carry person-level columns; fixtures show suspect columns but no register exists.
+Q148 NOT_ Exposure is possible for datasets with person-level columns; it is unmeasured because no survey or test exists.
+Q149 NOT_ Size caps are not privacy controls; the row-assembly path is a feasible single enforcement point but is unused for this.
+Q150 NOT_ Statelessness precludes pattern detection; real risk depends on whether person-level datasets are relayed, which is undecided.
+Q151 PART Mechanisms are sound for a stateless reader but no retention period, purpose or deletion rule is written down for logs.
+Q152 PART Reasonable for public data; error text can echo caller input and cached rows have no sensitivity-based exclusion.
+Q153 PART Adequate for public read-only data; requirements for sensitive or customer data are unwritten, and rest/key-management controls depend on deployment.
+Q154 PART Reasonable floor for public read-only data and honestly documented; plaintext portals and well-formed-but-false data remain undetectable, and an orphaned domain is still 
+Q155 PART Good against parser abuse, but XLS memory and pdf_guard cost bounds are confirmed defective and several silent-corruption cases reach the model without a caveat.
+Q156 PART Stateless design keeps the surface small, but code review enforcement is unavailable, cache entries are trusted unconditionally, and release attestations have never run.
+Q157 PART Strong tooling and honest register, undermined by a red scan, an ungated release path, unpinned actions with write tokens and an unscanned fuzz lockfile.
+Q158 PART Behavioural tests prove the stripping on all four server kinds; however the search/fetch caveat path is unscrubbed, scraped URLs are unvalidated and the guard tests are w
+Q159 PART Strong against accident and portal-driven poisoning; a hostile maintainer editing the golden file is explicitly uncovered, instructions are unpinned and search/fetch shad
+Q160 IMPL Structure removes the targets; the remaining risk is an agent being steered to call other servers' tools, which only the client can contain.
+Q161 PART Strong out-of-band separation for structured results; marker is result-wide, the fetch prose path is weakest, and model treatment of the label is unmeasured.
+Q162 PART Few exfiltration paths by construction; the argument channel is unaddressed and untested, and cross-tool flows are invisible to this server.
+Q163 PART Fits portal protection; one caller can starve others and tokens carry no identity, so abuse attribution is impossible.
+Q164 PART Per-call limits are tested and sound; one caller can still starve others and total paging is unbounded.
+Q165 PART Solid against oversized input; no measured per-tool worst-case cost and parser isolation still open (#70).
+Q166 NOT_ No basis to separate heavy legitimate use from abuse; need arises only with shared remote deployment.
+Q167 NOT_ Nothing to protect today; any paid tier would need verified identity and metering the design lacks.
+Q168 PART Troubleshooting-grade only; no decision on required security events, and several listed categories do not exist here.
+Q169 NOT_ Cannot attribute operations to a client or token; adequate only for single-operator read-only use.
+Q170 PART Leak hygiene is good and tested; tamper resistance is left to deployment and no requirement is stated.
+Q171 PART Detection relies on manual log reading; brute force invisible in metrics.
+Q172 PART Containment of a leaked token is blunt and investigation is unattributable.
+Q173 NOT_ Moot for personal data but undefined for operators relying on correctness or vulnerable releases.
+Q174 PART Strong automation but review practice is not a rule and no external test is evidenced.
+Q175 PART The set of required workload classes is implied by tools, never decided, and analytical classes are absent by a security choice not recorded as scope.
+Q176 PART Limits show worst cases but not expected behaviour; the heavy cases are file reads and fan-out tools.
+Q177 NOT_ Proportions cannot be stated without invention; the mix is an open product assumption.
+Q178 NOT_ Targets cannot be met or checked today; worst-case retry time exceeds client timeouts.
+Q179 PART Upstream time likely dominates but it is unmeasured; stage timing is absent.
+Q180 PART Warm paths are only partly warm; cold-versus-warm timing is unmeasured and no target is set.
+Q181 NOT_ Transport trade-offs are unmeasured, and the load-test rationale cites per-client caps that do not exist.
+Q182 IMPL Consistent with the spec direction; the per-request cost of statelessness is unmeasured.
+Q183 PART Mitigations exist for modern clients only; older clients get no hints, and real-client overhead is unknown.
+Q184 PART The bundle is near its cap; the next tool forces an undocumented choice.
+Q185 PART Overheads are plausible only for large results; nothing is measured, so no optimisation is justified yet.
+Q186 PART Progress prevents client timeouts but resource and responsiveness effects are unmeasured; a stalled progress write can delay the deadline.
+Q187 NOT_ Avoidable overhead cannot be quantified without measurement; duplicated metadata reads are the clearest code-visible cost.
+Q188 PART Candidate batches are visible (resource schemas, stations, datasets) but bounded by per-host rate limits and response budgets.
+Q189 PART Orchestration trades model round trips for single-call latency and shared rate-bucket load; fan-outs are uncached and unbounded by concurrency.
+Q190 PART N is bounded by constants but identical concurrent calls multiply upstream load; paging is the clearest N+1 over pages.
+Q191 PART Cache design is sound but the metadata call before the file cache, uncached listings and unremembered failures leave avoidable re-transfer.
+Q192 PART Hints exist where dead ends were hit, not by criterion; richer outputs trade context size for fewer calls, unmeasured.
+Q193 NOT_ Layout is simple and bounded by cache budgets but never benchmarked; file bytes are held before the parse permit.
+Q194 NOT_ No index exists and nothing is measured; the linear scans in INS search and find_* are where a missing index would show, unmeasured.
+Q195 PART The decision to refuse SQL forces client-side range filtering, so old time windows are unreachable; scan volume is bounded but unmeasured.
+Q196 NOT_ One name-based join and linear identifier lookups exist; none is measured, so avoidable cost cannot be shown or ruled out.
+Q197 PART Sizes are small so scans are probably adequate, but INS search re-folds every element per query and by_key is linear; unmeasured.
+Q198 PART Per-call CPU repeats are unmeasured and probably small next to network cost; ingestion would add stored data, freshness and licence obligations.
+Q199 NOT_ Engine comparison is premature: no engine decision exists and no performance measurement of any kind has been made.
+Q200 NOT_ Plan accuracy is not applicable until a planner exists; unmeasured source-side planning is invisible to the system.
+Q201 NOT_ Nothing to measure for join strategies; multi-dataset queries are not offered and clients must combine rows themselves.
+Q202 PART Pushdown is used where the source allows it; range predicates and aggregation cannot be pushed and gains are unmeasured.
+Q203 PART Mechanisms exist but none has a measured benefit; network latency likely dominates (inference) and fan-out has no concurrency cap.
+Q204 NOT_ Plan reuse is moot while the system forwards requests; the real adaptivity question is cache freshness, covered elsewhere.
+Q205 PART Heavy analytics are not offered; if added, current in-process limits and the absence of any benchmark would be inadequate.
+Q206 PART Design protects portals more than it minimises latency; uncached resource_show, no overall retry bound and page re-reads inflate latency; no target exists.
+Q207 PART Filtering and paging are used well; whole-file refreshes and unused bulk export cost time; validator reliability is unknown and one host's Last-Modified is meaningless.
+Q208 PART Single-flight prevents duplicate downloads, but metadata-before-cache ordering and page re-reads waste requests; INS observations are uncached by decision.
+Q209 PART The budgeted fan-out is sound but hides omissions from callers and returns empty on total failure; other multi-request tools have no budgets.
+Q210 PART Constants are not derived from one another; INS worst case exceeds the tool deadline and partial results exist in only one tool.
+Q211 NOT_ Snapshots could improve availability and latency but conflict with the fail-clearly rule and raise licensing questions; no measurements or per-dataset freshness requireme
+Q212 PART Layer choice is documented and owner-settled, but file reads still start with an uncached call and fan-out tools are uncached; no measurement backs the choice.
+Q213 PART Sensible defaults, uniformly TTL-based and not derived from change rate or access data; freshness need is not recorded.
+Q214 PART Safe against path abuse but blind to file version; fine for public data, would need principal scoping if permissions arrive.
+Q215 PART Source corrections stay invisible until TTL; docs overstate refresh capability.
+Q216 PART Strong where applied but not a documented rule; identical concurrent fan-out calls multiply upstream requests on the shared bucket.
+Q217 NOT_ Fits the stateless, live-data design; no evidence of which derived results are worth precomputing.
+Q218 NOT_ The break-even cannot be located; most reuse value is probably captured by the parsed-file cache (inference).
+Q219 NOT_ Cheap lookups can wait behind fan-outs and parses; no latency target is stated.
+Q220 NOT_ Adequate for a small stdio-first server; remote shared use would expose mixing of cheap and heavy calls.
+Q221 PART Resource bounds are real; queue discipline and head-of-line protection are not.
+Q222 PART CPU isolation for parsing exists; no reservation for interactive calls and memory is unbounded by slots.
+Q223 PART Cancellation stops the request layer but shared work and killing parse threads are not reachable.
+Q224 PART Honest degradation, but one client can drain the shared limiter and slow refreshes delay stale answers; docs overstate per-client caps.
+Q225 PART Pattern comparison is not possible without a decision and a harness; Resource references are absent.
+Q226 PART Duplication is deliberate for readability but costs context; its cost and client effects are unmeasured.
+Q227 NOT_ Format comparison is moot; token cost of the text mirror is the real unmeasured factor.
+Q228 PART Defaults are judgement-based; effects on latency, tokens and answer quality are unknown.
+Q229 PART Adequate for stateless portals but inconsistent at edges; silent hiding of remaining rows in one tool.
+Q230 PART Agents must page raw rows for analysis; summary scope is a product and security decision.
+Q231 PART Useful basics; cannot attribute cost or report size/concurrency.
+Q232 PART Cannot separate MCP, fetch, parse and serialise time; client consumption unobservable server-side.
+Q233 PART Percentiles only estimable to bucket bounds; reporting method undecided.
+Q234 NOT_ Cannot test volume, distribution or selectivity; corpus selection and licensing need an owner.
+Q235 NOT_ Regressions in speed, size or query plan are invisible to CI.
+Q236 NOT_ Application-level limits are unknown; decision conflates infrastructure sizing with limit discovery.
+Q237 NOT_ Client and workflow effects on context and latency are unmeasured; tracked by #83.
+Q238 PART Heavy operations are not isolated from light ones; tolerance is unspecified.
+Q239 PART Pass-through preserves provenance but nothing labels a field's language, and title_ar can hold French; cross-language matching exists only for governorates.
+Q240 PART Rules fit the captured fixtures and are tested, but gaps are latent and deliberately lossy merges (ة=ه) are undocumented outside code comments.
+Q241 PART Closed-table matching is safe; substring fallback can imply identity and no fuzzy matching exists despite the MCP-03 spec line.
+Q242 PART Zero-result answers can be read as 'no data' since nothing hints at the other language; cross-language recall is unmeasured.
+Q243 PART Honest about disagreement but unjoinable by key; two code systems exist; INS parses ISO codes but no tool output exposes them.
+Q244 NOT_ No authority or update-status tracking exists; external candidates (INS codes, RNE law, budget order) are identified but unverified for currency.
+Q245 NOT_ Official spellings are preserved by pass-through, but a French and an Arabic name for one ministry are unrelated strings; no reviewer for Arabic is named.
+Q246 PART Silent thousands-comma misread and unlabelled DD/MM/YYYY, units (Dt/DT/millime) and timezone leave consumers guessing; no measurement of impact.
+Q251 PART Good for governorates, thin elsewhere; some rules only synthetic; no recall or precision measurement for cross-language matching.
+Q247 NOT_ Instrument list comes from public texts only (decree read in Arabic, JORT not opened); scope per source and many interpretations remain open and need counsel.
+Q249 NOT_ No machine-readable path from a composite result to the terms of its inputs; rules depend on counsel's answers, so building propagation first risks encoding wrong rules.
+Q250 PART Arabic-language users get no licence notice and English wrappers; no source read states a language requirement; translating legal text is for counsel.
+Q248 NOT_ Applicability of the 2004 law and role of the operator are unresolved legal questions; research identifies instruments but draws no conclusion.
+Q252 NOT_ Selection needs steward judgement; known matching gaps and conflicting delegation counts require vintage-aware oracles.

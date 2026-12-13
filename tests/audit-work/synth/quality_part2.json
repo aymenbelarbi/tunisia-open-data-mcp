@@ -1,0 +1,173 @@
+[
+{
+"name": "Extensibility and evolvability",
+"anchor": "extensibility-and-evolvability",
+"rating": "NEEDS_IMPROVEMENT",
+"summary": "Evolution of the existing tool surface is well controlled: a documented semantic-versioning table, golden schema files and a drift gate. Extension to new sources, new capability types and third parties is not designed: there is no source register or adapter contract, no slot for languages, geography or analytics, and no decision on whether extensions run inside or outside the process.",
+"criteria": "How safely the current surface can change, how much work and guesswork it takes to add a source, a tool or a capability type, and whether third-party extension is possible or decided.",
+"strengths": [
+"The tool surface is the public API and its semantic-versioning rules are written down: `docs/01-program/COMPATIBILITY.md:149-185` ([[Q096]]).",
+"Surface and schema changes cannot land silently: `tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record` and `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record` compare four servers against committed golden files ([[Q096]], [[Q099]]).",
+"A new protocol revision known to the SDK fails the suite until it is simulated: `tests/conformance/tests/client_simulation.rs::every_revision_the_sdk_knows_is_simulated` ([[Q087]]).",
+"Declaring only the capabilities that exist (tools, not resources or prompts) keeps the contract small and additive later: `crates/tn-mcp-common/src/identity.rs:90-101` ([[Q089]], [[Q014]]).",
+"Internal crate APIs are explicitly not public, so internals can change: `docs/01-program/COMPATIBILITY.md:283-285` ([[Q102]])."
+],
+"weaknesses": [
+"No source register or adapter contract exists; each family is wired by hand, the stages of acquisition are unwritten, and families diverge on drift, paging and limits: `crates/tn-ckan-server/src/profile.rs:15-45`, `docs/01-program/ARCHITECTURE.md:74-77` ([[R-09]], [[Q022]], [[Q025]], [[Q030]]).",
+"Version rules have gaps: the resource id grammar and the meaning of a query can change without a bump rule, the result envelope has no contract version field, and a description rewording is a patch: `crates/tn-mcp-common/src/id.rs:20-30`, `crates/tn-mcp-common/src/envelope.rs:302-317` ([[Q096]], [[Q097]], [[Q098]]).",
+"Deprecation marking, announcement and migration checks are manual and unexercised, and there is no comparison against the previous release, only against the last accepted state: [[Q097]], [[Q099]].",
+"Languages, geography and analytics have no architectural slot, and the milestone covering them is not started ([[Q100]], [[Q241]]); decisions are scattered in prose and the changelog with no decision-record set ([[R-15]], [[Q001]], [[Q033]], [[Q060]]).",
+"Extension by third parties or customers is unanswered: guards do not reach third-party code and in-process versus out-of-process extension is undecided ([[Q101]], [[Q102]])."
+],
+"risks": "[[R-15]] (product boundary undecided: value unit, analytical scope, orchestration and extension model), [[R-09]] (no adapter contract) and [[R-16]] (drift between documents and code). Several of the open decisions belong to the Product Owner and are listed in the owner-decision issue [[#68]].",
+"not_assessed": "Real extension effort was not measured by adding a source. Whether resources, prompts or analytical engines should be added is a product decision and is not assessed here ([[Q015]], [[Q072]]).",
+"qids": ["Q001", "Q014", "Q015", "Q022", "Q025", "Q030", "Q033", "Q060", "Q072", "Q087", "Q089", "Q096", "Q097", "Q098", "Q099", "Q100", "Q101", "Q102", "Q241"]
+},
+{
+"name": "Protocol interoperability and developer experience",
+"anchor": "protocol-interoperability-and-developer-experience",
+"rating": "ADEQUATE",
+"summary": "Protocol handling is conservative and well tested for what is served: revision negotiation, stateless Streamable HTTP, one place that builds the tool list, and schemas restricted to the subset clients read. The weak points are evidence about specific real clients, wire behaviour left to the SDK without repository tests, and a few unrecorded or inconsistent conventions that affect people writing prompts or clients.",
+"criteria": "Protocol revision handling, transports, schema portability, discoverability of tools and limits, error conventions as seen by a client, and what is evidenced about named clients.",
+"strengths": [
+"All five protocol revisions asked for are negotiated by every server, and the preferred revision is pinned and described as a preference, not a floor: `tests/conformance/tests/client_simulation.rs::every_server_negotiates_down_to_the_first_revision`, `crates/tn-mcp-common/src/identity.rs:90-101`, `docs/01-program/COMPATIBILITY.md:15-53` ([[Q087]]).",
+"The tool list and discovery answer are built in one place, complete and cacheable, and the HTTP service runs stateless with Origin validation forced on: `crates/tn-mcp-common/src/surface.rs:53-88`, `crates/tn-mcp-remote/src/serve.rs:189-210` ([[Q088]], [[Q093]]).",
+"Input schemas avoid reference and union keywords that some clients cannot read, and an answer is readable from text content alone at every revision: `tests/conformance/tests/client_portability.rs::every_input_schema_is_in_the_subset_every_client_reads`, `tests/conformance/tests/client_simulation.rs::a_tool_answer_is_readable_without_structured_content` ([[Q090]], [[Q091]]).",
+"Tool names are pinned, every tool has a title and read-only annotations, and each served tool name appears in the README: `tests/conformance/tests/documented_counts.rs::every_tool_the_family_serves_appears_in_the_readme` ([[Q093]], [[Q095]]).",
+"The contributor rule requires a backing probe before anything is described as verified: `CONTRIBUTING.md:11-17` ([[Q090]])."
+],
+"weaknesses": [
+"The compatibility matrix marks Claude Desktop and Cursor as Tested, but the repository holds no recorded client, version and date, and the simulated client is the SDK itself with empty capabilities: `docs/01-program/COMPATIBILITY.md:197-223`, `tests/conformance/tests/common/mod.rs:34-52` ([[R-21]], [[Q090]], [[Q092]]).",
+"SDK-owned wire behaviour (version errors, headers, 404 and 405 answers, serverInfo, disconnect cancellation) has no repository test, so an SDK upgrade could change it unseen ([[R-21]], [[Q088]], [[Q122]], [[Q139]]).",
+"Conventions that clients depend on are scattered or inconsistent: `from` and `to` versus `from_year` and `to_year`, limit semantics, empty pages past the end, and search and fetch dropping provenance ([[Q020]], [[Q079]], [[Q080]]).",
+"Limitations and coverage are not reachable through the protocol for the non-CKAN servers, README argument tables are not checked against schemas, and the description quality gate is a length check only ([[Q093]], [[Q095]]).",
+"A doubled payload (text mirror plus structured content), no fallback for the long-running Tasks pattern, and a progress write that can stall are recorded ([[Q091]], [[Q186]]).",
+"Documentation for people outside the Claude Desktop and Cursor stdio path is thin, and the required documentation set is undecided ([[Q094]])."
+],
+"risks": "[[R-21]] (client interoperability and protocol evolution asserted rather than evidenced, rated Low) and [[R-16]] (documents claim test status the repository cannot show).",
+"not_assessed": "Behaviour of specific products and versions, and how well a model selects the right tool from the descriptions, were not measured; no suite can check a specific product's behaviour from this repository ([[Q092]], [[Q095]]).",
+"qids": ["Q020", "Q079", "Q080", "Q087", "Q088", "Q089", "Q090", "Q091", "Q092", "Q093", "Q094", "Q095", "Q122", "Q139", "Q186"]
+},
+{
+"name": "Testability and validation quality",
+"anchor": "testability-and-validation",
+"rating": "NEEDS_IMPROVEMENT",
+"summary": "The test base is large and disciplined: 1,289 tests passed in the baseline run with clean formatting and lints, a conformance suite pins the public surface, and several tests use real sockets or hostile-portal fixtures. A passing suite shows the tested behaviour, not that the design is right, and the evidence is thin where harm is highest: source-text ledgers stand in for behaviour, live suites are manual, performance is untested, and the automated runner is not running.",
+"criteria": "Breadth and kind of tests, whether tests check behaviour or only source text, coverage of high-harm paths, repeatability in CI, live validation, fuzzing, and whether the test base would detect the weaknesses found elsewhere in this audit.",
+"strengths": [
+"The baseline run passed all tests, doc tests, formatting and lints with warnings denied, and the documentation check (audit baseline log). Dependency scanning is the one failing step ([[R-04]]).",
+"The conformance suite checks the public surface against golden files, the read-only property, annotation completeness, envelope presence, client portability and five protocol revisions: `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record`, `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` ([[Q099]], [[Q090]]).",
+"Behavioural tests exist for the security-relevant paths: a real-socket redirect test, a hostile-portal sanitisation test, a flood test showing failed authentication does not spend quota, and cache concurrency tests: `crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent`, `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_flood_does_not_consume_the_quota` ([[Q143]], [[Q158]]).",
+"Fuzz targets exist for parsers, and the testing strategy states why load testing is absent: `docs/01-program/TESTING-STRATEGY.md:5-26` ([[Q235]]).",
+"Rules carry examples as tests: Arabic folding is idempotent and covers the variants it states (`crates/tn-mcp-common/src/text.rs::folding_is_idempotent`), and governorate aliases resolve to exactly one place (`crates/tn-mcp-common/src/governorates.rs::every_name_finds_its_own_governorate_and_no_other`) ([[Q240]], [[Q241]])."
+],
+"weaknesses": [
+"Tests grew around source-text ledgers and golden files; the frozen contract covers four servers, single-portal binaries are checked by names only, and there are no recorded-behaviour goldens: `tests/conformance/tests/single_portal.rs::the_single_portal_surfaces_match_the_golden_record` ([[R-18]], [[Q099]], [[CR:U11-F02]], [[CR:U11-F03]]).",
+"The golden record cannot catch a hostile commit that updates it too, and instructions are unpinned: `docs/01-program/SECURITY-MODEL.md:26` ([[Q159]]).",
+"Live suites are ignored by default and manual, so source drift is found by hand; the hosted runner is blocked by an account billing issue, so no automated verdict exists for the audit commit ([[R-04]], [[R-09]], [[Q028]], [[Q157]]).",
+"The release workflows were written without a first run and documentation drifted from them ([[R-14]], [[Q157]], [[Q174]]).",
+"Silent-corruption cases in the tabular reader, the empty-success deep search and cache-key weaknesses are reachable although the suite passes: no test asserts the absence of silent loss ([[R-01]], [[R-02]], [[R-20]]).",
+"No benchmark, query-plan or size regression guard beyond one over-budget test: `tests/conformance/tests/instrumentation.rs:283-322` ([[Q235]]).",
+"The simulated client is the SDK with default capabilities, so client-side behaviours are not exercised, and no Arabic and French fixture corpus exists beyond governorates ([[R-12]], [[Q090]], [[Q251]], [[Q252]])."
+],
+"risks": "[[R-18]] (test evidence thin where harm is highest), [[R-04]] (CI verdict missing), [[R-14]] (release process never exercised), [[R-17]] (no enforced review) and [[R-21]] (client claims unevidenced).",
+"not_assessed": "Line or branch coverage was not measured. Mutation testing was not run. Live suites were not run, as the portals were unreachable and live tests are out of bounds for the audit ([[Q028]]).",
+"qids": ["Q028", "Q090", "Q099", "Q143", "Q157", "Q158", "Q159", "Q174", "Q235", "Q240", "Q241", "Q251", "Q252"]
+},
+{
+"name": "Observability and auditability",
+"anchor": "observability-and-auditability",
+"rating": "NEEDS_IMPROVEMENT",
+"summary": "Operational logging is sound and safe: every call yields one structured line with outcome, duration and failure kind inside a correlation span, secrets are kept out, and drift signals exist. Metrics are in-process counters with a coarse latency histogram, there is one span with no stage detail, and no audit trail or caller identity exists, so security events cannot be investigated or attributed.",
+"criteria": "What an operator can learn from logs, metrics and traces about calls, failures, latency and drift; how safe the logs are; and whether security-relevant events are recorded in a form that can support an investigation.",
+"strengths": [
+"One log line per call with outcome, duration, and on failure the error kind and reason, inside a `tool_call` span with server, tool and call id: `crates/tn-mcp-common/src/instrument.rs:285-320`, `crates/tn-observability/src/correlation.rs:62-69`, `tests/conformance/tests/instrumentation.rs::a_failed_call_is_logged_with_its_kind_and_reason` ([[Q168]]).",
+"Counters and a seven-bucket latency histogram are recorded per tool and surfaced in the remote readiness endpoint: `crates/tn-observability/src/metrics.rs:25-31`, `crates/tn-observability/src/metrics.rs::latency_lands_in_the_bucket_that_distinguishes_fine_from_dying` ([[Q231]]).",
+"Drift signals are first-class: capabilities changed, mapped resource missing, DataStore deactivated, selector matched nothing: `crates/tn-observability/src/drift.rs:46-100` ([[Q028]]).",
+"Logs are leak-safe: URLs redacted, tokens never printed, SDK payloads not logged at debug: `crates/tn-mcp-security/src/redact.rs:98-110`, `docs/04-ops-reference/OBSERVABILITY.md:70-73` ([[Q170]])."
+],
+"weaknesses": [
+"No audit-log type, sink or tamper-evidence mechanism exists; a search of the code found none. The operations guide describes an audit section that is operational logging only: `docs/04-ops-reference/OBSERVABILITY.md:195-200` ([[R-08]], [[Q168]], [[Q169]], [[Q170]]).",
+"Callers cannot be identified: no subject, client id or principal is extracted at the edge or in dispatch, tokens are shared, and failed authentication is logged by reason but not counted or throttled: `crates/tn-mcp-remote/src/auth.rs:85-107`, `crates/tn-mcp-remote/src/serve.rs:455-482` ([[R-08]], [[Q169]], [[Q171]], [[Q172]]).",
+"Metrics are in-process, logged at exit, with no scrape endpoint, no percentile computation, and no payload-size, token or concurrency metric: `crates/tn-observability/src/metrics.rs:1-15`, `crates/tn-observability/src/metrics.rs:95-102` ([[Q231]], [[Q233]]).",
+"Only one span per call exists and there is no trace-context propagation, so time in MCP handling, fetch, parse and serialisation cannot be separated: `crates/tn-observability/src/correlation.rs:62-69` ([[Q232]]).",
+"Call ids are process-sequence and not unique across restarts, and metrics are not persisted: `crates/tn-observability/src/correlation.rs:40-50` ([[Q110]], [[Q232]]).",
+"No decision records which security events must be captured, and retention, purpose and deletion rules for logs are unwritten ([[Q151]], [[Q168]]).",
+"Drift reporting is uneven: it reports once then absorbs the change ([[R-09]], [[Q028]])."
+],
+"risks": "[[R-08]] (no audit trail, revocation or caller attribution on the remote edge), [[R-13]] (no stage timing to support performance work) and [[R-09]] (drift reported once). Observability gaps also limit the evidence available to treat [[R-05]].",
+"not_assessed": "Log retention, shipping and alerting are deployment concerns and are outside this audit. Whether an external log pipeline would meet an investigation requirement cannot be judged because no requirement is written ([[Q168]], [[Q173]]).",
+"qids": ["Q028", "Q110", "Q151", "Q168", "Q169", "Q170", "Q171", "Q172", "Q173", "Q231", "Q232", "Q233"]
+},
+{
+"name": "Entitlement and usage-accounting integrity",
+"anchor": "entitlement-and-usage-accounting",
+"rating": "NOT_ASSESSED",
+"summary": "No entitlement, tenant, quota, metering or billing concept exists in the code, and the commercial direction is not decided, so there is nothing whose integrity could be judged. This is consistent with a free, single-operator, public-data tool. The only relevant controls are a shared global rate limit and shared bearer tokens, and the absence of any caller identity means usage accounting could not be built on today's foundations without new design.",
+"criteria": "Whether tiers, entitlements, quotas, lifecycle events and metering exist, whether they are accurate and auditable, and whether the foundations for them (caller identity, a single enforcement point, reliable counters) are present.",
+"strengths": [
+"Absence is consistent with the stated design: the remote crate states that per-client rate limiting, OAuth 2.1 and multi-tenant isolation are deliberately absent: `crates/tn-mcp-remote/src/lib.rs:56-65` ([[Q103]]).",
+"Dispatch is a single point where every call passes, which would be a natural place to enforce an entitlement later (inference): `crates/tn-mcp-common/src/instrument.rs:12-40` ([[Q105]]).",
+"The deployment guide warns against hosting several tenants in one process because the cache design forbids it: `docs/04-ops-reference/DEPLOYMENT.md:315-322` ([[Q129]], [[Q130]])."
+],
+"weaknesses": [
+"No caller identity exists: authentication is a shared opaque token or none in public mode, and no subject is extracted: `crates/tn-mcp-remote/src/auth.rs:10-30`, `crates/tn-mcp-remote/src/serve.rs:455-482` ([[R-23]], [[Q103]], [[Q105]], [[Q106]]).",
+"The one limit is a single global bucket, so one caller can consume everyone's allowance, and the testing strategy wrongly claims per-client caps: `crates/tn-mcp-remote/src/serve.rs:222-225`, `docs/01-program/TESTING-STRATEGY.md:5-26` ([[Q111]], [[Q224]], [[R-16]]).",
+"No usage record, audit log or metering exists, counters are in-memory, and stdio mode cannot be metered server-side: a search found none ([[R-23]], [[Q110]], [[Q108]]).",
+"No cache key, resource id or cursor carries a tenant dimension, so private or tiered data could leak across callers if introduced: [[Q130]], [[Q214]].",
+"Reuse terms of the underlying data are not established, so any charging basis depends on Legal Counsel review ([[R-03]], [[Q058]], [[Q104]])."
+],
+"risks": "[[R-23]] (no tenant, entitlement, quota or metering concept if the product is sold or hosted for several customers; rating Unknown because the commercial decision is open) and [[R-03]] (reuse and commercial-use terms not established). OAuth work is tracked in [[#57]].",
+"not_assessed": "Everything. This quality matters only once a hosted or commercial offering is decided. To assess it, the following are needed: a Commercial Owner decision on whether and how access is differentiated; a billable unit and granularity ([[Q107]], [[Q109]]); caller identity (decision in [[#57]]); Legal Counsel clearance of reuse terms ([[Q058]], [[Q247]]); and a requirement for accuracy, deduplication and reconciliation of usage records ([[Q110]]). Hosting and infrastructure choices are outside this audit.",
+"qids": ["Q103", "Q104", "Q105", "Q106", "Q107", "Q108", "Q109", "Q110", "Q111", "Q130", "Q224"]
+},
+{
+"name": "Cost and computational efficiency",
+"anchor": "cost-and-computational-efficiency",
+"rating": "NOT_ASSESSED",
+"summary": "Money cost cannot be judged because the code has no cost model, no measurement, and no deployment to attribute cost to, and infrastructure sizing is outside this audit. Code-visible computational inefficiencies exist (an uncached metadata call before each file read, whole-file re-downloads, uncached fan-outs), but their size is unmeasured, so a rating of efficiency would be a guess.",
+"criteria": "Avoidable upstream requests, repeated work, cache effectiveness, payload and token cost to the client, and whether cost is attributable or measured. Infrastructure cost is out of scope.",
+"strengths": [
+"Single-flight caching and a 24-hour parsed-file cache avoid repeated downloads and parses: `crates/tn-cache/src/cache.rs:540-624`, `crates/tn-cache/src/policy.rs:146-157` ([[Q191]], [[Q208]]).",
+"Filtering, projection and paging are pushed to the source, and the response ceiling caps payload size: `crates/tn-ckan-client/src/client.rs:524-553`, `crates/tn-mcp-common/src/instrument.rs:688-738` ([[Q202]], [[Q207]]).",
+"The caching layers and what is deliberately not cached are documented, with owner-settled choices: `docs/05-architecture/state-and-cache-policy.md:100-110`, `docs/05-architecture/state-and-cache-policy.md:207-213` ([[Q212]]).",
+"Per-host rate limits and retries protect portals from avoidable load: `crates/tn-http/src/rate.rs:159-275` ([[Q086]])."
+],
+"weaknesses": [
+"Reading rows makes a metadata request first and only then consults the file cache, so every file read starts with an uncached upstream call: `crates/tn-ckan-server/src/rows.rs:204-300` ([[Q191]], [[Q208]], [[Q212]]).",
+"No conditional requests are made, so every refresh re-downloads the whole file; the bulk export endpoint is implemented but unused; one host's Last-Modified is a deploy stamp: `crates/tn-ckan-client/src/client.rs:497-520`, `crates/tn-html-crawl/tests/environnement_live.rs:48-62` ([[Q024]], [[Q207]]).",
+"Fan-out tools are uncached, repeat a catalogue search on every call, and spend one request per candidate: `crates/tn-ckan-server/src/climate.rs:650-740`, `crates/tn-ckan-server/src/agri.rs:420-435` ([[Q189]], [[Q190]]).",
+"Expensive failures are not remembered, so a bad resource is retried on each call ([[R-13]], [[Q191]]).",
+"Search summaries carry no resource ids, so a model needs an extra call to proceed, and the text mirror duplicates structured content, adding client token cost: `crates/tn-ckan-server/src/catalog.rs:510-545` ([[Q187]], [[Q226]], [[Q227]])."
+],
+"risks": "[[R-13]] (performance unmeasured, no remembered failures, no admission control). Cost to portal operators is an externality: repeated upstream load is bounded by rate limits but not minimised.",
+"not_assessed": "Compute, bandwidth and model-context cost per call; the value of snapshots or precomputation; and any cost attributable to a customer. To assess, the following are needed: a benchmark harness with representative workloads ([[Q234]], [[Q235]]); token-cost measurement for the text mirror ([[Q227]]); a Product Owner statement of the expected workload mix ([[Q177]]); and, if ingestion is considered, a licence review ([[Q211]], [[Q217]]). Infrastructure sizing is out of scope.",
+"qids": ["Q024", "Q086", "Q177", "Q187", "Q189", "Q190", "Q191", "Q202", "Q207", "Q208", "Q211", "Q212", "Q217", "Q226", "Q227", "Q234", "Q235"]
+},
+{
+"name": "Multilingual and Tunisia-specific data interoperability",
+"anchor": "multilingual-and-tunisia-specific-interoperability",
+"rating": "NEEDS_IMPROVEMENT",
+"summary": "The design treats French and Arabic text with care: one comparison-only fold function with documented rules and tests, a 24-governorate table with four spellings per place, search that tries every catalogue spelling, and instructions telling models to translate English queries. The gaps are that place identity is matched by three non-agreeing implementations, language fields come from portal field names rather than detection, and nothing beyond governorates is tested for cross-language matching or carries official codes.",
+"criteria": "Handling of Arabic and French text, transliteration and spelling variants, place identity and administrative codes, numbers, dates and units as published in Tunisia, and measurement of cross-language recall.",
+"strengths": [
+"One fold function handles lowercase, French accents, ligatures, Arabic letter variants, vowel marks, tatweel and Arabic-Indic digits, is documented as comparison-only (published text is not rewritten), and is tested for idempotence: `crates/tn-mcp-common/src/text.rs:138-176`, `crates/tn-mcp-common/src/text.rs:72-76`, `crates/tn-mcp-common/src/text.rs::arabic_letters_are_kept_and_only_their_variance_unified` ([[Q240]]).",
+"A single guard prevents a second accent map: `tests/conformance/tests/one_implementation.rs::accent_folding_has_one_implementation` ([[Q240]]).",
+"The governorate table resolves French, Arabic and published spellings to one place and returns nothing rather than guessing; tests cover Sfax and Beja across scripts and negative pairs: `crates/tn-mcp-common/src/governorates.rs:64-89`, `crates/tn-mcp-common/src/governorates.rs::a_name_matches_across_scripts_spellings_and_articles` ([[Q241]]).",
+"Catalogue search sends an OR of the French, Arabic and published spellings, searches accented words under every catalogue spelling, and every server tells the model to translate English queries; a recorded 2026-12-11 measurement shows an English term finding nothing where French and Arabic terms found many: `crates/tn-ckan-server/src/catalog.rs:375-388`, `tests/conformance/tests/english_queries.rs:1-12`, `tests/conformance/tests/english_queries.rs::every_server_says_to_translate_an_english_query` ([[Q242]]).",
+"Excel dates are rendered as ISO 8601 text rather than day counts, tested in `crates/tn-tabular/src/parse.rs::a_date_cell_reads_as_a_date_and_not_as_a_day_count` ([[Q246]])."
+],
+"weaknesses": [
+"Governorates and delegations are matched by three non-agreeing implementations, with a substring fallback that can imply identity and a hand-written Interior join key with one named misspelling fix; accent folding omits combining marks and letters such as the Tunisian gaf: `crates/tn-mcp-common/src/governorates.rs:121-150`, `crates/tn-html-crawl/src/divisions.rs:535-570` ([[R-10]], [[R-12]], [[Q040]], [[Q241]], [[CR:U09-F03]], [[CR:U09-F02]]).",
+"The governorate record has four name fields only: no official code, validity period or source citation, and two code systems exist; the 264 versus 274 delegation counts are unresolved: `crates/tn-mcp-common/src/governorates.rs:19-33` ([[Q034]], [[Q043]], [[Q243]], [[Q252]]).",
+"Arabic is carried as flat sibling fields, nothing labels the language of a field, and the Arabic title field can hold French: `crates/tn-ckan-client/src/models.rs:116-122` ([[R-12]], [[Q239]], [[CR:U07-F03]]).",
+"Zero-result answers can be read as 'no data' because nothing hints at the other language, and cross-language recall and precision are unmeasured outside governorates ([[Q242]], [[Q251]]).",
+"Numbers, dates and units are published in mixed forms (DD/MM/YYYY, comma decimals, Dt, DT and millime) and are left to the client; a thousands comma is read as a decimal point: `crates/tn-tabular/src/table.rs:43-49` ([[R-11]], [[Q246]], [[Q034]]).",
+"A French and an Arabic name for one ministry are unrelated strings, and no Arabic-language reviewer is named ([[Q245]], [[Q250]]).",
+"No fixture corpus exists for Arabic and French text beyond the captured samples, and some rules are tested only on synthetic input ([[R-12]], [[Q251]])."
+],
+"risks": "[[R-10]] (place identity inconsistent), [[R-11]] (numbers, dates, units and missing markers misread), [[R-12]] (Arabic and French gaps causing silent non-matches and mislabelled language). Open owner questions about authoritative code lists sit with the Data Steward ([[Q244]]).",
+"not_assessed": "Which authoritative lists (administrative codes, registry identifiers, budget classifications) are current and permitted for reuse was not established and needs Data Steward and Legal Counsel review ([[Q041]], [[Q244]], [[Q247]]). Quality of Arabic text beyond the captured fixtures was not judged; a qualified Arabic-language reviewer would be needed ([[Q245]]).",
+"qids": ["Q034", "Q040", "Q041", "Q043", "Q239", "Q240", "Q241", "Q242", "Q243", "Q244", "Q245", "Q246", "Q247", "Q250", "Q251", "Q252"]
+}
+]
