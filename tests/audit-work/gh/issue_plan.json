@@ -1267,7 +1267,7 @@
    "key": "I-042",
    "title": "Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope",
    "type": "Decision",
-   "priority": "P3",
+   "priority": "P2",
    "owner_role": "Product Owner",
    "milestone": "M1",
    "summary": "Part of decision record ADR-0010: decide whether any dataset is snapshotted locally or ingested into a store and at what freshness, and whether revisions, corrections and as-known-at queries are represented, or the product is documented as current-view-only (the record proposes the latter).",
@@ -1317,6 +1317,135 @@
     "R-06",
     "R-20",
     "R-09"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-044",
+   "title": "Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M1",
+   "summary": "Approve or replace the proposal in ADR-0011: write the capability-surface principle (organising principle, granularity, grouping and naming, reuse boundary), a catalogue-growth policy that prefers splitting servers over raising the size budget, and extend the tools-as-API versioning rule to resource identifiers, query semantics and deprecation.",
+   "parent": "I-013",
+   "gap_ids": [
+    "G-Q009-1",
+    "G-Q010-1",
+    "G-Q011-1",
+    "G-Q012-2",
+    "G-Q184-1",
+    "G-Q096-1"
+   ],
+   "qids": [
+    "Q009",
+    "Q010",
+    "Q011",
+    "Q012",
+    "Q184",
+    "Q096"
+   ],
+   "risk_ids": [
+    "R-16",
+    "R-21",
+    "R-14"
+   ],
+   "adr_ids": [
+    "ADR-0011"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-045",
+   "title": "Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M7",
+   "summary": "Part of decision record ADR-0011: decide which optional MCP features (resources, prompts, completions, tasks) the family offers in v1 and for which servers, with written criteria for choosing a tool, a resource or a prompt. Any feature adopted also needs the security rule for new capabilities. Related existing epic: #82.",
+   "parent": "I-013",
+   "blocked_by": [
+    "I-014",
+    "I-047"
+   ],
+   "gap_ids": [
+    "G-Q089-1",
+    "G-Q014-1",
+    "G-Q015-1"
+   ],
+   "qids": [
+    "Q089",
+    "Q014",
+    "Q015"
+   ],
+   "risk_ids": [
+    "R-16",
+    "R-21",
+    "R-14"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-046",
+   "title": "Record the MCP protocol-version floor and the rule for retiring old protocol revisions",
+   "type": "Decision",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Part of decision record ADR-0011: the repository owner chooses the protocol floor and revision-retirement rule (item 23 of #68), and the Technical Lead records it in the compatibility documentation with the test that enforces it.",
+   "parent": "I-013",
+   "gap_ids": [
+    "G-Q087-1"
+   ],
+   "qids": [
+    "Q087"
+   ],
+   "risk_ids": [
+    "R-16",
+    "R-21",
+    "R-14"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-047",
+   "title": "Decide the security rule and pre-release review required for new MCP capabilities and material changes",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Part of decision record ADR-0011: record that any new MCP capability (resources, prompts, subscriptions, sampling, elicitation, roots) requires a security decision and a tripwire test, and define the security review and testing required before releasing new capabilities or material changes.",
+   "parent": "I-013",
+   "gap_ids": [
+    "G-Q136-1",
+    "G-Q137-2",
+    "G-Q138-1",
+    "G-Q174-1"
+   ],
+   "qids": [
+    "Q136",
+    "Q137",
+    "Q138",
+    "Q174"
+   ],
+   "risk_ids": [
+    "R-16",
+    "R-21",
+    "R-14"
    ],
    "labels": [],
    "finding_ids": [],

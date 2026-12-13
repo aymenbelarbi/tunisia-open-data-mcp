@@ -306,7 +306,7 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
   `gh/plan_verification.jsonl`); narrate. Args used: `{model:'opus', placeModel:'sonnet', verifyModel:'opus',
   narrateModel:'sonnet'}`. A step that was cut off is simply run again: it starts from `plan.py list` / `unassigned`.
 
-- 2026-12-13 02:50 UTC — Target architecture written (stronger tier) and verified with the 13 decision records (VADR: 13 of 16
+- 2026-12-13 02:34 UTC — Target architecture written (stronger tier) and verified with the 13 decision records (VADR: 13 of 16
   files corrected), checkpoint `5c8d287`. Running: planning step P1 (`w7rhmt9lq`) and README + VMISC (`wza6xuo9p`).
   INTERNAL LABELS CLEANED: `tools/fix_labels.py` rewrote the answer records in place (bare review ids → `[[CR:..]]` /
   `[[TD:..]]` tokens; research-note names, batch ids and scratch paths → plain descriptions; 0 left; all 23 files still
