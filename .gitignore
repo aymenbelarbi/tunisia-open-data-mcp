@@ -48,3 +48,5 @@ Thumbs.db
 # committed copy would be a second answer to "what does this depend on".
 *.cdx.json
 /sbom/
+/audit.txt
+/update.txt

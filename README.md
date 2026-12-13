@@ -1238,13 +1238,17 @@ likely to affect you:
 
 ```sh
 ./scripts/ci-local.sh              # what CI runs, read from the workflows: guards, fmt, clippy,
-                                   # tests, rustdoc, the MSRV check and the doc-tree check
+                                   # tests, rustdoc, the MSRV check, the doc-tree check and the
+                                   # security scan (audit, deny, SBOM, pinned intermediates)
 ./scripts/ci-local.sh --job test   # one job
 ./scripts/ci-local.sh --bsd-tools  # under macOS's awk and wc (needs `original-awk` on Linux)
 ./scripts/ci-local.sh --windows    # fail if the Windows compile cannot run here
 ```
 
-It runs every `run:` step of `ci.yml` and `docs-check.yml` under the workflows' own settings
+It is the gate of record: a change merges only when every step passes on the exact commit,
+and the pull request records the result ([`local-gate.md`](docs/06-runbooks/local-gate.md)
+lists what replaces each workflow locally). It runs every `run:` step of `ci.yml`,
+`docs-check.yml` and `security-scan.yml` under the workflows' own settings
 (`RUSTFLAGS="-D warnings"` included), reports each, and does not stop at the first failure.
 With the `x86_64-pc-windows-gnu` target and a MinGW C compiler installed it also compiles
 every target for Windows, which catches what platform-gated code breaks there.
