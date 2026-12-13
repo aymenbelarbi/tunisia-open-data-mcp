@@ -7,7 +7,7 @@ use calamine::{Data, Reader};
 use crate::error::TabularError;
 use crate::format::TabularFormat;
 use crate::limits::IngestLimits;
-use crate::table::{Cell, Column, HeaderConfidence, TabularTable, infer_column_type};
+use crate::table::{Cell, Column, HeaderConfidence, TabularTable, TextRead, infer_column_type};
 
 /// Parse bytes into a table.
 ///
@@ -771,8 +771,16 @@ fn parse_delimited(
     format: TabularFormat,
     limits: &IngestLimits,
 ) -> Result<TabularTable, TabularError> {
-    let text = decode_text(data);
-    let delimiter = format.delimiter().unwrap_or(b',');
+    let decoded = decode_text(data);
+    let text = decoded.text.as_str();
+    let implied = format.delimiter().unwrap_or(b',');
+    // Only a CSV is sniffed: "CSV" is what portals call every delimited export, and a
+    // French-locale one separates with semicolons. A TSV says what it is.
+    let (delimiter, delimiter_inferred) = if format == TabularFormat::Csv {
+        sniff_delimiter(text, implied)
+    } else {
+        (implied, false)
+    };
 
     let mut reader = csv::ReaderBuilder::new()
         .delimiter(delimiter)
@@ -783,6 +791,8 @@ fn parse_delimited(
 
     let mut rows: Vec<Vec<Cell>> = Vec::new();
     let mut dropped_columns = false;
+    let mut cells_cut = 0_usize;
+    let mut cut_cell_line_breaks = 0_usize;
     for record in reader.records() {
         // Same accounting as the workbook path.
         if rows.len() >= row_budget(limits) {
@@ -797,6 +807,10 @@ fn parse_delimited(
             .iter()
             .take(limits.max_columns)
             .map(|f| {
+                if f.len() > limits.max_cell_bytes {
+                    cells_cut += 1;
+                    cut_cell_line_breaks = cut_cell_line_breaks.max(f.matches('\n').count());
+                }
                 let t = truncate(f, limits.max_cell_bytes);
                 if t.trim().is_empty() {
                     Cell::Null
@@ -817,10 +831,76 @@ fn parse_delimited(
         rows.push(cells);
     }
 
-    build_table(rows, None, limits, dropped_columns, false)
+    let mut table = build_table(rows, None, limits, dropped_columns, false)?;
+    if decoded.weak && table.header_confidence == HeaderConfidence::High {
+        // Names decoded from a guess with this little to go on are not names to trust.
+        table.header_confidence = HeaderConfidence::Low;
+    }
+    table.text_read = Some(TextRead {
+        delimiter: char::from(delimiter),
+        delimiter_inferred,
+        encoding: decoded.encoding.to_owned(),
+        encoding_guessed: decoded.guessed,
+        cells_cut,
+        cut_cell_line_breaks,
+    });
+    Ok(table)
 }
 
-/// Decode bytes to text, stripping a BOM and falling back for legacy encodings.
+/// The separator of a CSV the format does not pin down (#195).
+///
+/// The comma stays the answer whenever it gives the same number of fields, above one, on
+/// every record of the first 64 KiB: that is every file read before this existed, read the
+/// same way. Otherwise a semicolon, tab or pipe that does so wins, the widest first; a
+/// French-locale export is `a;b` with `12,5` inside, which split at the commas has a
+/// different count on the header line and on the rows. Counted with the `csv` reader so a
+/// separator inside quotes is not one. With nothing consistent the comma is kept, as it was.
+///
+/// Returns the byte and whether it was inferred rather than the format's own.
+fn sniff_delimiter(text: &str, implied: u8) -> (u8, bool) {
+    const SAMPLE_BYTES: usize = 64 * 1024;
+    const SAMPLE_RECORDS: usize = 20;
+
+    let mut end = text.len().min(SAMPLE_BYTES);
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    let sample = text.get(..end).unwrap_or_default().as_bytes();
+
+    // The field count if every sampled record has the same count, above one.
+    let width = |delimiter: u8| -> Option<usize> {
+        let mut reader = csv::ReaderBuilder::new()
+            .delimiter(delimiter)
+            .flexible(true)
+            .has_headers(false)
+            .from_reader(sample);
+        let mut width = None;
+        for record in reader.records().take(SAMPLE_RECORDS) {
+            let len = record.ok()?.len();
+            if *width.get_or_insert(len) != len {
+                return None;
+            }
+        }
+        width.filter(|w| *w > 1)
+    };
+
+    if width(implied).is_some() {
+        return (implied, false);
+    }
+    let best = [b';', b'\t', b'|']
+        .into_iter()
+        .filter(|d| *d != implied)
+        .filter_map(|d| width(d).map(|w| (w, d)))
+        // The widest wins; on a tie the earlier candidate.
+        .fold(None, |best: Option<(usize, u8)>, found| match best {
+            Some(b) if b.0 >= found.0 => Some(b),
+            _ => Some(found),
+        });
+    best.map_or((implied, false), |(_, d)| (d, true))
+}
+
+/// Decode bytes to text, stripping a BOM and falling back for legacy encodings, and say which
+/// one was used and whether that was a guess (#195).
 ///
 /// Both matter here: a real agridata CSV begins with a UTF-8 BOM, which a naive parser
 /// turns into a first column literally named `\u{feff}Date`. French-language exports from
@@ -855,12 +935,43 @@ fn parse_delimited(
 /// When UTF-8 wins, the replacement characters stay in the output rather than being
 /// papered over. A `U+FFFD` in a cell is the truthful rendering of a byte that was
 /// damaged before this crate ever saw it.
-fn decode_text(data: &[u8]) -> String {
+///
+/// # Past UTF-8 there are three guesses
+///
+/// A file that is not UTF-8 names no character set, so the reader scores the bytes:
+///
+/// - **Windows-1256** (Arabic) when the high bytes are mostly Arabic letters once decoded
+///   that way, and at least three. It keeps the French accents, so a French word inside an
+///   Arabic file survives; French text alone decodes to almost no Arabic letters.
+/// - **IBM850** (the MS-DOS codepage) when high bytes in `0x80..=0x9F` outnumber those at
+///   `0xA0` and above. In Windows-1252 that range holds only curly quotes and dashes, but
+///   in CP850 it holds `é è à ç ê ô û`, the French accents; Windows-1252 puts its accents
+///   at `0xC0..`. The evidence is thin, so the header confidence is lowered.
+/// - **Windows-1252** otherwise.
+///
+/// All three are reported as guesses; only valid UTF-8 is not.
+struct Decoded {
+    text: String,
+    /// `UTF-8`, `windows-1252`, `windows-1256` or `IBM850`.
+    encoding: &'static str,
+    /// The bytes were not valid UTF-8 and the character set is the reader's choice.
+    guessed: bool,
+    /// The guess rests on little evidence.
+    weak: bool,
+}
+
+fn decode_text(data: &[u8]) -> Decoded {
     const REPLACEMENT: char = '\u{FFFD}';
 
     let (text, _, had_errors) = encoding_rs::UTF_8.decode(data);
+    let utf8 = |text: std::borrow::Cow<'_, str>| Decoded {
+        text: text.into_owned(),
+        encoding: "UTF-8",
+        guessed: false,
+        weak: false,
+    };
     if !had_errors {
-        return text.into_owned();
+        return utf8(text);
     }
 
     let mut replaced = 0_usize;
@@ -875,11 +986,63 @@ fn decode_text(data: &[u8]) -> String {
 
     if decoded_non_ascii > replaced {
         // Predominantly valid UTF-8. This is a damaged UTF-8 file, not a legacy one.
-        return text.into_owned();
+        return utf8(text);
+    }
+
+    let high = data.iter().filter(|b| **b >= 0x80).count();
+    let (arabic_text, _, _) = encoding_rs::WINDOWS_1256.decode(data);
+    let arabic = arabic_text
+        .chars()
+        .filter(|c| ('\u{0621}'..='\u{064A}').contains(c))
+        .count();
+    if arabic >= 3 && arabic * 2 > high {
+        return Decoded {
+            text: arabic_text.into_owned(),
+            encoding: "windows-1256",
+            guessed: true,
+            weak: false,
+        };
+    }
+
+    let c1 = data.iter().filter(|b| (0x80..=0x9F).contains(*b)).count();
+    if c1 > high - c1 {
+        return Decoded {
+            text: data.iter().map(|b| cp850_char(*b)).collect(),
+            encoding: "IBM850",
+            guessed: true,
+            weak: true,
+        };
     }
 
     let (fallback, _, _) = encoding_rs::WINDOWS_1252.decode(data);
-    fallback.into_owned()
+    Decoded {
+        text: fallback.into_owned(),
+        encoding: "windows-1252",
+        guessed: true,
+        weak: false,
+    }
+}
+
+/// IBM850 (MS-DOS Latin-1) from byte `0x80`; `encoding_rs` has no decoder for it.
+const CP850_HIGH: [char; 128] = [
+    'Ç', 'ü', 'é', 'â', 'ä', 'à', 'å', 'ç', 'ê', 'ë', 'è', 'ï', 'î', 'ì', 'Ä', 'Å', //
+    'É', 'æ', 'Æ', 'ô', 'ö', 'ò', 'û', 'ù', 'ÿ', 'Ö', 'Ü', 'ø', '£', 'Ø', '×', 'ƒ', //
+    'á', 'í', 'ó', 'ú', 'ñ', 'Ñ', 'ª', 'º', '¿', '®', '¬', '½', '¼', '¡', '«', '»', //
+    '░', '▒', '▓', '│', '┤', 'Á', 'Â', 'À', '©', '╣', '║', '╗', '╝', '¢', '¥', '┐', //
+    '└', '┴', '┬', '├', '─', '┼', 'ã', 'Ã', '╚', '╔', '╩', '╦', '╠', '═', '╬', '¤', //
+    'ð', 'Ð', 'Ê', 'Ë', 'È', 'ı', 'Í', 'Î', 'Ï', '┘', '┌', '█', '▄', '¦', 'Ì', '▀', //
+    'Ó', 'ß', 'Ô', 'Ò', 'õ', 'Õ', 'µ', 'þ', 'Þ', 'Ú', 'Û', 'Ù', 'ý', 'Ý', '¯', '´', //
+    '\u{ad}', '±', '‗', '¾', '¶', '§', '÷', '¸', '°', '¨', '·', '¹', '³', '²', '■', '\u{a0}',
+];
+
+fn cp850_char(byte: u8) -> char {
+    match byte.checked_sub(0x80) {
+        Some(at) => CP850_HIGH
+            .get(usize::from(at))
+            .copied()
+            .unwrap_or('\u{FFFD}'),
+        None => char::from(byte),
+    }
 }
 
 /// `rows_cut` says the reader stopped before the end of the sheet. Readers that keep the
@@ -974,6 +1137,7 @@ fn build_table(
         sheet_hidden: false,
         unreadable_sheets: Vec::new(),
         merged_regions: 0,
+        text_read: None,
     })
 }
 
@@ -1186,7 +1350,7 @@ mod decoding_tests {
         // A lone continuation byte: invalid UTF-8 anywhere it appears.
         data.push(0x80);
 
-        let decoded = decode_text(&data);
+        let decoded = decode_text(&data).text;
         assert!(
             decoded.contains("الجمهورية"),
             "the Arabic did not survive: {:?}",
@@ -1210,7 +1374,7 @@ mod decoding_tests {
             0xC9, b't', 0xE9, b',', b'P', 0xE9, b'r', b'i', b'm', 0xE8, b't', b'r', b'e', b',',
             b'C', b'o', 0xFB, b't',
         ];
-        let decoded = decode_text(&latin1);
+        let decoded = decode_text(&latin1).text;
         assert_eq!(decoded, "Été,Périmètre,Coût");
     }
 
@@ -1218,6 +1382,6 @@ mod decoding_tests {
     #[test]
     fn undamaged_utf8_is_returned_unchanged() {
         let text = "Sfax,صفاقس,36.19";
-        assert_eq!(decode_text(text.as_bytes()), text);
+        assert_eq!(decode_text(text.as_bytes()).text, text);
     }
 }

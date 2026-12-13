@@ -148,7 +148,12 @@ pub fn fold(text: &str) -> String {
             'ñ' => 'n',
             'ç' => 'c',
             // CP850 bytes that leaked in when a spreadsheet was exported
-            // without a codepage. `\x82` is `é`, `\x8a` is `è`.
+            // without a codepage. `\x82` is `é`, `\x8a` is `è`. These are the C1
+            // control characters U+0082 and U+008A, which text reaches only when a
+            // CP850 byte was read as ISO 8859-1 (or as a JSON `\u0082`). Windows-1252
+            // turns the same bytes into `‚` and `Š`, so it never produces them, and
+            // `tn-tabular` decodes a DOS-codepage CSV as IBM850 itself, so its cells
+            // never carry them (#195).
             '\u{82}' | '\u{8a}' => 'e',
             'œ' => {
                 out.push_str("oe");

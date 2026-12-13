@@ -32,7 +32,7 @@ use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::error::TabularError;
 use crate::limits::IngestLimits;
-use crate::table::{Cell, HeaderConfidence, TabularTable};
+use crate::table::{Cell, HeaderConfidence, TabularTable, TextRead};
 
 impl From<TabularError> for ToolFailure {
     fn from(error: TabularError) -> Self {
@@ -178,6 +178,10 @@ pub fn caveats(table: &TabularTable, limits: &IngestLimits) -> Vec<Caveat> {
         });
     }
 
+    if let Some(read) = &table.text_read {
+        text_read_caveats(read, limits, &mut caveats);
+    }
+
     // Exhaustive on purpose. `HeaderConfidence` is not `#[non_exhaustive]`, so a
     // new variant fails here — once — rather than being absorbed by an `!= High`
     // that keeps saying something plausible about a state nobody has thought
@@ -218,6 +222,53 @@ pub fn cell_to_json(cell: &Cell, clean: &mut impl FnMut(&str) -> String) -> serd
             .map_or_else(|| serde_json::Value::from(f.to_string()), Into::into),
         Cell::Boolean(b) => serde_json::Value::from(*b),
         Cell::Text(s) => serde_json::Value::from(clean(s)),
+    }
+}
+
+/// What a CSV or TSV reader guessed or cut (#195). The cells themselves are as the file has
+/// them: a decimal comma stays a comma, so the raw text is always recoverable.
+fn text_read_caveats(read: &TextRead, limits: &IngestLimits, caveats: &mut Vec<Caveat>) {
+    if read.delimiter_inferred {
+        let name = match read.delimiter {
+            ';' => "a semicolon",
+            '\t' => "a tab",
+            '|' => "a pipe",
+            _ => "another character",
+        };
+        let decimals = if read.delimiter == ';' {
+            "; numbers keep the decimal comma the file wrote (`12,5` is twelve and a half)"
+        } else {
+            ""
+        };
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "the file is named CSV but the comma does not split it into a steady number                  of columns, so it was read with {name} as the separator: the one that gave                  the same number of fields on every line sampled{decimals}. If the columns                  look wrong, the guess was wrong"
+            ),
+        });
+    }
+    if read.encoding_guessed {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "the file is not valid UTF-8, so its text was decoded as {} by a guess from                  its bytes. If names or values look garbled, the guess was wrong",
+                read.encoding
+            ),
+        });
+    }
+    if read.cells_cut > 0 {
+        let lines = if read.cut_cell_line_breaks > 0 {
+            format!(
+                ". The longest held {} line break(s): an unbalanced quote makes the reader                  take everything after it as one cell, so the rows after it may be missing                  from this result",
+                read.cut_cell_line_breaks
+            )
+        } else {
+            String::new()
+        };
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{} cell(s) were cut at {} bytes; the rest of their text is not in this                  result{lines}",
+                read.cells_cut, limits.max_cell_bytes
+            ),
+        });
     }
 }
 
@@ -268,6 +319,7 @@ mod tests {
             sheet_hidden: false,
             unreadable_sheets: Vec::new(),
             merged_regions: 0,
+            text_read: None,
         }
     }
 
@@ -394,6 +446,7 @@ mod tests {
             sheet_hidden: false,
             unreadable_sheets: Vec::new(),
             merged_regions: 0,
+            text_read: None,
         };
 
         let preview = IngestLimits::preview();
@@ -411,5 +464,71 @@ mod tests {
             IngestLimits::default().max_rows,
             "this test proves nothing unless the two limits differ"
         );
+    }
+    /// The reading caveats, end to end from the bytes (#195).
+    mod text_reading {
+        use super::*;
+        use crate::{TabularFormat, parse};
+
+        fn said(bytes: &[u8]) -> Vec<String> {
+            let limits = IngestLimits::default();
+            let table = parse(bytes, TabularFormat::Csv, &limits).expect("readable");
+            caveats(&table, &limits)
+                .into_iter()
+                .map(|c| match c {
+                    Caveat::PartialCoverage { detail } | Caveat::UncertainHeader { detail } => {
+                        detail
+                    }
+                    other => format!("{other:?}"),
+                })
+                .collect()
+        }
+
+        #[test]
+        fn a_semicolon_file_says_the_separator_and_keeps_its_decimal_commas() {
+            let said = said("a;b\nx;12,5\ny;8,25\n".as_bytes());
+            assert!(
+                said.iter()
+                    .any(|d| d.contains("semicolon") && d.contains("decimal comma")),
+                "{said:?}"
+            );
+        }
+
+        #[test]
+        fn a_plain_comma_file_says_nothing_about_how_it_was_read() {
+            assert!(said(b"a,b\nx,1\ny,2\n").is_empty());
+        }
+
+        #[test]
+        fn a_legacy_encoding_is_named_as_a_guess() {
+            let (bytes, _, _) =
+                encoding_rs::WINDOWS_1256.encode("الولاية,السكان\nتونس,1\nصفاقس,2\n");
+            let said = said(&bytes);
+            assert!(said.iter().any(|d| d.contains("windows-1256")), "{said:?}");
+        }
+
+        #[test]
+        fn a_cell_cut_at_the_limit_is_said_with_the_limit() {
+            let csv = format!("a,b\nx,{}\ny,1\n", "z".repeat(40_000));
+            let said = said(csv.as_bytes());
+            assert!(
+                said.iter().any(|d| d.contains("cut at 32768 bytes")),
+                "{said:?}"
+            );
+        }
+
+        #[test]
+        fn a_stray_quote_is_named_as_the_likely_cause() {
+            let mut csv = String::from("a,b\n\"x,1\n");
+            for i in 0..5_000 {
+                csv.push_str(&format!("row{i},{i}\n"));
+            }
+            let said = said(csv.as_bytes());
+            assert!(
+                said.iter()
+                    .any(|d| d.contains("unbalanced quote") && d.contains("line break")),
+                "{said:?}"
+            );
+        }
     }
 }
