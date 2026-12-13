@@ -48,8 +48,8 @@ issues (`report` and the `github-script` step) have nothing to run locally and a
 | `fuzz.yml` | each parser fuzzed for ten minutes a week | none in the gate. By hand, with a nightly toolchain and `cargo-fuzz`, as `fuzz/README.md` says | the fuzz targets are not run by any gate. They are not run unless someone runs them |
 | `portal-drift.yml` | live portal checks, weekly, reporting only | none in the gate. The `*_live.rs` suites run by hand behind the `live-tests` feature, which no default command enables | whether the portals still match the committed maps. The repository never runs live portal tests by default |
 | `portal-characterisation.yml` | concurrency ladder against portals, by hand only | none. Run it deliberately with `cargo test -p tn-http --features live-tests --test portal_characterisation` | the latency and concurrency figures; they are measured on request |
-| `release.yml` | verify, build, sign and publish a release from a tag | `./scripts/check-release-tag.sh <version>` and `./scripts/package-release.sh <target> <version>` by hand, one target at a time; a single local release route is the work of #378 | build-provenance attestations and a published container image; neither is produced locally |
-| `tag.yml` | push a tag with the workflow's token | `git tag` and `git push` by a maintainer | nothing that a person pushing the tag does not do |
+| `release.yml` | verify, build, sign and publish a release from a tag | `./scripts/release-local.sh <version>` builds, checks and packages, and publishes nothing (`release-local.md`) | build-provenance attestations and a published container image; neither is produced locally |
+| `tag.yml` | push a tag with the workflow's token | `git tag` and `git push` by a maintainer, as `release-local.md` describes | nothing that a person pushing the tag does not do |
 
 ## What no local run covers
 

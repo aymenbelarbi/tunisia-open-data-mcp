@@ -41,6 +41,9 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEFAULT_TARGETS=(x86_64-unknown-linux-musl aarch64-unknown-linux-musl)
+# Built and attached when it can be built and run here; recorded as not provided, without
+# making the run unreleasable, when it cannot (a plain x86_64 host cannot run ARM binaries).
+OPTIONAL_TARGETS=(aarch64-unknown-linux-musl)
 CYCLONEDX_VERSION="0.5.9"
 
 die() { printf 'release-local: %s\n' "$*" >&2; exit 2; }
@@ -138,28 +141,35 @@ smoke_one() {
     tail -n 3 "$err" >&2
     return 1
   fi
-  grep -q '"id":1,"result":{[^\n]*"serverInfo"' "$out" || { echo "no initialize result" >&2; return 1; }
+  grep -q '"id":1,"result":{.*"serverInfo"' "$out" || { echo "no initialize result" >&2; return 1; }
   grep -q '"id":2,"result":{"tools":\[{' "$out" || { echo "tools/list returned no tools" >&2; return 1; }
   return 0
 }
 
 BUILT=()
 NOT_BUILT=()
+OPTIONAL_MISSED=0
+is_optional() { local t; for t in "${OPTIONAL_TARGETS[@]}"; do [ "$t" = "$1" ] && return 0; done; return 1; }
+# Record a target as not provided; one that is optional does not make the run unreleasable.
+miss() {
+  NOT_BUILT+=("$2")
+  if is_optional "$1" && [ $CUSTOM_TARGETS -eq 0 ]; then OPTIONAL_MISSED=$((OPTIONAL_MISSED + 1)); fi
+}
 for target in "${TARGETS[@]}"; do
   echo "==> $target"
   log="$WORK/build-$target.log"
   if ! rustup target list --installed 2>/dev/null | grep -qx "$target"; then
-    NOT_BUILT+=("$target: the rustup target is not installed (rustup target add $target)")
+    miss "$target" "$target: the rustup target is not installed (rustup target add $target)"
     continue
   fi
   if ! "$ROOT/scripts/package-release.sh" "$target" "$VERSION" "$OUT/archives" > "$log" 2>&1; then
     reason="$(grep -m1 -E 'ToolNotFound|failed to find tool|linker .* not found|error: ' "$log" | sed 's/^warning: //' | cut -c1-200)"
-    NOT_BUILT+=("$target: the build failed (${reason:-see the build log})")
+    miss "$target" "$target: the build failed (${reason:-see the build log})"
     tail -n 5 "$log"
     continue
   fi
   archive="$OUT/archives/tn-gov-data-mcp-$VERSION-$target.tar.gz"
-  [ -f "$archive" ] || { NOT_BUILT+=("$target: no archive was produced"); continue; }
+  [ -f "$archive" ] || { miss "$target" "$target: no archive was produced"; continue; }
 
   # Smoke-test the binaries as they sit in the archive, not as they sit in target/.
   unpack="$WORK/unpack-$target"
@@ -184,9 +194,10 @@ for target in "${TARGETS[@]}"; do
     ok) BUILT+=("$target ($count binaries, each answered initialize and tools/list and exited)") ;;
     foreign)
       rm -f "$archive" "$archive.sha256"
-      NOT_BUILT+=("$target: built, but not smoke-tested ($detail), so its archive is not part of the release") ;;
+      miss "$target" "$target: built, but not smoke-tested ($detail), so its archive is not part of the release" ;;
     *)
       rm -f "$archive" "$archive.sha256"
+      # A binary that could run and did not work is a defect, optional target or not.
       NOT_BUILT+=("$target: built, but failed the smoke test ($detail); its archive was removed") ;;
   esac
 done
@@ -221,7 +232,8 @@ RELEASABLE=yes
 REASONS=()
 [ $SKIP_GATE -eq 0 ] || { RELEASABLE=no; REASONS+=("the gate was skipped"); }
 [ $CUSTOM_TARGETS -eq 0 ] || { RELEASABLE=no; REASONS+=("the target list was overridden"); }
-[ ${#NOT_BUILT[@]} -eq 0 ] || { RELEASABLE=no; REASONS+=("${#NOT_BUILT[@]} target(s) not built or not verified"); }
+required_missed=$(( ${#NOT_BUILT[@]} - OPTIONAL_MISSED ))
+[ $required_missed -le 0 ] || { RELEASABLE=no; REASONS+=("$required_missed required target(s) not built or not verified"); }
 [ ${#BUILT[@]} -gt 0 ] || { RELEASABLE=no; REASONS+=("no archive passed"); }
 {
   echo "version: $VERSION"
@@ -229,7 +241,7 @@ REASONS=()
   echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ) on $(uname -sm)"
   echo "gate: $GATE"
   echo "smoke test isolation: $ISOLATION"
-  echo "releasable: $RELEASABLE${REASONS:+ (${REASONS[*]})}"
+  echo "releasable: $RELEASABLE${REASONS:+ ($(IFS=';'; echo "${REASONS[*]}" | sed 's/;/; /g'))}"
   echo "built and smoke-tested:"
   [ ${#BUILT[@]} -gt 0 ] && printf '  %s\n' "${BUILT[@]}" || echo "  none"
   echo "not built:"
@@ -241,7 +253,7 @@ printf '\n'
 cat "$OUT/release-manifest.txt"
 printf '\nrelease-local: wrote %s (nothing was pushed, tagged or uploaded)\n' "$OUT"
 if [ "$RELEASABLE" != "yes" ]; then
-  echo "release-local: this run is NOT releasable: ${REASONS[*]}"
+  echo "release-local: this run is NOT releasable (see the manifest)"
   # A rehearsal asked for by a flag is a success; a real run that came out short is not.
   [ $SKIP_GATE -eq 1 ] || [ $CUSTOM_TARGETS -eq 1 ] || exit 1
 fi

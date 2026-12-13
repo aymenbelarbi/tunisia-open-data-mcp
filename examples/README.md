@@ -20,8 +20,6 @@ source, or if you are already inside an unpacked archive that you verified on th
 
 ```sh
 sha256sum -c tn-gov-data-mcp-<version>-<target>.tar.gz.sha256
-gh attestation verify tn-gov-data-mcp-<version>-<target>.tar.gz \
-  --repo aymenbelarbi/tn-gov-data-mcp
 ```
 
 **3. Put it somewhere and point a client at it:**

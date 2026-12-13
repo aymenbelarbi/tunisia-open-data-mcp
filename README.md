@@ -313,26 +313,31 @@ exists.
 
 | Your computer | Archive to download |
 |---|---|
-| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.6.0-aarch64-apple-darwin.tar.gz` |
-| Mac, Intel | `tn-gov-data-mcp-0.6.0-x86_64-apple-darwin.tar.gz` |
-| Windows | `tn-gov-data-mcp-0.6.0-x86_64-pc-windows-msvc.zip` |
 | Linux, Intel/AMD | `tn-gov-data-mcp-0.6.0-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.6.0-aarch64-unknown-linux-musl.tar.gz` |
+| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.6.0-aarch64-unknown-linux-musl.tar.gz`, only when the release page lists it |
+| Mac (Apple Silicon or Intel) and Windows | no pre-built archive: [build from source](#option-b--build-from-source) |
+
+A release is built and checked on a maintainer's Linux x86_64 machine
+(`scripts/release-local.sh`, described in
+[`docs/06-runbooks/release-local.md`](docs/06-runbooks/release-local.md)), because GitHub
+Actions is not counted on. Only an archive that was built there **and** whose servers were
+started, answered `initialize` and `tools/list` and exited cleanly is attached to a release.
+The Intel/AMD Linux archive meets that on that machine. The ARM Linux archive is attached
+only if the release machine can run ARM binaries, which a plain x86_64 machine cannot, so
+look for it on the release page rather than assuming it. Every other platform builds from
+source. The release's `release-manifest.txt` lists what was built and what was not.
 
 **Linux archives are statically linked (musl)**, so they run on any Linux distribution
 without matching a system C library.
 
-Not sure which Mac you have? Apple menu → *About This Mac*. If it says "Apple M…", take
-the Apple Silicon one.
-
-**macOS / Linux:**
+**Linux:**
 
 ```sh
 # 1. Unpack (adjust the filename to what you downloaded)
-tar -xzf tn-gov-data-mcp-0.6.0-aarch64-apple-darwin.tar.gz
+tar -xzf tn-gov-data-mcp-0.6.0-x86_64-unknown-linux-musl.tar.gz
 
 # 2. Move the bundled server somewhere your system can find it
-sudo install -m 755 tn-gov-data-mcp-0.6.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
+sudo install -m 755 tn-gov-data-mcp-0.6.0-x86_64-unknown-linux-musl/tn-opendata-mcp /usr/local/bin/
 
 # 3. Check it runs — this asks it for its tool list and prints the count
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
@@ -352,9 +357,10 @@ It answers at once, even when a portal is down. The portals are connected to in 
 background, after the server is already answering; until December 2026 it said nothing
 until every portal had answered or timed out, which with one portal down took about 53 s.
 
-**Windows (PowerShell):** unzip the archive, then note the full path to
-`tn-opendata-mcp.exe` — you will paste that path into your AI app's config in
-[section 5](#5-connect-it-to-your-ai-assistant). There is no installer.
+**macOS and Windows:** there is no pre-built archive. Build from source (Option B below);
+on Windows, note the full path to the `tn-opendata-mcp.exe` you built, which you will paste
+into your AI app's config in [section 5](#5-connect-it-to-your-ai-assistant). There is no
+installer.
 
 **Verify what you downloaded** (recommended, and easy):
 
@@ -363,11 +369,13 @@ until every portal had answered or timed out, which with one portal down took ab
 sha256sum -c --ignore-missing SHA256SUMS
 ```
 
-`--ignore-missing` because `SHA256SUMS` covers all five archives and you downloaded one;
-without it, the four you did not download are reported as failures.
+`--ignore-missing` because `SHA256SUMS` can cover more than one archive and you downloaded
+one; without it, the others are reported as failures.
 
-Releases also carry [SLSA build provenance](https://slsa.dev/) and a CycloneDX SBOM, so
-you can prove an archive came from this repository's CI and see every dependency in it.
+Releases also carry a CycloneDX SBOM (`workspace.cdx.json`) that lists every dependency in the
+archives. They carry **no build-provenance attestation and no container image**: those need
+GitHub Actions, which this project does not count on, so the checksum is the only proof
+that an archive arrived intact.
 
 ### Option B — build from source
 
@@ -1351,7 +1359,7 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 | Link | What it is |
 |---|---|
 | [Issues](../../issues) | Report a bug, or ask for a portal or tool |
-| [Releases](../../releases) | Binaries, checksums, SBOM, build provenance |
+| [Releases](../../releases) | Linux binaries, checksums, SBOM (no build provenance: it needs GitHub Actions) |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed, when |
 | [`SECURITY.md`](SECURITY.md) | Reporting a vulnerability |
 
