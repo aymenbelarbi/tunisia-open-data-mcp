@@ -1792,7 +1792,9 @@
     "R-13",
     "R-06"
    ],
-   "debt_ids": [],
+   "debt_ids": [
+    "U02-D07"
+   ],
    "adr_ids": []
   },
   {
@@ -1983,7 +1985,8 @@
     "U03-F08"
    ],
    "debt_ids": [
-    "U06-D06"
+    "U06-D06",
+    "U08-D03"
    ],
    "risk_ids": [
     "R-13"
@@ -2954,7 +2957,9 @@
     "R-02"
    ],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "U03-D01"
+   ],
    "adr_ids": []
   },
   {
@@ -3097,7 +3102,9 @@
     "R-09"
    ],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "U01-D06"
+   ],
    "adr_ids": []
   },
   {
@@ -3185,7 +3192,9 @@
     "U06-F13",
     "U06-F10"
    ],
-   "debt_ids": [],
+   "debt_ids": [
+    "U06-D05"
+   ],
    "risk_ids": [],
    "adr_ids": [],
    "blocked_by": []
@@ -3271,7 +3280,10 @@
     "R-13"
    ],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "U07-D05",
+    "U02-D06"
+   ],
    "adr_ids": []
   },
   {
@@ -3706,7 +3718,8 @@
     "U01-F02"
    ],
    "debt_ids": [
-    "U07-D06"
+    "U07-D06",
+    "U04-D08"
    ],
    "risk_ids": [
     "R-07"
@@ -4027,7 +4040,9 @@
     "Q243"
    ],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "U07-D03"
+   ],
    "risk_ids": [],
    "adr_ids": []
   },
@@ -4206,7 +4221,9 @@
     "Q040"
    ],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "U02-D08"
+   ],
    "risk_ids": [],
    "adr_ids": [],
    "blocked_by": []
@@ -4344,7 +4361,9 @@
     "Q073"
    ],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "U08-D04"
+   ],
    "risk_ids": [],
    "adr_ids": [],
    "blocked_by": []
@@ -4519,7 +4538,9 @@
    "risk_ids": [
     "R-09"
    ],
-   "debt_ids": [],
+   "debt_ids": [
+    "U01-D04"
+   ],
    "adr_ids": [],
    "blocked_by": []
   },
@@ -4550,7 +4571,9 @@
     "R-05"
    ],
    "finding_ids": [],
-   "debt_ids": [],
+   "debt_ids": [
+    "U06-D07"
+   ],
    "adr_ids": []
   },
   {
