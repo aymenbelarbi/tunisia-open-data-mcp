@@ -73,16 +73,14 @@ fn windows_1256_arabic_is_decoded_to_arabic_and_the_guess_is_named() {
     assert!(read.encoding_guessed);
 }
 
-/// `Précipitation,Gabès,Été` as an MS-DOS (CP850) export writes it.
+/// `Précipitation,Gabès,Été` as an MS-DOS (CP850) export writes it: the byte at `0x80 + n` is
+/// the n-th character of this table (the accented letters the fixtures use, in CP850 order).
 fn cp850(text: &str) -> Vec<u8> {
+    const LETTERS: &str = "ÇüéâäàåçêëèïîìÄÅÉ";
     text.chars()
-        .map(|c| match c {
-            'é' => 0x82,
-            'è' => 0x8A,
-            'É' => 0x90,
-            'à' => 0x85,
-            'ç' => 0x87,
-            c => u8::try_from(u32::from(c)).expect("ASCII in this fixture"),
+        .map(|c| match LETTERS.chars().position(|l| l == c) {
+            Some(at) => 0x80 + u8::try_from(at).expect("sixteen letters"),
+            None => u8::try_from(u32::from(c)).expect("ASCII in this fixture"),
         })
         .collect()
 }
@@ -155,4 +153,16 @@ fn a_tsv_with_quoted_tabs_and_arabic_text_is_read_whole() {
     let read = table.text_read.as_ref().expect("how it was read");
     assert_eq!(read.delimiter, '\t');
     assert!(!read.delimiter_inferred);
+}
+
+#[test]
+fn a_windows_1252_file_full_of_curly_quotes_is_not_taken_for_a_dos_codepage() {
+    // 0x92 and 0x94 are curly quotes in Windows-1252 but `Æ` and `ö` in IBM850: a file whose
+    // only high bytes are quotes is Windows-1252, not a DOS export.
+    let (bytes, _, _) =
+        encoding_rs::WINDOWS_1252.encode("Lieu,Note\n“Tunis”,l’été\n“Sfax”,l’an\n“Gabès”,l’eau\n");
+    let table = read(&bytes, TabularFormat::Csv);
+    let read = table.text_read.as_ref().expect("how it was read");
+    assert_eq!(read.encoding, "windows-1252");
+    assert_eq!(table.rows[0][0], Cell::Text("“Tunis”".to_owned()));
 }

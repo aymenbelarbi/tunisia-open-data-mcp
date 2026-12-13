@@ -242,14 +242,14 @@ fn text_read_caveats(read: &TextRead, limits: &IngestLimits, caveats: &mut Vec<C
         };
         caveats.push(Caveat::PartialCoverage {
             detail: format!(
-                "the file is named CSV but the comma does not split it into a steady number                  of columns, so it was read with {name} as the separator: the one that gave                  the same number of fields on every line sampled{decimals}. If the columns                  look wrong, the guess was wrong"
+                "the file is named CSV but the comma does not split it into a steady number of columns, so it was read with {name} as the separator: the one that gave the same number of fields on every line sampled{decimals}. If the columns look wrong, the guess was wrong"
             ),
         });
     }
     if read.encoding_guessed {
         caveats.push(Caveat::PartialCoverage {
             detail: format!(
-                "the file is not valid UTF-8, so its text was decoded as {} by a guess from                  its bytes. If names or values look garbled, the guess was wrong",
+                "the file is not valid UTF-8, so its text was decoded as {} by a guess from its bytes. If names or values look garbled, the guess was wrong",
                 read.encoding
             ),
         });
@@ -257,7 +257,7 @@ fn text_read_caveats(read: &TextRead, limits: &IngestLimits, caveats: &mut Vec<C
     if read.cells_cut > 0 {
         let lines = if read.cut_cell_line_breaks > 0 {
             format!(
-                ". The longest held {} line break(s): an unbalanced quote makes the reader                  take everything after it as one cell, so the rows after it may be missing                  from this result",
+                ". The longest held {} line break(s): an unbalanced quote makes the reader take everything after it as one cell, so the rows after it may be missing from this result",
                 read.cut_cell_line_breaks
             )
         } else {
@@ -265,7 +265,7 @@ fn text_read_caveats(read: &TextRead, limits: &IngestLimits, caveats: &mut Vec<C
         };
         caveats.push(Caveat::PartialCoverage {
             detail: format!(
-                "{} cell(s) were cut at {} bytes; the rest of their text is not in this                  result{lines}",
+                "{} cell(s) were cut at {} bytes; the rest of their text is not in this result{lines}",
                 read.cells_cut, limits.max_cell_bytes
             ),
         });
@@ -492,6 +492,19 @@ mod tests {
                     .any(|d| d.contains("semicolon") && d.contains("decimal comma")),
                 "{said:?}"
             );
+        }
+
+        #[test]
+        fn the_reading_caveats_carry_no_runs_of_spaces() {
+            let mut all = said("a;b\nx;1,5\ny;2,5\n".as_bytes());
+            all.extend(said(
+                &format!("a,b\nx,{}\n", "z".repeat(40_000)).into_bytes(),
+            ));
+            let (bytes, _, _) = encoding_rs::WINDOWS_1256.encode("الولاية,السكان\nتونس,1\n");
+            all.extend(said(&bytes));
+            for detail in all {
+                assert!(!detail.contains("  "), "{detail}");
+            }
         }
 
         #[test]

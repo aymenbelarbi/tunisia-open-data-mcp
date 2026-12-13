@@ -1005,7 +1005,10 @@ fn decode_text(data: &[u8]) -> Decoded {
     }
 
     let c1 = data.iter().filter(|b| (0x80..=0x9F).contains(*b)).count();
-    if c1 > high - c1 {
+    // 0x91, 0x92 and 0x94 are curly quotes in Windows-1252 but `æ`, `Æ` and `ö` in IBM850,
+    // which French text hardly uses: a file holding them is Windows-1252.
+    let curly = data.iter().any(|b| matches!(*b, 0x91 | 0x92 | 0x94));
+    if c1 > high - c1 && !curly {
         return Decoded {
             text: data.iter().map(|b| cp850_char(*b)).collect(),
             encoding: "IBM850",
@@ -1023,23 +1026,16 @@ fn decode_text(data: &[u8]) -> Decoded {
     }
 }
 
-/// IBM850 (MS-DOS Latin-1) from byte `0x80`; `encoding_rs` has no decoder for it.
-const CP850_HIGH: [char; 128] = [
-    'Ç', 'ü', 'é', 'â', 'ä', 'à', 'å', 'ç', 'ê', 'ë', 'è', 'ï', 'î', 'ì', 'Ä', 'Å', //
-    'É', 'æ', 'Æ', 'ô', 'ö', 'ò', 'û', 'ù', 'ÿ', 'Ö', 'Ü', 'ø', '£', 'Ø', '×', 'ƒ', //
-    'á', 'í', 'ó', 'ú', 'ñ', 'Ñ', 'ª', 'º', '¿', '®', '¬', '½', '¼', '¡', '«', '»', //
-    '░', '▒', '▓', '│', '┤', 'Á', 'Â', 'À', '©', '╣', '║', '╗', '╝', '¢', '¥', '┐', //
-    '└', '┴', '┬', '├', '─', '┼', 'ã', 'Ã', '╚', '╔', '╩', '╦', '╠', '═', '╬', '¤', //
-    'ð', 'Ð', 'Ê', 'Ë', 'È', 'ı', 'Í', 'Î', 'Ï', '┘', '┌', '█', '▄', '¦', 'Ì', '▀', //
-    'Ó', 'ß', 'Ô', 'Ò', 'õ', 'Õ', 'µ', 'þ', 'Þ', 'Ú', 'Û', 'Ù', 'ý', 'Ý', '¯', '´', //
-    '\u{ad}', '±', '‗', '¾', '¶', '§', '÷', '¸', '°', '¨', '·', '¹', '³', '²', '■', '\u{a0}',
-];
+/// IBM850 (MS-DOS Latin-1) from byte `0x80`; `encoding_rs` has no decoder for it. A string,
+/// not a list of `char` literals: this is a decoding table, not an accent map to fold with.
+const CP850_HIGH: &str = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐\
+└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u{ad}±‗¾¶§÷¸°¨·¹³²■\u{a0}";
 
 fn cp850_char(byte: u8) -> char {
     match byte.checked_sub(0x80) {
         Some(at) => CP850_HIGH
-            .get(usize::from(at))
-            .copied()
+            .chars()
+            .nth(usize::from(at))
             .unwrap_or('\u{FFFD}'),
         None => char::from(byte),
     }
