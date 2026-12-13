@@ -43,9 +43,9 @@ DNS-rebinding protection and statelessness. This family adds the parts it cannot
 about — a caching, retrying front end to four fragile ministry websites should not be open
 to the internet:
 
-- **Bearer authentication**, tokens compared in constant time, with rotation. Serving
-  unauthenticated is possible and requires **two** independent acknowledgements set
-  together, each of which refuses the other's absence — one variable cannot do it alone.
+- **Bearer authentication**, tokens compared in constant time, with rotation. There is no
+  mode that serves without a token: the public mode of an earlier design was removed before
+  the first release, and a start that still asks for it is refused.
 - **Host and Origin allowlists.** The host allowlist defaults to loopback. That default is
   correct and it is also the single thing that most often looks like a routing failure:
   a server reached at a real hostname refuses every request until told its own name, while

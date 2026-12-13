@@ -261,7 +261,7 @@ needing delegated user identity, and there is none here — no per-user data, no
 third party to delegate from. A token-issuing endpoint nobody needs is attack
 surface, not less of it. The cost is real and is this row: a client whose only
 authenticated option is OAuth cannot connect, and there is no unauthenticated
-alternative (public mode was removed). If this ever serves per-user data, that is the point to revisit it.
+alternative (public mode was removed). Reconsider if this ever serves per-user data.
 
 [Issue #57](../../../../issues/57) records what OAuth would take and what it
 would unlock, so the option not taken is read rather than rediscovered.

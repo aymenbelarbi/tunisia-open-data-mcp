@@ -144,8 +144,8 @@ most deployments do not have:
 **What the limits do not stop.** A client that does make progress — a request every few
 seconds on each of its connections, or HTTP/2 connections whose streams it keeps open —
 can still hold all 512, and the probes share them: an orchestrator's health check is
-refused while they are full. Without a token that takes the probes, which
-are open by design. A deployment reachable from the internet needs a proxy in front that
+refused while they are full. Without a token it takes the probes, which are
+open by design. A deployment reachable from the internet needs a proxy in front that
 limits connections per client; this server cannot tell clients apart behind one.
 
 Two defaults are worth explaining:

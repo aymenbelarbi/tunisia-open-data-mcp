@@ -730,6 +730,41 @@ mod tests {
     }
 
     #[test]
+    fn the_removed_mode_is_named_whatever_its_spelling_and_a_blank_ack_is_no_setting() {
+        // `TN_MCP_AUTH` is trimmed and compared without case, so every spelling of
+        // `public` must get the "removed" message rather than the typo one.
+        for spelling in ["Public", " public ", "\tPUBLIC\n"] {
+            let err =
+                RemoteConfig::resolve(env(&[("TN_MCP_TOKEN", GOOD), ("TN_MCP_AUTH", spelling)]))
+                    .unwrap_err();
+            assert!(
+                matches!(
+                    err,
+                    ConfigError::PublicModeRemoved {
+                        variable: "TN_MCP_AUTH=public"
+                    }
+                ),
+                "{spelling:?}: {err}"
+            );
+        }
+        // An empty or blank acknowledgement is what a templated environment leaves
+        // behind; it sets nothing, so it starts a bearer server as before.
+        for blank in ["", "  "] {
+            let config =
+                RemoteConfig::resolve(env(&[("TN_MCP_TOKEN", GOOD), ("TN_MCP_PUBLIC_ACK", blank)]))
+                    .unwrap();
+            assert_eq!(config.tokens, [GOOD], "{blank:?}");
+        }
+        // The removed mode never stands in for a missing token: without one the
+        // operator is told about the mode first, not left to guess.
+        let err = RemoteConfig::resolve(env(&[("TN_MCP_AUTH", "public")])).unwrap_err();
+        assert!(
+            matches!(err, ConfigError::PublicModeRemoved { .. }),
+            "{err}"
+        );
+    }
+
+    #[test]
     fn an_unrecognised_auth_mode_is_fatal_rather_than_a_silent_fallback() {
         // This variable has no safe direction to fall back *to*: silently keeping
         // bearer would strand a client nobody could debug. So it refuses.

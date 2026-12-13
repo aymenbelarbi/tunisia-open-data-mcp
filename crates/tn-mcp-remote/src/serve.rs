@@ -30,7 +30,6 @@
 //! is affordable. A flood of unauthenticated requests still costs connections;
 //! that is a job for the firewall or reverse proxy in front, which is the layer
 //! that can actually drop packets.
-//!
 
 use std::convert::Infallible;
 use std::num::NonZeroU32;
