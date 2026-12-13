@@ -1,0 +1,53 @@
+{
+ "issues": {
+  "I-001": {
+   "number": 96,
+   "id": 6977067151,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/96",
+   "reused": false
+  },
+  "I-002": {
+   "number": 97,
+   "id": 6977067673,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/97",
+   "reused": false
+  }
+ },
+ "milestones": {
+  "M1": {
+   "number": 1,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/1",
+   "title": "Architecture baseline and owner decisions"
+  },
+  "M2": {
+   "number": 2,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/2",
+   "title": "Verified build, supply chain and first release"
+  },
+  "M3": {
+   "number": 3,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/3",
+   "title": "Truthful, complete and faithful results"
+  },
+  "M4": {
+   "number": 4,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/4",
+   "title": "Security, privacy and abuse resistance"
+  },
+  "M5": {
+   "number": 5,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/5",
+   "title": "Shared semantics and Tunisian reference data"
+  },
+  "M6": {
+   "number": 6,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/6",
+   "title": "Measured performance and efficient upstream use"
+  },
+  "M7": {
+   "number": 7,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/milestone/7",
+   "title": "Stable contracts, client compatibility and developer readiness"
+  }
+ }
+}
