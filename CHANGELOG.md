@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Fixed — an INS dimension nested too deep is refused instead of ending the process (#258)
+
+- **The defect.** `parse_dimension_elements` accepted any nesting depth. A body nested deeply
+  enough parsed fine, and then the recursive walk, or the recursive drop of the tree,
+  overflowed the stack. A stack overflow ends the process; no panic containment catches it.
+- **A dimension is now refused past 32 levels or 100,000 elements**, with a typed
+  `Malformed` error that names the limit. The recorded dimensions are far below both: the
+  indicator dictionary nests seven levels and has 7,361 elements, the region dimension five
+  levels and 2,374.
+- **Walking, looking up and dropping a tree use a stack, not recursion**, so depth can no
+  longer exhaust ours even below the cap.
+- **The fuzz target does what a tool does.** `ins_xml` now walks and searches the parsed
+  dimension as well as parsing it, and also covers `parse_series` and `parse_borders`. Its
+  seed corpus gains a dimension nested 2,000 deep.
+
 ### Added — an architecture audit of the whole repository, and the backlog built from it (#94)
 
 - **Documents only: no code, test or workflow changed.** The audit is in

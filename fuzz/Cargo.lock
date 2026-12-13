@@ -2462,6 +2462,7 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tn-mcp-security",
+ "tn-observability",
  "tokio",
  "tracing",
 ]
@@ -2510,6 +2511,9 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "tn-mcp-common",
+ "tn-mcp-security",
+ "tn-observability",
  "tokio",
  "tracing",
  "url",
