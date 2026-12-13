@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Fixed — the Interior `search` tool finds Arabic titles, and a failed Arabic read is no longer "both read" (#291)
+
+- **Arabic queries to the generic `search` tool now match.** Its argument documentation has
+  always said the query may be French or Arabic, but it matched only the French title,
+  category and producer, so an Arabic query returned an empty `results` list. It now reads the
+  Arabic listing for an Arabic-script query and matches Arabic titles by slug, the way
+  `search_interior_datasets` does; each such hit's `text` begins with `Arabic title: ...`.
+  A French query still reads the French listing only.
+- **A failed Arabic read is reported as a failure.** For the datasets whose French page is a
+  placeholder, `get_interior_dataset` reads the Arabic page; when that read failed, the error
+  was dropped and the answer said the Arabic page "carries nothing either. Both were read."
+  It now says the Arabic page could not be read, gives the reason, says the Arabic page may
+  hold the data and that a repeated call retries. An Arabic page that was read and is empty
+  keeps the original wording. The French metadata is still returned.
+
 ### Security — two dead openbaladiati hosts are no longer download hosts (#209)
 
 - **Why.** `openbaladiati.tn` now serves an unrelated blog and `app.openbaladiati.tn` does not resolve (measured 2026-08-17, recorded in the code; not re-measured). An allowlisted name is the only control on a portal-supplied resource URL, so both were names a third party could use to feed bytes to the parsers. Both are off the resource allowlist and the transport-security table.
