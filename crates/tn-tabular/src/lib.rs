@@ -80,6 +80,7 @@ pub fn sheet_key(sheet: &str) -> String {
     });
     format!("{hash:016x}")
 }
+pub use pdf::SCAN_SAMPLE_PAGES as PDF_SCAN_SAMPLE_PAGES;
 pub use pdf::{
     PdfError, PdfText, extract_pages as extract_pdf_pages, extract_text as extract_pdf_text,
     reads_as_text as pdf_page_reads_as_text,

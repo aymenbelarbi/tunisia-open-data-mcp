@@ -1164,6 +1164,7 @@ mod tests {
             truncated: first + count <= total,
             skipped_pages: Vec::new(),
             page_limit_bytes: 64 << 20,
+            pages_parsed: count,
         }
     }
 

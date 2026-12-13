@@ -135,6 +135,12 @@ pub(crate) enum Refusal {
         /// Codes the map's ranges span.
         codes: u64,
     },
+    /// A font's character map writes a string for each code that is longer than any real
+    /// one, and the parser writes it out again for every glyph a page draws with it.
+    FontDestination {
+        /// Bytes the destination holds.
+        bytes: u64,
+    },
 }
 
 impl Refusal {
@@ -168,6 +174,11 @@ impl Refusal {
                  unparsed"
                     .to_owned()
             }
+            Self::FontDestination { bytes } => format!(
+                "a font's character map has a destination of {bytes} bytes for one code, and the \
+                 parser writes it out again for every glyph drawn; refused before the font \
+                 was read"
+            ),
             Self::FontMap { codes } => format!(
                 "a font's character map spans {codes} codes, which the parser would write out \
                  one at a time; refused before the font was read"
@@ -1779,6 +1790,12 @@ const MAX_FONT_NESTING: usize = 64;
 /// `adobe-cmap-parser` writes out every code of a `bfrange` one at a time.
 const MAX_FONT_CODES: u64 = 1 << 18;
 
+/// More bytes than any real character map writes for one code: 512, which is 256 UTF-16
+/// units where real maps write one to four (a ligature, a letter with its accent). A
+/// destination is written out once for each glyph a page draws, so a long one is the
+/// multiplier of a page's output: 20,000 letters over 100,000 glyphs took 1.96 GB (#208).
+const MAX_FONT_DESTINATION: u64 = 512;
+
 /// What lopdf's `Content::decode` holds for one operation beside its operands: its slot in
 /// the content's vector, its operator's allocation, and its operand vector, which nom
 /// allocates with room for four objects even when there are none. Measured with the
@@ -2465,6 +2482,8 @@ enum Item {
 struct Ranges {
     /// Inside `beginbfrange` … `endbfrange`.
     open: bool,
+    /// Inside `beginbfchar` … `endbfchar`.
+    chars_open: bool,
     group: Vec<Item>,
     /// Codes the ranges with a string destination span.
     codes: u64,
@@ -2565,6 +2584,7 @@ fn check_program(program: Program, bytes: &[u8]) -> Result<u64, Refusal> {
                 at += 1;
                 let mut code: u32 = 0;
                 let mut high: Option<u8> = None;
+                let mut held: u64 = 0;
                 while let Some(&c) = bytes.get(at) {
                     at += 1;
                     if c == b'>' {
@@ -2575,9 +2595,15 @@ fn check_program(program: Program, bytes: &[u8]) -> Result<u64, Refusal> {
                     };
                     let digit = digit as u8;
                     match high.take() {
-                        Some(top) => code = (code << 8) | u32::from((top << 4) | digit),
+                        Some(top) => {
+                            code = (code << 8) | u32::from((top << 4) | digit);
+                            held += 1;
+                        }
                         None => high = Some(digit),
                     }
+                }
+                if (ranges.open || ranges.chars_open) && held > MAX_FONT_DESTINATION {
+                    return Err(Refusal::FontDestination { bytes: held });
                 }
                 ranges.item(Item::Code(code), depth)?;
             }
@@ -2606,6 +2632,14 @@ fn check_program(program: Program, bytes: &[u8]) -> Result<u64, Refusal> {
                     b"endbfrange" => {
                         ranges.tokens += 1;
                         ranges.open = false;
+                    }
+                    b"beginbfchar" => {
+                        ranges.tokens += 1;
+                        ranges.chars_open = true;
+                    }
+                    b"endbfchar" => {
+                        ranges.tokens += 1;
+                        ranges.chars_open = false;
                     }
                     _ => ranges.item(Item::Other, depth)?,
                 }
