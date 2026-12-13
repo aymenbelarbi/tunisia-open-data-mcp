@@ -425,11 +425,12 @@ fn map_age_caveat(map: &ResourceMap, today: u64) -> Option<Caveat> {
     }
 }
 
-/// [`find_in_on`], today.
+/// Read one collection and return the places matching `args`, measuring the resource
+/// map's age from today.
 ///
 /// # Errors
 ///
-/// As [`find_in_on`].
+/// Only when the resource map itself cannot load, which is a build-time fault.
 pub async fn find_in(
     client: &Arc<CkanClient>,
     map: &ResourceMap,
