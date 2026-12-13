@@ -47,6 +47,20 @@ doc = false
 bench = false
 
 [[bin]]
+name = "tabular_tsv"
+path = "fuzz_targets/tabular_tsv.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tabular_sheet"
+path = "fuzz_targets/tabular_sheet.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "pdf_text"
 path = "fuzz_targets/pdf_text.rs"
 test = false

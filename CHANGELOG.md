@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Fixed — the workbook reader no longer hides merged labels, hidden sheets, unopenable sheets or year headers (#194)
+
+- **Merged label cells are flagged.** A label merged over three rows came back on one row
+  and empty on the other two, header confidence High, so a filter on the label returned a
+  third of the rows with no warning. The reader now counts merged regions of more than one
+  cell on the sheet it read (XLSX and XLS), says so in a `partial_coverage` caveat, and
+  lowers header confidence from High to Low. Values are not copied across: they stay as the
+  file holds them, and the row count is unchanged.
+- **A hidden sheet is never the default.** A read with no `sheet` takes the first visible
+  sheet with rows. Hidden and very hidden sheets are still listed, a caveat names them, and
+  one is read when named or when it holds the only data, with a caveat saying it is hidden.
+  The other-sheets caveat now says "the first visible sheet with rows".
+- **A sheet that will not open is reported.** A default read that passes over one names it
+  in a `partial_coverage` caveat; a named sheet that will not open is a malformed-file
+  error instead of "holds no rows". A workbook where no sheet could be read says which.
+- **`Gouvernorat,2019,2020` is a header.** A text label followed by four-digit year labels
+  keeps its column names and is no longer returned as a data row. Numbers written with
+  space, no-break space or narrow no-break space thousands separators (`1 234`) now read as
+  numbers. The result also gains `hidden_sheets`, `sheet_hidden`, `unreadable_sheets` and
+  `merged_regions` on `TabularTable` (additive).
+- **Coverage.** New fixture tests for each case, a TSV test with quoted tabs and Arabic
+  text, an XLSM test, and fuzz targets `tabular_tsv` and `tabular_sheet`.
+
 ### Changed — the thirteen architecture decisions are taken, and the road to 1.0 is written down (#345)
 
 - **Every decision record is decided.** The owner delegated the decisions on 2026-12-13 and
