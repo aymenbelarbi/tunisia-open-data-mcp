@@ -181,9 +181,11 @@ pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfE
 
 /// Extract text from page `first_page` on, numbered from 1, or say why there is none.
 ///
-/// The whole document is still parsed and judged — a scan is a scan whichever page is
-/// asked for — and only the window returned changes, so a long report can be read past
-/// its first [`IngestLimits::max_rows`] pages (TOOL-20). A `first_page` past the last
+/// The whole document is checked by the guard, and judged a scan or not from the pages
+/// asked for and the first [`SCAN_SAMPLE_PAGES`] — a scan is a scan on its first pages. Only
+/// those pages are extracted ([`PdfText::pages_parsed`]), so a long report can be read past
+/// its first [`IngestLimits::max_rows`] pages (TOOL-20) at the cost of the window, not of the
+/// document. A `first_page` past the last
 /// page returns no pages, with [`PdfText::total_pages`] saying how many there are; 0 is
 /// read as 1.
 ///

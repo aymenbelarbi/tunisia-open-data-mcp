@@ -62,6 +62,7 @@ mod parse;
 mod pdf;
 mod pdf_guard;
 mod table;
+mod xls_guard;
 
 pub use error::TabularError;
 pub use format::TabularFormat;

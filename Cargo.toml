@@ -88,6 +88,10 @@ url = { version = "2", features = ["serde"] }
 # and ODS record parsers, fixed in 0.39). 0.39 is what raised the MSRV to 1.89;
 # see docs/01-program/COMPATIBILITY.md, "Minimum supported Rust version".
 calamine = "0.40"
+# Used directly to read the workbook stream of a legacy XLS *before* calamine opens it, so
+# the shared strings can be measured; the same version calamine already depends on, so no
+# new crate enters the lock (#208).
+cfb = "0.17"
 # Used directly to inspect a workbook's central directory *before* decompressing it,
 # which is the only way to catch a zip bomb rather than discover it as an OOM.
 zip = { version = "9", default-features = false, features = ["deflate"] }

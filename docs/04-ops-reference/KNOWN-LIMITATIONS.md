@@ -278,10 +278,16 @@ reported, not spanned. Two more XLSX limits close what the cell count does not:
 Legacy XLS has no streaming reader. calamine expands every sheet when the file is opened, so
 for XLS the cap covers all sheets together and counts the blanks inside each sheet's span
 (BIFF8 itself stops at 65,536 by 256). A workbook past it is refused before any row is read.
-**What this does not bound for XLS:** calamine copies a shared string into every cell that
-names it, and decodes a shared formula into every cell that uses it, while it opens the file
-and before the cap is checked. A small XLS built that way can still exhaust memory. That is
-open in #70, beside the owner's decision on keeping XLS (#68).
+**Text is bounded for XLS before it is copied.** The workbook stream is read before
+calamine opens it, and the characters of every string a cell names are summed at three
+bytes each. A workbook past `max_uncompressed_bytes` (256 MiB, so about 89 million
+characters) is refused as `budget_exceeded` (`TextTooLarge`), unopened; the test file, a
+long string named by 60,000 cells in under a megabyte, was a 2.6 GB table and is refused
+within 300 MiB. Legitimate workbooks are far under it.
+**What this does not bound for XLS:** calamine decodes a shared formula into every cell
+that uses it, while it opens the file and before the cap is checked. A small XLS built that
+way can still use more memory than its size suggests. That stays with the owner's decision
+on keeping XLS (#68).
 
 ### Three CKAN versions, two of which do not report their version
 2.11.7 (openculture) / 2.9.7 (data.gov.tn) / 2.10.4 (agridata). `status_show` omits

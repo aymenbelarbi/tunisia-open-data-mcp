@@ -83,6 +83,8 @@
 //! - **CPU time.** pdf-extract decodes a form again every time it is drawn, and lopdf
 //!   re-parses an object stream for each compressed object it resolves while loading.
 //!   Memory stays within the budget for each of those; the number of repetitions does not.
+//!   The guard's own passes are linear in the file: each `/Length` target is resolved once,
+//!   and every candidate looked at is charged to the work allowance.
 //!   Time is the caller's concern: `tn_mcp_common::off_the_workers` runs this on the
 //!   blocking pool and abandons it after its deadline.
 //! - **Compact Font Format programs.** pdf-extract parses a `/FontFile3` of subtype
