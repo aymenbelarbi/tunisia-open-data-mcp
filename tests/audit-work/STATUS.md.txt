@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 07:38 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 07:46 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -401,3 +401,10 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
 - `create_issues.py --create` finished, exit 0, 0 failed API calls: milestones #1-#7 created; 248 new issues #96-#343; 3 reused (#55, #76, #77) mapped; sub-issue and blocked-by links posted ("pass 1 done: 251 issues mapped"). Map: gh/issue_map.json; API log: gh/create_log.jsonl.
 - Not yet done on GitHub: reuse comments on #55/#76/#77 and final bodies with issue numbers + permanent doc links (both happen in `--finalise --doc-ref <sha>`), then `--verify`.
 - Waiting on guard-fix workflow wf_fc4a2b38-c1b before the strict render.
+
+### 2026-12-13T07:44:01Z — END-GAME step 2 DONE: documents committed and pushed
+- Guard fix workflow wf_fc4a2b38-c1b: fix agent 26 source edits (logs/guard_fix_changes.md), I-229 retitled; independent verifier UPHELD (39 changed fields, no meaning change). Conformance with docs: 274 passed / 0 failed. tools/guard_scan.py = fast Python replica of the repo doc guards (0 offenders).
+- Final render with real issue numbers (render problems: only the 2 not-yet-existing inputs gh/verify_report.json, synth/final-checks.md). CHANGELOG ## Unreleased entry added ("### Added — an architecture audit of the whole repository, and the backlog built from it (#94)").
+- Local checks on that tree (logs/final_local_checks.log): cargo test --workspace --no-fail-fast 1,312 passed / 0 failed / 2 ignored; fmt exit 0; clippy -D warnings exit 0; check-docs.sh "Doc tree OK."; validate_docs.sh 6/6 PASS.
+- Commit sha1 = 3f6d46e3ab9c5aa01a5384f9ae4adf2a49082992 (pushed; saved in gh/doc_ref_sha1.txt).
+- NEXT (step 3): `python3 tools/create_issues.py --finalise --doc-ref 3f6d46e3ab9c5aa01a5384f9ae4adf2a49082992` (background; log gh/finalise_run.log), then `--verify` (log gh/verify_run.log). Then step 4: stop autocheckpoint (touch <scratchpad>/.stop-autocheckpoint), git rm -r tests/audit-work, final_checks.py, re-render --strict, checks, commit, push (sha2); then finalise again with --doc-ref sha2 so issue links point at the final documents; verify again; update #94 and PR #95; final report.
