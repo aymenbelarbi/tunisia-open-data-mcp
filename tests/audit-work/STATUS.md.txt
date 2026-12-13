@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 07:22 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 07:27 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -396,3 +396,8 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
 - Provisional docs were committed+pushed as 6a9923d ([skip ci], Refs #94) because the stop hook requires a clean tree; the final render replaces them.
 - GitHub: `create_issues.py --create` still running (issues #96.. created; then link pass). If a title is changed by the guard fix, `--finalise` patches it on GitHub.
 - ORDER FROM HERE: wait for create + guard workflow -> strict render -> update_index -> CHANGELOG entry -> validate_docs.sh + check-docs.sh + full conformance (--no-fail-fast) + cargo test --workspace + fmt + clippy -> commit (no [skip ci], Refs #94) -> push -> --finalise --doc-ref <sha> -> --verify -> stop autocheckpoint, git rm tests/audit-work, final_checks.py, re-render, commit, push -> update #94 + PR #95 body -> final report.
+
+### 2026-12-13T07:27:54Z — END-GAME step 1 DONE (confirmed from GitHub responses)
+- `create_issues.py --create` finished, exit 0, 0 failed API calls: milestones #1-#7 created; 248 new issues #96-#343; 3 reused (#55, #76, #77) mapped; sub-issue and blocked-by links posted ("pass 1 done: 251 issues mapped"). Map: gh/issue_map.json; API log: gh/create_log.jsonl.
+- Not yet done on GitHub: reuse comments on #55/#76/#77 and final bodies with issue numbers + permanent doc links (both happen in `--finalise --doc-ref <sha>`), then `--verify`.
+- Waiting on guard-fix workflow wf_fc4a2b38-c1b before the strict render.
