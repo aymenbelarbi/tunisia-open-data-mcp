@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED IN PART |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Product Owner |
 | Questions | [Q175](../audit-2026-12/12-performance-architecture.md#q175), [Q176](../audit-2026-12/12-performance-architecture.md#q176), [Q177](../audit-2026-12/12-performance-architecture.md#q177), [Q178](../audit-2026-12/12-performance-architecture.md#q178), [Q179](../audit-2026-12/12-performance-architecture.md#q179), [Q180](../audit-2026-12/12-performance-architecture.md#q180), [Q187](../audit-2026-12/12-performance-architecture.md#q187), [Q206](../audit-2026-12/12-performance-architecture.md#q206), [Q209](../audit-2026-12/12-performance-architecture.md#q209), [Q210](../audit-2026-12/12-performance-architecture.md#q210), [Q219](../audit-2026-12/12-performance-architecture.md#q219), [Q220](../audit-2026-12/12-performance-architecture.md#q220), [Q222](../audit-2026-12/12-performance-architecture.md#q222), [Q234](../audit-2026-12/12-performance-architecture.md#q234), [Q236](../audit-2026-12/12-performance-architecture.md#q236), [Q237](../audit-2026-12/12-performance-architecture.md#q237), [Q238](../audit-2026-12/12-performance-architecture.md#q238), [Q252](../audit-2026-12/12-performance-architecture.md#q252) |
 | Decision issue | [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143) Decide workload classes, provisional performance objectives, overload priority and representative workflows |
@@ -61,6 +62,8 @@ The problem: without decided workload classes and objectives, measurements have 
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Proposed for the Product Owner, with the Technical Lead and Data Steward deciding their parts:
 
 1. The Product Owner decides the workload classes and per-class performance objectives, labelled as provisional until measured, and the acceptable degradation and priority under overload ([#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143), [#143](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/143)).
@@ -71,6 +74,30 @@ Proposed for the Product Owner, with the Technical Lead and Data Steward decidin
 6. Build the measurement base after those decisions: an offline harness on recorded fixtures, a benchmark crate, size and time regression guards, and per-stage spans ([#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147), [#147](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/147), [#148](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/148), [#177](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/177), [#170](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/170)).
 
 Rationale: the code already bounds work conservatively; what is missing is the target and the evidence. Deciding classes and the deadline first gives measurement a purpose while keeping every published number tied to a run.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **Order of work: Option O1.** Classes and provisional objectives are written first, then measured. Every objective is marked unmeasured until a harness run exists. Where this record gives a number, it is a limit the code already enforces or a figure derived from one, not a measurement.
+2. **Workload classes.** Five: lookup (metadata, listings, single-portal search, cube listing and description), row read (filtered rows from one resource), file read (a download followed by a parse in one of the two parse slots), INS observation read (one statistics-portal query, 2 requests per second, 180-second attempts), and fan-out (the deep `search` and the tools that ask several resources or portals at once). The class table lives in `docs/01-program/PERFORMANCE-OBJECTIVES.md`.
+3. **Overload: no class has priority.** The servers add no queue, scheduler or reserved share. Portals are protected first, by the per-host token buckets, which no class bypasses. A call that cannot be served in time fails with a readable, retryable error instead of waiting without bound. Admission control (#161) will cap in-flight calls and bytes held for a parse slot; it caps, it does not rank.
+4. **Deadline: Option D1.** The per-call deadline a client can rely on is 600 seconds, the value `TOOL_DEADLINE` already enforces (`crates/tn-mcp-common/src/instrument.rs:139`). Every call ends within it with a result or a tool error. A client that sends a progress token is told every 5 seconds that the call still runs. This closes item 15 of #68.
+5. **Budgets derived from the deadline.** One upstream request, retries included, gets at most 270 seconds: (600 minus the 60 seconds a parse may wait and run) divided by the two requests a call may make. A fan-out leg keeps its 20-second budget and the legs run in parallel. When a stale cached value exists and its refresh has not finished in 20 seconds, the stale value is returned, labelled with its age.
+6. **Partial results.** A fan-out returns what answered in time and names each omitted source and the reason in the result itself, not only in the log. Waiting for every source until the deadline is rejected.
+7. **Stress and soak tests: Option S1.** Allowed, offline only, against recorded fixtures or a loopback mock portal. Never against a live portal. Any published result states environment and workload and makes no throughput promise. See #145.
+8. **Representative workflows.** Four are named, each with a call-count budget: discovery to rows (4 calls), INS indicator comparison (4), geographic lookup (2) and PDF reading (3). The budgets are design targets, not measurements.
+9. **Benchmark corpus.** Fixtures first. The Arabic, French and English query set (#171) is built only from data whose terms allow the use, as recorded under ADR-0004.
+
+What stays open:
+
+- Real client timeouts. Only one default is on record (the TypeScript SDK's sixty-second default, `docs/01-program/COMPATIBILITY.md:225-243`). Clients that neither send a progress token nor raise their timeout will give up before 600 seconds. Documented, not fixed.
+- Typical latency per class, cold and warm. Set after the first harness run (#147).
+- Whether 270 seconds per request is right for the statistics portal. It costs only a second attempt after a failed first one, and the measurement in #241 will show how often that matters.
+- Worst-case CPU and memory of the heaviest call per tool (#241).
+- Per-client rate caps in remote mode are not part of this record; the edge has one shared limiter (ADR-0007).
+
+Status: ACCEPTED IN PART. Classes, deadline, derived budgets, overload rule and stress-test policy are decided; typical latency per class stays open until the first offline harness run (#147) produces measurements.
 
 ## Consequences and trade-offs
 

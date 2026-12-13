@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED IN PART |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Security Owner |
 | Questions | [Q146](../audit-2026-12/11-security-architecture.md#q146), [Q154](../audit-2026-12/11-security-architecture.md#q154), [Q155](../audit-2026-12/11-security-architecture.md#q155), [Q156](../audit-2026-12/11-security-architecture.md#q156), [Q158](../audit-2026-12/11-security-architecture.md#q158), [Q159](../audit-2026-12/11-security-architecture.md#q159), [Q161](../audit-2026-12/11-security-architecture.md#q161), [Q162](../audit-2026-12/11-security-architecture.md#q162), [Q165](../audit-2026-12/11-security-architecture.md#q165) |
 | Decision issue | [#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131) Decide parser isolation for portal files: in-process guards only or a resource-limited child process |
@@ -70,6 +71,8 @@ Item 13 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) asks
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Proposed for the Security Owner:
 
 1. Decide parser isolation between P1 and P2, and whether P3 applies in the meantime; this closes item 13 and informs item 14 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) ([#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131)). Whatever the choice, fix the confirmed bound violations with regression tests first ([#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208)).
@@ -81,6 +84,29 @@ Proposed for the Security Owner:
 7. Remove dead and third-party-controlled hosts from the allowlist and treat a redirect cap as a failure ([#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209), [#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209)).
 
 Rationale: the containment of hostile text is already well designed and tested; the gaps are placement (per tool rather than central) and confirmed bound violations. Parser isolation is the only item with a real architectural cost, which is why it is framed as an owner choice with interim options.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **Bound violations first (P1, under every option).** Fixed and regression-tested first: the XLS copies (CR-007), the PDF text output with no budget (CR-010), the quadratic PDF guard scan (CR-052), the unbounded XML nesting (CR-006). Deep XML stays in-process with a depth and node cap (the change in progress for #258 uses 32 levels and 100,000 elements, `crates/tn-ins-client/src/elements.rs:41` and `:48`). Tracked in #208 and #258.
+2. **Parser isolation: Option P2, limited to legacy XLS and PDF.** In-process guards cannot stop an allocation inside calamine, lopdf or pdf-extract, and a thread cannot be killed (`crates/tn-mcp-common/src/blocking.rs:129-147`). The same executable runs again in a hidden worker mode. It reads the file on standard input, returns the table as JSON on standard output (the table type already serialises, `crates/tn-tabular/src/table.rs:121-122`), and is killed by the parent at the existing 30-second run limit or when its memory passes a ceiling. The ceiling comes from measurement, never above the parsed-bytes budget (`crates/tn-tabular/src/limits.rs:71`). A kill fails that call with `budget_exceeded` and frees the slot. It needs no `unsafe` code (`Cargo.toml:123`) and no platform-specific code for the time limit on Linux, macOS and Windows. XLSX, CSV, HTML and the statistics XML stay in-process.
+3. **No interim switch (P3 not applied).** No release has been published, so no user is exposed while the worker is built. P3 is the fallback if the worker cannot bound memory on all three systems; it would remove 492 XLS and 419 PDF resources of the 5,157 on the national portal (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:250`).
+4. **Sanitisation placement: Option S2.** Every successful tool result passes through one scrub at dispatch, next to the response-size check (`crates/tn-mcp-common/src/instrument.rs:283-286`, `:692-736`), using the single hidden-character rule `is_hidden_format` (`crates/tn-mcp-security/src/hidden.rs:77`). It removes only characters never legitimate in displayed data; the five Arabic joining and direction marks stay. Per-tool rules stay. Tracked in #335 and #211.
+5. **Content integrity: Option I1, an accepted limit.** The channel and the destination are verified; the content is not. Well-formed false data cannot be detected. No fingerprints of pinned resources are built.
+6. **On-disk cache: a private directory is the control.** The directory must belong to the server user; the server checks ownership and permissions at open (#320). No hash is stored: a writer can rewrite it, and a keyed MAC needs a stored key.
+7. **Detection: out of scope.** No malware scan, no value-anomaly detection; caps, format checks and the weekly drift run remain.
+8. **Review of security-sensitive files: accepted residual risk.** One maintainer. The golden files catch drift and accident, not a commit that edits them too. `CODEOWNERS` lists the sensitive paths for a future ruleset.
+9. **Outbound arguments.** Every free-text argument advertises a `maxLength` and every list or map a maximum count, enforced before any outbound request. Starting values, chosen here and not measured: 256 characters, 16 entries, never above 1,000 characters. #213 sets each final value against the longest legitimate argument in the recorded fixtures. A limit bounds volume; it does not stop a short secret.
+10. **Plaintext portals.** Stdio mode keeps reaching the two plaintext-only portals, with the `plaintext_transport` caveat. Remote mode refuses plaintext unless the operator sets `TN_REFUSE_PLAINTEXT=0`.
+11. **Allowlist.** Dead and third-party hosts are removed (#209); a redirect cap is an error (#210).
+
+**What stays open.**
+
+- The worker's memory ceiling and start-up cost: not measured; a measurement issue produces them. Whether a memory reader works on all three systems without `unsafe` code is settled by the worker issue.
+- Whether the portals publish checksums or plan a secure connection: only the publishers can say. Repository settings were not read.
+
+Status: ACCEPTED IN PART. Everything is decided, including a worker process for legacy XLS and PDF. The worker's memory ceiling waits for a measurement. The fallback, both formats off by default, applies only if the worker cannot bound memory on Linux, macOS and Windows.
 
 ## Consequences and trade-offs
 

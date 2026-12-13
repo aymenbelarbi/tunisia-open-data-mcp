@@ -1,5 +1,8 @@
 # Audit method and scope
 
+> **After the audit (2026-12-13).** The repository owner delegated the open decisions to the AI agent working on this repository. All thirteen decision records are now decided; their statuses and what each leaves open are in [`../decisions/README.md`](../decisions/README.md). The documents in this folder describe the audit as it was run at commit `ce34489` and are not rewritten: where they say a record is proposed or a decision is open, read the decision record for the current answer. Progress on the backlog is in [`../../01-program/ROADMAP-TO-1.0.md`](../../01-program/ROADMAP-TO-1.0.md).
+
+
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 This document records how the December 2026 architecture audit was carried out, what it covered, what it left out, and how far its conclusions can be trusted. Read it before relying on any other document in this folder.

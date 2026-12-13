@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED IN PART |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Data Steward |
 | Questions | [Q040](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q040), [Q043](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q043), [Q239](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q239), [Q240](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q240), [Q241](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q241), [Q242](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q242), [Q243](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q243), [Q244](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q244), [Q245](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q245), [Q246](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q246), [Q251](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q251) |
 | Decision issue | [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125) Decide the authoritative, versioned source for Tunisian administrative geography and reference registries |
@@ -63,6 +64,8 @@ All records in this area are undecided. The problem: which reference data is aut
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Proposed for the Data Steward, with the Product Owner deciding the language and query policy:
 
 1. The Data Steward decides the authoritative, versioned source for administrative geography and for any other reference registry, after a dated inventory of candidate registries ([#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125), [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125), [#223](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/223)). The answer records recommend option G1; the decision and its legal review are the owner's.
@@ -73,6 +76,30 @@ Proposed for the Data Steward, with the Product Owner deciding the language and 
 6. Numbers, dates, currency and units follow the representation contract in [ADR-0002](ADR-0002-canonical-data-model-and-semantic-layer.md) ([#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196)).
 
 Rationale: the code already refuses to guess for governorates; this record extends that stance to every place and to language labels, and adds the missing piece, an authoritative, dated key.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **Geography authority: Option G1.** The governorate list is seeded from the national statistics institute (INS) region dimension, which the repository already records. That dimension gives, for each of the 24 governorates, the institute key and an ISO 3166-2:TN code (`fixtures/ins/dimension_regions.xml:1`). The key and the ISO code differ for 17 of the 24 (checked against the fixture), so a result names which system a code belongs to. Both are exposed as separate fields, `ins_code` and `iso_code`. For Sfax they are `34` and `TN-61`; for Tunis, `11` and `TN-11`. Options G2 and G3 are not adopted.
+2. **Levels in scope.** Governorates only. Delegations stay as the Interior ministry publishes them, with both figures and the disagreement list kept (`crates/tn-html-crawl/src/divisions.rs:924-935`); no figure is called current. Sectors, municipalities and boundaries are not modelled in v1.
+3. **Entry fields and change over time.** Each entry carries authority, edition date, validity start and end, and a replaced-by link. A validity date that has not been established is stored as "not established", never filled in. The edition date is the institute's own date for the dimension, not our copy date. Changes are new entries with links, not edits in place.
+4. **Update and approval.** The owner approves any change to the gazetteer. It is re-read against the institute's dimension at each release. There is no automatic refresh.
+5. **Language: Option L1.** Source text is never rewritten. Fields named for a language (`title_ar`, `notes_ar`) get an optional sibling label named after the field plus `_script` (for example `title_ar_script`). It is computed from the letters of the returned string and takes one of four values: `arabic` (only Arabic letters: U+0600 to U+06FF and the presentation forms U+FB50 to U+FDFF and U+FE70 to U+FEFF), `latin` (only Latin letters: ASCII letters and U+00C0 to U+024F), `mixed` (both) or `other` (neither). The label states the script, not the language. An `_ar` field with no Arabic letters also gets a caveat naming the field. The field's text is kept as published. Option L2 waits for the gazetteer; Option L3 is excluded.
+6. **Cross-language querying.** The calling model translates; the server does not. When a free-text search returns no rows, the result carries a caveat that says the catalogues are in French and Arabic. If the query contains Arabic letters, the caveat suggests French. Otherwise it suggests French and Arabic, and says an English query must be translated first. No dictionary, glossary or synonym list is built.
+7. **Matching: Option M1.** Place names resolve through the gazetteer code. Match kinds are `code`, `name`, `alias`, `words`, `ambiguous` and `none`. `words` means every word of the needle appears as a whole word in the text; it is labelled. Containment inside a word never matches, so "Tunisie" does not match "Tunis". Option M2 is not built. A must-not-match test set ships with the change. `fold` gaps (decomposed accents, non-breaking space, the gaf letter) are closed with failing-first tests. The gaf `ڨ` (U+06A8) folds to `ق` (U+0642) inside `fold`, recorded as a lossy merge, so `ڨابس` resolves to Gabès.
+8. **Other registries and vocabulary.** None is adopted. Any adoption needs a recorded decision after the dated inventory (#223). The bilingual institutional, legal-form, procurement and budget vocabulary stays deferred.
+
+What stays open:
+
+- The ISO codes come from the institute's own attribute. They have not been compared with the ISO maintenance agency's list, which was not reachable. The institute's 2012 classification text has not been read in this decision; the match with it rests on the recorded dimension.
+- The legally current delegation count (264 or 274) is not established and needs qualified legal review.
+- Validity start dates of governorates, municipalities and boundaries.
+- The licence or stated terms of the institute's data: record them verbatim where read, with no legal reading, before the gazetteer file is committed (#224).
+- An Arabic reviewer for the Arabic names is not assigned. Only the owner can assign one.
+- Cross-language recall was not measured, so no recall target is set.
+
+Status: ACCEPTED IN PART. Accepted except the verification of the geography codes against the authorities' own publications, the legally current delegation count, and the adoption of any registry beyond the 24 governorates, which wait on #223 and qualified legal review.
 
 ## Consequences and trade-offs
 

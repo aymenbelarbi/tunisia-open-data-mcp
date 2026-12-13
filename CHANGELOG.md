@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Changed — the thirteen architecture decisions are taken, and the road to 1.0 is written down (#345)
+
+- **Every decision record is decided.** The owner delegated the decisions on 2026-12-13 and
+  can reverse any of them. Each record in `docs/05-architecture/decisions/` keeps the
+  audit's proposal and gains a `## Decision` section. Six are `ACCEPTED`; seven are
+  `ACCEPTED IN PART`, which means decided except for the points the record lists as open.
+- **What was decided, in one line each.** A read-only, provenance-first lookup layer for an
+  AI assistant (ADR-0001). Source values stay verbatim; a normalised value only ever sits
+  beside the raw one (ADR-0002). Place names resolve through governorate codes; source text
+  is never rewritten or translated (ADR-0003). Four quality signals and five date terms;
+  reuse terms are relayed as published (ADR-0004). The servers retrieve, they do not
+  analyse (ADR-0005). Every result will state its completeness, and a call with no answer
+  is an error (ADR-0006). Remote mode serves one operator with static tokens; public mode
+  is removed before the first release (ADR-0007). No commercial model, metering or
+  multi-tenancy (ADR-0008). Legacy XLS and PDF move to a worker process (ADR-0009). No
+  store and no history (ADR-0010). Tools only, with written versioning rules (ADR-0011).
+  A 600-second deadline and offline-only stress tests (ADR-0012). Rows are relayed as
+  published, with nothing added (ADR-0013).
+- **What stays open, and why.** Legal questions about reuse terms and personal data need a
+  qualified lawyer (#118, #146). Per-tool size budgets and fan-out caps need measurements
+  that do not exist yet (#113, #121). No record draws a legal conclusion.
+- **`docs/01-program/ROADMAP-TO-1.0.md` is new.** It holds the rules of work, the order, and
+  a checkpoint for every merged change. The README's status banner points to it.
+- **Documents only.** The behaviour the decisions call for is built in the issues they
+  unblock; each of those changes updates the documents that describe it.
+
 ### Security — the dependency scan passes again, covers the fuzz lockfile, and gates a release (#236)
 
 - **The scan was red.** `serde`, `serde_core` and `serde_derive` 1.0.229 were yanked, so

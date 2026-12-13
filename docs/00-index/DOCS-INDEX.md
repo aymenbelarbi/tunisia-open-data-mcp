@@ -22,6 +22,7 @@ from this file for two milestones.
 - SECURITY-MODEL.md — threat model and controls
 - COMPATIBILITY.md — protocol version, tools-as-API versioning, breaking-change procedure
 - TESTING-STRATEGY.md — what is tested where, and what live tests are for
+- ROADMAP-TO-1.0.md — the plan to version 1.0: the rules of work, the order, the checkpoints reached and what only a person can do
 
 ## Server specs
 
@@ -126,7 +127,7 @@ was on that date and is not kept current; the documents above are.
 Decisions the audit proposes. Each record stays proposed until the owner named in it
 accepts or rejects it in the linked issue.
 
-- 05-architecture/decisions/README.md — how decision records work here, and the list of records with their status
+- 05-architecture/decisions/README.md — how decision records work here, and the list of records with the status each was decided with
 - 05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md — Product boundary and supported operating modes
 - 05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md — Canonical data model and semantic layer
 - 05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md — Multilingual text and Tunisian reference data

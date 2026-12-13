@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Technical Lead |
 | Questions | [Q023](../audit-2026-12/03-source-integration-and-data-acquisition.md#q023), [Q024](../audit-2026-12/03-source-integration-and-data-acquisition.md#q024), [Q026](../audit-2026-12/03-source-integration-and-data-acquisition.md#q026), [Q029](../audit-2026-12/03-source-integration-and-data-acquisition.md#q029), [Q054](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q054), [Q055](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q055), [Q142](../audit-2026-12/11-security-architecture.md#q142), [Q198](../audit-2026-12/12-performance-architecture.md#q198), [Q207](../audit-2026-12/12-performance-architecture.md#q207), [Q211](../audit-2026-12/12-performance-architecture.md#q211), [Q213](../audit-2026-12/12-performance-architecture.md#q213), [Q215](../audit-2026-12/12-performance-architecture.md#q215) |
 | Decision issue | [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export |
@@ -63,6 +64,8 @@ The problem: the retrieval mode per source, the acceptable staleness per informa
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Proposed for the Technical Lead, with the Product Owner and Data Steward deciding their parts:
 
 1. Record option R1 as the retrieval mode for every built source in one table checked against the host lists, and correct the portal matrix ([#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135), [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135)).
@@ -74,6 +77,29 @@ Proposed for the Technical Lead, with the Product Owner and Data Steward decidin
 7. Strengthen cache correctness regardless: include portal and download URL in the parsed-file key ([#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153)); the tamper control for disk entries is decided in [ADR-0009](ADR-0009-handling-untrusted-portal-content.md).
 
 Rationale: the current mode is sound and cheap; the defects are honesty (age), documentation that promises more than the code, and undecided scope. Recording R1, T1 and H1 makes the stateless design explicit, while leaving snapshots and history as visible, owner-level choices.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **Retrieval mode: Option R1 for every built source.** Each source is read on demand, with a bounded cache only where the code already has one. No source gets a snapshot, mirror or local index. The record carries one table of every source, its hosts, what is cached and the window, taken from the code. The transport row of `docs/04-ops-reference/PORTAL-MATRIX.md` stops saying "CKAN + local index": no such index exists, and the portal has not answered since 2026-10-05.
+2. **Bulk catalogue export: not used in v1.** No tool calls `CkanClient::dcat_page` (`crates/tn-ckan-client/src/client.rs`; only the live test `crates/tn-ckan-client/tests/live_ckan.rs` calls it). Catalogue-wide listings keep using `package_search`. The method stays as an unused client capability, with a doc comment that points to this record, until the validator and cadence survey (#200) shows a benefit. If that survey shows none, the method is removed.
+3. **Staleness: Option T1, with the windows the code has today taken as the stated maximum ages.** Catalogue metadata, DataStore rows and statistics observations are live (maximum age zero). INS catalogue: 24 h fresh plus 12 h stale-on-failure. Parsed files: 24 h plus 24 h. Interior and Environment crawl indexes: 12 h plus 12 h. Pinned resource maps age with the release and carry their `validated` date. Grace is served only after a failed refresh, with an age caveat. None of these ages was measured. A later change to a window must cite the table in `docs/05-architecture/state-and-cache-policy.md`.
+4. **Age on every cached answer.** A fresh cache hit must report its real retrieval time or an age. The fix is #159.
+5. **Hidden corrections.** The longest a correction or deletion at a portal can stay hidden by our cache is 48 h for a parsed file (24 h fresh plus 24 h grace), 36 h for the INS catalogue, and 24 h for crawl indexes. Metadata, rows and observations are not held by our cache, so it adds no delay for them.
+6. **Refresh triggers: wording corrected, nothing wired.** A cache refreshes on expiry and falls back to a stale complete value when a refresh fails. There is no operator refresh command and no drift-triggered invalidation. `Cache::invalidate` has no caller outside tests. The policy section 9 and the runbook say so (#187).
+7. **History: Option H1.** The product is a current-view reader. It keeps no revisions, validity periods or as-known-at queries. The README and the tool text will say so, and a documentation guard will check the statement. Callers archive the result envelope if they need reproducibility.
+8. **No store, no snapshots, no ingestion.** No copy of portal data is kept beyond the documented caches (the INS catalogue cache can also be written to a directory the operator names with `TN_INS_CACHE_DIR`; it is a cache with the same windows, not a snapshot), so no redistribution question arises from this record.
+9. **Operator withdrawal: none.** The upstream portal is the system of record. A dataset is withdrawn from the servers by a release. No deny list is built.
+
+What stays open:
+
+- Real update cadence and validator support per host. #200 produces it, from a network that can reach the `.tn` hosts. Until then every window is a default, not a measurement.
+- Whether any portal ever justifies a snapshot. Reconsider if a source stays unreachable past its grace period and users need its data, if a source exposes versions or reliable validators, or if a qualified legal review permits or forbids storing copies.
+- Whether a withdrawal list is needed. Reconsider if a publisher requests removal or the person-level survey (#230) finds content that must be withdrawn.
+- Legal questions about copying portal data. They are for qualified legal review. This record draws no conclusion.
+
+Status: ACCEPTED. Every decision point is taken; the real update cadence and validator support per host stay unmeasured until #200 runs, so the windows are provisional.
 
 ## Consequences and trade-offs
 

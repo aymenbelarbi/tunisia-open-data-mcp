@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED IN PART |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Product Owner |
 | Questions | [Q051](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q051), [Q060](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q060), [Q061](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q061), [Q064](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q064), [Q065](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q065), [Q067](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q067), [Q069](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q069), [Q070](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q070), [Q071](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q071), [Q072](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q072), [Q074](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q074), [Q075](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q075), [Q077](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q077), [Q188](../audit-2026-12/12-performance-architecture.md#q188), [Q189](../audit-2026-12/12-performance-architecture.md#q189), [Q199](../audit-2026-12/12-performance-architecture.md#q199), [Q200](../audit-2026-12/12-performance-architecture.md#q200), [Q201](../audit-2026-12/12-performance-architecture.md#q201), [Q204](../audit-2026-12/12-performance-architecture.md#q204), [Q205](../audit-2026-12/12-performance-architecture.md#q205), [Q217](../audit-2026-12/12-performance-architecture.md#q217), [Q230](../audit-2026-12/12-performance-architecture.md#q230) |
 | Decision issue | [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111) Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine |
@@ -70,6 +71,8 @@ Thirteen of the fourteen records on query semantics, and every record on orchest
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Proposed for the Product Owner to approve or replace:
 
 1. Record Option A as the current analytical scope: no store, index, planner or engine is added until the owner approves a broader scope ([#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111), [#111](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/111)).
@@ -79,6 +82,41 @@ Proposed for the Product Owner to approve or replace:
 5. Whatever the scope decision, publish a per-tool query-capability matrix (operators supported, pushed down or local, bounds) checked against the published schemas ([#216](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/216), [#216](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/216), [#216](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/216)).
 
 Rationale: the code embodies Option A and Option O1 consistently, and both fit a read-only family over unreliable portals. Writing them down costs little and makes the next step, Option B, a deliberate choice with its own guard rather than a drift.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **Analytical scope: Option A.** The servers are retrieval gateways. No store, index, planner or query engine is added. Per operation class:
+   - Exact-match filter, full-text search, projection, sort and paging: supported, pushed to the portal where it offers them.
+   - Range filter: out of scope as a general operation. Two existing cases stay and stay named: the INS year range is sent to the portal, and the climate `from` and `to` are applied in process to the newest 2,000 rows of a station, with a partial-coverage caveat.
+   - Group, aggregate and statistics: out of scope; the calling model or a downstream tool does them.
+   - Join: out of scope, except fixed assemblies of one source's own datasets (the administrative divisions tool).
+   - Geospatial: only the radius search in the place tools.
+   - Time series: out of scope. INS series are returned as the portal gives them.
+2. **Option B is not adopted. Item 21 of #68 is answered: the SQL refusal covers SQL the server would compile from checked predicates.** No SQL text, whether written by a model or built by the server, is sent to a portal.
+3. **Summary tools, precomputed metrics or joins, and derived indicators are out of scope for v1.** No definition registry is built. INS methodology stays the portal's own text. Counts and the radius distance remain, because the tool text names them.
+4. **Option C is not built. Option D is the stated route** for analysis; the documentation says where the product stops.
+5. **Orchestration: Option O1.** The client sequences calls. Option O2 (a plan executor) is rejected. Option O3 (MCP prompts) waits for the feature decision in ADR-0011, which is tools only in v1.
+6. **A composite tool is admitted only if all of these hold:**
+   - Most questions in its area need the sequence, with named evidence.
+   - Upstream requests have a fixed ceiling, stated in the tool text and asserted by a test with a counting fake portal.
+   - It is read-only and keeps no state between calls.
+   - Failure is reported per source or item, with the reason.
+   - The output fits the response window.
+   - Every merged or computed value is named and marked.
+7. **Existing compositions stay** (deep search, climate station list, agridata schema inspection, taxi line search, place searches, administrative divisions) and must meet the ceiling and failure criteria. No new composite tool is admitted now: no usage evidence exists, so every candidate workflow is rejected for v1. The candidates considered were: all resource schemas of one dataset, several datasets from a search hit list, observations for several climate stations, one indicator across regions or across cubes, and the newest file in a theme.
+8. **Several identifiers per call:** only `get_ins_observations` takes a list (`indicators`). Every other retrieval tool stays single-entity: items fail independently and one call does not draw down the shared per-host rate budget. A new list argument needs a stated cap and a per-item result.
+9. **The per-tool query-capability matrix is published** and checked against the tool schemas by a conformance test (#216). It describes current behaviour only.
+
+What stays open:
+
+- Numeric caps for fan-outs and for the `indicators` list. They need measured request counts from the offline harness (#147) and the fan-out budgets from #144.
+- Any ranking of new candidate workflows. All are rejected for v1 because no usage evidence exists; the candidate list is reconsidered when the maintainer has per-caller or per-sequence usage data.
+
+Reconsider the scope when users repeatedly ask range or total questions that one bounded call cannot answer, when a source offers server-side aggregation or a stable bulk export, or when measured costs show the gateway failing a stated objective.
+
+Status: ACCEPTED IN PART. Everything is decided except the numeric per-call caps for fan-outs and multi-identifier arguments, which stay open because no measured upstream request counts exist; the offline harness issue #147 and the budget decision #144 produce them. Issue #113 stays open for that reason.
 
 ## Consequences and trade-offs
 

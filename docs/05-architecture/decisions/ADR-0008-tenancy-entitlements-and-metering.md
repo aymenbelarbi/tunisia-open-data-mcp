@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Commercial Owner |
 | Questions | [Q008](../audit-2026-12/01-product-boundary-and-value-proposition.md#q008), [Q103](../audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q103), [Q104](../audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q104), [Q105](../audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q105), [Q106](../audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q106), [Q107](../audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q107), [Q108](../audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q108), [Q109](../audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q109), [Q110](../audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q110), [Q111](../audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q111), [Q129](../audit-2026-12/11-security-architecture.md#q129), [Q130](../audit-2026-12/11-security-architecture.md#q130), [Q131](../audit-2026-12/11-security-architecture.md#q131), [Q132](../audit-2026-12/11-security-architecture.md#q132), [Q133](../audit-2026-12/11-security-architecture.md#q133), [Q167](../audit-2026-12/11-security-architecture.md#q167) |
 | Decision issue | [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114) Decide whether the product has any commercial access model, and if so its entitlements and metering |
@@ -68,6 +69,8 @@ If Option 2 or 3 is chosen, the answer records describe the shape they would tak
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Recommended for the Commercial Owner to decide, in this order:
 
 1. Whether the product has any commercial access model: Option 1, 2 or 3 ([#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114), [#114](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/114)). Information needed: the product definition from [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md); Legal Counsel's review of source terms ([ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md)); whether a hosted endpoint is planned (item 19 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)); and the identity decision in [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md).
@@ -77,6 +80,31 @@ Recommended for the Commercial Owner to decide, in this order:
 Independently of the decision, and needing no commercial input: correct `docs/01-program/TESTING-STRATEGY.md`, which describes per-client caps that do not exist ([#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186)).
 
 Rationale for the ordering: every later choice depends on the first, and the first costs little to make. This record does not recommend an option because the choice is commercial and depends on legal input.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **No commercial access model (Option 1).** Every tool and every source is available to every caller that passes the edge. There are no customers, tiers, entitlements, quotas per customer, trials, suspensions or billing. Limits stay technical and global: per-portal outbound rate limits, per-call row and byte budgets, and the one global request limiter at the remote edge (`crates/tn-mcp-remote/src/serve.rs:466-474`). Options 2 and 3 are not adopted.
+2. **No metering.** The servers record no usage per caller and keep no durable usage record. The in-process counters stay what they are: per tool, per process, lost on restart (`crates/tn-observability/src/metrics.rs:225-240`). A call identifier that restarts with each process (`crates/tn-observability/src/correlation.rs:15-50`) is for log correlation only and is not a billing key. In stdio mode the server cannot meter at all, and that is accepted.
+3. **Fairness between callers is an operator concern, not a server feature.** One caller can use up the shared edge allowance (CR-042). The server does not add per-caller limits for this reason. An operator who needs them puts them in the proxy in front, as `docs/01-program/TRANSPORTS.md:77` already says. The abuse-prevention decision for remote mode is taken in #129 and is not pre-empted here.
+4. **Single tenant only; no multi-tenant hosting.** One deployment serves one operator and one trust domain. An operator who serves several organisations runs one process and one cache volume per organisation. This is policy, not only an absence. The cache design already enforces one owner per cache directory (`docs/05-architecture/state-and-cache-policy.md:34-38`), and `docs/04-ops-reference/DEPLOYMENT.md:315-322` already tells operators not to share a process. In-process tenancy is rejected: it would need a tenant part in every cache key, identifier and cursor and a request-context mechanism that does not exist.
+5. **Cache keys carry data identity only.** A cache key names the data (for example a resource id), never a caller. This is correct because all cached data is public portal data. Any future caller-specific data needs its own decision and a cross-caller test before it is cached. A review of every cache call site against this rule is filed as new work.
+6. **Readiness and counters need no scoping.** Under one process per operator, and because any valid token holder already sees readiness detail, the readiness report (`crates/tn-mcp-remote/src/serve.rs:425-440`) and the global counters describe the operator's own deployment. Nothing is scoped by tenant.
+7. **Nothing commercial is built, and no legal conclusion is drawn.** The code is licensed Apache-2.0 (`Cargo.toml:9`) and no charge or restriction exists in it. The legal review of source terms (#118) is not needed to take this decision, because nothing restricts or charges for access. It stays open for its own reasons: reuse and attribution terms must still be relayed accurately.
+8. **Documentation fix.** `docs/01-program/TESTING-STRATEGY.md:20` claims per-client request caps that do not exist. It is corrected under #186.
+
+What would reopen the question. Reconsider if any of these is observed: a person other than the owner proposes a hosted or paid offering; one deployment must serve more than one organisation; a named caller is shown to starve the others on a deployment that cannot put a proxy in front; the legal review of source terms returns a restriction that the servers must enforce.
+
+Decided in other records: the abuse-prevention model for remote mode (ADR-0007, #129) and the rule for combining sources (ADR-0004, #119).
+
+What stays open:
+
+- The legal review of reuse, redistribution and attribution terms (#118).
+
+Owner role for this record: the Commercial Owner role named in the record header. No review date is set. The conditions above are the triggers.
+
+Status: ACCEPTED. Option 1 is taken in full: no commercial access model, no entitlements, no metering and no multi-tenant hosting in v1; nothing is built.
 
 ## Consequences and trade-offs
 

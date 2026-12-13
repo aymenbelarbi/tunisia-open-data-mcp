@@ -71,8 +71,15 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >   are checked every week the portal answers, and the portal facts were re-measured on
 >   2026-12-11.
 >
-> Next is the tool surface itself: descriptions, defaults and citations that steer a model
-> to the right call ([M12](../../issues/74)). Whether Actions
+> - **An architecture audit, its decisions and the backlog built from them** (December
+>   2026): 252 architecture questions answered against the code, thirteen decision records
+>   taken on 2026-12-13, and the work that follows filed as issues in seven milestones.
+>
+> **Next is version 1.0, the first release.** The plan, the order of work and every
+> checkpoint reached are in [`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md), which
+> is updated with each merged change. GitHub Actions is not counted on for it: the gate
+> every change passes before it merges is `./scripts/ci-local.sh`, run on the exact commit.
+> Whether Actions
 > runners are available is not written here: it changed four times in three months, and every
 > dated sentence about it went false. The Actions tab is the record, and
 > [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is how to read it.
