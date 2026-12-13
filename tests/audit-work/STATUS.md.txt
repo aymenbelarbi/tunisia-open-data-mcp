@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 06:57 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 06:59 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -380,3 +380,10 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
 - `validate_plan.py --batches 10 --missing` -> []; `validate_plan.py` -> OK 7 milestones / 248 new / 3 reused.
 - `create_issues.py --dry-run` -> rendered 251 bodies to gh/rendered/. Mechanical check of all 251: required sections, footer, marker, no internal ids, no model names, no credentials: clean (3 false positives: literal Cargo table name, two repo-fact paths).
 - NEXT: END-GAME step 1 = `python3 tools/create_issues.py --create` in background (log: gh/create_run.log; idempotent, re-run to continue). Then step 2 (render docs into repo).
+
+### 2026-12-13T06:59:17Z — END-GAME step 1 running
+- `create_issues.py --create` running in background (Bash task bacyzvp0g; log gh/create_run.log; map gh/issue_map.json). Milestones 1-7 created; issues start at #96. Idempotent: if interrupted, run the same command again.
+- Provisional (non-strict) render is in the repo working tree (docs/05-architecture/audit-2026-12, docs/05-architecture/decisions; UNCOMMITTED, issue numbers unresolved) + DOCS-INDEX.md updated by update_index.py (uncommitted). `tools/validate_docs.sh` on it: 6/6 PASS (CSV 252 rows, Mermaid, markdownlint, scripts/check-docs.sh, no working labels, every ADR PROPOSED).
+- Conformance tests with docs in place running (Bash task bo7xjl2j2; log logs/conformance_with_docs.log).
+- Workflow wf_0315d271-719 (task w3xkz4qhf): independent verification of synth/roadmap-narrative.md and synth/00-audit-method-and-scope.md (larger tier), corrections in place.
+- After create finishes: re-render with --strict, update_index, CHANGELOG entry (### Added, ref #94), checks, commit WITHOUT [skip ci], push -> sha1; then --finalise --doc-ref sha1; --verify; then step 4.

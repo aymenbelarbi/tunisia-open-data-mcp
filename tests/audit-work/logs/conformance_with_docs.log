@@ -1,0 +1,32 @@
+     Running unittests src/lib.rs (target/debug/deps/tn_conformance-22b45cbb05b5c415)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/drift-state.rs (target/debug/deps/drift_state-c59f4045415014d8)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/archive_readme.rs (target/debug/deps/archive_readme-0ea383373839683f)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/cache_freshness.rs (target/debug/deps/cache_freshness-86b20030a23bc3e4)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/ci_parity.rs (target/debug/deps/ci_parity-1fdcc31a09124f68)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/client_portability.rs (target/debug/deps/client_portability-47e8174758c87873)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+     Running tests/client_simulation.rs (target/debug/deps/client_simulation-35faa5494abfa978)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+     Running tests/dated_figures.rs (target/debug/deps/dated_figures-24aeb43c636a0e8e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+     Running tests/decisions_live.rs (target/debug/deps/decisions_live-3f14dcc638a5eef7)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/deep_research_live.rs (target/debug/deps/deep_research_live-1ef8769489b35cd9)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/derived_docs.rs (target/debug/deps/derived_docs-b025c3afabf126d2)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+     Running tests/derived_docs_refusal.rs (target/debug/deps/derived_docs_refusal-eb1d43ea3ae66d1f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+     Running tests/documented_counts.rs (target/debug/deps/documented_counts-5958a73792b7d3b7)
+test every_historical_count_opt_out_states_a_reason ... FAILED
+test the_figures_superseded_on_the_twentieth_appear_only_where_corrected ... FAILED
+thread 'every_historical_count_opt_out_states_a_reason' (19814) panicked at tests/conformance/tests/documented_counts.rs:199:5:
+thread 'the_figures_superseded_on_the_twentieth_appear_only_where_corrected' (19826) panicked at tests/conformance/tests/documented_counts.rs:1537:5:
+test result: FAILED. 16 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.39s
+error: test failed, to rerun pass `-p tn-conformance --test documented_counts`
+exit=0
