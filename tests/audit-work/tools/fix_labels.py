@@ -52,8 +52,10 @@ SUBS = [
  (r'tail -n 12 /tmp/claude-0/s/\d+/scratchpad/audit/logs/cargo_deny\.tail\.log', 'cargo deny check, run for this audit on 2026-12-11 (last 12 lines of its output)'),
  (r'head -20 /tmp/claude-0/s/\d+/scratchpad/audit/logs/cargo_audit\.log', 'cargo audit, run for this audit on 2026-12-11 (first 20 lines of its output)'),
 ]
+GAP = re.compile(r'(?<!\[\[)(?<![\w-])(G-Q\d{3}-\d+)(?![\w-])')
 def fix(s):
     for a, b in SUBS: s = re.sub(a, b, s)
+    if ' ' in s: s = GAP.sub(r'[[\1]]', s)   # a gap id in prose becomes a reference to the issue that carries it
     return ids(s)
 def walk(o, key=None):
     if isinstance(o, str): return fix(o) if key not in ('question_id', 'gap_id', 'decision_status', 'implementation_status', 'evidence_status', 'investigation_class') else o

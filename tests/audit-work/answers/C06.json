@@ -194,7 +194,7 @@
    ],
    "external_sources": [],
    "gaps": [],
-   "no_issue_reason": "No gap of its own: the question is conditional on introducing a local store, which is decided by the shared gap raised under Q060 (G-Q060-1); the local-window limitation is already disclosed to callers by a caveat.",
+   "no_issue_reason": "No gap of its own: the question is conditional on introducing a local store, which is decided by the shared gap raised under Q060 ([[G-Q060-1]]); the local-window limitation is already disclosed to callers by a caveat.",
    "csv_summary": {
     "current_state_summary": "No data is stored, so nothing is partitioned; scan volume is bounded by fetch windows (e.g. newest 2,000 climate rows) and by how each portal organises resources.",
     "assessment": "Not applicable to a stateless read-through layer; the real risk is a fixed recent window that cannot answer older-range queries, which a caveat discloses.",

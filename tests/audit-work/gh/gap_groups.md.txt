@@ -84,7 +84,7 @@
 
 ## GG-017 [Documentation; P3; Technical Lead; categories [3]] Document the per-source acquisition lifecycle and failure behaviour as a checked table
 - gaps: G-Q025-1
-- summary: The stages (discovery, fetch, parse, validate, normalise, reconcile, publish, refresh) exist per family but are written nowhere as a contract, so what is validated and how each source fails differs without being stated. Complements the source register (G-Q022-1).
+- summary: The stages (discovery, fetch, parse, validate, normalise, reconcile, publish, refresh) exist per family but are written nowhere as a contract, so what is validated and how each source fails differs without being stated. Complements the source register ([[G-Q022-1]]).
 - acceptance: ARCHITECTURE.md or the register holds a table per source with stage, code location and failure behaviour; each failure behaviour cites a passing test.
 
 ## GG-018 [Bug; P1; Technical Lead; categories [3]] Cache hits inside the freshness window are reported as freshly retrieved with no age caveat

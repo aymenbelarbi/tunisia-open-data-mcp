@@ -116,7 +116,7 @@
     }
    ],
    "assessment": "The mix suits the corpus (heterogeneous tables, 3.7% DataStore coverage) and keeps the bundle under a measured context budget, but the criteria that decided each tool are scattered across ledger rows. Risk: the budget is a ceiling raised by editing a constant (it was raised from 60,000 on 2026-12-11), so growth is reviewable but not principled. No measurement exists of model tool-selection accuracy versus catalogue size; evaluation is open work in epic #83 (M21). Inference: 20 tools is near the point where the 9 portal-bound tools, which only matter for one portal each, are the first candidates for a different grouping.",
-   "target_recommendation": "PROPOSAL: state granularity criteria in the decision record (see G-Q009-1): a task tool only when (a) a pinned or typed contract exists, (b) measured coverage supports a useful answer, (c) the generic path cannot give the model the same result in two calls; keep generic tools portal-parameterised; keep a byte budget per server and require an evaluation run (epic #83) before exceeding it. Alternatives: collapse the nine task tools into one `find_places` with a `kind` argument (fewer tools, weaker per-tool contracts); keep as is.",
+   "target_recommendation": "PROPOSAL: state granularity criteria in the decision record (see [[G-Q009-1]]): a task tool only when (a) a pinned or typed contract exists, (b) measured coverage supports a useful answer, (c) the generic path cannot give the model the same result in two calls; keep generic tools portal-parameterised; keep a byte budget per server and require an evaluation run (epic #83) before exceeding it. Alternatives: collapse the nine task tools into one `find_places` with a `kind` argument (fewer tools, weaker per-tool contracts); keep as is.",
    "decision_owner": "Technical Lead",
    "validation": "Decision record reviewed; M21 evaluation (#83) reports tool-selection accuracy at 20 versus a consolidated surface before any consolidation is accepted.",
    "related_questions": [
@@ -134,7 +134,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Record the capability-surface design principles (organising principle, granularity, grouping and naming, reuse boundary) as a decision record",
-     "summary": "Granularity criteria are implicit; the byte budget is the only enforced limit. See G-Q009-1; evaluation of selection accuracy is tracked by epic #83.",
+     "summary": "Granularity criteria are implicit; the byte budget is the only enforced limit. See [[G-Q009-1]]; evaluation of selection accuracy is tracked by epic #83.",
      "acceptance": "The decision record states granularity criteria and the budget-raising rule; the budget test comment links to it."
     }
    ],
@@ -185,7 +185,7 @@
     }
    ],
    "assessment": "Naming is disciplined and machine-checked; discoverability for a 20-tool bundle depends on verb prefixes, descriptions and instructions. Weaknesses: (1) `search` vs `search_tunisian_open_data` vs `search_interior_datasets` vs `search_ins_indicators` differ in contract (the generic one takes only `query` and cannot page, see Q020); (2) the verb vocabulary is a test convention, not a written rule; (3) no evidence on how clients with tool-count limits behave, and the project does not know. The 5-minute `ttlMs` cache of `tools/list` is documented (`COMPATIBILITY.md:60-78`).",
-   "target_recommendation": "PROPOSAL: put the verb vocabulary and the 'exactly these names are fixed by an external contract' exemption into the decision record (G-Q009-1) and have CONTRIBUTING.md require a new tool to name its layer. Do not add namespace prefixes before a client-behaviour evaluation (#83) shows a benefit, because renames are a major bump (`COMPATIBILITY.md:149-165`).",
+   "target_recommendation": "PROPOSAL: put the verb vocabulary and the 'exactly these names are fixed by an external contract' exemption into the decision record ([[G-Q009-1]]) and have CONTRIBUTING.md require a new tool to name its layer. Do not add namespace prefixes before a client-behaviour evaluation (#83) shows a benefit, because renames are a major bump (`COMPATIBILITY.md:149-165`).",
    "decision_owner": "Technical Lead",
    "validation": "Decision record merged; a conformance test asserts every tool name starts with a listed verb or is on the fixed-name list.",
    "related_questions": [
@@ -218,7 +218,7 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "ARCHITECTURE.md:41-56 describes, in present tense ('Not \"should be\" — is, today', :28), which plumbing values vary by portal; it does not state a rule for which capabilities should be reusable across datasets and which need dataset-specific contracts, and this record's own decision gap says that boundary is unrecorded, so UNDECIDED. The reusable layers and the dataset-specific modules were traced in code (CODE_VERIFIED); cross-source identity is missing, so PARTIAL. ARCHITECTURE.md is inaccurate in two places (it omits per-portal tool membership and counts fifteen rmcp references where server.rs has 19); that is a documentation defect tracked as G-Q012-1, not a disagreement about the reuse boundary itself. Setting the boundary is a Technical Lead decision.",
+   "status_rationale": "ARCHITECTURE.md:41-56 describes, in present tense ('Not \"should be\" — is, today', :28), which plumbing values vary by portal; it does not state a rule for which capabilities should be reusable across datasets and which need dataset-specific contracts, and this record's own decision gap says that boundary is unrecorded, so UNDECIDED. The reusable layers and the dataset-specific modules were traced in code (CODE_VERIFIED); cross-source identity is missing, so PARTIAL. ARCHITECTURE.md is inaccurate in two places (it omits per-portal tool membership and counts fifteen rmcp references where server.rs has 19); that is a documentation defect tracked as [[G-Q012-1]], not a disagreement about the reuse boundary itself. Setting the boundary is a Technical Lead decision.",
    "current_state": "**Reusable across datasets (and portals):** the envelope, caveat vocabulary, error taxonomy and instrumented dispatch (`docs/01-program/ARCHITECTURE.md:30-39`); the paging `Window` (`crates/tn-mcp-common/src/window.rs:44-80`); accent folding, one implementation guarded by `tests/conformance/tests/one_implementation.rs`; the 24-governorate name table (`crates/tn-mcp-common/src/governorates.rs`); tabular and PDF reading by resource id for any CKAN portal (`query_tabular_dataset`, `read_tabular_resource`, `read_pdf_resource`, each taking `portal`).\n\n**Dataset-specific:** two committed resource maps, `crates/tn-ckan-server/resources/openculture.toml` and `transport.toml`, loaded with `include_str!` (`crates/tn-ckan-server/src/resource_map.rs:36-38`), with validation dates; the climate, taxi, places, crop, water and cooperative tools that hard-code `PortalId::Agridata`, transport or culture (`crates/tn-ckan-server/src/agri.rs:295`, `climate.rs:495`); the Interior administrative-division join; the Environment workbook reader; INS cube/dimension logic.\n\n`ARCHITECTURE.md:41-56` says everything portal-specific is 'a value looked up by host or by `PortalId`, never a branch copied into a server'. The code has the `PORTAL_TOOLS` table (`server.rs:228-246`) and per-portal tool modules, so the sentence overstates uniformity; it also says all fifteen `rmcp` references in `tn-ckan-server` are in `server.rs` (`ARCHITECTURE.md:84-87`), where `grep -c rmcp crates/tn-ckan-server/src/server.rs` gives 19 and `registry.rs` has one more. Governorate names are matched through the shared table by the CKAN server (`crates/tn-ckan-server/src/catalog.rs:381`, `taxi.rs:617`) and by the Interior division join (`crates/tn-html-crawl/src/divisions.rs:579-591`), but the INS client does not use it: its region dimension carries the portal's own element names and ISO codes, and `tn-ins-client` has no reference to `tn_mcp_common::governorate` (grep below). There is no shared identifier across sources.",
    "evidence": [
     {
@@ -268,7 +268,7 @@
     }
    ],
    "assessment": "The reuse seam is well placed (shared result shape, windowing, folding, tabular reading), and dataset-specific knowledge is isolated to pinned maps and task tools with validation dates. Weaknesses: the doc rule is stricter than the code; the transport map's validity against the live portal is unknown because the portal has not answered since 2026-10-12 (`COMPATIBILITY.md:101`); cross-source entities (governorate, delegation, region) have no shared identifier, so a question joining INS and Interior data is manual (prior-audit theme; shared identity is Q041). Inference: adding a fifth CKAN portal requires touching `PORTAL_TOOLS`, host maps and profiles, which the doc does not say.",
-   "target_recommendation": "PROPOSAL: correct ARCHITECTURE.md to list the three portal-aware places (profile, PORTAL_TOOLS, host-to-portal map) and add the boundary rule to the decision record (G-Q009-1): generic tools take a `portal`/`cube` argument; a dataset-specific contract needs a pinned map with a validated date and a live revalidation test. Cross-source identity belongs to Q041.",
+   "target_recommendation": "PROPOSAL: correct ARCHITECTURE.md to list the three portal-aware places (profile, PORTAL_TOOLS, host-to-portal map) and add the boundary rule to the decision record ([[G-Q009-1]]): generic tools take a `portal`/`cube` argument; a dataset-specific contract needs a pinned map with a validated date and a live revalidation test. Cross-source identity belongs to Q041.",
    "decision_owner": "Technical Lead",
    "validation": "ARCHITECTURE.md matches `grep -n PortalId:: crates/tn-ckan-server/src`; the decision record lists reusable layers and pinned-map criteria.",
    "related_questions": [
@@ -294,7 +294,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Record the capability-surface design principles (organising principle, granularity, grouping and naming, reuse boundary) as a decision record",
-     "summary": "The reuse boundary (generic versus dataset-specific contract) is not recorded as a rule. See G-Q009-1.",
+     "summary": "The reuse boundary (generic versus dataset-specific contract) is not recorded as a rule. See [[G-Q009-1]].",
      "acceptance": "Decision record contains the reuse boundary and pinned-map criteria."
     }
    ],
@@ -484,7 +484,7 @@
     }
    ],
    "assessment": "Without criteria, the decision in Q014 will be made ad hoc. Candidate criteria that fit this corpus (inference): *tool* when the call takes parameters, hits an upstream portal, or can fail (all current tools); *resource* when the content is a stable, citeable document with an id and a retrieval date (dataset record, cube description, governorate table, portal profile) and a client UI may want to attach it; *prompt* when a multi-step workflow repeats and benefits from user selection (flagship path: list_portals, search, get_dataset_metadata, read rows). Risks to weigh: resources carry portal-authored text, so each must pass the same sanitiser; clients that expose only tools would see no benefit.",
-   "target_recommendation": "PROPOSAL: adopt the three criteria above in the decision record (G-Q014-1 covers whether to build) and revisit after one client evaluation. No code change until Q014 is decided.",
+   "target_recommendation": "PROPOSAL: adopt the three criteria above in the decision record ([[G-Q014-1]] covers whether to build) and revisit after one client evaluation. No code change until Q014 is decided.",
    "decision_owner": "Product Owner",
    "validation": "Criteria recorded; each existing `list_*`/`get_*` tool classified in a table as 'stays a tool' or 'also a resource'; reviewed with at least two client types.",
    "related_questions": [
@@ -611,7 +611,7 @@
     }
    ],
    "assessment": "The split is sound: tool shape is static (so renames are reviewable and cacheable) and corpus facts are dynamic (portal status, themes, cubes). Gaps: (1) there are no completions, so enumerable arguments (`theme`, `organization`, `agency`, `cube`) can only be discovered by calling a list tool first; the routing text does steer to the list tools (`routing.rs`). (2) The `list_portals` coverage numbers come from compiled profiles (measured dates in the profile), not live probes, so 'dynamic' there means reachability only. (3) The five-minute window means a deploy that renames an argument can be acted on stale by a client for up to five minutes, accepted in the document. No change proposed beyond #82's completions item.",
-   "target_recommendation": "No change proposed to the static/dynamic split. Argument completions are folded into the resources/prompts/completions decision (G-Q014-1).",
+   "target_recommendation": "No change proposed to the static/dynamic split. Argument completions are folded into the resources/prompts/completions decision ([[G-Q014-1]]).",
    "decision_owner": "Technical Lead",
    "validation": "Keep the cache-hint and golden-surface tests; if completions are accepted under #82, add a conformance test listing completable arguments.",
    "related_questions": [
@@ -851,7 +851,7 @@
     }
    ],
    "assessment": "Naming, errors, provenance and envelope conventions are exemplary and enforced; paging is largely shared but the exceptions are unannounced to clients. Sorting and aggregation are largely absent, which pushes any ranking or counting onto the model and means a model asked for 'the largest' or 'total' must page all rows (and cannot see a total in most tools). Date naming and `limit` semantics are inconsistent enough to cause wrong calls (inference). None of these divergences is tracked by an open issue except in the broad epics (#82 for aggregates).",
-   "target_recommendation": "PROPOSAL: write the conventions as one normative page (see G-Q018-1), choose canonical names for date ranges and state per-tool what `limit` counts; fix the paging divergences (offset past the end via `check_offset`, truncation signal on Environment `fetch`, `search` totals); decide separately, under #82, whether bounded aggregates or sorts are in scope. Renames are a major bump (`COMPATIBILITY.md:149-165`), so prefer adding aliases and documenting before removing.",
+   "target_recommendation": "PROPOSAL: write the conventions as one normative page (see [[G-Q018-1]]), choose canonical names for date ranges and state per-tool what `limit` counts; fix the paging divergences (offset past the end via `check_offset`, truncation signal on Environment `fetch`, `search` totals); decide separately, under #82, whether bounded aggregates or sorts are in scope. Renames are a major bump (`COMPATIBILITY.md:149-165`), so prefer adding aliases and documenting before removing.",
    "decision_owner": "Technical Lead",
    "validation": "A conformance test checks that every tool with offset refuses or flags an offset past the end, that every date-range argument matches the chosen names, and that the reference page lists every convention exception.",
    "related_questions": [

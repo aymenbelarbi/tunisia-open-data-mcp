@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 02:50 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 02:52 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -193,7 +193,7 @@ _Derived from the files on 2026-12-13 02:50 UTC by `tools/status.py`._
 | C12d.json | valid: OK: 13 records, 19 gaps; verified |
 | C12e.json | valid: OK: 15 records, 20 gaps; verified |
 
-Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, final-checks.md, gaps.json, prior-audit-crosswalk.md, quality.json, readme-narrative.md, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, target-architecture.md, verification
+Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, quality.json, readme-narrative.md, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, target-architecture.md, verification
 <!-- progress:end -->
 
 ## Session log
@@ -346,3 +346,10 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
 - If cut off: re-launch the same script with the same part (verifiers continue after the last key in the log). When all nine are done, run the whole-plan step: `{parts: [], whole: true, model: 'opus'}`.
 - `create_issues.py`: retries up to 12 times with waits up to 300 s when GitHub asks to slow down; reads each parent's sub-issue list once. Run `--create` in the background (about 45 minutes for this plan).
 - NEXT after verification: narrate (`w4a-plan.js {only:['narrate'], narrateModel:'sonnet'}`), `validate_plan.py --batches 8`, issue text with `w4b-details.js` in parallel runs.
+
+### 2026-12-13T02:52:02Z — nine-part plan verification done; whole-plan check running
+- VA-VI all complete: 87 logged changes (splits, a few merges, re-prioritisations, added blockers, retyped PLAUSIBLE bugs). Plan: 251 new + 3 reused issues, `plan.py check` OK.
+- Whole-plan step (cross-part duplicates, dependency direction, priority consistency, final validator) running: `w4c-verify-plan.js {parts: [], whole: true, model: 'opus'}`, run `wf_5500c379-46d`.
+- New `tools/final_checks.py`: runs the brief's sixteen completion checks and writes `synth/final-checks.md` (inserted into the method document). Trial run against the trial render: the checks that need GitHub numbers fail as expected, the others pass.
+- Renderer: the register is now in question-id order; bare gap ids and planned-issue keys are reported as not publishable. `fix_labels.py` turns gap ids in answer prose into reference tokens (4 files changed; all 23 answer files still validate; digests regenerated).
+- END-GAME ORDER (do not reorder): (1) issue text -> `create_issues.py --dry-run` -> `--create` in the background; (2) `render_docs.py --strict` into the repo, `update_index.py`, CHANGELOG entry, `validate_docs.sh`, `./scripts/check-docs.sh`, conformance tests; commit WITHOUT [skip ci], push -> sha1; (3) `create_issues.py --finalise --doc-ref sha1`, then `--verify`; (4) stop the autocheckpoint loop (`touch <scratchpad>/.stop-autocheckpoint`), `git rm -r tests/audit-work`, `final_checks.py`, re-render, re-run the repo checks, commit, push; (5) update #94 and the PR #95 body; final report.

@@ -169,14 +169,14 @@ add(14, 'Markdown lint, link check, CSV parse, Mermaid validation and the reposi
     bool(lines) and all(l.startswith('PASS') for l in lines), '; '.join(('pass: ' if l.startswith('PASS') else 'FAIL: ') + l[6:].split(' (see ')[0] for l in lines))
 
 # 15
-d = sh(f'git diff --name-status {BASE} HEAD'); st = sh('git status --porcelain')
+d = sh(f'git diff --name-status {BASE}'); st = sh('git status --porcelain --untracked-files=all')   # working tree against the audit commit, so staged removals count
 changed = [l.split('\t') for l in d.stdout.splitlines() if l.strip()]
-changed += [['?', l[3:]] for l in st.stdout.splitlines() if l.strip()]
+changed += [['?', l[3:]] for l in st.stdout.splitlines() if l.startswith('??')]
 allowed = lambda p: p.startswith(('docs/05-architecture/audit-2026-12/', 'docs/05-architecture/decisions/', 'tests/audit-work/')) or p in ('docs/00-index/DOCS-INDEX.md', 'CHANGELOG.md')
 outside = sorted({c[-1] for c in changed if not allowed(c[-1])})
 modified_existing = sorted({c[-1] for c in changed if c[0].startswith(('M', 'D', 'R')) and not c[-1].startswith('tests/audit-work/')})
 work = any(c[-1].startswith('tests/audit-work/') for c in changed)
-added = sh(f"git diff {BASE} HEAD -- docs CHANGELOG.md | grep '^+' | grep -v '^+++'").stdout
+added = sh(f"git diff {BASE} -- docs CHANGELOG.md | grep '^+' | grep -v '^+++'").stdout
 for f in glob.glob(os.path.join(DOCS, '*')) + glob.glob(os.path.join(ADR, '*')): added += open(f, encoding='utf-8').read()
 sec_all = [m.group(0) for m in SECRET.finditer(added)]
 placeholders = [x for x in sec_all if 'replace-me' in x]   # the repository's own example value, quoted by a finding; not a credential
@@ -184,7 +184,7 @@ sec = [x for x in sec_all if x not in placeholders]
 add(15, 'The full diff holds no unrelated source change, no secret and no overwritten work',
     f'`git diff --name-status` against the audit commit; credential-pattern scan of every added line',
     not outside and not sec, f'{len(changed)} paths changed, all under the audit and decision-record folders except {", ".join("`" + p + "`" for p in modified_existing) or "none"}; {len(outside)} path(s) outside the expected set; {len(sec)} credential-like string(s)' + (" (the repository's own placeholder value from its example configuration, quoted by one finding, is not counted)" if placeholders else '')
-    + ('; the temporary working copy under `tests/audit-work/` is still present and is removed before the pull request is marked ready' if work else ''))
+    + ('; the temporary working copy of the audit records is still on the branch and is removed before the pull request is marked ready' if work else ''))
 
 # 16
 adr_files = sorted(glob.glob(os.path.join(ADR, 'ADR-*.md')))

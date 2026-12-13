@@ -410,7 +410,7 @@
   "qids": [
    "Q025"
   ],
-  "summary": "The stages (discovery, fetch, parse, validate, normalise, reconcile, publish, refresh) exist per family but are written nowhere as a contract, so what is validated and how each source fails differs without being stated. Complements the source register (G-Q022-1).",
+  "summary": "The stages (discovery, fetch, parse, validate, normalise, reconcile, publish, refresh) exist per family but are written nowhere as a contract, so what is validated and how each source fails differs without being stated. Complements the source register ([[G-Q022-1]]).",
   "acceptance": "ARCHITECTURE.md or the register holds a table per source with stage, code location and failure behaviour; each failure behaviour cites a passing test.",
   "other_titles": []
  },

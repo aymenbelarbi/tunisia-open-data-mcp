@@ -256,7 +256,7 @@ def plain_tokens(text):
         if t in ISSUES: return f'#{issue_number(t)}' if issue_number(t) is not None else ISSUES[t].get('title', t)
         return t
     return publish_ids(TOKEN.sub(rep, text), plain=True, where='question-register.csv')
-NOT_PUBLISHABLE = re.compile(r'research note R[1-4]|scratchpad|/tmp/claude|tests/audit-work|(?<![\w-])C(?:0[1-9]|1[0-2])[a-f](?![\w-])|\[\[(?!(?:bench|bin|test|example)\]\]|:)[^\]]*\]\]|(?<![\w/.-])(?:audit/)?scratch/[A-Za-z0-9_.-]+|\b(?:the digest|answers digest|review digest)\b')
+NOT_PUBLISHABLE = re.compile(r'(?<![\w-])G-Q\d{3}-\d+(?![\w-])|\bGG-\d{3}\b|(?<![\w-])I-\d{3}(?![\w-])|research note R[1-4]|scratchpad|/tmp/claude|tests/audit-work|(?<![\w-])C(?:0[1-9]|1[0-2])[a-f](?![\w-])|\[\[(?!(?:bench|bin|test|example)\]\]|:)[^\]]*\]\]|(?<![\w/.-])(?:audit/)?scratch/[A-Za-z0-9_.-]+|\b(?:the digest|answers digest|review digest)\b')
 def check_publishable(name, text):
     for m in NOT_PUBLISHABLE.finditer(text):
         problem(f'{name}: internal label or unresolved token in published text: ...{text[max(0, m.start() - 40):m.end() + 30]!r}')

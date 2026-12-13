@@ -476,7 +476,7 @@
 - current state: No data is stored, so nothing is partitioned; scan volume is bounded by fetch windows (e.g. newest 2,000 climate rows) and by how each portal organises resources.
 - assessment: Not applicable to a stateless read-through layer; the real risk is a fixed recent window that cannot answer older-range queries, which a caveat discloses.
 - proposed: No change; revisit partitioning by period and governorate only if a local store is adopted.
-- no gap: No gap of its own: the question is conditional on introducing a local store, which is decided by the shared gap raised under Q060 (G-Q060-1); the local-window limitation is already disclosed to caller
+- no gap: No gap of its own: the question is conditional on introducing a local store, which is decided by the shared gap raised under Q060 ([[G-Q060-1]]); the local-window limitation is already disclosed to ca
 
 ### Q063 (C06.json) — Which transformations should be performed during ingestion and which should be deferred until query time?
 - statuses: decision UNDECIDED; implementation PARTIAL; evidence CODE_VERIFIED; class HUMAN_DECISION_REQUIRED; owner Data Steward
