@@ -5,7 +5,7 @@ This category covers how the family of servers is meant to change over time with
 - Owned here: the compatibility policy (`docs/01-program/COMPATIBILITY.md`), the deprecation procedure, the golden-file contract tests, the "add a portal or source" path, and the (absent) extension model.
 - Left to the tool-surface category: what each tool does, its arguments, its output schema design and the result envelope's content.
 - Left to the source-adapter category: how each portal is reached, parsed and kept honest.
-- Left to the data-model and quality categories: whether a canonical cross-source model, indicators, languages or geography layers should exist (see [[Q103]] to [[Q106]]).
+- Left to the data-model and quality categories: whether a canonical cross-source model, indicators, languages or geography layers should exist (category 4; see [[Q033]] to [[Q036]], [[Q239]] and [[Q243]]).
 - Left to the security category: the trust boundary that any extension mechanism would have to respect.
 
 ## Current-state architecture
@@ -31,9 +31,9 @@ Status picture, counted from the seven records: four questions are decided ([[Q0
 Strengths: the versioning policy is written, specific and enforced by a detection gate that shows the differing JSON path. Duplication among first-party crates is guarded by `tests/conformance/tests/one_implementation.rs::accent_folding_has_one_implementation` and `::no_binary_starts_its_own_transport` ([[Q102]]).
 
 Material weaknesses:
-- The rule is applied by human judgement. No test checks that a golden change carried the right bump or a changelog note, and no check compares against a previous release, which cannot exist until one is cut ([[Q097]], [[Q099]], [[CR:U11-F11]]).
+- The rule is applied by human judgement. No test checks that a golden change carried the right bump or a changelog note, and no check compares against a previous release, which cannot exist until one is cut ([[Q097]], [[Q099]], [[TD:X4-D07]]).
 - Identifier grammar and query meaning are not classified in the table, and a description reword is a patch, so a semantic change can ship as a patch ([[Q096]]).
-- Schema goldens cover four of eight binaries; the single-portal binaries are pinned by name only although their descriptions differ, for example the portal argument default text ([[Q099]], [[TD:X4-D07]], [[CR:U11-F11]]).
+- Schema goldens cover four of the eight binaries under `servers/` (counted in the tree at the audit commit); the single-portal binaries are pinned by name only although their descriptions differ, for example the portal argument default text ([[Q099]], [[TD:X4-D07]], [[CR:U11-F11]]).
 - The deprecation step "mark it in the description" is untested and has no machine-readable form ([[Q097]]).
 - For pinned culture and transport tools it is not stated which output fields are interface and which are source columns, so a portal rename can change answers without any version signal ([[Q098]]).
 - Adding a source is expensive in bookkeeping, with hard-coded counts spread over tests ([[Q100]], [[CR:U11-F07]]).
@@ -49,7 +49,7 @@ Everything here is a proposal until the named owner approves it.
 3. Widen the contract goldens: schema goldens for all binaries, a previous-tag comparison, and a few recorded request and answer pairs per tool family as behavioural goldens. Trade-off: more goldens raise review cost on each accepted change. Addresses [[G-Q099-1]].
 4. Record, per tool, which output fields are interface-owned and which are source-owned, keeping the no-normalisation default. A thin mapping layer for pinned tools is an alternative but invents field names, which conflicts with the repository's rule against inventing schema fields. Addresses [[G-Q098-1]].
 5. Keep "new source means reviewed code change", and make it cheaper: a written guide, one declaration from which the portal token list and pin table are derived, and a small source-adapter contract for non-CKAN sources. Runtime-loaded portal configuration is the rejected alternative because hostnames are a security control. Addresses [[G-Q100-1]].
-6. Put the extension model to the owner as a decision. The records suggest composition at the MCP layer (third parties publish their own server following the envelope, caveat and id conventions) in preference to in-process plugins, which would share an address space with the sanitisers. A published external conformance profile would become a new compatibility surface to maintain. Addresses [[G-Q101-1]] and [[G-Q102-1]]; admission criteria for sources, languages and geography are in [[G-Q100-2]].
+6. Put the extension model to the owner as a decision. The answers to [[Q101]] and [[Q102]] propose composition at the MCP layer (third parties publish their own server following the envelope, caveat and id conventions) in preference to in-process plugins, which would share an address space with the sanitisers. A published external conformance profile would become a new compatibility surface to maintain. Addresses [[G-Q101-1]] and [[G-Q102-1]]; admission criteria for sources, languages and geography are in [[G-Q100-2]].
 
 ## Decisions required and their owners
 
@@ -78,9 +78,9 @@ Reviews and sign-offs: Technical Lead approval of the table rows and release che
 ## Cross-references
 
 - Tool-surface questions (category 2): own tool design, naming and envelope content; this category only versions them.
-- [[Q103]] to [[Q106]]: canonical entities, indicators, languages and geography; they decide whether the interface-versus-source split can ever be replaced by a model.
+- [[Q033]] to [[Q036]], [[Q239]], [[Q243]]: canonical entities, measures and derived indicators, languages and administrative geography (category 4); they decide whether the interface-versus-source split can ever be replaced by a model.
 - Source-adapter questions in category 3: own portal-specific behaviour and resource-map revalidation, including the live tests gated off the default suite.
-- Release and CI questions (release engineering category): own the first tag ([[#55]]) that the proposed baseline checks depend on.
-- Security questions: own the allowlist and sanitisation boundary that constrain any extension model.
+- The first release ([[#55]]), which the proposed previous-release checks depend on, is tracked as an existing GitHub issue rather than by a question in this audit.
+- Security questions (category 11): own the allowlist and sanitisation boundary that constrain any extension model.
 
 <!-- CATEGORY-COMPLETE -->

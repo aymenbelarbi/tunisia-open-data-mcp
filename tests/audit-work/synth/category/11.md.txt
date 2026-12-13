@@ -24,11 +24,11 @@ Edge identity. The remote HTTP edge accepts a request only after a bearer check 
 
 Protocol surface. Only the tools capability is declared (`crates/tn-mcp-common/src/identity.rs:83-104`); the server never calls sampling, elicitation or roots ([[Q138]]). Every tool call passes one dispatch function that rejects undeclared arguments and out-of-range numbers (`crates/tn-mcp-common/src/instrument.rs:205-217`, [[Q140]]).
 
-Outbound control. Each client carries a host allowlist with default ports only (`crates/tn-http/src/allowlist.rs:60-100`) and redirect handling in `crates/tn-http/src/tls.rs:495-538` ([[Q143]]). No tool takes a URL from the caller. No write tool exists by decision, enforced by conformance tests ([[Q144]], [[Q145]]).
+Outbound control. Each client carries a host allowlist (host lists at `crates/tn-http/src/allowlist.rs:59-90`), which admits a host only on its scheme's default port (`crates/tn-http/src/allowlist.rs:249-277`) and is re-applied to every redirect hop, with a cap of five hops and a plaintext-downgrade check (`crates/tn-http/src/tls.rs:495-538`) ([[Q143]]). No tool takes a URL from the caller. No write tool exists by decision, enforced by conformance tests ([[Q144]], [[Q145]]).
 
 Hostile content. Portal text passes `Sanitiser` (`crates/tn-mcp-security/src/sanitise.rs:46-83`); results use a data, source, caveats, warnings envelope (`crates/tn-mcp-common/src/envelope.rs:299-316`); the tool surface is pinned by golden files ([[Q158]], [[Q159]], [[Q161]]). Parser size, ratio and PDF-cost limits exist ([[Q155]], [[Q165]]).
 
-Logging and supply chain. Logs go to standard error only; payload logging is held at info unless an operator opts in (`crates/tn-observability/src/logging.rs:17-45`, [[Q151]], [[Q170]]). Dependency policy lives in `deny.toml:1-50` and `.github/workflows/security-scan.yml:1-60` ([[Q157]], [[Q174]]). The threat table is in `docs/01-program/SECURITY-MODEL.md:18-32`.
+Logging and supply chain. Logs go to standard error only; payload logging is held at info unless an operator opts in (`crates/tn-observability/src/logging.rs:17-45`, [[Q151]], [[Q170]]). Dependency policy lives in `deny.toml:1-91` and is checked by the `audit` and `deny` jobs of `.github/workflows/security-scan.yml:16-72` ([[Q157]], [[Q174]]). The threat table is in `docs/01-program/SECURITY-MODEL.md:18-32`.
 
 What does not exist, verified by the searches recorded in the question records and the current-state description: accounts, tenants, per-caller quotas, OAuth or token introspection, roles, personal-data detection or classification, field masking, an audit log, per-caller metrics, content checksums for portal data, and a security incident runbook section for credential compromise ([[Q112]], [[Q123]], [[Q147]], [[Q149]], [[Q168]], [[Q172]]).
 
@@ -40,7 +40,7 @@ Strengths: read-only and TLS-verification properties are asserted by tests (`tes
 
 Material gaps and risks:
 
-- Privacy. No personal-data posture exists for portal rows relayed to AI clients, and no Tunisian data-protection analysis was found ([[Q147]] to [[Q150]], [[Q248]]). This is the highest-priority open decision.
+- Privacy. No personal-data posture exists for portal rows relayed to AI clients, and no Tunisian data-protection analysis was found ([[Q147]] to [[Q150]], [[Q248]]). The decision gaps for it are recorded at priority P1, the highest priority used in the records ([[G-Q147-1]], [[G-Q248-1]]); whether any legal duty applies needs qualified legal review.
 - Hostile files. Parser bounds can still be exceeded: a 1.2 MB XLS used 7.7 GB ([[CR:U06-F02]]), a small PDF drives gigabytes of text ([[CR:U06-F01]]), pdf_guard has a quadratic scan ([[CR:U06-F06]]), and deep INS nesting aborts the process ([[CR:U08-F01]]) ([[Q146]], [[Q155]], [[Q165]]).
 - Edge. One global limiter lets a single caller starve others ([[CR:X1-F02]]); a trickling body can hold a slot ([[CR:U10-F01]]); failed authentication is neither throttled nor counted ([[Q163]], [[Q171]]); removing a token needs a restart ([[Q128]]); remote mode lacks over-the-wire abuse tests ([[CR:U11-F06]], [[Q134]]).
 - Allowlist. The recorded gap says dead or third-party-controlled hosts remain in the download allowlist ([[Q142]], [[Q143]]); a redirect cap is returned as a success ([[CR:U05-F01]]).
@@ -78,7 +78,7 @@ All items are proposals pending approval by the named owners.
 | Review rule for security-sensitive files | Security Owner | [[Q156]] | [[G-Q156-3]] |
 | Cache tamper control | Security Owner | [[Q156]] | [[G-Q156-2]] |
 | Rule for introducing new MCP capabilities | Security Owner | [[Q135]], [[Q136]], [[Q137]], [[Q138]] | [[G-Q136-1]] |
-| Abuse-prevention model for remote use, including what public mode exposes | Product Owner | [[Q163]], [[Q166]] | [[G-Q163-1]], [[G-Q166-1]] |
+| Abuse-prevention model for remote use, including what public mode exposes | Security Owner, Product Owner | [[Q163]], [[Q166]] | [[G-Q163-1]], [[G-Q166-1]] |
 | Whether commercial entitlements are in scope | Commercial Owner | [[Q167]] | [[G-Q167-1]] |
 | Treatment of tool arguments as an exfiltration channel | Security Owner | [[Q162]] | [[G-Q162-1]] |
 | Security audit-event model | Security Owner | [[Q168]], [[Q169]], [[Q170]] | [[G-Q168-1]] |

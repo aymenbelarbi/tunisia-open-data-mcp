@@ -228,6 +228,8 @@ def tidy(text):
         elif line.strip() and not line.startswith((' ', '\t')):
             if re.match(r'^#{1,6}\s', prev): out.append('')
         line = _outside_code(line, lambda t: re.sub(r'(?<![<(\["\'])\bhttps?://[^\s<>()\[\]|]+[^\s<>()\[\]|.,;:!?\'"]', lambda m: '<' + m.group(0) + '>', t))
+        # a bare host name or address is auto-linked by GitHub and flagged by the linter: show it as code
+        line = _outside_code(line, lambda t: re.sub(r'(?<![\w/.@<:-])(www\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)(?![\w>/@-])', lambda m: '`' + m.group(1) + '`', t))
         out.append(line)
     return '\n'.join(out)
 written = []

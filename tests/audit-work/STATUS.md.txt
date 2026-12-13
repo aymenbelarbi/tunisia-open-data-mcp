@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 01:56 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 02:02 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -193,7 +193,7 @@ _Derived from the files on 2026-12-13 01:56 UTC by `tools/status.py`._
 | C12d.json | valid: OK: 13 records, 19 gaps; verified |
 | C12e.json | valid: OK: 15 records, 20 gaps; verified |
 
-Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, verification
+Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, verification
 <!-- progress:end -->
 
 ## Session log
@@ -284,3 +284,12 @@ Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category,
   NEXT, in order: CAT04 → VCAT2, VCAT3 → regenerate digests (`extract_digest.py`, `group_gaps.py`) → RISKS → ADR →
   TARGET, QUALITY, README → VRISK, VADR, VMISC → `w4a-plan.js` → `w4b-details.js` → `create_issues.py` → render → validate
   → commit docs → `--finalise` → `--verify` → report.
+
+- 2026-12-13 02:00 UTC — ALL 23 answer batches verified by the stronger tier: 252 verdicts, 78 upheld, 174 corrected,
+  0 need a human. Status totals after verification: decision UNDECIDED 199 / DECIDED 51 / CONFLICTING 1 / N/A 1;
+  implementation IMPLEMENTED 15 / PARTIAL 161 / NOT_IMPLEMENTED 69 / N/A 7; evidence CODE_VERIFIED 198 / TEST_VERIFIED 48 /
+  CONFLICTING 3 / INSUFFICIENT 2 / DOCUMENTED_ONLY 1. 348 gaps in 199 groups. Checkpoint `5ca8b2d`.
+  Category verifiers done: VCAT1 (01-03), VCAT3 (07-10), VCAT4 (11-12) — every file corrected, none needs a human
+  (`synth/verification/VCAT*.json`). One answer record fixed after VCAT3 flagged it (Q088 dispatch range 126-198 → 126-325).
+  Running: `w5drvpkyy` = CAT04 + RISKS, then VCAT2 (04-06). Renderer now shows bare hosts and addresses as code; trial
+  render is lint-clean and its 4 Mermaid blocks parse.

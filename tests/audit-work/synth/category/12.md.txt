@@ -15,13 +15,13 @@ What it leaves to its neighbours:
 
 Fact only. Every figure below is a limit or a constant in code, not a measured result.
 
-**Call path.** Each tool call is dispatched by `dispatch` in `crates/tn-mcp-common/src/instrument.rs:196-215`, raced against the client's cancellation and a 600 s tool deadline (`TOOL_DEADLINE`, `crates/tn-mcp-common/src/instrument.rs:139`). An oversize result is refused, not cut, once its serialised size passes 1 MiB (`crates/tn-mcp-common/src/instrument.rs:688-738`; [[Q179]], [[Q229]]). A call carrying a progress token receives a heartbeat every five seconds (`crates/tn-mcp-common/src/progress.rs:42-46`; test `a_long_call_reports_progress_before_its_result` in `tests/conformance/tests/instrumentation.rs`; [[Q186]]).
+**Call path.** Each tool call goes through `dispatch_paced` (`crates/tn-mcp-common/src/instrument.rs:188-275`), which checks its arguments and then races the call against the client's cancellation and a 600 s tool deadline (`TOOL_DEADLINE`, `crates/tn-mcp-common/src/instrument.rs:139`). An oversize result is refused, not cut, once its serialised size passes 1 MiB (`crates/tn-mcp-common/src/instrument.rs:688-738`; [[Q179]], [[Q229]]). A call carrying a progress token receives a heartbeat every five seconds (`crates/tn-mcp-common/src/progress.rs:42-46`; test `a_long_call_reports_progress_before_its_result` in `tests/conformance/tests/instrumentation.rs`; [[Q186]]).
 
 **Outbound work.** Portal requests go through `tn-http` with a per-host token bucket (5 requests per second, burst 10 by default, 2 and 3 for INS), five attempts of jittered backoff, a 10 s connect timeout and a 60 s request timeout (180 s for INS) ([[Q206]], [[Q210]]). There is no total time bound over the retries ([[Q178]]; review finding [[CR:X2-F03]]).
 
 **Parsing.** Spreadsheet and PDF parsing runs on the blocking pool behind two process-wide slots, with a 30 s wait and a 30 s run limit (`crates/tn-mcp-common/src/blocking.rs:47-53`; tests `a_slow_parse_is_abandoned_at_the_deadline` and `an_abandoned_parse_keeps_its_slot_until_it_stops`; [[Q221]]).
 
-**Caching.** Six caches go through `tn-cache` with a fresh period, a stale grace period and entry and byte bounds: parsed CKAN files, the INS catalogue, INS dimension elements, Interior crawl pages and listing, and Environment workbooks (`crates/tn-cache/src/policy.rs:146-183`; [[Q212]], [[Q213]]). One refresh per key runs at a time (test `concurrent_misses_collapse_into_one_upstream_refresh` in `crates/tn-cache/tests/cache.rs`; [[Q216]]). CKAN metadata, DataStore rows, INS observations and PDFs are not cached ([[Q180]], [[Q206]]). Invalidation exists as `Cache::invalidate` (`crates/tn-cache/src/cache.rs:272`) but nothing outside the cache's own tests calls it ([[Q215]]).
+**Caching.** Six caches go through `tn-cache` with a fresh period, a stale grace period and entry and byte bounds: parsed CKAN files, the INS catalogue, INS dimension elements, Interior crawl pages and listing, and Environment workbooks (policy presets at `crates/tn-cache/src/policy.rs:140-183`; the call sites are listed in [[Q212]]; [[Q213]]). One refresh per key runs at a time (test `concurrent_misses_collapse_into_one_upstream_refresh` in `crates/tn-cache/tests/cache.rs`; [[Q216]]). CKAN metadata, DataStore rows, INS observations and PDFs are not cached ([[Q180]], [[Q206]]). Invalidation exists as `Cache::invalidate` (`crates/tn-cache/src/cache.rs:272`) but nothing outside the cache's own tests calls it ([[Q215]]).
 
 **Fan-out.** The deep `search` asks every portal at once, 20 s each (`SEARCH_BUDGET`, `crates/tn-ckan-server/src/server.rs:1469-1477`; [[Q209]]). Climate, agriculture and taxi tools issue one request per station or resource with `join_all`, without a cache ([[Q190]]).
 
@@ -54,9 +54,9 @@ Fact only. Every figure below is a limit or a constant in code, not a measured r
 
 All of the following is proposed and awaits owner approval.
 
-**1. Decide before measuring.** The Product Owner would decide the workload classes, per-class objectives and a per-call deadline that clients can rely on ([[G-Q175-1]], [[G-Q206-1]], [[G-Q238-1]]). Alternative: measure first and derive objectives afterwards. Trade-off: measuring first avoids invented numbers but leaves nothing to judge results against. The records favour a lightweight decision of classes first.
+**1. Decide before measuring.** The Product Owner would decide the workload classes, per-class objectives and a per-call deadline that clients can rely on ([[G-Q175-1]], [[G-Q206-1]], [[G-Q238-1]]). Alternative: measure first and derive objectives afterwards. Trade-off: measuring first avoids invented numbers but leaves nothing to judge results against. The answer records propose recording the classes first, which the owner may accept or reverse.
 
-**2. Build the measurement base.** A repeatable in-process harness on recorded fixtures (latency, response bytes, upstream request counts) ([[G-Q176-2]], [[G-Q187-1]]), a benchmark crate for parse, sanitise, serialise and dispatch ([[G-Q225-2]]), size and time regression guards in CI ([[G-Q235-1]]), and per-stage spans with a percentile-capable metric set ([[G-Q231-1]]). Alternative: live-portal profiling, rejected because portals must not be loaded and the audit environment cannot reach them.
+**2. Build the measurement base.** A repeatable in-process harness on recorded fixtures (latency, response bytes, upstream request counts) ([[G-Q176-2]], [[G-Q187-1]]), a benchmark crate for parse, sanitise, serialise and dispatch ([[G-Q225-2]]), size and time regression guards in CI ([[G-Q235-1]]), and per-stage spans with a percentile-capable metric set ([[G-Q231-1]]). Alternative: live-portal profiling; not proposed here because the project's rules forbid loading the portals and the audit environment cannot reach them.
 
 **3. Bound worst-case time.** An overall retry budget derived from the deadline decision, and a bounded refresh deadline so a stale complete value is served while the refresh continues ([[G-Q178-3]], [[G-Q215-2]]).
 
@@ -77,15 +77,15 @@ All of the following is proposed and awaits owner approval.
 | Workload classes and per-class performance objectives | Product Owner | [[Q175]], [[Q177]], [[Q178]], [[Q238]] | [[G-Q175-1]], [[G-Q238-1]] |
 | Per-call deadline clients can rely on; retry, fan-out and partial-result budgets | Technical Lead | [[Q206]], [[Q209]], [[Q210]] | [[G-Q206-1]] |
 | Whether calls are classed (interactive, bulk, background) and what each class is guaranteed | Product Owner | [[Q219]], [[Q220]], [[Q222]] | [[G-Q219-1]] |
-| Acceptable staleness per information type | Product Owner | [[Q213]] | [[G-Q213-1]] |
-| Cache refresh triggers: wire the documented ones or correct the documents (conflicting) | Technical Lead | [[Q215]] | [[G-Q215-1]] |
+| Acceptable staleness per information type (a per-source cache table is decided in the documents; no per-need staleness requirement is) | Product Owner | [[Q213]] | [[G-Q213-1]] |
+| Cache refresh triggers: wire the documented ones or correct the documents (decided in the documents; the code conflicts with them) | Technical Lead | [[Q215]] | [[G-Q215-1]] |
 | Whether local snapshots or an ingestion store are in scope | Product Owner | [[Q198]], [[Q211]] | [[G-Q211-1]], [[G-Q198-2]] |
 | Whether a local query engine or analytical layer is in scope | Product Owner | [[Q199]], [[Q201]], [[Q205]] | [[G-Q199-1]] |
 | Whether summary or aggregate tools are offered | Product Owner | [[Q230]] | [[G-Q230-1]] |
 | Result-delivery patterns and per-tool token budget | Product Owner | [[Q225]], [[Q226]], [[Q228]] | [[G-Q225-1]], [[G-Q226-1]] |
-| Multi-entity retrieval and server-side orchestration policy | Technical Lead | [[Q188]], [[Q189]] | [[G-Q188-1]] |
+| Multi-entity retrieval and server-side orchestration policy | Product Owner, Technical Lead | [[Q188]], [[Q189]] | [[G-Q188-1]] |
 | Tool-catalogue growth policy | Technical Lead | [[Q184]] | [[G-Q184-1]] |
-| Whether to amend the "no load testing" decision for application-level stress tests | Technical Lead | [[Q236]] | [[G-Q236-1]] |
+| Whether to amend the existing "no load testing" decision for application-level stress tests | Technical Lead | [[Q236]] | [[G-Q236-1]] |
 | Representative agent workflows for judging interaction cost | Product Owner | [[Q187]], [[Q237]] | [[G-Q187-2]] |
 | Benchmark corpus selection and its licence status | Data Steward | [[Q234]], [[Q252]] | [[G-Q234-1]] |
 

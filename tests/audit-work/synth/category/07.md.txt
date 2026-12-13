@@ -33,7 +33,7 @@ Retry and fallback ([[Q086]]): the HTTP client retries transient failures with j
 
 **Material gaps and risks.**
 
-- Silent omissions make "no caveat" unsafe to read as "complete". Deep `search` returns an empty success when every portal failed ([[CR:U01-F01]], still present from the earlier audit's finding TOOL-09), and INS drops an indicator without a note ([[CR:U08-F03]]). The Environment `fetch` shows 50 rows with no continuation signal ([[CR:U07-F04]]). See [[Q081]], [[Q085]].
+- Silent omissions make "no caveat" unsafe to read as "complete". Deep `search` returns an empty success when every portal failed ([[CR:U01-F01]]; the earlier audit's finding TOOL-09 asked for a caveat naming a portal that timed out, and that caveat is still missing), and INS drops an indicator without a note ([[CR:U08-F03]]). The Environment `fetch` shows 50 rows with no continuation signal ([[CR:U07-F04]]). See [[Q081]], [[Q085]].
 - Documents contradict the code on fallback. `README.md:235-238` and `docs/01-program/ARCHITECTURE.md:83-85` imply the server answers from a sibling portal; the code only suggests one ([[Q086]]).
 - Paging is inconsistent: an offset past the end is refused in some tools and gives an empty page in others ([[CR:U07-F12]]), and each page re-reads the portal ([[Q080]]).
 - Provenance is lost for search hits and mislabelled for fresh cache hits stamped with call time ([[CR:X3-F01]], [[Q076]], [[Q082]]).
@@ -47,7 +47,7 @@ All of the following is proposed and needs owner approval.
 
 1. **Record the orchestration boundary.** Proposed default: client-driven calls, with small deterministic read-only composite tools admitted only when the sequence is common, per-source failure and provenance fit one envelope, and the result stays inside the size budget. Alternative: a general server-side plan executor, which would add state and new failure modes without evidenced demand. Tracked by [[G-Q074-1]], [[G-Q075-1]], [[G-Q077-1]].
 2. **Close the silent omissions first.** Report failed portals in deep search, make an all-portals-failed search an error, and name an absent INS indicator. This is the smallest change that makes the existing contract honest. Tracked by [[G-Q081-2]], [[G-Q085-1]], [[G-Q086-2]].
-3. **Define one completeness contract.** States for complete, partial with a machine-readable reason, truncated and reserved sampled or approximate; one vocabulary for totals and continuation; a shared per-source status block for combining tools. Adding fields is a minor version change under the compatibility policy; changing tags is breaking. Tracked by [[G-Q079-1]], [[G-Q081-1]].
+3. **Define one completeness contract.** States for complete, partial with a machine-readable reason, truncated and reserved sampled or approximate; one vocabulary for totals and continuation; a shared per-source status block for combining tools. Under the compatibility policy a new output field or a new caveat tag is a minor version change, while removing or renaming a tag is a major one (`docs/01-program/COMPATIBILITY.md:149-165`). Tracked by [[G-Q079-1]], [[G-Q081-1]].
 4. **Fix the paging signals now and decide on handles separately.** One past-the-end rule and a continuation signal on Environment `fetch`. Whether to add result handles, Resources or a continuation token tied to a snapshot is a trade-off between repeatable paging and server state. Tracked by [[G-Q080-1]], [[G-Q080-2]], [[G-Q076-1]], [[G-Q078-1]].
 5. **Write the failure-semantics policy** in the compatibility document: retry only transient transport failures, serve complete stale cache with a caveat, return partial results only with named per-source status, and no automatic portal fallback unless an approved decision record accepts the provenance cost. Correct the README and architecture wording. Tracked by [[G-Q086-1]].
 6. **Provenance on cached and searched data.** Show cache age on fresh hits and give search hits provenance. Tracked by [[G-Q082-1]].
@@ -88,10 +88,10 @@ All of the following is proposed and needs owner approval.
 
 - [[Q014]], [[Q015]]: client support for Resources and prompts; category 2 owns the capability choice that the delivery decision depends on.
 - [[Q018]], [[Q020]]: the public contract and its versioning, which governs any new field or error kind here.
-- [[Q045]], [[Q052]]: multi-source provenance and harvested copies; category 4 owns canonical meanings and cross-source conflicts.
+- [[Q045]], [[Q052]]: detection and handling of conflicting records, and how attribution and caveats are communicated; category 5 owns data quality and provenance.
 - [[Q049]], [[Q056]]: provenance and freshness communication; category 5 owns cache age and the fresh-hit labelling.
-- [[Q057]]: licence information in results; owned by the sources and licensing category.
-- [[Q140]]: leakage of internal detail in errors; category 11 owns the security view.
+- [[Q057]]: licence and reuse conditions per source; owned by category 5.
+- [[Q139]], [[Q140]]: handling of malformed messages without exposing internal information, and input validation before execution; category 11 owns the security view of failures.
 - [[Q225]], [[Q226]], [[Q228]], [[Q229]]: response size and context cost; category 12 owns measurement and any change to the 1 MiB budget.
 - [[#68]], [[#93]]: the open owner decision on the response budget and the open item on repeated page reads.
 

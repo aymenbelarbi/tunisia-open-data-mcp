@@ -1,0 +1,118 @@
+## Scope, ownership and boundaries
+
+This category covers how the product represents the meaning of data that comes from different Tunisian institutions: whether there is one common model, how identifiers, names, places, dates, units, currencies and languages are represented, how terminology and entities are matched across sources, and which reference data (code lists, registries, gazetteers) the product relies on. The product is a live reader that returns each portal's data in that portal's own shape, so most of this category describes what is absent and what the options for a thin shared layer would be.
+
+Question ranges answered here:
+
+- General model and semantics: [[Q033]] to [[Q043]] (canonical model, representation of common concepts, mapping, terminology, entity identity, relationships, ambiguity).
+- Tunisia-specific supplement: [[Q239]] to [[Q246]] (languages, normalisation, transliteration, administrative geography, reference registries, institutional vocabulary, locale conventions) and [[Q251]] (localized test fixtures).
+
+What this category leaves to its neighbours:
+
+- Acquisition of data from portals, parsing and transport belong to category 3.
+- Quality measurement, provenance and the meaning of dates and freshness belong to category 5. This category only covers how a date or number is parsed and represented.
+- Query execution, indexes and search engines belong to category 6.
+- The shape of the response envelope and the tool surface belong to categories 7 and 8.
+
+## Current-state architecture
+
+Fact. There is no canonical cross-source data model. A search of the Rust sources for "canonical", "unified" or "common schema" finds nothing ([[Q033]]). Each source family keeps its own shapes. The CKAN client (the client for the open-data portal software used by four of the portals) keeps every field it does not model in a flattened `extra` map (`crates/tn-ckan-client/src/models.rs:183-187`), and datastore columns are used verbatim (`crates/tn-ckan-client/src/models.rs:359-362`).
+
+What is shared across sources is vocabulary for the response, not content: the `DocumentKind` addressing scheme with four kinds (`crates/tn-mcp-common/src/id.rs:78-82`, see [[Q033]]), and two small content shapes:
+
+- `Place` (name, latitude, longitude, venue, category, source dataset) for culture and transport places (`crates/tn-ckan-server/src/places.rs:163-185`). It is filled through pinned TOML resource maps (`crates/tn-ckan-server/resources/transport.toml:40-42`); columns that are not mapped are dropped ([[Q035]]).
+- The `Governorate` table of 24 entries, carrying French, Arabic, alias and portal-published spellings but no code and no validity period (`crates/tn-mcp-common/src/governorates.rs:19-33`). `governorate()` returns nothing rather than guessing, and `same_place()` falls back to folded substring containment when either text is not a governorate (`crates/tn-mcp-common/src/governorates.rs:125-153`).
+
+Text comparison goes through one shared `fold` function that maps French accents, ligatures and Arabic letter variants for comparison only; displayed text is not rewritten (`crates/tn-mcp-common/src/text.rs:138-176`). A probe run during the audit showed that decomposed accents, non-breaking spaces and the Tunisian gaf letter are not handled ([[Q240]]).
+
+The only cross-dataset join is the Interior ministry division hierarchy, assembled at run time from four datasets joined by governorate name (`crates/tn-html-crawl/src/divisions.rs:288-300`); it reports a 264 versus 274 delegation disagreement rather than resolving it ([[Q039]], [[Q043]]). INS (the national statistics institute) elements carry an opaque key and an ISO attribute (`crates/tn-ins-client/src/elements.rs:82-92`), but no tool output links them to the governorate table ([[Q040]], [[Q243]]).
+
+Numbers: `Cell::as_f64` replaces every comma with a dot before parsing (`crates/tn-tabular/src/table.rs:43-49`). Dates, units and currencies are passed as published ([[Q034]], [[Q246]]).
+
+Language: Arabic is carried as sibling fields such as `title_ar` (`crates/tn-ckan-client/src/models.rs:116-122`), not as language-tagged values; the only language check is a script test on queries (`crates/tn-html-crawl/src/interieur_server.rs:1366-1369`) ([[Q239]], [[Q242]]).
+
+Verified absences, each by a repository search recorded in the answer records: no currency or unit conversion ([[Q034]]), no taxonomy or code list ([[Q037]]), no entity-resolution or edit-distance code ([[Q040]]), no query engine ([[Q042]]), no validity dates or supersession ([[Q043]]), no company, tax, postal or gazette identifier handling ([[Q041]], [[Q244]]), no Unicode normalisation crate ([[Q240]]). Only the tools capability is advertised, so no MCP resources, prompts or completions exist (`crates/tn-mcp-common/src/identity.rs:94-96`, [[Q038]]).
+
+## Assessment
+
+Status picture, counted from the twenty answer records of this category: every one is undecided as a decision (20 of 20). Implementation is partial for 14 and not implemented for 6 ([[Q033]], [[Q037]], [[Q041]], [[Q042]], [[Q244]], [[Q245]]). Evidence is test-verified for 5 ([[Q240]], [[Q241]], [[Q242]], [[Q246]], [[Q251]]) and code-verified for 15. None is both decided and implemented.
+
+Adequacy. The verbatim pass-through default protects source meaning and avoids silent false merges; tests pin the report-not-resolve stance (`crates/tn-html-crawl/src/divisions.rs::two_rows_that_key_alike_are_refused_rather_than_merged`, `crates/tn-mcp-common/src/governorates.rs::a_name_matches_across_scripts_spellings_and_articles`). The cost is that callers meet mixed formats and must interpret each source ([[Q033]], [[Q034]]).
+
+Material gaps and risks:
+
+- No recorded decision on a target model, so source-specific shapes keep accumulating ([[Q033]], [[Q035]], [[Q036]]).
+- Governorates have no stable code; the source comment claims ordering by official codes that are not stored (`crates/tn-mcp-common/src/governorates.rs:59`, [[CR:U09-F13]], [[TD:U07-D03]], [[#82]]).
+- `fold` does not strip combining marks, so decomposed accents never match ([[CR:U09-F02]], [[Q240]]); the gaf spelling is unresolved ([[Q040]]).
+- Substring fallback can assert identity (the probe matched Tunisie to Tunis) and is reachable from a tool filter ([[Q039]], [[Q241]]).
+- Number parsing silently reads "1,234" as 1.234 while "4 069 681" fails ([[Q246]]).
+- The Interior division join has only a lower bound on rows, so an extra row such as a total would be read as a 25th governorate ([[CR:U07-F05]]). Separately, the Interior dataset reader does not expand row-spanned cells, so most rows of the Arabic sector table that `get_interior_dataset` returns lose their governorate column; that table is not part of the division join ([[CR:U07-F02]]).
+- Contradiction between spec and code: the INS server specification asks for fuzzy place matching that nothing implements, while a code comment rejects it ([[Q241]]).
+- Real catalogue records hold French text in `title_ar` fields ([[Q239]]), so the field name does not reliably tell the language.
+- Existing tests cover governorates well but assert none of the Unicode, number or currency edge cases ([[Q251]]).
+
+Whether 264 or 274 delegations is correct, and which code system is authoritative, are not settled by the code and need an authoritative check ([[Q043]], [[Q243]]).
+
+## Target direction (proposed)
+
+Everything here is a proposal for owner approval; none of it is decided.
+
+Proposed overall direction: keep verbatim source values as the default, and add a thin shared reference layer (geography, periods, units, language tags) beside them rather than a full canonical schema. Alternatives considered are pure pass-through (cheapest, leaves interpretation to clients) and a full canonical schema (strongest for cross-source questions, but high curation cost, requires source and legal verification, and risks lossy mapping). The choice is a product decision tracked by [[G-Q033-1]].
+
+Proposed components:
+
+- A versioned gazetteer of governorates, delegations and sectors with INS and ISO 3166-2 codes, validity dates and source, used by INS, Interior and CKAN results: [[G-Q243-2]], [[G-Q034-2]], [[G-Q040-1]], [[G-Q043-1]]. Its authority is decided first: [[G-Q243-1]].
+- Replace silent substring matching with code-based resolution, explicit match kinds and a no-false-merge policy; return ambiguity as typed candidates and record superseded identities: [[G-Q241-1]], [[G-Q039-2]], [[G-Q043-2]]. Automatic transliteration or probabilistic matching is not proposed.
+- Close the normalisation gaps in `fold` (combining marks, non-breaking space, apostrophe variants, gaf decision) with failing-first tests, and write the policy: [[G-Q240-1]], [[G-Q040-2]].
+- Parse only unambiguous numbers, caveat the rest, and carry dates, units and currency beside the verbatim value: [[G-Q246-1]], [[G-Q034-1]].
+- Expose portal-provided labels and units and held reference lists through schema tools and MCP resources, never inventing definitions: [[G-Q038-1]].
+- Preserve unmapped columns when a resource map projects to `Place`: [[G-Q035-2]].
+- Label language and script of returned text and decide the cross-language query policy: [[G-Q239-1]], [[G-Q242-1]].
+- Standardise terminology by reference to external standards plus a reviewed crosswalk: [[G-Q037-1]], [[G-Q039-1]]; inventory reference registries first: [[G-Q244-1]]; defer the bilingual institutional vocabulary: [[G-Q245-1]].
+- Entity types and cross-dataset links: geography first, then institutions; relationships as fields on results rather than a stored index: [[G-Q041-1]], [[G-Q042-1]].
+- A localized fixture corpus and semantic-quality tests: [[G-Q251-1]].
+
+Trade-off: a gazetteer adds a maintained data asset with a drift risk, which is why its owner and refresh source must be decided before it is built.
+
+## Decisions required and their owners
+
+| Decision needed | Owner role | Questions | Tracked by |
+| --- | --- | --- | --- |
+| Canonical-model strategy: pass-through, thin shared reference layer, or full schema | Product Owner | [[Q033]], [[Q035]], [[Q036]] | [[G-Q033-1]], [[G-Q035-1]], [[G-Q036-1]] |
+| Which entity types get shared identity and in what order | Product Owner | [[Q041]] | [[G-Q041-1]] |
+| Language and script labelling of text fields, and cross-language query policy | Product Owner | [[Q239]], [[Q242]] | [[G-Q239-1]], [[G-Q242-1]] |
+| How terminology, taxonomies and code lists are standardised across institutions | Data Steward | [[Q037]] | [[G-Q037-1]] |
+| Whether to keep a reviewed crosswalk of institutional terminology differences | Data Steward | [[Q039]] | [[G-Q039-1]] |
+| Authoritative, versioned source for administrative geography and reference registries | Data Steward | [[Q243]], [[Q244]] | [[G-Q243-1]], [[G-Q244-2]] |
+| Whether to ship a bilingual institutional, legal-form, procurement and budget vocabulary | Data Steward | [[Q245]] | [[G-Q245-1]] |
+| Cross-dataset relationship model: fields on results or a persisted link index | Technical Lead | [[Q042]] | [[G-Q042-1]] |
+| Representation contract for periods, units, currency, language tags and normalisation policy | Technical Lead | [[Q034]], [[Q240]], [[Q246]] | [[G-Q034-1]], [[G-Q240-1]], [[G-Q246-1]] |
+
+Questions [[Q038]], [[Q040]] and [[Q251]] (owner: Technical Lead) and [[Q043]] and [[Q241]] (owner: Data Steward) are also undecided in the records, but they have no decision gap of their own: their open items are engineering or validation work tracked by [[G-Q038-1]], [[G-Q040-1]], [[G-Q040-2]], [[G-Q043-1]], [[G-Q043-2]], [[G-Q241-1]] and [[G-Q251-1]], and the geography items depend on the authority decision in [[G-Q243-1]]. Legal interpretation of identifiers (company, tax) needs qualified legal review ([[Q244]]).
+
+## Validation plan
+
+Tests that exist today (all recorded as passing in the central baseline run):
+
+- `crates/tn-mcp-common/src/governorates.rs::a_name_matches_across_scripts_spellings_and_articles` and `crates/tn-mcp-common/src/governorates.rs::every_name_finds_its_own_governorate_and_no_other` for governorate matching.
+- `crates/tn-mcp-common/src/text.rs::folding_is_idempotent` and `crates/tn-mcp-common/src/text.rs::arabic_letters_are_kept_and_only_their_variance_unified` for folding; `tests/conformance/tests/one_implementation.rs::accent_folding_has_one_implementation` guards against a second accent map.
+- `crates/tn-html-crawl/src/divisions.rs::the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates` and `crates/tn-html-crawl/src/divisions.rs::two_rows_that_key_alike_are_refused_rather_than_merged` for report-not-resolve behaviour.
+- `crates/tn-tabular/src/table.rs::text_that_looks_numeric_still_reads_as_a_number` for decimal commas.
+- `tests/conformance/tests/english_queries.rs::every_server_says_to_translate_an_english_query` for the model-side translation instruction.
+- `crates/tn-ckan-client/src/models.rs::raw_fields_survive_round_tripping` for preserved raw fields.
+
+Tests or measurements that do not exist yet: assertions for decomposed accents, non-breaking space, gaf, thousands-separated numbers, delegations, currency and timezone ([[Q251]]); a must-not-match set for place matching (for example Tunisie versus Tunis); property tests for `fold` ([[TD:U09-D06]]); a cross-language recall and precision measurement ([[Q242]]); a test that gazetteer codes agree with the INS region fixture. Each proposed change should add its failing test first.
+
+Reviews and sign-offs needed: Data Steward review of the gazetteer source and the 264 versus 274 delegation counts; Product Owner approval of the model strategy; a qualified Arabic-language reviewer for any bilingual vocabulary (none is named today, [[Q245]]); Legal Counsel review before any identifier or registry data is adopted.
+
+## Cross-references
+
+- [[Q044]] to [[Q048]]: quality dimensions, missing values and validation behaviour belong to category 5; this category only supplies parsing and representation.
+- [[Q053]] to [[Q056]]: temporal meaning, history and freshness belong to category 5.
+- [[Q247]]: legal terms governing reuse of reference data and identifiers belong to category 5.
+- [[Q060]], [[Q061]], [[Q065]], [[Q072]]: representations, indexes, operations and engine choice, including joins across datasets, belong to category 6.
+- [[Q078]]: whether results are inline or exposed as resources belongs to category 7, and relates to [[Q038]].
+- [[Q091]], [[Q093]]: client capability differences and discovery of coverage belong to category 8.
+- [[Q021]], [[Q030]]: source inventory and source-specific adapters (parsing of the source formats) belong to category 3.
+
+<!-- CATEGORY-COMPLETE -->
