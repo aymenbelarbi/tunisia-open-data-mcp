@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED IN PART |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Technical Lead |
 | Questions | [Q019](../audit-2026-12/02-capability-architecture-and-mcp-surface.md#q019), [Q020](../audit-2026-12/02-capability-architecture-and-mcp-surface.md#q020), [Q076](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q076), [Q078](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q078), [Q079](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q079), [Q080](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q080), [Q081](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q081), [Q083](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q083), [Q084](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q084), [Q085](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q085), [Q086](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q086), [Q225](../audit-2026-12/12-performance-architecture.md#q225), [Q226](../audit-2026-12/12-performance-architecture.md#q226), [Q228](../audit-2026-12/12-performance-architecture.md#q228), [Q229](../audit-2026-12/12-performance-architecture.md#q229) |
 | Decision issue | [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120) Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results |
@@ -69,6 +70,8 @@ The problem: "no caveat" cannot be read as "complete", and no written contract s
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Proposed for the Technical Lead, with the Product Owner deciding the delivery patterns and budgets:
 
 1. Adopt option C1 as the completeness contract and option F1 as the failure-semantics policy, written into `docs/01-program/COMPATIBILITY.md` ([#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120), [#120](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/120), [#156](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/156)). Close the silent omissions first: report failed portals in deep search, make an all-portals-failed search an error, and name an absent statistics indicator ([#152](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/152), [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150), [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150), [#150](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/150)).
@@ -78,6 +81,28 @@ Proposed for the Technical Lead, with the Product Owner deciding the delivery pa
 5. Correct the README and architecture wording on portal fallback ([#156](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/156)).
 
 Rationale: the cache already embodies the right rule (complete-or-nothing, stale with a caveat), and the divisions tool shows the right conflict rule (name the hole, keep both figures). This record generalises those two existing behaviours rather than inventing new ones.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **Completeness: Option C1, in its smallest form.** Every structured result carries a `completeness` field with one of `complete`, `partial` or `truncated`. The envelope code sets it from the caveats, so a tool cannot forget it: `partial` when a source or part of a source was missed (reasons `source_failed`, `source_timed_out`, `source_absent`, `filtered`, `window_not_reached`), `truncated` when the only gap is rows dropped by a cap or a clamped limit (reasons `capped`, `clamped`), `complete` otherwise. If both gaps exist the state is `partial` and the reasons list both. `sampled` and `approximate` are reserved names. No tool produces them today and no tool may invent another state.
+2. **Reason codes.** The `partial_coverage` caveat gains a machine-readable `reason`: `source_failed`, `source_timed_out`, `source_absent`, `filtered`, `clamped`, `capped`, `window_not_reached`. The free-text `detail` stays. A `reason` is a single code per caveat; a result may carry several caveats. Both changes are additive, so minor under `docs/01-program/COMPATIBILITY.md`.
+3. **Totals and continuation.** No existing field is renamed. `next_offset` (offset paging) and `next_page` (page paging) are the only continuation fields, present only when more remains. A new tool names its total `total_matched`. The per-tool names that exist today are listed in the contract reference (#215).
+4. **Source status block: part of C1.** A tool that combines sources returns `source_status`, a list of `{source, status, reason?}` with status `answered`, `no_data`, `failed`, `timed_out` or `refused`. It applies to the generic `search`, `list_portals`, `get_administrative_divisions` and multi-indicator INS answers (`get_ins_observations`). An all-failed `search` becomes an error instead of an empty list; that is a behaviour change and goes in the changelog.
+5. **Failure rule: Option F1.** The HTTP client retries transient transport failures only. A complete stale cached value is served with a `stale` caveat; a partial value is never cached. A partial answer is allowed only with `source_status` naming each missed source. When no source answered, the call fails with a retryable `portal_unavailable` naming each source; if every source refused the same argument, that argument error is returned. There is no automatic fallback to another portal: F2 is rejected. An error may suggest a sibling portal; the caller makes the call.
+6. **Channel rule.** Stale and partial outcomes are successes carrying caveats. Failures are tool errors. A server-side computation failure has no kind because no tool computes anything.
+7. **Continuation: Option P1.** Stateless offset paging stays. No result handles, Resources or continuation tokens in v1; Option P2 is not adopted. The paging rule: an offset at or past the end is refused with `invalid_arguments` through `check_offset` when the total is known (`crates/tn-mcp-common/src/window.rs:234`); when a source gives no total, the page is empty and carries no `next_offset`. The Environment `fetch` adds a `truncated` caveat when the workbook has more rows than it rendered, and names `read_environment_inventory` and the offset that reads the rest (it renders only the first window today: `crates/tn-html-crawl/src/environnement_server.rs:546-583`). `read_tabular_resource` applies the same past-the-end rule (`crates/tn-ckan-server/src/rows.rs:484-497` skips rows without it today). The shift risk between pages is documented.
+8. **Error kinds.** Add `deadline_exceeded`, retryable false, not blamed on a portal, with advice to ask for less. No kind for rate-limit queueing: queueing in this process is not counted as a portal failure. Add optional `_meta` fields `alternative_portals` and `retry_after_seconds`, and end a message cut at the character budget with a visible marker.
+9. **Delivery and size (#121 part).** Supported patterns: inline result, offset follow-up, and the generic `search` and `fetch` pair. No Resources. The duplicated `warnings` and the text mirror stay (Option S1) until a client test shows caveats survive without them. The 1 MiB refusal stays the only enforced bound.
+
+**What stays open**
+
+- Per-tool byte and token budgets. No response size was ever measured, and this record sets no figure. #121 stays open for them; the measurement is the new issue named there.
+- Whether older clients accept an unknown error kind. This is untested; the new kind is released as a minor change and the test is part of its issue.
+- Whether the extra fields change how deep-research clients read `search`; the `results` array is unchanged.
+
+Status: ACCEPTED IN PART. Completeness, failure rule, paging and error kinds are decided; the per-tool response-size budgets stay open because no response size has ever been measured.
 
 ## Consequences and trade-offs
 

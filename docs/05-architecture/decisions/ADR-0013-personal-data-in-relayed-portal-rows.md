@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED IN PART |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Legal Counsel |
 | Questions | [Q147](../audit-2026-12/11-security-architecture.md#q147), [Q148](../audit-2026-12/11-security-architecture.md#q148), [Q149](../audit-2026-12/11-security-architecture.md#q149), [Q150](../audit-2026-12/11-security-architecture.md#q150), [Q151](../audit-2026-12/11-security-architecture.md#q151), [Q152](../audit-2026-12/11-security-architecture.md#q152), [Q153](../audit-2026-12/11-security-architecture.md#q153), [Q248](../audit-2026-12/11-security-architecture.md#q248) |
 | Decision issue | [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients |
@@ -64,6 +65,8 @@ On inference attacks ([Q150](../audit-2026-12/11-security-architecture.md#q150))
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Recommended for Legal Counsel and the Data Steward to decide:
 
 1. Legal Counsel answers those interpretation questions, as they apply to each role (software author, hosted operator, user), and decides the personal-data handling posture: classification, filtering, retention and escalation ([#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146)). Information counsel needs: the list of exposed sources and generic readers, the fixture evidence of person-level columns, and whether a hosted endpoint is planned (item 19 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)).
@@ -72,6 +75,29 @@ Recommended for Legal Counsel and the Data Steward to decide:
 4. Only after the posture is decided, and only if it calls for one, the Technical Lead builds the central register-driven omit or redact hook ([#231](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/231)).
 
 Rationale: the survey and the data-handling statement are useful under every legal answer and can proceed at once; any filtering code waits for counsel, so that a wrong rule is not built in.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it. This is an engineering posture only. It is not a legal conclusion, and it does not say whether relaying rows that identify people is lawful.
+
+1. **Relay as published (Option 1), with the posture written down.** The servers return portal rows as the portal published them, under the existing size limits (`crates/tn-mcp-security/src/budget.rs:11-45`). They add nothing to a row: no enrichment, no lookup of a person in another source, and no joining of person-level data across sources. Option 4 (aggregation or transformation) is not taken, because it would change source values.
+2. **No filtering hook for now (Option 2 deferred, Option 3 not taken).** No omit-or-redact hook is built, and no dataset or source is removed from reach, until a qualified legal review asks for one. The trigger to build is a written request from that review that names the datasets or columns concerned. The hook itself stays tracked as #231.
+3. **Catalogue contact fields stay out of results, now as a stated rule.** The author, maintainer and contact fields of a catalogue record are not returned by the metadata tools. Today this holds because the dataset metadata output type, `DatasetDetail`, has no field for them (`crates/tn-ckan-server/src/server.rs:1626-1684`); the client keeps them only in a flattened `extra` map (`crates/tn-ckan-client/src/models.rs:185-187`). The rule is: a change that adds such a field to any output needs an explicit decision recorded in this record first.
+4. **Keep nothing beyond the documented cache.** Servers store no query history and no results. Caches follow `docs/05-architecture/state-and-cache-policy.md`. The one disk cache is the opt-in INS catalogue (metadata only), set by `TN_INS_CACHE_DIR` (`crates/tn-ins-client/src/server.rs:378-392`); CKAN metadata and DataStore rows are never cached (`docs/05-architecture/state-and-cache-policy.md:100-110`). Portal payloads are kept out of logs unless an operator sets `TN_LOG_UNTRUSTED=1` (`crates/tn-observability/src/logging.rs:17-45`). The same rule binds any log line, audit event or usage record added later, including those proposed for the remote edge: none may hold row content. No audit event or usage record exists in `crates/tn-mcp-remote` today.
+5. **Survey first.** The dated register of datasets and columns that may hold person-level data goes ahead (#230). It uses four classes: no personal data, organisational contact, possible natural person, unknown. It records identifiers only, never personal values, and states what it did not examine.
+6. **Data-handling statement goes ahead (#226).** It states what is kept, logged and cached, and adds the sentence that rows are relayed as published and that the application does not decide whether a row may be relayed.
+7. **Inference attacks (Q150).** Exposure is controlled at dataset level through the register. No query-history analysis is built; the servers are stateless.
+8. **Roles.** The posture above is the software author's engineering position. For a hosted operator or an end user the legal position is not stated. No qualified counsel has reviewed those roles, so the position for a hosted operator and for an end user is not stated.
+
+## What stays open
+
+- Whether relaying rows that identify natural persons counts as processing, who is responsible in each role (author, hosted operator, user), whether sending rows to a model provider abroad is a transfer, and what obligations on purpose, minimisation, retention and data-subject rights apply. Only a lawyer qualified in Tunisian law can answer. Status: not yet sent to counsel.
+- Whether any dataset or column must be omitted, redacted or excluded. This depends on the register (#230) and on counsel.
+- Whether the values in the columns seen in fixtures refer to natural persons. The fixtures hold column names only, and the Interior catalogue has never been inventoried.
+
+Reconsider this posture if counsel's review is returned, if the register finds a dataset with person-level columns, if a complaint is received, if a hosted deployment is approved, or if aggregation features are approved.
+
+Status: ACCEPTED IN PART. The engineering posture (relay as published, no enrichment or joining, nothing kept beyond the documented cache, no filtering hook yet) is decided; the legal questions stay open because only a qualified lawyer can answer them.
 
 ## Consequences and trade-offs
 

@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Product Owner |
 | Questions | [Q001](../audit-2026-12/01-product-boundary-and-value-proposition.md#q001), [Q002](../audit-2026-12/01-product-boundary-and-value-proposition.md#q002), [Q003](../audit-2026-12/01-product-boundary-and-value-proposition.md#q003), [Q004](../audit-2026-12/01-product-boundary-and-value-proposition.md#q004), [Q005](../audit-2026-12/01-product-boundary-and-value-proposition.md#q005), [Q006](../audit-2026-12/01-product-boundary-and-value-proposition.md#q006), [Q007](../audit-2026-12/01-product-boundary-and-value-proposition.md#q007), [Q021](../audit-2026-12/03-source-integration-and-data-acquisition.md#q021), [Q090](../audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q090), [Q095](../audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q095), [Q100](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q100), [Q101](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q101), [Q102](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q102) |
 | Decision issue | [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model |
@@ -72,6 +73,8 @@ Extension model ([Q101](../audit-2026-12/09-evolution-versioning-and-extensibili
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Proposed for the Product Owner to approve or replace:
 
 1. Record Option A as the product definition: a read-only, provenance-first access and lookup layer over Tunisian public-sector sources, whose primary unit of value is a cited, bounded fragment of source data. Name the primary consumer (an AI assistant acting for a person) and an explicit non-goal list (writes, server-generated interpretation, cross-source analytics) ([#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109)).
@@ -82,6 +85,28 @@ Proposed for the Product Owner to approve or replace:
 6. Choose the extension model: composition at the MCP layer, or no extension. In-process plugins are not proposed ([#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109)).
 
 Rationale: Option A is what the code does, so accepting it costs documentation, not redesign, and it gives every later record a criterion to test proposals against. The other options remain open as explicit later steps rather than drifting in through individual tools.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **Product definition: Option A.** The product is a read-only, provenance-first access and lookup layer over Tunisian public-sector sources. The unit of value is a cited, bounded fragment of source data in the shared result envelope. The primary consumer is an AI assistant acting for a person. Non-goals: writes to any portal, server-generated interpretation, and analysis that combines sources.
+2. **Boundary rule.** A tool that reads source data returns source values verbatim, apart from the documented sanitisation. Any transformation, calculation or merge must be named in the tool description and marked in the result. The value classes are exactly four: `source`, `transformed` (same value, changed form, such as a unit or format), `calculated` (computed by a named method) and `merged` (rows or values joined from more than one dataset). There is no inferred class: a tool must not return a value that the source did not state and that the server did not compute by a named method. Known derived values today: `distance_km` on place results is calculated (`crates/tn-ckan-server/src/places.rs:178`); place rows are merged from several resources (`crates/tn-ckan-server/src/places.rs:180-184`); the Interior administrative hierarchy is merged from the datasets that publish it (`docs/01-program/COMPATIBILITY.md:530-532`); the assembled statistics series named in this record's context are also in scope. The machine-readable marker is an additive envelope field, a minor change under `docs/01-program/COMPATIBILITY.md:160-162`, and is built under #184.
+3. **Categories of extra capability.** Third-party connector: supported only by composition at the MCP layer (item 6). Customer logic: refused. Derived indicator computed by the server: refused in v1. Domain capability: supported where a source's shape justifies it and the tool appears in the classification table (item 4).
+4. **Tool classification.** Every tool is classed as `platform` (takes a portal argument and works on any portal of its kind, or is the shared `search` and `fetch` adapter) or `domain` (bound to one source) in a new file `tests/conformance/golden/tool-classes.txt`, one line per tool: `<tool> <platform|domain>`. A conformance test fails when a tool in `tests/conformance/golden/tool-surface.txt` has no line there, or a line names a tool that no longer exists. No tool is nominated as strategic, because no release exists and so no usage can be observed. Reconsider if a published release produces usage evidence for one domain tool.
+5. **Source scope.** The v1 scope is the seven built sources: four CKAN portals, the national statistics portal, the Interior ministry portal and the Environment ministry files. A new source needs a recorded reconnaissance entry in `docs/07-reference/RECON-2026-08.md` or a dated successor before any code, following the evidence rule in `CONTRIBUTING.md`. Only public-sector sources are admitted in v1. A non-government source, such as the boundary dataset named in item 26 of #68, is refused until a separate decision backed by a qualified licence review exists.
+6. **Extension model.** Composition at the MCP layer. In-process plugins are rejected because they would share an address space with the sanitisers and the host allowlist. No external conformance profile is published in v1.
+7. **Operating modes.** stdio is the default. Remote mode (Streamable HTTP) stays as an option for one operator hosting for their own use; it is not offered as a public service. The bundled and single-portal binaries stay. No aggregated default server is built in v1.
+8. **Client targets (#110).** The v1 targets are Claude Desktop and Cursor over stdio, any other stdio client, a hosted connector using the operator's bearer token over Streamable HTTP, and a deep-research client through `search` and `fetch`. A client counts as tested only when a dated row exists in a client verification log. Until then the matrix says "Expected to work". Clients that need OAuth 2.1 and clients that speak only HTTP+SSE are not targeted. A hosted connector with no credential (public mode) is not a v1 target; whether public mode stays in the code is decided under #129. ChatGPT is not a named target; it is covered only if it connects through one of the generic rows above. The owner or any contributor who runs the product records the dated rows.
+9. **`search` and `fetch` across several installed servers.** Documented client namespacing. Names stay as they are, so the golden tool surface does not change. Users who install several servers rely on the client's per-server prefixing, or use the bundled server for the CKAN portals. No merged fan-out tool is built in v1.
+
+**What stays open**
+
+- Whether any client flattens tool names so that `search` and `fetch` from two installed servers collide. No test or dated run shows it either way. Each dated client run recorded under #175 notes whether two installed servers show separate `search` and `fetch` tools.
+- The reader-language order asked in item 28 of #68. This record names the primary consumer; the language policy is decided under #126.
+- The licence position of any non-government source. It needs a qualified legal review.
+
+Status: ACCEPTED. All six proposed items are accepted. One factual question stays open: whether any client flattens search and fetch names; dated client runs under #175 answer it.
 
 ## Consequences and trade-offs
 

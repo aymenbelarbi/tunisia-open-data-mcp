@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Security Owner |
 | Questions | [Q117](../audit-2026-12/11-security-architecture.md#q117), [Q118](../audit-2026-12/11-security-architecture.md#q118), [Q119](../audit-2026-12/11-security-architecture.md#q119), [Q121](../audit-2026-12/11-security-architecture.md#q121), [Q123](../audit-2026-12/11-security-architecture.md#q123), [Q124](../audit-2026-12/11-security-architecture.md#q124), [Q125](../audit-2026-12/11-security-architecture.md#q125), [Q126](../audit-2026-12/11-security-architecture.md#q126), [Q127](../audit-2026-12/11-security-architecture.md#q127), [Q128](../audit-2026-12/11-security-architecture.md#q128), [Q163](../audit-2026-12/11-security-architecture.md#q163), [Q164](../audit-2026-12/11-security-architecture.md#q164), [Q166](../audit-2026-12/11-security-architecture.md#q166), [Q168](../audit-2026-12/11-security-architecture.md#q168), [Q169](../audit-2026-12/11-security-architecture.md#q169), [Q170](../audit-2026-12/11-security-architecture.md#q170), [Q171](../audit-2026-12/11-security-architecture.md#q171) |
 | Decision issue | [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) Decide the remote-mode authorization model and when credential revocation and external token validation apply |
@@ -67,6 +68,8 @@ The answer records describe the shared-bearer position as recorded by the author
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Proposed for the Security Owner, with the Product Owner deciding the identity classes and client targets:
 
 1. The Product Owner records which identity classes the product needs (none, client application, organisation, end user) and whether OAuth-only clients are v1 targets ([#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127), [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127), [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127)).
@@ -77,6 +80,26 @@ Proposed for the Security Owner, with the Product Owner deciding the identity cl
 6. Define a minimal security audit-event model for remote mode (authentication outcome, token label, peer address as seen, tool, outcome, call identifier) ([#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130), [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130), [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130), [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130)).
 
 Rationale: the hardening steps are needed under every option and are small; OAuth has a clear cost and clear triggers already written down in [#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57), so the record keeps it as a deliberate later step instead of adopting it speculatively.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **Identity class (#127).** The edge distinguishes one class: the client application, identified by an operator-issued static bearer token, one token per client application. End users and organisations are not distinguished; an AI agent is the client application that holds the token. Clients that support only the OAuth flow are not v1 targets.
+2. **Authorization model (#128).** A single endpoint-level gate over read-only tools, as today. Standing rules: every call is authorized on its own, a token is never forwarded to a portal, and no non-read tool is added before a decision record and a permission layer exist. Scope-based authorization is adopted only if Option B is adopted or a restricted dataset or non-read tool appears.
+3. **Option A hardening, now.** (a) A token file named by `TN_MCP_TOKEN_FILE` is re-read when its modification time or size changes, checked at most once every 5 seconds on the request path. A removed token is refused within 30 seconds of the file change, with no restart. An invalid file is rejected, the last good set is kept, and a warning is logged. Tokens from `TN_MCP_TOKEN` still need a restart. (b) Each token has a label. A file line may be `label=token`; otherwise the label is `token-N`, N being its position. Logs and counters carry the label, never the token. (c) Failed authentication is counted per peer address as the edge sees it. After 10 refusals from one peer in 60 seconds, further refusal log lines from that peer are sampled and counted. Nobody is locked out, because behind a proxy every caller shares one peer address.
+4. **Option B only on a condition.** External token validation is adopted only when a named deployment is blocked by a client that requires OAuth. Option C (issuing tokens here) is not adopted.
+5. **Abuse prevention (#129).** The global bucket stays as the control that protects the portals. In bearer mode each label also gets its own bucket with the same rate and burst, checked before the global one. Limits keyed on peer address belong to the layer in front, and the edge trusts no forwarded-address header. The edge does not read request bodies. No extraction detection and no page-total cap in v1.
+6. **Public mode (Option D).** Not accepted for any deployment this project describes, runs or supports. It was written for clients that offer only OAuth or nothing, and those are no longer targets. No risk acceptance is recorded. Until removed it stays behind its two agreeing settings, documented as not a supported open service. It is removed before the first release.
+7. **Security events (#130).** One structured event per `/mcp` request, except refusals sampled under item 3(c), and one at start-up. Fields: boot identifier (process start time), event kind, reason, token label (absent when refused), peer address as seen, and response status. Tool name and call identifier stay on the existing tool-call line, which gains the boot identifier. No arguments, target identifiers, tokens or portal payloads appear. Field names are stable within a minor series. Storage, retention and access are operator duties.
+
+What stays open:
+
+- The three conditions written in #57 could not be read offline. Item 4 uses the blocked-deployment condition from this record; check #57 and annotate it.
+- Whether a given hosted client accepts a static header credential needs vendor documentation read on a stated date. New work records it.
+- The numbers in items 3 and 5 are provisional until measured offline.
+
+Status: ACCEPTED. All seven points are decided; the three conditions listed in #57 could not be read offline and the dated vendor-documentation check is carried by new work.
 
 ## Consequences and trade-offs
 

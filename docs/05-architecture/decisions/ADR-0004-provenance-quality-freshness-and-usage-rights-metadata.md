@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED IN PART |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Product Owner |
 | Questions | [Q044](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q044), [Q046](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q046), [Q049](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q049), [Q050](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q050), [Q052](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q052), [Q053](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q053), [Q056](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q056), [Q057](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q057), [Q058](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q058), [Q059](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q059), [Q082](../audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q082), [Q247](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q247), [Q249](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q249), [Q250](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q250) |
 | Decision issue | [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116) Decide the quality signals every result envelope commits to and what is explicitly not measured |
@@ -57,6 +58,8 @@ The problem: the envelope is the right place for this metadata, but which signal
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Proposed for the Product Owner, with the named owners deciding their parts:
 
 1. The Product Owner adopts option Q1: a short, named list of quality signals in the envelope, each an observable fact, and an explicit statement of what is not measured ([#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116), [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116), [#116](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/116)).
@@ -66,6 +69,30 @@ Proposed for the Product Owner, with the named owners deciding their parts:
 5. Independently of those decisions, the README licence sentence is corrected so it says only what the fixtures support ([#182](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/182)).
 
 Rationale: the envelope already exists and is enforced by test; the work is to commit to its meaning. Splitting the decision lets the freshness and quality parts proceed now while the rights part waits for qualified review, so wrong rules are not built into code.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **Quality signals: Option Q1, carried by the existing caveats.** The envelope commits to four named signals, each an observable fact. Timeliness: `retrieved_at` and the `stale` caveat. Completeness of the returned window: the `truncated` and `partial_coverage` caveats. Validity of the parse: the `uncertain_header` caveat and per-tool counts of values that could not be parsed. Consistency across sources, only where a tool joins sources: disagreements are listed, never resolved. The origin caveats stay as they are. There is no quality object and no numeric score (Option Q3 is refused). A new caveat variant is added only for a condition a tool can observe, and it is a minor change.
+2. **Levels.** Result level (caveats and warnings), file level (parse flags) and source level (portal health). Field level is limited to the declared-type warning. There is no record-level flag. Any measure computed on demand describes the returned window, and its wording says so.
+3. **Not measured.** Accuracy, referential integrity, uniqueness, validity of single records, any confidence figure, completeness of a whole dataset, and whether models act on caveats. An empty caveat list means none of the listed conditions was detected. It does not mean the data is correct. `docs/01-program/COMPATIBILITY.md` and `README.md` state this list.
+4. **Date vocabulary: Option D1.** Five terms and no others. `retrieved_at`: when the data was fetched from the portal, RFC 3339 in UTC. `period_start` and `period_end`: the period the source says the data covers. `update_frequency`: the source's declared cadence. `source_updated_at`: when the source says the data itself was last updated. `last_modified` and `created` keep their names and mean the portal's metadata record dates, never a data date. Publication date, collection date, effective date and last-synchronisation date are not provided, because the sources do not separate them and the product has no ingestion layer.
+5. **Cache hits.** On every cache hit `retrieved_at` is the original fetch time, not the call time. The `stale` caveat stays for values served past their freshness window.
+6. **Absent dates.** A date the source does not state is serialised as `null`, never omitted. An empty string from a portal is also `null`. Source dates are relayed verbatim, in the source's own format, and no time zone is assumed.
+7. **Where dates appear.** Metadata calls carry all five dates. Row-returning results carry `retrieved_at`, `period_start`, `period_end` and `source_updated_at`.
+8. **Usage rights: no legal conclusion.** The record takes the register structure of Option U1 only to record what each publisher states, with the place and date it was read, every entry marked unreviewed, plus the standing notice of Option U2. The notice says the software makes no claim about permitted use and the source's own terms apply. No code decides what is permitted. Option U3 is not taken.
+9. **Combining sources and paid capability.** None is built. A result that joins or reshapes several sources lists the stated terms of each. There is no most-restrictive rule.
+10. **README.** The licence sentence is corrected now (#182).
+
+**What stays open.**
+
+- What any source's terms permit, the attribution wording, and the notice languages. These need the qualified review tracked in #118.
+- Terms of sources whose pages could not be reached; #168 and #169 record them as not established.
+- Date availability cells marked unknown, including any resource-level update date on CKAN portals. #200 produces the evidence.
+- Reconsider if counsel returns a review, a source changes its terms, or a paid offering is proposed under ADR-0008.
+
+Status: ACCEPTED IN PART. Quality signals, the date vocabulary and the cache-age rule are decided; what any source's terms permit stays open because it needs qualified legal review (#118), so only the engineering posture of relaying stated terms is decided.
 
 ## Consequences and trade-offs
 

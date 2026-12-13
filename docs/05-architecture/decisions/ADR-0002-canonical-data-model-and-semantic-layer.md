@@ -4,8 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Status | PROPOSED |
+| Status | ACCEPTED |
 | Date | 2026-12-12 |
+| Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Product Owner |
 | Questions | [Q033](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q033), [Q034](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q034), [Q035](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q035), [Q036](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q036), [Q037](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q037), [Q039](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q039), [Q041](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q041), [Q042](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q042), [Q047](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q047), [Q063](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q063), [Q066](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q066), [Q068](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q068), [Q073](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q073), [Q098](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q098) |
 | Decision issue | [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) Decide the canonical-model strategy and which entity types receive shared identity first |
@@ -60,6 +61,8 @@ Sub-options inside Option B:
 
 ## Proposed decision and rationale
 
+The decision taken is in the next section. This section is the proposal the audit made, kept as written.
+
 Proposed for the Product Owner, with the Data Steward deciding the vocabulary items and the Technical Lead the representation contract:
 
 1. Adopt Option B as the model strategy: verbatim source values remain the default, and a thin shared reference layer is added beside them ([#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122)).
@@ -70,6 +73,34 @@ Proposed for the Product Owner, with the Data Steward deciding the vocabulary it
 6. The Technical Lead writes the data-semantics contract (types, null handling, numeric coercion and precision, units, dates) with the rule that ambiguous numbers are rejected with a caveat rather than guessed, and records which output fields are interface-owned per tool ([#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#233](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/233), [#203](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/203)).
 
 Rationale: Option B keeps the property that protects source meaning today, while closing the confirmed ways numbers and missing values are misread. It is additive, so it fits the existing compatibility policy, and it can grow towards Option C later if the product boundary in [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) widens.
+
+## Decision
+
+Decided on 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day. The owner can reverse it.
+
+1. **Strategy: Option B.** Source values stay verbatim by default. A thin shared reference layer sits beside them. A normalised value always travels next to the raw source value and never replaces it. Option A alone leaves the number and null questions open. Option C is not taken: it would likely need a store, and every mapping would need source and legal checking.
+2. **Owner of the layer.** The repository maintainer owns and reviews the reference files. A change is a reviewed pull request that names the source and the retrieval date.
+3. **Shared identity, in this order.**
+   - (a) Administrative units: the 24 governorates first, then delegations where the chosen source lists them. Identifier: the statistics institute's administrative-unit code, with the ISO 3166-2:TN code beside it where one exists, as recommended in option G1 of [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md). The authority and its edition are settled there and in #125. Results carry the code beside the source's own name. Owner: the repository maintainer.
+   - (b) Institutions: deferred. No identifier exists today; institutions are CKAN organisation text. Work starts only when a reported question cannot be answered without them, for example finding the original publisher of a harvested catalogue copy. The portals' organisation names would then be kept as aliases.
+   - (c) Companies, suppliers, contracts, budgets, projects and administrative decisions: out of v1. No source for them is built. Each needs a reconnaissance entry and a personal-data and licence review first.
+4. **Relationships: fields on results.** A relation is a code carried on an existing result field, checked by fixture tests and queried through an existing filter. There is no persisted link index, and the server stays stateless. New relations are keyed by code, never by folded name. The existing division join stays as built and keeps reporting source disagreements. The first relation is the place code on geographic rows.
+5. **Terminology.** External standards are adopted by reference: the statistics institute's administrative classification, ISO 3166-2, ISO 4217 for currency and BCP 47 language tags. One small glossary file, `docs/07-reference/glossary.md`, lists each term with its source institution, a definition reference and a retrieval date. No national taxonomy is authored here.
+6. **Crosswalk.** Differences between institutions go in one file, `docs/07-reference/crosswalk.md`. Each entry has: the two terms, their sources, one relation (`exact`, `broader`, `narrower`, `related`, `not-equivalent`), an evidence reference, the reviewer, and a status (`reviewed` or `unresolved`). The rule is: never equate, always map. First entries: the two climate temperature vocabularies (`Température` and `HC Air temperature`), as `related`; and the two Interior delegation datasets (264 listed, 274 counted), as `related` with status `unresolved`.
+7. **Harmonisation scope.** Unit conversion, currency conversion, picking one of several units, period harmonisation and aggregation are out of scope. A normalised companion is added only for a source form listed in the data-semantics reference; otherwise there is no companion and the raw value stays.
+8. **Value states.** Five states: `missing` (no field, no row, or a JSON null), `empty` (present and blank: a blank cell, blank text, an empty INS set), `not_applicable`, `suppressed`, and `unknown` (a marker the source writes whose meaning it does not document, such as `n/a`, `N/A`, `null` or `-`). A value that is not an ordinary value carries a `value_state` field with one of these names, beside its raw text; an ordinary value carries no state. A marker maps to `not_applicable` or `suppressed` only when the source documents that meaning. No such source documentation is recorded in this repository and no code recognises such a marker, so neither state is emitted yet. The climate tool stops writing the literal `unknown` as a unit; a missing unit becomes an explicit absent value (#233).
+9. **Numbers.** Only unambiguous forms are parsed, for example `47,5`, `30.5` and `4 069 681`. A comma followed by exactly three digits, as in `1,234`, is ambiguous: it is returned as text with a caveat, never guessed. The raw text is always kept.
+
+What stays open:
+
+- The current legal count of delegations (264 or 274). The decrees that would settle it were not found; it needs qualified legal review before any figure is asserted.
+- Which edition of the geography authority is current, the licence of any code list, and the ISO 3166-2:TN codes, which were confirmed only through secondary sources. These go to #125 and to qualified legal review.
+- Whether any source documents a suppression or not-applicable marker. The fixture survey in the value-state work will show it.
+- Institution identity and every other entity type, until a need is shown.
+
+Reconsider if a cross-source question is reported that the reference layer cannot answer, if a source publishes its own machine-readable code list, or if the product boundary in [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) widens to a normalised service.
+
+Status: ACCEPTED. Option B is taken for strategy, entity order, relationships, terminology, crosswalk, value states and numbers. The geography authority and edition stay with ADR-0003 and #125; the current legal delegation count stays open for qualified legal review.
 
 ## Consequences and trade-offs
 
