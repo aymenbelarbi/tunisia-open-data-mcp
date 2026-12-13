@@ -132,10 +132,45 @@ jobs:
         if: steps.resolve.outputs.publish != 'true'
         run: ./scripts/check-release-tag.sh "${{ steps.resolve.outputs.version }}"
 
+      # `--locked`, as in CI: the release is tested against the lockfile it is
+      # built from (`package-release.sh` builds with `--locked`), not against
+      # whatever a fresh resolution would pick on the day of the tag.
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-      - run: cargo test --workspace --all-targets
-      - run: cargo test --workspace --doc
+      - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - run: cargo test --workspace --all-targets --locked
+      - run: cargo test --workspace --doc --locked
+
+  # The advisory and licence gate, against the tree being released (#236).
+  #
+  # The weekly Security scan reports on `main`; nothing in this file consulted an
+  # advisory database, so a tag would have built, attested and published
+  # binaries with a yanked or vulnerable dependency in them. `publish` and
+  # `image` both need this job, so a red scan stops a release before anything is
+  # minted. A new advisory published against an unrelated crate blocks a release
+  # too: that is intended, and the accepted-advisory register (deny.toml,
+  # .cargo/audit.toml, docs/01-program/SECURITY-MODEL.md) is the controlled
+  # exception. The same two commands as `security-scan.yml`, at the same
+  # versions.
+  scan:
+    name: Advisory and licence scan
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          # The tag's tree on a publish, the default branch on a dry run.
+          ref: ${{ needs.verify.outputs.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --version 0.22.2 --locked
+      - name: cargo audit --deny warnings
+        run: cargo audit --deny warnings
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories bans licenses sources
 
   build:
     name: Build ${{ matrix.target }}
@@ -248,7 +283,9 @@ jobs:
 
   publish:
     name: Publish
-    needs: [verify, build, sbom]
+    # `scan` is named here, not only reached through another job: a publish that
+    # does not wait for the advisory gate is the defect #236 fixed.
+    needs: [verify, scan, build, sbom]
     # A tag push always publishes. A dispatch publishes only when asked, and
     # otherwise proves the build without minting a release — which is still the
     # only way to exercise this file before a tag makes it permanent.
@@ -359,7 +396,7 @@ jobs:
 
   image:
     name: OCI image
-    needs: [verify, build]
+    needs: [verify, scan, build]
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -74,7 +74,7 @@ jobs:
           TN_CHARACTERISE_PORTALS: ${{ inputs.portals }}
         run: |
           set -o pipefail
-          cargo test -p tn-http --features live-tests \
+          cargo test --locked -p tn-http --features live-tests \
             --test portal_characterisation -- --ignored --nocapture 2>&1 \
             | tee characterisation.log
 

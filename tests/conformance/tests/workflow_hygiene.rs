@@ -171,19 +171,217 @@ fn a_push_to_main_gets_a_concurrency_group_of_its_own() {
     );
 }
 
-/// Every cargo command CI runs uses the committed lockfile (CI-28).
+/// The cargo subcommands that resolve dependencies to build or run something.
+///
+/// `fmt` reads no lockfile; `install` pins its tool by `--version` and is checked by
+/// `no_workflow_installs_an_unpinned_tool`; `audit`, `deny`, `cyclonedx` and `update` read
+/// the lockfile rather than resolve one; `fuzz` builds the fuzz workspace under its own
+/// lockfile.
+const RESOLVING: &[&str] = &["bench", "build", "check", "clippy", "doc", "run", "test"];
+
+/// Every cargo command in `script` that builds or runs workspace code, as one logical
+/// line each (continuations joined).
+///
+/// A `cargo` inside quotes is text, not a command: `portal-characterisation.yml` writes
+/// the command it ran into its fixture with `echo`.
+fn resolving_cargo_commands(script: &str) -> Vec<String> {
+    let joined = script.replace("\\\n", " ");
+    let mut out = Vec::new();
+    for line in joined.lines() {
+        let line = line.trim();
+        if line.starts_with('#') {
+            continue;
+        }
+        for (at, _) in line.match_indices("cargo ") {
+            let before = line.get(..at).unwrap_or("");
+            let starts_a_word = before.is_empty() || before.ends_with([' ', '(', '\t']);
+            if inside_quotes(before) || !starts_a_word {
+                continue;
+            }
+            let mut words = line.get(at..).unwrap_or("").split_whitespace().skip(1);
+            let mut sub = words.next().unwrap_or("");
+            if sub.starts_with('+') {
+                sub = words.next().unwrap_or("");
+            }
+            if RESOLVING.contains(&sub) {
+                out.push(line.to_owned());
+            }
+        }
+    }
+    out
+}
+
+/// Whether the end of `before` sits inside a shell quotation.
+fn inside_quotes(before: &str) -> bool {
+    let (mut single, mut double) = (false, false);
+    for c in before.chars() {
+        match c {
+            '\'' if !double => single = !single,
+            '"' if !single => double = !double,
+            _ => {}
+        }
+    }
+    single || double
+}
+
+/// Every cargo command any workflow runs uses the committed lockfile (CI-28, #236).
+///
+/// This read `ci.yml` alone, so `release.yml` tested the tag without `--locked` — against
+/// whatever a fresh resolution picked that day, while `package-release.sh` built the
+/// archives from the lockfile — and nothing noticed.
 #[test]
-fn ci_builds_from_the_lockfile() {
-    let ci = std::fs::read_to_string(root().join(".github/workflows/ci.yml")).expect("ci.yml");
-    let unlocked: Vec<String> = scripts(&ci)
-        .into_iter()
-        .filter(|s| s.contains("cargo ") && !s.contains("cargo fmt") && !s.contains("--locked"))
+fn every_workflow_builds_from_the_lockfile() {
+    let mut unlocked = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    for (file, text) in workflows() {
+        for script in scripts(&text) {
+            for command in resolving_cargo_commands(&script) {
+                seen.insert(file.clone());
+                if !command.split_whitespace().any(|w| w == "--locked") {
+                    unlocked.push(format!("{file}: {command}"));
+                }
+            }
+        }
+    }
+    for file in ["ci.yml", "release.yml"] {
+        assert!(
+            seen.contains(file),
+            "no cargo command parsed out of {file}; the parser no longer reads it"
+        );
+    }
+    assert!(
+        unlocked.is_empty(),
+        "cargo commands that resolve afresh instead of using Cargo.lock:\n{}",
+        unlocked.join("\n")
+    );
+}
+
+/// The parser above finds what it is meant to, and only that.
+#[test]
+fn the_cargo_command_reader_sees_through_continuations_and_quotes() {
+    let script = "cargo fmt --all --check\n\
+                  timeout 20m \\\n  cargo test -p x \\\n  --test y --locked\n\
+                  echo '\"by\": \"cargo test -p z\"'\n\
+                  # cargo build in a comment\n\
+                  cargo +nightly clippy --workspace\n\
+                  if cargo audit --version; then :; fi\n";
+    let found = resolving_cargo_commands(script);
+    assert_eq!(found.len(), 2, "{found:#?}");
+    assert!(found.first().is_some_and(|c| c.contains("--locked")), "{found:#?}");
+    assert!(found.get(1).is_some_and(|c| c.contains("+nightly clippy")), "{found:#?}");
+}
+
+/// No release is published past a red advisory or licence scan (SEC-13, CI-10, #236).
+///
+/// `release.yml` ran neither scanner, so a tag built, attested and published binaries
+/// whatever the advisory databases said. The gate is a job that runs both scanners, and
+/// every job that can publish — any job granted a `write` permission — names it in
+/// `needs:` directly, so reordering the other jobs cannot route around it.
+#[test]
+fn the_release_waits_for_the_advisory_and_licence_scan() {
+    let text = std::fs::read_to_string(root().join(".github/workflows/release.yml"))
+        .expect("release.yml");
+    let jobs = jobs(&text);
+
+    let gates: Vec<&String> = jobs
+        .iter()
+        .filter(|(_, lines)| {
+            let body = lines.join("\n");
+            body.contains("cargo audit --deny warnings")
+                && body.contains("uses: EmbarkStudios/cargo-deny-action@")
+                && body.lines().any(|l| {
+                    let l = l.trim();
+                    l.starts_with("command: check")
+                        && ["advisories", "bans", "licenses", "sources"]
+                            .iter()
+                            .all(|c| l.split_whitespace().any(|w| w == *c))
+                })
+        })
+        .map(|(id, _)| id)
         .collect();
     assert!(
-        unlocked.len() < scripts(&ci).len(),
-        "no scripts parsed out of ci.yml"
+        !gates.is_empty(),
+        "release.yml has no job running `cargo audit --deny warnings` and \
+         `cargo deny check advisories bans licenses sources`"
     );
-    assert!(unlocked.is_empty(), "{unlocked:#?}");
+
+    let publishing: Vec<&(String, Vec<&str>)> = jobs
+        .iter()
+        .filter(|(_, lines)| {
+            lines
+                .iter()
+                .any(|l| l.starts_with("      ") && l.trim().ends_with(": write"))
+        })
+        .collect();
+    assert!(
+        publishing.len() >= 2,
+        "expected `publish` and `image` among the jobs that write; found {:?}",
+        publishing.iter().map(|(id, _)| id).collect::<Vec<_>>()
+    );
+    let mut ungated = Vec::new();
+    for (id, lines) in publishing {
+        let needs = lines
+            .iter()
+            .find(|l| l.trim_start().starts_with("needs:"))
+            .map_or("", |l| l.trim());
+        let names: Vec<&str> = needs
+            .trim_start_matches("needs:")
+            .split([',', '[', ']', ' '])
+            .filter(|w| !w.is_empty())
+            .collect();
+        if !gates.iter().any(|g| names.contains(&g.as_str())) {
+            ungated.push(format!("{id} ({needs})"));
+        }
+    }
+    assert!(
+        ungated.is_empty(),
+        "release jobs that can publish without waiting for the scan: {ungated:?}"
+    );
+
+    let verify = jobs
+        .iter()
+        .find(|(id, _)| id == "verify")
+        .map(|(_, lines)| lines.join("\n"))
+        .expect("release.yml has a verify job");
+    assert!(
+        resolving_cargo_commands(&verify)
+            .iter()
+            .any(|c| c.contains("cargo test") && c.contains("--locked")),
+        "release.yml's verify job no longer runs `cargo test --locked`"
+    );
+}
+
+/// The fuzz workspace's lockfile is scanned and updated, not only the root's (#236).
+///
+/// `fuzz/` is a workspace of its own, so cargo-audit, cargo-deny and Dependabot, all
+/// pointed at the root, never read `fuzz/Cargo.lock` — which carried the same yanked
+/// serde the root scan reported, and a different zip from the one shipped.
+#[test]
+fn the_fuzz_lockfile_is_scanned_and_updated() {
+    if !root().join("fuzz/Cargo.lock").exists() {
+        return;
+    }
+    let scan = std::fs::read_to_string(root().join(".github/workflows/security-scan.yml"))
+        .expect("security-scan.yml");
+    assert!(
+        scripts(&scan)
+            .iter()
+            .any(|s| s.contains("cargo audit --deny warnings --file fuzz/Cargo.lock")),
+        "security-scan.yml does not run cargo-audit on fuzz/Cargo.lock"
+    );
+    assert!(
+        scan.lines()
+            .any(|l| l.trim() == "manifest-path: fuzz/Cargo.toml"),
+        "security-scan.yml does not run cargo-deny on the fuzz workspace"
+    );
+    let dependabot =
+        std::fs::read_to_string(root().join(".github/dependabot.yml")).expect("dependabot.yml");
+    assert!(
+        dependabot
+            .lines()
+            .any(|l| l.trim() == "directory: \"/fuzz\""),
+        "Dependabot does not update fuzz/Cargo.lock"
+    );
 }
 
 /// A checkout keeps the job's token only where the job pushes (CI-28).

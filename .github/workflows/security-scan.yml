@@ -48,6 +48,15 @@ jobs:
         run: |
           set -o pipefail
           cargo audit --deny warnings 2>&1 | tee audit.txt
+      # `fuzz/` is its own workspace with its own lockfile, so the step above
+      # never read it, and the parsers were fuzzed against a yanked serde the
+      # root scan had no way to see (#236). Scanned on its own, and run even when
+      # the root scan failed so one red run reports both.
+      - name: cargo audit --deny warnings (fuzz/Cargo.lock)
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          cargo audit --deny warnings --file fuzz/Cargo.lock 2>&1 | tee -a audit.txt
       # The advisory ids, for the report job's issue. Read from the output rather
       # than from `--json` so the step a person reads and the list the issue
       # carries come from the same run of the same command.
@@ -70,6 +79,15 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check advisories bans licenses sources
+      # The fuzz workspace's lockfile, against the same deny.toml (#236).
+      # Advisories and sources only: `bans` and `licenses` are the policy for
+      # the distributed binary, and the fuzz crate is never distributed — its
+      # path dependencies carry no version, which `wildcards = "deny"` refuses.
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        if: success() || failure()
+        with:
+          manifest-path: fuzz/Cargo.toml
+          command: check advisories sources
 
   sbom:
     name: SBOM
