@@ -732,6 +732,28 @@
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "detail": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "tag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tag",
+              "reason",
+              "detail"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "results": {
           "items": {
             "properties": {
@@ -755,6 +777,37 @@
               "id",
               "title",
               "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source_status": {
+          "items": {
+            "properties": {
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "answered",
+                  "no_data",
+                  "failed",
+                  "timed_out",
+                  "refused"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "status"
             ],
             "type": "object"
           },

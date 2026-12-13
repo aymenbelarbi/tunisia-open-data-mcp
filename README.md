@@ -818,6 +818,14 @@ entirely. So every server here offers them.
 | `search` | **`query`** — one string, nothing else | `{"results": [...]}`, each with an `id`, a title, a snippet and a URL |
 | `fetch` | **`id`** — one string, copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time and any caveats |
 
+**`search` on `tn-opendata-mcp` says when its answer is not the whole answer.** It asks every
+portal at once. A portal that failed or did not answer in time is named in `source_status`
+(status `failed` or `timed_out`) and in a `partial_coverage` entry of `caveats` with the
+reason `source_failed` or `source_timed_out`; a portal that holds more matches than the ten
+it returned is named in a `truncated` entry (reason `capped`) that gives its total. Both keys
+are absent when the answer is complete. When no portal answered, `search` returns a
+retryable `portal_unavailable` error naming each portal and why, never an empty list.
+
 **Prefer the named tools when your client can call them.** `search` knows a query string;
 `search_tunisian_open_data` knows DataStore coverage, format filters and portal fallback,
 and says which hits are actually queryable. The generic pair is an adapter, not a

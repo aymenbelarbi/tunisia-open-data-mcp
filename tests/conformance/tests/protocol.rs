@@ -577,9 +577,11 @@ fn differences(
 ///
 /// `tn-opendata-mcp` was raised from 60,000 on 2026-12-11, for TOOL-25's `portal` on
 /// every dataset and resource (60,313 bytes). TOOL-19 and TOOL-20 had been cut to fit
-/// under the old figure first.
+/// under the old figure first. Raised again to 62,000 for #150: `search` names the portals
+/// it left out and says when a window was cut (61,378 bytes, the two optional keys of
+/// its output schema).
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 61_000),
+    ("tn-opendata-mcp", 62_000),
     ("tn-ins-mcp", 15_000),
     ("tn-environnement-mcp", 7_000),
     ("tn-interieur-mcp", 13_000),

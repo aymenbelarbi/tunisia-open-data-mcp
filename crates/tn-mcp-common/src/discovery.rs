@@ -71,12 +71,71 @@ pub struct SearchHit {
 
 /// What `search` returns.
 ///
-/// A single `results` key, because that is the contract. Not a
+/// The contract's `results` key, plus two optional keys that appear only when
+/// something is wrong with the answer. Not a
 /// [`ResultEnvelope`](crate::ResultEnvelope) — see the module note.
-#[derive(Debug, Clone, Serialize, JsonSchema)]
+#[derive(Debug, Clone, Default, Serialize, JsonSchema)]
 pub struct SearchHits {
     /// The hits, most relevant first.
     pub results: Vec<SearchHit>,
+    /// Per portal, present only when one failed, timed out, refused or held more.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub source_status: Vec<SourceStatus>,
+    /// `partial_coverage` (reason `source_failed` or `source_timed_out`) or
+    /// `truncated` (reason `capped`); absent when the answer is complete.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub caveats: Vec<SearchCaveat>,
+}
+
+impl SearchHits {
+    /// Hits from a source with nothing to report about its own coverage.
+    #[must_use]
+    pub fn of(results: Vec<SearchHit>) -> Self {
+        Self {
+            results,
+            source_status: Vec::new(),
+            caveats: Vec::new(),
+        }
+    }
+}
+
+/// What one source did for a call that combines sources.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct SourceStatus {
+    /// The source, for example a portal id.
+    pub source: String,
+    /// What it did.
+    pub status: SourceState,
+    /// Why, when it did not answer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// The outcome of one source in a [`SourceStatus`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceState {
+    /// Answered with data.
+    Answered,
+    /// Answered, nothing for the question.
+    NoData,
+    /// Ended with an error.
+    Failed,
+    /// Out of time.
+    TimedOut,
+    /// Refused the request.
+    Refused,
+}
+
+/// A coverage caveat on a `search` answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct SearchCaveat {
+    /// `partial_coverage` or `truncated`.
+    pub tag: String,
+    /// `source_failed`, `source_timed_out` or `capped`.
+    pub reason: String,
+    /// What was missed, in words.
+    pub detail: String,
 }
 
 /// What `fetch` returns: one document, read.
@@ -205,6 +264,7 @@ mod tests {
                 text: "snippet".to_owned(),
                 url: Some("https://example.invalid/x".to_owned()),
             }],
+            ..SearchHits::default()
         };
         let json = serde_json::to_value(&hits).expect("serialises");
         assert!(json.get("results").is_some(), "the contract's key: {json}");

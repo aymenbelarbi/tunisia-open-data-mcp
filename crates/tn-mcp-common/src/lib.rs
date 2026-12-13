@@ -75,7 +75,10 @@ mod text;
 mod window;
 
 pub use blocking::{off_the_workers, off_the_workers_keeping};
-pub use discovery::{DocumentMetadata, FetchedDocument, SearchHit, SearchHits};
+pub use discovery::{
+    DocumentMetadata, FetchedDocument, SearchCaveat, SearchHit, SearchHits, SourceState,
+    SourceStatus,
+};
 pub use envelope::{
     CacheAge, Caveat, Provenance, ResultEnvelope, page, truncate, unsteady_listing,
 };

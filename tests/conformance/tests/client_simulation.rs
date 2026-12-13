@@ -301,20 +301,17 @@ async fn the_tool_surface_does_not_shrink_for_an_older_client() {
 
 use rmcp::ServiceError;
 
-/// `search` answers in the contract's shape, at every revision.
+/// With no portal available, `search` is a retryable tool error, at every revision.
 ///
-/// The contract fixes the top-level key: `{"results": [...]}`. This family's
-/// every other tool returns `{"data": …, "source": …}`, and a deep-research
-/// client reading by name finds nothing where it looked. Wrapping these two in
-/// `ResultEnvelope` "for consistency" is the single most likely future change,
-/// it would break exactly one client family, and no other test in the tree
-/// would notice.
+/// Until #150 it answered `{"results": []}` as a success here, which a client reads as
+/// "Tunisia publishes nothing on this". The contract's `results` shape is asserted by the
+/// unit tests of `tn_ckan_server` (they have a portal that answers) and, against the real
+/// portals, by `deep_research_live.rs`.
 ///
-/// CKAN only, and read the banner above for why: it is the one server here that
-/// can answer with the network unplugged. The other three prove the same
-/// property in `deep_research_live.rs`, where reaching a portal is intended.
+/// CKAN only, and read the banner above for why: it is the one server here that can be
+/// driven with the network unplugged.
 #[tokio::test]
-async fn search_answers_in_the_contracts_shape_and_not_in_this_projects() {
+async fn search_with_no_portal_available_is_a_retryable_error() {
     for version in REVISIONS {
         let client = connect(ckan().await, version.clone()).await;
 
@@ -331,30 +328,17 @@ async fn search_answers_in_the_contracts_shape_and_not_in_this_projects() {
                 )
             });
 
-        assert_ne!(
+        assert_eq!(
             result.is_error,
             Some(true),
-            "search failed at {} with no portals configured, which is the supported \
-             offline state: {:.300}",
+            "search answered a success at {} with no portal available: {:.300}",
             version.as_str(),
             text_of(&result)
         );
-
-        // `content`, never `structuredContent` — the whole reason this file
-        // exists. A 2024-11-05 client has only the former.
         let text = text_of(&result);
-        let parsed: serde_json::Value = serde_json::from_str(&text)
-            .unwrap_or_else(|e| panic!("search text is not JSON: {e}: {text:.200}"));
-
         assert!(
-            parsed.get("results").is_some(),
-            "search must answer `{{\"results\": …}}`; a deep-research client reads that key \
-             by name and this answer has none: {text:.200}"
-        );
-        assert!(
-            parsed.get("data").is_none() && parsed.get("source").is_none(),
-            "search answered in this project's envelope, which the contract has no room \
-             for — see `tn_mcp_common::discovery`: {text:.200}"
+            text.contains("No portal") && text.contains("retry"),
+            "the refusal should say no portal answered and that retrying can help: {text:.300}"
         );
 
         let _ = client.cancel().await;
