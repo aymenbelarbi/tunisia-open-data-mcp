@@ -100,7 +100,7 @@ pdf-extract = { version = "0.12", default-features = false }
 # All three were already in Cargo.lock through pdf-extract; none is a new crate.
 # `lopdf` must stay on the version pdf-extract uses, since a `Document` loaded here
 # is handed to it.
-lopdf = { version = "0.42", default-features = false }
+lopdf = { version = "0.48", default-features = false }
 flate2 = "1"
 weezl = "0.1"
 csv = "1"
