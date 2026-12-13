@@ -34,7 +34,7 @@ const RULES = `RULES FOR ISSUE CONTENT
 - Respect the repository's hard rules: read-only towards the portals, never disable TLS verification, no live portal tests by default (live checks are opt-in), every commit references an issue. Never propose hosting, deployment or infrastructure design (out of scope) — state an application-level requirement and the assumption instead.
 - No dates, no people's names, no invented numbers, thresholds or guarantees (where a target number is needed, the task is to measure and have the owner set it). No legal conclusions: legal questions are tasks for qualified legal review, owner Legal Counsel. No credentials or secret values, ever.`
 
-const writePrompt = (keys, n) => `First read ${A}/CONTEXT.md completely and obey it, including the "Interruption safety" section. Read "Required issue content" in "Stage 8" of ${A}/BRIEF.md.
+const writePrompt = (keys, n) => `First read ${A}/CONTEXT.md completely and obey it, including the "Interruption safety" section. Do not read the governing brief (BRIEF.md): everything you need from it is in this prompt. Be economical with tool calls: one show call per key; open only the evidence locations you rely on, with a line range (sed -n) rather than a whole file; write each file once; run the validator once for the whole batch at the end.
 
 You are writing the content of planned GitHub issues that result from an architecture audit of this repository. The plan (titles, types, priorities, milestones, parents, dependencies) is fixed in ${A}/gh/issue_plan.json; you write the substance. A script will assemble each body with the brief's required sections and create the issue; you send nothing to GitHub.
 
@@ -50,7 +50,7 @@ Work one issue at a time and save each file as you finish it (files may already 
   python3 ${A}/tools/validate_plan.py --details ${keys.join(',')}
 and fix until it prints OK. Return the structured result (complete = true only when it prints OK).`
 
-const verifyPrompt = (keys, n) => `First read ${A}/CONTEXT.md completely and obey it, including the "Interruption safety" section. Read "Required issue content" in "Stage 8" of ${A}/BRIEF.md.
+const verifyPrompt = (keys, n) => `First read ${A}/CONTEXT.md completely and obey it, including the "Interruption safety" section. Do not read the governing brief (BRIEF.md): everything you need from it is in this prompt. Be economical with tool calls: one show call per key; open only the evidence locations you rely on, with a line range (sed -n) rather than a whole file; write each file once; run the validator once for the whole batch at the end.
 
 You are the ADVERSARIAL VERIFIER of the content of planned GitHub issues, written by another agent: ${keys.map(k => `${A}/gh/issues/${k}.json`).join(', ')}. These will be published as GitHub issues under the repository owner's name, so an untrue statement or an untestable criterion is a real defect. For each key run  python3 ${A}/tools/show.py issue <key>  to see what the issue is supposed to carry.
 

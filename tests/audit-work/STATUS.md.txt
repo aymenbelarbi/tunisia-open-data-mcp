@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 06:41 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 06:43 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -361,3 +361,10 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
   Output: `gh/issues/<key>.json` and `gh/issues/_verified_Bnn.json`.
 - Roadmap narrative (`synth/roadmap-narrative.md`) being written: `wf_e7e984b6-696`.
 - If cut off: `python3 tools/validate_plan.py --batches 8 --missing` lists what still lacks text; a batch whose files exist but has no `_verified_Bnn.json` needs `{batches:[...], offset:n-1, skipWrite:true, verifyModel:'opus'}`.
+
+### 2026-12-13T06:43:14Z — usage limit hit at about 02:56 UTC, reset at 06:40 UTC; issue text restarted
+- Every issue-text writer and the roadmap narrative failed at start with the 5-hour limit; only three issue files were written (I-100, I-108, I-159: kept). The worker restarted; the scratchpad and the plan survived; the checkpoint loop was restarted.
+- Restarted with leaner prompts (writers no longer read the brief) and regrouped batches saved in `gh/detail_runs.json`: 26 batches of about ten. Batches B01-B08 hold the Decision issues, the parent issues and all P1 work (verifier on the larger tier); B09-B26 hold the rest (verifier on the smaller tier). Seven runs of `w4b-details.js` plus the roadmap narrative are running.
+- The method document must say this split of verification tiers for issue text.
+- Economy note: the main session's own turns are the expensive part of a window. Batch commands, avoid polling, wait for completion notices.
+- If cut off: `python3 tools/validate_plan.py --batches 10 --missing` for unwritten keys; batches without `gh/issues/_verified_Bnn.json` need verification (`skipWrite: true`).
