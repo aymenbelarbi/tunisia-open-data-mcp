@@ -1070,3 +1070,154 @@ async fn an_arabic_interior_query_finds_datasets_by_their_arabic_titles() {
     let unhamzated = search("النفاذ الى المعلومة").await.expect("searched").0;
     assert_eq!(unhamzated.data.matched, arabic.data.matched);
 }
+
+/// The generic `search` matches an Arabic query against Arabic titles, as its argument
+/// documentation says (#291). It folded the query and matched the French row only, so an
+/// Arabic query returned an empty `results` list with nothing to say why.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_arabic_query_to_the_generic_interior_search_finds_the_arabic_titles() {
+    let (base, asked) = upstream(|asked| {
+        let page = if asked.path.starts_with("/ar/") {
+            read_fixture(&format!(
+                "{INTERIOR_FIXTURES}/interieur-listing-ar-2026-12-11.html"
+            ))
+        } else {
+            read_fixture(&format!(
+                "{INTERIOR_FIXTURES}/interieur-listing-2026-08-15.html"
+            ))
+        };
+        ("200 OK", "text/html; charset=utf-8", page.into_bytes())
+    })
+    .await;
+    let client = tn_html_crawl::InterieurClient::over(
+        loopback_http(&base),
+        url::Url::parse(&format!("{base}/")).expect("root"),
+    );
+    let server = tn_html_crawl::InterieurMcpServer::over(client);
+    let search = |query: &str| {
+        server.search(rmcp::handler::server::wrapper::Parameters(
+            tn_html_crawl::InteriorSearchArgs {
+                query: query.to_owned(),
+            },
+        ))
+    };
+
+    let french = search("acces a l'information").await.expect("searched").0;
+    assert!(french.results.len() >= 2, "{:?}", french.results);
+    assert!(
+        !asked.lock().unwrap().iter().any(|p| p.starts_with("/ar/")),
+        "a French query read the Arabic listing"
+    );
+
+    let arabic = search("النفاذ إلى المعلومة").await.expect("searched").0;
+    let ids = |hits: &tn_mcp_common::SearchHits| -> std::collections::BTreeSet<String> {
+        hits.results.iter().map(|h| h.id.clone()).collect()
+    };
+    assert!(
+        !ids(&arabic).is_empty() && ids(&french).is_subset(&ids(&arabic)),
+        "the Arabic query found {:?}, the French one {:?}",
+        ids(&arabic),
+        ids(&french)
+    );
+    assert!(
+        arabic
+            .results
+            .iter()
+            .all(|h| h.text.contains("Arabic title:")),
+        "{:?}",
+        arabic.results.first()
+    );
+    // The same query without the hamza folds to the same hits.
+    let unhamzated = search("النفاذ الى المعلومة").await.expect("searched").0;
+    assert_eq!(unhamzated.results.len(), arabic.results.len());
+}
+
+/// What `get_interior_dataset` answers for the placeholder dataset when the Arabic page
+/// is served by `arabic`, as the caveat texts and the number of Arabic requests.
+async fn placeholder_dataset_with_arabic(
+    arabic: impl Fn() -> Answer + Send + Sync + 'static,
+) -> (Vec<String>, Vec<String>) {
+    let (base, asked) = upstream(move |asked| {
+        if asked.path.starts_with("/ar/") {
+            return arabic();
+        }
+        let name = if asked.path.starts_with("/fr/datas/index") {
+            "interieur-listing-2026-08-15.html"
+        } else {
+            "interieur-french-placeholder-2026-08-17.html"
+        };
+        (
+            "200 OK",
+            "text/html; charset=utf-8",
+            read_fixture(&format!("{INTERIOR_FIXTURES}/{name}")).into_bytes(),
+        )
+    })
+    .await;
+    let client = tn_html_crawl::InterieurClient::over(
+        loopback_http(&base),
+        url::Url::parse(&format!("{base}/")).expect("root"),
+    );
+    let server = tn_html_crawl::InterieurMcpServer::over(client);
+    let answer = server
+        .get_interior_dataset(rmcp::handler::server::wrapper::Parameters(
+            serde_json::from_value(json!({ "slug": PLACEHOLDER_SLUG })).expect("args"),
+        ))
+        .await
+        .expect("a dataset answer")
+        .0;
+    let caveats = serde_json::to_value(&answer.caveats)
+        .expect("caveats serialise")
+        .as_array()
+        .expect("an array")
+        .iter()
+        .filter_map(|c| c["detail"].as_str().map(str::to_owned))
+        .collect();
+    let paths = asked.lock().unwrap().clone();
+    (caveats, paths)
+}
+
+/// A failed Arabic read is not "both pages were read" (#291): the French metadata stays,
+/// and the caveat names the failure and says the Arabic page may hold the data.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_failed_arabic_read_of_a_placeholder_dataset_is_not_reported_as_both_read() {
+    let (caveats, paths) = placeholder_dataset_with_arabic(|| {
+        (
+            "503 Service Unavailable",
+            "text/html; charset=utf-8",
+            b"down".to_vec(),
+        )
+    })
+    .await;
+    assert!(
+        paths.iter().any(|p| p.starts_with("/ar/catalog/")),
+        "{paths:?}"
+    );
+    let all = caveats.join("\n");
+    assert!(!all.contains("Both were read"), "{all}");
+    assert!(
+        all.contains("could not be read") && all.contains("may hold the data"),
+        "{all}"
+    );
+}
+
+/// An Arabic page that is read and is empty keeps the original caveat (#291).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_empty_arabic_page_keeps_the_both_read_caveat() {
+    let (caveats, _) = placeholder_dataset_with_arabic(|| {
+        (
+            "200 OK",
+            "text/html; charset=utf-8",
+            read_fixture(&format!(
+                "{INTERIOR_FIXTURES}/interieur-french-placeholder-2026-08-17.html"
+            ))
+            .into_bytes(),
+        )
+    })
+    .await;
+    let all = caveats.join("\n");
+    assert!(
+        all.contains("carries nothing either. Both were read."),
+        "{all}"
+    );
+    assert!(!all.contains("could not be read"), "{all}");
+}
