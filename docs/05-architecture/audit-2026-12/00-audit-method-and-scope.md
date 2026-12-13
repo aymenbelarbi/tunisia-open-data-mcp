@@ -1,0 +1,171 @@
+# Audit method and scope
+
+<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on 2026-12-11 at commit ce34489, so checking them against a later tree would report the record, not a defect. -->
+<!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
+
+This document records how the December 2026 architecture audit was carried out, what it covered, what it left out, and how far its conclusions can be trusted. Read it before relying on any other document in this folder.
+
+## What was audited
+
+- Repository `aymenbelarbi/tn-gov-data-mcp`, branch `main`, commit `ce34489844a60e6f81ae974727da98f8d1a5994b`, workspace version 0.6.0.
+- Audit dates: 11 and 12 December 2026.
+- The assignment was a written brief that fixed 252 canonical questions, `Q001` to `Q252`, in 12 categories, and required an evidence-backed answer to each, a current-state and a target architecture, a risk register, decision records, and a GitHub backlog. The question wording is reproduced with each answer and in `question-register.csv`.
+- The audit's own tracking issue is [#94](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/94). The documents were proposed in pull request [#95](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/95).
+
+No source code, test, configuration or existing document was changed by the audit. The only additions are the documents in this folder, the decision records in `docs/05-architecture/decisions/`, and their entries in the documentation index.
+
+## Scope and exclusions
+
+In scope: the product boundary, the MCP tool surface, source integration, data model and semantics, data quality and provenance, licensing and usage rights as recorded facts, query and analytical execution, workflows and failure semantics, protocol and client interoperability, versioning, commercial access and usage accounting, security architecture, and performance architecture at the application and query level, including the Tunisia-specific questions on language, administrative geography, reference data, law and benchmarks.
+
+Out of scope, by the brief: hosting, deployment topology, networks, containers and infrastructure-as-code, infrastructure sizing, and platform operations. Where an answer depends on one of these, the documents state the application-level requirement and the assumption, and stop there.
+
+Not done, and why:
+
+- **No live portal was called.** The repository's rules make live portal tests opt-in, and the audit environment could not reach the Tunisian government portals. Every statement about portal behaviour rests on the repository's recorded fixtures, its dated evidence documents, and its code. Where current portal behaviour matters, the answer says the claim is documented or fixture-based, not observed live.
+- **No legal conclusion is drawn.** Questions about Tunisian law, licences and personal data record what the cited instruments and licence texts say, flag every point that needs interpretation, and assign it to the Legal Counsel role for qualified legal review.
+- **No performance number was measured or estimated.** The repository has no benchmark or load test, so performance questions are answered from the code paths and say plainly that measurements do not exist.
+- **No decision was taken on anyone's behalf.** Product, commercial, legal, data-stewardship and risk-acceptance choices are set out as options for the accountable role. Every decision record is a proposal.
+
+## Method
+
+The work was done in stages. Each stage wrote structured records, and each record was checked by a second, independent reader whose instruction was to refute it.
+
+1. **Baseline.** The repository's own checks were run on the audit commit before anything else, so that later statements about what is tested rest on a known result. Commands and results are in the table below.
+2. **Subsystem reading.** The workspace was divided into thirteen subsystems, each read in full: the CKAN server core and tool registry; CKAN data access; the CKAN domain tools; the CKAN client and the cache; the HTTP client; tabular and PDF parsing; the HTML crawlers and administrative divisions; the INS client and server; the shared MCP layer; security, observability and the remote edge; the conformance suite; continuous integration and release tooling; and the documentation set with its stated decisions. For each, one analyst wrote a description of what the code does and a code review. Each review finding and technical-debt item was then re-examined by a second reader, who reproduced it where possible and recorded a verdict: confirmed, plausible, or refuted. Refuted items were dropped. Where a finding was reproduced, the reproduction used a small program, script or generated input file written for the audit. Those are not part of the repository; the finding quotes the command line and the output observed, which is enough to rebuild the case.
+3. **Cross-cutting sweeps.** Five further reviews looked across subsystems: security, concurrency and performance, data correctness, architecture debt, and dependency debt. Their findings were verified the same way.
+4. **External evidence.** Four research notes were compiled from primary sources, each claim with its address and retrieval date: the Model Context Protocol specification and SDK; the Tunisian legal instruments on access to information, open data and personal data; the licence each data source publishes; and Tunisian reference data such as administrative divisions and identifiers. The sources actually relied on are listed with each answer and collected at the end of this document.
+5. **Current-state description.** The subsystem descriptions were combined into `current-state-architecture.md`, including a table of things verified to be absent, and its citations were re-checked against the code.
+6. **Answers.** The 252 questions were answered in 23 batches. Each answer is one record with four independent statuses, the current state as observed fact, the evidence, an assessment, a proposed target, an owner role, a validation method, and the gaps it raises. A script checked that every cited path, line range and test name exists. A second reader then re-opened the evidence of every record, challenged its statuses, and corrected the record where it did not hold.
+7. **Synthesis.** The category narratives, the risk register, the quality assessment, the decision records and the target architecture were written from the verified records, and each was verified again.
+8. **Backlog.** Gaps, review findings, debt items, risks and decision records were grouped into issues and milestones, the grouping was verified, the issue text was written and verified, and the issues, milestones, sub-issue links and dependencies were created through the GitHub API. Every number quoted in these documents was returned by the API, and a final pass re-read each issue from GitHub.
+9. **Rendering.** The category documents, the register, the traceability matrix, the risk register, the quality assessment, the code review, the technical-debt register and the roadmap are generated by a script from the same records, so their counts agree by construction.
+
+The audit was carried out by an AI coding agent directing a set of sub-agents. First-pass reading, the first draft of each answer and the second reading of review findings ran on a smaller, faster model tier. The second reading of every answer, of the current-state description, of the category narratives, the risk register, the quality assessment and the decision records, and of the backlog grouping ran on a larger tier, as did the writing of the decision records and the target architecture. The text of the planned issues was written on the smaller tier; its second reading ran on the larger tier for decision issues, parent issues and P1 work, and on the smaller tier for the remaining P2 and P3 issues. A second reading by an independent agent reduces, and does not remove, the chance of error. Treat any statement that matters to a decision as a lead to confirm against the cited evidence.
+
+## Verification results
+
+Counts are taken from the working records at the time the documents were generated.
+
+- **Code review.** 155 findings confirmed, 25 plausible, 3 refuted and dropped, 0 left unverified; 3 merged as duplicates; 177 reported in `code-review.md`. Technical debt: 84 confirmed, 42 plausible, 0 refuted, 0 unverified; 123 reported in `tech-debt-register.md`.
+- **Answers.** 252 of 252 questions have a record; second readers upheld 78, corrected 174 and marked 0 as needing a person's judgement. A corrected record is published in its corrected form.
+- **Synthesis documents.** Second readers upheld 3, corrected 31 and marked 0 as needing a person's judgement.
+- **Backlog.** Issue text: 69 upheld, 179 corrected, 0 needing a person's judgement. The grouping check changed 103 planned issues.
+
+## Status definitions
+
+Each question carries four statuses. They are independent: a behaviour can be implemented without ever having been decided, or decided and documented without being implemented.
+
+| Status | Values | Meaning |
+|---|---|---|
+| Decision | `DECIDED`, `UNDECIDED`, `CONFLICTING`, `NOT_APPLICABLE` | `DECIDED` only where a repository document or an issue records an explicit decision by the owner. Code that behaves one way is not a decision. `CONFLICTING` where authoritative sources disagree. |
+| Implementation | `IMPLEMENTED`, `PARTIAL`, `NOT_IMPLEMENTED`, `NOT_APPLICABLE` | Whether the behaviour or mechanism exists in the code at the audit commit. |
+| Evidence | `TEST_VERIFIED`, `CODE_VERIFIED`, `DOCUMENTED_ONLY`, `INSUFFICIENT`, `CONFLICTING`, `NOT_APPLICABLE` | `TEST_VERIFIED`: a named automated test that passed in the baseline run, or a command run during the audit, demonstrates the behaviour. It shows the tested behaviour, not that the design is right. `CODE_VERIFIED`: the implementation path was read and traced, or an absence was established by a recorded search. `DOCUMENTED_ONLY`: only documents or configuration claim it, and the implementation status is then never `IMPLEMENTED`. `INSUFFICIENT`: the evidence cannot establish the state. |
+| Investigation class | `CODE_VERIFIABLE`, `EXTERNALLY_VERIFIABLE`, `HUMAN_DECISION_REQUIRED`, `NOT_APPLICABLE` | What it would take to resolve the question: the code, an authoritative external source, or an accountable person. |
+
+Quality ratings use the scale `STRONG`, `ADEQUATE`, `NEEDS_IMPROVEMENT`, `CRITICAL_GAP`, `NOT_ASSESSED`, with no numeric scores. Risk ratings use Critical, High, Medium, Low and Unknown; Unknown is not Low.
+
+## Evidence standards
+
+- Every claim about the code cites a repository path, normally with a line range, or a test by file and test name. Citations are to the audit commit.
+- An absence ("no such concept exists") is cited as the search that was run and its result.
+- An external fact cites the source address and says what the source explicitly states.
+- A GitHub issue is cited by number for what it records.
+- Fact, inference, recommendation and decision are kept apart. Current state holds only what was observed. Recommendations are labelled proposed.
+- Roles are named, never people: Product Owner, Technical Lead, Data Steward, Security Owner, Commercial Owner, Legal Counsel.
+
+## Category boundaries
+
+Each question has exactly one primary category, and its authoritative answer appears once, in that category's document. Other categories refer to it by question number instead of answering it again. Where a subject touches several categories, the category that owns the underlying decision owns the answer: for example, the cost of a query belongs to performance, its meaning to the query model, and its safety to security.
+
+| Category | Questions |
+|---|---|
+| 1. Product boundary and value proposition | Q001 to Q008 |
+| 2. Capability architecture and MCP surface design | Q009 to Q020 |
+| 3. Source integration and data acquisition | Q021 to Q032 |
+| 4. Canonical data model and semantic interoperability | Q033 to Q043, Q239 to Q246, Q251 |
+| 5. Data quality, provenance, temporal meaning, and usage rights | Q044 to Q059, Q247, Q249, Q250 |
+| 6. Data representation, query model, and analytical execution | Q060 to Q073 |
+| 7. Workflow orchestration, results, and failure semantics | Q074 to Q086 |
+| 8. MCP protocol, client interoperability, and developer experience | Q087 to Q095 |
+| 9. Evolution, versioning, and extensibility | Q096 to Q102 |
+| 10. Commercial access, entitlements, and usage accounting | Q103 to Q111 |
+| 11. Security architecture | Q112 to Q174, Q248 |
+| 12. Performance architecture | Q175 to Q238, Q252 |
+
+Questions Q239 to Q252 are the Tunisia-specific supplement; each is assigned to the category shown above. `coverage-traceability.md` lists every question with its category, related questions, issues and milestone.
+
+## Commands and results
+
+Run on the audit commit on 11 December 2026, in a clean checkout.
+
+| Check | Command | Result |
+|---|---|---|
+| Tests | `cargo test --workspace --all-targets --no-fail-fast --locked` | 1,289 passed, 0 failed |
+| Documentation tests | `cargo test --workspace --doc --no-fail-fast --locked` | 23 passed, 2 ignored |
+| Formatting | `cargo fmt --all --check` | clean |
+| Lints | `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | clean |
+| Documentation guard | `./scripts/check-docs.sh` | passes |
+| Advisories | `cargo audit` | no known vulnerability; three warnings for yanked releases |
+| Dependency policy | `cargo deny check` | fails: `serde`, `serde_core` and `serde_derive` 1.0.229 are yanked, and `deny.toml` denies yanked releases |
+| Pending updates | `cargo update --dry-run` | 21 packages behind |
+| Continuous integration | GitHub Actions on the audit commit and on the pull request | no job started: GitHub reports that the account's payments have failed or its spending limit needs raising |
+
+Because continuous integration did not run, every result above is a local run. The dependency-policy failure and the continuous-integration block are tracked in the backlog; see `github-roadmap.md`.
+
+## External sources
+
+External sources are cited with the answers that rely on them. The complete list, collected from the answer records:
+
+- Budgets par ministère — Ministère des Finances (Tunisie) — <https://www.finances.gov.tn/fr/budgets_ministeres> — retrieved 2026-12-12 (cited by Q245)
+- Classification Nationale des Unites Administratives, Code geographique tunisien (2012) — Institut National de la Statistique — <https://www.ins.tn/publication/classification-nationale-des-unites-administratives> — retrieved 2026-12-11 (cited by Q252)
+- Classification Nationale des Unités Administratives and Nomenclatures — Institut National de la Statistique — <https://www.ins.tn/nomenclatures> — retrieved 2026-12-11 (cited by Q244)
+- Classification Nationale des Unités Administratives, Code géographique tunisien (Dec 2012) — Institut National de la Statistique — <https://www.ins.tn/publication/classification-nationale-des-unites-administratives> — retrieved 2026-12-11 (cited by Q243)
+- Environment ministry open-data page — Ministere de l'Environnement — <https://www.environnement.gov.tn/open-data> — retrieved 2026-12-11 (cited by Q057, Q059, Q247)
+- Government Decree no. 2021-3 of 6 January 2021 on open public data (Arabic text) — DCAF legislation database — <https://legislation-securite.tn> — retrieved 2026-12-11 (cited by Q053, Q054, Q247, Q250)
+- IANA Time Zone Database (tzdata 2026e, zone Africa/Tunis) — IANA — <https://data.iana.org/time-zones/tzdb/> — retrieved 2026-12-12 (cited by Q246)
+- INS Classification nationale des unites administratives (Code geographique tunisien 2012) — Institut National de la Statistique — <https://www.ins.tn/publication/classification-nationale-des-unites-administratives> — retrieved 2026-12-11 (cited by Q034, Q037, Q039, Q040, Q041, Q043)
+- INS Conditions d'utilisation — Institut National de la Statistique — <https://www.ins.tn/conditions-utilisation> — retrieved 2026-12-11 (cited by Q057, Q058, Q247)
+- ISO 3166-2:TN subdivision codes (secondary listing) — Wikipedia / GeoNames — <https://en.wikipedia.org/wiki/ISO_3166-2:TN> — retrieved 2026-12-11 (ISO Online Browsing Platform returned HTTP 403, so not verified against ISO) (cited by Q243)
+- Licence page — opendata.interieur.gov.tn — <https://opendata.interieur.gov.tn/article/licence> — retrieved 2026-12-11 (cited by Q057, Q247, Q250)
+- Loi n° 2018-52 du 29 octobre 2018 relative au Registre national des entreprises (copy) — ICNL — <https://www.icnl.org/wp-content/uploads/Loi-n°-2018-52-du-29-octobre-2018-2-1.docx> — retrieved 2026-12-12 (cited by Q244)
+- Loi organique n° 2004-63 du 27 juillet 2004 (protection des données à caractère personnel) — Journal Officiel (JORT); copy read via DCAF legislation database — <https://legislation-securite.tn/wp-content/uploads/sites/5/2023/11/Loi-n°-2004-63-du-27-Juillet-2004-Fr.pdf> — retrieved 2026-12-11 (cited by Q248)
+- MCP clients and SDKs overview — Model Context Protocol project — <https://modelcontextprotocol.io/docs/2026-07-28/sdk> — retrieved 2026-12-11 (cited by Q090)
+- MCP Registry — Model Context Protocol project — <https://modelcontextprotocol.io/registry> — retrieved 2026-12-11 (existence of registry only; not read in detail) (cited by Q094)
+- MCP Security Best Practices (2026-07-28) — modelcontextprotocol.io — <https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices> — retrieved 2026-12-11 (cited by Q119, Q122)
+- MCP specification 2026-07-28 (versioning, lifecycle, transports) — Model Context Protocol project — <https://modelcontextprotocol.io/specification/2026-07-28> — retrieved 2026-12-11 (cited by Q089)
+- MCP specification 2026-07-28, Deprecated features — Model Context Protocol project — <https://modelcontextprotocol.io/specification/2026-07-28/deprecated> — retrieved 2026-12-11 (cited by Q089)
+- MCP specification 2026-07-28, Progress and Cancellation patterns — Model Context Protocol project — <https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress> — retrieved 2026-12-11 (cited by Q091)
+- MCP specification 2026-07-28, Tools (annotations are untrusted hints) — Model Context Protocol project — <https://modelcontextprotocol.io/specification/2026-07-28/server/tools> — retrieved 2026-12-11 (cited by Q092)
+- MCP specification 2026-07-28, Tools (names, annotations, input and output schemas) — Model Context Protocol project — <https://modelcontextprotocol.io/specification/2026-07-28/server/tools> — retrieved 2026-12-11 (cited by Q095)
+- MCP specification 2026-07-28, Tools and server discovery — Model Context Protocol project — <https://modelcontextprotocol.io/specification/2026-07-28> — retrieved 2026-12-11 (cited by Q093)
+- MCP specification 2026-07-28, Transports (stdio, Streamable HTTP) — Model Context Protocol project — <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports> — retrieved 2026-12-11 (cited by Q087, Q088)
+- MCP specification 2026-07-28, Versioning — Model Context Protocol project — <https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning> — retrieved 2026-12-11 (cited by Q087, Q088)
+- Model Context Protocol specification, Authorization (2026-07-28) — modelcontextprotocol.io — <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization> — retrieved 2026-12-11 (cited by Q118, Q119)
+- Model Context Protocol specification, resources and prompts — modelcontextprotocol.io — <https://modelcontextprotocol.io/specification/2025-11-25/server/resources> — retrieved 2026-12-11 (cited by Q014)
+- Model Context Protocol specification, server concepts — modelcontextprotocol.io — <https://modelcontextprotocol.io/specification/2025-11-25/server/tools> — retrieved 2026-12-11 (cited by Q015)
+- National open public data licence — data.gov.tn (e-Government Unit) — <https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf> — retrieved 2026-12-11 (cited by Q057, Q058, Q059, Q247, Q249, Q250)
+- Organic Law no. 2016-22 of 24 March 2016 on the right of access to information — DCAF database — <https://legislation-securite.tn/wp-content/uploads/sites/5/2023/11/Loi-organique-n°-2016-22-du-24-mars-2016-Fr.pdf> — retrieved 2026-12-11 (cited by Q247)
+- Tunisia toponymic factfile — UK PCGN, Crown Copyright 2025 — <https://assets.publishing.service.gov.uk/media/68b996eb11b4ded2da19fe35/Tunisia_toponymic_factfile.pdf> — retrieved 2026-12-12 (cited by Q040)
+- Tunisia toponymic factfile — UK Permanent Committee on Geographical Names — <https://assets.publishing.service.gov.uk/media/68b996eb11b4ded2da19fe35/Tunisia_toponymic_factfile.pdf> — retrieved 2026-12-12 (cited by Q240, Q241)
+- Unicode Normalization Forms (UAX #15) — Unicode Consortium — <https://www.unicode.org/reports/tr15/> — retrieved 2026-12-12 (cited by Q240)
+
+## Assumptions
+
+- The repository at the audit commit is the product. Behaviour of deployed instances, if any exist, was not observed.
+- The repository's dated evidence documents and recorded fixtures are honest records of what the portals returned on their dates.
+- Where the brief asks about customers, tenants, plans, entitlements or metering and the repository holds no such concept, the audit records the absence and treats the commercial model as undecided. It does not assume a hosted or paid offering is intended.
+
+## Limitations
+
+- Portal behaviour was not observed live; see above.
+- Continuous integration did not run during the audit.
+- Legal and licence questions are open until qualified legal review.
+- Performance is unmeasured.
+- The reproduction programs and generated input files behind the code-review findings are not published. Each finding states the input and the observed output; none of the inputs came from a live portal.
+- The analysis was done by AI agents. Each record was independently re-checked, but neither reader is infallible, and a reader can miss what it was not looking for.
+- The audit describes one commit. Later changes are not reflected.
+
+## How to reproduce or extend
+
+Check out the audit commit, run the commands in the table, and open the evidence cited by any answer. To extend the audit to a later commit, re-check the answers whose evidence paths changed: `question-register.csv` has an `evidence_paths` column for that purpose.
