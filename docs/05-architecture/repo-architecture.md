@@ -253,6 +253,7 @@ fixtures/
 ├── ins/      15 files
 ├── portals/  3 files
 ├── tls/      11 files
+├── tsv/      1 file
 └── xlsx/     2 files
 ```
 <!-- derived-fixtures:end -->
