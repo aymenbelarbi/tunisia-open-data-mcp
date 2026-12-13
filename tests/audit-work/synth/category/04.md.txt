@@ -46,7 +46,7 @@ Material gaps and risks:
 - `fold` does not strip combining marks, so decomposed accents never match ([[CR:U09-F02]], [[Q240]]); the gaf spelling is unresolved ([[Q040]]).
 - Substring fallback can assert identity (the probe matched Tunisie to Tunis) and is reachable from a tool filter ([[Q039]], [[Q241]]).
 - Number parsing silently reads "1,234" as 1.234 while "4 069 681" fails ([[Q246]]).
-- The Interior division join has only a lower bound on rows, so an extra row such as a total would be read as a 25th governorate ([[CR:U07-F05]]). Separately, the Interior dataset reader does not expand row-spanned cells, so most rows of the Arabic sector table that `get_interior_dataset` returns lose their governorate column; that table is not part of the division join ([[CR:U07-F02]]).
+- A review finding, rated plausible rather than confirmed, reports that the Interior division join checks only a lower bound on rows, so an extra row such as a total would be read as a 25th governorate ([[CR:U07-F05]]). Separately, the Interior dataset reader does not expand row-spanned cells, so most rows of the Arabic sector table that `get_interior_dataset` returns lose their governorate column; that table is not part of the division join ([[CR:U07-F02]]).
 - Contradiction between spec and code: the INS server specification asks for fuzzy place matching that nothing implements, while a code comment rejects it ([[Q241]]).
 - Real catalogue records hold French text in `title_ar` fields ([[Q239]]), so the field name does not reliably tell the language.
 - Existing tests cover governorates well but assert none of the Unicode, number or currency edge cases ([[Q251]]).

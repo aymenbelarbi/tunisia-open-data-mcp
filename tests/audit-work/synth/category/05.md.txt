@@ -39,9 +39,9 @@ All of the following is observed fact at the audit commit.
 **Material gaps and risks.**
 
 - Quality is reported only where an author happened to attach a flag. The same defect is rejected, counted or silently dropped depending on the tool ([[Q044]], [[Q046]], [[Q048]]). Confirmed tabular defects alter data without a caveat: decimal-comma CSVs ([[CR:U06-F03]]), non-UTF-8 text ([[CR:U06-F05]]), cell cut-off ([[CR:U06-F04]]), hidden sheets ([[CR:U06-F08]]) and unreadable sheets ([[CR:U06-F09]]) ([[Q045]]).
-- Currency is overstated for fresh cache hits by up to the cache window ([[CR:X3-F01]], [[TD:X3-D03]]) ([[Q049]], [[Q056]]). Dates are strings in three formats and CKAN dates carry no time zone ([[Q053]]).
+- Freshness is overstated for fresh cache hits by up to the cache window ([[CR:X3-F01]], [[TD:X3-D03]]) ([[Q049]], [[Q056]]). Dates are strings in three formats and CKAN dates carry no time zone ([[Q053]]).
 - Missing, suppressed and not-applicable values share no vocabulary ([[Q047]]). Number and date parsing is re-implemented in several crates ([[TD:X3-D01]]).
-- Rights are the largest exposure. No per-source terms register exists ([[TD:U13-D01]]), the README sentence is unsupported by fixtures ([[CR:U13-F14]]), and results from most tools carry no terms ([[Q057]], [[Q059]], [[Q249]]). This is harmless while the product is free and read-only, and a risk before any paid or redistributed offering ([[Q058]]). Legal readings are not made here; they need qualified legal review ([[Q247]]).
+- Rights are the largest exposure. No per-source terms register exists ([[TD:U13-D01]]), the README sentence is unsupported by fixtures ([[CR:U13-F14]]), and results from most tools carry no terms ([[Q057]], [[Q059]], [[Q249]]). The answer record judges the absence to be of little consequence while the product is free and read-only, and a risk before any paid or redistributed offering ([[Q058]]); whether that exposure is acceptable is for Legal Counsel and the Commercial Owner to decide, not this audit. Legal readings are not made here; they need qualified legal review ([[Q247]]).
 - Whether models weigh caveats correctly was never measured ([[Q052]]).
 
 ## Target direction (proposed)
@@ -65,10 +65,12 @@ Everything in this section is proposed and awaits the owners named in the next s
 | Whether derived indicators are in scope, and how methodologies would be versioned | Product Owner | [[Q051]] | [[G-Q051-1]] |
 | Date vocabulary separating source dates, periods and retrieval time | Data Steward | [[Q053]], [[Q056]] | [[G-Q053-1]], [[G-Q056-2]] |
 | Whether history, revisions and as-known-at queries are required, or the product is documented as current-view only | Product Owner | [[Q054]], [[Q055]] | [[G-Q054-1]], [[G-Q055-1]] |
-| Legal review of reuse, redistribution and commercial terms per source | Legal Counsel | [[Q057]], [[Q058]], [[Q059]], [[Q247]] | [[G-Q057-1]] |
+| Legal review of reuse, redistribution and commercial terms per source | Legal Counsel | [[Q057]], [[Q058]], [[Q059]], [[Q247]] | [[G-Q057-1]], [[G-Q058-1]], [[G-Q059-1]], [[G-Q247-1]] |
 | Rule for combining sources and for any paid capability | Commercial Owner | [[Q058]] | [[G-Q058-3]] |
 | Languages and rendering rules for attribution and licence notices | Legal Counsel | [[Q250]] | [[G-Q250-1]] |
 | Contents and ownership of the per-source reuse-terms register | Data Steward | [[Q057]], [[Q249]] | [[G-Q057-2]], [[G-Q249-1]] |
+
+[[Q052]] is recorded as decided for the caveat mechanism itself; it appears in the first row only because which quality signals that mechanism carries is still open ([[G-Q052-2]]). [[Q049]] (owner: Technical Lead) is undecided for record-level provenance but has no decision gap of its own: its open items are engineering work tracked by [[G-Q049-1]], [[G-Q049-2]] and [[G-Q049-3]].
 
 ## Validation plan
 
