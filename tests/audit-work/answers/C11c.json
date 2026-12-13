@@ -270,7 +270,7 @@
     }
    ],
    "assessment": "Adequate for public read-only data. Gaps are by design rather than defects: no replay protection (harmless for reads, but the bearer token can be replayed by anyone who captures it, and TLS is out of scope of the library); enumeration is not restricted because nothing is confidential; `InterieurClient::dataset_page_in` interpolates a slug unescaped and relies on its caller's validation (`crates/tn-html-crawl/src/interieur.rs:908-913`), a latent defence-in-depth issue. If Resources are ever added, the URI scheme, authorization and traversal rules would need a fresh decision.",
-   "target_recommendation": "PROPOSAL: no new mechanism for replay or enumeration while content is public and reads idempotent; state that explicitly in SECURITY-MODEL.md. Move slug validation into the client method that builds the URL (parse, do not trust callers). Revisit if per-user or restricted data ever appears. Alternative: add signed or expiring document ids; rejected as protecting nothing confidential.",
+   "target_recommendation": "PROPOSAL: no new mechanism for replay or enumeration while content is public and reads idempotent; state that explicitly in SECURITY-MODEL.md. Move slug validation into the client method that builds the URL (parse, do not trust callers). Reconsider if per-user or restricted data ever appears. Alternative: add signed or expiring document ids; rejected as protecting nothing confidential.",
    "decision_owner": "Security Owner",
    "validation": "A unit test that dataset_page_in refuses a slug containing `/` or `..`; review sign-off of the SECURITY-MODEL statement.",
    "related_questions": [

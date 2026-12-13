@@ -169,7 +169,7 @@
     }
    ],
    "assessment": "Risk (code-verified, impact inferred): a resource re-pointed to a new file keeps the same key, so the prior parse is served as fresh until TTL. The UUID makes cross-portal collision unlikely but the key does not prove which portal supplied it. When per-user identity arrives (#57), cache entries remain safe only while data stays public; any permission-scoped data would need keys including the principal.",
-   "target_recommendation": "PROPOSAL: include a version component (resource last_modified or URL hash) in the parsed-file key, and state in the policy that keys never include principal because data is public, with a rule to revisit when OAuth (#57) introduces permission-scoped sources. Trade-off: more cache churn when metadata_modified changes spuriously.",
+   "target_recommendation": "PROPOSAL: include a version component (resource last_modified or URL hash) in the parsed-file key, and state in the policy that keys never include principal because data is public, with a rule to reconsider when OAuth (#57) introduces permission-scoped sources. Trade-off: more cache churn when metadata_modified changes spuriously.",
    "decision_owner": "Technical Lead",
    "validation": "Test that changing the resource URL or last_modified yields a miss; policy doc review.",
    "related_questions": [

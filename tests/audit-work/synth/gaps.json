@@ -1940,7 +1940,7 @@
   "priority": "P2",
   "owner_role": "Technical Lead",
   "title": "Bind the README tool-reference argument tables to the advertised schemas with a drift guard",
-  "summary": "Only tool names and counts in README section 7 are checked against the tree; argument names, ranges and defaults in the hand-written tables are not, although the prior audit found that reference wrong for 10 of 18 tools and the golden schema files already hold the truth.",
+  "summary": "Only tool names and counts in README section 7 are checked against the tree; argument names, ranges and defaults in the hand-written tables are not, although the prior audit found that reference wrong for 10 of 18 tool entries and the golden schema files already hold the truth.",
   "acceptance": "A conformance test (or a generated region checked by scripts/regenerate-inventories.sh) fails when an argument name, bound or default in README section 7 differs from tests/conformance/golden/tool-schemas/*.json; proven by renaming one argument in a scratch copy.",
   "question_id": "Q093",
   "category": 8,

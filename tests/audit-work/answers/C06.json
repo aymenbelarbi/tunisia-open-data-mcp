@@ -915,7 +915,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-client/src/client.rs:524-529",
-     "note": "Stale doc comment: says SQL returns HTTP 500 on data.gov.tn and exact match is the whole surface because of it."
+     "note": "Stale doc comment: says SQL returns HTTP 500 on data.gov.tn and exact match is the whole surface because of it; COMPATIBILITY.md:387-389 records that it was re-tested 2026-08-17 and works, and that the real reason for the refusal is the injection surface."
     },
     {
      "type": "code",

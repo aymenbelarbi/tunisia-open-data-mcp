@@ -384,7 +384,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE \"client_info|clientinfo|user.agent\" crates/tn-mcp-remote crates/tn-observability crates/tn-mcp-common --include=*.rs",
-     "note": "One hit only: a test fixture sending clientInfo in tests/edge.rs:126. The connecting client's name is not read or recorded by the edge, observability or common crates."
+     "note": "One hit only: a test fixture sending clientInfo in crates/tn-mcp-remote/tests/edge.rs:126. The connecting client's name is not read or recorded by the edge, observability or common crates."
     }
    ],
    "assessment": "Fact: the only attribution dimensions are tool and per-call id, and neither is persisted. Inference: coarse attribution (per credential) would need the edge to tag the call; finer attribution (dataset, operation) would need tools to report it, a cross-cutting change. Required granularity depends on the billing model, which is undecided.",

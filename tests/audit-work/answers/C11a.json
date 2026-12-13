@@ -360,7 +360,7 @@
    "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "Program documents state the current position as a deliberate boundary (COMPATIBILITY.md:256-267, TRANSPORTS.md:71-78: no OAuth, no per-user identity, revisit if per-user data appears), so the current position is DECIDED; distinct identities are not implemented; whether the position should change for hosted/OAuth-only clients is an open owner decision (#57, #68 items 16, 19, 20), which is why a Decision gap remains.",
+   "status_rationale": "Program documents state the current position as a deliberate boundary (COMPATIBILITY.md:256-267, TRANSPORTS.md:71-78: no OAuth, no per-user identity, to be reconsidered if per-user data appears), so the current position is DECIDED; distinct identities are not implemented; whether the position should change for hosted/OAuth-only clients is an open owner decision (#57, #68 items 16, 19, 20), which is why a Decision gap remains.",
    "current_state": "The only identity concept is possession of a shared opaque bearer token. `Authenticator::check` returns pass or a failure reason and nothing else (`crates/tn-mcp-remote/src/auth.rs:176-214`); the request passed to rmcp carries no caller value (`crates/tn-mcp-remote/src/serve.rs:455-482`). End users, organisations, client applications, AI agents and machine integrations are therefore not distinguished: every holder of a listed token is the same principal, and in public mode there is no principal at all (`crates/tn-mcp-remote/src/auth.rs:176-182`: `Public` returns Ok without inspecting any header). stdio has no authentication.\n\nThe position is stated as a decision: `crates/tn-mcp-remote/src/auth.rs:1-35` ('Not OAuth ... no per-user data and no third party to delegate from'), `docs/01-program/TRANSPORTS.md:71-78` (OAuth 2.1 and multi-tenant isolation not done and why), `docs/01-program/COMPATIBILITY.md:213-221` (client table) and `:256-267` ('Two boundaries, stated rather than discovered'). Issue #57 records the option and its triggers; `#68` item 20 and 16 are unticked. The audit's `grep` for per-user keys, client ids and roles found only comments (see Q118).",
    "evidence": [
     {
@@ -386,7 +386,7 @@
     {
      "type": "doc",
      "ref": "docs/01-program/COMPATIBILITY.md:256-267",
-     "note": "'Two boundaries, stated rather than discovered': No OAuth 2.1 because there is no delegated user identity or per-user data; revisit if per-user data is ever served; points to #57."
+     "note": "'Two boundaries, stated rather than discovered': No OAuth 2.1 because there is no delegated user identity or per-user data; to be reconsidered if per-user data is ever served; points to #57."
     },
     {
      "type": "issue",
@@ -399,7 +399,7 @@
      "note": "Only an unrelated comment about window parameters (crates/tn-mcp-common/src/window.rs:138): no roles or permissions."
     }
    ],
-   "assessment": "Adequate for a keyless public-data service whose purpose is protecting portal capacity. Consequences: no per-client rate limit, no attribution in logs, no way to revoke one client (see Q121), and all token holders share the global limit. The decision is conditional: auth.rs names per-user data as the revisit trigger. The knock-on cost is that OAuth-only clients cannot connect and must be served unauthenticated (public mode), which is the weaker posture. The owner has not ticked #68 items 16 and 20 so whether public mode or OAuth is intended for real deployments is open.",
+   "assessment": "Adequate for a keyless public-data service whose purpose is protecting portal capacity. Consequences: no per-client rate limit, no attribution in logs, no way to revoke one client (see Q121), and all token holders share the global limit. The decision is conditional: auth.rs names per-user data as the condition for reopening it. The knock-on cost is that OAuth-only clients cannot connect and must be served unauthenticated (public mode), which is the weaker posture. The owner has not ticked #68 items 16 and 20 so whether public mode or OAuth is intended for real deployments is open.",
    "target_recommendation": "PROPOSAL: keep the single-principal model for stdio and shared-team bearer deployments; decide explicitly whether any other identity class is required (organisation, client application, agent, machine) and record 'not required' per class if so. If a hosted public endpoint is intended (#68 item 19), cost option B (validate tokens from an external issuer; subject becomes the rate-limit and log key) before choosing public mode.",
    "decision_owner": "Product Owner",
    "validation": "Decision recorded in TRANSPORTS.md and #68 with a reopen trigger; if identities are added, tests show per-subject limit and attribution.",
@@ -617,7 +617,7 @@
     {
      "type": "doc",
      "ref": "docs/01-program/COMPATIBILITY.md:256-267",
-     "note": "States there is no delegated user identity: no per-user data and no third party to delegate from; revisit if per-user data is ever served."
+     "note": "States there is no delegated user identity: no per-user data and no third party to delegate from; to be reconsidered if per-user data is ever served."
     },
     {
      "type": "code",
@@ -628,7 +628,7 @@
    "assessment": "Not applicable while the product has no per-user data and public upstreams: the absence of propagation is deliberate and avoids confused-deputy and token-passthrough classes. It would become a requirement if a per-user or authenticated upstream source were added (for example a registry portal with keys); no such source exists, and the parked registre portal is not read. The absence of any request-scoped context object means a future change must introduce one deliberately (inference).",
    "target_recommendation": "No change proposed now, because no user identity or authenticated upstream exists. Trigger for revisit: any tool serving per-caller data, an authenticated upstream, or per-client limits (#57). At that point define a request-scoped principal set at the edge, never forwarded as a token, and carried into logs and rate limiting.",
    "decision_owner": "Technical Lead",
-   "validation": "A conformance guard that no outbound request carries an Authorization header while the product has no authenticated upstream; revisit when #57 triggers.",
+   "validation": "A conformance guard that no outbound request carries an Authorization header while the product has no authenticated upstream; reconsider it when #57 fires.",
    "related_questions": [
     "Q117",
     "Q118",
@@ -636,7 +636,7 @@
     "Q114"
    ],
    "gaps": [],
-   "no_issue_reason": "No user identity or authenticated upstream exists, so there is nothing to propagate; the revisit trigger is already tracked by #57, and the conditional guard idea is folded into the Q117/Q118 decision gap.",
+   "no_issue_reason": "No user identity or authenticated upstream exists, so there is nothing to propagate; the condition for reopening it is already tracked by #57, and the conditional guard idea is folded into the Q117/Q118 decision gap.",
    "csv_summary": {
     "current_state_summary": "No identity exists to propagate: the edge yields no subject, tools take no caller context, and all portal traffic is anonymous read-only with no Authorization header.",
     "assessment": "Deliberate and safe from confused-deputy and passthrough risks today; becomes a requirement if per-user data or an authenticated upstream is added.",

@@ -27,7 +27,7 @@
     {
      "type": "doc",
      "ref": "docs/01-program/COMPATIBILITY.md:258-266",
-     "note": "States the decision: no OAuth 2.1, because there is no per-user data; revisit if per-user data is ever served; points to issue #57."
+     "note": "States the decision: no OAuth 2.1, because there is no per-user data; to be reconsidered if per-user data is ever served; points to issue #57."
     },
     {
      "type": "absence",

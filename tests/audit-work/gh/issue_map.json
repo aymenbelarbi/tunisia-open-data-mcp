@@ -1469,6 +1469,42 @@
    "id": 6977212450,
    "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/340",
    "reused": false
+  },
+  "I-259": {
+   "number": 341,
+   "id": 6977213041,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/341",
+   "reused": false
+  },
+  "I-260": {
+   "number": 342,
+   "id": 6977213604,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/342",
+   "reused": false
+  },
+  "I-261": {
+   "number": 343,
+   "id": 6977214209,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/343",
+   "reused": false
+  },
+  "X-55": {
+   "number": 55,
+   "id": 5163755481,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/55",
+   "reused": true
+  },
+  "X-76": {
+   "number": 76,
+   "id": 6655281159,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/76",
+   "reused": true
+  },
+  "X-77": {
+   "number": 77,
+   "id": 6655297153,
+   "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/77",
+   "reused": true
   }
  },
  "milestones": {

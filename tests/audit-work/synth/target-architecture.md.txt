@@ -258,7 +258,7 @@ The next candidate step, set out for the owner and not recommended over the defa
 
 Further options, only on evidenced demand: an embedded engine on derived, rebuildable data (option C), to be prototyped against three representative questions and compared with delegation to a downstream analytical tool (option D) before any adoption. Whether summary or aggregate tools are offered, which derived metrics warrant precomputation, and whether derived indicators are in scope with versioned methodologies, are Product Owner decisions ([[G-Q230-1]], [[G-Q217-1]], [[G-Q051-1]]).
 
-Whatever the scope decision, the per-tool query-capability matrix described under the capability boundaries is published, and the stale comment that says the SQL endpoint answers with an error is corrected ([[G-Q064-2]], [[G-Q071-2]]). Model-supplied sort, field and free-text arguments forwarded to CKAN are constrained to a validated grammar and bounded in length ([[G-Q141-1]], [[G-Q140-1]]).
+Whatever the scope decision, the per-tool query-capability matrix described under the capability boundaries is published, and the stale comment that says the SQL endpoint answers with an error is corrected (COMPATIBILITY.md records that the endpoint was re-tested 2026-08-17 and works; it stays refused because model-written SQL is an injection surface) ([[G-Q064-2]], [[G-Q071-2]]). Model-supplied sort, field and free-text arguments forwarded to CKAN are constrained to a validated grammar and bounded in length ([[G-Q141-1]], [[G-Q140-1]]).
 
 Questions: [[Q060]], [[Q061]], [[Q064]], [[Q065]], [[Q067]], [[Q069]], [[Q070]], [[Q071]], [[Q072]], [[Q140]], [[Q141]], [[Q195]], [[Q199]], [[Q200]], [[Q201]], [[Q204]], [[Q205]], [[Q217]], [[Q230]]
 

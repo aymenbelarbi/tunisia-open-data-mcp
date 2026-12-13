@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 07:14 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 07:22 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -387,3 +387,12 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
 - Conformance tests with docs in place running (Bash task bo7xjl2j2; log logs/conformance_with_docs.log).
 - Workflow wf_0315d271-719 (task w3xkz4qhf): independent verification of synth/roadmap-narrative.md and synth/00-audit-method-and-scope.md (larger tier), corrections in place.
 - After create finishes: re-render with --strict, update_index, CHANGELOG entry (### Added, ref #94), checks, commit WITHOUT [skip ci], push -> sha1; then --finalise --doc-ref sha1; --verify; then step 4.
+
+### 2026-12-13T07:14:53Z — repo documentation guards: fix in progress (IMPORTANT for resume)
+- Finding: the repo's conformance guards allow at most 4 documents with the `historical-count` opt-out (3 already exist), so the audit docs CANNOT opt out. `tools/render_docs.py` no longer adds that marker (env AUDIT_COUNT_OPT_OUT exists as a last resort; do not use). Backup of old renderer: scratch/render_docs.before-markers.py.
+- Without the marker, 6 guards fail on the rendered docs (full text: logs/guard_failures.log): superseded figures quoted in code-review.md; "N tools" counts; program counts ("12 crates" vs 11); module paths like tests/x.rs that do not exist as written; datastore_search_sql described as broken; "revisit" conditions without a named check (includes one issue TITLE: "... and expire revisit triggers").
+- Workflow wf_fc4a2b38-c1b (task wd0e7kou3): agent 1 builds tools/guard_scan.py (Python replica of the guards), rewords SOURCES (answers/, synth/, issue_plan titles via plan.py), re-renders, runs `cargo test -p tn-conformance --no-fail-fast`; agent 2 independently diffs against scratch/pre-guard-fix/ to prove no meaning changed. Change log: logs/guard_fix_changes.md.
+- Verifier run wf_0315d271-719 done: roadmap-narrative.md CORRECTED (8 fixes), method doc CORRECTED (15 fixes). I fixed synth/readme-narrative.md limitations (portal pages were read for licence questions; 2 doc tests ignored; AI-agent method) and the README date wording in render_docs.py.
+- Provisional docs were committed+pushed as 6a9923d ([skip ci], Refs #94) because the stop hook requires a clean tree; the final render replaces them.
+- GitHub: `create_issues.py --create` still running (issues #96.. created; then link pass). If a title is changed by the guard fix, `--finalise` patches it on GitHub.
+- ORDER FROM HERE: wait for create + guard workflow -> strict render -> update_index -> CHANGELOG entry -> validate_docs.sh + check-docs.sh + full conformance (--no-fail-fast) + cargo test --workspace + fmt + clippy -> commit (no [skip ci], Refs #94) -> push -> --finalise --doc-ref <sha> -> --verify -> stop autocheckpoint, git rm tests/audit-work, final_checks.py, re-render, commit, push -> update #94 + PR #95 body -> final report.

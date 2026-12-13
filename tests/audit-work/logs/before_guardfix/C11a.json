@@ -1,0 +1,806 @@
+{
+ "records": [
+  {
+   "question_id": "Q112",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document lists the assets to protect, so no decision is recorded; protections for several assets exist in code (token, portal capacity, cache keys); resolution needs the Security Owner to rule on what counts as an asset.",
+   "current_state": "The repository does not hold the asset classes the question names. There are no customer, tenant or account records, no per-user keys, no quotas or usage records and no billing (verified absences, see the grep below); the edge records no subject and the token is never forwarded upstream (`crates/tn-mcp-remote/src/serve.rs:455-482`). All portals are public and keyless; `docs/01-program/SECURITY-MODEL.md:279-291` states that authentication 'protects nobody's secrets — there are none' and that what it protects is the portals' capacity ('who may spend the portals' capacity through this server's retries and caching').\n\nAssets that do exist, as observed: (1) the shared bearer tokens in `TN_MCP_TOKEN`/`TN_MCP_TOKEN_FILE`, never printed (`RemoteConfig` Debug prints a count, `crates/tn-mcp-remote/src/config.rs:218-228`); (2) the availability and rate budget of the ministry portals, protected by per-host outbound limiters and one global inbound limiter; (3) the integrity of text and data returned to the model (sanitiser, allowlists, read-only guard); (4) the cache contents, which are public data under validated keys (`tn_mcp_security::validate::cache_key`); (5) release artefacts and the supply chain (cargo-deny, SBOM). Query results and derived information are copies of public data; no document states a confidentiality classification for them. Proprietary transformations are open source code in the repository. No usage records exist except in-process counters (`crates/tn-observability/src/metrics.rs`).\n\nThe documents contain no asset inventory; this answer is an audit reconstruction from code (inference).",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:279-291",
+     "note": "States auth protects the portals' capacity, not secrets; there are none."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/config.rs:218-228",
+     "note": "RemoteConfig Debug prints 'N configured', never token values."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:455-482",
+     "note": "Edge checks the bearer, then rate limit, and hands the request on with no caller identity."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"per-client|per_client|per-caller|per-user|client_id|api_key|apikey|x-api-key\" --include=*.rs crates servers",
+     "note": "Only 6 hits: comments (auth.rs, lib.rs, surface.rs) and a redaction test string; no customer, key or quota records exist."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"Authorization|bearer\" --include=*.rs crates/tn-ckan-client crates/tn-http crates/tn-ins-client crates/tn-html-crawl",
+     "note": "No hits: no credential is sent upstream, so no downstream credential is held."
+    }
+   ],
+   "assessment": "Because nothing confidential is held, the asset list is short and mostly about availability and integrity. The risk is that the model-facing text stream and the portals' capacity are the real assets and are described only implicitly. If per-user data, API keys or usage records are ever added (see #57 trigger), the asset set changes materially and the current stance would need replacing. Query-result confidentiality is not claimed by any document; whether any deployment may carry non-public queries (the search strings themselves) is not addressed (inference).",
+   "target_recommendation": "PROPOSAL: record an asset register inside the threat model document: bearer tokens; portal capacity; integrity of model-facing content; cache and provenance records; build and release integrity; and an explicit statement that query strings are not considered confidential and are logged only redacted. Alternatives: keep the implicit statement; rejected because Q113-Q116 depend on a stated asset set.",
+   "decision_owner": "Security Owner",
+   "validation": "Review of the asset register against code (tokens, caches, logs, metrics) with the Security Owner; check that each asset names its control and test.",
+   "related_questions": [
+    "Q113",
+    "Q114",
+    "Q115",
+    "Q116",
+    "Q121"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q112-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Security Owner",
+     "title": "Write a consolidated security threat model: assets, threat actors, trust boundaries and per-capability abuse cases",
+     "summary": "No repository document enumerates the assets, the threat actors, the trust boundaries between client, LLM, server and portals, or abuse cases per MCP capability. docs/01-program/SECURITY-MODEL.md has a threat-by-control table and a posture sentence, and SECURITY.md lists controls, but neither is organised as a threat model. Related open work: #57 (OAuth), #93 (SEC-24 remainder). Audit-derived proposals in this record can seed the document.",
+     "acceptance": "A reviewed document (for example docs/01-program/THREAT-MODEL.md) exists listing assets, actors, boundaries, abuse cases per tool/resource/prompt capability and the control and test for each; scripts/check-docs.sh or a conformance test fails if a published capability type is absent from it; the Security Owner has signed it off."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No confidential data, accounts or usage records exist; real assets are shared bearer tokens, portal capacity, integrity of model-facing text and the supply chain; no document lists them.",
+    "assessment": "Asset set is small but only implied in prose; query strings and usage counters have no stated classification, and the set changes if per-user data arrives.",
+    "target_recommendation": "Add an asset register to a consolidated threat model naming each asset, its control and its test; record that query strings are not confidential."
+   },
+   "external_sources": []
+  },
+  {
+   "question_id": "Q113",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document names threat actors; code defends against some (anonymous network callers, hostile portal content, supply chain) and not others (compromised token holder, insider); which actors to defend is a security-owner decision.",
+   "current_state": "No repository document enumerates threat actors. `docs/01-program/SECURITY-MODEL.md:8-9` sets the posture ('All portals, files, and tool inputs are untrusted until validated') and the threat table at `:18-29` is organised by attack (prompt injection, tool poisoning, resource poisoning, parser abuse, repeated-call DoS, supply chain) rather than by actor.\n\nMapping from code (audit reconstruction): anonymous network users are handled by the bearer check, host and Origin allowlists, global rate limit, connection cap and slow-client timeouts (`crates/tn-mcp-remote/src/serve.rs:189-210`, `:448-482`; tests in `crates/tn-mcp-remote/tests/edge.rs`). Malicious MCP clients and compromised AI agents are bounded by argument policing, a read-only tool surface, deadlines and response caps; there is no per-client identity, so one token holder cannot be distinguished from another. Malicious data contributors and compromised portals are the main modelled actor: text sanitiser, host/port/redirect allowlist, public-address check, parser guards. Third-party providers are covered for crates (cargo-deny, cargo-audit) and for TLS (pinned intermediates). Customers, competitors and insiders are not modelled: there are no customers, and the golden tool-surface test explicitly 'catches drift and accident, not a hostile maintainer' (`docs/01-program/SECURITY-MODEL.md:26`).",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:18-29",
+     "note": "Threat table is organised by attack, not by actor; names what each control does not cover."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:26",
+     "note": "Tool poisoning row admits a hostile maintainer is out of reach."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:448-482",
+     "note": "Anonymous callers: path check, bearer, then global rate limit."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface",
+     "note": "Passed in central run; anonymous callers are refused."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal",
+     "note": "Passed in central run (test_all.log): a CKAN portal whose every string carries hidden characters is served and no tool returns them; covers the malicious-portal/data-contributor actor."
+    }
+   ],
+   "assessment": "Coverage is uneven: the hostile-portal and anonymous-caller actors are well defended and tested; the authenticated-but-malicious client and insider actors are not distinguished because tokens carry no identity (all token holders are equal and untraceable). Compromised AI agent is treated like any caller: it can only invoke read-only tools, but can exhaust the shared global rate limit for everyone. That all actors share one global limit is a documented trade-off (TRANSPORTS.md), not a defect, but it is a denial-of-service lever for any token holder (inference).",
+   "target_recommendation": "PROPOSAL: define the actor list in the threat model (anonymous network caller, authenticated client/agent, compromised or malicious portal and data contributor, supply-chain/third-party provider, maintainer/insider) and state for each: in scope, control, residual risk. Customers and competitors can be recorded as not applicable until accounts exist. The Security Owner decides which residual risks are accepted.",
+   "decision_owner": "Security Owner",
+   "validation": "Security Owner review of the actor table; each in-scope actor maps to at least one passing test or a named accepted risk.",
+   "related_questions": [
+    "Q112",
+    "Q114",
+    "Q115",
+    "Q116",
+    "Q117"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q113-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Security Owner",
+     "title": "Write a consolidated security threat model: assets, threat actors, trust boundaries and per-capability abuse cases",
+     "summary": "No repository document enumerates the assets, the threat actors, the trust boundaries between client, LLM, server and portals, or abuse cases per MCP capability. docs/01-program/SECURITY-MODEL.md has a threat-by-control table and a posture sentence, and SECURITY.md lists controls, but neither is organised as a threat model. Related open work: #57 (OAuth), #93 (SEC-24 remainder). Audit-derived proposals in this record can seed the document.",
+     "acceptance": "A reviewed document (for example docs/01-program/THREAT-MODEL.md) exists listing assets, actors, boundaries, abuse cases per tool/resource/prompt capability and the control and test for each; scripts/check-docs.sh or a conformance test fails if a published capability type is absent from it; the Security Owner has signed it off."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "No actor list exists; controls cover anonymous callers, hostile portal content and supply chain; authenticated clients are indistinguishable and insiders are admitted out of scope.",
+    "assessment": "Defence is strong against anonymous and hostile-portal actors, absent against a malicious token holder or insider; shared global limit lets one holder starve others.",
+    "target_recommendation": "Document actors with scope, control and accepted residual risk in the threat model; Security Owner decides what is accepted."
+   },
+   "external_sources": []
+  },
+  {
+   "question_id": "Q114",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "The posture rule is stated but the boundaries between client, LLM, tools and downstream services are not enumerated in a document; the boundaries exist in code and some are tested.",
+   "current_state": "Boundaries observed in code. (1) Local host to server over stdio: the server trusts its parent process, no authentication (`docs/01-program/COMPATIBILITY.md:216` table: 'none needed'; no code path exists for it). (2) Client to remote edge over HTTP: bearer check then global rate limit, then rmcp's Host and Origin checks, body cap (`crates/tn-mcp-remote/src/serve.rs:189-210`, `:455-482`); TLS is not terminated here (`crates/tn-mcp-remote/src/lib.rs:56-65`). (3) Tool arguments from the LLM-driven client are untrusted and policed in `tn-mcp-common` (`crates/tn-mcp-common/src/instrument.rs:382-430` refuses undeclared arguments; `dispatch` adds the response-byte ceiling and deadline). (4) Server to portals: only through `tn-http` with host/port allowlist, redirect re-checks and a public-address resolver (`docs/01-program/SECURITY-MODEL.md:144-275`; `crates/tn-http/tests/redirect_allowlist.rs`). (5) Portal content to model: the prompt-injection boundary; text is sanitised and labelled `portal_sourced_text`, with no injection detection by design (`crates/tn-mcp-security/src/budget.rs:94-107`). There are no connectors or downstream services beyond the portals, and no credential crosses any boundary outward.\n\n`SECURITY-MODEL.md:9` states the posture ('All portals, files, and tool inputs are untrusted until validated') but nothing documents the LLM-to-client and user-to-LLM boundaries: the server has no view of the end user or of whether a human approved a call.",
+   "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:8-16",
+     "note": "Posture and principles: untrusted until validated; least privilege; allowlists."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:189-210",
+     "note": "Streamable HTTP service configured stateless with Origin validation forced on."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/lib.rs:56-65",
+     "note": "States TLS termination, per-client limits, OAuth and multi-tenancy are outside the crate."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-security/src/budget.rs:94-107",
+     "note": "Sanitiser documents what it does not do: no instruction detection."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent",
+     "note": "Passed in central run (test_all.log, redirect_allowlist: 5 passed): a redirect off the portal allowlist is refused before it is sent; sibling tests in the same file cover other ports and loopback-resolving names."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::an_origin_nobody_listed_is_refused_with_403",
+     "note": "Passed: browser-origin boundary enforced."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:382-430",
+     "note": "accepted_arguments/unknown_arguments: an argument the tool schema does not declare is refused by name (the client-to-tool argument boundary)."
+    }
+   ],
+   "assessment": "The boundaries are real and mostly tested, but only the portal egress and the remote edge are documented as boundaries. The user-to-model-to-client boundary is outside the server's visibility; the model-facing boundary relies on labelling rather than prevention (documented limit). TLS and per-client attribution are delegated to an external proxy, an assumption, not a verified property (infrastructure out of scope).",
+   "target_recommendation": "PROPOSAL: add a trust-boundary diagram and table to the threat model: for each boundary, what crosses, what is trusted, the enforcing code and its test, and the external assumption (reverse proxy for TLS and client attribution).",
+   "decision_owner": "Technical Lead",
+   "validation": "Each boundary row cites an enforcing file and a passing test; reviewer walks one request end to end against the table.",
+   "related_questions": [
+    "Q112",
+    "Q113",
+    "Q115",
+    "Q116",
+    "Q120"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q114-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Security Owner",
+     "title": "Write a consolidated security threat model: assets, threat actors, trust boundaries and per-capability abuse cases",
+     "summary": "No repository document enumerates the assets, the threat actors, the trust boundaries between client, LLM, server and portals, or abuse cases per MCP capability. docs/01-program/SECURITY-MODEL.md has a threat-by-control table and a posture sentence, and SECURITY.md lists controls, but neither is organised as a threat model. Related open work: #57 (OAuth), #93 (SEC-24 remainder). Audit-derived proposals in this record can seed the document.",
+     "acceptance": "A reviewed document (for example docs/01-program/THREAT-MODEL.md) exists listing assets, actors, boundaries, abuse cases per tool/resource/prompt capability and the control and test for each; scripts/check-docs.sh or a conformance test fails if a published capability type is absent from it; the Security Owner has signed it off."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Boundaries exist in code: stdio (trusted parent), HTTP edge, argument policing, portal egress allowlist, sanitised portal-to-model text; only egress and edge are documented as boundaries.",
+    "assessment": "Mostly enforced and tested; user, LLM and client boundaries are invisible to the server, and TLS/client attribution rest on an unverified external proxy assumption.",
+    "target_recommendation": "Add a trust-boundary table and diagram to the threat model with enforcing code, tests and external assumptions."
+   },
+   "external_sources": []
+  },
+  {
+   "question_id": "Q115",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "Abuse cases are covered per attack in SECURITY-MODEL but not per capability; the server exposes only Tools, so the capability set is narrow; no decision recorded on future capabilities.",
+   "current_state": "The servers advertise only the tools capability: `ServerCapabilities::builder().enable_tools()` is the sole capability enabled (`crates/tn-mcp-common/src/identity.rs:83-96`, whose doc comment states that the family exposes no prompts, resources or subscriptions; asserted by the passing unit test `identity::tests::only_the_tools_capability_is_declared`); no Resources or Prompts are enabled (`grep -rnE \"enable_resources|enable_prompts|list_resources|list_prompts\" crates servers --include=*.rs` returned nothing). Progress notifications and cancellation are used for long calls (`crates/tn-mcp-common/src/progress.rs`).\n\nAbuse cases documented in `docs/01-program/SECURITY-MODEL.md:18-29`: prompt injection through portal text, tool poisoning (surface pinned by a golden file), resource poisoning (allowlist on every redirect hop), hidden-state abuse (no session), path traversal (SafeKey), parser abuse, repeated-call DoS, supply chain. Controls are tested: read-only guard `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` passed; dispatch policing and clamping in `tests/conformance/tests/instrumentation.rs`. Not covered by a stated abuse case: using `search`/`fetch` (discovery tools) as a vector to make the server fetch attacker-chosen portal-hosted documents (bounded by the allowlist), and approval-fatigue/overreach by the model, which the document addresses only by 'keeping sensitive actions out of the default tool set' (`:293-294`). Optional protocol features (progress, cancellation, tasks, elicitation, sampling) are not enumerated as abuse surfaces.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/identity.rs:83-96",
+     "note": "into_server_info enables tools only; its doc comment states the family deliberately exposes no prompts, resources or subscriptions."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-common/src/identity.rs::only_the_tools_capability_is_declared",
+     "note": "Passed in central run (test_all.log): server info declares tools and asserts prompts and resources are None."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rnE \"enable_resources|enable_prompts|list_resources|list_prompts\" crates servers --include=*.rs",
+     "note": "No output: no Resources or Prompts capability."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:18-29",
+     "note": "Threat-by-control table with 'what it does not cover' column."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal",
+     "note": "Passed: no write path to any portal."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:293-294",
+     "note": "Approval guidance: keep sensitive actions out of default tool set."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/unknown_tools.rs::unknown_tool_names_do_not_grow_memory",
+     "note": "Passed in central run: many unknown tool names sent over HTTP do not grow resident memory (guards the schema-cache growth abuse case)."
+    }
+   ],
+   "assessment": "Because every tool is read-only against allowlisted public portals, the attack surface per capability is mainly (a) injection into the model through returned text and (b) resource exhaustion. The first is mitigated by labelling and cleaning, not prevented. A per-tool abuse table is missing, so new tools get no checklist; sanitisation coverage is guarded by a lexical test that names every tool, which is a partial substitute. Optional features not used cannot be abused; that Resources and Prompts are intentionally off is stated only in a code comment and pinned by a unit test, not in a security or design document, and sampling, elicitation and tasks are not addressed anywhere.",
+   "target_recommendation": "PROPOSAL: in the threat model, give each capability (tools by family, plus an explicit 'Resources, Prompts, sampling, elicitation: not offered' line) a table of abuse cases, controls and tests, and require the table to be updated when a capability is added (enforced by a conformance guard similar to the sanitisation ledger).",
+   "decision_owner": "Security Owner",
+   "validation": "Conformance guard fails when a new capability type or tool is published without a threat-model row.",
+   "related_questions": [
+    "Q112",
+    "Q113",
+    "Q116",
+    "Q114"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q115-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Security Owner",
+     "title": "Write a consolidated security threat model: assets, threat actors, trust boundaries and per-capability abuse cases",
+     "summary": "No repository document enumerates the assets, the threat actors, the trust boundaries between client, LLM, server and portals, or abuse cases per MCP capability. docs/01-program/SECURITY-MODEL.md has a threat-by-control table and a posture sentence, and SECURITY.md lists controls, but neither is organised as a threat model. Related open work: #57 (OAuth), #93 (SEC-24 remainder). Audit-derived proposals in this record can seed the document.",
+     "acceptance": "A reviewed document (for example docs/01-program/THREAT-MODEL.md) exists listing assets, actors, boundaries, abuse cases per tool/resource/prompt capability and the control and test for each; scripts/check-docs.sh or a conformance test fails if a published capability type is absent from it; the Security Owner has signed it off."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Only the tools capability is advertised; threats are documented per attack with controls and gaps, and read-only plus sanitisation are test-verified; no per-capability abuse table.",
+    "assessment": "Surface is small and read-only; injection is mitigated by labelling, not prevented; new tools get no abuse-case checklist and unused features are not stated as off.",
+    "target_recommendation": "Add a per-capability abuse table to the threat model and guard it with a conformance test; state unused capabilities as not offered."
+   },
+   "external_sources": []
+  },
+  {
+   "question_id": "Q116",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Several client-independent properties are enforced and tested, but no document states the list as an invariant set, and prompt-injection resistance cannot hold server-side; the Security Owner must choose the invariants.",
+   "current_state": "Properties that hold in code regardless of client behaviour (verified): (1) no write operation can be made to any portal: `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` passed; (2) every outbound request passes the host, port and redirect allowlist and a public-address resolver, whatever the model asks for (`docs/01-program/SECURITY-MODEL.md:144-275`; `crates/tn-http/tests/redirect_allowlist.rs`); (3) TLS verification is never disabled (`tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification`); (4) in HTTP mode an unauthenticated request never reaches the tools (`crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface` passed) and the empty-token case fails closed (`crates/tn-mcp-remote/src/auth.rs:110-117` doc and `crates/tn-mcp-remote/src/config.rs:336-339` refuses to start with no token unless public mode is explicitly configured; in public mode, which `docs/01-program/SECURITY-MODEL.md:286-291` documents as a supported exception, property (4) does not hold and the edge rate limit is the only control); (5) every call has a ten-minute deadline, cancellation, panic catch and a response-byte ceiling (`crates/tn-mcp-common/src/instrument.rs`); (6) logs never carry rmcp payloads at default level (`crates/tn-observability/src/logging.rs::debug_logging_does_not_write_rmcp_payloads` passed).\n\nProperties that cannot hold server-side: that the model ignores injected instructions in portal text (the server only strips hidden characters and labels the text, `crates/tn-mcp-security/src/budget.rs:94-107`); that stdio callers are authentic (parent process is trusted). No document lists these as 'invariants independent of the client'.",
+   "evidence": [
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal",
+     "note": "Passed in central run (test_all.log): no write path."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification",
+     "note": "Passed in central run (test_all.log): no code in the family disables TLS verification."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface",
+     "note": "Passed: auth precedes tools."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-observability/src/logging.rs::debug_logging_does_not_write_rmcp_payloads",
+     "note": "Passed: log hygiene independent of client."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-security/src/budget.rs:94-107",
+     "note": "Documents that the sanitiser neither detects nor blocks injected instructions."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-http/tests/redirect_allowlist.rs::a_permitted_name_that_resolves_to_loopback_is_never_contacted",
+     "note": "Passed in central run (redirect_allowlist: 5 passed): the egress allowlist and public-address check hold whatever the portal or client asks; sibling tests cover off-list redirects and other ports."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/config.rs:336-339",
+     "note": "Without public mode, an empty token list is a startup error (ConfigError::NoToken): a remote server cannot start unauthenticated."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/src/config.rs::no_token_means_no_server",
+     "note": "Passed in central run (test_all.log:1568): no token yields ConfigError::NoToken."
+    }
+   ],
+   "assessment": "The enforced invariants are good and mostly tested (test-verified for the ones listed). The gap is statement and ownership: nobody has written down 'these must hold even if the client is malicious' so a future change (for example a write-capable tool, a forwarded credential or a stateful feature) has no explicit guard beyond the existing tests. Prompt injection is a residual risk accepted by design but not recorded as an accepted risk with an owner.",
+   "target_recommendation": "PROPOSAL: list the client-independent invariants (read-only, egress allowlist, TLS never off, auth before tools, bounded cost per call, redaction in logs, no credential forwarding) in SECURITY-MODEL.md, link each to its test, and record prompt injection as an accepted residual risk with the Security Owner's sign-off.",
+   "decision_owner": "Security Owner",
+   "validation": "Each invariant row resolves to a passing named test; sign-off recorded for the residual risk.",
+   "related_questions": [
+    "Q112",
+    "Q113",
+    "Q114",
+    "Q115",
+    "Q122"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q116-1",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Security Owner",
+     "title": "Write a consolidated security threat model: assets, threat actors, trust boundaries and per-capability abuse cases",
+     "summary": "No repository document enumerates the assets, the threat actors, the trust boundaries between client, LLM, server and portals, or abuse cases per MCP capability. docs/01-program/SECURITY-MODEL.md has a threat-by-control table and a posture sentence, and SECURITY.md lists controls, but neither is organised as a threat model. Related open work: #57 (OAuth), #93 (SEC-24 remainder). Audit-derived proposals in this record can seed the document.",
+     "acceptance": "A reviewed document (for example docs/01-program/THREAT-MODEL.md) exists listing assets, actors, boundaries, abuse cases per tool/resource/prompt capability and the control and test for each; scripts/check-docs.sh or a conformance test fails if a published capability type is absent from it; the Security Owner has signed it off."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Read-only, egress allowlist, TLS-never-off, auth-before-tools, per-call bounds and log hygiene hold regardless of client and are test-verified; injection resistance cannot be enforced server-side.",
+    "assessment": "Invariants are enforced but unstated as a set; future features could break them without an explicit guard; prompt injection is a silent accepted risk.",
+    "target_recommendation": "Publish the invariant list with a test per row and record prompt injection as an owner-accepted residual risk."
+   },
+   "external_sources": []
+  },
+  {
+   "question_id": "Q117",
+   "decision_status": "DECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Program documents state the current position as a deliberate boundary (COMPATIBILITY.md:256-267, TRANSPORTS.md:71-78: no OAuth, no per-user identity, revisit if per-user data appears), so the current position is DECIDED; distinct identities are not implemented; whether the position should change for hosted/OAuth-only clients is an open owner decision (#57, #68 items 16, 19, 20), which is why a Decision gap remains.",
+   "current_state": "The only identity concept is possession of a shared opaque bearer token. `Authenticator::check` returns pass or a failure reason and nothing else (`crates/tn-mcp-remote/src/auth.rs:176-214`); the request passed to rmcp carries no caller value (`crates/tn-mcp-remote/src/serve.rs:455-482`). End users, organisations, client applications, AI agents and machine integrations are therefore not distinguished: every holder of a listed token is the same principal, and in public mode there is no principal at all (`crates/tn-mcp-remote/src/auth.rs:176-182`: `Public` returns Ok without inspecting any header). stdio has no authentication.\n\nThe position is stated as a decision: `crates/tn-mcp-remote/src/auth.rs:1-35` ('Not OAuth ... no per-user data and no third party to delegate from'), `docs/01-program/TRANSPORTS.md:71-78` (OAuth 2.1 and multi-tenant isolation not done and why), `docs/01-program/COMPATIBILITY.md:213-221` (client table) and `:256-267` ('Two boundaries, stated rather than discovered'). Issue #57 records the option and its triggers; `#68` item 20 and 16 are unticked. The audit's `grep` for per-user keys, client ids and roles found only comments (see Q118).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/auth.rs:176-214",
+     "note": "Check returns Ok or a failure reason; no subject, scope or identity is produced."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:455-482",
+     "note": "Nothing about the caller is attached to the request handed to the MCP service."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TRANSPORTS.md:71-78",
+     "note": "States OAuth 2.1 and multi-tenant isolation are not implemented, with reasons."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:213-221",
+     "note": "Client table: stdio needs no auth; hosted connector with bearer token; hosted connector with no auth via public mode; a client requiring OAuth 2.1 is Not supported (line 221)."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:256-267",
+     "note": "'Two boundaries, stated rather than discovered': No OAuth 2.1 because there is no delegated user identity or per-user data; revisit if per-user data is ever served; points to #57."
+    },
+    {
+     "type": "issue",
+     "ref": "#57",
+     "note": "Records the OAuth 2.1 option, its costs and the triggers (named blocked deployment, per-user data, per-client limit)."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"\\b(rbac|roles?|permissions?|authori[sz]ation policy|allowed_tools|acl)\\b\" --include=*.rs crates/tn-mcp-remote/src crates/tn-mcp-common/src servers",
+     "note": "Only an unrelated comment about window parameters (crates/tn-mcp-common/src/window.rs:138): no roles or permissions."
+    }
+   ],
+   "assessment": "Adequate for a keyless public-data service whose purpose is protecting portal capacity. Consequences: no per-client rate limit, no attribution in logs, no way to revoke one client (see Q121), and all token holders share the global limit. The decision is conditional: auth.rs names per-user data as the revisit trigger. The knock-on cost is that OAuth-only clients cannot connect and must be served unauthenticated (public mode), which is the weaker posture. The owner has not ticked #68 items 16 and 20 so whether public mode or OAuth is intended for real deployments is open.",
+   "target_recommendation": "PROPOSAL: keep the single-principal model for stdio and shared-team bearer deployments; decide explicitly whether any other identity class is required (organisation, client application, agent, machine) and record 'not required' per class if so. If a hosted public endpoint is intended (#68 item 19), cost option B (validate tokens from an external issuer; subject becomes the rate-limit and log key) before choosing public mode.",
+   "decision_owner": "Product Owner",
+   "validation": "Decision recorded in TRANSPORTS.md and #68 with a reopen trigger; if identities are added, tests show per-subject limit and attribution.",
+   "related_questions": [
+    "Q118",
+    "Q119",
+    "Q120",
+    "Q121",
+    "Q122"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q117-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the remote-edge identity model: shared bearer only, or validation of externally issued OAuth 2.1 tokens",
+     "summary": "Remote mode has one credential class: a shared opaque bearer token (or none in public mode) carrying no identity, audience, scope or expiry. #57 records the OAuth 2.1 option and its triggers; #68 item 20 (is ChatGPT a v1 target) is unticked, and #68 item 16 asks whether public mode is meant for real deployments. The owner decision is needed on which authentication mechanisms are supported and what identity classes (organisation, client, agent, machine) the edge must distinguish. Tracked by #57 and #68 items 16 and 20; this gap asks for the decision to be recorded in docs/01-program/TRANSPORTS.md.",
+     "acceptance": "A dated decision is recorded in TRANSPORTS.md and on #57/#68 stating the supported mechanisms, the identity classes distinguished (or explicitly not), and the trigger that would reopen it; COMPATIBILITY.md client table agrees."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Only a shared opaque bearer token (or no credential in public mode) exists; no users, orgs, clients, agents or machines are distinguished; documented as intentional.",
+    "assessment": "Fits a public-data capacity guard but gives no attribution, per-client limit or single-client revocation; OAuth-only clients must use weaker public mode; #68 items 16/20 unresolved.",
+    "target_recommendation": "Record which identity classes are required (or not) and cost external-issuer token validation before choosing public mode for any hosted endpoint."
+   },
+   "external_sources": []
+  },
+  {
+   "question_id": "Q118",
+   "decision_status": "DECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Program documents state the supported mechanisms (bearer, public mode, stdio without auth) and that OAuth 2.1 is not supported (TRANSPORTS.md:77, COMPATIBILITY.md:221 and :256-267), so the current set is DECIDED; only static-token and no-auth options are implemented (PARTIAL against the mechanisms the question lists); whether the target set changes is an open owner call (#57, #68 item 20).",
+   "current_state": "Supported mechanisms: (a) shared static bearer tokens, one or several, from `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE`, minimum 32 bytes and 8 distinct characters, constant-time comparison (`crates/tn-mcp-remote/src/config.rs:129-136`, `:310-353`; `crates/tn-mcp-remote/src/auth.rs:176-214`); (b) public mode with no credential, requiring both `TN_MCP_AUTH=public` and `TN_MCP_PUBLIC_ACK=yes-serve-unauthenticated`, refused alongside a token (`config.rs:144` (`PUBLIC_ACKNOWLEDGEMENT`), `:418-445`); (c) stdio, no authentication. Not supported: OAuth 2.1, authorization-code flow, PKCE, dynamic client registration, service accounts, delegated authentication, API keys distinct from the bearer. The MCP authorization framework is not implemented: the 401 carries `WWW-Authenticate: Bearer realm=\"mcp\"` only (`crates/tn-mcp-remote/src/serve.rs:499-510`), and no `/.well-known/oauth-protected-resource` document is served (any other path returns 404, `serve.rs:448-453`).\n\nDocuments: `docs/01-program/TRANSPORTS.md:77` and `docs/01-program/COMPATIBILITY.md:221` ('A client requiring OAuth 2.1 ... Not supported') and `:256-267`. Issue #57 (open, area:security) records what OAuth would take and recommends costing delegation to an external issuer first. `#68` item 20 ('Is ChatGPT a v1 target? That decides whether OAuth stays unstarted') is unticked. Prior review noted that Claude custom connectors accept static header credentials, so some hosted clients are not blocked (recorded in the trigger-review text of roadmap issue #67 for #57, which cites the vendor documentation; not re-verified by this audit; a user report that org-managed connectors assume OAuth was not verified).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/auth.rs:176-214",
+     "note": "Bearer check: case-insensitive scheme, constant-time compare across all tokens."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/config.rs:310-353",
+     "note": "Token sources, strength rules and the public-mode exclusivity."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:499-510",
+     "note": "401 response with Bearer challenge only, no resource_metadata."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"oauth|oidc|openid|jwks|\\bjwt\\b|resource_metadata|oauth-protected-resource\" --include=*.rs --include=*.toml crates servers",
+     "note": "4 hits, all comments stating OAuth is not implemented (auth.rs, lib.rs, edge.rs); no implementation, no metadata endpoint."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::public_mode_serves_a_request_that_carries_no_credential",
+     "note": "Passed: public mode behaves as documented."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TRANSPORTS.md:71-78",
+     "note": "OAuth 2.1 not implemented; public mode exists for that case."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:221",
+     "note": "Client table row: 'A client requiring OAuth 2.1 | Streamable HTTP | OAuth | Not supported'."
+    },
+    {
+     "type": "issue",
+     "ref": "#57",
+     "note": "Open: OAuth 2.1 option with triggers and cost; #68 item 20 decides whether it stays unstarted."
+    },
+    {
+     "type": "external",
+     "ref": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+     "note": "MCP authorization framework: servers that implement it must serve Protected Resource Metadata (RFC 9728) and validate token audience; authorization is optional for a server."
+    }
+   ],
+   "assessment": "A bearer-or-nothing position is permitted by the specification and is simple and low-attack-surface, but leaves OAuth-only clients with only public mode. Public mode, intended as an exception, therefore becomes the only path for some clients; that raises the stakes of #68 item 16. Static tokens have no expiry, scope or audience; they are shared, so revoking or attributing one client is impossible. API keys per client and service accounts are not provided; machine-to-machine use is the same shared token.",
+   "target_recommendation": "PROPOSAL (options, not a decision): A) stay bearer-only for stdio/team use and document it as final until a trigger fires; B) add validation of tokens from an external OAuth 2.1 issuer with RFC 9728 metadata and audience checks (smaller than running an issuer); C) add per-client API keys (labelled bearer tokens) as a stepping stone giving attribution and revocation. Recommended ordering for costing: C then B. Trade-offs: B adds JWKS caching, key rotation and new failure modes (#57 list).",
+   "decision_owner": "Product Owner",
+   "validation": "Owner decision recorded; if B is chosen, interoperability tests against a reference client for the 2026-07-28 authorization flow and negative tests for wrong issuer/audience/expiry.",
+   "related_questions": [
+    "Q117",
+    "Q119",
+    "Q120",
+    "Q121",
+    "Q122"
+   ],
+   "external_sources": [
+    "Model Context Protocol specification, Authorization (2026-07-28) — modelcontextprotocol.io — https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization — retrieved 2026-12-11"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q118-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the remote-edge identity model: shared bearer only, or validation of externally issued OAuth 2.1 tokens",
+     "summary": "Remote mode has one credential class: a shared opaque bearer token (or none in public mode) carrying no identity, audience, scope or expiry. #57 records the OAuth 2.1 option and its triggers; #68 item 20 (is ChatGPT a v1 target) is unticked, and #68 item 16 asks whether public mode is meant for real deployments. The owner decision is needed on which authentication mechanisms are supported and what identity classes (organisation, client, agent, machine) the edge must distinguish. Tracked by #57 and #68 items 16 and 20; this gap asks for the decision to be recorded in docs/01-program/TRANSPORTS.md.",
+     "acceptance": "A dated decision is recorded in TRANSPORTS.md and on #57/#68 stating the supported mechanisms, the identity classes distinguished (or explicitly not), and the trigger that would reopen it; COMPATIBILITY.md client table agrees."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Supported: shared static bearer tokens, explicit public mode, stdio with none; OAuth 2.1, PKCE, code flow, API keys and service accounts are absent and no protected-resource metadata is served.",
+    "assessment": "Permitted by the spec and low risk, but OAuth-only clients are pushed to public mode; static tokens have no expiry, scope or per-client revocation.",
+    "target_recommendation": "Owner to choose: stay bearer-only, add labelled per-client keys, or validate externally issued OAuth tokens; cost external-issuer validation first."
+   }
+  },
+  {
+   "question_id": "Q119",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "NOT_IMPLEMENTED",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No token validation beyond exact match exists and no decision on expiry, audience or scope for tokens is recorded beyond 'not OAuth'. Resolving it first needs the owner's choice of identity model (Q117/Q118, #57, #68 item 20); only after that does the MCP authorization specification and RFC 8707 fix what validation must do, so the class is HUMAN_DECISION_REQUIRED.",
+   "current_state": "Tokens are opaque strings compared for equality. There is no issuer, audience, expiry, scope, signature or intended-resource check: `Authenticator::check` compares the presented value against each configured token with `ct_eq` and returns `Rejected` otherwise (`crates/tn-mcp-remote/src/auth.rs:176-214`). A token never expires until the process is restarted without it. The presented token is never forwarded anywhere (no `Authorization` or bearer code exists in the outbound crates; see command). Token substitution between servers is possible by construction: the family's eight binaries accept whatever tokens their own environment lists, so reuse of one token across binaries is an operator choice with no technical separation, and a token valid for one binary is valid for another configured with it (inference from the single configuration path, `config.rs:310-353`).\n\nThe MCP specification, for servers that implement authorization, requires tokens be issued for the server as audience and forbids token passthrough ([external](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)); this server does not implement that framework and does not claim to (`docs/01-program/COMPATIBILITY.md:221`, `:256-267`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/auth.rs:176-214",
+     "note": "Exact constant-time match; no claims are parsed."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"oauth|oidc|openid|jwks|\\bjwt\\b|resource_metadata|oauth-protected-resource\" --include=*.rs --include=*.toml crates servers",
+     "note": "4 hits, all comments: no JWT, JWKS, issuer, audience or resource-metadata code."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"Authorization|bearer\" --include=*.rs crates/tn-ckan-client crates/tn-http crates/tn-ins-client crates/tn-html-crawl",
+     "note": "No hits: no token passthrough upstream."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::a_wrong_token_is_refused_exactly_like_a_missing_one",
+     "note": "Passed in central run (test_all.log:1611): a wrong token gets the same 401 as a missing one."
+    },
+    {
+     "type": "external",
+     "ref": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+     "note": "Servers implementing authorization MUST validate that tokens were issued for them as audience (MCP specification, authorization section, as read for this audit)."
+    },
+    {
+     "type": "issue",
+     "ref": "#57",
+     "note": "Lists JWKS fetch, cache, rotation and aud/iss/exp checks as the work that validation would require."
+    }
+   ],
+   "assessment": "For a shared-secret design the absence of claims validation is internally consistent: confusion between audiences cannot occur because there are no issuers. The weakness is the lack of any expiry or binding: a leaked token is valid forever and across any binary configured with it. If OAuth is adopted, issuer, audience (RFC 8707 resource), expiry, scope and signature checks become mandatory and need negative tests. Not established: whether operators reuse one token across binaries (deployment practice).",
+   "target_recommendation": "PROPOSAL: until OAuth is chosen, recommend (documentation) distinct tokens per binary and per client. If option B of Q118 is chosen, specify validation: allowed issuer list, audience equal to the server's canonical URI, exp/nbf with small skew, signature via issuer JWKS with bounded cache, required scope, rejection of tokens lacking audience; add table-driven negative tests for each claim.",
+   "decision_owner": "Security Owner",
+   "validation": "Test matrix with wrong issuer, wrong audience, expired, not-yet-valid, bad signature, wrong scope, replayed token for another server: each yields the same generic 401; conformance with the 2026-07-28 authorization spec.",
+   "related_questions": [
+    "Q118",
+    "Q117",
+    "Q120",
+    "Q121"
+   ],
+   "external_sources": [
+    "Model Context Protocol specification, Authorization (2026-07-28) — modelcontextprotocol.io — https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization — retrieved 2026-12-11",
+    "MCP Security Best Practices (2026-07-28) — modelcontextprotocol.io — https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices — retrieved 2026-12-11"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q119-1",
+     "type": "Decision",
+     "priority": "P2",
+     "owner_role": "Product Owner",
+     "title": "Decide the remote-edge identity model: shared bearer only, or validation of externally issued OAuth 2.1 tokens",
+     "summary": "Remote mode has one credential class: a shared opaque bearer token (or none in public mode) carrying no identity, audience, scope or expiry. #57 records the OAuth 2.1 option and its triggers; #68 item 20 (is ChatGPT a v1 target) is unticked, and #68 item 16 asks whether public mode is meant for real deployments. The owner decision is needed on which authentication mechanisms are supported and what identity classes (organisation, client, agent, machine) the edge must distinguish. Tracked by #57 and #68 items 16 and 20; this gap asks for the decision to be recorded in docs/01-program/TRANSPORTS.md.",
+     "acceptance": "A dated decision is recorded in TRANSPORTS.md and on #57/#68 stating the supported mechanisms, the identity classes distinguished (or explicitly not), and the trigger that would reopen it; COMPATIBILITY.md client table agrees."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Tokens are opaque and matched by exact constant-time comparison; no issuer, audience, expiry, scope or signature checks exist and nothing is passed upstream.",
+    "assessment": "Consistent for shared secrets, but a leaked token never expires and works on any binary configured with it; OAuth would make claim checks mandatory.",
+    "target_recommendation": "Recommend distinct per-binary tokens now; if OAuth is chosen, specify issuer, audience, expiry, signature and scope validation with negative tests."
+   }
+  },
+  {
+   "question_id": "Q120",
+   "decision_status": "DECIDED",
+   "implementation_status": "NOT_APPLICABLE",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "The design states that there is no user identity and upstream calls are anonymous; propagation is not applicable today, and the code confirms nothing is propagated.",
+   "current_state": "No identity is propagated because none exists. The edge produces no subject (`crates/tn-mcp-remote/src/auth.rs:176-214`), the request handed to rmcp carries no caller value (`crates/tn-mcp-remote/src/serve.rs:455-482`) and tools take no caller context. Downstream connectors are only the public portals; all upstream traffic is anonymous and read-only (`crates/tn-http/src/client.rs:487-495` builds every request as a GET or, for the INS XML query, a POST, with no identity header), and no code in the outbound crates handles an `Authorization` header (see command). The documents say so: `docs/01-program/COMPATIBILITY.md:256-267`, `docs/01-program/SECURITY-MODEL.md:279-291` and `crates/tn-mcp-remote/src/auth.rs:1-26`. Logs do not include a caller identity; the failure log records only the reason (`crates/tn-mcp-remote/src/serve.rs:460-464`).",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:455-482",
+     "note": "No caller identity is attached to forwarded requests."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"Authorization|bearer\" --include=*.rs crates/tn-ckan-client crates/tn-http crates/tn-ins-client crates/tn-html-crawl",
+     "note": "No hits: no credential or identity is sent to portals."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/client.rs:487-495",
+     "note": "Every outbound request is built as a GET, or a POST with a content type and body (the INS XML query); no Authorization or identity header is added."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:279-291",
+     "note": "States authentication protects nobody's secrets ('there are none') and only decides who may spend the portals' capacity."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:256-267",
+     "note": "States there is no delegated user identity: no per-user data and no third party to delegate from; revisit if per-user data is ever served."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/auth.rs:1-35",
+     "note": "Header comment explains why no delegated identity exists and when to revisit."
+    }
+   ],
+   "assessment": "Not applicable while the product has no per-user data and public upstreams: the absence of propagation is deliberate and avoids confused-deputy and token-passthrough classes. It would become a requirement if a per-user or authenticated upstream source were added (for example a registry portal with keys); no such source exists, and the parked registre portal is not read. The absence of any request-scoped context object means a future change must introduce one deliberately (inference).",
+   "target_recommendation": "No change proposed now, because no user identity or authenticated upstream exists. Trigger for revisit: any tool serving per-caller data, an authenticated upstream, or per-client limits (#57). At that point define a request-scoped principal set at the edge, never forwarded as a token, and carried into logs and rate limiting.",
+   "decision_owner": "Technical Lead",
+   "validation": "A conformance guard that no outbound request carries an Authorization header while the product has no authenticated upstream; revisit when #57 triggers.",
+   "related_questions": [
+    "Q117",
+    "Q118",
+    "Q119",
+    "Q114"
+   ],
+   "gaps": [],
+   "no_issue_reason": "No user identity or authenticated upstream exists, so there is nothing to propagate; the revisit trigger is already tracked by #57, and the conditional guard idea is folded into the Q117/Q118 decision gap.",
+   "csv_summary": {
+    "current_state_summary": "No identity exists to propagate: the edge yields no subject, tools take no caller context, and all portal traffic is anonymous read-only with no Authorization header.",
+    "assessment": "Deliberate and safe from confused-deputy and passthrough risks today; becomes a requirement if per-user data or an authenticated upstream is added.",
+    "target_recommendation": "No change now; on a #57 trigger add a request-scoped principal set at the edge, used for logs and limits but never forwarded as a token."
+   },
+   "external_sources": []
+  },
+  {
+   "question_id": "Q121",
+   "decision_status": "UNDECIDED",
+   "implementation_status": "PARTIAL",
+   "evidence_status": "TEST_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "DEPLOYMENT.md:200-210 documents the current provisioning and two-restart rotation procedure and states reload is not implemented, and #93 lists reload and a failed-auth throttle as open work; but no authoritative document decides expiry, per-credential revocation, recovery or a rapid-invalidation target, so the lifecycle as asked is UNDECIDED. Multi-token rotation and fail-closed provisioning are implemented and tested; rapid revocation and recovery are not (PARTIAL).",
+   "current_state": "Provisioning: operator-supplied via `TN_MCP_TOKEN` (comma list) or `TN_MCP_TOKEN_FILE`; setting both is refused; each token needs 32 bytes and 8 distinct characters; an empty list refuses to start (`crates/tn-mcp-remote/src/config.rs:310-353`). Storage: environment or a file owned by the operator; the process holds tokens in memory, never prints them (`config.rs:218-228`) and the Debug of `Authenticator` omits them (`crates/tn-mcp-remote/src/auth.rs:56-72`). No generation tooling exists. Rotation: several tokens are accepted together so there is no client outage (`edge.rs::every_configured_token_works_so_rotation_needs_no_downtime` passed), but tokens are read once at start-up so rotation is two restarts (`docs/04-ops-reference/DEPLOYMENT.md:200-210`: 'Reloading tokens without a restart is not implemented'). Expiry: none. Revocation: only by removing the token and restarting; there is no per-token identifier, so a compromised token cannot be singled out in logs. Recovery: no procedure documented beyond rotation. Failed authentication is not throttled: the rate limiter runs only after authentication, and `an_unauthenticated_flood_does_not_consume_the_quota` passed, proving flood protection of quota rather than brute-force throttling.\n\n`#93` records 'the parts of SEC-24 not done': a throttle on failed authentication, sampling of 401 log lines, and rotation without two restarts (SIGHUP re-read). Issue #57 also lists the restart-based rotation window as a cost.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/config.rs:310-353",
+     "note": "Token sources, exclusivity, length and variety rules, NoToken refusal."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/DEPLOYMENT.md:200-210",
+     "note": "Rotation is two restarts; reload without restart not implemented."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::every_configured_token_works_so_rotation_needs_no_downtime",
+     "note": "Passed in central run (test_all.log): old and new token both work during rotation."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_flood_does_not_consume_the_quota",
+     "note": "Passed in central run (test_all.log): failed auth does not consume rate quota (no throttle on failures either)."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"SIGHUP|reload\" --include=*.rs crates/tn-mcp-remote/src",
+     "note": "No output: no reload path for tokens."
+    },
+    {
+     "type": "issue",
+     "ref": "#93",
+     "note": "Open item: throttle on failed authentication, 401 log sampling and SIGHUP re-read of token file not done (SEC-24)."
+    },
+    {
+     "type": "issue",
+     "ref": "#57",
+     "note": "Notes revoking one client needs a restart and leaves a window where the old credential works."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"sighup|signal::unix|reload\" --include=*.rs crates servers",
+     "note": "Only crates/tn-mcp-remote/src/serve.rs:555, a SIGTERM handler for shutdown; no token reload anywhere in the workspace."
+    }
+   ],
+   "assessment": "Adequate for a small shared-secret deployment but weak for rapid invalidation after suspected compromise: the response is edit config and restart, each restart interrupting service, with no way to know which holder leaked a token. Tokens never expire, so a forgotten token stays valid indefinitely. Online guessing is impractical given 32-byte minimum (inference), yet the absence of any failed-attempt throttle or alerting means probing would go unnoticed except in warning logs. Out of scope: secret-manager choice and platform operations; only the application's ability to reload and identify tokens is assessed.",
+   "target_recommendation": "PROPOSAL: (1) re-read the token file on SIGHUP (or on a timer) with atomic swap and a log line stating counts only; (2) support labelled tokens (`label:token` in the file) so logs and metrics name the label, never the value; (3) optional expiry date per token; (4) failed-auth throttle per peer address with an operator-visible counter; (5) a documented compromise runbook (rotate, check logs by label). Trade-offs: labels add a file format; per-peer throttle depends on a trustworthy peer address behind a proxy (external assumption).",
+   "decision_owner": "Security Owner",
+   "validation": "edge.rs tests: removal of a token from the file plus SIGHUP makes it refused immediately; throttle test; runbook drill.",
+   "related_questions": [
+    "Q117",
+    "Q118",
+    "Q119",
+    "Q122"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q121-1",
+     "type": "Engineering",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Add credential lifecycle controls to the remote edge: reload without restart, per-credential revocation, failed-authentication throttle",
+     "summary": "Tokens are read once at start-up; rotation is two restarts and revoking one token means restarting every client's endpoint (docs/04-ops-reference/DEPLOYMENT.md 'Token rotation'). There is no failed-authentication throttle, no per-token identifier in logs and no expiry. #93 lists the remainder of SEC-24 (throttle, 401 log sampling, SIGHUP re-read) as open. This gap carries that work and adds named per-token labels so a compromised token can be identified and removed. The Security Owner also needs to decide whether tokens carry an expiry and what invalidation time after suspected compromise is required.",
+     "acceptance": "Sending SIGHUP (or equivalent) re-reads TN_MCP_TOKEN_FILE and a removed token is refused on its next request without a restart, shown by an edge.rs test; repeated failed authentication from one peer is throttled and tested; log lines identify a token by label, never by value; DEPLOYMENT.md documents the compromise runbook."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Tokens come from env or file with strength rules; multi-token rotation works but needs two restarts; no expiry, per-token label, throttle or revocation without restart.",
+    "assessment": "Fine for a small shared-secret setup, slow and blind for suspected compromise; open work already listed in #93.",
+    "target_recommendation": "Add SIGHUP reload, labelled tokens, optional expiry, failed-auth throttle and a compromise runbook."
+   },
+   "external_sources": []
+  },
+  {
+   "question_id": "Q122",
+   "decision_status": "DECIDED",
+   "implementation_status": "NOT_APPLICABLE",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "DECIDED: COMPATIBILITY.md:143-145 and SECURITY-MODEL.md:28 state the stateless core as policy (legacy_session_mode off, no per-connection state). Implementation NOT_APPLICABLE because remote mode has no session to bind, expire or terminate; per-request bearer authentication replaces it (token replay and expiry are Q121). CODE_VERIFIED: the configuration and the rmcp 3.12.1 dispatch path were traced, but no repository test asserts the 405 / no-session-header behaviour. CODE_VERIFIABLE: the residual question (does the shipped binary ever issue or honour a session) can be settled by an edge test, with no owner decision or external source needed.",
+   "current_state": "Remote mode runs rmcp's Streamable HTTP service with `legacy_session_mode = false` and `json_response = true` (`crates/tn-mcp-remote/src/serve.rs:189-197`); Origin validation is forced on (`:207`). Each request is authenticated on its own (`:455-465`): there is no session, no session identifier, no cookie and no per-session data, so fixation, hijack and cross-session confusion have nothing to attach to. `docs/01-program/SECURITY-MODEL.md:28` states 'no per-connection business state' and 'there is no session to abuse'. Replay: a captured bearer request can be replayed by anyone who holds it; there is no nonce or timestamp, because the token itself is the bearer credential. The `LocalSessionManager::default()` is still constructed (`serve.rs:210`) as rmcp requires; no repository test exercises it with sessions off. `grep -rniE \"Mcp-Session-Id|session_id\" --include=*.rs crates servers` returned nothing: neither the code nor the tests assert that no session header is issued or that GET and DELETE on `/mcp` return 405. Tracing the vendored rmcp 3.12.1 source (the dependency, not this repository): `StreamableHttpService::handle` serves GET only when `legacy_session_mode` is on or the session manager has an event store, and DELETE only when `legacy_session_mode` is on; anything else gets 405. `LocalSessionManager::default()` has no event store. rmcp's own default for `legacy_session_mode` is `true`, so the explicit `false` at `serve.rs:193` is what makes remote mode stateless. No repository test pins this.",
+   "evidence": [
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:189-210",
+     "note": "Sessions off, JSON responses, Origin validation forced; session manager constructed as the SDK requires."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:28",
+     "note": "Hidden-state abuse row: no per-connection state, legacy session mode off."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:143-145",
+     "note": "Policy: 'Stateless core. No hidden per-connection business state. In remote mode legacy_session_mode is off, so requests are served without a session', as SEP-2567 requires for 2026-07-28."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/serve.rs:455-465",
+     "note": "Authentication runs on every request independently."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rniE \"Mcp-Session-Id|session_id\" --include=*.rs crates servers",
+     "note": "No output: no session header handling and no test asserting it is absent."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-mcp-remote/tests/edge.rs::a_correct_token_gets_through_to_the_protocol",
+     "note": "Passed (test_all.log:1605): a single POST carrying the token gets an initialize result with HTTP 200. It shows a request is served with no prior session. It does not assert that no session header comes back."
+    },
+    {
+     "type": "external",
+     "ref": "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices",
+     "note": "2026-07-28 revision removes protocol-level sessions; replaces session hijacking guidance by State Handle Hijacking; servers that implement authorization must verify every inbound request."
+    },
+    {
+     "type": "command",
+     "ref": "d=~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rmcp-3.12.1; grep -n \"legacy_session_mode\\|METHOD_NOT_ALLOWED\" $d/src/transport/streamable_http_server/tower.rs; sed -n 1955,1985p $d/src/transport/streamable_http_server/tower.rs",
+     "note": "rmcp 3.12.1 dependency source: default legacy_session_mode: true (line 341); handle() routes GET only if legacy_session_mode or an event store exists, DELETE only if legacy_session_mode, and returns 405 otherwise (1966-1983). LocalSessionManager's event_store is None unless with_event_store is called (session/local.rs:39-46, 180-182)."
+    }
+   ],
+   "assessment": "With sessions off the session-class attacks do not apply, and per-request authentication satisfies the specification's 'verify all inbound requests'. Residual risks: (a) token replay if a token leaks (see Q121); (b) legacy clients that send `initialize` and expect a session may be answered per their revision but session behaviour is not tested here; (c) stdio sessions are bound to the process and its parent, with no protection against a hostile parent; (d) the 405 and no-session-header behaviour depends on rmcp, whose default is sessions ON, and on one config line; it is traced in the SDK source but not pinned by a repository test, so a refactor or SDK change could silently reintroduce sessions. If tools ever return state handles, they need binding to an identity, which cannot exist until identity does.",
+   "target_recommendation": "PROPOSAL: add an edge test asserting that no `Mcp-Session-Id` header is returned, that a supplied one is ignored, and that GET and DELETE on `/mcp` return 405, so a future rmcp default change is caught. Keep the stateless decision; record that state handles must be bound to an authenticated principal if introduced.",
+   "decision_owner": "Technical Lead",
+   "validation": "New edge.rs tests passing against rmcp 3.12.x; re-run on each rmcp upgrade.",
+   "related_questions": [
+    "Q116",
+    "Q117",
+    "Q121",
+    "Q119"
+   ],
+   "external_sources": [
+    "MCP Security Best Practices (2026-07-28) — modelcontextprotocol.io — https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices — retrieved 2026-12-11"
+   ],
+   "gaps": [
+    {
+     "gap_id": "G-Q122-1",
+     "type": "Validation",
+     "priority": "P3",
+     "owner_role": "Technical Lead",
+     "title": "Add edge tests pinning the stateless session behaviour of remote mode",
+     "summary": "No repository test asserts that remote mode issues no Mcp-Session-Id, ignores a supplied one, and answers GET/DELETE on /mcp with 405; the behaviour depends on rmcp's defaults (legacy_session_mode false) and an SDK upgrade could change it silently. grep for Mcp-Session-Id in crates and servers finds nothing.",
+     "acceptance": "tests in crates/tn-mcp-remote/tests/edge.rs pass: no Mcp-Session-Id in responses, a supplied header is ignored, GET and DELETE on /mcp return 405; they run in CI."
+    }
+   ],
+   "csv_summary": {
+    "current_state_summary": "Remote mode is stateless: sessions off, per-request bearer check, Origin validation forced; no session id exists to fixate or hijack; replay of a leaked token is possible.",
+    "assessment": "Session attacks do not apply; remaining risks are token replay and an unasserted dependency on rmcp for 405 and no session header.",
+    "target_recommendation": "Keep stateless design; add edge tests pinning no Mcp-Session-Id and 405 on GET/DELETE so an SDK change is caught."
+   }
+  }
+ ]
+}

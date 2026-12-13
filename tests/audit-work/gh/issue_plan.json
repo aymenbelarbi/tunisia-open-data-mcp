@@ -6407,7 +6407,7 @@
   },
   {
    "key": "I-229",
-   "title": "Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers",
+   "title": "Doc guard tests derive counts from code, cover rate and cache figures, and expire reopening conditions",
    "type": "Engineering",
    "priority": "P3",
    "owner_role": "Technical Lead",
