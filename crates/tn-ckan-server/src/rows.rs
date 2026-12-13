@@ -906,6 +906,22 @@ impl Downloads {
             ));
         }
 
+        // A host measured to serve nothing and not on the allowlist (the two `openbaladiati`
+        // names since #209) is explained, not refused as policy: `HostNotAllowed` would say
+        // this server declines to fetch it, when the truth is that the portal's host no
+        // longer has the file. Answered here, before a client is built or a request made.
+        if !download_allowlist().permits(host)
+            && let Some((orphan, why)) = crate::catalog::orphaned_host(url.as_str())
+        {
+            return Err(ToolFailure::new(
+                ToolErrorKind::UnsupportedResource,
+                format!(
+                    "this file is not retrievable. Its host, `{orphan}`: {why}. No request \
+                     was made. The dataset's metadata is real; the download is not."
+                ),
+            ));
+        }
+
         Ok(self.client(host)?.get_bytes(url).await?)
     }
 
@@ -1488,6 +1504,68 @@ mod tests {
         );
     }
 
+    /// #209: the two `openbaladiati` names are off the allowlist, and a resource on either
+    /// is answered with the orphaned-host explanation, not `HostNotAllowed`, and without a
+    /// client being built (so without a request).
+    #[tokio::test]
+    async fn a_resource_on_a_removed_orphaned_host_gets_the_explanation_without_a_request() {
+        for host in ["openbaladiati.tn", "app.openbaladiati.tn"] {
+            assert!(!download_allowlist().permits(host));
+            let url = Url::parse(&format!("https://{host}/dataset/x/download/a.csv")).unwrap();
+            let downloads = Downloads::default();
+            let failure = downloads.fetch(&url).await.unwrap_err();
+            assert_eq!(failure.kind(), ToolErrorKind::UnsupportedResource, "{host}");
+            assert!(!failure.kind().is_retryable());
+            let text = failure.to_string();
+            assert!(text.contains("not retrievable"), "{host}: {text}");
+            assert!(text.contains(host), "{host}: {text}");
+            assert!(text.contains("No request was made"), "{host}: {text}");
+            assert!(
+                downloads
+                    .clients
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .is_empty(),
+                "a client was built for {host}"
+            );
+        }
+        // A host that is merely off the family keeps the policy answer.
+        let url = Url::parse("https://example.com/a.csv").unwrap();
+        assert_eq!(
+            Downloads::default().fetch(&url).await.unwrap_err().kind(),
+            ToolErrorKind::HostNotAllowed
+        );
+    }
+
+    /// Spelling variants of a removed name are still refused without a request: the
+    /// explanation is keyed the same way the allowlist is (case, trailing dot), and a
+    /// lookalike subdomain is not mistaken for the orphaned name.
+    #[tokio::test]
+    async fn spelling_variants_of_a_removed_host_are_refused_without_a_request() {
+        for spelled in [
+            "https://OPENBALADIATI.TN/a.csv",
+            "https://openbaladiati.tn./a.csv",
+            "https://app.openbaladiati.tn:443/a.csv",
+        ] {
+            let downloads = Downloads::default();
+            let failure = downloads
+                .fetch(&Url::parse(spelled).unwrap())
+                .await
+                .unwrap_err();
+            assert_eq!(
+                failure.kind(),
+                ToolErrorKind::UnsupportedResource,
+                "{spelled}"
+            );
+            assert!(downloads.clients.lock().unwrap().is_empty(), "{spelled}");
+        }
+        let failure = Downloads::default()
+            .fetch(&Url::parse("https://evil.openbaladiati.tn/a.csv").unwrap())
+            .await
+            .unwrap_err();
+        assert_eq!(failure.kind(), ToolErrorKind::HostNotAllowed);
+    }
+
     #[tokio::test]
     async fn an_off_family_download_url_is_refused_before_any_request() {
         let url = Url::parse("https://example.com/evil.csv").unwrap();
@@ -1595,7 +1673,7 @@ mod tests {
         for host in [
             "catalog.agridata.tn",
             "www.openculture.gov.tn",
-            "openbaladiati.tn",
+            "data.transport.tn",
         ] {
             let url = Url::parse(&format!("https://{host}/f.csv")).unwrap();
             let checked = download_allowlist().check(&url);

@@ -49,8 +49,6 @@ use url::Url;
 /// 404 from a real server is a complete success for this test's purpose: the
 /// certificate verified, which is the entire question.
 const UNEXERCISED: &[(&str, &str)] = &[
-    ("openbaladiati.tn", "https://openbaladiati.tn/"),
-    ("app.openbaladiati.tn", "https://app.openbaladiati.tn/"),
     (
         "www.commune-metouia.gov.tn",
         "https://www.commune-metouia.gov.tn/",

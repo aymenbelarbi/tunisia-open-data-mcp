@@ -75,9 +75,9 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >   2026): 252 architecture questions answered against the code, thirteen decision records
 >   taken on 2026-12-13, and the work that follows filed as issues in seven milestones.
 >
-> **Progress to 1.0, refreshed with each merge.** 42 of the 278 issues in the seven 1.0
-> milestones are closed as of 2026-12-13. Latest change: CSV reading says when it guessed
-> the separator or the character set, or cut a cell.
+> **Progress to 1.0, refreshed with each merge.** 44 of the 278 issues in the seven 1.0
+> milestones are closed as of 2026-12-13. Latest change: public mode is gone from the remote
+> edge.
 >
 > **Next is version 1.0, the first release.** The plan, the order of work and every
 > checkpoint reached are in [`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md), which
@@ -1076,10 +1076,10 @@ stdio mode.
 | `TN_MCP_TOKEN` | **required** unless `TN_MCP_TOKEN_FILE` is set | Comma-separated bearer tokens, at least 32 characters and 8 different ones each. Generate with `openssl rand -hex 32`. |
 | `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line, read at startup: keeps them out of the process environment. Not together with `TN_MCP_TOKEN`. |
 | `TN_MCP_READYZ_DETAIL` | unset | `1` shows `/readyz`'s full report to callers without a token. Otherwise they get only `{"status": …}`. |
-| `TN_MCP_AUTH` | `bearer` | `public` serves every request with no credential. Requires the next variable too, and refuses a token alongside it. See [Public mode](docs/04-ops-reference/DEPLOYMENT.md#public-mode) before using it. |
-| `TN_MCP_PUBLIC_ACK` | *(unset)* | Must be exactly `yes-serve-unauthenticated`. Refused on its own, and refuses `TN_MCP_AUTH=public` on its own. |
+| `TN_MCP_AUTH` | `bearer` | The only value. The removed `public` mode, and anything else, refuses to start. |
+| `TN_MCP_PUBLIC_ACK` | *(unset)* | Removed with public mode. Setting it refuses to start, with a message that says why. |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Listen address |
-| `TN_MCP_RPS` | `10` | Requests per second **across the server**, not per client — behind a proxy every request looks like it came from the proxy. In public mode this is the only thing protecting the portals. |
+| `TN_MCP_RPS` | `10` | Requests per second **across the server**, not per client — behind a proxy every request looks like it came from the proxy. |
 | `TN_MCP_BURST` | `20` | Burst allowance |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` (4 MiB) | Maximum request body |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` header allowlist (DNS-rebinding defence) |
@@ -1125,7 +1125,7 @@ a failure mode named for each thing that can be left out.
 tested — is a table in
 [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md#clients). Two boundaries are worth
 knowing before you plan a deployment: there is **no OAuth 2.1**, so a client that requires
-it cannot connect (public mode exists for exactly that case); and **HTTP+SSE** is
+it cannot connect; and **HTTP+SSE** is
 deprecated upstream and deliberately not implemented.
 
 ---
@@ -1200,7 +1200,7 @@ incident runbooks, and [open an issue](../../issues) with the stderr output.
 | Is TLS verification ever disabled? | **Never.** CI fails the build if a bypass appears anywhere in the tree. |
 | Two portals have no HTTPS — is that hidden? | **No.** `www.openculture.gov.tn` and `dataportal.ins.tn` reset connections on port 443. Traffic to them is plaintext, declared per host in the compiled portal profiles, logged once per host at startup, and every result carries a `plaintext_transport` caveat. A deployment that must send nothing in the clear sets `TN_REFUSE_PLAINTEXT=1`, and those two portals are then refused. It is never a silent downgrade: a redirect from HTTPS into plaintext is refused, whatever the host — including when an HTTPS portal hands you a file that lives on a plain-HTTP sibling, which the national catalog does routinely, and which the caveat now reports by the host actually fetched. |
 | One portal has a broken certificate chain — how is that handled? | `*.data.gov.tn` presents the wrong Sectigo intermediate, so rustls cannot build the chain (unlike browsers, it does not chase AIA). We **pin the correct intermediate**, rather than skipping verification. |
-| Remote deployments? | Bearer-token authentication is mandatory unless you deliberately enable [public mode](docs/04-ops-reference/DEPLOYMENT.md#public-mode) with two agreeing variables; tokens are compared in constant time. Browser `Origin`s are refused unless listed, at most 512 connections are held, and one that stops making progress for ten seconds is closed. |
+| Remote deployments? | Bearer-token authentication is mandatory and there is no mode without it; tokens are compared in constant time. Browser `Origin`s are refused unless listed, at most 512 connections are held, and one that stops making progress for ten seconds is closed. |
 | Are its dependencies checked for known vulnerabilities? | **Yes, on every push to `main` and weekly**: `cargo audit --deny warnings` and `cargo deny` against the RustSec database. A failing scan opens an issue, so does an update the minimum Rust version holds back, and Dependabot proposes updates weekly. As of 2026-12-07 neither reports anything; the one accepted notice, an unmaintained font parser reached only through PDF extraction, is recorded with its bounds in `SECURITY-MODEL.md`. |
 
 Threat model and controls in full:

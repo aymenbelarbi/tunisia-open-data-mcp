@@ -103,6 +103,5 @@ Over HTTP a `2026-07-28` request also names itself in headers: `MCP-Protocol-Ver
 one is refused with `400` and a message naming it. A `2025-11-25` client sends
 `initialize` as above, with no extra headers on that first request.
 
-Without the `Authorization` header the same request returns `401`. The token can only
-be dropped by [public mode](../../docs/04-ops-reference/DEPLOYMENT.md#public-mode),
-which takes two variables that agree and says what it costs.
+Without the `Authorization` header the same request returns `401`. There is no
+setting that drops the token.

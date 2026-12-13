@@ -97,13 +97,10 @@ pub struct HealthReport {
     pub server: String,
     /// Crate version.
     pub version: &'static str,
-    /// `"bearer"` or `"public"` — whether this server asks for a credential.
+    /// The authentication scheme the server asks for: always `"bearer"`.
     ///
-    /// Reported for the same reason `portals_available` is: so a monitor can
-    /// alert on it without scraping a log. Public mode is a deliberate,
-    /// two-variable decision, and the failure it invites is not that somebody
-    /// chose it but that everybody forgot — a server in that state behaves
-    /// perfectly and has no other symptom.
+    /// Kept in the body so that a monitor written before public mode was removed
+    /// keeps reading the field it read, and so a future second scheme would show here.
     ///
     /// Not a disclosure. This endpoint is unauthenticated, and a caller learns
     /// the same thing in one request to `/mcp`: either it answers or it returns
@@ -365,15 +362,10 @@ mod tests {
     }
 
     #[test]
-    fn the_auth_mode_reaches_the_probe_body_verbatim() {
-        // The one deployment state with no other symptom: a server serving
-        // everyone works perfectly for everyone. A monitor has to be able to
-        // read it without scraping a log.
-        for mode in ["bearer", "public"] {
-            let report = HealthReport::build("tn-opendata-mcp", mode, &Metrics::new(), vec![]);
-            let json = report.to_json();
-            assert!(json.contains(&format!("\"auth\":\"{mode}\"")), "{json}");
-        }
+    fn the_auth_scheme_reaches_the_probe_body_verbatim() {
+        let report = HealthReport::build("tn-opendata-mcp", "bearer", &Metrics::new(), vec![]);
+        let json = report.to_json();
+        assert!(json.contains("\"auth\":\"bearer\""), "{json}");
     }
 
     #[test]

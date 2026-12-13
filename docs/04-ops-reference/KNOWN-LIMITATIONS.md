@@ -352,8 +352,10 @@ municipal content, a media library of sixteen images and no CSV, XLSX or PDF.
 
 **Its harvested resources are dead too**, which removes the stated fallback: a full census
 found **1,194** resources in the national catalog pointing at these hosts (689 CSV, 37
-XLSX), and twelve of twelve sampled returned **404**. The allowlist entries that exist so
-`read_tabular_resource` will not refuse them now protect access to nothing. See
+XLSX), and twelve of twelve sampled returned **404**. Both names were taken off the
+download allowlist in #209, because an allowlisted name that a third party holds is a host
+this server would download from; a resource on either is answered with the dead-host
+explanation, without a request, rather than as a policy refusal. See
 [`../07-reference/REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) § 1.1–1.2
 and issue #59.
 

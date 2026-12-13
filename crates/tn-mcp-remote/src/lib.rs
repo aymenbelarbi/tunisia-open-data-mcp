@@ -72,9 +72,7 @@ pub mod serve;
 mod slow;
 
 pub use auth::{AuthFailure, Authenticator};
-pub use config::{
-    ConfigError, MINIMUM_TOKEN_LENGTH, PUBLIC_ACKNOWLEDGEMENT, RemoteConfig, Transport,
-};
+pub use config::{ConfigError, MINIMUM_TOKEN_LENGTH, RemoteConfig, Transport};
 pub use health::{
     CacheCounts, CallCounts, HealthReport, PortalHealth, PortalReporter, UpstreamCounts,
 };

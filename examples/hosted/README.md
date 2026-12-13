@@ -44,8 +44,9 @@ curl -s https://tn-mcp.example.org/mcp \
         "io.modelcontextprotocol/clientCapabilities":{}}}}'
 ```
 
-The first answers without a credential and tells you the version, the uptime,
-which portals answered and whether the server is asking for a token. The second
+The first answers without a credential with the server's status; add the same
+`Authorization` header and it also tells you the version, the uptime and which
+portals answered. The second
 is what a `2026-07-28` client asks first — if it returns `supportedVersions`, a
 client will connect. A client on `2025-11-25` or earlier sends `initialize` instead;
 [`examples/cli`](../cli/README.md#the-initialize-handshake) shows that form, and both

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Security — two dead openbaladiati hosts are no longer download hosts (#209)
+
+- **Why.** `openbaladiati.tn` now serves an unrelated blog and `app.openbaladiati.tn` does not resolve (measured 2026-08-17, recorded in the code; not re-measured). An allowlisted name is the only control on a portal-supplied resource URL, so both were names a third party could use to feed bytes to the parsers. Both are off the resource allowlist and the transport-security table.
+- **What a caller sees.** A resource on either name is answered with the existing dead-host explanation ("not retrievable ... No request was made") as an unsupported-resource error, not as a policy refusal. The `access` hint is unchanged. The other six resource hosts are unaffected.
+- **Guard.** A test now fails if any resource host has neither a recorded fixture nor a stated ownership basis. `www.cmam.tn` has no recorded evidence of ownership and is flagged.
+
+### Removed — public mode is gone from the remote edge (#366)
+
+- **Remote mode always asks for a bearer token.** `TN_MCP_AUTH=public` and `TN_MCP_PUBLIC_ACK`, which served every request with no credential, were removed before the first release. A start that still sets either now fails with a message saying the mode was removed and naming `TN_MCP_TOKEN`; any other value of `TN_MCP_AUTH` is still refused. `/readyz` keeps its `auth` field, which now always reads `bearer`. A hosted client that cannot send a bearer token cannot reach these servers. README, the deployment guide, the security model, the compatibility table and the hosted example no longer describe the mode.
+
 ### Fixed — CSV reading says when it guessed the separator or the character set, or cut a cell (#195)
 
 - **Semicolon files are read in their columns.** A French-locale export

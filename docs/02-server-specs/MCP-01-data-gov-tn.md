@@ -210,9 +210,10 @@ Each tool must expose JSON Schema input/output definitions, stable names, and de
 - Backoff on 429/5xx.
 - Cache metadata longer than table rows.
 - Restrict outbound hosts to catalog.data.gov.tn plus the harvested resource hosts
-  (catalog.agridata.tn, www.openculture.gov.tn, data.transport.tn, openbaladiati.tn),
+  (catalog.agridata.tn, www.openculture.gov.tn, data.transport.tn),
   since resource download URLs legitimately point at other portals. Anything outside the
-  known family must be refused.
+  known family must be refused. `openbaladiati.tn` and `app.openbaladiati.tn` were taken off
+  the list in #209: one now serves an unrelated blog and the other does not resolve.
 - Pin the correct Sectigo intermediate; never disable certificate verification.
 
 ## 7. Error handling

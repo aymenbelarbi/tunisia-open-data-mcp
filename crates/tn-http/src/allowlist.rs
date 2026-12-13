@@ -5,7 +5,7 @@
 //! Resource download URLs come from portal metadata, which is untrusted input, and they
 //! legitimately point at *other* hosts: the national catalog harvests the sector portals,
 //! so a dataset found on `catalog.data.gov.tn` routinely serves its file from
-//! `catalog.agridata.tn`, `www.openculture.gov.tn` or `openbaladiati.tn`.
+//! `catalog.agridata.tn`, `www.openculture.gov.tn` or `data.transport.tn`.
 //!
 //! Sampling the full national catalog produced this host distribution, which is where the
 //! list below comes from:
@@ -21,7 +21,7 @@
 //! Adding a host is a deliberate act that should cite evidence in
 //! `docs/07-reference/RECON-2026-08.md`.
 //!
-//! # Four of these hosts serve nothing, and they stay
+//! # Hosts that serve nothing, and the two that are not on the list
 //!
 //! Re-measured 2026-08-17 by enumerating **every** resource URL on the national
 //! catalog — 5,137, not a sample — and probing 20 per host. The distribution above was
@@ -29,25 +29,32 @@
 //! rather than 143, `data.transport.tn` 276 rather than 65, `app.openbaladiati.tn` 294
 //! rather than 61.
 //!
-//! | Allowlisted host | Resources | Answers |
-//! |---|---|---|
-//! | `openbaladiati.tn` | 900 | HTTP 404 on every one of the 20 probed |
-//! | `app.openbaladiati.tn` | 294 | nothing — NXDOMAIN from its own nameservers |
-//! | `data.transport.tn` | 276 | HTTP 404, though its root answers 200 |
-//! | `www.marchespublics.gov.tn` | 43 | HTTP 404; these are `.php?…` pages, not files |
+//! | Host | Resources | Answers | On this list |
+//! |---|---|---|---|
+//! | `openbaladiati.tn` | 900 | the domain now serves an unrelated blog; HTTP 404 on every one of the 20 probed | no, since #209 |
+//! | `app.openbaladiati.tn` | 294 | nothing — NXDOMAIN from its own nameservers | no, since #209 |
+//! | `data.transport.tn` | 276 | HTTP 404, though its root answers 200 | yes |
+//! | `www.marchespublics.gov.tn` | 43 | HTTP 404; these are `.php?…` pages, not files | yes |
 //!
-//! **They are kept, and that is a decision rather than an oversight.** Removing them
-//! would turn a 404 into `HostNotAllowed`, which reads as *this server refuses to fetch
-//! that* when the truth is *the ministry's host no longer has it*. The first is a
-//! statement about us and the second about the portal, and only the second is true.
-//! Keeping them costs one wasted request per attempt and preserves a record of what was
-//! once reachable; `tn_ckan_server::catalog` names the condition in the per-resource
-//! `access` sentence so a caller is told before downloading rather than after.
+//! **The two `openbaladiati` names were taken off in #209.** An allowlisted name is the
+//! only control on a portal-supplied resource URL, so a name that a third party holds or
+//! can re-register is a name from which this client would fetch and parse bytes over
+//! ordinary public-CA HTTPS. Those two hold nothing readable, so the entry bought nothing
+//! and cost that exposure. Until then the protection was that every recorded URL on them
+//! is `http://`, which [`crate::tls`] refuses for a host with the standard profile — a
+//! property of today's catalogue data, not of the code.
 //!
-//! There is a second reason none of the four is reachable anyway: every URL on all four
-//! is `http://`, and [`crate::tls`] permits plaintext only for openculture and INS. So
-//! these entries protect access to nothing twice over — which is a fact about the entries,
-//! not a reason to delete the record. Issue #59;
+//! A resource on either name is still **not** reported as a policy refusal. The
+//! `access` sentence in `tn_ckan_server::catalog` names the condition from its
+//! `ORPHANED_HOSTS` table before any download, and the downloader answers a URL on an
+//! orphaned host that is not allowlisted with that same explanation, without a request:
+//! the first is a statement about the ministry's host and the second would have been a
+//! statement about us. If the municipal portal returns on these names, restore the
+//! entries only after a recorded fixture shows government-controlled content on them.
+//!
+//! `data.transport.tn` and `www.marchespublics.gov.tn` stay: both are government names
+//! (see the basis table in the tests below), and every URL on them is `http://`, which
+//! [`crate::tls`] permits only for openculture and INS. Issue #59;
 //! `crates/tn-ckan-server/tests/resource_liveness_live.rs` re-runs the measurement.
 
 use std::collections::BTreeSet;
@@ -81,8 +88,6 @@ pub(crate) const API_HOSTS: &[&str] = &[
 pub(crate) const RESOURCE_HOSTS: &[&str] = &[
     "data.transport.tn",
     "s3-data.transport.tn",
-    "openbaladiati.tn",
-    "app.openbaladiati.tn",
     "www.commune-metouia.gov.tn",
     "www.commune-jendouba.gov.tn",
     "www.marchespublics.gov.tn",
@@ -326,9 +331,97 @@ mod tests {
     fn harvested_resource_hosts_need_the_wider_list() {
         // A resource found via catalog.data.gov.tn but served from agridata is the single
         // most common shape in the national catalog, so it must work.
-        assert!(!HostAllowlist::api_only().permits("openbaladiati.tn"));
-        assert!(HostAllowlist::portal_family().permits("openbaladiati.tn"));
+        assert!(!HostAllowlist::api_only().permits("data.transport.tn"));
         assert!(HostAllowlist::portal_family().permits("data.transport.tn"));
+    }
+
+    /// #209: both names are off the list. `openbaladiati.tn` now serves an unrelated blog
+    /// and `app.openbaladiati.tn` does not resolve, so a name a third party holds or can
+    /// re-register must not be a host this client downloads from.
+    #[test]
+    fn the_two_openbaladiati_names_are_refused() {
+        for list in [HostAllowlist::portal_family(), HostAllowlist::api_only()] {
+            for host in ["openbaladiati.tn", "app.openbaladiati.tn"] {
+                assert!(!list.permits(host), "{host} must not be allowlisted");
+            }
+        }
+        for host in ["openbaladiati.tn", "app.openbaladiati.tn"] {
+            assert!(!RESOURCE_HOSTS.contains(&host));
+            assert!(!API_HOSTS.contains(&host));
+        }
+    }
+
+    /// Why each resource host is trusted: a recorded fixture that shows a
+    /// government-controlled URL on it, or a stated ownership justification.
+    ///
+    /// A host is added here deliberately. The test below fails for a `RESOURCE_HOSTS` entry
+    /// with no row, for a row whose host is not on the list, for a fixture path that does not
+    /// exist or does not name the host, and for a justification that says nothing.
+    const RESOURCE_HOST_BASIS: &[(&str, &str)] = &[
+        (
+            "data.transport.tn",
+            "no fixture names this exact host (the transport fixture's host is \
+             `catalogue-data.transport.tn`): a sibling name under the transport ministry's \
+             `transport.tn` zone, whose 276 harvested URLs are in RECON-2026-08.md",
+        ),
+        (
+            "s3-data.transport.tn",
+            "fixture:fixtures/ckan/transport/package_search_rows1.json",
+        ),
+        (
+            "www.commune-metouia.gov.tn",
+            "a `.gov.tn` name: that suffix is delegated to Tunisian government bodies, and a \
+             municipality's own site is the publisher of its files (RECON-2026-08.md)",
+        ),
+        (
+            "www.commune-jendouba.gov.tn",
+            "a `.gov.tn` name: that suffix is delegated to Tunisian government bodies, and a \
+             municipality's own site is the publisher of its files (MCP-10-openbaladiati-10.md)",
+        ),
+        (
+            "www.marchespublics.gov.tn",
+            "a `.gov.tn` name: the public-procurement portal, named in RECON-2026-08.md",
+        ),
+        (
+            "www.cmam.tn",
+            "ownership not established in this repository: no recorded URL and no fixture. \
+             Kept from the original list and reported as left open in #209",
+        ),
+    ];
+
+    #[test]
+    fn every_resource_host_has_a_fixture_or_a_stated_ownership_basis() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for host in RESOURCE_HOSTS {
+            let Some((_, basis)) = RESOURCE_HOST_BASIS.iter().find(|(h, _)| h == host) else {
+                panic!(
+                    "{host} is an allowlisted resource host with no basis on record. Add a row \
+                     to RESOURCE_HOST_BASIS: a fixture that shows a government-controlled URL \
+                     on it, or why the name is the government's. An allowlisted name is the \
+                     only control on a portal-supplied URL."
+                );
+            };
+            if let Some(path) = basis.strip_prefix("fixture:") {
+                let text = std::fs::read_to_string(root.join(path))
+                    .unwrap_or_else(|e| panic!("{host}: fixture {path} unreadable: {e}"));
+                assert!(
+                    text.contains(&format!("://{host}")),
+                    "{host} is not the host of any URL in fixture {path} (a longer name that \
+                     merely ends in it does not count)"
+                );
+            } else {
+                assert!(
+                    basis.len() >= 40,
+                    "{host}: a justification must say why, not just name a file"
+                );
+            }
+        }
+        for (host, _) in RESOURCE_HOST_BASIS {
+            assert!(
+                RESOURCE_HOSTS.contains(host),
+                "{host} has a basis row but is not a resource host: delete the row"
+            );
+        }
     }
 
     #[test]

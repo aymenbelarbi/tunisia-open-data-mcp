@@ -5,7 +5,7 @@
 //! RUSTSEC-2026-0461: rmcp's Streamable HTTP service before 3.6 kept a map from tool name
 //! to input schema with no eviction, and filled it for names that did not exist and for
 //! requests it then answered with an error. Every distinct name stayed resident. A remote
-//! deployment — behind any token, or in public mode behind none — could be grown until it
+//! deployment — behind any token — could be grown until it
 //! was killed, by asking for tools with fresh names. rmcp 3.12, which this workspace uses,
 //! looks the name up in the tool list and keeps nothing.
 //!

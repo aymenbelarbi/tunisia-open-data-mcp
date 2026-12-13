@@ -30,12 +30,6 @@
 //! is affordable. A flood of unauthenticated requests still costs connections;
 //! that is a job for the firewall or reverse proxy in front, which is the layer
 //! that can actually drop packets.
-//!
-//! **In public mode the order is unchanged and matters more, not less.** The
-//! authentication step passes for everyone, so the rate limiter is the only
-//! thing left between the internet and the portals — which is exactly why it is
-//! not skipped, moved, or relaxed there, and why an end-to-end test floods a
-//! public server and insists on a `429`.
 
 use std::convert::Infallible;
 use std::num::NonZeroU32;
@@ -211,14 +205,7 @@ where
 
     let edge = Edge {
         server: name.to_owned(),
-        // `RemoteConfig::resolve` has already refused every combination but
-        // these two, so this is a choice between agreed states rather than a
-        // precedence rule.
-        authenticator: if config.public {
-            Authenticator::public()
-        } else {
-            Authenticator::new(&config.tokens)
-        },
+        authenticator: Authenticator::new(&config.tokens),
         limiter: Arc::new(RateLimiter::direct(
             Quota::per_second(positive(config.requests_per_second))
                 .allow_burst(positive(config.burst)),
@@ -246,40 +233,13 @@ where
         origins = %origin_policy(&config.allowed_origins),
         "remote mode listening"
     );
-    if config.public {
-        // Every startup, not only the first. A line an operator greps for is
-        // worth more than one they scrolled past on Tuesday — and this is the
-        // one deployment state where a forgotten decision has no other symptom,
-        // because everything keeps working perfectly for everybody.
-        tracing::warn!(
-            rps = config.requests_per_second,
-            burst = config.burst,
-            "SERVING WITHOUT AUTHENTICATION: every request is answered with no credential. \
-             The rate limit above is now the only thing between the internet and four \
-             ministry websites. Unset TN_MCP_AUTH and TN_MCP_PUBLIC_ACK, and set \
-             TN_MCP_TOKEN, to close it."
-        );
-    }
     if config.is_publicly_bound() {
         // Not an error — plenty of deployments should. Logged because "I did
         // not realise it was reachable" is how this goes wrong.
-        //
-        // The reassurance is conditional now that it can be false. A line that
-        // says "every request is authenticated" beside a server that
-        // authenticates nothing is worse than no line: it is the sentence an
-        // operator would quote back while looking for the problem elsewhere.
-        if config.public {
-            tracing::warn!(
-                bind = %config.bind,
-                "bound beyond loopback AND serving without authentication; anything that can \
-                 route here can spend the portals' capacity"
-            );
-        } else {
-            tracing::warn!(
-                bind = %config.bind,
-                "bound beyond loopback; every request is authenticated, but check what can route here"
-            );
-        }
+        tracing::warn!(
+            bind = %config.bind,
+            "bound beyond loopback; every request is authenticated, but check what can route here"
+        );
     }
 
     let mut builder = ConnectionBuilder::new(TokioExecutor::new());
@@ -416,8 +376,7 @@ where
     // anyone else. The report names the exact version, the auth mode and the traffic
     // counters, and served to anyone who could reach the port it said which advisories
     // apply (SEC-25). A token holder may call `/mcp`, where `serverInfo` gives the version
-    // anyway; in public mode everyone may, so a monitor can still see that authentication
-    // is off. `TN_MCP_READYZ_DETAIL=1` opens it to everyone in bearer mode too.
+    // anyway. `TN_MCP_READYZ_DETAIL=1` opens it to everyone.
     match (request.method(), path) {
         (&Method::GET, HEALTH_PATH) => {
             return json(StatusCode::OK, r#"{"status":"ok"}"#);

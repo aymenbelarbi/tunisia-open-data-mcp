@@ -43,9 +43,9 @@ DNS-rebinding protection and statelessness. This family adds the parts it cannot
 about — a caching, retrying front end to four fragile ministry websites should not be open
 to the internet:
 
-- **Bearer authentication**, tokens compared in constant time, with rotation. Serving
-  unauthenticated is possible and requires **two** independent acknowledgements set
-  together, each of which refuses the other's absence — one variable cannot do it alone.
+- **Bearer authentication**, tokens compared in constant time, with rotation. There is no
+  mode that serves without a token: the public mode of an earlier design was removed before
+  the first release, and a start that still asks for it is refused.
 - **Host and Origin allowlists.** The host allowlist defaults to loopback. That default is
   correct and it is also the single thing that most often looks like a routing failure:
   a server reached at a real hostname refuses every request until told its own name, while
@@ -74,7 +74,7 @@ envelope, where a caller can act on it. It is not a deployment signal.
 |---|---|
 | **TLS termination** | A deployment of this shape sits behind a reverse proxy or ingress that already terminates TLS, renews certificates and knows the real client address. Terminating here would mean a second certificate story for no gain, and this project already has one pinned certificate to keep track of. |
 | **Per-client rate limiting** | Behind a proxy every request appears to come from the proxy, and trusting `X-Forwarded-For` without knowing the hop count is a spoofing vector. The global limit is what protects the portals; per-client limits belong at the layer that knows who the client is. |
-| **OAuth 2.1** | Not implemented. A client that requires it cannot connect — public mode exists for exactly that case. |
+| **OAuth 2.1** | Not implemented. A client that requires it cannot connect, and there is no mode without a bearer token. |
 | **Multi-tenant isolation** | Not attempted, and the cache design currently forbids it: [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) requires one cache volume per server with a single owner, so two tenants cannot share a process. Shared hosting needs a design pass first. |
 
 ## Principles that survived contact
