@@ -687,7 +687,7 @@ def render_readme():
     nar = re.sub(r'^# .*\n', '', nar.strip(), count=1)
     p = [head('Architecture audit, December 2026',
               f'An evidence-based audit of the Tunisian open government data MCP servers in this repository: what exists, how it is built, '
-              f'what is decided and what is not, and what should change. Repository `{SLUG}`, commit `{AUDIT_COMMIT}`, audit date {AUDIT_DATE}.')]
+              f'what is decided and what is not, and what should change. Repository `{SLUG}`, commit `{AUDIT_COMMIT}`. The snapshot was taken on {AUDIT_DATE} and the audit ran until 2026-12-13.')]
     p.append(resolve(nar, here))
     p.append('\n## Documents\n')
     p.append('| Document | What it holds |\n|---|---|')

@@ -1,0 +1,355 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running unittests src/lib.rs (target/debug/deps/tn_conformance-22b45cbb05b5c415)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+     Running unittests src/bin/drift-state.rs (target/debug/deps/drift_state-c59f4045415014d8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/archive_readme.rs (target/debug/deps/archive_readme-0ea383373839683f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+     Running tests/cache_freshness.rs (target/debug/deps/cache_freshness-86b20030a23bc3e4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/ci_parity.rs (target/debug/deps/ci_parity-1fdcc31a09124f68)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/client_portability.rs (target/debug/deps/client_portability-47e8174758c87873)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests/client_simulation.rs (target/debug/deps/client_simulation-35faa5494abfa978)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+     Running tests/dated_figures.rs (target/debug/deps/dated_figures-24aeb43c636a0e8e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/decisions_live.rs (target/debug/deps/decisions_live-3f14dcc638a5eef7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/deep_research_live.rs (target/debug/deps/deep_research_live-1ef8769489b35cd9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/derived_docs.rs (target/debug/deps/derived_docs-b025c3afabf126d2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+     Running tests/derived_docs_refusal.rs (target/debug/deps/derived_docs_refusal-eb1d43ea3ae66d1f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/documented_counts.rs (target/debug/deps/documented_counts-5958a73792b7d3b7)
+
+running 3 tests
+test the_figures_superseded_on_the_twentieth_appear_only_where_corrected ... FAILED
+test every_document_that_states_a_tool_count_states_a_real_one ... FAILED
+test every_document_that_states_a_program_count_states_a_real_one has been running for over 60 seconds
+test every_document_that_states_a_program_count_states_a_real_one ... FAILED
+
+failures:
+
+---- the_figures_superseded_on_the_twentieth_appear_only_where_corrected stdout ----
+
+thread 'the_figures_superseded_on_the_twentieth_appear_only_where_corrected' (26804) panicked at tests/conformance/tests/documented_counts.rs:1537:5:
+superseded figures are back:
+docs/05-architecture/audit-2026-12/code-review.md: `39 datasets` — the road-safety subset is 41, re-measured 2026-08-17 across all 210 titles
+docs/05-architecture/audit-2026-12/code-review.md: `92%` — 3.7% of the national catalog's resources are DataStore-queryable (192 of 5,157, 2026-08-17), so the rest is about 96%; 92% was the complement of the superseded 7.5% sample (DOC-10)
+docs/05-architecture/audit-2026-12/code-review.md:4697: `2,898` — the national catalogue holds 2,897 datasets, as every other place says
+docs/05-architecture/audit-2026-12/code-review.md:4699: `2,898` — the national catalogue holds 2,897 datasets, as every other place says
+
+Each was re-measured and corrected; a copy surviving somewhere is how the first one lasted three days inside a document written to record that it had changed.
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_document_that_states_a_tool_count_states_a_real_one stdout ----
+
+thread 'every_document_that_states_a_tool_count_states_a_real_one' (26803) panicked at tests/conformance/tests/documented_counts.rs:339:17:
+`docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md` says `18 tools`. The family serves 35 tools across 4 servers (tn-opendata-mcp 20, tn-ins-mcp 6, tn-environnement-mcp 4, tn-interieur-mcp 5); no combination of them serves 18.
+
+If this document deliberately counts something else — the names a spec prescribed, a measurement taken on a date — mark it with `<!-- historical-count: … -->` and say so.
+
+---- every_document_that_states_a_program_count_states_a_real_one stdout ----
+
+thread 'every_document_that_states_a_program_count_states_a_real_one' (26802) panicked at tests/conformance/tests/documented_counts.rs:549:25:
+`docs/05-architecture/audit-2026-12/tech-debt-register.md` says `12 crates`, but only 11 directories exist under crates/
+
+
+failures:
+    every_document_that_states_a_program_count_states_a_real_one
+    every_document_that_states_a_tool_count_states_a_real_one
+    the_figures_superseded_on_the_twentieth_appear_only_where_corrected
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 15 filtered out; finished in 285.09s
+
+error: test failed, to rerun pass `-p tn-conformance --test documented_counts`
+     Running tests/documented_tree.rs (target/debug/deps/documented_tree-2a4baa67cb40de4c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/drift_report.rs (target/debug/deps/drift_report-ad4d23ca69b57e3b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+     Running tests/english_queries.rs (target/debug/deps/english_queries-f976e0f7b58752bd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/handshake_examples.rs (target/debug/deps/handshake_examples-c745936683e402af)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/instrumentation.rs (target/debug/deps/instrumentation-41cd7f2d7e326a09)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+
+     Running tests/live_gating.rs (target/debug/deps/live_gating-3e947037cacc4188)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/one_implementation.rs (target/debug/deps/one_implementation-f5160e2a5e0e83ae)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/paging.rs (target/debug/deps/paging-af5ac1ab4a7cd63f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/parked_live.rs (target/debug/deps/parked_live-f31c31f1ab3d12e8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pinned_intermediate.rs (target/debug/deps/pinned_intermediate-0e7c9ad17c8f67c8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+     Running tests/protocol.rs (target/debug/deps/protocol-26072b86d8f57bdb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+     Running tests/provenance.rs (target/debug/deps/provenance-aa856ea79e0622d2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+     Running tests/read_only.rs (target/debug/deps/read_only-9b0f3b3825b9c34c)
+
+running 2 tests
+test every_module_path_a_document_names_exists ... FAILED
+test the_reason_datastore_search_sql_is_banned_is_not_a_defect_that_was_fixed ... FAILED
+
+failures:
+
+---- every_module_path_a_document_names_exists stdout ----
+
+thread 'every_module_path_a_document_names_exists' (27363) panicked at tests/conformance/tests/read_only.rs:815:5:
+these documents name a Rust module that is not in the tree:
+docs/05-architecture/audit-2026-12/tech-debt-register.md:542: names `tests/common/mod.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:747: names `tests/culture_live.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:777: names `tests/climate_live.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:1215: names `tests/redirect_allowlist.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:2463: names `tests/column_properties.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:2567: names `tests/transport_caveat_live.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:2567: names `tests/transport_live.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:2723: names `tests/culture_live.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:2905: names `tests/common/mod.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:2909: names `tests/common/mod.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:3061: names `tests/interieur_live.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:3139: names `tests/interieur_live.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:3139: names `tests/environnement_live.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:3139: names `tests/reachability.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:3161: names `tests/live_tls.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:3161: names `tests/tuntrust_chain.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:3169: names `tests/tuntrust_chain.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:3213: names `tests/live_resource_host_tls.rs`, which does not exist
+docs/05-architecture/audit-2026-12/code-review.md:3217: names `tests/live_resource_host_tls.rs`, which does not exist
+docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md:400: names `tests/edge.rs`, which does not exist
+
+A reader following one of these finds nothing, and unlike a stale path in code — which the conformance guards turn into a compile error — nothing else here would have said so.
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_reason_datastore_search_sql_is_banned_is_not_a_defect_that_was_fixed stdout ----
+
+thread 'the_reason_datastore_search_sql_is_banned_is_not_a_defect_that_was_fixed' (27364) panicked at tests/conformance/tests/read_only.rs:1039:5:
+`datastore_search_sql` is described as broken, with nothing beside it saying it was re-tested on 2026-08-17 and works, at:
+docs/05-architecture/audit-2026-12/target-architecture.md:263
+docs/05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md:695
+
+Say why it is actually refused — arbitrary SQL from a model is an injection surface — or record the correction beside the old claim.
+
+
+failures:
+    every_module_path_a_document_names_exists
+    the_reason_datastore_search_sql_is_banned_is_not_a_defect_that_was_fixed
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.36s
+
+error: test failed, to rerun pass `-p tn-conformance --test read_only`
+     Running tests/release_tag.rs (target/debug/deps/release_tag-fabf65614679185e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
+
+     Running tests/remote_lifecycle.rs (target/debug/deps/remote_lifecycle-2b94d567451f6345)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/revisit_triggers.rs (target/debug/deps/revisit_triggers-3d8e793a2ac089b6)
+
+running 1 test
+test every_revisit_trigger_names_what_checks_it ... FAILED
+
+failures:
+
+---- every_revisit_trigger_names_what_checks_it stdout ----
+
+thread 'every_revisit_trigger_names_what_checks_it' (27368) panicked at tests/conformance/tests/revisit_triggers.rs:215:5:
+these conditions for revisiting a decision name nothing that checks them. Name, in backticks, the test in a weekly `*_live.rs` suite that fails when the condition fires, or write `manual, checked YYYY-MM-DD`:
+docs/05-architecture/audit-2026-12/12-performance-architecture.md:2115: PROPOSAL: include a version component (resource last_modified or URL hash) in the parsed-file key, and state in the policy that keys never include principal because data is public, with a rule to revisit when OAuth (#57) introduces permission-scoped sources. Trade-off: more cache churn when metadata_modified changes spuriously.
+docs/05-architecture/audit-2026-12/github-roadmap.md:390: | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) | Engineering | P3 | Technical Lead | — | (issue pending: M14 — Documentation that is true on first run) | — |
+docs/05-architecture/audit-2026-12/tech-debt-register.md:87: | [TD-057](#td-057) | Hand-written counts and cache/rate numbers lack guards | test | 3 | 3 | 3 | 18 | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) |
+docs/05-architecture/audit-2026-12/tech-debt-register.md:1508: | GitHub issue | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) |
+docs/05-architecture/audit-2026-12/tech-debt-register.md:1993: **What it is.** No crate or binary exists for the three parked portals, but 25 .rs and .toml files mention industrie/registre/openbaladiati: allowlist hosts, a retry budget, unmeasured-rate entries, a catalog.rs harvest-origin host, live parked probes (parked_live.rs, 313 lines) and a revisit-trigger guard (revisit_triggers.rs). Revisit triggers are policed by tests, which is a strength (a parked decision cannot rot silently), but the compiled configuration is dead weight in the security-sensitive tn-http tables.
+docs/05-architecture/audit-2026-12/code-review.md:4695: | GitHub issue | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) |
+docs/05-architecture/audit-2026-12/code-review.md:4773: | GitHub issue | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) |
+docs/05-architecture/audit-2026-12/code-review.md:4799: | GitHub issue | (issue pending: Documentation guard tests derive counts from code, cover rate and cache figures, and expire revisit triggers) |
+docs/05-architecture/audit-2026-12/11-security-architecture.md:452: **Why these statuses.** Program documents state the current position as a deliberate boundary (COMPATIBILITY.md:256-267, TRANSPORTS.md:71-78: no OAuth, no per-user identity, revisit if per-user data appears), so the current position is DECIDED; distinct identities are not implemented; whether the position should change for hosted/OAuth-only clients is an open owner decision (#57, #68 items 16, 19, 20), which is why a Decision gap remains.
+docs/05-architecture/audit-2026-12/11-security-architecture.md:466: - doc — `docs/01-program/COMPATIBILITY.md:256-267` — 'Two boundaries, stated rather than discovered': No OAuth 2.1 because there is no delegated user identity or per-user data; revisit if per-user data is ever served; points to #57.
+docs/05-architecture/audit-2026-12/11-security-architecture.md:472: Adequate for a keyless public-data service whose purpose is protecting portal capacity. Consequences: no per-client rate limit, no attribution in logs, no way to revoke one client (see Q121), and all token holders share the global limit. The decision is conditional: auth.rs names per-user data as the revisit trigger. The knock-on cost is that OAuth-only clients cannot connect and must be served unauthenticated (public mode), which is the weaker posture. The owner has not ticked #68 items 16 and 20 so whether public mode or OAuth is intended for real deployments is open.
+docs/05-architecture/audit-2026-12/11-security-architecture.md:621: - doc — `docs/01-program/COMPATIBILITY.md:256-267` — States there is no delegated user identity: no per-user data and no third party to delegate from; revisit if per-user data is ever served.
+docs/05-architecture/audit-2026-12/11-security-architecture.md:632: **Validation.** A conformance guard that no outbound request carries an Authorization header while the product has no authenticated upstream; revisit when #57 triggers.
+docs/05-architecture/audit-2026-12/11-security-architecture.md:638: No issue: No user identity or authenticated upstream exists, so there is nothing to propagate; the revisit trigger is already tracked by #57, and the conditional guard idea is folded into the Q117/Q118 decision gap.
+docs/05-architecture/audit-2026-12/11-security-architecture.md:771: - doc — `docs/01-program/COMPATIBILITY.md:258-266` — States the decision: no OAuth 2.1, because there is no per-user data; revisit if per-user data is ever served; points to issue #57.
+docs/05-architecture/audit-2026-12/11-security-architecture.md:1431: PROPOSAL: no new mechanism for replay or enumeration while content is public and reads idempotent; state that explicitly in SECURITY-MODEL.md. Move slug validation into the client method that builds the URL (parse, do not trust callers). Revisit if per-user or restricted data ever appears. Alternative: add signed or expiring document ids; rejected as protecting nothing confidential.
+docs/05-architecture/audit-2026-12/11-security-architecture.md:2430: The control set is better than typical (pinned scanner, register of accepted risk with revisit triggers, floor tests, SBOM, attestation, Dependabot). Weaknesses, all verified: (1) on the audit commit the scheduled security scan is red for a yanked serde that a patch release (1.0.230) fixes (review [CR-054](code-review.md#cr-054)); (2) a tag would ship regardless of advisories because the release gate has no scan and its verify tests run unlocked, though the shipped build is locked ([CR-001](code-review.md#cr-001), audit item SEC-13/CI-10, part of #77); (3) mutable action tags in jobs with write tokens ([CR-012](code-review.md#cr-012); open item in #93); (4) the fuzz lockfile diverges from the shipped one (zip 9.9.0 vs 9.7.3) and is unscanned ([CR-058](code-review.md#cr-058)); (5) Dependabot PRs fail the commit-reference check ([CR-011](code-review.md#cr-011)); (6) the accepted `ttf-parser` advisory is reachable through a parser that handles untrusted government PDFs; (7) Dependabot alerts and private vulnerability reporting are owner settings still pending (#68 item 4). 'Assessed' is mostly automated advisory matching; there is no recorded manual review of new dependencies beyond CHANGELOG notes.
+docs/05-architecture/audit-2026-12/11-security-architecture.md:2602: No change proposed to the server's structure. PROPOSAL (low): state in SECURITY.md that tools are safe to auto-approve because they are read-only, and that the residual risk is cross-server steering in the client; revisit if authenticated or private data is ever added (#57, #67).
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_revisit_trigger_names_what_checks_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.19s
+
+error: test failed, to rerun pass `-p tn-conformance --test revisit_triggers`
+     Running tests/routing.rs (target/debug/deps/routing-cb178dbbae03e308)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/sanitisation.rs (target/debug/deps/sanitisation-225e06accb97d19f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests/sanitisation_behaviour.rs (target/debug/deps/sanitisation_behaviour-e4c3ffe42ddf98ea)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/sanitisation_behaviour_others.rs (target/debug/deps/sanitisation_behaviour_others-f27d29f019750aa7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests/sbom.rs (target/debug/deps/sbom-994ff17dcb9c6c14)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests/security_floors.rs (target/debug/deps/security_floors-5602b5cc9973b4e8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/single_portal.rs (target/debug/deps/single_portal-2f788897f056973a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/stamp_resource_map.rs (target/debug/deps/stamp_resource_map-a3434b5cd78cfbe6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/workflow_hygiene.rs (target/debug/deps/workflow_hygiene-5666054a86c9e17d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+   Doc-tests tn_conformance
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 3 targets failed:
+    `-p tn-conformance --test documented_counts`
+    `-p tn-conformance --test read_only`
+    `-p tn-conformance --test revisit_triggers`

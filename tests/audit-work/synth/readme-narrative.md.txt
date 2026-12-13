@@ -54,8 +54,9 @@ No risk is rated Critical. [[R-03]], [[R-22]] and [[R-23]] are rated Unknown bec
 
 ## Limitations and matters needing human confirmation
 
-- No live portal calls were made. The repository forbids them by default and the audit environment cannot reach the portals, so nothing here is evidence about live portal behaviour.
-- GitHub Actions ran no job because of the account's billing block. The continuous-integration results quoted are local runs at the audit commit: 1,289 tests passed and the documentation tests passed, formatting and lints were clean, and the `cargo deny` dependency scan was the one failing step.
+- No live portal test was run and no portal's data was queried. The repository forbids live calls by default, and most portal hosts could not be reached from the audit environment. A small number of public licence and terms pages, and the licence lists of two catalogues, were read for the usage-rights questions; they are listed in the method document. Nothing here is evidence about how the portals behave today.
+- GitHub Actions ran no job because of the account's billing block. The continuous-integration results quoted are local runs at the audit commit: 1,289 tests passed, the documentation tests passed with two ignored, formatting and lints were clean, and the `cargo deny` dependency scan was the one failing step.
+- The audit was carried out by an AI coding agent directing sub-agents, over several interrupted sessions. Each answer, finding and issue text had one independent second reading, which reduces error and does not remove it; the external research notes had none. The method document gives the detail.
 - Legal and licence questions are flagged for qualified legal review. No legal conclusion is drawn.
 - Performance has no measurements because no benchmark exists.
 - Hosting and infrastructure were out of scope.

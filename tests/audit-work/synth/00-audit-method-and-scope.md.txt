@@ -9,7 +9,7 @@ This document records how the December 2026 architecture audit was carried out, 
 - The assignment was a written brief that fixed 252 canonical questions, `Q001` to `Q252`, in 12 categories, and required an evidence-backed answer to each, a current-state and a target architecture, a risk register, decision records, and a GitHub backlog. The question wording is reproduced with each answer and in `question-register.csv`.
 - The audit's own tracking issue is [[#94]]. The documents were proposed in pull request [[#95]].
 
-No source code, test, configuration or existing document was changed by the audit. The only additions are the documents in this folder, the decision records in `docs/05-architecture/decisions/`, and their entries in the documentation index.
+No source code, test, configuration or existing document was changed by the audit. The only additions are the documents in this folder, the decision records in `docs/05-architecture/decisions/`, their entries in the documentation index, and one entry in the changelog's unreleased section.
 
 ## Scope and exclusions
 
