@@ -75,9 +75,9 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >   2026): 252 architecture questions answered against the code, thirteen decision records
 >   taken on 2026-12-13, and the work that follows filed as issues in seven milestones.
 >
-> **Progress to 1.0, refreshed with each merge.** 42 of the 278 issues in the seven 1.0
-> milestones are closed as of 2026-12-13. Latest change: CSV reading says when it guessed
-> the separator or the character set, or cut a cell.
+> **Progress to 1.0, refreshed with each merge.** 44 of the 278 issues in the seven 1.0
+> milestones are closed as of 2026-12-13. Latest change: public mode is gone from the remote
+> edge.
 >
 > **Next is version 1.0, the first release.** The plan, the order of work and every
 > checkpoint reached are in [`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md), which

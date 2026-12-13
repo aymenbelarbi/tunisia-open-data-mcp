@@ -69,6 +69,8 @@ release notes will list it:
 | 2026-12-13 | The workbook reader flags merged labels, hidden sheets and sheets that will not open, and reads a label followed by year columns as a header | #194 | 11 of 11 steps; the test count is in the pull request |
 | 2026-12-13 | A cached answer reports when its value was fetched, not when it was read | #159 | 11 of 11 steps; the test count is in the pull request |
 | 2026-12-13 | CSV reading says when it guessed the separator or the character set, or cut a cell | #195 | 11 of 11 steps; the test count is in the pull request |
+| 2026-12-13 | Two dead openbaladiati hosts are no longer download hosts | #209 | 11 of 11 steps; the test count is in the pull request |
+| 2026-12-13 | Public mode is gone from the remote edge | #366 | 11 of 11 steps; the test count is in the pull request |
 
 ## What is next
 
