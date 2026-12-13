@@ -1,0 +1,67 @@
+# [Investigation] INS requests are checked against what was asked: dimension ids, returned coordinates and cached empty answers
+
+## Outcome
+A recorded answer to two questions about the INS portal: does it drop or widen a constraint on a known dimension and return data outside the requested region, indicator or period, and does an invented dimension id leave an empty answer in the cache. The result is either a response-versus-request check plus dimension-id validation in `tn-ins-client`, or a written decision not to add them, recorded where the project records decisions.
+
+## Type and priority
+**Investigation** · **P2** — P2: if the portal can return more than was asked and the server labels it as the requested answer, a model can read the wrong region's series as the right one. The behaviour could not be confirmed offline, so the first step is an investigation rather than a fix.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+The INS server sends constraints to the Prognoz portal, which is documented to drop constraints it does not understand: an unknown dimension id returns the whole cube, and an omitted region returned all 31 regions on one cube (argument documentation near `crates/tn-ins-client/src/server.rs:216-226`). The code guards the unknown-dimension case only.
+
+The stratification detector lists extra dimensions with more than one returned element but skips dimensions in `constrained` (`crates/tn-ins-client/src/server.rs:882-885`). Reading the code found no check that each observation's region, indicator or filter coordinate equals what was requested, or that its period lies inside the requested window. Whether the portal widens a constraint on a known dimension is not established: the portal hosts could not be reached during the audit, so this is a hardening question rather than a demonstrated defect.
+
+Separately, `search_ins_indicators` takes `dimension` as given (`server.rs:619-624`) rather than checking it against the cube's declared dimensions. An unknown id yields an empty dimension with a success status, and the emptiness check runs after the cache refresh (`server.rs:1262-1286`), so whether the empty value is cached was not tested. The dimension cache holds up to 256 entries (`crates/tn-cache/src/policy.rs:168-171`).
+
+**Evidence**
+
+- `crates/tn-ins-client/src/server.rs:882-885` — stratification detection excludes constrained dimensions.
+- `crates/tn-ins-client/src/server.rs:619-624` — `dimension` argument used without validation against the cube.
+- `crates/tn-ins-client/src/server.rs:1262-1286` — emptiness check after `get_or_refresh`.
+- `crates/tn-cache/src/policy.rs:168-171` — dimension cache bounds.
+- `fixtures/ins/dimension_regions.xml` — recorded region dimension used by existing tests.
+- The live behaviour was not tested: the Tunisian portal hosts are unreachable from the audit environment, and live checks are opt-in.
+- `crates/tn-ins-client/src/server.rs:872` — code-review finding CR-127 (low, plausible): Response is never checked against the constraints sent, and stratification detection exempts exactly the constrained dimensions
+- `crates/tn-ins-client/src/server.rs:621` — code-review finding CR-126 (low, plausible): search_ins_indicators sends any dimension id upstream and an empty answer may be cached
+
+## Gap and impact
+Two unverified behaviours remain. If the portal widens a constraint, an answer may contain regions or periods the caller did not request and carry no caveat; the output could be read as the requested series. If invented dimension ids reach the portal and the cache, a caller can cause avoidable portal requests and cache churn. Both effects are bounded by the request rate limit and the cache size, so severity is low to medium until the investigation shows otherwise.
+
+## Proposed tasks
+- [ ] Define the question list: for each constrained dimension (region, indicator, filter dimensions, period window), does the portal ever return coordinates outside the request; does an unknown dimension id produce a cached empty value.
+- [ ] Answer the cache question offline: write a test with a recording double of the INS client that returns a success with an empty dimension, and observe whether the value is stored and what it displaces.
+- [ ] Answer the portal question with recorded fixtures first; if a live check is needed, make it opt-in under the existing live-test feature, read-only, rate-limited and performed by the owner, and record dates and results. Do not run live tests by default.
+- [ ] Based on the results, either implement a response check (for each constrained dimension the returned coordinate must be among those requested, the period inside the window, otherwise add a partial-coverage caveat or fail) and validate `dimension` against the cube before any request, or write a decision not to, with the reasons.
+- [ ] Record the result and the decision in a document under `docs/05-architecture` (or wherever the owner keeps decisions), and update the tool descriptions if behaviour changes.
+- [ ] Add offline tests for whichever checks are adopted, with a fixture where the portal returns an extra region.
+
+## Acceptance criteria
+- [ ] A written result document records, for each question, the method, the evidence (fixture or opt-in live run with date) and the conclusion.
+- [ ] An offline test shows whether an empty dimension answer is cached, and the behaviour matches the recorded conclusion.
+- [ ] Either a test shows an out-of-request coordinate in a fixture produces a caveat or failure, or the decision not to check is recorded with its reasons and the Technical Lead as owner.
+- [ ] If dimension validation is adopted, a test shows an unknown dimension id is refused before any portal request.
+
+## Dependencies and sequencing
+- Part of "Results state their completeness, failures and continuation truthfully" (number assigned when created) (Results state their completeness, failures and continuation truthfully).
+None. Any live portal observation depends on the owner running an opt-in check and on the portal being reachable.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A strict response check could reject legitimate cubes where the portal expands a dimension by design; a caveat is safer than a failure until behaviour is known. Live checks add load to a fragile portal and must stay minimal. Not investigating leaves a plausible but unproven silent-widening risk.
+
+## Related architecture documentation
+- Code review [CR-127](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-127)
+- Code review [CR-126](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-126)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-172 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -14,7 +14,7 @@
   "Write a failing edge test that sends a request with a large declared length and trickles bytes just inside the idle limit, asserting the connection is closed within a stated bound.",
   "Add a total body deadline (or a minimum-rate rule) checked in `poll_frame` alongside the idle gap, and make it configurable with a documented default that the owner sets after measuring normal request sizes and durations.",
   "Ensure legitimate long-running tool calls are unaffected: the deadline covers request-body arrival only, not server work.",
-  "Make the new setting refuse zero like its siblings (see the configuration-validation issue for the other settings).",
+  "Make the new setting refuse zero at start-up with a named configuration error (the existing idle limit is a fixed constant, `SLOW_CLIENT_TIMEOUT` in `crates/tn-mcp-remote/src/config.rs`, so the new setting is the first configurable timer of this kind).",
   "Document the new setting and the unchanged semantics of the idle gap."
  ],
  "acceptance": [

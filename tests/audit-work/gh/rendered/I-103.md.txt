@@ -1,0 +1,77 @@
+# [Bug] CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit
+
+## Outcome
+CSV and TSV reading no longer returns altered tables as confident results. Legacy Arabic and DOS-codepage encodings are detected or flagged instead of decoded as Windows-1252 text, semicolon-delimited files with decimal commas are read correctly or flagged, and cells cut at the 32 KiB limit (including the rows lost after an unbalanced quote) are marked as truncated. Header confidence is lowered or a caveat is added whenever the reader is unsure, with one fixture test per case.
+
+## Type and priority
+**Bug** · **P1** — P1 because each case produces a plausible table with header confidence High and no caveat, so a model cites wrong numbers or unreadable governorate names without any signal. It is not P0 because nothing here crosses a security boundary. Whether real portal CSVs use these encodings or the semicolon delimiter was not established (the portals were unreachable from the audit container), which keeps it below a higher priority.
+
+## Related architecture questions
+- [Q045](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q045) — How will missing values, malformed values, duplicates, inconsistent formats, conflicting records, invalid relationships, and suspicious outliers be detected and handled? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q048](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q048) — What happens when validation fails: reject the data, quarantine it, accept it with warnings, apply a documented correction, or expose multiple source values? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Observed in code and by reproduction programs written for the audit (not in the repository):
+
+- Delimiter: CSV is always split on a comma; the format type returns `,` for CSV and a tab for TSV (`crates/tn-tabular/src/format.rs:72-83`, used at `crates/tn-tabular/src/parse.rs:660-672`). No delimiter detection exists. A French-locale export `Gouvernorat;Population;Taux de chômage` with values like `12,5` came back as a two-column table split at the decimal commas, header confidence High, no caveat ([CR-009](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-009)).
+- Encoding: the decoder has two outcomes, UTF-8 or Windows-1252 (`parse.rs:713-775`). Windows-1256 Arabic bytes came back as Latin mojibake with header confidence High and no caveat ([CR-049](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-049)). A CP850 export decodes to punctuation characters, so the accent repair in the text-folding function, which expects other characters, never applies ([CR-150](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-150)).
+- Size limit: any cell is cut to the cell byte cap by `truncate` (`parse.rs:646-657`) and the table type has no field recording it, so no caveat can be raised. A CSV with one stray opening quote absorbed the rest of the file into one cut cell: a 5,000-row file parsed to 50 rows with `truncated` false ([CR-048](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-048)).
+
+The PDF path already marks its equivalent cut inside the text. Not established: whether portal CSVs actually use semicolons, Windows-1256 or DOS codepages (the portals were not reachable during the review; the only CSV fixture is comma-delimited). The recon notes record DOS-codepage bytes in portal column headers (`docs/07-reference/RECON-2026-08.md:519-521`). Only the behaviour of the reader is verified.
+
+**Evidence**
+
+- `crates/tn-tabular/src/format.rs:72-83` — the delimiter is fixed per format: comma for CSV, tab for TSV.
+- `crates/tn-tabular/src/parse.rs:660-672` — `parse_delimited` decodes the text then reads with the fixed delimiter and flexible rows.
+- `crates/tn-tabular/src/parse.rs:713-775` — `decode_text` falls back to Windows-1252 (`encoding_rs::WINDOWS_1252.decode` at line 771) with no record of the guess.
+- `crates/tn-tabular/src/parse.rs:646-657` — `truncate` shortens a cell silently.
+- Reproduction: semicolon CSV with decimal commas -> 2 columns, header High, needs_caveat false; Windows-1256 CSV -> Latin mojibake header, header High; 5,000-row CSV with one unbalanced quote -> 50 rows, truncated false.
+- `grep -rn 1256 crates/` — no hits, so no Windows-1256 handling exists.
+- `docs/07-reference/RECON-2026-08.md:519-521` — recon notes DOS-codepage bytes seen in portal headers.
+- `crates/tn-tabular/src/parse.rs:664` — code-review finding CR-009 (high, confirmed): A semicolon-delimited CSV with decimal commas is returned as a garbled table with header confidence High and no caveat
+- `crates/tn-tabular/src/parse.rs:648` — code-review finding CR-048 (medium, confirmed): Cell values are cut at 32 KiB with no flag, so a CSV with one unbalanced quote loses every later row and still reports truncated=false
+- `crates/tn-tabular/src/parse.rs:748` — code-review finding CR-049 (medium, confirmed): Any non-UTF-8 CSV is decoded as Windows-1252 with no signal: Windows-1256 Arabic comes back as Latin mojibake under header confidence High
+- `crates/tn-tabular/src/parse.rs:748` — code-review finding CR-150 (low, confirmed): The CP850 repair in fold() is unreachable through the CSV decoder: a DOS-codepage export decodes to symbols, not to U+0082/U+008A
+
+## Gap and impact
+A model answering from these tables can read 25 or 8 instead of 8,25, match on unreadable governorate names, or report 50 rows for a 5,000-row file, and nothing in the result says the reader guessed. The reader's own contract elsewhere is to caveat uncertainty (`uncertain_header`, `partial_coverage`), so these paths are inconsistent with it. The impact is silently wrong figures and lost rows in a data product whose value is trust in what it returns.
+
+## Proposed tasks
+- [ ] Write failing fixture tests first: semicolon export with decimal commas, a Windows-1256 Arabic CSV, a DOS-codepage CSV with accents, a CSV with a stray opening quote, and a normal file with a cell over the cap.
+- [ ] Delimiter: sniff comma, semicolon, tab and pipe on the first lines outside quotes, choose the one that gives a consistent field count above one, record the delimiter used and add a caveat when it was inferred. Decide in a short note whether decimal-comma values are returned as read or normalised; either way the raw text must remain recoverable.
+- [ ] Encoding: record the encoding chosen and whether it was guessed; when the file is not valid UTF-8 score Windows-1256 against Windows-1252 and add a caveat naming the guess, lowering header confidence when unsure. Correct the text-folding comment so it states which inputs reach the CP850 repair.
+- [ ] Truncation: record that a cell was cut in the table type and report it as a partial-coverage caveat; treat a quoted field that reaches end of input or exceeds the cap as malformed (or re-read with quoting off and say so).
+- [ ] Add a TSV test with quoted tabs and Arabic text and a fuzz target that exercises the delimiter and encoding paths.
+- [ ] Update the tool descriptions and the changelog for the new caveats.
+
+## Acceptance criteria
+- [ ] A fixture test shows the semicolon decimal-comma file is returned with the right column count, or with a caveat and header confidence below High.
+- [ ] A fixture test shows a Windows-1256 Arabic CSV is decoded to Arabic text, or returned with a caveat naming the encoding guess and lowered header confidence.
+- [ ] A fixture test shows a cell over the cap and a CSV with an unbalanced quote produce a truncation caveat or a malformed-file error, never `truncated` false with lost rows.
+- [ ] A DOS-codepage fixture shows either correct accents or an encoding caveat, and the folding-function comment names the inputs that reach it.
+- [ ] `cargo test -p tn-tabular --locked` passes with the new tests.
+
+## Dependencies and sequencing
+- Part of "Spreadsheet, CSV and PDF content is read without silent alteration" (number assigned when created) (Spreadsheet, CSV and PDF content is read without silent alteration).
+None. It shares caveat wording and the table type with the workbook-reading fix (hidden sheets, merged cells); agree the wording once to avoid two variants.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Delimiter and encoding sniffing are heuristics and can be wrong; the safe design is to report the guess in a caveat rather than assert it. Decimal-comma normalisation could change values a caller expects verbatim, so returning the raw text alongside is safer. More caveats lengthen responses. Not doing this leaves confident wrong tables for any file exported with French-locale separators or a legacy Arabic or DOS encoding.
+
+## Related architecture documentation
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- Code review [CR-009](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-009)
+- Code review [CR-048](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-048)
+- Code review [CR-049](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-049)
+- Code review [CR-150](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-150)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-103 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

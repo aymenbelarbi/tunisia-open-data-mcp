@@ -1,0 +1,60 @@
+# [Engineering] Disk cache directory and token file are checked for ownership, permissions and size before use
+
+## Outcome
+The disk cache and the bearer-token file are hardened against local tampering: the cache directory is created private, entries from other owners and oversized entry files are refused, the stored freshness timestamp is no longer trusted blindly, and a group or world readable token file produces a warning or a refusal. The exact controls follow the decision on the on-disk cache tamper control.
+
+## Type and priority
+**Engineering** · **P2** — P2 in the plan, although both exposures need local access: the cache can serve a planted entry as fresh portal data, and a readable token file exposes a credential on shared volumes. The fix is small and local.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+`DiskStore::open` creates its directory with `tokio::fs::create_dir_all`, which uses the process umask. `load_all` reads every file with the entry suffix whole into memory with `tokio::fs::read` and deserialises it into `StoredEntry`; only the file-name stem is validated as a cache key. The stored freshness timestamp comes from the file as written. Inference: a user or volume with write access to the directory could plant an entry that is later served as fresh catalogue data; the INS server uses the disk cache through `TN_INS_CACHE_DIR`. A prior review observed no mode, owner or permission code in these files. `Config::resolve_with` reads the file named by `TN_MCP_TOKEN_FILE` through an injected reader and splits tokens, with no check of its permissions. One suggested control, checking that the stored key equals the file name, cannot work as written because `StoredEntry` has no key field.
+
+**Evidence**
+
+- `crates/tn-cache/src/disk.rs:60-72` — directory created with default umask
+- `crates/tn-cache/src/disk.rs:185-209` — each entry file read unbounded and deserialised after only a key-name check
+- `crates/tn-mcp-remote/src/config.rs:310-324` — token file read with no permission check
+- [TD-074](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-074)
+- Technical-debt item TD-074 (impact 2, risk 2, effort 2): Disk cache and token file are trusted without permission, ownership or size checks
+
+## Gap and impact
+Without ownership, permission and size checks the cache trusts whatever is in the directory, and a readable token file is a credential exposure on shared volumes. Both require local access, so risk is limited; the work removes a local-poisoning and credential-exposure class cheaply. The final shape depends on the decision about the cache tamper control (private directory or content hash checked on read).
+
+## Proposed tasks
+- [ ] Wait for, or read, the decision on the on-disk cache tamper control and the integrity limit; implement the control it selects.
+- [ ] Create the cache directory with owner-only permissions and, where the platform supports it, refuse a directory not owned by the process user or accessible by group or world.
+- [ ] Cap the size of an entry file at load and skip with a warning any file above the cap; measure typical entry size and have the owner set the cap.
+- [ ] Stop trusting the stored freshness timestamp as written: define what the server uses instead (for example the file modification time or a recomputed value) and document it.
+- [ ] Warn or refuse, as the owner decides, when the token file is group or world readable; document the platform behaviour where permissions are not meaningful.
+- [ ] Unit tests for each refusal using temporary directories; update the configuration documentation.
+
+## Acceptance criteria
+- [ ] A test creates the cache directory and asserts owner-only permissions on platforms that support them.
+- [ ] A test places an oversized entry file and an entry owned or permissioned outside policy in the directory and shows each is skipped with a warning.
+- [ ] A test shows a stale entry whose stored timestamp has been forged to a recent value is not served as fresh, using the freshness source chosen by the decision on the cache tamper control.
+- [ ] A test shows a group or world readable token file yields the decided warning or error; the configuration documentation describes it.
+
+## Dependencies and sequencing
+- Part of "Hostile portal content is contained, sanitised and fetched only from trusted hosts" (number assigned when created) (Hostile portal content is contained, sanitised and fetched only from trusted hosts).
+- Blocked by "Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope" (number assigned when created) ([Decision] Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope).
+Blocked by the decision on the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope: it picks between a private directory and a content hash.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Strict ownership checks can break setups that share a directory between users or mount volumes with different mapping; warn-first is safer. Permission checks do not apply uniformly on every operating system. Not doing the work leaves a low-probability local attack open.
+
+## Related architecture documentation
+- Technical debt [TD-074](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-074)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-238 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -1,0 +1,67 @@
+# [Investigation] Dated inventory of Tunisian reference registries with authority, licence, format and update status
+
+## Outcome
+A dated register document lists every candidate Tunisian reference registry and code list (administrative geography, institutions, legal entities, procurement, budget and statistical classifications, postal codes) with source URL, legal basis, licence, format, last-update signal and an adopt or skip recommendation. The register is the input that the decision on authoritative geography and reference registries needs; it does not itself adopt anything. Related to open owner question 26 in #68 and to epic #82.
+
+## Type and priority
+**Investigation** · **P2** — P2: no code is broken, but the later decision on which registries the product owns cannot be made without verified facts, and the existing external notes are unverified and some hosts were unreachable when checked.
+
+## Related architecture questions
+- [Q244](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q244) — Which authoritative Tunisian registries, institution lists, code lists, geographic reference datasets, and identifiers should act as reference data, and how will their authority, scope, and update status be verified? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+The repository owns one reference list: the governorate name table (`crates/tn-mcp-common/src/governorates.rs:19-33`, table at line 64), which carries names and spellings only, with no authority, version or source date. A word-bounded search of the Rust sources for the tax identifier, procurement, official gazette, business register, budget code and postal code terms returned no matches, and a search for NAT, CTP, ISIC and NACE nomenclature terms also returned nothing, so no statistical classification is loaded.
+
+The nearest freshness stamp is `surveyed` and `validated` on pinned CKAN resource maps, returned as `map_validated_at` (`crates/tn-ckan-server/src/resource_map.rs:98-106`); it describes column layouts, not reference registries. The parked registre portal is a public data inventory register, not the national business register (`docs/02-server-specs/MCP-09-registre-data-gov-tn-9.md:1-6`), which is a naming trap.
+
+External notes, not verified by the repository: the national statistics institute lists the activity classification, the product classification and a geographic code on its nomenclatures page; a 2018 law on the national business register names the tax identifier as the single company identifier and requires the register centre to make data available to the public. Whether any of these is published as open machine-readable data was not established. Several candidate hosts were unreachable from the audit container, so currency was not verified. Inference: identifiers for sole traders may be personal data.
+
+**Evidence**
+
+- `crates/tn-mcp-common/src/governorates.rs:19-33` — the only reference list the repository owns (24 entries, table at line 64); names and spellings only, no authority or version
+- `crates/tn-ckan-server/src/resource_map.rs:98-106` — `surveyed` and `validated` dates on resource maps, a freshness stamp for column layouts only
+- `docs/02-server-specs/MCP-09-registre-data-gov-tn-9.md:1-6` — the parked registre portal is a data inventory register, not a business register
+- Word-bounded search of `crates` and `servers` Rust and TOML files for matricule, tuneps, haicop, onmp, jort, RNE, postal code terms — no matches
+- Search of Rust sources for NAT, ISIC, NACE, CTP nomenclature terms — no statistical classification is loaded
+- INS Nomenclatures page <https://www.ins.tn/nomenclatures> — lists NAT, CTP 2009 and a geographic code; the geographic card text is itself the NAT description (page defect)
+- Law 2018-52 on the national business register, ICNL-hosted copy <https://www.icnl.org/wp-content/uploads/Loi-n°-2018-52-du-29-octobre-2018-2-1.docx> — Art. 14 tax identifier as single company identifier; Art. 49 public availability of register data
+
+## Gap and impact
+There is no verified list of authoritative registries, so the geography and reference-registry decision would be made on unverified external notes. Without stable reference identifiers, tools can only pass through portal-provided organisation and group fields. The impact is on data-model decisions and on any future join across portals, not on current behaviour.
+
+## Proposed tasks
+- [ ] Define the register template: candidate, authority, source URL, legal basis, licence, publication format, machine-readability, last-update signal, retrieval date, adopt or skip recommendation with reason, personal-data flag.
+- [ ] List candidates: INS geographic code, NAT and CTP classifications, finance ministry budget nomenclature, business register and tax identifier, procurement platform and regulator, official gazette, postal operator codes, and the portal-passed organisation and group lists.
+- [ ] Retrieve each source from a network that can reach it (read-only, no live portal tests in CI), record URL and retrieval date, and mark any host that could not be reached as not established.
+- [ ] Record licence and legal basis as stated by each authority, quoting rather than interpreting; list the candidates involving company or person identifiers for qualified legal review by Legal Counsel.
+- [ ] Commit the register as a document in the docs tree and link it from the geography and reference-registry decision issue.
+- [ ] Give the Data Steward the adopt or skip recommendations for review.
+
+## Acceptance criteria
+- [ ] A register document exists in the repository docs tree with one row per candidate and every column of the template filled or marked 'not established'.
+- [ ] Each row carries a retrieval date and a source URL.
+- [ ] Every candidate involving company or person identifiers is flagged and listed for review by Legal Counsel.
+- [ ] The Data Steward's review of the adopt or skip recommendations is recorded in the document.
+- [ ] The issue on the authoritative source for administrative geography and reference registries links to the register.
+
+## Dependencies and sequencing
+- Part of "Shared semantics, multilingual matching and Tunisian reference data" (number assigned when created) (Shared semantics, multilingual matching and Tunisian reference data).
+- Blocks "Decide the authoritative, versioned source for Tunisian administrative geography and reference registries" (number assigned when created) ([Decision] Decide the authoritative, versioned source for Tunisian administrative geography and reference registries).
+Feeds the issue 'Decide the authoritative, versioned source for Tunisian administrative geography and reference registries', which cannot conclude without it.
+
+## Decision owner / accountable role
+Data Steward. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Hosts may remain unreachable, leaving rows 'not established'; that is acceptable and must be stated rather than guessed. Retrieval must stay read-only and respect each source's terms. Skipping the register keeps cost low but leaves the product with no stable identifiers beyond what portals pass through. Nothing here concludes on legality; that is for Legal Counsel.
+
+## Related architecture documentation
+- [04-canonical-data-model-and-semantic-interoperability.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md) — the authoritative answers for the questions above
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-133 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

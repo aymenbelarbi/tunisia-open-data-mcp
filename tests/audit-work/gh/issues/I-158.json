@@ -8,11 +8,11 @@
   "`.github/workflows/release.yml:135-138` \u2014 release verify runs cargo test without `--locked`.",
   "`.github/workflows/release.yml:212-222` \u2014 the sbom job's checkout step has no `ref:`, while the build, publish and image jobs set one (lines 170, 271, 375).",
   "`Dockerfile:9-29` \u2014 image built FROM scratch with binaries and licence only.",
-  "`tests/conformance/tests/ci_parity.rs` \u2014 exists and guards ci.yml parity; it does not read release.yml (to be confirmed when the tests are designed)."
+  "`tests/conformance/tests/ci_parity.rs` \u2014 exists and guards ci.yml parity; it does not read release.yml."
  ],
  "gap_and_impact": "Four release-engineering contracts have no automated guard. Each of them is the subject of a separate defect issue, so once those are fixed a later edit could silently undo them; the suite would still pass. Because the first release has not been run, the first signal of a regression would be a failed or mis-attested release. The impact is on the maintainers and on users who verify provenance, and is moderate rather than severe.",
  "tasks": [
-  "Add a conformance test that every `run:` script in every workflow file that invokes cargo (except `cargo fmt` and tool installs the planned pinning issue allows) passes `--locked`, extending or generalising `ci_builds_from_the_lockfile` to all workflows, with a failing assertion message that names the file and script.",
+  "Add a conformance test that every `run:` script in every workflow file that invokes cargo (except `cargo fmt` and `cargo install` steps that pin a tool version) passes `--locked`, extending or generalising `ci_builds_from_the_lockfile` to all workflows, with a failing assertion message that names the file and script.",
   "Add a test that parses `release.yml` and asserts every `actions/checkout` step in jobs that build, attest or publish sets `ref:` from the resolved ref output; list the jobs deliberately exempt (for example the verify job that resolves the ref) in the test.",
   "Add a test that the commit-reference script accepts the commit message forms Dependabot generates, using fixture messages, and that the Dependabot configuration does not update the MSRV toolchain pin.",
   "Add the image TLS capability check as an offline test of the Dockerfile content (a trust store is copied or the base provides one), and record that the runtime reachability smoke test belongs to the image issue.",
@@ -20,7 +20,7 @@
   "Reference the new tests from `docs/01-program/TESTING-STRATEGY.md` where workflow guards are listed."
  ],
  "acceptance": [
-  "`cargo test -p conformance --locked` (offline) passes with the new tests present on a tree where the four dependency fixes have landed.",
+  "`cargo test -p tn-conformance --locked` (offline) passes with the new tests present on a tree where the four dependency fixes have landed.",
   "Removing `--locked` from a cargo script in `release.yml` makes the new lock test fail, naming the file.",
   "Deleting `ref:` from any release checkout that builds or attests makes the checkout test fail.",
   "A fixture Dependabot-style commit message passes the commit-reference check test, and a message with no reference still fails it.",

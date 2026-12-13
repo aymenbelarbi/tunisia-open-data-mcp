@@ -1,0 +1,70 @@
+# [Bug] Interior dataset and division tools keep hyphenated names, offer a row window and describe partial failure
+
+## Outcome
+The interior-ministry tools stop splitting delegation names on hyphens without a check, return a delegation-name count that is verified against the stated count and flagged on mismatch, offer a row window on the dataset tool so its size refusal can be followed, and apply one documented partial-failure rule to the administrative-division tool. Each change is covered by an offline test.
+
+## Type and priority
+**Bug** · **P3** — P3: the defects are real but narrow. No hyphenated delegation name exists in the recorded page, the size of the largest real table is not established, and the partial-failure difference only bites when a source page changes shape. Nothing here returns wrong data silently today.
+
+## Related architecture questions
+- [Q092](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q092) — What client-side assumptions must the server avoid, particularly around client identity, context, tool selection, and interpretation of returned content? — decision `DECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+`split_delegations` cuts a delegation cell on en dash, em dash and ASCII hyphen (`crates/tn-html-crawl/src/divisions.rs:679-685`); its comment records that one of the 24 governorate rows uses the ASCII hyphen. A delegation name that itself contains a hyphen would be cut in two. The equality of names to stated counts (264 and 264) is asserted in unit tests on the recorded page (`the_smaller_delegation_dataset_names_exactly_as_many_as_it_counts`), not in the tool output at runtime.
+
+`get_interior_dataset` takes only a `slug` (`crates/tn-html-crawl/src/interieur_server.rs:209-214`) and returns every table whole (`:1237-1270`). When a serialised result exceeds the response byte budget, the shared dispatcher refuses it and suggests 'a smaller `limit`, a `query` or a date range' (`crates/tn-mcp-common/src/instrument.rs:716-733`). This tool has no `limit`. Assumption: the largest real table is below the budget today; its size was not measured.
+
+`get_administrative_divisions` says that if one of four source datasets does not answer, the rest are still returned (`interieur_server.rs:900-908`). A source that answers with a changed header makes `assemble` return `ShapeChanged` for the whole call (`crates/tn-html-crawl/src/divisions.rs:289-298`, `interieur_server.rs:963-985`), so the policy depends on the failure type and the description does not say so.
+
+**Evidence**
+
+- `crates/tn-html-crawl/src/divisions.rs:679-685` — split_delegations splits on en dash, em dash and '-'.
+- `crates/tn-html-crawl/src/divisions.rs::the_smaller_delegation_dataset_names_exactly_as_many_as_it_counts` — the names-equal-count property is checked only in a unit test on the recorded page.
+- `crates/tn-html-crawl/src/interieur_server.rs:209-214` — DatasetArgs has only `slug`.
+- `crates/tn-html-crawl/src/interieur_server.rs:1237-1270` — tables are published whole, all rows.
+- `crates/tn-mcp-common/src/instrument.rs:716-733` — the budget refusal advises a smaller `limit`.
+- `crates/tn-html-crawl/src/interieur_server.rs:900-908` — tool description promises the remaining sources are returned.
+- `crates/tn-html-crawl/src/interieur_server.rs:963-985` and `crates/tn-html-crawl/src/divisions.rs:289-298` — assemble errors for the whole call when a source has lost governorate rows.
+- [TD-066](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-066), [TD-104](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-104), [TD-105](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-105) — the three debt items this issue closes.
+- Technical-debt item TD-066 (impact 2, risk 2, effort 2): Delegation names are split on ASCII hyphens and never cross-checked against the stated count at runtime
+- Technical-debt item TD-104 (impact 2, risk 2, effort 3): get_interior_dataset has no row window and the 1 MiB refusal tells callers to use a `limit` it does not have
+- Technical-debt item TD-105 (impact 2, risk 2, effort 3): Division tool degrades on fetch failure but fails entirely on a shape change in one source
+
+## Gap and impact
+A hyphenated delegation name would silently become two entries, and nothing in the output would show the count no longer matches. A caller who is told to narrow with a `limit` that the tool does not accept cannot read a large dataset. One redesigned source page discards the other sources' valid figures, contrary to what the description implies. Each is a low-probability fault with a clear, local fix, and together they make the tools' stated behaviour match their actual behaviour.
+
+## Proposed tasks
+- [ ] Reproduce each defect offline with a failing test: a fixture cell containing a hyphenated delegation name; a table larger than the response budget returned by `get_interior_dataset`; a division fixture in which one of four sources has a changed header.
+- [ ] In division assembly compare the number of parsed delegation names per governorate with the stated count and add a caveat naming the governorate on mismatch; decide a splitting rule that does not cut a hyphen inside a name (for example only splitting on the separators the page uses between names) and confirm it against the recorded page.
+- [ ] Give `get_interior_dataset` a row window (limit, offset and a table selector) with a continuation marker, or return a truncation caveat before the budget trips; alternatively change the refusal text for this tool. Follow the continuation conventions of the other tools.
+- [ ] Make the division tool treat a per-source shape change the same way as an unanswered source (listed as unavailable with the reason), or document in the tool description that it is fatal; the owner picks which, the tasks and tests follow that choice.
+- [ ] Add regression tests for each change and update the tool descriptions and the server specification for the interior server.
+
+## Acceptance criteria
+- [ ] A test with a delegation cell containing a hyphenated name passes and shows the name kept whole, or a mismatch caveat when the count disagrees.
+- [ ] A test shows `get_interior_dataset` returns a window of a large table with a continuation marker, and the budget refusal text no longer names an argument the tool lacks.
+- [ ] A test shows that a shape change in one of four sources yields the behaviour the tool description states, and the description names the rule for both failure types.
+- [ ] All new tests run offline with `cargo test -p tn-html-crawl` and pass.
+
+## Dependencies and sequencing
+- Part of "Results state their completeness, failures and continuation truthfully" (number assigned when created) (Results state their completeness, failures and continuation truthfully).
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Adding limit and offset changes the tool's input schema; clients that pin schemas should be checked against the compatibility document. Treating a shape change as 'unavailable' keeps partial results but may hide portal redesigns, so the unavailable reason must stay visible. Not doing this leaves low-probability silent errors and an unfollowable error message.
+
+## Related architecture documentation
+- [08-mcp-protocol-client-interoperability-and-developer-experience.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md) — the authoritative answers for the questions above
+- Technical debt [TD-066](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-066)
+- Technical debt [TD-104](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-104)
+- Technical debt [TD-105](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-105)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-192 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

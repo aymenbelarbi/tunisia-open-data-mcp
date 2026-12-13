@@ -1,0 +1,62 @@
+# [Epic] Caching and retrieval are explicit, truthful and efficient
+
+## Outcome
+The retrieval mode and acceptable staleness of every source are decided and written down, and the cache then behaves accordingly: correct keys, bounded refresh, truthful staleness reporting, and no unnecessary portal reads for paging, fan-out or repeated calls. The epic closes when its decisions are recorded and its fixes are verified by offline tests.
+
+## Type and priority
+**Parent tracking issue (epic)** · **P2** — P2: caching affects upstream load on public portals and the accuracy of what callers are told about data age; no data-loss or security defect is established by this epic itself.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+A cache crate with memory and disk tiers exists and states that metadata outlives rows and that INS observations are not cached beyond a short deduplication window (`crates/tn-cache/src/lib.rs:1-15`). A policy document records that the servers are stateless while the caches are not and that it says what a caller is told about the age of data (`docs/05-architecture/state-and-cache-policy.md:1-30`). The HTTP client has retries with backoff (`crates/tn-http/src/retry.rs:1-25`). Inference, to be confirmed in each child issue: several paths re-read the portal for each page or call, and some cache keys omit portal or version; each child states the exact location. Assumption: staleness targets per information type have not been decided by the owner, which is why the decision children exist.
+
+**Evidence**
+
+- `crates/tn-cache/src/lib.rs:1-15` — the cache crate states that metadata outlives rows and that INS observations are never cached beyond a short deduplication window.
+- `docs/05-architecture/state-and-cache-policy.md:1-30` — states that the servers are stateless while caches hold state, and what a caller is told about age.
+- `crates/tn-http/src/retry.rs:1-25` — retries exist with exponential backoff and jitter, justified by measured portal flakiness.
+
+## Gap and impact
+Retrieval mode and acceptable staleness are not recorded per source, so cache windows cannot be justified or checked. Repeated upstream reads cost portal load and caller latency, and weaker keys risk serving a value for the wrong portal or version. Impact is on efficiency and on the honesty of reported age.
+
+## Proposed tasks
+- [ ] "Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export" (number assigned when created) — [Decision] Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export
+- [ ] "Decide the acceptable staleness of each information type so cache windows can be aligned to it" (number assigned when created) — [Decision] Decide the acceptable staleness of each information type so cache windows can be aligned to it
+- [ ] "Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope" (number assigned when created) — [Decision] Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope
+- [ ] "Decide whether operators need a way to withdraw a dataset or resource without a release" (number assigned when created) — [Decision] Decide whether operators need a way to withdraw a dataset or resource without a release
+- [ ] "Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel" (number assigned when created) — [Engineering] Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel
+- [ ] "Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version" (number assigned when created) — [Engineering] Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version
+- [ ] "Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window" (number assigned when created) — [Engineering] Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window
+- [ ] "Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped" (number assigned when created) — [Engineering] Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped
+- [ ] "Oversize, too-slow and unsupported file failures are remembered briefly instead of retried per call" (number assigned when created) — [Engineering] Oversize, too-slow and unsupported file failures are remembered briefly instead of retried per call
+- [ ] "state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule" (number assigned when created) — [Documentation] state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule
+- [ ] "Selectors, parsed coordinates and folded names are prepared once, not on every call and page" (number assigned when created) — [Engineering] Selectors, parsed coordinates and folded names are prepared once, not on every call and page
+- [ ] "Survey per source the validators, range and modified-since support and observed update cadence" (number assigned when created) — [Investigation] Survey per source the validators, range and modified-since support and observed update cadence
+- [ ] "Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered" (number assigned when created) — [Engineering] Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered
+- [ ] "Disk cache removes expired entry files and treats a clock at or before the epoch as an error" (number assigned when created) — [Bug] Disk cache removes expired entry files and treats a clock at or before the epoch as an error
+
+## Acceptance criteria
+- [ ] Each child issue of this epic is closed or withdrawn with a recorded reason.
+- [ ] The retrieval-mode, staleness and snapshot-scope decisions are recorded by the owner in the repository's decision-record location.
+- [ ] `docs/05-architecture/state-and-cache-policy.md` describes the refresh triggers and single-flight rule the code implements, and the closing child issue names the test or review that checked it.
+
+## Dependencies and sequencing
+The engineering children align cache windows to the staleness decision; they should not fix numeric windows before that decision is recorded.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Longer cache windows reduce upstream load but raise staleness; the decision issues own that trade-off. Not acting keeps repeated portal reads. No numbers are proposed here; they come from the owner's decisions and measurement.
+
+## Related architecture documentation
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-011 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

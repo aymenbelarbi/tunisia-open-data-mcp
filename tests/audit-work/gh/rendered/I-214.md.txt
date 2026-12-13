@@ -1,0 +1,66 @@
+# [Bug] Remote edge refuses zero or stray-space settings and backs off after accept failures
+
+## Outcome
+The remote edge rejects zero for the rate, burst and body-size settings with a named configuration error instead of silently coercing or accepting them, trims the transport setting like its siblings, and backs off after repeated accept failures so descriptor exhaustion does not spin. Configuration and accept-failure tests cover each.
+
+## Type and priority
+**Bug** · **P3** — P3: three small defects, each with a clear operator-facing symptom but no data-correctness effect: confusing 429s or 413s, a clean exit in stdio mode, and a hot loop under descriptor exhaustion.
+
+## Related architecture questions
+- [Q140](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q140) — How will every tool enforce input validation, type checking, parameter constraints, schema validation, and operation-specific authorization before execution? — decision `DECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+`number()` parses any `u32` or `usize`, including 0, for `TN_MCP_RPS`, `TN_MCP_BURST` and `TN_MCP_MAX_BODY_BYTES` (`crates/tn-mcp-remote/src/config.rs:506-522`). The edge then turns a zero rate or burst into 1 with `positive()` (`crates/tn-mcp-remote/src/serve.rs:534-541`), and a test asserts that coercion (`serve.rs:581-584`). The error text and module policy say settings that are not positive integers are refused. A zero body limit is passed to the SDK; the review expects every POST to fail with 413 (not verified against rmcp).
+
+`Transport::decide` matches `http` on the untrimmed value (`config.rs:930-936`), while the authentication mode, token lists and numbers are trimmed; unrecognised values fall back to stdio by design so a typo cannot open a port. In the accept loop an error logs a WARN and continues at once with no pause (`serve.rs:309-318`). Inference: a persistent error such as descriptor exhaustion makes the loop spin and log without bound; not reproduced.
+
+**Evidence**
+
+- `crates/tn-mcp-remote/src/config.rs:506-522` — numeric settings accept zero
+- `crates/tn-mcp-remote/src/serve.rs:534-541` — zero rate or burst coerced to one
+- `crates/tn-mcp-remote/src/config.rs:930-936` — transport value compared untrimmed
+- `crates/tn-mcp-remote/src/serve.rs:309-318` — accept errors retried immediately
+- [CR-141](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-141), [CR-142](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-142), [CR-143](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-143) — three confirmed low-severity findings
+- `crates/tn-mcp-remote/src/config.rs:506` — code-review finding CR-141 (low, confirmed): Zero or nonsensical numeric settings are silently coerced or accepted while the error text promises positive integers
+- `crates/tn-mcp-remote/src/config.rs:930` — code-review finding CR-142 (low, confirmed): TN_MCP_TRANSPORT is not trimmed, so a stray space silently selects stdio in a container
+- `crates/tn-mcp-remote/src/serve.rs:309` — code-review finding CR-143 (low, confirmed): Accept loop retries failed accepts immediately with no back-off
+
+## Gap and impact
+An operator who sets a rate of 0 meaning off gets one request per second with no explanation; a stray space in the transport value starts stdio, sees end of input and exits cleanly, which looks like a healthy restart loop; and descriptor exhaustion can consume CPU and fill logs. Each is avoidable with a refusal or a pause.
+
+## Proposed tasks
+- [ ] Add failing tests first: zero for rate, burst and body size is rejected; a transport value with leading or trailing space selects http; an accept error is followed by a pause.
+- [ ] Reject zero (and, if the owner sets one, an upper bound) for the three numeric settings with the existing bad-number error that names the variable; change the coercion test accordingly.
+- [ ] Trim the transport value before matching and log a WARN naming the variable when it is set but unrecognised, keeping the stdio fallback.
+- [ ] Pause briefly after an accept error and limit the repetition of the log line; test with an injected listener that fails repeatedly.
+- [ ] Update the configuration documentation for the refusal of zero.
+
+## Acceptance criteria
+- [ ] A configuration test shows `TN_MCP_RPS=0`, `TN_MCP_BURST=0` and `TN_MCP_MAX_BODY_BYTES=0` each fail to resolve with an error naming the variable.
+- [ ] A configuration test shows `TN_MCP_TRANSPORT="http "` selects http, and an unrecognised value logs a warning naming the variable and still selects stdio.
+- [ ] A test with a listener that fails repeatedly shows the accept loop does not exceed a stated number of attempts in a fixed period.
+- [ ] The configuration documentation states that zero is refused.
+
+## Dependencies and sequencing
+- Part of "Remote edge with decided identity, revocable credentials, abuse limits and an audit trail" (number assigned when created) (Remote edge with decided identity, revocable credentials, abuse limits and an audit trail).
+None. The new total-body-deadline setting from the request-body issue should follow the same refusal rule.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Refusing zero can break an existing deployment that relied on the silent coercion, so the change is noted in the changelog. The accept pause adds a short delay to recovery after a transient error. Platform descriptor limits are an operator matter and out of scope.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Code review [CR-141](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-141)
+- Code review [CR-142](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-142)
+- Code review [CR-143](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-143)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-214 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

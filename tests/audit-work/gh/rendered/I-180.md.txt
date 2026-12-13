@@ -1,0 +1,68 @@
+# [Engineering] TabularTable::needs_caveat covers dropped columns and the tn-tabular docs describe the PDF reader
+
+## Outcome
+`TabularTable::needs_caveat` reports a caveat is needed when columns were dropped, or it is no longer presented as the check callers must use. The tn-tabular crate description, crate documentation, error documentation and format documentation describe the PDF reader that the crate hosts and no longer say 'not PDF'.
+
+## Type and priority
+**Engineering** · **P3** — P3: production callers already use `mcp::caveats`, which handles dropped columns, so no wrong output is produced today. The risk is to a future caller that follows the documented example, and the documentation is misleading on the crate's actual scope.
+
+## Related architecture questions
+- [Q045](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q045) — How will missing values, malformed values, duplicates, inconsistent formats, conflicting records, invalid relationships, and suspicious outliers be detected and handled? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q048](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q048) — What happens when validation fails: reject the data, quarantine it, accept it with warnings, apply a documented correction, or expose multiple source values? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q155](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q155) — How will malicious, corrupted, manipulated, or compromised datasets and metadata be detected before ingestion, normalization, indexing, or exposure? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+`needs_caveat` returns `truncated || header_confidence != High` and ignores `dropped_columns` (`crates/tn-tabular/src/table.rs:206-213`). The crate documentation presents it as the flag that must be checked: 'A truncated or low-confidence result is flagged via `TabularTable::needs_caveat` and must never be presented as a faithful view of the file' (`crates/tn-tabular/src/lib.rs:31-32`), and the example calls it (`crates/tn-tabular/src/lib.rs:47-49`). Within `crates/tn-tabular/src` the only uses of `needs_caveat` are that documentation and the unit test `a_truncated_or_uncertain_table_demands_a_caveat` (`crates/tn-tabular/src/table.rs:349-366`); the integration tests in `crates/tn-tabular/tests/ingest.rs` (lines 91, 198 and 211) also call it, and none of those tests sets `dropped_columns`; the code that builds the caveats for tool results is `mcp::caveats`, which raises a `PartialCoverage` caveat when `dropped_columns` is set (`crates/tn-tabular/src/mcp.rs:124-132`).
+
+The crate also hosts the PDF reader (`crates/tn-tabular/src/pdf.rs`, `crates/tn-tabular/src/pdf_guard.rs`), yet the crate documentation lists the format allowlist as 'XLSX, XLS, CSV, TSV. Nothing else — notably not PDF' (`crates/tn-tabular/src/lib.rs:16`), the package description is 'Safe XLSX/XLS/CSV ingestion' (`crates/tn-tabular/Cargo.toml:3`), and the error and format docs say PDF is not readable here (`crates/tn-tabular/src/error.rs:10-13`, `crates/tn-tabular/src/format.rs:42-46`).
+
+Inference: the 'not PDF' statements refer to the table-ingest allowlist and may be intended for that path; whether they are stale or deliberate must be confirmed against how PDF is dispatched.
+
+**Evidence**
+
+- `crates/tn-tabular/src/table.rs:206-213` — `needs_caveat` is `truncated || header_confidence != High`; `dropped_columns` is ignored.
+- `crates/tn-tabular/src/lib.rs:31-32` and `crates/tn-tabular/src/lib.rs:47-49` — documentation and example present it as the check.
+- `crates/tn-tabular/src/mcp.rs:124-132` — the production path raises a PartialCoverage caveat for dropped columns.
+- `crates/tn-tabular/src/table.rs:349-366` — the existing test of `needs_caveat`, which has no dropped-columns case.
+- `crates/tn-tabular/src/lib.rs:16`, `crates/tn-tabular/Cargo.toml:3`, `crates/tn-tabular/src/error.rs:10-13`, `crates/tn-tabular/src/format.rs:42-46` — text saying spreadsheets only, not PDF.
+- grep -rn needs_caveat crates servers --include=*.rs — hits only in the lib.rs documentation, in table.rs (definition and unit test) and in `crates/tn-tabular/tests/ingest.rs`.
+- Technical-debt item TD-006 (impact 2, risk 3, effort 1): TabularTable::needs_caveat ignores dropped_columns and is documented as the one flag callers must check
+- Technical-debt item TD-040 (impact 2, risk 2, effort 1): Crate-level and error documentation still describe the crate as 'XLSX/XLS/CSV only, not PDF'
+
+## Gap and impact
+A caller that follows the crate's own example would omit the column-loss warning, which this crate added because it was once lost. The description also hides the PDF reader and its guard from anyone reading the crate documentation, so reviewers look for limits in the wrong place. Neither is a current user-visible fault.
+
+## Proposed tasks
+- [ ] Add a failing test next to `a_truncated_or_uncertain_table_demands_a_caveat` for a table with `dropped_columns` set.
+- [ ] Make `needs_caveat` include `dropped_columns`, or, if the owner prefers, remove it from the public documentation and example and point to `mcp::caveats`; keep the behaviour of `mcp::caveats` unchanged.
+- [ ] Rewrite the crate description, the lib.rs format list and module list, and the error and format documentation to describe the PDF reader and link to the limits in `pdf_guard`, keeping the statement that spreadsheet allowlisting excludes PDF only where it is true.
+- [ ] Run the crate's doc tests and the documentation check.
+
+## Acceptance criteria
+- [ ] A named unit test asserts `needs_caveat()` is true for a table with `dropped_columns` set and otherwise high-confidence and untruncated; it fails on the previous code and passes after the change.
+- [ ] The crate documentation in lib.rs contains a section on the PDF reader, and a search of lib.rs, error.rs, format.rs and Cargo.toml for 'not PDF', 'not readable here' and 'XLSX/XLS/CSV ingestion' prints only lines a reviewer has confirmed describe the spreadsheet allowlist and say so explicitly.
+- [ ] `cargo test -p tn-tabular --doc --locked` and scripts/check-docs.sh pass.
+
+## Dependencies and sequencing
+- Part of "Spreadsheet, CSV and PDF content is read without silent alteration" (number assigned when created) (Spreadsheet, CSV and PDF content is read without silent alteration).
+None. Independent of the other tabular fixes, though doc wording about caveats should be re-read after the number and date handling work lands.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Changing `needs_caveat` semantics could alter a caller that relies on the narrower meaning; the audit found no caller outside tests. Leaving it as is keeps a documented footgun.
+
+## Related architecture documentation
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Technical debt [TD-006](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-006)
+- Technical debt [TD-040](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-040)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-180 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

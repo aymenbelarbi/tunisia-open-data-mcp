@@ -1,0 +1,74 @@
+# [Documentation] Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source
+
+## Outcome
+One reference document states, for each result family (CKAN rows, spreadsheet tables, INS observations, climate readings, crawled pages), the type model and field dictionary, the null and empty rules, decimal and thousands handling, precision and rounding, date and period formats and the unit and scale policy. Each statement links to the code that implements it and to a passing test, and a conformance test fails when a tool has no row in the document. The same document states plainly that per-client quotas, tenants and billing are not supported.
+
+## Type and priority
+**Documentation** · **P2** — P2: clients and integrators cannot tell whether two answers are comparable because the rules live only in code comments and scattered documents. It is documentation, so no behaviour changes, but it is the contract that the other semantics work needs to be checked against.
+
+## Related architecture questions
+- [Q063](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q063) — Which transformations should be performed during ingestion and which should be deferred until query time? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q068](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q068) — How will query limits, supported operators, type coercion, null handling, precision, rounding, and aggregation semantics be defined? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q073](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q073) — How will approximate calculations, statistical methods, sampling, and numerical precision be specified so that results are interpretable and reproducible? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Semantics are implemented per adapter. Spreadsheet column types are inferred from data and accept comma decimals (`crates/tn-tabular/src/table.rs:217-272`); `Cell::as_f64` replaces every comma with a point (`table.rs:43-50`), and blank text counts as null (`table.rs:55-58`). Climate values arrive as text and are parsed after comma replacement, with non-finite values rejected (`crates/tn-ckan-server/src/climate.rs:339-363`) and dates compared as text (`climate.rs:369-390`). INS values are numbers with the raw string kept only when unparseable (`crates/tn-ins-client/src/observations.rs:1040-1049`). Distance is rounded to two decimals (`crates/tn-ckan-server/src/places.rs:559`). Units are returned verbatim, by design (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-135`). No aggregation or statistical method exists in tool code, which the audit confirmed by searching for sampling, aggregation and percentile code.
+
+The nearest existing document is `docs/04-ops-reference/DATA-MODEL-REFERENCE.md`, about 8 KB, which has no field-level dictionary for envelopes, climate, taxi or INS records ([TD-055](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-055)). Nulls are represented differently by family: blank text for spreadsheets, JSON null for the DataStore and an absent value for INS (inference from the code read by the audit). Indicator unit strings carry scale words ('Millions de dinars') while a separate units dimension exists, and nothing states whether a value is already scaled ([TD-016](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-016)). `docs/01-program/TRANSPORTS.md:76-78` says multi-tenant isolation is not attempted and per-client rate limiting belongs to another layer; quotas and billing are not described anywhere.
+
+**Evidence**
+
+- `crates/tn-tabular/src/table.rs:43-58` - cell to number conversion and null rule
+- `crates/tn-tabular/src/table.rs:217-272` - column type inference from data
+- `crates/tn-ckan-server/src/climate.rs:339-363` - text value parsed after comma replacement; non-finite rejected
+- `crates/tn-ckan-server/src/climate.rs:369-390` - observation dates compared as text
+- `crates/tn-ins-client/src/observations.rs:1040-1049` - INS point value and raw value rule
+- `crates/tn-ckan-server/src/places.rs:554-560` - distance rounded to two decimals
+- `docs/04-ops-reference/DATA-MODEL-REFERENCE.md` - existing partial reference without a field dictionary ([TD-055](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-055))
+- `docs/01-program/TRANSPORTS.md:76-78` - multi-tenant isolation and per-client rate limiting stated as not provided
+- `crates/tn-ckan-server/src/climate.rs::a_comma_decimal_is_read_as_a_number` and `crates/tn-tabular/src/table.rs::column_types_are_inferred_from_data_not_declarations` - passing tests that could back statements in the document
+- unit and scale ambiguity in indicator units ([TD-016](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-016))
+- Technical-debt item TD-016 (impact 3, risk 3, effort 2): Unit/scale semantics are unspecified: indicator UNIT strings carry scale words and a separate UNITS dimension exists
+- Technical-debt item TD-055 (impact 3, risk 3, effort 3): No data dictionary and no quota/billing/tenant documentation
+
+## Gap and impact
+No single document tells a client or integrator how numbers, nulls, dates and units behave, so it cannot know whether two answers are comparable, how a thousands-separated value is read, or what rounding applies. Statements about unsupported quotas, tenants and billing are scattered or absent, which matters to anyone considering commercial or shared use. The risk is wrong inferences by clients, not a defect in the data returned.
+
+## Proposed tasks
+- [ ] Inventory every tool and its result family and list, per family, the behaviours to state: type model, field dictionary, null and empty rules, decimal and thousands handling, precision and rounding, date and period formats, unit and scale policy.
+- [ ] Write the reference document, generating the field dictionary from the golden tool schemas and recorded fixtures where possible, and mark each statement as implemented, intended or unknown.
+- [ ] Link each statement to the code that implements it and to a passing test; where no test exists, add one or mark the statement untested.
+- [ ] Record the split between what is done when a file is parsed, what is done at call time and what is deliberately never done, with the reason for each.
+- [ ] State in the document that per-client quotas, tenants and billing are not supported, with the reason and pointers to the transport documentation.
+- [ ] Add a conformance test that fails when a registered tool has no row in the document, and add the document to the documentation check.
+- [ ] Have the Technical Lead review the document and the Data Steward review the unit and scale statements; record the reviews in the document.
+
+## Acceptance criteria
+- [ ] The reference document exists under `docs/` and contains, for each source family, the listed semantics, each linked to a code location and a passing test or explicitly marked untested.
+- [ ] A conformance test named in the pull request fails when a tool is added without a row in the document, and passes on the current tree.
+- [ ] The document contains a statement that per-client quotas, tenants and billing are not supported.
+- [ ] A field dictionary covers the result envelope and the climate, taxi and INS records.
+- [ ] The documentation check script passes with the new document included.
+
+## Dependencies and sequencing
+- Part of "Shared semantics, multilingual matching and Tunisian reference data" (number assigned when created) (Shared semantics, multilingual matching and Tunisian reference data).
+None. Statements must describe behaviour as it is today and be revised when the number, unit and missing-value representation issues change it; the conformance test makes those revisions visible.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A document that states intended behaviour as fact would add to documentation drift, so each statement is tied to code and a test and unknowns are marked. Hand-maintained tables drift; generating the dictionary and guarding tool coverage limits this. Describing unsupported features can read as a commitment, so the wording should state the present position only. Not doing it leaves clients guessing and leaves the quota, tenant and billing position unstated.
+
+## Related architecture documentation
+- [06-data-representation-query-model-and-analytical-execution.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md) — the authoritative answers for the questions above
+- Technical debt [TD-016](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-016)
+- Technical debt [TD-055](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-055)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-145 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

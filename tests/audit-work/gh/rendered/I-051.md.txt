@@ -1,0 +1,74 @@
+# [Decision] Decide the personal-data handling posture for portal rows relayed to AI clients
+
+## Outcome
+Legal Counsel decides, with the Data Steward, the posture for person-level data in portal rows relayed to AI clients: which handling is chosen (relay as published with a documented posture, register-driven omission or redaction, exclusion of datasets or sources, or aggregation), for which roles (software author, hosted operator, user), and what is escalated. The decision, the accountable owner and the list of open legal questions with their status are recorded in the repository and linked from the security-model document.
+
+## Type and priority
+**Decision** · **P1** — P1: the servers are generic readers that return rows verbatim, the repository's own fixtures show columns that can hold names and contact details, and no document or code states whether relaying them is permitted or who decides. Technical controls cannot be designed correctly until the posture exists. The risk rating is unknown rather than high because whether the values identify natural persons is not shown.
+
+## Related architecture questions
+- [Q147](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q147) — How will datasets and fields be classified for confidentiality, sensitivity, personal-data content, and access restrictions, even when the original source is publicly accessible? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q148](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q148) — How will personal information, sensitive fields, confidential records, and potentially re-identifiable data be detected and prevented from unintended exposure? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q149](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q149) — How will field-level filtering, masking, redaction, aggregation thresholds, and privacy-preserving transformations be enforced before data reaches an AI client? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q150](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q150) — How will inference attacks be prevented when users combine public datasets or repeat queries to reconstruct sensitive information about individuals or organizations? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q248](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q248) — How will personal data and sensitive information in Tunisian public datasets be identified and assessed against applicable Tunisian data-protection obligations, including purpose limitation, minimization, lawful basis, retention, access, and data-subject rights where applicable, with unresolved legal interpretations escalated for qualified review? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Besides the domain tools, catalogue search, dataset metadata, DataStore querying and file reading reach any public dataset or file on an allowlisted portal, and rows are returned verbatim under size caps. No classification of datasets or fields by sensitivity or personal-data content exists in code or documents. No detection, masking, filtering or privacy threshold is applied; size caps and text hygiene are not privacy controls (Inference from reading the row-assembly path).
+
+The repository's recorded schema surveys include columns that can hold names or contact details next to other values: project-owner columns beside subsidy amounts, and a directory of regional libraries with director, telephone and e-mail columns (`fixtures/ckan/openculture_datastore_schemas.json:40-61`, `:1881-1934`). The fixtures hold column names only, so whether values refer to natural persons is not shown. The content of the Interior catalogue is not established. CKAN author, maintainer and contact fields are parsed into the package `extra` map but they do not appear to be emitted by the metadata tools (Inference).
+
+Servers are stateless; the MCP library's request and result logging is capped so portal payloads are not written to logs unless an operator sets `TN_LOG_UNTRUSTED=1` (`crates/tn-observability/src/logging.rs:17-45`). No written data-handling statement says what is kept, logged and cached. Items 19 (hosted endpoint) and others in #68 do not mention personal data, and no existing issue covers it.
+
+A reading of public legal texts identified candidate Tunisian instruments (the organic law on personal data of 2004 and its implementing decree, the access-to-information law, and the open-data decree) and interpretation questions for a qualified lawyer, but draws no conclusion.
+
+**Evidence**
+
+- `fixtures/ckan/openculture_datastore_schemas.json:40-61` - column names that may hold project-owner names beside subsidy amounts.
+- `fixtures/ckan/openculture_datastore_schemas.json:1881-1934` - a regional library directory with director, telephone and e-mail column names.
+- `crates/tn-observability/src/logging.rs:17-45` - the MCP library's logging is held at `info`, so portal payloads are not logged unless `TN_LOG_UNTRUSTED=1` is set.
+- Search for personal-data detection, masking or classification in `crates` and `servers`: none found; row values pass through verbatim under size caps.
+- Reading of public Tunisian data-protection texts (not in the repository): candidate instruments and interpretation questions identified, flagged as requiring qualified legal review.
+
+## Gap and impact
+Nobody has decided whether the product may relay rows that identify people from public portals to third-party models, on what legal basis, or who is responsible: the software author, a hosted operator or the user. Possible exposure is unmeasured because no survey exists. If relaying is a regulated activity, the current verbatim relay may be inadequate; if publication makes reuse lawful, filtering could suppress public-interest information. Legal interpretation is for qualified legal review by Legal Counsel; this issue does not reach any legal conclusion.
+
+## Proposed tasks
+- [ ] Use the dated register of datasets and columns that may hold person-level data (a separate investigation) as the factual input, with its method and coverage; state what was not examined.
+- [ ] Send counsel the interpretation questions: whether relaying rows that identify natural persons is processing; who is responsible in each role; whether relaying to a model provider outside Tunisia raises a transfer question; what obligations on purpose, minimisation, retention and data-subject rights apply; and the effect of publication on a government portal.
+- [ ] Present the options to counsel and the Data Steward without presupposing the answer: relay as published with a documented posture; register-driven omission or redaction at one central point; exclusion of datasets or sources; aggregation thresholds or transformations (which alter source values).
+- [ ] Record the decision, accountable owner and date in the repository, list the open legal questions with status, and link the record from `docs/01-program/SECURITY-MODEL.md`.
+- [ ] State how logs, audit events and usage records proposed elsewhere are covered by the posture.
+- [ ] File separate engineering issues only for the chosen option (for example a register-driven hook in the row-assembly path with a conformance test) and for a personal-data assessment step in source reconnaissance.
+
+## Acceptance criteria
+- [ ] A dated decision record names the accountable owner and states the position on relaying person-level rows (allow, allow with controls, or refuse by class).
+- [ ] The record lists the open legal questions escalated to counsel with their status.
+- [ ] The record is linked from `docs/01-program/SECURITY-MODEL.md`.
+- [ ] The record states the posture for each role (software author, hosted operator, user), or states that counsel could not yet decide that role and why.
+
+## Dependencies and sequencing
+- Part of "Personal data in relayed portal rows is handled under a posture decided by Legal Counsel" (number assigned when created) (Personal data in relayed portal rows is handled under a posture decided by Legal Counsel).
+- Blocked by "Dated register of portal datasets and columns that may hold person-level data, with method and coverage" (number assigned when created) ([Investigation] Dated register of portal datasets and columns that may hold person-level data, with method and coverage).
+- Blocks "One register-driven hook omits or masks designated person-level columns in every row-returning tool" (number assigned when created) ([Engineering] One register-driven hook omits or masks designated person-level columns in every row-returning tool).
+Blocked by the dated register of datasets and columns that may hold person-level data. It blocks the implementation of a register-driven omission hook. Tasks hold whichever option wins. A decision on whether a hosted endpoint is planned (item 19 of #68) changes which role matters, so counsel should be told its status.
+
+## Decision owner / accountable role
+Legal Counsel. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Building filtering rules before the legal answer risks encoding a wrong reading; relaying without a posture risks relaying data that someone may not lawfully process. Redaction changes answers users may expect to be verbatim and its register needs maintenance as portals change and covers only inventoried datasets. Exclusion is simple but coarse. Assumption: the fixtures show column names only; whether values identify natural persons is unknown. Hosting and data-transfer infrastructure are out of scope; cross-border transfer is raised only as a legal question.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- [ADR-0013](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md) — Personal data in relayed portal rows (status: proposed)
+- Risk [R-22](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-22) — Personal data in portal rows may be relayed to AI clients with no classification or handling posture
+- Risk [R-03](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-03) — Reuse, attribution and commercial-use terms of the data are not established, and results do not carry them
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-051 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

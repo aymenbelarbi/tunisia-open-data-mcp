@@ -1,0 +1,67 @@
+# [Documentation] Documentation carries a reviewed table of governing instruments and a not-legal-advice notice
+
+## Outcome
+The repository documentation contains a dated, counsel-reviewed table of the legal instruments and source terms that govern each data source, and the README links to it and carries a short notice that the software and the table are not legal advice. The table is produced only after the legal review of reuse, redistribution, commercial and attribution terms has been completed.
+
+## Type and priority
+**Documentation** · **P2** — P2: the product redistributes government data, and today no Tunisian instrument is named anywhere in the product documentation, so users and contributors cannot find which terms apply. The work cannot start before counsel has reviewed, and the risk is documentary rather than a runtime defect.
+
+## Related architecture questions
+- [Q247](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q247) — Which Tunisian laws, regulations, licences, contractual terms, and source-provider conditions may govern collection, processing, combination, commercial access, redistribution, and creation of derivative data products, and which interpretations require qualified legal review? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `DOCUMENTED_ONLY`
+
+## Current state and evidence
+The README's only statement about data terms is the Licence section, which says the data belongs to the publishing agencies under their own licences, 'most commonly Licence Ouverte / Open Licence', and that each dataset's licence is returned by `get_dataset_metadata` (`README.md:1337-1343`). It names no law, decree, regulator or licence text.
+
+A case-insensitive search of README.md, SECURITY.md, Claude.md, CONTRIBUTING.md and docs (excluding the archive) for decree, organic law, terms of use, conditions d'utilisation, INPDP, 2016-22 and 2021-3 returned no output at the audit commit. A broader search over every Markdown file found one incidental hit about an agricultural cooperative name, not a legal reference.
+
+Instruments that the audit identified from public external texts, listed as what those texts say and not as conclusions: Government Decree 2021-3 on open public data (licence characteristics in Art. 11); the national open public data licence; Organic Law 2016-22 on access to information; Organic Law 2004-63 on personal data; Law 99-32 on the national statistical system; Law 94-36 on literary and artistic property; the INS 'Conditions d'utilisation'; a CC BY 3.0 statement on the Interior portal; 'Tous droits reserves' on the Environment page; and the data.gov.tn general terms.
+
+Inference: the decree text was read in Arabic only by a non-lawyer, JORT references were not opened, and whether each instrument reaches every source is not established. The list is a starting point for counsel, not an opinion.
+
+**Evidence**
+
+- `README.md:1337-1343` — the only data-terms statement; it names no instrument.
+- grep -rnIiE 'décret|decret|loi organique|terms of use|conditions d.utilisation|INPDP|2016-22|2021-3' over README.md, SECURITY.md, Claude.md, CONTRIBUTING.md and docs (excluding docs/09-archive) — no output at the audit commit.
+- grep -rnIiE 'décret|decret|loi organique|INPDP|2004-63|2016-22|2021-3|droit tunisien|tunisian law' --include=*.md . — one incidental hit (an agricultural cooperative name in docs/01-program/COMPATIBILITY.md), no legal instrument named.
+- Government Decree 2021-3 on open public data, Arabic text, <https://legislation-securite.tn>
+- National open public data licence, <https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf>
+- INS conditions of use, <https://www.ins.tn/conditions-utilisation>
+- Environment ministry open-data page (footer 'Tous droits reserves'), <https://www.environnement.gov.tn/open-data>
+
+## Gap and impact
+The documentation does not tell a user or contributor which legal instruments or source terms govern collection, combination, commercial access or redistribution of each source's data, nor does it say that the project gives no legal advice. Users who build commercial products on the tool outputs, and contributors adding sources, have nothing to check against. The gap is documentary; it does not claim that any current use is unlawful.
+
+## Proposed tasks
+- [ ] Wait for the written outcome of the legal review of reuse, redistribution, commercial and attribution terms (the planned decision issue on obtaining qualified legal review); do not draft legal statements before it.
+- [ ] Agree the table layout with Legal Counsel: instrument, what it says in counsel's words, which sources it concerns, date reviewed, reviewer role, and a 'not reviewed / not established' marker where counsel could not conclude.
+- [ ] Commit the table under docs (a reference page), citing each instrument by its official reference as counsel supplies it.
+- [ ] Add a short not-legal-advice notice and a link to the table to the README Licence section, replacing or qualifying the sentence about 'most commonly Licence Ouverte'.
+- [ ] Add a check to scripts/check-docs.sh that the README links to the table page and that the page has a review date and reviewer entry for every row.
+
+## Acceptance criteria
+- [ ] A page under docs contains the instruments table with, for every row, a review date and the reviewer role, and states which sources each instrument concerns.
+- [ ] The README Licence section contains the not-legal-advice notice and a working relative link to that page.
+- [ ] scripts/check-docs.sh fails when the link or a row's review date is removed, and passes on the committed state.
+- [ ] Legal Counsel has recorded approval of the table text in the issue before it is merged.
+
+## Dependencies and sequencing
+- Part of "Results carry provenance, freshness, quality and reuse-terms metadata" (number assigned when created) (Results carry provenance, freshness, quality and reuse-terms metadata).
+- Blocked by "Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source" (number assigned when created) ([Decision] Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source).
+Blocked by the legal review decision. Rights options chosen there (for example restricted versus open use) may change what the notice must say; write the notice after that choice.
+
+## Decision owner / accountable role
+Legal Counsel. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A table published without counsel's review could be read as an authoritative legal statement, so nothing is committed before review. The table must be dated and re-reviewed when sources or terms change; otherwise it goes stale, and the check guards only its presence, not its truth. Not doing this leaves users guessing, with the exposure falling on them and on the project.
+
+## Related architecture documentation
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-090 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

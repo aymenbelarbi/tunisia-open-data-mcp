@@ -1,0 +1,83 @@
+# [Epic] Hostile portal content is contained, sanitised and fetched only from trusted hosts
+
+## Outcome
+Hostile spreadsheet, PDF and XML inputs stay within documented memory and time bounds under a decided isolation model, untrusted text is sanitised on every success path, and the download allowlist and redirect handling admit only trusted hosts. A maintainer can show for each parser what happens to an oversized or malicious input.
+
+## Type and priority
+**Parent tracking issue (epic)** · **P1** — P1: portal content is untrusted input parsed in-process, an allocation abort or a deep tree can end the server process, and the resource-download allowlist includes dead or third-party-controlled hosts; several children are P1 bugs.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+Observed: parsing runs on the blocking pool under a semaphore and deadline (`crates/tn-mcp-common/src/blocking.rs:109-135`). The security model states parsing runs two files at a time with a 30 s deadline (`docs/01-program/SECURITY-MODEL.md:31`). A parse that outlives its caller can keep holding a parse slot (child bug).
+
+Observed: the PDF guard lives in `crates/tn-tabular/src/pdf_guard.rs`; fuzz targets cover INS XML, interior HTML, PDF text and the tabular formats (`fuzz/fuzz_targets/`), but not every INS parser (series and borders are named by a child).
+
+Observed: the resource-download allowlist (`crates/tn-http/src/allowlist.rs:81-90`) includes `openbaladiati.tn`, `app.openbaladiati.tn`, two municipal sites, `www.marchespublics.gov.tn` and `www.cmam.tn`; a child states some of these are dead or third-party-controlled. Issue #68 item 13 records that only a child process contains an allocation abort and the parser-isolation decision is open.
+
+Inference: in-process guards cannot stop an allocation abort, so the isolation decision determines the other bound children.
+
+Not established: whether proxy environment variables bypass the public-address DNS guard; the investigation child determines it.
+
+**Evidence**
+
+- `crates/tn-mcp-common/src/blocking.rs:109-135` — semaphore slot, deadline and `spawn_blocking` wrapper.
+- `crates/tn-http/src/allowlist.rs:81-90` — resource-download host list.
+- `crates/tn-tabular/src/pdf_guard.rs` — in-process PDF guard whose memory model a child ties to library versions.
+- `fuzz/fuzz_targets/ins_xml.rs`, `fuzz/fuzz_targets/pdf_text.rs`, `fuzz/fuzz_targets/tabular_xlsx.rs` — existing fuzz coverage.
+- `docs/01-program/SECURITY-MODEL.md:31` — documented parse limits.
+- Existing issue #68 item 13 — parser isolation decision unticked.
+
+## Gap and impact
+A hostile or merely broken file can abort the process, hold resources or be fetched from a host the project no longer trusts. As the servers run for AI clients, one crash interrupts every session sharing that process. The data is public and tools are read-only, so the impact is availability and integrity of results rather than confidentiality.
+
+## Proposed tasks
+- [ ] "Decide parser isolation for portal files: in-process guards only or a resource-limited child process" (number assigned when created) — [Decision] Decide parser isolation for portal files: in-process guards only or a resource-limited child process
+- [ ] "Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope" (number assigned when created) — [Decision] Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope
+- [ ] "Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors" (number assigned when created) — [Decision] Decide how changes to security-sensitive files are reviewed: goldens, workflows, allowlist and trust anchors
+- [ ] "Decide how outbound tool arguments are bounded as a possible exfiltration channel" (number assigned when created) — [Decision] Decide how outbound tool arguments are bounded as a possible exfiltration channel
+- [ ] "Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing" (number assigned when created) — [Bug] Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing
+- [ ] "Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist" (number assigned when created) — [Bug] Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist
+- [ ] "A redirect-hop limit or an unfollowed 3xx response is returned as an error, never as a resource body" (number assigned when created) — [Bug] A redirect-hop limit or an unfollowed 3xx response is returned as an error, never as a resource body
+- [ ] "Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict" (number assigned when created) — [Bug] Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict
+- [ ] "Read-only behaviour enforced at the HTTP client and verified by a recording fake portal across every tool" (number assigned when created) — [Engineering] Read-only behaviour enforced at the HTTP client and verified by a recording fake portal across every tool
+- [ ] "Every free-text and list tool argument has an enforced size limit, and clients clamp page arguments" (number assigned when created) — [Engineering] Every free-text and list tool argument has an enforced size limit, and clients clamp page arguments
+- [ ] "DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN" (number assigned when created) — [Engineering] DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN
+- [ ] "INS dimension-element trees of any nesting depth are walked and dropped without aborting the process" (number assigned when created) — [Bug] INS dimension-element trees of any nesting depth are walked and dropped without aborting the process
+- [ ] "INS XML DOCTYPE refusal scans the whole document prolog, not only its first bytes" (number assigned when created) — [Bug] INS XML DOCTYPE refusal scans the whole document prolog, not only its first bytes
+- [ ] "Fuzz targets cover every INS parser including series and borders, with a depth-aware corpus" (number assigned when created) — [Validation] Fuzz targets cover every INS parser including series and borders, with a depth-aware corpus
+- [ ] "Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in" (number assigned when created) — [Decision] Decide whether plaintext access to the two HTTP-only portals stays the default or is refused unless opted in
+- [ ] "Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on" (number assigned when created) — [Validation] Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on
+- [ ] "Determine whether HTTP proxy environment variables bypass the public-address DNS guard" (number assigned when created) — [Investigation] Determine whether HTTP proxy environment variables bypass the public-address DNS guard
+- [ ] "Provenance and hit URLs and authentication modes are enforced by types, not caller convention" (number assigned when created) — [Engineering] Provenance and hit URLs and authentication modes are enforced by types, not caller convention
+- [ ] "Sanitiser truncation respects grapheme boundaries, marks the cut and removes line and paragraph separators" (number assigned when created) — [Engineering] Sanitiser truncation respects grapheme boundaries, marks the cut and removes line and paragraph separators
+- [ ] "Disk cache directory and token file are checked for ownership, permissions and size before use" (number assigned when created) — [Engineering] Disk cache directory and token file are checked for ownership, permissions and size before use
+- [ ] "A parse that outlives its caller no longer silently holds a parse slot" (number assigned when created) — [Bug] A parse that outlives its caller no longer silently holds a parse slot
+- [ ] "Every successful tool result passes through one dispatch-level sanitisation backstop, not per-tool opt-in" (number assigned when created) — [Engineering] Every successful tool result passes through one dispatch-level sanitisation backstop, not per-tool opt-in
+- [ ] "Identifiers are validated inside each client, so malformed ids fail before any portal request" (number assigned when created) — [Engineering] Identifiers are validated inside each client, so malformed ids fail before any portal request
+
+## Acceptance criteria
+- [ ] The parser-isolation decision is recorded and each bound-related child bug is closed with a test that feeds a hostile input and observes the documented bound.
+- [ ] A test fails when the download allowlist contains a host that the project does not list as trusted, and the dead and third-party hosts are removed or justified.
+- [ ] A test shows a redirect-hop limit or unfollowed 3xx response is returned as an error and not as a resource body.
+- [ ] All child issues of this epic are closed.
+
+## Dependencies and sequencing
+The parser-isolation decision gates how the memory and time bound children are fixed; allowlist and redirect fixes are independent of it. The proxy-bypass investigation may add a child.
+
+## Decision owner / accountable role
+Security Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Process isolation adds complexity and portability cost, especially on Windows; in-process guards are simpler but cannot contain an allocation abort. Removing hosts from the allowlist may make some resources unreadable, which should be reported as a clear refusal. All checks remain read-only and never disable TLS verification.
+
+## Related architecture documentation
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-009 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

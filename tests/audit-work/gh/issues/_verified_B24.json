@@ -1,0 +1,55 @@
+{
+ "batch": "B24",
+ "items": [
+  {
+   "key": "I-185",
+   "verdict": "CORRECTED",
+   "changes": "Acceptance on pub items/resolve grep made testable; Station.observations statement softened to what the code shows (inference)."
+  },
+  {
+   "key": "I-186",
+   "verdict": "CORRECTED",
+   "changes": "Cited ranges for taxi/agri did not show caveat assembly; current_state and evidence rewritten to what the lines show; places-vs-climate counting marked unverified; acceptance made greppable."
+  },
+  {
+   "key": "I-248",
+   "verdict": "CORRECTED",
+   "changes": "text_caveats is already in the common crate (re-exported); task changed to import it directly; method list completed."
+  },
+  {
+   "key": "I-249",
+   "verdict": "CORRECTED",
+   "changes": "Added that a retry-vs-allowlist test already exists and passes because registre is allowlisted; first acceptance rewritten so it is not already satisfied."
+  },
+  {
+   "key": "I-250",
+   "verdict": "CORRECTED",
+   "changes": "Fixed 'two settings' to one; added line cites."
+  },
+  {
+   "key": "I-251",
+   "verdict": "CORRECTED",
+   "changes": "Size acceptance made recordable."
+  },
+  {
+   "key": "I-255",
+   "verdict": "CORRECTED",
+   "changes": "Duplication claim between client.rs and tls.rs not found in tls.rs; stated as unconfirmed and acceptance made conditional."
+  },
+  {
+   "key": "I-256",
+   "verdict": "CORRECTED",
+   "changes": "Size acceptance made recordable."
+  },
+  {
+   "key": "I-257",
+   "verdict": "CORRECTED",
+   "changes": "Size acceptance made recordable."
+  },
+  {
+   "key": "I-093",
+   "verdict": "CORRECTED",
+   "changes": "Grep acceptance made reviewable; README line range fixed; search coverage statement made accurate."
+  }
+ ]
+}

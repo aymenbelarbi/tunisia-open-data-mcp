@@ -1,0 +1,80 @@
+# [Engineering] HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested
+
+## Outcome
+`PortalClient::for_host` either honours caller-supplied retry, request-timeout and rate settings or rejects them, with the rule written in its documentation and covered by tests. In the same change the read-only POST retry contract is stated and tested, retry jitter is seeded from a random source rather than the wall clock, and the host key is normalised the same way in the rate, retry and unmeasured-host tables, with a coverage test that fails when one table is missing a host.
+
+## Type and priority
+**Engineering** · **P3** — P3: the findings are low severity. The silent override affects tests and library callers rather than users, the POST contract is safe today (the only caller sends read-only INS queries), and the host tables are always called with literal lowercase hosts. The change is cheap and removes surprises before the retry-budget work touches the same code.
+
+## Related architecture questions
+- [Q178](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q178) — What latency targets should apply to each operation class, and should targets differ for lookups, analytical queries, and multi-dataset operations? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q206](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q206) — How can the MCP minimize latency when querying external government APIs, portals, and data providers? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+- [Q210](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q210) — What deadlines should apply to external retrieval, and when should the MCP return partial results rather than wait for the slowest source? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q086](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q086) — Under what conditions should the MCP return partial results, retry, use a documented fallback, or fail the operation entirely? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CONFLICTING`
+
+## Current state and evidence
+`PortalClient::for_host` (`crates/tn-http/src/client.rs:215-241`) builds the per-host rate profile and then applies it to the caller's `PortalClientConfig`. `RateProfile::apply` (`crates/tn-http/src/rate.rs:366-377`) overwrites `requests_per_second`, `burst` and `request_timeout`, and the function then replaces `retry` with `RetryPolicy::for_host(host)`. A caller that passes `RetryPolicy::none()` or its own timeout therefore gets the per-host values instead, with no error or log line.
+
+`crates/tn-http/tests/live_resource_host_tls.rs:76-92` is such a caller: it builds its config with `RetryPolicy::none()` and a 30 s timeout and passes it to `for_host`. Assumption: those values are discarded there, as the code path above shows; that live test was not run (live checks are opt-in and the portals are unreachable from the audit environment).
+
+`post_bytes` (`crates/tn-http/src/client.rs:335-346`) goes through the same retry loop as GET. The only caller found is the INS client (`crates/tn-ins-client/src/client.rs:153`), which sends read-only queries, so the retry is safe today. Inference: the contract is only a doc comment, not enforced.
+
+Jitter (`crates/tn-http/src/retry.rs:224-238`) is derived from the sub-second part of the system clock with a multiplicative mix; the comment records this as deliberate. `rate::RateProfile::for_host` lowercases and strips a trailing dot (`crates/tn-http/src/rate.rs:158-160`), while `RetryPolicy::for_host` (`crates/tn-http/src/retry.rs:86-96`) and `why_unmeasured` (`crates/tn-http/src/rate.rs:446-453`) compare the exact string.
+
+**Evidence**
+
+- `crates/tn-http/src/client.rs:215-241` — `for_host` applies the rate profile and then sets `retry: RetryPolicy::for_host(host)`, discarding caller values.
+- `crates/tn-http/src/rate.rs:366-377` — `RateProfile::apply` overwrites rate, burst and request timeout of the caller's config.
+- `crates/tn-http/tests/live_resource_host_tls.rs:76-92` — a caller passing `RetryPolicy::none()` and a 30 s timeout into `for_host`.
+- `crates/tn-http/src/client.rs:335-346` — `post_bytes` uses the shared retry loop; `crates/tn-ins-client/src/client.rs:153` is its call site.
+- `crates/tn-http/src/retry.rs:224-238` — jitter seeded from `SystemTime` sub-second nanoseconds.
+- `crates/tn-http/src/retry.rs:86-96` and `crates/tn-http/src/rate.rs:446-453` — exact-string host matching, versus normalisation at `crates/tn-http/src/rate.rs:158-160`.
+- Code-review finding [CR-114](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-114) and debt items [TD-064](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-064), [TD-115](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-115), [TD-080](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-080).
+- `crates/tn-http/src/client.rs:215` — code-review finding CR-114 (low, confirmed): Retry and request-timeout passed by callers are silently replaced by for_host
+- Technical-debt item TD-064 (impact 2, risk 2, effort 2): POST requests are retried like idempotent GETs
+- Technical-debt item TD-115 (impact 1, risk 1, effort 1): Retry jitter seeded from wall-clock nanoseconds
+- Technical-debt item TD-080 (impact 3, risk 2, effort 3): Per-host tables keyed by exact string with inconsistent normalisation
+
+## Gap and impact
+A caller cannot reliably ask for a single attempt or a shorter timeout, so a test that believes it has 'no retries' may wait through several attempts. The POST retry rule is implicit, so a future write-like POST could be silently repeated, which would also breach the read-only rule. Correlated jitter and un-normalised host keys are minor: a host written in upper case or with a trailing dot would fall to default retry and be reported as neither measured nor unmeasured. None of this is a user-visible defect today; the cost is surprise and maintenance risk.
+
+## Proposed tasks
+- [ ] Write failing unit tests first: a config with `RetryPolicy::none()` and a custom request timeout passed to `for_host` keeps (or is refused with a typed error for) those values; choose which with the Technical Lead and record it in the `for_host` doc comment.
+- [ ] Implement the chosen rule in `PortalClient::for_host`, distinguishing an explicit caller value from the default (for example with an option or a builder), and update `live_resource_host_tls.rs` and any other caller that relied on the override.
+- [ ] State the read-only contract of `post_bytes` in its documentation and add a test that the retry path is the one used for it; if a non-idempotent POST is ever needed, it must use a separate no-retry method.
+- [ ] Replace the clock-derived jitter with a random source (a thread-local generator or the existing dependency set, to be chosen by the Technical Lead) and keep a test that jitter stays within `[0, ceiling]`.
+- [ ] Normalise the host key (lowercase, trailing dot removed) in one helper used by the rate, retry and unmeasured-host lookups; add a coverage test that every host key stored in each table is canonical and resolves through that helper, including an upper-case and a trailing-dot spelling. (A host being absent from the retry table is legitimate: it means the default policy applies.)
+- [ ] Update the `tn-http` documentation and `CHANGELOG.md` entry referencing this issue.
+
+## Acceptance criteria
+- [ ] A unit test shows that explicit retry and request-timeout values given to `for_host` are honoured, or are rejected with an error, as the `for_host` documentation states.
+- [ ] A unit test shows `RetryPolicy::for_host` and `why_unmeasured` return the same result for `Host.Example.` and `host.example` as for the canonical spelling.
+- [ ] A test fails if any host key stored in the rate, retry or unmeasured-host tables is not already in canonical form (lowercase, no trailing dot), and a test shows that each table entry is found through the shared normalising helper in upper-case and trailing-dot spellings.
+- [ ] The `post_bytes` documentation states that retries apply to read-only queries only, and a test pins the behaviour.
+- [ ] `crates/tn-http/src/retry.rs` no longer reads the system clock for jitter, and a test checks jitter bounds.
+
+## Dependencies and sequencing
+- Part of "Performance measured against decided objectives, with bounded worst-case latency" (number assigned when created) (Performance measured against decided objectives, with bounded worst-case latency).
+Overlaps with the planned work on a shared retry time budget for the HTTP client; coordinate so both change `send_with_retry` and `RetryPolicy` once. Not blocked by it.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Letting explicit values win could let a caller choose a rate above the measured per-host rate and load a portal harder; the rule should therefore keep the rate limits as ceilings or reject values above them (Technical Lead to decide). Rejecting instead of honouring is stricter but breaks existing callers at compile or run time. Doing nothing leaves low-severity surprises and a documented-only POST contract.
+
+## Related architecture documentation
+- [07-workflow-orchestration-results-and-failure-semantics.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md) — the authoritative answers for the questions above
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Code review [CR-114](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-114)
+- Technical debt [TD-064](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-064)
+- Technical debt [TD-115](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-115)
+- Technical debt [TD-080](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-080)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-191 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

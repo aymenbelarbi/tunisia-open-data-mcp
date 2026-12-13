@@ -7,7 +7,7 @@
   "`crates/tn-ckan-server/src/rows.rs:458-472` — the download completes before `off_the_workers` waits for a parse slot ([[CR:X2-F02]]).",
   "`crates/tn-mcp-common/src/blocking.rs:105-146` — the 30 s wait for one of two slots, the retryable `BudgetExceeded` refusal and the slot held by an abandoned parse.",
   "`crates/tn-tabular/src/parse.rs:261` — `Cursor::new(data.to_vec())` copies the downloaded bytes again.",
-  "`crates/tn-mcp-remote/src/config.rs:210` and `:253-254` — connection cap of 512 and default rate of 10 per second with burst 20, both global.",
+  "`crates/tn-mcp-remote/src/config.rs:210` and `:253-254` (`MAX_CONNECTIONS`, `DEFAULT_RPS`, `DEFAULT_BURST`) — connection cap of 512 and default rate of 10 per second with burst 20, both global.",
   "`crates/tn-mcp-remote/src/serve.rs:305-308` — the connection semaphore created from the configured maximum.",
   "Technical-debt item [[TD:X2-D02]] — no per-portal concurrency cap or queue-depth bound (verified as plausible, not demonstrated).",
   "Tests `a_slow_parse_is_abandoned_at_the_deadline` and `an_abandoned_parse_keeps_its_slot_until_it_stops` in `crates/tn-mcp-common/src/blocking.rs` pass in the audit's central test run and show the slot behaviour."
@@ -23,7 +23,7 @@
  ],
  "acceptance": [
   "A named test with more concurrent distinct large downloads than parse slots shows resident download bytes staying under the stated ceiling.",
-  "A named test shows that calls beyond the in-flight cap receive a retryable error whose message states the cap was reached, within a short time and without calling the portal.",
+  "A named test shows that calls beyond the in-flight cap receive a retryable error whose message states the cap was reached, returned within a time bound stated in the test, and that the fake portal received no request for them.",
   "A named test shows that a portal that never answers cannot consume the whole in-flight cap.",
   "The cap values are configurable and listed with defaults in the operations reference.",
   "The existing parse-slot tests still pass."

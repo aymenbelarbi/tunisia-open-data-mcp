@@ -19,11 +19,11 @@
   "Gather what is known about client timeouts and the protocol's guidance; record what is not established.",
   "Prepare options: one global deadline with progress notifications, or per-class budgets (lookup, listing, file read, INS observation), with the consequence of each, including that shorter budgets fail slow INS calls that succeed today.",
   "The Technical Lead chooses the number or numbers; this issue sets none.",
-  "Derive and write down the overall retry time budget, the fan-out per-source budget and the rule 'return what answered within the budget, labelled partial, and a stale value as soon as the budget is spent'.",
+  "Derive and write down from the chosen value the overall retry time budget, the per-source fan-out budget, and the rule for when a partial (labelled) or stale (labelled) result is returned instead of waiting; the options include returning what answered within the budget, or waiting for every source until the deadline.",
   "Record the decision in #68 item 15 and a repository document, then open or update the engineering issues that implement each derived budget."
  ],
  "acceptance": [
-  "#68 item 15 records the chosen deadline value or per-class values and the date of the decision.",
+  "#68 item 15 records the chosen deadline value or per-class values.",
   "A repository document states the deadline, the derived retry budget, fan-out budget and partial-result rule.",
   "Each follow-up engineering issue (retry budget, refresh deadline, fan-out caps) cites that document and names a test that proves consistency with it."
  ],

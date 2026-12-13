@@ -1,0 +1,55 @@
+{
+ "batch": "B02",
+ "items": [
+  {
+   "key": "I-007",
+   "verdict": "CORRECTED",
+   "changes": "Added the missing line range for the climate-units limitation and an evidence entry for the Interior datasets section (COMPATIBILITY.md:528-536); other claims verified."
+  },
+  {
+   "key": "I-011",
+   "verdict": "CORRECTED",
+   "changes": "Marked the re-read and cache-key statements as inference to be confirmed by children; replaced the vague 'matches the code' acceptance with a criterion naming the policy document, refresh triggers and single-flight rule."
+  },
+  {
+   "key": "I-012",
+   "verdict": "CORRECTED",
+   "changes": "Replaced the unsupported claim that the cache crate 'bounds some reads' with what crates/tn-cache/src/lib.rs:1-15 actually states; extended the no-benches check to servers/; stated instrumentation tests use real sleeps; made the measurement acceptance observable (offline command plus committed baseline)."
+  },
+  {
+   "key": "I-013",
+   "verdict": "CORRECTED",
+   "changes": "Current state was wrong: golden schema files under tests/conformance/golden/tool-schemas/ already pin full tool objects for four servers; corrected to say only the four single-portal binaries are name-only and no golden pins server instructions; made the CI acceptance concrete."
+  },
+  {
+   "key": "I-068",
+   "verdict": "CORRECTED",
+   "changes": "Evidence rule quoted accurately (it covers endpoints; UNKNOWN otherwise) and range widened to CONTRIBUTING.md:11-19; removed reference to the audit's search; named the four servers the protocol tests cover; made the raw-HTTP and non-rmcp client acceptance concrete."
+  },
+  {
+   "key": "I-069",
+   "verdict": "CORRECTED",
+   "changes": "Removed reliance on an internal proposed record for 'no release published' and replaced with observed fact (no git tags, zero GitHub releases); dropped irrelevant golden line counts; marked missing FR/AR guides as inference; tightened the CONTRIBUTING acceptance."
+  },
+  {
+   "key": "I-242",
+   "verdict": "CORRECTED",
+   "changes": "workflow_hygiene.rs polices workflow files, not documentation - evidence wording fixed; instrumentation timing claim backed by observed sleeps; acceptance rewritten to name a runnable command and the two client crates."
+  },
+  {
+   "key": "I-243",
+   "verdict": "CORRECTED",
+   "changes": "Acceptance made testable: golden files unchanged and offline suite passes; named document location for single registration. Line counts (2797, 1203) and PORTAL_TOOLS table verified."
+  },
+  {
+   "key": "I-014",
+   "verdict": "CORRECTED",
+   "changes": "Removed 'proposed record exists in the audit working set' (internal reference); acceptance no longer presupposes acceptance (Accepted, Amended or Rejected); extension-model options now include in-process extension points so the decision is not presupposed; semver evidence range corrected to 149-165 (the optional/new-field rows lie after line 160)."
+  },
+  {
+   "key": "I-015",
+   "verdict": "CORRECTED",
+   "changes": "Evidence pointed at one_implementation.rs with an unconfirmed assumption; replaced with tests/conformance/tests/protocol.rs:65-79, where the search/fetch exemption is recorded; collision statement marked as inference; follow-up task made neutral over the three options."
+  }
+ ]
+}

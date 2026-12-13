@@ -1,0 +1,80 @@
+# [Bug] Dependency scan is green and gates every release: yanked serde replaced, audit and deny run before publish
+
+## Outcome
+The dependency and licence scans pass on the main branch, and the release workflow runs the advisory scan before any publish job and tests with the lockfile. A conformance test fails if either gate is removed, and the separate fuzz lockfile is either scanned or removed.
+
+## Type and priority
+**Bug** · **P1** — P1: both scanners fail today on a yanked dependency, the release workflow would publish regardless of advisories, and the fuzz lockfile already diverges from the shipped one; the first release is blocked on a green scan.
+
+## Related architecture questions
+- [Q157](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q157) — How will third-party connectors, libraries, parsers, schemas, data-processing components, and external services be assessed and protected against vulnerabilities or malicious changes? — decision `DECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+The scan control set is sound but currently red and not wired into releases.
+
+- `deny.toml` sets yanked crates to deny (`deny.toml:5`). `serde`, `serde_core` and `serde_derive` 1.0.229 are yanked; `cargo deny check` for the audit ended with advisories failed and `cargo audit --deny warnings` reported three denied warnings. A fixed 1.0.230 is available per a dry-run of the update.
+- The scheduled scan workflow runs both scanners (`.github/workflows/security-scan.yml:47-72`).
+- The release verify job runs format, clippy and tests without `--locked` and has no audit or deny step (`.github/workflows/release.yml:135-138`); a grep for the scanners in that file returned nothing. The archive build is locked (`scripts/package-release.sh:66`).
+- The lockfile test reads only the CI workflow (`tests/conformance/tests/workflow_hygiene.rs`), so the release workflow is unguarded ([CR-001](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-001)).
+- `fuzz/` has its own workspace and lockfile with the same yanked serde and a different zip version than the root lock; Dependabot, audit and deny read only the root ([CR-058](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-058)).
+- The yanked serde finding is [CR-054](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-054). The prior audit listed the release gate as SEC-13 and CI-10, part of #77, and it is still present.
+
+**Evidence**
+
+- `deny.toml:5` — yanked = deny
+- `.github/workflows/release.yml:135-138` — verify job runs clippy and tests without --locked and has no scanner
+- `.github/workflows/security-scan.yml:47-72` — cargo-audit and cargo-deny steps exist only in the scheduled scan
+- `scripts/package-release.sh:66` — archive build uses --locked
+- `.github/dependabot.yml:18-37` — Dependabot covers the root only
+- `tests/conformance/tests/workflow_hygiene.rs::ci_builds_from_the_lockfile` — reads only the CI workflow
+- `cargo deny check` run for the audit — ends 'advisories FAILED, bans ok, licenses ok, sources ok' with yanked errors for the three serde crates
+- `grep -n 'cargo audit\|cargo deny' .github/workflows/release.yml` — no output: no advisory gate in release
+- `deny.toml:5` — code-review finding CR-054 (medium, confirmed): Lockfile pins yanked serde 1.0.229; both cargo-deny and cargo-audit --deny warnings fail
+- `.github/workflows/release.yml:135` — code-review finding CR-001 (high, confirmed): Release verification has no cargo-audit/cargo-deny gate and runs cargo without --locked
+- `fuzz/Cargo.toml:24` — code-review finding CR-058 (medium, confirmed): fuzz/Cargo.lock resolves independently: fuzzing runs different dependency versions than the shipped lock and is not scanned or updated
+
+## Gap and impact
+A tag would build, attest and publish binaries containing a yanked dependency, because nothing in the release path consults the advisory databases. Every pull request would also show a red scan unrelated to its change once CI runs again. The fuzz lockfile means parsers are fuzzed at versions that differ from those shipped.
+
+## Proposed tasks
+- [ ] Reproduce: run the deny and audit checks on the main branch and record that both fail on the yanked serde crates.
+- [ ] Fix: update serde, serde_core and serde_derive to the first non-yanked release in the root lockfile and in `fuzz/Cargo.lock`, and record the scanner versions used.
+- [ ] Add the advisory and licence scans to the release workflow so every publish job depends on them, either by calling the scan workflow or by an equivalent job.
+- [ ] Run the release verify tests with `--locked`.
+- [ ] Decide and implement coverage of `fuzz/Cargo.lock`: scan it and add a Dependabot entry, or generate it from the root lock and fail on drift, or remove it.
+- [ ] Add a conformance test that fails when the release workflow lacks the scan gate or the locked flag, extending the existing lockfile test to every workflow that runs cargo.
+- [ ] Document the gate in the release and security documents.
+
+## Acceptance criteria
+- [ ] `cargo deny check` and `cargo audit --deny warnings` exit 0 on the main branch.
+- [ ] `.github/workflows/release.yml` runs both scans before any publish job, and its verify job passes `--locked` to cargo test.
+- [ ] A conformance test in `tests/conformance/tests/` fails when the scan step or `--locked` is removed from the release workflow.
+- [ ] `fuzz/Cargo.lock` is covered by a scan or no longer exists, shown by a workflow step or a removed file.
+
+## Dependencies and sequencing
+- Part of "Supply chain and CI verdict restored: green dependency scan, running CI and pinned workflow actions" (number assigned when created) (Supply chain and CI verdict restored: green dependency scan, running CI and pinned workflow actions).
+- Blocks "Workflow tests guard locked builds, release checkout refs, Dependabot messages and the image TLS capability" (number assigned when created) ([Validation] Workflow tests guard locked builds, release checkout refs, Dependabot messages and the image TLS capability).
+- Blocks "Parser crates lopdf, quick-xml, scraper and weezl are current and covered by the advisory scan" (number assigned when created) ([Engineering] Parser crates lopdf, quick-xml, scraper and weezl are current and covered by the advisory scan).
+- Blocks "First release: the publish and image jobs have never executed (prerequisites: tag route, visibility for attestations, green CI and security scan)" (number assigned when created) ([Engineering] First release: the publish and image jobs have never executed (prerequisites: tag route, visibility for attestations, green CI and security scan)).
+Needs the CI runners to start (separate issue) before the workflow side can be seen to pass; the lockfile update and the conformance test can be done and checked locally first. Blocks the first-release rehearsal and the parser-crate currency work.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Assumption: updating serde to a patch release is low risk but must be confirmed by the full test run. Gating releases on a live advisory database means an unrelated new advisory can block a release; that is intended, and the accepted-advisory register is the controlled exception. Cost of not doing it: a release can ship known-bad dependencies.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-04](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-04) — Supply-chain and CI verdict is missing: yanked serde releases fail the dependency scan and GitHub Actions starts no job
+- Code review [CR-054](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-054)
+- Code review [CR-001](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-001)
+- Code review [CR-058](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-058)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-147 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -1,0 +1,63 @@
+# [Investigation] Evaluate resource ids in search summaries and sample rows in schema output against call counts
+
+## Outcome
+A written comparison, built from the offline performance harness, of how many tool calls and how many response bytes common workflows need with and without two candidate output additions (resource ids in search summaries, a short row sample in schema output), and the Product Owner's recorded conclusion on whether to adopt either.
+
+## Type and priority
+**Investigation** · **P3** — P3: the extra calls cost latency and model context, but no failure results and the trade-off is unmeasured. The work waits for the harness.
+
+## Related architecture questions
+- [Q192](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q192) — How should tool outputs provide enough information for the next step in an AI workflow while minimizing avoidable follow-up calls? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Search summaries (`crates/tn-ckan-server/src/catalog.rs`, the `summarise` function from about line 511) carry formats, `resource_count` and `datastore_resource_count`, but not resource ids, so a caller needs `get_dataset_metadata` before it can read rows. `ResourceSummary` (`crates/tn-ckan-server/src/catalog.rs:745-770`) carries the id, format, DataStore status, size, URL and an `access` hint naming the next tool. `get_resource_schema` reads the schema through a one-row query and returns field names and types only (`crates/tn-ckan-server/src/server.rs:1000-1046`); it returns no sample rows.
+
+Other outputs already carry next-step information: a resource without a DataStore returns a success with a next step naming the tabular reader (`crates/tn-ckan-server/src/rows.rs`, test `a_non_queryable_resource_is_a_success_carrying_a_next_step`), and row results give `next_offset` and totals. Responses are bounded by the default output budget of 1 MiB, 1,000 rows and 4,000 text characters (`crates/tn-mcp-security/src/budget.rs:28-34`), and its comment explains that a large JSON response displaces the conversation. Inference: adding ids or samples would save one call in common workflows but enlarge every response. Not established: how often agents actually follow that path, which cannot be measured offline with a scripted client. No document states a rule for how much a response should carry.
+
+**Evidence**
+
+- `crates/tn-ckan-server/src/catalog.rs:511-545` — search summaries list formats and resource counts but no resource ids.
+- `crates/tn-ckan-server/src/catalog.rs:745-770` — `ResourceSummary` has id, format, DataStore flag, size, URL and access hint.
+- `crates/tn-ckan-server/src/server.rs:1000-1046` — `get_resource_schema` returns names and types only, via a one-row `datastore_search`.
+- `crates/tn-mcp-security/src/budget.rs:28-34` — default budget: 1 MiB, 1,000 rows, 4,000 text characters.
+- `crates/tn-ckan-server/src/rows.rs::a_non_queryable_resource_is_a_success_carrying_a_next_step` — an existing next-step hint.
+- No harness measuring call counts or response sizes exists yet; it is a planned issue.
+
+## Gap and impact
+A search followed by a read needs at least one extra call to learn a resource id, and a schema call gives no feel for the data, so a model may issue an additional query. Each call costs latency and portal requests. Larger responses cost model context. Without numbers the project cannot tell which side wins, so the surface may be either wasteful or bloated. The effect is on efficiency, not correctness.
+
+## Proposed tasks
+- [ ] Define two or three representative workflows (find a dataset and read its first rows; inspect a file's columns then query it) as scripted call sequences on recorded fixtures.
+- [ ] Using the offline performance harness, record per workflow the number of tool calls, upstream requests and response bytes for the current surface.
+- [ ] Prototype each candidate on a branch (resource ids with the access hint in search summaries; a small fixed number of sample rows in schema output) and record the same figures, plus the effect on the size of responses for datasets with many resources.
+- [ ] Write the comparison in a short document in the repository, stating the method, the fixtures, and what could not be measured offline (how a real model behaves).
+- [ ] Product Owner records the conclusion (adopt, adopt for one tool, reject) in the place the repository records such decisions; any adoption becomes a separate engineering issue that updates the golden surface and output schemas.
+
+## Acceptance criteria
+- [ ] A document in the repository tabulates call counts and response bytes per workflow with and without each candidate, produced by the harness and reproducible by a stated command.
+- [ ] The document states the limits of the offline measurement.
+- [ ] The Product Owner's conclusion for each candidate is recorded in the repository's decision record location.
+- [ ] No change to the shipped tool surface is made by this issue.
+
+## Dependencies and sequencing
+- Part of "Versioned tool contracts and a principled capability surface" (number assigned when created) (Versioned tool contracts and a principled capability surface).
+- Blocked by "Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures" (number assigned when created) ([Engineering] Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures).
+Blocked by the offline performance harness. If a candidate is adopted, the follow-up change touches the golden tool schemas and the contract rules (see the issues on golden contract record and deprecation convention).
+
+## Decision owner / accountable role
+Product Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Offline workflow scripts encode assumptions about how a model behaves and can overstate the saving. Sample rows from a portal are untrusted text and would have to pass the sanitiser and the row budget. Larger responses may displace conversation context. Not doing this leaves the surface shaped by where authors hit dead ends rather than by measurement.
+
+## Related architecture documentation
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Risk [R-13](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-13) — Performance is unmeasured and worst-case latency is unbounded by any overall budget
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-112 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

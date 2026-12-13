@@ -26,7 +26,7 @@
   "acceptance": [
     "A decision record names the owner, the chosen abuse-prevention option, the signals the application must provide and the external assumptions placed on a fronting layer.",
     "The record states what public mode may expose and shows the owners' risk-acceptance, or the refusal, of public mode for a real deployment.",
-    "`docs/01-program/TRANSPORTS.md` and `docs/01-program/SECURITY-MODEL.md` match the recorded decision, verified by the repository's documentation check script.",
+    "`docs/01-program/TRANSPORTS.md` and `docs/01-program/SECURITY-MODEL.md` match the recorded decision, and `./scripts/check-docs.sh` passes.",
     "Item 16 of #68 shows the outcome and a pointer to the record."
   ],
   "dependencies_note": "Sequence after the decision on which caller identity classes the product needs: per-credential limits require a token label or a verified subject, and that decision determines which exists. The decision unblocks the work that throttles failed authentication and counts refusals per peer, and the work that keeps rate limits per caller.",

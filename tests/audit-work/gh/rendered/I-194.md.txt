@@ -1,0 +1,64 @@
+# [Engineering] Long-running CKAN clients refresh detected portal capabilities instead of keeping the connect-time list
+
+## Outcome
+A long-running CKAN client no longer gates calls on a capability list detected once at connect time. The list is re-probed on a bounded interval or when a capability-related error occurs, and replaced atomically, so a portal that changes its extensions or major version is neither wrongly refused nor wrongly attempted until the next restart. A test with a fake portal that changes between calls proves the behaviour.
+
+## Type and priority
+**Engineering** · **P3** — P3: the evidence is a code reading plus one observed portal upgrade (a portal changed major version within four months). The result of stale capabilities is a confident but wrong 'unsupported' answer, which is recoverable by restart, and the interval of exposure depends on how long a server runs. Impact and risk are low to moderate.
+
+## Related architecture questions
+- [Q028](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q028) — How will source schema changes, endpoint changes, format changes, unavailable files, and undocumented source behavior be detected and handled? — decision `DECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+A CKAN client stores the capabilities it detected from `status_show` when it connected, in a private field, for the rest of its life (`crates/tn-ckan-client/src/client.rs:95-117`). Tool paths consult that field before acting: row queries are refused when the capabilities say DataStore is unavailable (`crates/tn-ckan-client/src/client.rs:327`, `:365`) and bulk export when it is not supported (`crates/tn-ckan-client/src/client.rs:498`). No method refreshes the field. The documentation of the capability type says a server connects at startup and again whenever a portal that did not answer is checked again (`crates/tn-ckan-client/src/capabilities.rs:56-63`). The portal registry rechecks a portal five minutes after a failed check (`crates/tn-ckan-server/src/registry.rs:66-72`), so only portals that failed are re-probed; a portal that answered keeps the list it gave at connect. Separately, the server compares the extension list with a baseline across restarts and emits a drift signal (`crates/tn-ckan-server/src/runtime.rs:140-200`), but that observes the list, it does not change what the client believes during a run. A debt item records that one portal changed major version within four months [TD-101](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-101). Inference: a server that stays up through a portal upgrade can keep refusing row queries after DataStore is enabled, or keep attempting them after it is removed. Assumption: a typical stdio session is short, so the exposure is mainly for the HTTP remote mode and long-lived processes; session length was not measured.
+
+**Evidence**
+
+- `crates/tn-ckan-client/src/client.rs:95-117` — capabilities set once in `connect` and held in a private field.
+- `crates/tn-ckan-client/src/client.rs:327` — a call is refused based on the held capabilities (row queries).
+- `crates/tn-ckan-client/src/client.rs:498` — bulk export is refused based on the held capabilities.
+- `crates/tn-ckan-client/src/capabilities.rs:56-63` — documentation: detection happens at connect, and again only for a portal that did not answer.
+- `crates/tn-ckan-server/src/registry.rs:66-72` — the recheck interval applies after a failed check.
+- `crates/tn-ckan-server/src/runtime.rs:140-200` — capability fingerprints are compared against a baseline across restarts; this reports drift but does not update the live client.
+- Debt item [TD-101](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-101) — reports a portal major-version change within four months; judged confirmed by reading the code.
+- Technical-debt item TD-101 (impact 2, risk 2, effort 3): Capabilities are detected once at connect and never refreshed on a live client
+
+## Gap and impact
+Between a portal change and the next restart, a server can answer 'unsupported' for something the portal now supports, or send requests the portal no longer serves. The first is a wrong refusal; the second is an upstream error. Both are recoverable, and the second already surfaces as an error. The drift signal observes changes only at start, so it does not cover a running process. The impact scales with how long servers run, which is not measured.
+
+## Proposed tasks
+- [ ] Write a failing test first using a fake portal whose `status_show` changes between two calls (DataStore present, then absent, and the reverse), asserting that the client's decision changes after the refresh point.
+- [ ] Decide, with the Technical Lead, the refresh trigger: a bounded re-probe interval, a re-probe on the first capability-related refusal or not-found, or both; set any interval by measuring how often portals change and what a probe costs rather than assuming a value.
+- [ ] Hold the capabilities behind an atomically replaceable cell so concurrent calls see either the old or the new list, never a mix, and do not block calls while a probe runs.
+- [ ] Make a failed re-probe keep the previous list and record the failure, so a transient portal outage does not erase working knowledge.
+- [ ] Emit a drift signal when a refresh changes the list, reusing the existing capability-change signal, so health output shows it.
+- [ ] Document the refresh rule in the CKAN client documentation and the operations notes.
+
+## Acceptance criteria
+- [ ] A named test with a fake portal that changes its extensions between calls shows the client's gating changes after the refresh trigger and not before it.
+- [ ] A named test shows a failed re-probe leaves the previous capabilities in place.
+- [ ] A named test shows concurrent calls during a refresh complete without a panic or a mixed capability list.
+- [ ] A capability change found by refresh appears as a capability-change drift signal in the metrics snapshot.
+- [ ] The refresh rule and its interval or trigger are stated in the client documentation.
+
+## Dependencies and sequencing
+- Part of "Source adapters follow one contract with a checked source register and uniform drift detection" (number assigned when created) (Source adapters follow one contract with a checked source register and uniform drift detection).
+The drift-signal part should use the same signal path as the planned work that makes every drift signal kind emitted; no ordering is required.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Periodic probing adds portal load and the portals are fragile and rate limited, so the interval must be conservative and respect the existing per-host rate rules. Refresh on error is cheaper but only reacts after a user-visible refusal. Swapping capabilities mid-run can change tool behaviour between two calls in one conversation; that is acceptable only if the change is also surfaced. Not doing this keeps a restart as the only way to learn that a portal changed.
+
+## Related architecture documentation
+- [03-source-integration-and-data-acquisition.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md) — the authoritative answers for the questions above
+- Technical debt [TD-101](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-101)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-194 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

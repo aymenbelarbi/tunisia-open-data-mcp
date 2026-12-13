@@ -24,7 +24,7 @@
   "The extended hygiene test fails on a workflow fixture that splices a step output into `run:` and passes on the repository.",
   "A malformed version string causes the resolve step to fail before any later step runs, shown by a workflow dry run or by a script test.",
   "The curl guard test catches `-sk`, `-fsSk`, `-ksS`, `--insecure` and `-k`, and an inline workflow `curl -k` line.",
-  "A search of `.github/workflows` for `\\${{ steps\\.` or `\\${{ needs\\.` inside `run:` bodies finds nothing."
+  "`cargo test -p tn-conformance --test workflow_hygiene --locked` passes on the repository, and the extended test reports no `run:` body in `.github/workflows` that contains a step, job or ref-name expression."
  ],
  "dependencies_note": "Part of the first-release rehearsal; run the rehearsal after these changes so the first run exercises the fixed workflow. Overlaps in files with the action-pinning issue.",
  "risks_tradeoffs": "Moving values to environment variables is mechanical, but a quoting mistake could break a release step; the dry run guards that. A stricter test may flag harmless expressions; limit the denylist to untrusted kinds and document exemptions. The curl guard remains a pattern check, not proof; the project's TLS rule is also held by the code-level tests. Not doing this leaves the splice and a hole in the TLS guard."

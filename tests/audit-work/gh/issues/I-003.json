@@ -12,7 +12,7 @@
  "tasks": [],
  "acceptance": [
   "The completeness and failure-semantics decision is recorded and documented in the compatibility document, and every child bug is closed with a regression test.",
-  "A test or documented table shows each server family using the same completeness fields and the same paging signals.",
+  "`docs/01-program/COMPATIBILITY.md` contains a table naming, for each server family, the completeness and paging fields its results carry, and a test asserts that a result from each family carries the fields that table names.",
   "All child issues of this epic are closed."
  ],
  "dependencies_note": "The decision child on the completeness vocabulary, failure semantics, continuation model and error kinds should be taken before the engineering children that add fields, so that the fields are named once. The bug children that only correct a false statement can proceed in parallel.",

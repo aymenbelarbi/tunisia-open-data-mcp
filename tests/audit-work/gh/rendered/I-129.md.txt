@@ -1,0 +1,68 @@
+# [Engineering] Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once
+
+## Outcome
+The remote edge re-reads its token file on a documented reload action so that a removed token is refused with 401 on its next request without restarting the process, each token carries a label that logs use instead of its value, and the compromise procedure is documented in DEPLOYMENT.md. This is the remainder of the earlier SEC-24 item listed in #93.
+
+## Type and priority
+**Engineering** · **P2** — P2: a leaked token currently cannot be cut off without restarting the process, and the owner of the edge cannot tell which holder leaked it. Data is public and tools are read-only, so impact is bounded. Whether the edge is exposed is a deployment choice outside the repository.
+
+## Related architecture questions
+- [Q121](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q121) — How will credentials be provisioned, stored, rotated, expired, revoked, and recovered, including rapid invalidation after suspected compromise? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+- [Q128](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q128) — How will permission changes, suspensions, subscription downgrades, and credential revocations take effect across active sessions and ongoing operations? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Tokens come from `TN_MCP_TOKEN` (comma list) or `TN_MCP_TOKEN_FILE`; setting both is refused; each token needs 32 bytes and 8 distinct characters; an empty list refuses to start (`crates/tn-mcp-remote/src/config.rs:310-353`). They are resolved once at start-up and held in an `Authenticator` whose `Debug` omits them (`crates/tn-mcp-remote/src/auth.rs:56-72`). `docs/04-ops-reference/DEPLOYMENT.md:200-210` states that rotation is two restarts and that reloading without a restart is not implemented. A search of the workspace for SIGHUP and reload finds only the SIGTERM shutdown handler (`crates/tn-mcp-remote/src/serve.rs:548-560`). A token file line is split on newline and comma with no comment or BOM handling and length is counted in bytes (a code-health finding, [TD-072](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-072)).
+
+Tests show several tokens work together (`crates/tn-mcp-remote/tests/edge.rs::every_configured_token_works_so_rotation_needs_no_downtime`). There is no per-token identifier, so a log line cannot name which token was used. Inference: with sessions off, a restarted process applies the new set to the next request, so the gap is availability and attribution rather than lingering authority.
+
+**Evidence**
+
+- `crates/tn-mcp-remote/src/config.rs:310-353` — tokens are resolved once from environment or file, with strength rules
+- `docs/04-ops-reference/DEPLOYMENT.md:200-210` — rotation is two restarts; reload is stated as not implemented
+- `crates/tn-mcp-remote/tests/edge.rs::every_configured_token_works_so_rotation_needs_no_downtime` — overlap rotation works without a reload path
+- `crates/tn-mcp-remote/src/serve.rs:548-560` — the only signal handler is for shutdown
+- grep for SIGHUP, signal and reload under `crates` and `servers` — no token reload anywhere
+- [TD-072](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-072) — debt item: restart needed to rotate, no comment or BOM support in the token file
+- Issue #93 — lists the SIGHUP re-read as not started
+- Technical-debt item TD-072 (impact 2, risk 2, effort 2): Token handling limits: restart needed to rotate, length counted in bytes, token file has no comment support
+
+## Gap and impact
+Revoking one token means a restart, which interrupts every client; a downtime-free rotation takes two restarts with a window in which the old token still works. Without labels the operator cannot learn which holder leaked a token. This matters when the edge is exposed to more than one trusted caller; for a single operator it is an inconvenience.
+
+## Proposed tasks
+- [ ] Design note: the reload trigger (signal and, if wanted, file watch), an atomic swap of the token set, and a log line stating counts and labels only, never values. Specify what happens to a malformed file at reload (keep the previous set and log the reason).
+- [ ] Define the token-file format with an optional label per token, keeping the current plain list valid, and skip comment lines and a byte-order mark.
+- [ ] Implement the reload and make log lines and metrics name the token label, never the value.
+- [ ] Add edge tests: start with tokens A and B from a file, remove A, trigger reload, assert A gets 401 and B succeeds without restart; a malformed file leaves the old set in force.
+- [ ] Document the reload action and a compromise procedure (identify by label, remove, reload, verify) in `docs/04-ops-reference/DEPLOYMENT.md`, replacing the statement that reload is not implemented.
+- [ ] Add expiry or an invalidation-time target only as the authorization decision directs; leave a stated hook if it is undecided.
+
+## Acceptance criteria
+- [ ] An edge test shows a token removed from the file is refused with 401 on the next request after the documented reload action, while a remaining token still succeeds, with no process restart.
+- [ ] An edge test shows a malformed file at reload keeps the previous token set.
+- [ ] A test shows log output for a refused or accepted request names a token label and contains no token value.
+- [ ] `docs/04-ops-reference/DEPLOYMENT.md` contains a compromise procedure and no longer says reload is unsupported.
+
+## Dependencies and sequencing
+- Part of "Remote edge with decided identity, revocable credentials, abuse limits and an audit trail" (number assigned when created) (Remote edge with decided identity, revocable credentials, abuse limits and an audit trail).
+- Blocked by "Decide the remote-mode authorization model and when credential revocation and external token validation apply" (number assigned when created) ([Decision] Decide the remote-mode authorization model and when credential revocation and external token validation apply).
+Blocked by the decision on the remote-mode authorization model and credential revocation (including the invalidation-time target and whether expiry applies). Tasks above hold whichever way it goes: reload and labels are needed under a shared-token model and under external token validation alike. Same work as the SEC-24 remainder in #93.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Labels add a file format and a small operator burden. A reload path adds a second way for the token set to change, so a failed reload must fail safe. Not doing this leaves restart-only revocation, acceptable only for a small operator-managed deployment. Platform operations (how the signal is delivered) are outside this issue; only the application behaviour is specified.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-08](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-08) — Remote edge offers only a shared anonymous bearer, one global rate bucket and no audit trail or revocation
+- Technical debt [TD-072](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-072)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-129 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

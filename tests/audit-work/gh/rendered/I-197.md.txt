@@ -1,0 +1,70 @@
+# [Bug] Place and taxi tools stop silently dropping resources or ignoring location arguments
+
+## Outcome
+The taxi-line governorate filter no longer drops resources whose title names no governorate without saying so (and keeps the Djerba and Ben Guerdane lines under Medenine), the coordinate parser refuses a degree, minute or second component that is empty or unparseable instead of shifting the others, and the place tools reject out-of-range `near_latitude`, `near_longitude` and `within_km` at runtime, refusing a radius given without a point. Each change has an offline unit test.
+
+## Type and priority
+**Bug** · **P2** — P2: these defects make results wrong without any signal. A model that is told Medenine has no taxi lines, receives a stop at a wrong location, or reads an empty list for an out-of-range latitude will answer users confidently and incorrectly. The recorded data triggers only the taxi case today; the coordinate cases need unusual cell text or arguments, so P2 rather than P1.
+
+## Related architecture questions
+- [Q045](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q045) — How will missing values, malformed values, duplicates, inconsistent formats, conflicting records, invalid relationships, and suspicious outliers be detected and handled? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Taxi lines: `find_taxi_lines` pre-filters resources by `governorate_of(title)` matched against the caller's governorate (`crates/tn-ckan-server/src/taxi.rs:245-258`). The recorded survey has two DataStore-active resources whose titles contain no governorate ('LIGNES DES TAXIS COLLECTIFS - Djerba' with one row and '- Ben Guerdane' with none), both in Medenine; they are excluded from every filtered call and no caveat names them. A governorate that matches no resource returns an empty answer without explanation.
+
+Coordinates: `parse_dms` splits on the degree, minute and second symbols, drops empty or non-numeric parts, then reads degrees, minutes and seconds by position (`crates/tn-ckan-server/src/places.rs:274-308`); its comment says an empty field parses as zero, which the filter makes false. A cell with the minutes omitted shifts the seconds into the minutes slot, and the result is still inside the Tunisia bounding box so it is kept. The pinned monuments data parsed with the valid form; whether the portal ever publishes malformed cells is not established.
+
+Location arguments: `origin()` checks only that both coordinates are present (`places.rs:391-401`). The range limits exist as schema attributes only (`places.rs:137-146`). `within_km` is read with a default of 25 and used only when a point is given (`places.rs:462-466`), so a radius with no point is ignored and the whole country is returned. This is the residue of the prior audit's TOOL-12.
+
+**Evidence**
+
+- `crates/tn-ckan-server/src/taxi.rs:245-258` — resources are filtered on a parsed governorate; titles without one are dropped when a governorate is given.
+- `fixtures/ckan/transport_taxi_schemas.json` — recorded resources with no parsed governorate: the Djerba line (1 row) and the Ben Guerdane line (0 rows).
+- `crates/tn-ckan-server/src/places.rs:274-308` — parse_dms filters empty and non-numeric parts then reads components by position.
+- `crates/tn-ckan-server/src/places.rs:391-401` — origin() checks presence only.
+- `crates/tn-ckan-server/src/places.rs:462-466` — within_km defaults to 25 and is used only with a point.
+- `crates/tn-ckan-server/src/places.rs::half_a_coordinate_is_refused_rather_than_ignored` — the existing test pattern to extend.
+- Offline reproduction in the audit: a longitude cell with the minutes omitted gave 10.4655 instead of 10.0077; latitude 100 gave an empty list without an error (the programs are not in the repository; the input and observed result are as stated).
+- [CR-100](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-100), [CR-086](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-086), [CR-087](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-087) — the review findings.
+- `crates/tn-ckan-server/src/taxi.rs:240` — code-review finding CR-100 (low, confirmed): find_taxi_lines governorate filter silently drops resources whose title names no governorate (Djerba, Ben Guerdane)
+- `crates/tn-ckan-server/src/places.rs:274` — code-review finding CR-086 (low, confirmed): parse_dms silently shifts components when a degree/minute/second part is empty or unparseable
+- `crates/tn-ckan-server/src/places.rs:391` — code-review finding CR-087 (low, confirmed): near_latitude/near_longitude/within_km ranges exist only in the JSON schema; within_km without a point is silently ignored
+
+## Gap and impact
+Taxi lines in Djerba exist in the dataset yet a Medenine query returns none and says nothing. A malformed coordinate becomes a plausible but wrong location that also appears in radius searches. An invalid latitude or a radius without a point returns a normal-looking answer. Users who rely on the answers for travel or research can be misled; none of these cases raises a signal today.
+
+## Proposed tasks
+- [ ] Write failing tests: a governorate filter over the recorded taxi schemas that should return the Djerba line for Medenine; DMS cells with the minutes omitted, with a prefixed hemisphere letter and with a garbled component; arguments with latitude outside the range, longitude outside the range and `within_km` without a point.
+- [ ] Taxi: either attribute the two resources to Medenine through a maintained override, or include resources with no parsed governorate in the result as 'unattributed' with a partial-coverage caveat naming them; add a caveat when a governorate filter matches no resource. Record the choice in the transport server specification.
+- [ ] Coordinates: split keeping empty fields, require each present component to parse, reject minutes or seconds of 60 or more, and accept only a single trailing hemisphere letter; rows that fail are skipped with a counted note rather than shifted. Correct the misleading comment.
+- [ ] Place tools: return an invalid-arguments failure for latitude outside the valid range (consider the Tunisia box), longitude outside range, a negative or non-finite radius, and `within_km` given without a point, each with an actionable suggestion.
+- [ ] Update tool descriptions where they state the filter or radius behaviour.
+
+## Acceptance criteria
+- [ ] A taxi test shows a Medenine filter returns the Djerba line or names it in a caveat; a filter matching nothing carries an explanatory caveat.
+- [ ] Unit tests show `36°'3.9"N`-style cells (minutes omitted) and garbled components are refused or reported, never shifted, and valid cells still parse to the same values as before.
+- [ ] Unit tests show out-of-range latitude, out-of-range longitude and `within_km` without a point each return an invalid-arguments failure.
+- [ ] `cargo test -p tn-ckan-server` passes offline with the new tests.
+
+## Dependencies and sequencing
+- Part of "Results state their completeness, failures and continuation truthfully" (number assigned when created) (Results state their completeness, failures and continuation truthfully).
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A title-to-governorate override is hand-maintained and can go stale; reporting unattributed resources avoids that at the cost of a longer result. Refusing out-of-range arguments breaks callers that relied on the silent behaviour, which is the intent. Skipping malformed rows reduces the returned count, so the count must be reported.
+
+## Related architecture documentation
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- Code review [CR-100](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-100)
+- Code review [CR-086](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-086)
+- Code review [CR-087](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-087)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-197 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

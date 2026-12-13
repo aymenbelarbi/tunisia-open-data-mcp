@@ -1,0 +1,76 @@
+# [Engineering] Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version
+
+## Outcome
+A repeat read of a cached file no longer needs a portal metadata call, and the parsed-file cache key identifies the portal and the file version, so a re-pointed or replaced file is not served as the old parse. The rule for caching the resource record follows the owner's staleness decision and amends the cache policy statement that CKAN metadata is never cached.
+
+## Type and priority
+**Engineering** · **P2** — P2: every page of every file read pays an extra rate-limited portal call and a cached table cannot be served while that call fails, which is the outage the cache grace period exists for. The wrong-file risk is real but narrower and was judged plausible rather than demonstrated.
+
+## Related architecture questions
+- [Q180](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q180) — How should performance objectives differ for cold requests, repeated requests, warm sessions, and first-time access to a dataset? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q206](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q206) — How can the MCP minimize latency when querying external government APIs, portals, and data providers? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+- [Q208](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q208) — How should external connections and request patterns reduce repeated connection setup, redundant retrieval, and avoidable overhead? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+- [Q214](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q214) — How should cache keys be constructed to recognize equivalent queries while preserving distinctions in parameters, permissions, tenant context, and data versions? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q027](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q027) — How will ingestion be made repeatable and idempotent so that retries or repeated imports do not create duplicate or inconsistent records? — decision `DECIDED`, implementation `IMPLEMENTED`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+`read_tabular` calls `client.resource_show(resource_id)` first (`crates/tn-ckan-server/src/rows.rs:398`) and only then builds the cache key and calls `get_or_refresh` (`crates/tn-ckan-server/src/rows.rs:424-431`, `:460-463`). The PDF reader begins the same way (`crates/tn-ckan-server/src/rows.rs:720`) and has no cache behind it. The CKAN client has no cache (a search of `crates/tn-ckan-client/src` for cache types found none). The cache policy lists CKAN catalogue metadata as never cached (`docs/05-architecture/state-and-cache-policy.md:109`, `:207-211`).
+
+The key is `tabular-{resource_id}`, with a hash of the sheet name when one is given (`rows.rs:424-431`). It has no portal, download URL or modification component. One parsed-file cache per server holds entries for all portals of a bundled process (`crates/tn-ckan-server/src/server.rs:208`).
+
+Inference: paging a cached file therefore costs one portal request per page, and a failing metadata call fails the read even when the table is cached and inside its grace. Inference: a replaced file under the same resource identifier is served from cache until expiry. Cross-portal collision needs the same identifier on two portals, which the audit did not find evidence for ([TD-008](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-008)). No test with a counting portal exists for this path.
+
+**Evidence**
+
+- `crates/tn-ckan-server/src/rows.rs:396-399` — `resource_show` is awaited before the cache is consulted ([CR-023](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-023)).
+- `crates/tn-ckan-server/src/rows.rs:424-431` — the key is `tabular-{resource_id}` plus an optional sheet hash ([TD-008](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-008)).
+- `crates/tn-ckan-server/src/rows.rs:718-722` — the PDF reader also resolves the resource first and caches nothing.
+- `docs/05-architecture/state-and-cache-policy.md:109` — policy states CKAN metadata is never cached.
+- `crates/tn-ckan-server/src/server.rs:208` — one parsed-file cache per server shared by all portals it serves.
+- `crates/tn-ckan-server/src/rows.rs:398` — code-review finding CR-023 (medium, confirmed): Every page of a file read, and every read when a portal is degraded, starts with an uncached resource_show that sits in front of the cache
+- Technical-debt item TD-008 (impact 3, risk 2, effort 1): Parsed-file cache key tabular-{resource_id} has no portal, URL or format component and the cache is shared across portals
+
+## Gap and impact
+A cache hit still costs one upstream request and cannot survive a failing metadata call, so degraded portals break reads that could be answered from memory, and paged reads spend the host's request budget. The key cannot tell that the file behind a resource identifier changed, so an old parse can be served as fresh for the freshness window. The effect is latency, upstream load and, in the narrow re-pointing case, a wrong table under correct provenance.
+
+## Proposed tasks
+- [ ] Take the per-information-type staleness rule from the staleness decision, then decide with the owner how the resource record is cached (separate short window, or looked up only on a cache miss) and amend the cache policy accordingly.
+- [ ] Change `read_tabular` to consult the parsed-file cache before resolving the resource, or cache the resource record with stale-on-failure behaviour, so a fresh hit needs no upstream call.
+- [ ] Add portal identity and a hash of the download URL (and declared format) to the parsed-file key, and apply the same to the PDF and ministry-workbook keys where they exist.
+- [ ] Give the PDF reader the same ordering, and decide whether it should cache parsed pages.
+- [ ] Add tests with a counting fake portal: N pages of a cached file make at most one metadata call; a failing metadata call still returns the cached page labelled stale; a changed URL gives a new key; two portals sharing a resource identifier do not share an entry.
+- [ ] Update the cache policy document and its check so the statement about metadata matches the code.
+
+## Acceptance criteria
+- [ ] A test with a portal that answers `resource_show` once then fails shows a second read of the same file within the freshness window succeeds from cache with one metadata call in total.
+- [ ] A test shows N pages of a cached file cause at most one `resource_show` call.
+- [ ] With `resource_show` forced to fail and a table cached within its grace, `read_tabular` returns the cached page labelled stale.
+- [ ] A test shows that changing the resource URL between two reads yields a new key and a second download, and that two portals with the same resource identifier use different keys.
+- [ ] `docs/05-architecture/state-and-cache-policy.md` states the chosen rule for the resource record and the documentation check passes.
+
+## Dependencies and sequencing
+- Part of "Caching and retrieval are explicit, truthful and efficient" (number assigned when created) (Caching and retrieval are explicit, truthful and efficient).
+- Blocked by "Decide the acceptable staleness of each information type so cache windows can be aligned to it" (number assigned when created) ([Decision] Decide the acceptable staleness of each information type so cache windows can be aligned to it).
+Blocked by the decision on acceptable staleness per information type, which sets how long a resource record may be reused. Serving a stale page earlier than the refresh outcome also relates to the cache-refresh deadline issue.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Caching the resource record trades freshness of file location for fewer calls; a re-pointed file would be noticed only after the record's window unless the version is part of the key. Changing the key invalidates existing entries once, and disk-persisted entries, if any, will be re-fetched. Leaving it as is keeps correctness simple but keeps the latency and outage behaviour above.
+
+## Related architecture documentation
+- [03-source-integration-and-data-acquisition.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md) — the authoritative answers for the questions above
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Risk [R-13](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-13) — Performance is unmeasured and worst-case latency is unbounded by any overall budget
+- Risk [R-20](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-20) — Cache correctness and durability: weak keys, unchecked disk entries and soft-404 caching
+- Code review [CR-023](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-023)
+- Technical debt [TD-008](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-008)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-058 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

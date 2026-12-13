@@ -1,0 +1,88 @@
+# [Decision] Decide workload classes, provisional performance objectives, overload priority and representative workflows
+
+## Outcome
+The Product Owner approves or replaces the proposal to class tool calls by workload (for example interactive, bulk, background), sets a provisional latency and capacity objective per class labelled unmeasured until a run exists, states acceptable degradation and which classes are protected under overload, and names the representative agent workflows with a call-count budget each. The result is recorded in a repository document linked from the testing strategy.
+
+## Type and priority
+**Decision** · **P2** — P2: no number exists that any test or benchmark could pass or fail, and several later performance and admission-control issues are blocked on these objectives; the servers work today, so it is not P1.
+
+## Related architecture questions
+- [Q175](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q175) — What workload classes must the MCP support, including entity lookups, dataset exploration, record retrieval, aggregation, statistical analysis, cross-dataset joins, geographic queries, and multi-step analytical workflows? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q176](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q176) — What are the expected characteristics of each workload in terms of input complexity, records accessed, data scanned, computation, and response size? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q177](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q177) — What proportions of lightweight, medium, and computationally expensive operations are expected under realistic usage? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `INSUFFICIENT`
+- [Q178](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q178) — What latency targets should apply to each operation class, and should targets differ for lookups, analytical queries, and multi-dataset operations? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q179](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q179) — How should the end-to-end latency budget be divided among request processing, query planning, data retrieval, computation, transformation, serialization, and response delivery? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q180](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q180) — How should performance objectives differ for cold requests, repeated requests, warm sessions, and first-time access to a dataset? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q238](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q238) — What performance degradation is acceptable under abnormal workloads, and which operation classes should retain priority when all objectives cannot be met? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q219](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q219) — How should simultaneous requests be scheduled when they have different computational costs, execution durations, and latency requirements? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q220](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q220) — Should workloads be separated into classes such as interactive lookups, analytical queries, bulk retrieval, and background computation? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q222](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q222) — How should execution capacity be allocated between interactive and long-running workloads to preserve responsiveness under load? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q187](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q187) — Across representative agent workflows, how many MCP round trips and repeated calls are caused by the current tool decomposition, and where does measurement show avoidable interaction overhead? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+No document defines workload classes, expected data volumes, latency targets or a latency budget.
+
+- `docs/01-program/TESTING-STRATEGY.md:5-26` records that load is deliberately not tested because no deployment target exists to size against.
+- Every tool runs under the same 600 s deadline (`crates/tn-mcp-common/src/instrument.rs:139`) and shares the same two parse slots (`crates/tn-mcp-common/src/blocking.rs:47`); there are no queues or priorities.
+- Tools cover lookups, catalogue search, filtered row reads, file reads and proximity lookups; aggregation, joins and statistics are deliberately not offered, a choice not recorded as scope.
+- Existing controls under load: rate limits, the deadline, budgets, a connection cap (`crates/tn-mcp-remote/src/serve.rs:305`) and stale serving. Heavy operations are not isolated from light ones.
+- No representative agent workflow set exists. Code paths show three or more calls from search to rows and duplicated metadata reads (inference, not measured).
+- Open issue #68 item 15 asks the per-call deadline question, and the exit criterion of #83 asks for latency per tool asserted against stated budgets that are not yet defined.
+- A technical-debt item records that benchmarks and objectives are absent ([TD-019](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-019)).
+
+**Evidence**
+
+- `docs/01-program/TESTING-STRATEGY.md:5-26` — load testing declared absent by decision, no objectives
+- `crates/tn-mcp-common/src/instrument.rs:139` — a single ten-minute TOOL_DEADLINE for every tool
+- `crates/tn-mcp-common/src/blocking.rs:47` — two parse slots shared by every tool
+- `crates/tn-mcp-remote/src/serve.rs:305` — connection cap, the only capacity control at the edge
+- `crates/tn-mcp-remote/src/serve.rs:222-225` — one non-keyed rate limiter, a single shared bucket
+- `grep -rniE 'benchmark|criterion|load test' --include=*.rs --include=Cargo.toml crates servers fuzz` — only unrelated matches: no measurement base exists
+- Open issues #68 (item 15) and #83 — owner decision and a latency exit criterion that both lack defined budgets
+- Technical-debt item TD-019 (impact 3, risk 3, effort 2): No performance objectives or SLOs
+
+## Gap and impact
+Without agreed classes and objectives no measurement can pass or fail, overload behaviour is unspecified, and nobody can say how many tool calls a normal task should cost. The impact falls on the benchmark, admission-control and evaluation work that depends on these numbers, and on users who see inconsistent latency between cheap and heavy calls.
+
+## Proposed tasks
+- [ ] Draft the class list from the tool inventory (lookup, catalogue search, row query, file read, INS observation read, fan-out discovery) with input bounds and expected response size, marking each figure as unmeasured.
+- [ ] Draft per-class provisional objectives for cold and warm calls, with a named owner, and state the acceptable degradation and the order in which classes are protected under overload. Target numbers are set by the owner; none are invented here.
+- [ ] List the representative agent workflows (data discovery to rows, INS indicator comparison, geographic lookup, PDF reading) with the expected tool sequence and a call-count budget for each.
+- [ ] The Product Owner approves or replaces the proposal, or decides that a single class is intended and says why.
+- [ ] Record the result in a repository document, link it from the testing strategy and from #83, and update the proposed decision record on performance by its owner.
+
+## Acceptance criteria
+- [ ] A repository document states, per workload class, input bounds, expected response size and a latency objective for cold and warm calls with a named owner, each marked unmeasured until a run exists.
+- [ ] The same document states acceptable degradation and the protection order under overload, or states that a single class is intended and why.
+- [ ] A checked-in list of named workflows gives the expected tool sequence and a call-count budget for each.
+- [ ] `docs/01-program/TESTING-STRATEGY.md` and #83 link to the document.
+
+## Dependencies and sequencing
+- Part of "Performance measured against decided objectives, with bounded worst-case latency" (number assigned when created) (Performance measured against decided objectives, with bounded worst-case latency).
+- Blocked by "Decide the product definition, derived-value boundary rule, source scope and extension model" (number assigned when created) ([Decision] Decide the product definition, derived-value boundary rule, source scope and extension model).
+- Blocks "Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures" (number assigned when created) ([Engineering] Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures).
+- Blocks "Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot" (number assigned when created) ([Engineering] Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot).
+- Blocks "Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers" (number assigned when created) ([Engineering] Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers).
+- Blocks "Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task" (number assigned when created) ([Validation] Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task).
+Blocked by the product definition decision, because the supported workload classes depend on what the product is and which analytical operations are in scope. The per-call deadline decision is separate and may proceed in parallel.
+
+## Decision owner / accountable role
+Product Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Assumption: published objectives without measurement can read as assurance, hence the unmeasured label. Classes add design and test cost; a single class keeps the surface simple but leaves heavy calls able to starve light ones. Infrastructure sizing remains out of scope; objectives here are application-level only.
+
+## Related architecture documentation
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- [ADR-0012](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md) — Performance objectives and benchmarking (status: proposed)
+- Risk [R-13](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-13) — Performance is unmeasured and worst-case latency is unbounded by any overall budget
+- Risk [R-02](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-02) — Silent omission and partial failure presented as complete results in search and multi-indicator tools
+- Technical debt [TD-019](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-019)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-048 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -1,0 +1,55 @@
+{
+ "batch": "B11",
+ "items": [
+  {
+   "key": "I-192",
+   "verdict": "UPHELD",
+   "changes": "none; all citations and claims checked against code"
+  },
+  {
+   "key": "I-195",
+   "verdict": "CORRECTED",
+   "changes": "Added a second consumer of the 0 value: could_overlap and the non-overlap refusal (catalogue.rs:94-103, server.rs:834-845) would wrongly refuse windows for a cube with only a Start bound; added task, acceptance and evidence; reworded 'safe' claim."
+  },
+  {
+   "key": "I-196",
+   "verdict": "CORRECTED",
+   "changes": "Removed a date ('2026-08') from current_state, marked the station count as not re-measured, cited the unit test line."
+  },
+  {
+   "key": "I-197",
+   "verdict": "UPHELD",
+   "changes": "none; code lines and fixtures confirmed"
+  },
+  {
+   "key": "I-225",
+   "verdict": "UPHELD",
+   "changes": "none; code lines confirmed"
+  },
+  {
+   "key": "I-258",
+   "verdict": "CORRECTED",
+   "changes": "Softened unmeasured claim that the catalogue fits the page cap to an assumption; made the documentation acceptance criterion testable."
+  },
+  {
+   "key": "I-071",
+   "verdict": "UPHELD",
+   "changes": "none; citations and absence greps confirmed"
+  },
+  {
+   "key": "I-072",
+   "verdict": "UPHELD",
+   "changes": "none; citations confirmed"
+  },
+  {
+   "key": "I-085",
+   "verdict": "CORRECTED",
+   "changes": "Replaced a documentation citation that did not support the 'caches hold no terms' claim with the cache entry struct (crates/tn-cache/src/entry.rs:98-115)."
+  },
+  {
+   "key": "I-089",
+   "verdict": "CORRECTED",
+   "changes": "Added the agridata fixture to the cited licence evidence (it carries the national licence)."
+  }
+ ]
+}

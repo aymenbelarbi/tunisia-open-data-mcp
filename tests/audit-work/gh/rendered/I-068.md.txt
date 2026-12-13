@@ -1,0 +1,57 @@
+# [Epic] MCP wire behaviour and client interoperability are proven by tests and dated client runs, not asserted
+
+## Outcome
+MCP behaviour that the servers inherit from the SDK, their behaviour towards clients with different capabilities, the search and fetch door, and the client support claimed in the compatibility document are each backed by a repeatable test or a dated verification record. General offline coverage is tracked elsewhere.
+
+## Type and priority
+**Parent tracking issue (epic)** · **P2** — P2: the likelihood of an unevidenced compatibility claim is Medium and the impact is Low (incompatibility, not wrong data), per the risk record; the claim itself breaks the repository's own evidence rule.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+The compatibility document marks Claude Desktop and Cursor `Tested` and others `Expected to work` (`docs/01-program/COMPATIBILITY.md:197-223`). The repository's evidence rule says an endpoint may be described as verified only if a live probe backs it, and otherwise to mark it UNKNOWN (`CONTRIBUTING.md:11-19`). Observed: the conformance simulated client declares empty client capabilities and uses the same SDK as the server (`tests/conformance/tests/common/mod.rs:34-52`); no file records a dated run of a named client product (a search of `docs/`, `examples/` and `README.md` for a client-verification log finds only a proposal in `docs/07-reference/AUDIT-2026-11-27.md`). Inference: SDK-shared defects and capability variation are therefore not exercised. Single-portal binaries have golden and routing tests but are outside the protocol suites (`tests/conformance/tests/single_portal.rs`). The protocol tests cover the four servers `tn-opendata-mcp`, `tn-ins-mcp`, `tn-interieur-mcp` and `tn-environnement-mcp`.
+
+**Evidence**
+
+- `docs/01-program/COMPATIBILITY.md:197-223` — client matrix marks Claude Desktop and Cursor as `Tested` and others as `Expected to work` or `Not supported`; states that no suite can check a specific product.
+- `CONTRIBUTING.md:11-19` — evidence rule: verified only with a backing probe, otherwise UNKNOWN.
+- `tests/conformance/tests/common/mod.rs:34-52` — simulated client uses default (empty) capabilities over an in-memory pipe.
+- `tests/conformance/tests/client_simulation.rs::a_tool_answer_is_readable_without_structured_content` — passes in the central test run; shows text-only readability.
+
+## Gap and impact
+Users may adopt a client the project never tried, and an SDK upgrade could change wire behaviour without any test failing. The impact is client incompatibility rather than data errors.
+
+## Proposed tasks
+- [ ] "Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions" (number assigned when created) — [Validation] Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions
+- [ ] "A non-rmcp MCP client exercises every server, and protocol suites cover the single-portal binaries" (number assigned when created) — [Validation] A non-rmcp MCP client exercises every server, and protocol suites cover the single-portal binaries
+- [ ] "COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test" (number assigned when created) — [Documentation] COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test
+- [ ] "Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard" (number assigned when created) — [Documentation] Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard
+- [ ] "A client that stops reading progress notifications cannot hold a tool call past its deadline" (number assigned when created) — [Engineering] A client that stops reading progress notifications cannot hold a tool call past its deadline
+- [ ] "fetch resolves or correctly refuses every resource id a fetched dataset advertises, including PDFs" (number assigned when created) — [Bug] fetch resolves or correctly refuses every resource id a fetched dataset advertises, including PDFs
+- [ ] "Failure paths of the search and fetch door and schema tool are tested by behaviour, not by reading source text" (number assigned when created) — [Validation] Failure paths of the search and fetch door and schema tool are tested by behaviour, not by reading source text
+
+## Acceptance criteria
+- [ ] Each child issue of this epic is closed or withdrawn with a recorded reason.
+- [ ] Every `Tested` label in `docs/01-program/COMPATIBILITY.md` links to a dated verification record, and a test fails when one does not.
+- [ ] A raw-HTTP conformance test that sends JSON-RPC without the SDK client passes in the offline suite, and a dated run of an MCP client not built on `rmcp` against every server binary is recorded with its result.
+
+## Dependencies and sequencing
+Which clients count as v1 targets is decided by the client-and-transport decision; verification effort should follow that list.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Manual client verification needs a person per release and ages; dating each row makes that visible. Not doing this leaves claims unevidenced. Closed GUI clients cannot be automated, so some rows stay manual.
+
+## Related architecture documentation
+- Risk [R-21](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-21) — Client interoperability and protocol evolution are asserted rather than evidenced
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-068 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

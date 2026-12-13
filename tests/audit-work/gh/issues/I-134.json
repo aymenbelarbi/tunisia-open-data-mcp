@@ -10,13 +10,13 @@
   "`crates/tn-html-crawl/src/divisions.rs::the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates` - the two Interior datasets disagree and both are returned",
   "`crates/tn-ins-client/src/elements.rs:82-95` - INS element carries an optional ISO code that no tool output exposes",
   "`fixtures/ins/dimension_regions.xml:1` - INS region dimension with INS key and ISO code per governorate",
-  "`crates/tn-html-crawl/src/divisions.rs:545` - private misspelling workaround absent from the shared table ([[CR:U09-F03]])",
+  "`crates/tn-html-crawl/src/divisions.rs:516-535` - private misspelling workaround absent from the shared table ([[CR:U09-F03]])",
   "<INS, Classification nationale des unites administratives: https://www.ins.tn/publication/classification-nationale-des-unites-administratives>",
   "technical-debt item [[TD:U07-D03]]; prior-audit item TOOL-24 in epic #82"
  ],
  "gap_and_impact": "No code maps INS region keys, ISO codes and the governorate table, and no result carries a stable place code. A client cannot reliably combine an INS series by region with a catalogue dataset or an Interior division record for the same governorate. Administrative units also change over time and the table has no validity or version, so time-aware questions cannot be answered or even flagged. The impact is lower recall and a risk of mismatched answers for users asking place-based questions, not a security or availability problem.",
  "tasks": [
-  "Wait for the owner's decision on the authoritative source for administrative geography (the decision record ADR-0003) and record the source, its licence conclusion and edition in the gazetteer header.",
+  "Wait for the owner's decision on the authoritative source for administrative geography (the planned decision issue on the authoritative, versioned source), and record the source, its licence conclusion and edition in the gazetteer header. Write the remaining tasks so they hold whichever source is chosen.",
   "Design the gazetteer file format: one record per unit with INS code, ISO 3166-2:TN code where it exists, French, Arabic and Latin names, aliases with their source, parent link, valid-from, valid-to, source and retrieval date; keep the verbatim portal spellings alongside.",
   "Load the 24 governorates first and add delegations and sectors only where the chosen source provides them; document what is out of scope (boundaries, municipalities) unless the decision includes them.",
   "Replace the hard-coded name table in `tn-mcp-common` with the loader, preserving the existing recognition and published-spelling behaviour, and fold in the 'Tatouine' spelling so the Interior crate's private workaround can be removed.",

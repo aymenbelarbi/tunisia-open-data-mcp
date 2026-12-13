@@ -1,0 +1,72 @@
+# [Investigation] Written reuse terms requested from publishers whose terms are missing, placeholder or ambiguous
+
+## Outcome
+A written request for reuse terms has been sent to each publisher whose terms are missing, placeholder or ambiguous, and each answer, or recorded absence of an answer, is stored with that source's entry in the reuse-conditions register. The compiled findings are handed to Legal Counsel for the review of reuse terms; sources without a cleared answer stay marked unreviewed.
+
+## Type and priority
+**Investigation** · **P1** — P1: for several sources the repository has no usable statement of terms, and the publishers' written answers are the only way to resolve that. Replies take time outside the project's control, so the requests should start early.
+
+## Related architecture questions
+- [Q057](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q057) — What licence, attribution, redistribution, commercial-use, and reuse conditions apply to each source and each derived dataset? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q247](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q247) — Which Tunisian laws, regulations, licences, contractual terms, and source-provider conditions may govern collection, processing, combination, commercial access, redistribution, and creation of derivative data products, and which interpretations require qualified legal review? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `DOCUMENTED_ONLY`
+
+## Current state and evidence
+What the repository and fixtures show, per source (one sample record per portal; the real distribution of licences is not established):
+
+- Environment ministry: the page that links the published XLSX workbooks states no licence and its footer reads 'Tous droits reserves' (`fixtures/html/environnement_open_data.html:1241`).
+- Transport: the sample record carries the generic placeholder licence id `other-at` ('Other (Attribution)') with no licence URL (`fixtures/ckan/transport/package_search_rows1.json`).
+- Openculture: the sample record carries `other-open` ('Autre (Ouvert)') with no text (`fixtures/ckan/openculture/package_search_rows1.json`).
+- INS: a terms page exists on the institute's main site, but whether it applies to the data portal host was not established; no reference to that page was found in the repository's Markdown or Rust sources.
+- Municipal and procurement hosts on the resource allowlist (`crates/tn-http/src/allowlist.rs:65-89`) have unknown terms.
+
+The only data-terms statement in the repository is `README.md:1337-1343`, which says the data is under the publishers' own licences, 'most commonly' an open licence; no fixture supports 'most commonly'. No register of terms exists yet (see the register issue), and no document records that any publisher has been asked. Assumption: no request has been sent; the repository contains no trace of one, but correspondence outside the repository was not examined. Contact routes for each publisher were not researched and are not asserted here. What the terms permit for this product is a question for qualified legal review.
+
+**Evidence**
+
+- `fixtures/html/environnement_open_data.html:1241` — Environment page footer 'Tous droits reserves'; no reuse licence stated.
+- `fixtures/ckan/transport/package_search_rows1.json` — transport record with licence id `other-at`, title 'Other (Attribution)', no licence URL.
+- `fixtures/ckan/openculture/package_search_rows1.json` — openculture record with placeholder licence `other-open`.
+- `crates/tn-http/src/allowlist.rs:65-89` — resource host allowlist including municipal and procurement hosts.
+- `README.md:1337-1343` — the only statement of data terms.
+- <INS conditions of use: https://www.ins.tn/conditions-utilisation> — terms page on the institute's main site; applicability to the data portal host not established.
+- <Environment ministry open-data page: https://www.environnement.gov.tn/open-data> — states no licence or terms.
+- <National open public data licence: https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf> — the reference text for sources under the national licence.
+
+## Gap and impact
+Missing: written terms for the Environment ministry, the transport and openculture operators, INS as it applies to the data portal, and the municipal and procurement hosts. Impact: without them these sources cannot be cleared, and anything the project later does with their data beyond returning excerpts (notices, redistribution, a commercial offering) has no basis. Because answers may never arrive, the process must also record non-answers and leave the sources unreviewed rather than assume terms.
+
+## Proposed tasks
+- [ ] Prepare the list of publishers and the specific questions per source: what licence applies to the files and records served, whether an intermediary that returns excerpts through an automated tool may reuse them, what attribution is required, and whether the INS terms apply to the data portal. Have Legal Counsel approve the wording before sending; do not state legal conclusions in the request.
+- [ ] Identify the official contact route for each publisher (the national portal operator may be the right route for the CKAN portals); record the route used.
+- [ ] Send the requests in the owner's name and record for each: date sent, recipient office, channel, and a copy of the text, stored where the register entry can reference it. Do not store personal contact details or credentials in the repository.
+- [ ] Record each answer or a dated no-answer with the register entry; keep or set status unreviewed until Legal Counsel concludes.
+- [ ] Compile a short findings note for Legal Counsel: what each publisher stated, what remains open, and the sources still unreviewed; record it where the repository keeps its legal-review decision record.
+- [ ] Set a re-ask date for sources that have not answered and record whether the owner accepts a permanent unreviewed status for them.
+
+## Acceptance criteria
+- [ ] For every source listed in the current state, the register has a recorded request (date, channel, text) and an answer or a dated no-answer.
+- [ ] Every source without a written, counsel-reviewed answer is marked unreviewed in the register.
+- [ ] The findings note exists in the location named by the legal-review decision record and lists each source with its outcome.
+- [ ] The request wording carries Legal Counsel's approval, recorded in the issue or the decision record.
+- [ ] No contact personal data or credential is committed.
+
+## Dependencies and sequencing
+- Part of "Results carry provenance, freshness, quality and reuse-terms metadata" (number assigned when created) (Results carry provenance, freshness, quality and reuse-terms metadata).
+Needs the structure of the reuse-conditions register to store results; requests can be drafted before the register exists. The findings feed the Legal Counsel review of reuse terms; Legal Counsel owns any conclusion.
+
+## Decision owner / accountable role
+Data Steward. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Asking may draw a refusal or a restrictive answer that is worse than silence; the owner and Legal Counsel should accept that before sending. Publishers may not reply, leaving sources unreviewed indefinitely, which limits what the project can do with them. Not asking leaves unclear terms for sources that are already served. Contact routes are unverified and may change; the dated record keeps the evidence.
+
+## Related architecture documentation
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-075 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

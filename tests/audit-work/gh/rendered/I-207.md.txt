@@ -1,0 +1,65 @@
+# [Bug] Interior delegation tables keep their governorate column when the portal uses row-spanned cells
+
+## Outcome
+Interior-ministry detail tables that use row-spanned or column-spanned cells are returned with every row's governorate (or other spanning label) present in its own column, instead of rows that shift left. A test on the recorded Arabic delegation page proves a row inside a governorate group carries that governorate, and a caveat is emitted whenever a span cannot be resolved.
+
+## Type and priority
+**Bug** · **P2** — P2: the defect returns data in the wrong column positions for most rows of a published table, so a caller grouping by the first column gets wrong answers, and the only warning is a generic caveat that understates it. It is limited to tables with spanned cells on one portal, which keeps it below P1.
+
+## Related architecture questions
+- [Q028](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q028) — How will source schema changes, endpoint changes, format changes, unavailable files, and undocumented source behavior be detected and handled? — decision `DECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q045](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q045) — How will missing values, malformed values, duplicates, inconsistent formats, conflicting records, invalid relationships, and suspicious outliers be detected and handled? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+The interior detail parser turns each table row into the list of its own cells and treats the first row as the header; it does not expand `rowspan` or `colspan` (`crates/tn-html-crawl/src/interieur.rs:739-765`). It then sets a `rectangular` flag when every row has the header's width. The type documentation says one sampled table is ragged because a `rowspan` in its label column misaligns every column after it, and that this is reported rather than repaired because repairing would mean guessing which column a value belongs to (`crates/tn-html-crawl/src/interieur.rs:498-507`). When the flag is false the server adds a generic header-uncertainty caveat saying columns after it may not line up (`crates/tn-html-crawl/src/interieur_server.rs:1238-1250`). The recorded Arabic page of territorial sectors by governorate and delegation (`crates/tn-html-crawl/fixtures/interieur-arabic-imadas-2026-08-17.html`) contains 24 `rowspan` attributes. Counting the cells of each table row in that file gives 25 rows of four cells (the header and the first row of each of the 24 governorate groups) and 250 rows of three cells, because the governorate appears only on the first row of each group; a review finding reports the same [CR-032](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-032). Inference: for those rows the first returned cell is the delegation, not the governorate, so grouping by column 0 is wrong. The only signal is the `rectangular` flag and the generic caveat.
+
+**Evidence**
+
+- `crates/tn-html-crawl/src/interieur.rs:739-765` — rows are built from each row's own `td`/`th` cells; no span expansion; `rectangular` compares row length with header length.
+- `crates/tn-html-crawl/src/interieur.rs:498-507` — documentation acknowledging ragged tables caused by a `rowspan` and the decision to report rather than repair.
+- `crates/tn-html-crawl/src/interieur_server.rs:1238-1250` — the generic caveat emitted for a non-rectangular table.
+- `crates/tn-html-crawl/fixtures/interieur-arabic-imadas-2026-08-17.html` — `grep -o 'rowspan="[0-9]*"'` finds 24 occurrences.
+- `crates/tn-html-crawl/src/interieur.rs:1010` — a unit test already loads this fixture, so a regression test can reuse it.
+- Review finding [CR-032](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-032) — confirmed: 250 rows with three cells against a four-column header in the recorded page; re-counted when this issue was written.
+- `crates/tn-html-crawl/src/interieur.rs:739` — code-review finding CR-032 (medium, confirmed): Row-spanned governorate cell is not expanded: 250 of 274 rows of the imada/delegation table lose their governorate and shift left
+
+## Gap and impact
+A caller or model that reads the returned rows against the column names will assign a delegation to the governorate column for most rows of this dataset, and the governorate is missing from them entirely. The result looks well formed and carries only a generic uncertainty caveat. Because the portal is government data cited as such, a wrong grouping is a misleading answer rather than an error. The scope is the interior portal's tables with spanned cells; other tables are unaffected.
+
+## Proposed tasks
+- [ ] Write a failing test first on the recorded Arabic delegation page: a row after the first of a governorate group must carry that governorate in its first column, and every row must have the header's width.
+- [ ] Expand `rowspan` and `colspan` into a rectangular grid when building the table, repeating the spanning cell's text into the covered positions, with limits on the declared span so a hostile or malformed value cannot allocate unbounded memory.
+- [ ] Record which cells were propagated from a span and say so in a caveat so a caller knows a value was repeated, not published in that row.
+- [ ] When a span cannot be resolved (a span beyond the table, overlapping spans that cannot fit), keep the current non-rectangular result and make the caveat name the table and say which rows are affected, replacing the generic wording.
+- [ ] Re-run the other recorded interior tables through the parser and assert that tables without spans produce identical output to today, so nothing that parsed correctly changes.
+- [ ] Update the interior server specification statement about ragged tables and the tool description if it describes the old behaviour.
+
+## Acceptance criteria
+- [ ] A named test on `interieur-arabic-imadas-2026-08-17.html` asserts that a row inside the second governorate group has that governorate as its first cell and that every row has the header's width.
+- [ ] A named test asserts that a table with no spans in the other recorded interior fixtures parses to the same rows as before the change.
+- [ ] A named test with an unresolvable span asserts the table is returned unrectangular with a caveat naming the table and the affected rows.
+- [ ] A named test with an extreme `rowspan` value asserts the parse completes without unbounded allocation and reports the table as unresolved.
+- [ ] The result of the dataset call carries a caveat stating that spanning cells were repeated, when they were.
+
+## Dependencies and sequencing
+- Part of "Source adapters follow one contract with a checked source register and uniform drift detection" (number assigned when created) (Source adapters follow one contract with a checked source register and uniform drift detection).
+None. The tabular-parsing issues about merged spreadsheet cells share the same principle (repeat or report, never shift) but are in a different crate and do not block this.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Repeating a spanning cell turns one published value into several; that is the visual meaning of a row span, but it is an interpretation, which is why the propagation must be disclosed. The earlier decision to report rather than repair avoided guessing, so this work narrows the guess to the HTML span semantics, which are defined by the standard and not heuristic. Extra caveats lengthen responses. Not doing this leaves a published table misread by position for most of its rows.
+
+## Related architecture documentation
+- [03-source-integration-and-data-acquisition.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md) — the authoritative answers for the questions above
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- Code review [CR-032](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-032)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-207 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

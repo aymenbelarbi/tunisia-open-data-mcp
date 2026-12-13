@@ -1,0 +1,64 @@
+# [Epic] Performance measured against decided objectives, with bounded worst-case latency
+
+## Outcome
+Performance work is anchored on decided workload classes, provisional objectives and a per-call deadline, with an offline measurement base (harness, benchmarks, evaluation corpus) and mechanisms that keep each call within its budget. The epic closes when objectives are recorded and the measurement and bounding children are delivered.
+
+## Type and priority
+**Parent tracking issue (epic)** · **P2** — P2: without decided objectives or measurements, performance regressions and worst-case latency cannot be detected; no outage is attributed to this by the audit.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+The HTTP client retries failed requests with exponential backoff and jitter (`crates/tn-http/src/retry.rs:1-25`), and the cache crate keeps catalogue metadata longer than rows and does not cache INS observations beyond a short deduplication window (`crates/tn-cache/src/lib.rs:1-15`). Observed: the repository contains no `benches` directory at the root, under `crates/` or under `servers/`. Inference: with no benchmark base, size and latency ceilings are not enforced by CI beyond what existing tests assert. Assumption: no owner-approved latency objective or per-call deadline is recorded; the decision children exist to settle this. The conformance suite contains instrumentation tests (`tests/conformance/tests/instrumentation.rs`), which use real sleeps and time limits, but those are not a benchmark base.
+
+**Evidence**
+
+- `crates/tn-http/src/retry.rs:1-25` — retries exist with exponential backoff and jitter, justified by measured portal flakiness.
+- `crates/tn-cache/src/lib.rs:1-15` — the cache crate states that metadata outlives rows and that INS observations are never cached beyond a short deduplication window.
+- command run: `ls -d benches crates/*/benches servers/*/benches` in the repository root — result: no such directories.
+
+## Gap and impact
+Callers cannot rely on a deadline, retries are not budgeted against one, and there is no repeatable measurement of latency, bytes or memory. Impact is on user-visible slowness and on the ability to detect regressions; it does not show a current correctness failure.
+
+## Proposed tasks
+- [ ] "Decide workload classes, provisional performance objectives, overload priority and representative workflows" (number assigned when created) — [Decision] Decide workload classes, provisional performance objectives, overload priority and representative workflows
+- [ ] "Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies" (number assigned when created) — [Decision] Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies
+- [ ] "Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests" (number assigned when created) — [Decision] Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests
+- [ ] "Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures" (number assigned when created) — [Engineering] Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures
+- [ ] "Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks" (number assigned when created) — [Engineering] Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks
+- [ ] "Retries of one upstream request share an overall time budget shorter than the tool deadline" (number assigned when created) — [Bug] Retries of one upstream request share an overall time budget shorter than the tool deadline
+- [ ] "Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot" (number assigned when created) — [Engineering] Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot
+- [ ] "Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles" (number assigned when created) — [Engineering] Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles
+- [ ] "Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers" (number assigned when created) — [Engineering] Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers
+- [ ] "Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task" (number assigned when created) — [Validation] Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task
+- [ ] "CI fails when a golden tool response exceeds its byte ceiling and reports benchmark changes on pull requests" (number assigned when created) — [Validation] CI fails when a golden tool response exceeds its byte ceiling and reports benchmark changes on pull requests
+- [ ] "Measure INS indicator search and key lookup time on the largest dimension and decide on an index" (number assigned when created) — [Investigation] Measure INS indicator search and key lookup time on the largest dimension and decide on an index
+- [ ] "Worst-case CPU time and peak memory of the heaviest legal call per tool are measured and budgeted" (number assigned when created) — [Validation] Worst-case CPU time and peak memory of the heaviest legal call per tool are measured and budgeted
+- [ ] "HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested" (number assigned when created) — [Engineering] HTTP client honours or rejects caller retry and timeout settings; retry, jitter and host-table rules tested
+- [ ] "Offline concurrency, soak and multi-token tests exercise the servers under parallel callers" (number assigned when created) — [Validation] Offline concurrency, soak and multi-token tests exercise the servers under parallel callers
+- [ ] "Large JSON bodies are parsed off the async workers and each workbook is decompressed and copied once" (number assigned when created) — [Engineering] Large JSON bodies are parsed off the async workers and each workbook is decompressed and copied once
+
+## Acceptance criteria
+- [ ] Each child issue of this epic is closed or withdrawn with a recorded reason.
+- [ ] The workload-class, objective and deadline decisions are recorded by their owner in the repository's decision-record location.
+- [ ] A documented command runs the offline measurement base without network access, and its output is committed as a baseline file in the repository.
+
+## Dependencies and sequencing
+Numeric targets must come from the owner's decisions and from measurement; no child should invent them.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Benchmarks on fixtures do not equal live portal behaviour (live checks stay opt-in). Not doing this leaves latency undefined. Adding admission control may reject calls under load; the decision children fix the overload priority.
+
+## Related architecture documentation
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-012 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

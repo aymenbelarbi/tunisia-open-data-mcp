@@ -1,0 +1,76 @@
+# [Engineering] A machine-readable reuse-conditions register covers every served source and allowlisted resource host
+
+## Outcome
+The repository holds a versioned, machine-readable register of reuse conditions with one entry per served source and per allowlisted resource host. Each entry records what the publisher states (licence id and URL as published, attribution wording in French and Arabic, restrictions) and a review status of unreviewed, cleared or blocked with reviewer and date. A conformance test fails when a served source or allowlisted host has no entry.
+
+## Type and priority
+**Engineering** · **P1** — P1: no code or document today records the terms under which each source's data may be reused, so notices, restrictions and any later commercial decision have nothing to build on. The register is a precondition for several later issues that carry terms in results.
+
+## Related architecture questions
+- [Q057](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q057) — What licence, attribution, redistribution, commercial-use, and reuse conditions apply to each source and each derived dataset? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q058](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q058) — How will source-specific usage restrictions be represented and enforced when data is combined, transformed, cached, exported, or exposed through paid MCP capabilities? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q059](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q059) — How will the product distinguish public accessibility from permission to redistribute, commercialize, or create derivative products from the data? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q249](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q249) — How will dataset-specific legal and contractual restrictions be represented through transformations, combinations, caching, exports, returned results, and derived indicators so that permitted and prohibited uses remain traceable? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+The only statement of data terms is three lines in the README: the data belongs to the publishing agencies under their own licences, 'most commonly Licence Ouverte / Open Licence', and each dataset's licence is returned by `get_dataset_metadata` (`README.md:1337-1343`).
+
+In code, only `license_id` and `license_title` are modelled for CKAN records (`crates/tn-ckan-client/src/models.rs:133-139`), merged into one sanitised string that appears only in the dataset-detail tool (`crates/tn-ckan-server/src/server.rs:928-935`). A search for `license_url` and `isopen` in the Rust sources finds nothing. The INS, Interior and Environment servers and the envelope code have no licence handling (absence grep by the audit).
+
+What recorded fixtures show per source (one sample record per portal, so the real distribution is not established): the national catalogue and agridata carry a national open-data licence; a harvested national record carries the placeholder `other-open`; transport carries `other-at`; openculture carries `other-open`. The Interior page footer states CC BY 3.0 unless otherwise stated, and the Environment page footer states 'Tous droits reserves'. INS has a terms page whose applicability to the data portal was not established.
+
+The host allowlist has API hosts and resource hosts, including municipal and procurement hosts whose terms are unknown (`crates/tn-http/src/allowlist.rs:65-89`); the lists are crate-private. Inference: a tabular read from such a host happens under the parent dataset's licence, which may not reflect the host's own terms. What these terms permit is a question for qualified legal review, not decided here. See [TD-002](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-002).
+
+**Evidence**
+
+- `README.md:1337-1343` — the only statement of data terms.
+- `crates/tn-ckan-client/src/models.rs:133-139` — only licence id and title are modelled.
+- `crates/tn-ckan-server/src/server.rs:928-935` — licence string returned only in dataset detail; placeholders pass through unchanged.
+- `crates/tn-http/src/allowlist.rs:65-89` — API and resource host allowlists (crate-private constants).
+- `fixtures/ckan/transport/package_search_rows1.json` — transport sample record with licence id `other-at`.
+- `fixtures/html/environnement_open_data.html:1241` — Environment page footer 'Tous droits reserves'.
+- `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html:913` — Interior footer states CC BY 3.0 unless otherwise stated.
+- <National open public data licence, data.gov.tn: https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf> — Articles 2 to 4 as summarised by the audit research: reuse, redistribution and attribution of producer and update date; interpretation is for legal review.
+- Technical-debt item TD-002 (impact 4, risk 4, effort 2): No data licence inventory, terms-of-use or commercial-use position
+
+## Gap and impact
+Missing: a place where the terms of each source are recorded, dated and reviewed, and a test that keeps it complete. Impact: notices in results, any block on unreviewed or blocked sources, and any commercial or redistribution decision cannot be implemented or checked consistently. Without it, an accessible source (for example one stating all rights reserved) is indistinguishable from a cleared one. The register records what publishers state and what the legal review concludes; it does not itself decide reuse rights.
+
+## Proposed tasks
+- [ ] Define the register schema: source id, publisher, licence id and URL as published, terms page URL, attribution text in French and Arabic, stated restrictions, review status (unreviewed, cleared, blocked), reviewer role and date, and the date the terms page was last checked. Choose a format that code can read and a human can review, and a location in the repository, with the owner.
+- [ ] Enumerate served sources from the server list and the portal matrix, and every host in both allowlists, so the test has a single source of truth for what 'served' means; expose the lists to the test without widening the production API more than needed.
+- [ ] Populate one entry per source and per resource host from what is observed, with every status set to unreviewed until the legal review issue concludes; record 'unknown' for fields not established.
+- [ ] Add a conformance test that fails when a served source or allowlisted host has no entry, when an entry lacks a status or date, or when an entry names a source that is not served.
+- [ ] Add a documentation section describing the register, how it is updated when a portal changes its terms, and a pointer from the README licence section; remove the unsupported claim in the README if the register contradicts it.
+- [ ] Hand the register to Legal Counsel with the specific questions the legal review issue lists; record their conclusions in the register's status and in the legal decision record, not in code comments.
+
+## Acceptance criteria
+- [ ] A register file exists in the repository with an entry for every served source and every allowlisted resource host.
+- [ ] A named conformance test fails when an entry is removed and when a new host is added to an allowlist without an entry.
+- [ ] Every entry has a review status and a date; no entry is marked cleared without a recorded reviewer role.
+- [ ] The README licence section links to the register and no longer states more than the register supports.
+- [ ] No entry or test contacts a live portal.
+
+## Dependencies and sequencing
+- Part of "Results carry provenance, freshness, quality and reuse-terms metadata" (number assigned when created) (Results carry provenance, freshness, quality and reuse-terms metadata).
+- Blocks "Data-bearing results carry the producer, the licence as published and the source's last-update date" (number assigned when created) ([Engineering] Data-bearing results carry the producer, the licence as published and the source's last-update date).
+- Blocks "Joined, cached and reshaped results list every contributing source-terms reference and a derived flag" (number assigned when created) ([Engineering] Joined, cached and reshaped results list every contributing source-terms reference and a derived flag).
+This issue blocks the issues that carry the licence, producer and source-terms references in data-bearing results. The cleared or blocked statuses depend on the legal review of reuse conditions, owned by Legal Counsel; this issue only creates the structure and records stated terms.
+
+## Decision owner / accountable role
+Data Steward. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A register needs upkeep because portals can change terms without notice; a dated last-checked field and the periodic re-check make staleness visible but do not prevent it. Recording publisher statements may be mistaken for legal advice; the unreviewed default and the documentation sentence mitigate this. Over-fitting the schema before legal review may require a later change; keep reviewer-owned fields free text where unsure. Not doing it leaves every later rights feature without a data source. No legal conclusion is drawn here.
+
+## Related architecture documentation
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- Technical debt [TD-002](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-002)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-074 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

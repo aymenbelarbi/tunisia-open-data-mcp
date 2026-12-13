@@ -28,7 +28,7 @@
   "A dated decision on cache-entry integrity is recorded in `docs/01-program/SECURITY-MODEL.md`: either the private-directory assumption or hash-on-read.",
   "A dated decision on detection scope is recorded: either a named control with an owner or an explicit non-goal.",
   "If any control was chosen, a follow-up engineering issue exists for it; if hash-on-read was chosen, its acceptance requires a unit test that a modified entry is rejected and refetched.",
-  "A conformance test pins the documented integrity statement and passes in CI."
+  "A conformance test pins the documented integrity statement, and `cargo test -p tn-conformance --locked` passes with it."
  ],
  "dependencies_note": "Blocks the issues that harden the disk cache (entry version and size limit; ownership and permission checks), whose design depends on whether entries are hashed. The tasks hold whichever way the decision goes.",
  "risks_tradeoffs": "Accepting the residual risk is cheapest and matches the read-only, public-data design but leaves silent alteration on plaintext portals to caveats. Fingerprinting pinned resources detects change only for resources that are pinned and only weekly, and cannot say whether a change is legitimate. Hash-on-read protects against casual modification, not against a writer who can also write the hash unless a key is used, and a key adds key-management needs. Malware scanning adds a dependency and false positives for data that is never executed. Not deciding keeps users unclear about what provenance means. Host-level hardening is outside this repository and is stated only as an application requirement."

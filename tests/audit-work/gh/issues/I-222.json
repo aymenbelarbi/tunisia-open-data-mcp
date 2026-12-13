@@ -24,7 +24,7 @@
   "The extended guard test fails on a manifest with an unused dependency and passes on the repository.",
   "The three dependencies named above are absent from their manifests.",
   "`cargo tree --locked -p tn-interieur-mcp -e normal` no longer lists `calamine`, `zip` or `pdf-extract`, or the issue records why one remains.",
-  "`cargo test -p conformance --locked` passes, including the tool-surface goldens, with no golden changed.",
+  "`cargo test -p tn-conformance --locked` passes, including the tool-surface goldens, with no golden changed.",
   "The security model document names the binaries that include the PDF parser."
  ],
  "dependencies_note": "None blocking. Coordinate with the parser-currency issue so manifests are not edited in conflict.",

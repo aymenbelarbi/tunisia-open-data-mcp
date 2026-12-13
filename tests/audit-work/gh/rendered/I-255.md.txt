@@ -1,0 +1,62 @@
+# [Engineering] HTTP client and TLS modules are split by concern with one shared sanitisation and limiter path
+
+## Outcome
+`client.rs` and `tls.rs` in the shared HTTP crate are split into focused modules (retry-after and date helpers, excerpt redaction, and so on) and the duplicated sanitisation and limiter logic between them is shared, with no change in behaviour. The narrated bug history in comments moves to the changelog or a document.
+
+## Type and priority
+**Engineering** · **P3** — P3: pure maintainability work on the crate that enforces the security rules; impact and risk 2 in the review, and no defect shown.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+Observed: `crates/tn-http/src/client.rs` is 1,203 lines and `crates/tn-http/src/tls.rs` is 957 lines (`wc -l`). The review describes `client.rs` as mixing the client, the retry loop, `Retry-After` date parsing, an ISO date helper and the excerpt sanitiser. Long comments narrate past bugs (`client.rs:402-415`, `tls.rs:417-467`), which makes the live rules harder to find.
+
+The item title says the two files duplicate sanitisation and limiter logic. The review's verification confirmed the file sizes and the long narrative comments; it did not separately confirm the duplication. A search for `limiter` and `sanitis` in `tls.rs` found no limiter code there (the shared limiter lives in `client.rs:155-240`), so the duplication claim may not hold as worded. Assumption: some duplicate exists in the places the original review pointed to; the first task is to confirm or drop that part, and the title and acceptance are then narrowed to what is real.
+
+Observed: the crate carries redirect, allowlist and TLS tests (for example `cargo test -p tn-http --test redirect_allowlist`), which pin the behaviour that must not change. The repository rules that apply: never disable TLS verification, read-only towards portals, no live tests by default.
+
+**Evidence**
+
+- `crates/tn-http/src/client.rs:402-415` — narrative history comment.
+- `crates/tn-http/src/tls.rs:417-467` — narrative history comment.
+- `wc -l crates/tn-http/src/client.rs crates/tn-http/src/tls.rs` — 1203 and 957 lines.
+- [TD-103](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-103) — the debt item; verdict confirmed for size and comments.
+- Technical-debt item TD-103 (impact 2, risk 2, effort 3): client.rs and tls.rs oversized with duplicated sanitisation/limiter logic
+
+## Gap and impact
+Review of the security-critical crate is slower than it needs to be, and live rules are buried under history. If sanitisation or limiter logic is in fact duplicated, a fix in one copy can miss the other. There is no known behavioural defect.
+
+## Proposed tasks
+- [ ] Confirm by reading both files exactly which sanitisation and limiter code is duplicated; record the findings in the pull request.
+- [ ] Move the date and `Retry-After` helpers and the excerpt redaction into their own modules, and share the duplicated logic through one function.
+- [ ] Run the existing `tn-http` tests before and after; do not edit any test expectation.
+- [ ] Move the narrated bug history to the changelog or a design document, leaving each comment as the rule it states.
+- [ ] If the split touches how TLS is configured, add no new way to bypass verification.
+
+## Acceptance criteria
+- [ ] `cargo test -p tn-http --locked` passes with no test expectation changed, and the redirect, allowlist and TLS test files are untouched.
+- [ ] Neither `client.rs` nor `tls.rs` exceeds a line count the owner sets and records in the pull request, and the redaction and date helpers are in their own files.
+- [ ] Where the first task found duplicated sanitisation or limiter code, a grep shows one implementation of it; where it found none, the pull request says so and no change is made for that part.
+- [ ] The history comments are replaced by pointers; `scripts/check-docs.sh` passes.
+
+## Dependencies and sequencing
+- Part of "Code structure follows the intended layers: shared handler, thin adapters, one portal registration" (number assigned when created) (Code structure follows the intended layers: shared handler, thin adapters, one portal registration).
+Best done before the move of portal-specific tables out of this crate, to avoid conflicting edits.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A refactor in the one crate that enforces security rules risks a subtle regression; the existing negative tests are the safeguard, and the split should be made in small, separately reviewable changes. Not doing it leaves slower reviews of that crate.
+
+## Related architecture documentation
+- Technical debt [TD-103](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-103)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-255 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

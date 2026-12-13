@@ -1,0 +1,55 @@
+{
+ "batch": "B19",
+ "items": [
+  {
+   "key": "I-199",
+   "verdict": "CORRECTED",
+   "changes": "Policy doc range corrected to 161-166; acceptance named the real backwards-clock unit test in entry.rs (it was described as an existing test in tests/cache.rs context and does not exist there)."
+  },
+  {
+   "key": "I-052",
+   "verdict": "CORRECTED",
+   "changes": "protocol.rs budget is LIST_BUDGET for four servers (lines 579-584), not one server at line 582; per-client cap statement now cites the single global limiter in serve.rs; removed internal wording about audit risk register."
+  },
+  {
+   "key": "I-053",
+   "verdict": "CORRECTED",
+   "changes": "Envelope range fixed to 302-330; stated that no PDF fixture exists under fixtures/ (only fuzz seeds) and adjusted the PDF benchmark task."
+  },
+  {
+   "key": "I-054",
+   "verdict": "CORRECTED",
+   "changes": "Added that the parked registre host has its own larger retry budget (retry.rs 59-100), which the overall budget must also bound. Other constants verified."
+  },
+  {
+   "key": "I-067",
+   "verdict": "CORRECTED",
+   "changes": "Made 'within a short time' testable (bound stated in the test, no portal request); clarified config constants. Code claims verified."
+  },
+  {
+   "key": "I-076",
+   "verdict": "CORRECTED",
+   "changes": "Bucket count corrected (six finite bounds plus open-ended, not five finite); histogram range 24-31; noted the other serve_inner span so 'only span' is accurate."
+  },
+  {
+   "key": "I-077",
+   "verdict": "CORRECTED",
+   "changes": "Separated the code-backed delegation 264/274 disagreement from the external INS classification figures, which were attributed to divisions.rs but are not in it and were not re-read; clarified governorate table has no INS code or vintage."
+  },
+  {
+   "key": "I-082",
+   "verdict": "UPHELD",
+   "changes": "none; TOOL-27 range, Cargo feature, README section, blockers verified."
+  },
+  {
+   "key": "I-083",
+   "verdict": "CORRECTED",
+   "changes": "Golden files hold schemas not responses, so a per-tool fixture response must be produced (task and current_state updated); over-budget test uses a synthetic server; protocol.rs range corrected to four-server LIST_BUDGET."
+  },
+  {
+   "key": "I-106",
+   "verdict": "CORRECTED",
+   "changes": "Largest fixture is by element count only (regions 2,374 vs indicators sample about 800 elements, larger in bytes); real dimension has 7,361 elements so a synthetic tree of that size was added to task and acceptance."
+  }
+ ]
+}

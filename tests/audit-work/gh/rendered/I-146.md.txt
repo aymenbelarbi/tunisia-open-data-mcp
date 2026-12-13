@@ -1,0 +1,65 @@
+# [Engineering] Schema tools return portal field labels and units, and reference lists are readable as MCP resources
+
+## Outcome
+`get_resource_schema` returns the portal's own field labels and notes verbatim, with the source stated, wherever the portal supplies them. If the decision on optional MCP features adopts resources, the governorate list and the climate vocabularies the servers already hold are also readable as MCP resources. Both are covered by tests and by the recorded tool surface.
+
+## Type and priority
+**Engineering** · **P2** — P2: models must currently guess what columns mean, which affects answer quality for every file-based dataset, and the change is small for the schema part. The resources part depends on an open decision, so it does not raise the priority.
+
+## Related architecture questions
+- [Q038](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q038) — How will the MCP expose machine-readable definitions, units, allowed values, code lists, and semantic metadata so that clients interpret fields consistently? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+`get_resource_schema` builds its field list from a one-row `datastore_search` and keeps only the field name and CKAN's declared type (`crates/tn-ckan-server/src/server.rs:1000-1046`). The portal-side model `DatastoreField` holds only `id` and `type` (`crates/tn-ckan-client/src/models.rs:357-371`), so any label, note or other field-level information the portal might return is dropped. The type is often `text` even for numeric data, as the code comment records for agridata. Assumption: some portals' DataStore fields carry an `info` object with labels and notes; whether any of the four portals populates it is not established, and the portals were unreachable from the audit environment.
+
+Per-reading units are passed through for climate data (`crates/tn-ckan-server/src/climate.rs:335-365`) and INS values carry an attribution line (`crates/tn-ins-client/src/observations.rs:1150-1168`), so units exist for those tools but not for schema output.
+
+The servers advertise only the tools capability (`crates/tn-mcp-common/src/identity.rs:94-98`); no resources, prompts or completions are declared (a search for `enable_resources`, `enable_prompts` and `enable_completions` over crates and servers found nothing). Reference lists such as governorate names and climate measurement vocabularies are held in code but reachable only through tool results.
+
+**Evidence**
+
+- `crates/tn-ckan-client/src/models.rs:357-371` — `DatastoreField` has only `id` and `field_type`.
+- `crates/tn-ckan-server/src/server.rs:1000-1046` — `get_resource_schema` maps each field to name and datastore type only, sanitising portal strings.
+- `crates/tn-mcp-common/src/identity.rs:94-98` — server capabilities enable tools only.
+- `crates/tn-ckan-server/src/climate.rs:335-365` — climate unit is carried per reading, default unknown.
+- `crates/tn-ins-client/src/observations.rs:1150-1168` — INS values require a non-empty attribution line.
+- Search `enable_resources|enable_prompts|enable_completions` over crates and servers — no matches.
+
+## Gap and impact
+Clients and models receive column names and a frequently wrong type and must infer meaning, so they can misread units or codes. Reference lists the servers already hold cannot be read as resources. The impact is on answer quality rather than safety; portal-supplied text is untrusted and must pass the sanitiser, which limits what can be passed through. Whether the portals provide field labels at all is unknown until a fixture or live check shows it.
+
+## Proposed tasks
+- [ ] Investigate, with recorded fixtures only, whether DataStore field entries on the four CKAN portals carry labels, notes or other `info`; if no recorded response shows it, add a single opt-in live check to the existing live suite to capture one fixture per portal, read-only and not run by default.
+- [ ] Extend `DatastoreField` to read the portal's field info and add optional label and notes fields to the schema tool output; pass them through the same sanitiser as other portal text and state the source in the output.
+- [ ] Update the output schema, tool description and the recorded tool-schema golden file; add a test over a fixture whose fields carry labels asserting they appear verbatim (after sanitising), and a test that fields without them are unchanged.
+- [ ] If the decision on optional MCP features adopts resources: declare the resources capability, expose the governorate list and the climate measurement and unit vocabularies as read-only resources, and add a conformance test that they list and read. If not adopted, record in the tool descriptions where the lists can be found instead.
+- [ ] Never invent definitions: when the portal gives none, return nothing for the label.
+
+## Acceptance criteria
+- [ ] A named test feeds a recorded DataStore fixture with field labels and notes and asserts `get_resource_schema` returns them verbatim and states their source.
+- [ ] A named test asserts a fixture without field info yields the same output as before the change.
+- [ ] The golden tool-schema record is updated and the golden conformance test passes.
+- [ ] If resources are adopted, a conformance test lists and reads the governorate list and climate vocabularies; otherwise the decision record states they are not adopted and this part is closed.
+- [ ] Portal-supplied label text is shown to pass through the sanitiser by a test containing hostile text.
+
+## Dependencies and sequencing
+- Part of "Shared semantics, multilingual matching and Tunisian reference data" (number assigned when created) (Shared semantics, multilingual matching and Tunisian reference data).
+- Blocked by "Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions" (number assigned when created) ([Decision] Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions).
+The resources part is blocked by the decision on the v1 boundary of optional MCP features; the schema-label part does not depend on it and can proceed first. Related to work items MCP-10 and TOOL-30 of the open epic #82.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Portal text is untrusted and may carry instructions to a model; verbatim pass-through must stay behind the sanitiser and be labelled as portal-supplied. Adding output fields changes the recorded contract and must follow the contract-change rules. Resources add a new capability surface that needs the security rule for new capabilities. Not doing this leaves models guessing column meaning.
+
+## Related architecture documentation
+- [04-canonical-data-model-and-semantic-interoperability.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md) — the authoritative answers for the questions above
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-146 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

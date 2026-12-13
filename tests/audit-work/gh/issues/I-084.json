@@ -23,15 +23,15 @@
   "Populate the new fields in every data-bearing tool of the CKAN-based servers (search, dataset detail, DataStore rows, file rows, the generic search and fetch), reading licence and producer from the reuse-conditions register and the update date from the source in the field chosen by the date-vocabulary decision.",
   "Do the same for the INS, Interior and Environment servers; for INS, replace the free-text 'updated' fragment with a labelled ISO 8601 value whose meaning (indicator metadata last edited) is explicit, following the date-vocabulary decision.",
   "Add a conformance test that enumerates data-bearing tools and fails when an output schema lacks the producer, licence and source-update fields, and add fixture tests with a placeholder licence, an all-rights-reserved source and a source with no licence at all.",
-  "Update the tool descriptions and the README citation guidance to describe the fields; update schema golden files and the changelog."
+  "Update the tool descriptions and the README licence section (`README.md:1337-1343`, which today points only to `get_dataset_metadata`) to describe the fields; update schema golden files and the changelog."
  ],
  "acceptance": [
   "A conformance test fails when any data-bearing tool's output schema lacks producer, licence and source-update fields, and passes on the full tool set of all servers.",
   "Fixture tests show that search results, row results and INS, Interior and Environment results each carry the producer and the licence id, title and URL as published, or the explicit no-licence-stated marker for a record with none.",
   "A test shows the Environment source and a placeholder-licence CKAN record produce the register entry's status rather than an empty licence.",
   "The INS result no longer prints a dd/mm/yyyy timestamp without a label; a test asserts the labelled ISO 8601 value.",
-  "The tool descriptions and the schema golden files contain the new fields, checked by the existing documentation and golden tests."
+  "The tool descriptions and the schema golden files under `tests/conformance/golden/tool-schemas` contain the new fields, and the existing conformance golden tests pass."
  ],
- "dependencies_note": "Needs the reuse-conditions register (planned issue 'A machine-readable reuse-conditions register covers every served source and allowlisted resource host') and the date vocabulary decision. Implement the field plumbing against the register's schema; the register content and legal review can complete later without changing the field shape.",
+ "dependencies_note": "Needs the reuse-conditions register (planned issue 'A machine-readable reuse-conditions register covers every served source and allowlisted resource host') and the decision 'Decide a date vocabulary that separates source period, source update time and retrieval time'. Implement the field plumbing against the register's schema; the register content and legal review can complete later without changing the field shape.",
  "risks_tradeoffs": "Adding fields to every result increases output size and changes schemas that clients may have pinned; the change should be additive and golden files updated deliberately. Carrying publisher text verbatim avoids translating legal text but means mixed languages in one result. Reading the licence from a register needs upkeep when portals change terms; the register entry, not the code, should hold that. Not doing this leaves attribution impossible for callers who only see rows. This issue does not decide what reuse is permitted; that remains for qualified legal review."
 }

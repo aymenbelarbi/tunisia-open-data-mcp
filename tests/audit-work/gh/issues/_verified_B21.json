@@ -1,0 +1,55 @@
+{
+ "batch": "B21",
+ "items": [
+  {
+   "key": "I-126",
+   "verdict": "CORRECTED",
+   "changes": "Fixed claim that the Interior tools take only limit/offset/sheet (Interior search takes substring arguments; the Environment inventory read takes limit/offset/sheet); added citations; replaced a reference to a non-existent new-tool document list with a concrete CONTRIBUTING.md task."
+  },
+  {
+   "key": "I-127",
+   "verdict": "CORRECTED",
+   "changes": "Facts verified against code; made the test acceptance criterion locatable (path and naming)."
+  },
+  {
+   "key": "I-178",
+   "verdict": "CORRECTED",
+   "changes": "The catalogue access hint now names read_pdf_resource for PDF, so the earlier statement that all copies say PDF cannot be read was untrue; rewrote current_state and evidence to the actual divergence (PDF advice and host check), added unreachable-host case to the comparison task."
+  },
+  {
+   "key": "I-226",
+   "verdict": "CORRECTED",
+   "changes": "Removed a date requirement in the risks text; citations verified."
+  },
+  {
+   "key": "I-252",
+   "verdict": "UPHELD",
+   "changes": "none; portable.rs citations and guard test verified."
+  },
+  {
+   "key": "I-078",
+   "verdict": "UPHELD",
+   "changes": "none; serve.rs, docs lines and rmcp 3.12.1 defaults (legacy_session_mode true, GET/DELETE 405 when off) verified."
+  },
+  {
+   "key": "I-079",
+   "verdict": "UPHELD",
+   "changes": "none; surfaces(), single_portal.rs, tool counts (11-16) verified."
+  },
+  {
+   "key": "I-080",
+   "verdict": "CORRECTED",
+   "changes": "Corrected the test path to identity.rs::tests::only_the_tools_capability_is_declared; other claims verified."
+  },
+  {
+   "key": "I-081",
+   "verdict": "UPHELD",
+   "changes": "none; matrix lines and evidence rule verified."
+  },
+  {
+   "key": "I-086",
+   "verdict": "UPHELD",
+   "changes": "none; instrument.rs heartbeat arm, deadline constant and test names verified."
+  }
+ ]
+}

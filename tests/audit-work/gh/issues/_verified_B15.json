@@ -1,0 +1,55 @@
+{
+ "batch": "B15",
+ "items": [
+  {
+   "key": "I-215",
+   "verdict": "CORRECTED",
+   "changes": "Removed audit-internal wording about an earlier review's wrong claim; cited the lifecycle test by name; corrected the drain-seam task because the drain starts from a process signal wait, not an injected future."
+  },
+  {
+   "key": "I-120",
+   "verdict": "CORRECTED",
+   "changes": "Added client.rs line ranges for the status mapping; reworded the reproduction as an audit throwaway program. Claims verified against tls.rs and client.rs."
+  },
+  {
+   "key": "I-121",
+   "verdict": "CORRECTED",
+   "changes": "Corrected the ledger test line range (443-468), added the extension filter and search redaction citations, replaced the 'verifier' wording with an explicit inference, made the host-check task allowlist-based, and made the sweep acceptance testable."
+  },
+  {
+   "key": "I-122",
+   "verdict": "UPHELD",
+   "changes": "none; all cited lines and claims verified."
+  },
+  {
+   "key": "I-123",
+   "verdict": "CORRECTED",
+   "changes": "Removed the contradiction between 'close if risk accepted' and 'tests hold either way': only the paging clamp holds regardless; limit tests and acceptance now wait for the decision. Reworded a vague refusal phrase and flagged an inference."
+  },
+  {
+   "key": "I-124",
+   "verdict": "CORRECTED",
+   "changes": "Reworded audit-internal phrasing and added an assumption that known columns are available before the request."
+  },
+  {
+   "key": "I-170",
+   "verdict": "CORRECTED",
+   "changes": "Fixed claim about existing test coverage (two of four parsers, DOCTYPE at start) and reworded the reproduction attribution."
+  },
+  {
+   "key": "I-171",
+   "verdict": "CORRECTED",
+   "changes": "Marked the stack-depth defect as unverified inference, added lib.rs re-export citation, reworded the rationale."
+  },
+  {
+   "key": "I-183",
+   "verdict": "CORRECTED",
+   "changes": "Added the existing live-check test that does not pin locked versions, marked debt claim as unverified, added line range for the earlier audit entries."
+  },
+  {
+   "key": "I-201",
+   "verdict": "CORRECTED",
+   "changes": "Added the second SECURITY-MODEL line (267) documenting the proxy limitation and reworded the review attribution."
+  }
+ ]
+}

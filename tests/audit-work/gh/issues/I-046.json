@@ -1,6 +1,6 @@
 {
  "key": "I-046",
- "outcome": "The Technical Lead records the oldest MCP protocol revision the family supports and the rule for retiring a revision, answering item 23 of #68 with a dated policy sentence. The compatibility document states the same, and a test or document check ties the stated floor to the list of revisions the suite simulates.",
+ "outcome": "The Technical Lead records the oldest MCP protocol revision the family supports and the rule for retiring a revision, answering item 23 of #68 with a policy sentence. The compatibility document states the same, and a test or document check ties the stated floor to the list of revisions the suite simulates.",
  "priority_rationale": "P3: the behaviour is already documented, implemented and tested; only the owner's confirmation and a guard tying the documented floor to the tests are missing.",
  "current_state": "The practical policy exists but the owner has not confirmed it.\n\n- Every server pins `2026-07-28` as its preferred revision (`crates/tn-mcp-common/src/identity.rs:90-101`). The pin is a preference, not a floor: clients on `2024-11-05` through `2025-11-25` negotiate at their own revision (`docs/01-program/COMPATIBILITY.md:15-53`).\n- `tests/conformance/tests/client_simulation.rs:53-62` lists five revisions. `every_revision_the_sdk_knows_is_simulated` compares them with the SDK's known versions, and `every_server_negotiates_down_to_the_first_revision` checks each server answers at the revision asked for. Both passed in the baseline test run.\n- Real HTTP is exercised at two revisions only; the three older ones run over an in-memory pipe.\n- Wire-level version errors are delegated to the SDK and no repository test asserts them (a grep for the relevant error codes found nothing).\n- #68 item 23 ('choose a protocol floor: keep 2024-11-05 or set 2025-06-18') is unticked. No document states the oldest supported revision as a decision or when a revision is retired.\n- Inference: removing a revision from the SDK's known list already fails the suite, which acts as a retirement trigger.",
  "evidence": [
@@ -16,11 +16,11 @@
   "State the current behaviour (no floor, five revisions served and simulated) and the cost of keeping older revisions, which is a test list and not code.",
   "Prepare options: keep no floor with a stated retirement trigger (for example when the SDK drops a revision), or set a floor such as 2025-06-18, with the consequence of disconnecting older clients and the absence of evidence of benefit.",
   "The Technical Lead decides the floor and the retirement rule.",
-  "Tick #68 item 23 with a dated policy sentence and write the oldest supported revision and the retirement rule into the compatibility document.",
+  "Tick #68 item 23 with a policy sentence and write the oldest supported revision and the retirement rule into the compatibility document.",
   "Add a check that ties the stated floor to REVISIONS in the client simulation test (a test or a documentation check)."
  ],
  "acceptance": [
-  "#68 item 23 is ticked with a dated policy sentence naming the oldest supported revision.",
+  "#68 item 23 is ticked with a policy sentence naming the oldest supported revision and the retirement rule.",
   "`docs/01-program/COMPATIBILITY.md` states the oldest supported revision and the rule for retiring one.",
   "A conformance test or documentation check fails when the stated floor and `REVISIONS` in `tests/conformance/tests/client_simulation.rs` disagree."
  ],

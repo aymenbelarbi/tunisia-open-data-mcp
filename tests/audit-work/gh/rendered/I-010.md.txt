@@ -1,0 +1,63 @@
+# [Epic] Personal data in relayed portal rows is handled under a posture decided by Legal Counsel
+
+## Outcome
+Legal Counsel decides the personal-data posture for portal rows relayed to AI clients, a dated register classifies the portal columns that may hold person-level data, and, only if the posture requires it, one central hook omits or masks designated columns in every row-returning tool. The operator data-handling statement is tracked under the security-governance epic.
+
+## Type and priority
+**Parent tracking issue (epic)** · **P1** — P1: row tools relay portal data verbatim to an AI client, and whether any dataset holds person-level values has not been established; the decision is a legal one and gates the engineering work, so it needs an early owner decision even though no leak has been shown.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+Observed: row-returning tools in `crates/tn-ckan-server/src/rows.rs` and `crates/tn-tabular/src/mcp.rs` return rows as published by the portal.
+
+Observed: a search for 'personal', 'PII' and 'NOTICE' in `docs/01-program/SECURITY-MODEL.md` found no match, so the security model does not state a personal-data posture (command: `grep -n "personal\|PII" docs/01-program/SECURITY-MODEL.md`, no output).
+
+Not established: which portal datasets or columns hold names, identifiers or contact details of natural persons; no dated register exists and the investigation child creates one. Not established: any legal classification; Legal Counsel owns that.
+
+Inference: because rows are relayed to an AI client, any person-level column reaches whatever model the client uses, which is often operated by a third party.
+
+Assumption: portal data is published by public bodies; whether its publication lawfully allows further relay is a legal question, not answered here.
+
+The epic has three children: the posture decision, the register investigation and a conditional engineering hook.
+
+**Evidence**
+
+- `crates/tn-ckan-server/src/rows.rs` — row-returning tool code that relays rows.
+- `crates/tn-tabular/src/mcp.rs` — tabular row tools.
+- Command run: `grep -n "personal\|PII" docs/01-program/SECURITY-MODEL.md` printed nothing.
+- `docs/01-program/SECURITY-MODEL.md:31` — the 'Repeated-call DoS' controls row; the security model contains no row or sentence about personal data.
+
+## Gap and impact
+Without a posture and a register, the project cannot say whether relaying a row exposes personal data and cannot honour a decision to omit it. The impact is a possible privacy and legal exposure for users and for the project, to be assessed by qualified legal review; this issue does not draw legal conclusions.
+
+## Proposed tasks
+- [ ] "Decide the personal-data handling posture for portal rows relayed to AI clients" (number assigned when created) — [Decision] Decide the personal-data handling posture for portal rows relayed to AI clients
+- [ ] "Dated register of portal datasets and columns that may hold person-level data, with method and coverage" (number assigned when created) — [Investigation] Dated register of portal datasets and columns that may hold person-level data, with method and coverage
+- [ ] "One register-driven hook omits or masks designated person-level columns in every row-returning tool" (number assigned when created) — [Engineering] One register-driven hook omits or masks designated person-level columns in every row-returning tool
+
+## Acceptance criteria
+- [ ] The personal-data posture is recorded by Legal Counsel in the repository's decision records.
+- [ ] The dated register of person-level columns exists with its method and coverage stated.
+- [ ] If the posture requires it, a test shows a designated column omitted or masked in every row-returning tool; otherwise the decision records that no hook is needed.
+- [ ] All child issues of this epic are closed.
+
+## Dependencies and sequencing
+The posture decision comes first; the register investigation can run in parallel because its output informs the decision; the hook is conditional on the decision.
+
+## Decision owner / accountable role
+Legal Counsel. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Masking changes data fidelity and may conflict with the faithful-results goals; not masking may carry legal risk, which Legal Counsel assesses. Register coverage will be partial, since portals hold many datasets, and that limit must be stated.
+
+## Related architecture documentation
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-010 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

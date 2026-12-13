@@ -1,0 +1,55 @@
+{
+ "batch": "B16",
+ "items": [
+  {
+   "key": "I-236",
+   "verdict": "CORRECTED",
+   "changes": "Evidence for for_portal pointed at discovery.rs; moved to envelope.rs:348-362 and SearchHit.url to discovery.rs:66-69; type name ResultEnvelope; added from_cache; named Authenticator::new as bearer constructor; removed unverified 'reachable only inside the workspace' claim and vague dependency note."
+  },
+  {
+   "key": "I-237",
+   "verdict": "CORRECTED",
+   "changes": "Doc-comment evidence range for the ZWNJ/ZWJ decision corrected to budget.rs:116-124; U+2028/2029 pass-through confirmed as inference (not hidden-format, not control)."
+  },
+  {
+   "key": "I-238",
+   "verdict": "CORRECTED",
+   "changes": "Forged-timestamp acceptance criterion tied to the freshness source chosen by the cache tamper decision, so it does not presuppose an answer. Code facts (disk.rs, config.rs, no key field in StoredEntry) confirmed."
+  },
+  {
+   "key": "I-239",
+   "verdict": "CORRECTED",
+   "changes": "Evidence ranges fixed (blocking.rs:42-54, 112-136). Noted abandoned parses are already implicitly bounded by the two slots, so the bound task now asks whether to cap below the slot count; acceptance criteria made testable with a short test deadline."
+  },
+  {
+   "key": "I-253",
+   "verdict": "CORRECTED",
+   "changes": "Evidence ranges corrected (instrument.rs:692-740, discovery.rs:129-134, environnement_server.rs:266-278); the unscrubbed caveats are in DocumentMetadata::new used by fetch, wording narrowed accordingly."
+  },
+  {
+   "key": "I-259",
+   "verdict": "CORRECTED",
+   "changes": "Added the verified fact that CKAN client package_show/resource_show send ids unvalidated, with evidence; softened the unverified claim about the portal's state-changing GET to 'reported'."
+  },
+  {
+   "key": "I-142",
+   "verdict": "UPHELD",
+   "changes": "Facts, evidence and dependency on the posture decision and register checked; no changes."
+  },
+  {
+   "key": "I-135",
+   "verdict": "CORRECTED",
+   "changes": "SECURITY.md control list is at lines 66-78, not 1-12; evidence line fixed. Other citations verified."
+  },
+  {
+   "key": "I-136",
+   "verdict": "CORRECTED",
+   "changes": "Replaced internal-sounding 'audit baseline' in an acceptance criterion with a testable statement. Citations verified."
+  },
+  {
+   "key": "I-137",
+   "verdict": "CORRECTED",
+   "changes": "Marked the claim that restart-based containment locks out all clients as inference. Citations verified."
+  }
+ ]
+}

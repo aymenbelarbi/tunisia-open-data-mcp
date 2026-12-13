@@ -1,0 +1,79 @@
+# [Bug] Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats
+
+## Outcome
+Spreadsheet number and date handling never silently misreads a value: ambiguous numbers such as '1,234' are returned as text with a caveat instead of 1.234, unambiguous space-grouped numbers parse, whole-valued spreadsheet numbers are returned as integers, and impossible Excel date serials are flagged rather than rendered as plausible dates. A short convention document records the observed date patterns, the Africa/Tunis time assumption and that units and currency are returned as published.
+
+## Type and priority
+**Bug** · **P2** — P2: the misreadings are silent and feed the declared column type returned to the model as fact, and agridata types readings as text so exposure exists. Values stay available as text in most cases, which keeps it below P1.
+
+## Related architecture questions
+- [Q246](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q246) — How will Tunisia-relevant conventions for dates, timezone, number formats, decimal and thousands separators, currency (including TND where applicable), units, precision, and multilingual representations be normalized and exposed without misinterpreting source formats? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+`Cell::as_f64` replaces every comma with a dot and parses the result (`crates/tn-tabular/src/table.rs:43-49`); column type inference does the same (`crates/tn-tabular/src/table.rs:249-255`). Fact (probe built against the audit commit): '1,234' reads as 1.234, '12,5' as 12.5, while '4 069 681', '1 234,5' and '1.234,5' read as nothing. A value written '4 069 681' occurs in the agridata schema fixture. The existing test `text_that_looks_numeric_still_reads_as_a_number` covers '30.5' and '1,5' only. Rust's float grammar also accepts 'NaN', 'inf' and '1e3', so a column of codes such as 1E3 or of 'NaN' strings is typed Float, and zero-padded codes such as '01' are typed Integer.
+
+In XLSX, a float cell is mapped straight to `Cell::Float` (`crates/tn-tabular/src/parse.rs:565-571`), so whole numbers such as years serialise as 2011.0 and the column is typed float, while CSV gives integers for the same data.
+
+Excel date cells are rendered as ISO text (`crates/tn-tabular/src/parse.rs:618-632`; tests `a_date_cell_reads_as_a_date_and_not_as_a_day_count` and `the_1904_date_system_lands_on_a_different_day` pass), but the review found that values outside the valid serial range are clamped: a probe workbook with date-formatted cells holding 1e15 and -5 returned '9999-12-31' and '1899-12-31', indistinguishable from real dates.
+
+Other dates are returned as the portal wrote them, for example the INS `TIMESTAMP` in `DD/MM/YYYY hh:mm:ss` form (`crates/tn-ins-client/src/elements.rs:340-348`). No code or documentation states a timezone, currency or unit convention; INS units 'Dt' and 'DT' both occur. Inference: the IANA database lists Africa/Tunis as UTC+1 without daylight saving since 2008, which is the assumption to document.
+
+**Evidence**
+
+- `crates/tn-tabular/src/table.rs:43-49` — `as_f64` replaces every comma with a dot before parsing.
+- `crates/tn-tabular/src/table.rs::text_that_looks_numeric_still_reads_as_a_number` — passes for '30.5' and '1,5'; no thousands-comma case.
+- Probe program calling `tn_tabular::Cell::as_f64`: '1,234' -> 1.234; '12,5' -> 12.5; '4 069 681', '1 234,5', '1.234,5' -> None.
+- `crates/tn-tabular/src/parse.rs:565-571` — `DataRef::Float` is mapped to `Cell::Float` with no whole-number check; probe on `fixtures/xlsx/inventaire_ANGED.xlsx` typed a year column Float with value 2005.0.
+- `crates/tn-tabular/src/parse.rs:618-632` — Excel date and duration cells rendered as ISO 8601 text and [h]:mm:ss.
+- Probe workbook with date-formatted cells 1e15, -5 and 45000.99999999 -> '9999-12-31', '1899-12-31' and '2023-03-15T23:59:59.999'.
+- `crates/tn-ins-client/src/elements.rs:340-348` — INS TIMESTAMP and UNIT carried as raw strings.
+- `fixtures/ins/dimension_indicators_sample.xml:1` — DD/MM/YYYY hh:mm:ss timestamps and units 'DT' and 'Dt'.
+- grep -rniwE 'Africa/Tunis|timezone|chrono|TND|dinars?|millimes?' over crates, servers and Cargo.toml — one hit, a Cargo.toml comment: no timezone, currency or unit code.
+- IANA time zone database, Africa/Tunis, <https://data.iana.org/time-zones/tzdb/>
+- `crates/tn-tabular/src/table.rs:47` — code-review finding CR-053 (medium, confirmed): Inferred column types and Cell::as_f64 misjudge numbers: '1,234' is Float 1.234, '01' Integer, '1E3' codes Float, 'NaN'/'inf' Float
+- `crates/tn-tabular/src/parse.rs:565` — code-review finding CR-149 (low, confirmed): Integer-valued XLSX numbers are returned as Float, so years and counts serialise as 2011.0 and the column is typed float
+- `crates/tn-tabular/src/parse.rs:618` — code-review finding CR-047 (medium, confirmed): Impossible Excel date serials are rendered as plausible clamped dates (9999-12-31, 1899-12-31)
+- Technical-debt item TD-031 (impact 3, risk 2, effort 2): Column typing and header heuristics misread common French/Tunisian table shapes
+
+## Gap and impact
+A thousands comma is read as a decimal point without any signal, a column's declared type changes with the formatting of one cell, years come back as floats, and a typed-in number in a date-formatted cell becomes a fabricated date. A model citing these values states wrong numbers or dates. Dates, timezone, currency and units have no documented convention, so every consumer guesses. See also [CR-053](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-053), [CR-149](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-149), [CR-047](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-047) and [TD-031](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-031).
+
+## Proposed tasks
+- [ ] Write failing table-driven unit tests first for '1,234', '1 234,5', '1.234,5', '4 069 681', '12,5', '30.5', 'NaN', 'inf', '1E3', '01', NBSP and narrow-NBSP grouping and a percent value, stating the documented outcome of each: parsed number, or text plus a caveat.
+- [ ] Define one numeric grammar in tn-tabular used by `as_f64` and type inference: optional sign, digits, one decimal separator, optional grouping with space or NBSP of three digits; reject NaN, inf and exponent forms in text cells; type leading-zero strings as text; return ambiguous comma cells as text with a caveat.
+- [ ] Convert whole, safely representable spreadsheet doubles to integers unless the cell carries a decimal number format.
+- [ ] Validate Excel date serials before rendering; for values outside the supported range emit the raw number or a marked text and count the cells so a caveat can be raised.
+- [ ] Run a fixture test over the existing CKAN and INS fixtures to confirm no previously numeric column changes type unexpectedly.
+- [ ] Add a convention page under docs stating the observed date patterns (for example DD/MM/YYYY and ISO), the Africa/Tunis UTC+1 assumption, that units and currency including 'Dt'/'DT' are returned as published, and that no normalisation is applied; add a check that the page exists and is linked from the tool documentation.
+
+## Acceptance criteria
+- [ ] The table-driven test passes with '1,234' returned as text with a caveat (never 1.234), '4 069 681' parsed to 4069681, '1 234,5' and '1.234,5' each with a documented outcome, and 'NaN', 'inf' and '1E3' not typed as numbers.
+- [ ] A named test shows an XLSX whole-number cell returns an integer and its column is typed integer, matching the CSV result for the same data.
+- [ ] A named test shows a date-formatted cell holding 1e15 or -5 is not rendered as '9999-12-31' or '1899-12-31' and raises a caveat.
+- [ ] The fixture regression test over fixtures/ckan and fixtures/ins passes without unexpected type changes.
+- [ ] The convention page exists and scripts/check-docs.sh passes.
+
+## Dependencies and sequencing
+- Part of "Spreadsheet, CSV and PDF content is read without silent alteration" (number assigned when created) (Spreadsheet, CSV and PDF content is read without silent alteration).
+Uses the shared real-portal fixture corpus from the fixtures issue where available; may be done first with synthetic cases. How caveats for ambiguous values are named should follow the quality-signals decision.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Treating '1,234' as text removes a number some callers expect and adds caveats to responses; the opposite choice keeps a silent misreading. A decimal-comma-versus-thousands rule is a convention that cannot be proven from the text alone, so ambiguity is surfaced rather than resolved. Changing integer typing alters output shape for XLSX consumers and should be noted in the changelog.
+
+## Related architecture documentation
+- [04-canonical-data-model-and-semantic-interoperability.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md) — the authoritative answers for the questions above
+- Code review [CR-053](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-053)
+- Code review [CR-149](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-149)
+- Code review [CR-047](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-047)
+- Technical debt [TD-031](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-031)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-104 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

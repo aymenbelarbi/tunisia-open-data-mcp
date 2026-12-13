@@ -1,0 +1,68 @@
+# [Validation] Offline tests cover the partial-failure, caveat and row-reading branches of list, find and row tools
+
+## Outcome
+Offline tests reach the partial-failure, caveat and row-reading branches of the station, place, table and line tools and of the row query, file read, PDF read and format-resolution paths. The unverified part of the row-path finding is settled by writing the test: it either confirms a defect or documents that the behaviour is correct.
+
+## Type and priority
+**Validation** · **P2** — P2: the project's central failure mode is a partial answer presented as complete, and these are the branches that say 'partial'. They currently pass the offline suite if removed.
+
+## Related architecture questions
+- [Q092](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q092) — What client-side assumptions must the server avoid, particularly around client identity, context, tool selection, and interpretation of returned content? — decision `DECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+The messages that tell a caller a source stopped answering, a row ceiling was hit, a schema drifted or a vocabulary query failed exist only in source: for example `stopped answering after` in `crates/tn-ckan-server/src/places.rs:509`, `did not answer a vocabulary query` in `crates/tn-ckan-server/src/climate.rs:563`, `no longer has the climate schema` in `climate.rs:768`, `hold no rows at all` in `taxi.rs:382` and `were never retrieved` in `agri.rs:584`. `list_climate_stations` (`crates/tn-ckan-server/src/server.rs:478`) is called only from a live test file (`crates/tn-ckan-server/tests/climate_live.rs`). Some agri caveat paths do have unit tests, so the gap is uneven rather than total.
+
+For rows, `query_rows`, `read_tabular` (`rows.rs:387`), `read_pdf` (`rows.rs:710`) and `resolve_format` (`catalog.rs:423`) are not reached end to end by an offline test. One offline test does drive a datastore query through a loopback server (`crates/tn-ckan-server/src/server.rs:2470-2476`) and asserts the rows outcome and source URL, but the review found it does not assert the total, `next_offset` or sanitising. `fixtures/ckan` holds no datastore search, facet or file fixture. Assumption: the loopback helper `routing_portal` (`crates/tn-ckan-server/src/server.rs:2178`) can be extended for these cases; this is not yet tried.
+
+Prior audit item CODE-11 added offline paging tests for four tools; caveat and failure paths remained untested. See [CR-020](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-020) and [CR-089](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-089).
+
+**Evidence**
+
+- `crates/tn-ckan-server/src/places.rs:454-590` — find_in_on and its partial-failure caveats
+- `crates/tn-ckan-server/src/climate.rs:513-570` — list_stations and the vocabulary-failure caveat
+- `crates/tn-ckan-server/src/rows.rs:258-266` — next_offset is derived from an optional total
+- `crates/tn-ckan-server/src/catalog.rs:423` — resolve_format has no offline test
+- `crates/tn-ckan-server/src/server.rs:2178` — routing_portal loopback helper
+- `crates/tn-ckan-server/src/server.rs:2470-2476` — the one offline datastore query test
+- Command: grep for the caveat strings finds them only in the source files above
+- `crates/tn-ckan-server/src/places.rs:480` — code-review finding CR-020 (medium, confirmed): No offline test reaches the partial-failure and caveat branches of list_stations, find_in_on, find_tables or find_lines
+- `crates/tn-ckan-server/src/rows.rs:202` — code-review finding CR-089 (low, plausible): No offline test for the row query, file read, PDF read or format resolution paths
+
+## Gap and impact
+A refactor that drops a caveat or swallows an error in these paths passes the offline suite, so a partial result could reach a model labelled complete. Live tests that would catch it are opt-in and skip when a portal is unreachable. The impact is a quality risk for answers, not a known incorrect answer today.
+
+## Proposed tasks
+- [ ] Extend `routing_portal` (or add a sibling helper) to return an error for a second page, an oversized total, a drifted field list and a failing station.
+- [ ] Add one test per caveat in places, climate, agri and taxi that asserts the caveat text or variant and that the answer is marked partial, including a climate `list_stations` test and the Djerba title case for taxi lines.
+- [ ] Add recorded fixtures for a datastore search response, a facet response and small CSV, XLSX and PDF files served by the loopback server, with provenance noted in the fixtures directory.
+- [ ] Add tests for `query_rows` (total, `next_offset`, sanitising of hostile text and the uncertain-header case), `read_tabular` (cache hit, windowing, sheet selection), `read_pdf` and `resolve_format`.
+- [ ] If a test shows the row path misbehaves, record it as a defect with a failing test and a fix; if not, record that the finding was checked and dropped.
+
+## Acceptance criteria
+- [ ] Named offline tests exist and pass for each listed caveat; removing a caveat in the source makes the matching test fail (shown once by a temporary mutation, recorded in the pull request).
+- [ ] An offline test asserts `next_offset` and total for `query_rows` and that hostile text in a row is sanitised.
+- [ ] Offline tests cover `read_tabular` sheet selection and windowing, `read_pdf` and `resolve_format` using fixtures served locally.
+- [ ] No test contacts a portal: `cargo test -p tn-ckan-server --locked` passes with the network disabled.
+
+## Dependencies and sequencing
+- Part of "Offline tests reach every client crate and branch, and the suite is maintainable and host-independent" (number assigned when created) (Offline tests reach every client crate and branch, and the suite is maintainable and host-independent).
+None. Fix-and-test work on the fetch of PDF resource ids ([CR-028](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-028)) is tracked separately; this issue only adds coverage.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Recorded fixtures can drift from real portal responses; mark their capture date and keep the opt-in live checks as the drift detector. Over-specific caveat wording makes tests brittle; assert on a stable variant or key phrase. Not doing this keeps the central failure mode unguarded offline.
+
+## Related architecture documentation
+- [08-mcp-protocol-client-interoperability-and-developer-experience.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md) — the authoritative answers for the questions above
+- Code review [CR-020](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-020)
+- Code review [CR-089](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-089)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-223 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -1,0 +1,55 @@
+{
+ "batch": "B18",
+ "items": [
+  {
+   "key": "I-261",
+   "verdict": "CORRECTED",
+   "changes": "Line range of the row-to-Place conversion widened to places.rs:321-380; the transport place tool is now named (find_transport_stops, verified to return Place and to name no full-row tool in its description) instead of being an inference; added its description as evidence."
+  },
+  {
+   "key": "I-056",
+   "verdict": "UPHELD",
+   "changes": "none; cited ranges in cache.rs, disk.rs, retry.rs and the tests checked against code."
+  },
+  {
+   "key": "I-058",
+   "verdict": "UPHELD",
+   "changes": "none; rows.rs, server.rs and policy line ranges checked."
+  },
+  {
+   "key": "I-062",
+   "verdict": "UPHELD",
+   "changes": "none; places.rs, rows.rs, policy.rs, INS server and policy doc ranges checked."
+  },
+  {
+   "key": "I-066",
+   "verdict": "CORRECTED",
+   "changes": "Claim that all three tools reduce errors to a count was wrong for climate (it names unreadable stations without the reason); rewritten with correct ranges for agri and taxi. Removed unsupported numbers (180 requests, 17 to 25 requests) and a vague prior-audit remark."
+  },
+  {
+   "key": "I-073",
+   "verdict": "UPHELD",
+   "changes": "none; cache.rs, blocking.rs and client.rs read_capped checked."
+  },
+  {
+   "key": "I-094",
+   "verdict": "UPHELD",
+   "changes": "none; policy section 9, runbook, invalidate and drift emission checked."
+  },
+  {
+   "key": "I-107",
+   "verdict": "UPHELD",
+   "changes": "none; per-call parsing of pinned maps (places.rs 699/713 callers), selector compilation per row, elements.rs folding checked."
+  },
+  {
+   "key": "I-108",
+   "verdict": "UPHELD",
+   "changes": "none; environnement_live.rs, dcat_page, REVERIFY firewall section and agridata hourly note checked."
+  },
+  {
+   "key": "I-193",
+   "verdict": "UPHELD",
+   "changes": "none; disk.rs, entry.rs, cache.rs insert/evict order and test names checked."
+  }
+ ]
+}

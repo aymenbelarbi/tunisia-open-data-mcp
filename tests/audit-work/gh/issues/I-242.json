@@ -4,15 +4,15 @@
  "current_state": "The conformance suite contains many files, a number of which police documentation, workflows and release policy rather than server behaviour (for example `tests/conformance/tests/documented_counts.rs`, `tests/conformance/tests/documented_tree.rs`, `tests/conformance/tests/workflow_hygiene.rs`, `tests/conformance/tests/release_tag.rs`). Live suites exist and are gated (`tests/conformance/tests/live_gating.rs`, `tests/conformance/tests/deep_research_live.rs`). Instrumentation tests exist (`tests/conformance/tests/instrumentation.rs`). Inference: the child issues establish which client-crate branches lack offline tests; this epic does not assert specific uncovered lines. Assumption: the live-test hard rules (opt-in, allowlisted hosts) stay unchanged.",
  "evidence": [
   "`tests/conformance/tests/live_gating.rs` — the live-test gate is itself tested.",
-  "`tests/conformance/tests/workflow_hygiene.rs` — documentation and workflow policing lives in the conformance suite.",
-  "`tests/conformance/tests/instrumentation.rs` — instrumentation tests exist and are time-based."
+  "`tests/conformance/tests/workflow_hygiene.rs` — workflow-file policing lives in the conformance suite beside behaviour tests.",
+  "`tests/conformance/tests/instrumentation.rs` — instrumentation tests use real sleeps (for example `tokio::time::sleep` of ten seconds) and time limits."
  ],
  "gap_and_impact": "Offline coverage of client crates and tool branches is incomplete, and policing tests share a suite with behaviour tests, which raises maintenance cost and flake risk. The impact is slower, less reliable change.",
  "tasks": [],
  "acceptance": [
   "Each child issue of this epic is closed or withdrawn with a recorded reason.",
-  "The offline test command runs without network access and passes, and the CKAN and INS client crates each have a named HTTP-level offline test.",
-  "Documentation and release policing tests run from a location separate from the core conformance tests."
+  "`cargo test --workspace --locked` passes on a machine with no network access, and `tn-ckan-client` and `tn-ins-client` each have a named offline test that serves HTTP responses from a local stub.",
+  "Documentation, workflow and release policing tests live in a test target separate from the core conformance tests, and a documented command runs each target."
  ],
  "dependencies_note": "None",
  "risks_tradeoffs": "Splitting and moving tests risks losing a guard if a check is dropped; each move should keep the test names and counts. Live checks stay opt-in and read-only. Not acting leaves coverage gaps.",

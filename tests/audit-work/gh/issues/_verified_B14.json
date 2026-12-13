@@ -1,0 +1,55 @@
+{
+ "batch": "B14",
+ "items": [
+  {
+   "key": "I-211",
+   "verdict": "UPHELD",
+   "changes": "none"
+  },
+  {
+   "key": "I-212",
+   "verdict": "CORRECTED",
+   "changes": "Interior conformance tests that use InterieurClient::over are four at sanitisation_behaviour_others.rs:852-1060, not five at 775-1045 (775 is the environment client); citation and count fixed."
+  },
+  {
+   "key": "I-129",
+   "verdict": "CORRECTED",
+   "changes": "Signal handler citation widened to serve.rs:548-560 (line 548 is the start of shutdown_signal, handler at 555)."
+  },
+  {
+   "key": "I-130",
+   "verdict": "UPHELD",
+   "changes": "none"
+  },
+  {
+   "key": "I-131",
+   "verdict": "UPHELD",
+   "changes": "none"
+  },
+  {
+   "key": "I-132",
+   "verdict": "UPHELD",
+   "changes": "none"
+  },
+  {
+   "key": "I-159",
+   "verdict": "CORRECTED",
+   "changes": "Removed references to the audit and to an internal risk-record rating; rephrased 'command run' evidence as plain statements."
+  },
+  {
+   "key": "I-160",
+   "verdict": "UPHELD",
+   "changes": "none"
+  },
+  {
+   "key": "I-213",
+   "verdict": "CORRECTED",
+   "changes": "Task claimed the new timer should refuse zero 'like its siblings' and pointed at another issue; the existing idle timeout is a fixed constant, not a setting. Rewritten accurately."
+  },
+  {
+   "key": "I-214",
+   "verdict": "UPHELD",
+   "changes": "none"
+  }
+ ]
+}

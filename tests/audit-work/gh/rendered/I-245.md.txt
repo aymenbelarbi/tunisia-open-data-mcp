@@ -1,0 +1,64 @@
+# [Engineering] Tests use a paused clock and no host-specific shims so results do not depend on timing or platform
+
+## Outcome
+The conformance and crate tests give the same result regardless of timing, parallelism and platform: real sleeps replaced by a paused clock where possible, global tracing state isolated, unique temporary directories used instead of writes into the build output directory, and shell shims removed or made portable. A cross-platform run confirms it once continuous integration executes.
+
+## Type and priority
+**Engineering** · **P3** — P3: the suite passes on Linux; the risk is flakiness and platform-specific red builds. The first continuous-integration run on macOS and Windows in the prior audit failed in two guards (prior audit items AUD-02 to AUD-04).
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+Observed: `tests/conformance/tests/instrumentation.rs` uses wall-clock assertions (lines 361, 440, 480) and builds a tracing subscriber with a cache rebuild (lines 724-731). `tests/conformance/tests/pinned_intermediate.rs:261` writes to `target/tmp/crlf-openssl` under the repository root. `derived_docs_refusal.rs` runs a bash script and converts paths with a `posix_path` helper, so the test depends on a shell being present. Six real `tokio::time::sleep` calls appear in the conformance tests. `tokio` with the `test-util` feature is already enabled for `tn-ckan-server` and `tn-mcp-remote` tests, so a paused clock is an established pattern here.
+
+The prior audit recorded that the macOS leg failed in `derived_docs` (an awk difference) and the Windows leg in `archive_readme`, and that the workflow did not use `--no-fail-fast` at the time. The current workflow runs `cargo test --workspace --all-targets --no-fail-fast --locked` (`.github/workflows/ci.yml:212`). Unknown: whether all three platform legs pass today, because the account's runners were not starting when this audit was written; the issue on GitHub Actions starting jobs again covers that. Epic #79 lists a paused-clock exit criterion. See [TD-054](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-054).
+
+**Evidence**
+
+- `tests/conformance/tests/instrumentation.rs:361` and `:440` and `:480` — wall-clock assertions
+- `tests/conformance/tests/instrumentation.rs:724-731` — global tracing subscriber with interest-cache rebuild
+- `tests/conformance/tests/pinned_intermediate.rs:261` — write under target/tmp in the repository root
+- `tests/conformance/tests/derived_docs_refusal.rs:60-64` — shell script invoked through bash
+- `crates/tn-ckan-server/Cargo.toml:39-42` — test-util already enabled for a paused clock
+- `.github/workflows/ci.yml:212` — test command with --no-fail-fast
+- `docs/07-reference/AUDIT-2026-11-27.md:184-211` — AUD-02 to AUD-04 platform failures
+- Technical-debt item TD-054 (impact 3, risk 3, effort 3): Test timing and platform sensitivity
+
+## Gap and impact
+Results depend on host load and platform, so a red build can mean nothing, and a green Linux run does not show the macOS and Windows legs are healthy. That erodes trust in the suite and delays real signals.
+
+## Proposed tasks
+- [ ] Enumerate real sleeps and wall-clock assertions in crate and conformance tests and convert each to `start_paused` with explicit advancing where the code under test uses tokio time; list those that cannot be converted and why.
+- [ ] Isolate global tracing state in the instrumentation tests (serialise them or use a scoped subscriber) so they do not depend on test order.
+- [ ] Replace the write under `target/tmp` with a unique temporary directory per test, removed by a drop guard.
+- [ ] Identify tests that need bash or awk and either port the check to Rust or require a documented minimal shell, and record which legs run them.
+- [ ] After continuous integration runs, record the result of one run on all three platforms in the testing documentation.
+
+## Acceptance criteria
+- [ ] `grep -rn 'tokio::time::sleep' crates/*/tests tests/conformance/tests` returns only tests marked as paused-clock, or each remaining use is listed with a reason in the testing documentation.
+- [ ] Running the instrumentation tests repeatedly on Linux, including with the test thread count set above the number of cores, yields no failure; the number of repetitions used is recorded in the pull request.
+- [ ] No test writes to `target/` under the repository root; a search for `target/tmp` in tests returns nothing.
+- [ ] One CI run records pass or fail for the Linux, macOS and Windows test legs, with a link in the issue.
+
+## Dependencies and sequencing
+- Part of "Offline tests reach every client crate and branch, and the suite is maintainable and host-independent" (number assigned when created) (Offline tests reach every client crate and branch, and the suite is maintainable and host-independent).
+- Blocked by "GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict" (number assigned when created) ([Validation] GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict).
+The cross-platform confirmation waits for 'GitHub Actions starts jobs again so every guard, scan and drift check yields a verdict'. The conversions can start earlier on Linux.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A paused clock does not exercise real scheduling, so keep a small number of real-time tests for the dispatch deadline. Porting shell checks to Rust moves maintenance but removes platform variance. Not doing this keeps timing flakes as a standing risk.
+
+## Related architecture documentation
+- Technical debt [TD-054](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-054)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-245 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

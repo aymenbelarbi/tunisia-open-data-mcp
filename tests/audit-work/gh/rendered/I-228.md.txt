@@ -1,0 +1,59 @@
+# [Engineering] Conformance test hygiene: cleanup guard for the temporary server directory and complete live-gate check
+
+## Outcome
+The conformance test that needs a phantom server directory no longer risks leaving it in the source tree, and the live-gating check recognises every test attribute form, including attributes with arguments.
+
+## Type and priority
+**Engineering** · **P3** — P3: both are latent; the phantom directory only appears after an interrupted run and no gated file currently uses the missed attribute form. The directory failure mode can break unrelated tests, so it is worth fixing early among the P3s.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+`a_refusal_exits_non_zero_rather_than_printing_and_carrying_on` in `tests/conformance/tests/derived_docs_refusal.rs` creates `servers/tn-a-binary-with-no-tool-count/` inside the working tree (line 46 onward), writes a manifest, runs `scripts/regenerate-inventories.sh`, and removes the directory afterwards (line 72). The removal is on the straight-line path with no drop guard. The test also asserts the directory does not already exist (lines 47-51), so a leftover from an interrupted run makes the next run fail. Inference: other tests that enumerate `servers/` would also see an extra directory while it exists, including in parallel runs.
+
+`live_gating.rs` checks that every test in a live-gated file carries `#[ignore]`. At line 162 it only considers lines that equal `#[test]` or `#[tokio::test]` exactly, so `#[tokio::test(flavor = "multi_thread")]` is skipped. A search found no such form in a live test file today, so the hole is latent. See [CR-059](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-059) and [CR-173](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-173).
+
+**Evidence**
+
+- `tests/conformance/tests/derived_docs_refusal.rs:44-72` — directory created in the tree and removed on the straight path
+- `tests/conformance/tests/derived_docs_refusal.rs::a_refusal_exits_non_zero_rather_than_printing_and_carrying_on` — the test concerned
+- `tests/conformance/tests/live_gating.rs:155-170` — exact-match attribute check
+- Command: grep for `tokio::test(` in the live test files returned nothing
+- `tests/conformance/tests/derived_docs_refusal.rs:46` — code-review finding CR-059 (medium, confirmed): derived_docs_refusal creates a directory in the source tree with no cleanup guard
+- `tests/conformance/tests/live_gating.rs:155` — code-review finding CR-173 (low, confirmed): live_gating guard matches only the bare `#[test]` and `#[tokio::test]` lines
+
+## Gap and impact
+An interrupted test run can leave a stray server directory that fails the next run and makes server-counting tests report a ninth server. A future live test using an attribute with arguments could run against the real portals in CI without the guard noticing, which the repository's rule that live checks are opt-in forbids.
+
+## Proposed tasks
+- [ ] Reproduce: start the refusal test, kill it after the directory is created, and show the next run fails; record the observation.
+- [ ] Run the generator against a copy of the needed files in a unique temporary directory, or wrap the directory in a drop guard with a unique name; prefer the copy so servers/ is never touched.
+- [ ] Change the attribute check to match any line beginning with `#[test` or `#[tokio::test`, and handle attributes on one line with `#[ignore]`.
+- [ ] Add a test of the guard itself with a synthetic gated file containing `#[tokio::test(flavor = "multi_thread")]` and no ignore, and show it is reported.
+
+## Acceptance criteria
+- [ ] After the refusal test is interrupted, the repository tree contains no new directory under `servers/` and the next run passes.
+- [ ] `cargo test -p tn-conformance --test live_gating --locked` passes and includes a case that fails for an unignored attribute with arguments.
+- [ ] `cargo test -p tn-conformance --test derived_docs_refusal --locked` passes.
+
+## Dependencies and sequencing
+- Part of "Offline tests reach every client crate and branch, and the suite is maintainable and host-independent" (number assigned when created) (Offline tests reach every client crate and branch, and the suite is maintainable and host-independent).
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Copying the tree for the generator run costs time and must keep the script's paths working; a drop guard is simpler but does not survive a kill signal. The copy is the more robust choice. Not doing this leaves a way for a local interruption to break later runs.
+
+## Related architecture documentation
+- Code review [CR-059](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-059)
+- Code review [CR-173](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-173)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-228 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

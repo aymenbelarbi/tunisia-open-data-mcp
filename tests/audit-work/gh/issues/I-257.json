@@ -20,7 +20,7 @@
  "acceptance": [
   "The golden schema and answer files for `get_ins_observations` are unchanged and the INS conformance tests pass.",
   "Each stage has at least one unit test that does not use a fake portal.",
-  "No function in the handler path exceeds the length the owner sets.",
+  "No function in the handler path exceeds a line count the owner sets and records in the pull request.",
   "A single module documents each measured portal quirk with its source."
  ],
  "dependencies_note": "Coordinate with the dead-API cleanup issue, which touches the same inline check.",

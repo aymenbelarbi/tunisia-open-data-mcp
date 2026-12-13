@@ -1,0 +1,68 @@
+# [Decision] Decide the MCP protocol-version floor and the rule for retiring old protocol revisions
+
+## Outcome
+The Technical Lead records the oldest MCP protocol revision the family supports and the rule for retiring a revision, answering item 23 of #68 with a policy sentence. The compatibility document states the same, and a test or document check ties the stated floor to the list of revisions the suite simulates.
+
+## Type and priority
+**Decision** · **P3** — P3: the behaviour is already documented, implemented and tested; only the owner's confirmation and a guard tying the documented floor to the tests are missing.
+
+## Related architecture questions
+- [Q087](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q087) — Which MCP protocol versions and transport mechanisms will be supported, and what compatibility requirements determine that choice? — decision `DECIDED`, implementation `IMPLEMENTED`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+The practical policy exists but the owner has not confirmed it.
+
+- Every server pins `2026-07-28` as its preferred revision (`crates/tn-mcp-common/src/identity.rs:90-101`). The pin is a preference, not a floor: clients on `2024-11-05` through `2025-11-25` negotiate at their own revision (`docs/01-program/COMPATIBILITY.md:15-53`).
+- `tests/conformance/tests/client_simulation.rs:53-62` lists five revisions. `every_revision_the_sdk_knows_is_simulated` compares them with the SDK's known versions, and `every_server_negotiates_down_to_the_first_revision` checks each server answers at the revision asked for. Both passed in the baseline test run.
+- Real HTTP is exercised at two revisions only; the three older ones run over an in-memory pipe.
+- Wire-level version errors are delegated to the SDK and no repository test asserts them (a grep for the relevant error codes found nothing).
+- #68 item 23 ('choose a protocol floor: keep 2024-11-05 or set 2025-06-18') is unticked. No document states the oldest supported revision as a decision or when a revision is retired.
+- Inference: removing a revision from the SDK's known list already fails the suite, which acts as a retirement trigger.
+
+**Evidence**
+
+- `crates/tn-mcp-common/src/identity.rs:90-101` — pins 2026-07-28 and declares tools only
+- `docs/01-program/COMPATIBILITY.md:15-53` — 'a preference, not a floor' and the initialize versus discover split
+- `tests/conformance/tests/client_simulation.rs:53-62` — the REVISIONS list of five simulated revisions
+- `tests/conformance/tests/client_simulation.rs::every_revision_the_sdk_knows_is_simulated` — simulated list equals the SDK's known versions; passed
+- `tests/conformance/tests/client_simulation.rs::every_server_negotiates_down_to_the_first_revision` — all servers answer at each revision; passed
+- Open issue #68 item 23 — the floor choice is unticked
+
+## Gap and impact
+Without the owner's recorded answer, the 'no floor, tested down to 2024-11-05' policy is an accident of defaults rather than a commitment, and nobody knows when an old revision may be dropped. The impact is a compatibility promise that cannot be cited and a risk that an SDK upgrade silently changes what is supported.
+
+## Proposed tasks
+- [ ] State the current behaviour (no floor, five revisions served and simulated) and the cost of keeping older revisions, which is a test list and not code.
+- [ ] Prepare options: keep no floor with a stated retirement trigger (for example when the SDK drops a revision), or set a floor such as 2025-06-18, with the consequence of disconnecting older clients and the absence of evidence of benefit.
+- [ ] The Technical Lead decides the floor and the retirement rule.
+- [ ] Tick #68 item 23 with a policy sentence and write the oldest supported revision and the retirement rule into the compatibility document.
+- [ ] Add a check that ties the stated floor to REVISIONS in the client simulation test (a test or a documentation check).
+
+## Acceptance criteria
+- [ ] #68 item 23 is ticked with a policy sentence naming the oldest supported revision and the retirement rule.
+- [ ] `docs/01-program/COMPATIBILITY.md` states the oldest supported revision and the rule for retiring one.
+- [ ] A conformance test or documentation check fails when the stated floor and `REVISIONS` in `tests/conformance/tests/client_simulation.rs` disagree.
+
+## Dependencies and sequencing
+- Part of "Versioned tool contracts and a principled capability surface" (number assigned when created) (Versioned tool contracts and a principled capability surface).
+The answer on whether HTTP clients that cannot send a static bearer header are in scope (a separate decision in #68) does not change this policy but affects which clients matter.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Assumption: keeping every SDK-known revision is the right default while most deployed clients initialise on older revisions. Raising a floor reduces test cost but may disconnect clients. An SDK upgrade can add or drop revisions; the guard makes that visible rather than silent.
+
+## Related architecture documentation
+- [08-mcp-protocol-client-interoperability-and-developer-experience.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md) — the authoritative answers for the questions above
+- Risk [R-16](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-16) — Documentation and decision drift: documents state behaviour, guarantees or test status the code does not support
+- Risk [R-21](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-21) — Client interoperability and protocol evolution are asserted rather than evidenced
+- Risk [R-14](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-14) — Release process has never been exercised and its documented behaviour contradicts the workflows
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-046 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

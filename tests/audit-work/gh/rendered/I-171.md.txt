@@ -1,0 +1,62 @@
+# [Validation] Fuzz targets cover every INS parser including series and borders, with a depth-aware corpus
+
+## Outcome
+The INS XML fuzz job exercises all four INS parsers, including the two that read the largest and least trusted response, and starts from a corpus that includes deeply nested and oversized documents. Any crash or pathological slowness found is recorded and fixed in its own issue.
+
+## Type and priority
+**Validation** · **P3** — P3: the missing coverage is a test gap, not a known defect. It matters because the unfuzzed parsers read the biggest body from a plain-HTTP portal, and a depth-related defect reported by code review in the INS parsers is the kind a nesting-biased corpus is meant to find.
+
+## Related architecture questions
+- [Q155](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q155) — How will malicious, corrupted, manipulated, or compromised datasets and metadata be detected before ingestion, normalization, indexing, or exposure? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+The fuzz target `fuzz/fuzz_targets/ins_xml.rs` calls only `tn_ins_client::parse_structure` and `tn_ins_client::parse_dimension_elements` on lossily decoded input. `parse_series` and `parse_borders` (`crates/tn-ins-client/src/observations.rs:271` and `:375`), which read `GetData` and `GetDataBorders` responses of up to the client's size cap over plaintext HTTP, are not fuzzed. The target is registered in `fuzz/Cargo.toml` and in the matrix of `.github/workflows/fuzz.yml`.
+
+The corpus is not committed: `fuzz/seed-corpus.sh` builds it from the recorded fixtures in `fixtures/ins/*.xml`; hand-made hostile seeds exist only for the PDF and XLSX targets under `fuzz/seeds/`. There is no seed directory for the INS target. A code review of the INS client also reported a stack-depth defect for deeply nested documents; this was not re-verified for this issue, and the claim that a depth-aware corpus would expose it is an inference.
+
+**Evidence**
+
+- `fuzz/fuzz_targets/ins_xml.rs:1-8` — the whole target: two parsers only
+- `crates/tn-ins-client/src/observations.rs:271` — `parse_series` is public (re-exported at `crates/tn-ins-client/src/lib.rs:93-94`) and unfuzzed
+- `crates/tn-ins-client/src/observations.rs:375` — `parse_borders` is public and unfuzzed
+- `fuzz/seed-corpus.sh:1-28` — corpus built from recorded fixtures and `fuzz/seeds/`
+- `.github/workflows/fuzz.yml:32` — the `ins_xml` target is already in the CI matrix
+- `fuzz/seeds` — only `pdf_text` and `tabular_xlsx` directories exist
+- `fuzz/fuzz_targets/ins_xml.rs:1` — code-review finding CR-168 (low, confirmed): Fuzz target covers two of the four INS parsers
+
+## Gap and impact
+A panic, pathological slowness or stack exhaustion in the series or borders parsers would not be found by the existing job, although a hostile or altered response can reach them. The impact is undetected availability defects in a parser fed by an untrusted channel.
+
+## Proposed tasks
+- [ ] Extend `fuzz/fuzz_targets/ins_xml.rs` to call `parse_series` and `parse_borders` inside the same containment wrapper used for the other parsers.
+- [ ] Add `fuzz/seeds/ins_xml/` with hand-built hostile seeds: very deep element nesting, a very large number of sibling elements, long attribute values and a large padded prolog; update `fuzz/seed-corpus.sh` to copy them.
+- [ ] Run the target locally or in the fuzz workflow for a time the owner chooses and record the outcome (clean or findings) in `fuzz/README.md`.
+- [ ] Open a bug issue for each crash or timeout found; do not fix them in this issue.
+
+## Acceptance criteria
+- [ ] `fuzz/fuzz_targets/ins_xml.rs` calls all four INS parsers.
+- [ ] `fuzz/seeds/ins_xml/` contains at least one deeply nested and one oversized seed and `fuzz/seed-corpus.sh` copies them into the corpus.
+- [ ] The fuzz workflow builds the target and its run result is recorded in `fuzz/README.md`.
+- [ ] Each finding from the run has its own issue reference in `fuzz/README.md`, or the file states that none was found for the recorded run.
+
+## Dependencies and sequencing
+- Part of "Hostile portal content is contained, sanitised and fetched only from trusted hosts" (number assigned when created) (Hostile portal content is contained, sanitised and fetched only from trusted hosts).
+The related prolog-scan bug and any depth defect are fixed in their own issues; this issue only supplies the coverage that finds them.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A nesting-biased corpus may immediately find the known depth defect and fail the CI fuzz job until it is fixed; sequence the merge accordingly or mark the seed as a known failing case. Extra fuzz time costs CI minutes, which the owner sets.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Code review [CR-168](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-168)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-171 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

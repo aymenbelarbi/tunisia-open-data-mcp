@@ -1,0 +1,59 @@
+# [Investigation] Client-supplied tool and argument names cannot forge or corrupt log lines in the human log format
+
+## Outcome
+A recorded test result showing whether a tool name or argument name containing a newline or ANSI escape reaches human-format logs unescaped, a neutralisation if it does, and a rule in SECURITY-MODEL.md that client-supplied metadata is untrusted display data.
+
+## Type and priority
+**Investigation** · **P3** — P3: log forging requires access to the edge and affects only the human log format; the JSON format escapes the characters. The behaviour is untested, so the first step is investigation.
+
+## Related architecture questions
+- [Q135](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q135) — How will trusted protocol metadata be distinguished from untrusted client-provided metadata, context, instructions, and capability declarations? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+The server makes no decision from client-supplied metadata: a search of non-test code finds one read, the progress token, used to address progress notifications to the same caller (`crates/tn-mcp-common/src/instrument.rs:226-230`). The client-supplied tool name is written into the per-call tracing span with display formatting (`crates/tn-observability/src/correlation.rs:62-69`), and failure messages quote at most a few undeclared argument names (`instrument.rs:415-445`). Unknown tool names fold into one metrics bucket (`crates/tn-observability/src/metrics.rs:232-244`; test `tests/conformance/tests/instrumentation.rs::an_unknown_tool_is_a_protocol_error_folded_into_one_bucket` passes with three hostile names).
+
+`TN_LOG_FORMAT` selects the format (`crates/tn-observability/src/logging.rs:65-69`). Inference, untested: the JSON format escapes control characters while the human format may print them raw. `docs/01-program/SECURITY-MODEL.md:8-16` states that tool inputs are untrusted but says nothing about client metadata or capability declarations; the safety today is an emergent property of not using it.
+
+**Evidence**
+
+- `crates/tn-observability/src/correlation.rs:62-69` — tool name recorded as a span field with Display
+- `crates/tn-mcp-common/src/instrument.rs:226-230` — the only client metadata consumed
+- `tests/conformance/tests/instrumentation.rs::an_unknown_tool_is_a_protocol_error_folded_into_one_bucket` — hostile tool names are handled for metrics; logs not checked
+- `docs/01-program/SECURITY-MODEL.md:8-16` — untrusted-input stance, silent on client metadata
+
+## Gap and impact
+If control characters pass through, a caller could forge or hide lines in a human-format log, which matters to anyone investigating abuse. Without a written rule, a later change could start trusting client metadata.
+
+## Proposed tasks
+- [ ] Method: start a server under `TN_LOG_FORMAT=human`, send a tool call whose name contains a newline and an ANSI escape and an undeclared argument name with the same characters, and capture the log output.
+- [ ] Record the observed result (one line or several, escaped or raw) for both log formats in the investigation note.
+- [ ] If raw characters appear, escape or strip control characters in client-supplied strings before they reach the span or the failure message; do not change the metrics bucket behaviour.
+- [ ] Add the test with the capture as a regression test.
+- [ ] Add the rule to `docs/01-program/SECURITY-MODEL.md`: client name, capabilities, request metadata (except the progress token) and tool names are untrusted display data and never gate behaviour.
+
+## Acceptance criteria
+- [ ] A test sends a tool name with a newline and an ANSI escape under `TN_LOG_FORMAT=human` and asserts the captured output is one log line with the characters escaped or removed.
+- [ ] The same test passes for the JSON format.
+- [ ] `docs/01-program/SECURITY-MODEL.md` contains the client-metadata rule.
+- [ ] The investigation result, including the pre-fix behaviour, is recorded in the issue or a reference note.
+
+## Dependencies and sequencing
+- Part of "Remote edge with decided identity, revocable credentials, abuse limits and an audit trail" (number assigned when created) (Remote edge with decided identity, revocable credentials, abuse limits and an audit trail).
+
+## Decision owner / accountable role
+Security Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Escaping changes the text of some log lines, which may affect operators who search logs for exact tool names; escaping only control characters limits that. The documentation rule is cheap but not machine-enforced; a conformance check over reads of client metadata is a possible follow-up, not required here.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-08](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-08) — Remote edge offers only a shared anonymous bearer, one global rate bucket and no audit trail or revocation
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-132 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

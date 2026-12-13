@@ -1,0 +1,76 @@
+# [Decision] Decide language and script labelling of returned text and the cross-language query policy
+
+## Outcome
+The Product Owner decides, and records in a written decision, (1) the coexistence model for Arabic and French text: confirm that source text is never rewritten and decide whether returned text fields carry optional language or script labels, and what happens to fields whose name suggests a language they do not hold; and (2) the cross-language query policy: whether translation stays with the calling model only, or the server also adds hints (for example on a zero-result search) or dictionaries. The decision answers the language part of the audience question in existing issue #68 (item 28).
+
+## Type and priority
+**Decision** · **P2** — P2: a field named for Arabic has been observed to hold French in a recorded national-catalogue record, so a consumer that trusts the name is misled, and an English query on the catalogues returns nothing with no hint. Both affect every user, but the effect is on trust and recall, not on safety.
+
+## Related architecture questions
+- [Q239](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q239) — How will Arabic, French, and any other languages present in Tunisian government sources coexist in canonical values, labels, metadata, and query semantics while preserving the original source text? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q242](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q242) — How will language detection, multilingual synonyms, field translations, and query matching behave when a user query and the underlying source data use different languages? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+Source text is preserved: portal strings are returned as published after safety sanitising, and the folding function is documented as comparison-only, never for display (`crates/tn-mcp-common/src/text.rs:72-76`). Arabic and French coexist as flat sibling fields from the source: `title`/`title_ar` and `notes`/`notes_ar` on catalogue packages (`crates/tn-ckan-client/src/models.rs:116-122`) and bilingual column pairs in data tables. There is no language tag or script label on any returned field; the only script check is in the Interior server, where a query containing any character in U+0600 to U+06FF is treated as Arabic and routed to the Arabic listing (`crates/tn-html-crawl/src/interieur_server.rs:1366-1369`).
+
+In the recorded national-catalogue record `fixtures/ckan/data-gov-tn/package_search_rows1.json`, `title_ar` equals `title` and `notes_ar` equals `notes` (checked by comparing the values), so the suffix does not guarantee the language.
+
+The servers do not translate, hold synonyms or detect language. Instead each server's instructions tell the calling model to translate an English query into French or Arabic (`crates/tn-ckan-server/src/server.rs:36-40`), pinned by `tests/conformance/tests/english_queries.rs::every_server_says_to_translate_an_english_query`. The header of that test records a measurement on one day: `water` found no dataset on the national catalogue where `eau` found 128 and `مياه` 43. A zero-result answer carries no hint to try the other language. Cross-language matching exists only for the 24 governorate names.
+
+Inference: behaviour depends on the calling model following prompt text. Whether Arabic and French values for the same entity are both present, and how often, was not measured.
+
+**Evidence**
+
+- `crates/tn-mcp-common/src/text.rs:72-76` — the fold is for comparison only; published text is not rewritten.
+- `crates/tn-ckan-client/src/models.rs:116-122` — Arabic carried as flat sibling fields `title_ar` and `notes_ar`, not language-tagged values.
+- `fixtures/ckan/data-gov-tn/package_search_rows1.json` — recorded record where `title_ar` equals `title` and `notes_ar` equals `notes` (verified by comparing the values).
+- `crates/tn-ckan-server/src/server.rs:36-40` — server instructions: content is French and Arabic, matching is by words, translate English first.
+- `crates/tn-html-crawl/src/interieur_server.rs:1366-1369` — script check routing an Arabic-script query to the Arabic listing; this is script detection, not language tagging.
+- `tests/conformance/tests/english_queries.rs::every_server_says_to_translate_an_english_query` — each server's instructions tell the model to translate; header lines 1-12 record the measured `water` / `eau` / `مياه` counts.
+- `tests/conformance/tests/english_queries.rs::every_query_argument_names_the_language_to_write_it_in` — every free-text query argument names its language.
+- `crates/tn-mcp-common/src/governorates.rs:64` — the only cross-language entity table (24 governorates).
+- Existing issues: #68 item 28 (audience and languages), #81 (documentation epic, which covers documentation language only).
+
+## Gap and impact
+No decision states how Arabic and French values coexist in returned data, which language a given field is in, or whether cross-language retrieval is model-side prompt guidance only or also server-side. A consumer that trusts a field suffix can be misled, and an English or wrong-language query returns an empty result that a model may report as 'no data exists'. Without a decision, the follow-up work on labelling and zero-result hints cannot be scoped, and it is unclear which audience the product serves first.
+
+## Proposed tasks
+- [ ] Prepare the options with consequences for the owner. Labelling: (a) leave as is; (b) add optional metadata (detected script, declared language, source field) to returned text fields while never altering the published string; (c) a full canonical multilingual schema, which needs reference registries first. Query policy: (a) model-side translation only; (b) model-side translation plus a zero-result caveat naming the other language to try; (c) a small curated glossary used only for zero-result hints; (d) server-side dictionary expansion, with its mis-expansion and maintenance risk.
+- [ ] Measure, from recorded fixtures, how many returned text fields carry a language-suffixed name but hold text in another script, and record the result as input; measure cross-language recall for a small set of themes using the bilingual column pairs, and have the owner set any target.
+- [ ] Collect the owner's answer on the primary reader and the review of Arabic text (existing issue #68 item 28), since both shape the options.
+- [ ] The Product Owner decides and records the decision, dated, in the decision record on multilingual text, which its owner updates; the decision states explicitly that source text is never rewritten, or records an exception.
+- [ ] Open follow-up issues for the chosen controls, including a test that fails when a field named for Arabic is returned without a script label or a documented exemption, and, if hints are chosen, a test that a zero-hit search names the other language to try.
+
+## Acceptance criteria
+- [ ] A written decision records the coexistence model (preserve source text, whether optional script or language metadata is added, and the treatment of mislabelled `_ar` fields).
+- [ ] The decision records the cross-language query policy (model-side only, or with server-side hints or dictionaries) and the owner of the glossary if one is chosen.
+- [ ] The measurement of mislabelled fields over the recorded fixtures is attached to the decision.
+- [ ] Follow-up engineering issues exist for each chosen control, with acceptance naming the tests described above.
+- [ ] The language part of item 28 in existing issue #68 is updated to point to the decision.
+
+## Dependencies and sequencing
+- Part of "Shared semantics, multilingual matching and Tunisian reference data" (number assigned when created) (Shared semantics, multilingual matching and Tunisian reference data).
+- Blocked by "Decide the product definition, derived-value boundary rule, source scope and extension model" (number assigned when created) ([Decision] Decide the product definition, derived-value boundary rule, source scope and extension model).
+- Blocks "French and Arabic user guides, a FR/AR/EN glossary and a scripted, dated prompt-to-answer gallery" (number assigned when created) ([Documentation] French and Arabic user guides, a FR/AR/EN glossary and a scripted, dated prompt-to-answer gallery).
+- Blocks "title_ar and notes_ar are no longer presented as Arabic when portals fill them with French" (number assigned when created) ([Engineering] title_ar and notes_ar are no longer presented as Arabic when portals fill them with French).
+Waits for the decision on the product definition and source scope, which fixes the primary consumer. Blocks the user guides and glossary issue and the issue that stops presenting `title_ar` and `notes_ar` as Arabic when portals fill them with French.
+
+## Decision owner / accountable role
+Product Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Language metadata adds response size and a maintenance duty, and a script label is not the same as a language label (Arabic script can carry other languages). Leaving fields unlabelled is cheapest but keeps the mislabelling risk. Hidden machine translation would add behaviour that cannot be verified and is not proposed. A glossary for hints needs reviewers with domain and language knowledge, and a wrong hint is worse than none. Keeping translation with the model keeps the server simple but leaves results dependent on the calling model.
+
+## Related architecture documentation
+- [04-canonical-data-model-and-semantic-interoperability.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md) — the authoritative answers for the questions above
+- Risk [R-10](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-10) — Place identity is inconsistent: governorates are matched by three non-agreeing implementations and by substring
+- Risk [R-12](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-12) — Arabic and French handling gaps cause silent non-matches and mislabelled language
+- Risk [R-11](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-11) — Numbers, dates, units and missing-value markers can be misread across sources
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-031 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 06:49 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 06:57 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -374,3 +374,9 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
 - `synth/00-audit-method-and-scope.md`: added the issue-text verification tier split sentence (pending task 3 done).
 - Issue text: 7 w4b-details runs still running (see previous entry for task ids). gh/issues has 112 issue files, 1 verified-batch markers at this time.
 - NEXT: on the 7 completion notices -> `validate_plan.py --batches 10 --missing`, check every _verified_Bnn.json exists, relaunch failures, then END-GAME ORDER step 1.
+
+### 2026-12-13T06:57:13Z — issue text complete; starting GitHub creation
+- All 7 w4b-details runs complete. gh/issues: 248 issue files, 26 _verified_Bnn.json. Verdicts: 179 CORRECTED, 69 UPHELD, 0 NEEDS_HUMAN (gh/detail_verification_summary.json).
+- `validate_plan.py --batches 10 --missing` -> []; `validate_plan.py` -> OK 7 milestones / 248 new / 3 reused.
+- `create_issues.py --dry-run` -> rendered 251 bodies to gh/rendered/. Mechanical check of all 251: required sections, footer, marker, no internal ids, no model names, no credentials: clean (3 false positives: literal Cargo table name, two repo-fact paths).
+- NEXT: END-GAME step 1 = `python3 tools/create_issues.py --create` in background (log: gh/create_run.log; idempotent, re-run to continue). Then step 2 (render docs into repo).

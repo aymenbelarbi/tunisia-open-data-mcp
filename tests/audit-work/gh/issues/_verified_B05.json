@@ -1,0 +1,55 @@
+{
+ "batch": "B05",
+ "items": [
+  {
+   "key": "I-037",
+   "verdict": "CORRECTED",
+   "changes": "Last acceptance criterion said 'passes in CI' (CI currently blocked); changed to a named cargo command for the conformance crate. Evidence and statements verified against SECURITY-MODEL.md, allowlist.rs, disk.rs."
+  },
+  {
+   "key": "I-038",
+   "verdict": "CORRECTED",
+   "changes": "Removed the personal account handle quoted from CODEOWNERS (would notify a person, and is a personal name); described as a single wildcard rule naming one personal account. Other citations verified."
+  },
+  {
+   "key": "I-039",
+   "verdict": "UPHELD",
+   "changes": "none; instrument.rs:698-736, identity.rs, maxLength count of 0 in all four golden schema files verified."
+  },
+  {
+   "key": "I-179",
+   "verdict": "CORRECTED",
+   "changes": "client.rs:98 is a startup log line, not the refusal error: re-cited to client.rs:422-424 and error.rs:119-123. Rewrote the DOC-21 sentence, which garbled history: SECURITY.md once claimed an opt-in to plaintext that did not exist; the refusal switch was added later and plaintext stays default (SECURITY.md:56-60, added as evidence)."
+  },
+  {
+   "key": "I-047",
+   "verdict": "CORRECTED",
+   "changes": "'CI runs' softened to 'CI workflows define' (CI not running); third acceptance criterion rewritten as a testable either/or (test exists or linked follow-up issue)."
+  },
+  {
+   "key": "I-028",
+   "verdict": "CORRECTED",
+   "changes": "Climate sentinel evidence named the actual test (a_value_that_is_not_a_number_is_rejected_rather_than_coerced) instead of 'around line 1137'. Other citations verified."
+  },
+  {
+   "key": "I-029",
+   "verdict": "CORRECTED",
+   "changes": "Deep-search fan-out range widened to server.rs:1147-1175 so it includes the per-portal job construction."
+  },
+  {
+   "key": "I-031",
+   "verdict": "UPHELD",
+   "changes": "none; verified text.rs:72-76, models.rs:116-122, server.rs:36-40, is_arabic at interieur_server.rs:1366-1369, and title_ar==title / notes_ar==notes in the recorded fixture."
+  },
+  {
+   "key": "I-018",
+   "verdict": "CORRECTED",
+   "changes": "Acceptance 'CI passes' replaced by a named cargo command for the conformance crate. Citations (SEARCH_BUDGET line 1477, places.rs caps, client.rs 5 rps default) verified."
+  },
+  {
+   "key": "I-040",
+   "verdict": "CORRECTED",
+   "changes": "Removed a date (unreachable since ...). Code differs from record: the parsed-file cache key adds a sheet suffix when a sheet is named (rows.rs:419-431); text and evidence corrected."
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+# [Documentation] Docs about the result envelope, remote authentication messages and metrics scope match the code
+
+## Outcome
+The README states that `search` and `fetch` use their own result shapes and not the common envelope, and the remote-mode messages, comments and documents about authentication, metrics scope, the log-format default and the readiness-detail switch say what the code does.
+
+## Type and priority
+**Documentation** · **P3** — P3: low-severity drift confirmed by review. The error message that denies a public mode is the most visible, because an operator meets it at startup and may then distrust other messages.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+`README.md:661-664` says every tool in the family returns the same envelope so that caveats can never be silently dropped. `crates/tn-mcp-common/src/discovery.rs:17-32` says `search` and `fetch` deliberately do not: search returns `{results: [...]}` and fetch returns the document itself, with provenance and caveats moved into a `metadata` field.
+
+In remote mode: `crates/tn-mcp-remote/src/config.rs:12-21` has the `NoToken` error text 'There is no way to disable authentication', while `TN_MCP_AUTH=public` with an acknowledgement does disable it (`config.rs:65-77` describes it). `crates/tn-mcp-remote/src/auth.rs:40-54` documents `Public` as 'only constructible through `Authenticator::public`', though the enum and its variant are `pub`. `crates/tn-observability/src/metrics.rs:1-10` and `crates/tn-observability/Cargo.toml:12-14` say every binary speaks stdio so there is no socket for a scrape endpoint, while remote mode serves `/readyz` with the counters (`crates/tn-mcp-remote/src/health.rs`). `README.md:1055` gives `TN_LOG_FORMAT` default as human-readable, but `crates/tn-observability/src/logging.rs:85-93` picks JSON when stderr is not a terminal. `README.md:1067` documents only `1` for `TN_MCP_READYZ_DETAIL`; `config.rs:386-391` accepts `1`, `true` and `yes`. A further doc comment on `Budget::sanitize_text` (`crates/tn-mcp-security/src/budget.rs:108-125`) lists a fixed set of removed characters (control characters, bidirectional overrides, `U+200B`, `U+FEFF`) and says the filter is 'a named list', while `is_neutralised` (`budget.rs:166-172`) removes every character that `is_hidden_format` defines plus every control character other than newline and tab.
+
+**Evidence**
+
+- `README.md:661-664` — 'Every tool in this family returns the same envelope'
+- `crates/tn-mcp-common/src/discovery.rs:17-32` — search and fetch do not return the envelope
+- `crates/tn-mcp-remote/src/config.rs:12-21` and `:65-77` — NoToken message versus public mode
+- `crates/tn-mcp-remote/src/auth.rs:40-54` — 'Only constructible through' comment on a `pub` variant
+- `crates/tn-observability/src/metrics.rs:1-10`, `crates/tn-observability/Cargo.toml:12-14` — stdio-only wording
+- `crates/tn-observability/src/logging.rs:85-93` and `README.md:1055` — log format default
+- `crates/tn-mcp-remote/src/config.rs:386-391` and `README.md:1067` — accepted values for the readiness detail switch
+- `crates/tn-mcp-security/src/budget.rs:108-125` and `:166-172` — doc comment lists four removed classes, code removes the wider hidden-format set
+- `README.md:663` — code-review finding CR-069 (low, confirmed): README says every tool returns the envelope, but search and fetch deliberately do not
+- `crates/tn-mcp-remote/src/config.rs:15` — code-review finding CR-140 (low, confirmed): Several messages and docs contradict the code (no way to disable auth; Public only constructible via public(); stdio-only metrics; README log default)
+
+## Gap and impact
+A client author who codes against the `data`/`source` keys for all tools finds no `data` key from `search`. An operator told that authentication cannot be disabled who then sees public mode will trust the other messages less; one who relies on the README log default may parse human text in a JSON pipeline or the reverse when stderr is redirected. No behaviour is wrong, but statements of security posture are inexact.
+
+## Proposed tasks
+- [ ] Qualify the README sentence: every tool except `search` and `fetch` returns the envelope, and point to the section that describes their shapes.
+- [ ] Reword `ConfigError::NoToken` to say authentication cannot be disabled unless public mode is explicitly acknowledged, and keep the existing test for the message passing (update the expected text).
+- [ ] Correct the `Authenticator::Public` doc comment, or restrict the variant's visibility if the owner prefers.
+- [ ] Update `metrics.rs`, the observability Cargo.toml comment and `docs/04-ops-reference/OBSERVABILITY.md` to say metrics are also exposed through the readiness endpoint in remote mode.
+- [ ] Correct the README rows for `TN_LOG_FORMAT` (JSON when stderr is not a terminal) and `TN_MCP_READYZ_DETAIL` (accepted values), and rewrite the `sanitize_text` doc comment in `budget.rs` to describe what `is_neutralised` removes and what is kept (ZWNJ and ZWJ), checking the kept-characters statement against `is_hidden_format`.
+
+## Acceptance criteria
+- [ ] README states that `search` and `fetch` are exceptions to the common envelope.
+- [ ] The remote-mode no-token message no longer says authentication cannot be disabled without qualification, and `cargo test -p tn-mcp-remote` passes.
+- [ ] `grep -rn 'every binary' crates/tn-observability` finds no statement that contradicts the remote readiness endpoint.
+- [ ] README rows for `TN_LOG_FORMAT` and `TN_MCP_READYZ_DETAIL` match `logging.rs` and `config.rs`; `scripts/check-docs.sh` passes.
+- [ ] The `sanitize_text` doc comment names the same character set that `is_neutralised` removes, and `cargo test -p tn-mcp-security` passes.
+
+## Dependencies and sequencing
+- Part of "M14 — Documentation that is true on first run" (number assigned when created) (M14 — Documentation that is true on first run).
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Changing an error message can break tests that assert its text; update them in the same change. Making the `Public` variant non-public is a code change that other crates may depend on, so it is optional and the comment fix suffices.
+
+## Related architecture documentation
+- Code review [CR-069](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-069)
+- Code review [CR-140](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-140)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-216 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

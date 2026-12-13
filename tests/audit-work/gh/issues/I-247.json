@@ -12,7 +12,7 @@
  "gap_and_impact": "Example tests cover the inputs someone thought of. Folding and paging are on the path of every search and every continuation, so an unexpected input could silently hide rows or return a wrong continuation point. The impact is a regression risk, not a known error.",
  "tasks": [
   "Add `proptest` as a dev-dependency of `tn-mcp-common` (check the licence policy and lockfile).",
-  "Write properties: fold is idempotent over arbitrary Unicode including decomposed forms; fold output contains no uppercase letters it should map; `next_offset` returns an offset strictly greater than the input when it returns one, and none when offset plus returned reaches the total; a window with limit zero does not produce a continuation that repeats the same offset.",
+  "Write properties: fold is idempotent over arbitrary Unicode including decomposed forms; fold output contains none of the characters that fold maps to a base letter; `next_offset` returns an offset strictly greater than the input when it returns one, and none when offset plus returned reaches the total; a window with limit zero does not produce a continuation that repeats the same offset.",
   "Run the properties with the default case count and record any counterexample as a defect with a failing example test.",
   "Keep the existing example tests as documented anchors."
  ],

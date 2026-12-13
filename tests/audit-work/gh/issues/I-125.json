@@ -1,0 +1,34 @@
+{
+ "key": "I-125",
+ "outcome": "One normative tool-contract reference page is published and checked against the tool schemas. For every tool it states input constraints, output fields with units, null-versus-omitted rules, ordering, what `limit` counts, date-range argument names, and the exceptions (including `search` and `fetch`). It is linked from `CONTRIBUTING.md` and `docs/01-program/COMPATIBILITY.md`, and the README claim that every tool returns the envelope is corrected.",
+ "priority_rationale": "P2: inputs are well specified but output meaning, units and the per-tool exceptions exist only in scattered text, so integrators can call tools wrongly, for example by assuming `limit` counts the same thing everywhere. The work is documentation plus a drift check.",
+ "current_state": "Inputs are rigorous: each tool has a JSON Schema refusing undeclared arguments, with bounds, defaults and date patterns, pinned in `tests/conformance/golden/tool-schemas/*.json` and tested by `tests/conformance/tests/client_simulation.rs::an_argument_the_tool_does_not_take_is_refused_by_name` and `tests/conformance/tests/client_portability.rs::every_count_states_its_window_in_the_schema`. Output schemas are shape-only: descriptions were removed to cut the bundle's tool list size (`docs/01-program/COMPATIBILITY.md:80-93`), so units and null rules are not in the machine schema. Null versus omitted is decided by serde attributes per field (`crates/tn-mcp-common/src/envelope.rs:262-317`), not by a document.\n\nDeparting behaviour observed: date ranges are `from`/`to` for climate but `from_year`/`to_year` for INS; PDF paging uses `from_page`/`pages`; `limit` counts rows, INS values across series, hits or datasets depending on the tool; `search` and `fetch` have no envelope and no paging (`crates/tn-mcp-common/src/discovery.rs:15-35`); the Interior listing skips `offset` rows without refusing an offset past the end (`crates/tn-html-crawl/src/interieur_server.rs:821-827`); and `within_km` is silently ignored without a search point (`crates/tn-ckan-server/src/places.rs:143-146`, `:554-559`). `README.md:663` says every tool returns the same envelope, while the exception is stated only later (`README.md:825`). `docs/01-program/COMPATIBILITY.md` decides errors, shapes, annotations and versioning, but not paging, sorting or the meaning of `limit`.",
+ "evidence": [
+  "`tests/conformance/golden/tool-schemas/tn-opendata-mcp.json` — served input schemas with bounds, defaults and patterns.",
+  "`docs/01-program/COMPATIBILITY.md:80-93` — output schema descriptions removed; units not in schema.",
+  "`crates/tn-mcp-common/src/envelope.rs:262-317` — envelope and optional-field serialisation.",
+  "`crates/tn-mcp-common/src/discovery.rs:15-35` — `search` and `fetch` exempt from the envelope.",
+  "`crates/tn-html-crawl/src/interieur_server.rs:821-827` — offset skipped without an end-of-range check.",
+  "`crates/tn-ckan-server/src/places.rs:143-146` and `:554-559` — `within_km` used only inside the branch that has a search point.",
+  "`README.md:663` and `README.md:825` — envelope claim and its exception.",
+  "`tests/conformance/tests/paging.rs::every_capped_tool_can_read_past_its_cap` — the paging convention that is tested."
+ ],
+ "gap_and_impact": "Integrators and evaluators cannot learn units, id formats, null rules or what `limit` counts from the schema or from one document, so they read fragments of the README and tool descriptions. Naming departures and silent ignoring of arguments invite wrong calls. The cost is client misuse and review effort; no incorrect data is produced by the documentation gap itself.",
+ "tasks": [
+  "Wait for, or take as input, the decision on the completeness vocabulary, continuation model and error kinds, and the Technical Lead's choice of conventions; the page states what was decided and marks any open convention as such.",
+  "Decide the canonical conventions the page will state: paging and `limit` meaning per tool, date-range argument names, null versus omitted, ordering, units. Where today's tools depart, document the departure by tool; renames are a contract change and are handled separately under the versioning rules.",
+  "Generate the per-tool part (input constraints, output fields, defaults) from the golden tool schemas, and hand-write the table of units, null rules, id formats and ordering per tool.",
+  "Add a conformance or documentation check that fails when a tool in the golden surface has no entry on the page or when a golden schema changes without the page being regenerated.",
+  "Link the page from `CONTRIBUTING.md` and `docs/01-program/COMPATIBILITY.md`, and correct `README.md:663` so it names the `search` and `fetch` exception where the envelope claim is made.",
+  "Record each convention departure found (Interior offset past the end, `within_km` ignored without a point, `search` and `fetch` having no paging) as a separate bug or follow-up issue if not fixed here."
+ ],
+ "acceptance": [
+  "A conventions page exists in the repository and lists, for every tool in the golden surface, input constraints, output fields with units and null rules, ordering, and what `limit` counts.",
+  "The page lists the `search` and `fetch` exceptions and every other departure from the stated conventions, by tool.",
+  "A named check fails when a tool is added to or changed in the golden schemas without the page being updated.",
+  "`CONTRIBUTING.md` and `docs/01-program/COMPATIBILITY.md` link to the page.",
+  "`README.md` no longer states that every tool returns the envelope without naming the exception."
+ ],
+ "dependencies_note": "Blocked by the decision on the completeness vocabulary, failure-semantics policy, continuation model and error kinds, which fixes several conventions the page must state. The golden record for all eight binaries (separate issue) gives the generation source.",
+ "risks_tradeoffs": "Generated tables can be long and unread; keep hand-written conventions short and put per-tool detail in the generated part. Documenting departures makes them look intended; list the ones to be fixed as such. Restoring output descriptions in the schemas instead would make the contract self-describing but raises the tool list size, which was deliberately cut. Not doing this leaves integrators guessing."
+}

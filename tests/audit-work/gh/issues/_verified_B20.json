@@ -1,0 +1,55 @@
+{
+ "batch": "B20",
+ "items": [
+  {
+   "key": "I-152",
+   "verdict": "CORRECTED",
+   "changes": "Reworded a garbled last evidence line into two checked review findings; made the budget-exceeded acceptance a named test plus a second test with a deliberately lowered budget."
+  },
+  {
+   "key": "I-191",
+   "verdict": "CORRECTED",
+   "changes": "Cited facts verified. Rewrote the host-table coverage criterion and task: absence from the retry table is legitimate (default policy), so the test now checks canonical keys and shared normalising helper instead of presence in every table."
+  },
+  {
+   "key": "I-241",
+   "verdict": "CORRECTED",
+   "changes": "Replaced a weak single-client citation with the harness lines that show one token; corrected blocking.rs and config.rs line ranges; reworded the lifecycle-test sentence."
+  },
+  {
+   "key": "I-254",
+   "verdict": "CORRECTED",
+   "changes": "Corrected the cell-clone line range to 844-845 and made the first acceptance criterion concrete and named."
+  },
+  {
+   "key": "I-146",
+   "verdict": "UPHELD",
+   "changes": "Cited code, absence search and decision dependency verified; no change."
+  },
+  {
+   "key": "I-109",
+   "verdict": "CORRECTED",
+   "changes": "Instructions constant range widened to server.rs:24-44 (it starts at line 24); other facts verified."
+  },
+  {
+   "key": "I-110",
+   "verdict": "UPHELD",
+   "changes": "Procedure lines, no deprecation marker, no tags, release-tag script/test pattern verified; no change."
+  },
+  {
+   "key": "I-111",
+   "verdict": "CORRECTED",
+   "changes": "Only the four culture and transport tools read resource map files; the other five of the nine pinned tools (agridata) do not. Corrected current_state, evidence and the fixture-test task."
+  },
+  {
+   "key": "I-112",
+   "verdict": "UPHELD",
+   "changes": "Summary fields, ResourceSummary, schema one-row query and budget defaults verified; no change."
+  },
+  {
+   "key": "I-125",
+   "verdict": "CORRECTED",
+   "changes": "Removed an unverified claim (Environment fetch dropping totals) from the follow-up task; README, discovery, interior offset and within_km claims verified."
+  }
+ ]
+}

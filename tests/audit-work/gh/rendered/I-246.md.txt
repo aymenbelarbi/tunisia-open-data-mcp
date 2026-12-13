@@ -1,0 +1,59 @@
+# [Engineering] Documentation, workflow and release policing is separated from the core conformance tests
+
+## Outcome
+Guards that police prose, changelog, workflows and release scripts run in a separate test target or CI job, so a wording change does not fail the core protocol suite. The core suite keeps only the bindings between code and documents that a user acts on, such as tool counts, and the list of servers used by cross-server tests is derived from the `servers/` directory.
+
+## Type and priority
+**Engineering** · **P3** — P3: a contributor-productivity and maintainability issue. It costs time on every documentation edit but does not affect users of the servers.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+`tests/conformance/tests` holds many files that read the README, `docs/`, the changelog, workflows or scripts. Per the technical-debt record, 14 of them total 7,875 of 17,669 lines; a reviewer found that not all of them are prose coupling (`read_only.rs` is mostly a source scan for write endpoints), so the 45% figure is an upper bound. The clearly documentation or release policing files include `documented_counts.rs` (1885 lines), `dated_figures.rs` (509), `derived_docs.rs` (598), `ci_parity.rs` (413), `workflow_hygiene.rs` (408) and `release_tag.rs` (685). The guards are written in Rust but check bash scripts.
+
+`surfaces()` in `tests/conformance/src/lib.rs:155-188` is a hand-written list that builds four servers by name, so a new server binary is not exercised by the cross-server suites unless someone edits it; per the technical-debt record, only the count and tree tests enumerate `servers/`. Assumption: every documentation edit that touches a counted fact or a dated figure must satisfy these tests; the time cost was not measured. See [TD-085](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-085).
+
+**Evidence**
+
+- `tests/conformance/src/lib.rs:155-188` — hand-written surfaces() list
+- `tests/conformance/tests/documented_counts.rs:1-60` — prose count guard
+- `tests/conformance/tests/ci_parity.rs`, `workflow_hygiene.rs`, `release_tag.rs` — workflow and release checks written as Rust tests
+- Command: wc -l gives 1885 for documented_counts.rs, 509 dated_figures.rs, 598 derived_docs.rs, 413 ci_parity.rs, 408 workflow_hygiene.rs and 685 release_tag.rs
+- Technical-debt item TD-085 (impact 3, risk 2, effort 3): Documentation, CI and release policing is 7,900 of the 17,700 conformance-test lines, coupling cargo test to prose (quantifies [TD-085](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-085))
+
+## Gap and impact
+Documentation and process changes can fail the protocol test run, which slows contributors and blurs the signal of that run. The hand-written server list means a ninth server could ship without cross-server protocol checks.
+
+## Proposed tasks
+- [ ] Classify each documentation, workflow and release guard as keep-in-core (binds code to a fact a user acts on), move (separate test target or CI job), or fold into the script or workflow it checks.
+- [ ] Create the separate target or job and move the classified guards, keeping every assertion; run both targets in continuous integration so nothing is dropped.
+- [ ] Make `surfaces()` derive the server list from the `servers/` directory, or add a test that fails when a server directory has no surface.
+- [ ] Update the contributor documentation to say which target to run for which kind of change.
+
+## Acceptance criteria
+- [ ] A documented command runs only the core protocol suite and passes without reading README, docs or changelog.
+- [ ] A separate target or job runs the moved guards and CI runs it; the listed guard names appear in its output.
+- [ ] A test fails if a directory under `servers/` has no entry in the surface list, shown by adding and then removing a dummy server directory in a temporary tree.
+- [ ] The contributor documentation names both commands.
+
+## Dependencies and sequencing
+- Part of "Offline tests reach every client crate and branch, and the suite is maintainable and host-independent" (number assigned when created) (Offline tests reach every client crate and branch, and the suite is maintainable and host-independent).
+Coordinate with the split of oversized test files so the same files are not reorganised twice.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Moving guards out of the default `cargo test` can let documentation drift unseen if the separate job is not required; make it a required check. Deriving the surface list needs a way to construct each server generically; if that is not possible, a completeness test is the fallback.
+
+## Related architecture documentation
+- Technical debt [TD-085](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-085)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-246 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

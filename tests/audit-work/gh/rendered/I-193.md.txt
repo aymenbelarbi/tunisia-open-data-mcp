@@ -1,0 +1,73 @@
+# [Engineering] Disk cache entries carry a schema version and size limit, and keys and writes are safe and ordered
+
+## Outcome
+Persisted cache entries carry a format version and are read under a size cap, cache keys that differ only by letter case cannot collide on a case-insensitive filesystem, and the order of insert and eviction guarantees disk never keeps an older value than memory. The integrity approach (private directory or content hash) follows the owner's decision on the on-disk cache tamper control.
+
+## Type and priority
+**Engineering** · **P3** — P3: only the INS catalogue cache is persisted today, the consequences are one extra fetch or a defaulted field served after a release, and tampering needs write access to the cache directory. The work matters more if further caches persist.
+
+## Related architecture questions
+- [Q180](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q180) — How should performance objectives differ for cold requests, repeated requests, warm sessions, and first-time access to a dataset? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q206](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q206) — How can the MCP minimize latency when querying external government APIs, portals, and data providers? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+- [Q208](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q208) — How should external connections and request patterns reduce repeated connection setup, redundant retrieval, and avoidable overhead? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+A persisted file is decoded straight into a stored entry holding the storing time and the value; the entry has no format or type version, no checksum and no size limit, and `load_all` reads each file whole (`crates/tn-cache/src/entry.rs:100-115`, `crates/tn-cache/src/disk.rs:165-220`) ([TD-102](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-102)). Entries that fail to decode are skipped; this is the only protection. A release that changes the stored type in a decode-compatible way (for example a new field with a default) would therefore load old entries silently.
+
+The disk file name is the key plus a suffix (`crates/tn-cache/src/disk.rs:96-101`). The key validator accepts upper and lower case and has no case rule (`crates/tn-mcp-security/src/validate.rs:81-125`), so the keys `Foo` and `foo` are two memory entries but one file on a case-insensitive filesystem ([TD-087](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-087)). A code comment notes in-repository keys are lower-case slugs, so this is a latent risk.
+
+On insert, the file is written before the memory lock is taken and evicted files are deleted after it is released (`crates/tn-cache/src/cache.rs:366-387`, `:499-508`). Two concurrent inserts of one key could leave the older value on disk, and a re-insert of a just-evicted key could have its new file deleted ([TD-118](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-118)). The per-key refresh gate prevents this for `get_or_refresh`, so only direct callers of `insert_complete` are exposed; the review marked this plausible and it was not reproduced. Only the INS catalogue cache opens a disk directory today (Inference from the review).
+
+**Evidence**
+
+- `crates/tn-cache/src/entry.rs:100-115` and `crates/tn-cache/src/disk.rs:165-220` — stored entry has no version, checksum or size limit; undecodable entries are skipped ([TD-102](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-102)).
+- `crates/tn-cache/src/disk.rs:96-101` — the file name is derived from the key as given.
+- `crates/tn-mcp-security/src/validate.rs:81-125` — the key validator has no case rule ([TD-087](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-087)).
+- `crates/tn-cache/src/cache.rs:366-387` — disk write before the memory lock and eviction deletion after it ([TD-118](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-118)).
+- `crates/tn-cache/tests/cache.rs::entries_survive_a_reopen` and `an_entry_that_no_longer_decodes_is_skipped_rather_than_fatal` — existing persistence tests; none covers a version mismatch, an oversize file or a case-colliding key.
+- Technical-debt item TD-102 (impact 2, risk 2, effort 3): Disk entries have no schema version, integrity check or size limit
+- Technical-debt item TD-087 (impact 1, risk 2, effort 1): Case-insensitive filesystems can collide cache keys that memory treats as distinct
+- Technical-debt item TD-118 (impact 1, risk 2, effort 3): Insert/evict ordering between disk and memory can leave disk disagreeing with memory
+
+## Gap and impact
+After a release that changes the cached type, stale-shaped entries could be served for the length of the freshness plus grace window; a very large or tampered file is read whole at start-up; and on some platforms two keys can share a file. These are low-likelihood, low-impact defects today, and become more relevant if more caches persist or the directory is shared.
+
+## Proposed tasks
+- [ ] Read the owner's decision on the on-disk cache tamper control and apply it: either document reliance on a private directory, or add a content hash checked on read.
+- [ ] Add a format version (and optionally a type tag) to the stored entry; entries with another version are discarded and counted at load.
+- [ ] Add a maximum file size at load and reject larger files without reading them whole.
+- [ ] Make keys that differ only by case either rejected at insert or encoded into distinct file names, and document the rule.
+- [ ] Order insert and eviction so a newer value is never replaced on disk by an older one and a re-inserted key's file is not deleted, for example by taking the per-key gate for direct inserts or by an ordering counter.
+- [ ] Add tests for each: version mismatch discards, oversize file skipped, case-colliding keys do not share a file, concurrent insert of one key leaves the newer value on disk after reopen.
+
+## Acceptance criteria
+- [ ] A test shows a persisted entry with a different format version is discarded at open and the next call refetches.
+- [ ] A test shows a file larger than the stated cap is not loaded and the open succeeds.
+- [ ] A test shows two keys differing only by case are rejected or stored in two distinct files.
+- [ ] A test with concurrent inserts and an eviction shows that after reopening the cache holds the newer value and the re-inserted key's file still exists.
+- [ ] The cache policy document records the integrity approach chosen by the owner.
+
+## Dependencies and sequencing
+- Part of "Caching and retrieval are explicit, truthful and efficient" (number assigned when created) (Caching and retrieval are explicit, truthful and efficient).
+- Blocked by "Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope" (number assigned when created) ([Decision] Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope).
+Blocked by the decision on the portal content-integrity limit and on-disk cache tamper control; the version, size-cap, case and ordering tasks hold whichever integrity approach is chosen.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Discarding entries on version mismatch costs one refetch after upgrades. A content hash adds CPU on read but is not a defence against an attacker who can also rewrite the hash unless keyed; the owner's decision should state the threat assumed. Doing nothing leaves low-probability silent staleness and platform-specific collisions.
+
+## Related architecture documentation
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Technical debt [TD-102](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-102)
+- Technical debt [TD-087](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-087)
+- Technical debt [TD-118](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-118)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-193 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

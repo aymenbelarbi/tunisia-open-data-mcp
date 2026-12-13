@@ -1,0 +1,68 @@
+# [Decision] Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests
+
+## Outcome
+The Technical Lead decides whether the 'no load testing' rule is amended to allow offline application-level stress and soak tests that run against recorded fixtures or a mock portal and never against live portals. The amended rule is written into the testing strategy.
+
+## Type and priority
+**Decision** · **P2** — P2: application limits (memory under concurrent parses, cache growth, behaviour at the deadline) are unknown, and the offline measurement work is blocked until the rule is settled; the current rule is a deliberate decision and nothing is failing.
+
+## Related architecture questions
+- [Q236](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q236) — How will stress, spike, endurance, and capacity tests establish the performance limits of individual MCP capabilities? — decision `DECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Load testing is absent by recorded decision.
+
+- `docs/01-program/TESTING-STRATEGY.md:5-26` says load is not tested because no deployment exists to size against, and that bounds are enforced instead (rate limits, row and byte budgets, per-client limits in remote mode).
+- No benchmark crate, bench target, load tool or workflow step exists: a grep for criterion, divan, bench, stress and soak terms over crates, servers, conformance tests, fuzz and workflows found only incidental matches.
+- The only concurrency harness is manual and live-only (`crates/tn-http/tests/portal_characterisation.rs:172-265`), measuring portal tolerance rather than this server; it is not run in CI. A comment records two live runs disagreeing on one portal's latency knee (`crates/tn-http/src/rate.rs:250-260`).
+- Known concurrency mechanisms: a two-slot parse semaphore, cache budgets of 64 entries and 256 MiB, a 600 s deadline (`crates/tn-mcp-common/src/instrument.rs:139`) and a connection cap (`crates/tn-mcp-remote/src/serve.rs:305`).
+- Inference: the rule conflates infrastructure sizing (out of scope) with discovery of one process's application limits, which can be measured without a deployment target.
+- The document says remote mode has per-client limits; the edge builds a single shared limiter (`crates/tn-mcp-remote/src/serve.rs:222-225`), tracked elsewhere.
+
+**Evidence**
+
+- `docs/01-program/TESTING-STRATEGY.md:5-26` — load testing declared absent as a decision
+- `crates/tn-http/tests/portal_characterisation.rs:172-265` — manual live-only ladder with percentile output; not this server's limits
+- `crates/tn-http/src/rate.rs:250-260` — comment recording live observations of a portal knee, not reproducible output
+- `crates/tn-mcp-remote/src/serve.rs:222-225` — one non-keyed rate limiter
+- `grep -rniE 'criterion|divan|#\[bench\]|k6 |loadtest|stress test|soak|hyperfine' crates servers tests/conformance fuzz .github Cargo.toml` — only incidental matches: no benchmark, stress or soak tooling exists
+
+## Gap and impact
+Because load tests are forbidden by rule, nobody knows where one process degrades: memory under concurrent large parses, cache growth over time, or behaviour at the deadline. That blocks the offline harness and concurrency test issues. The impact is unknown limits for operators and no regression signal on resource use.
+
+## Proposed tasks
+- [ ] State precisely what the existing rule forbids and why, and what an offline application-level profile would measure (peak memory, queueing, error mix at stepped concurrency, cache growth).
+- [ ] Prepare options: keep the rule unchanged, amend it to allow offline stress and soak against fixtures or a mock portal only, or allow a wider scope with explicit conditions; note the consequence of each.
+- [ ] Confirm for each option that no run touches a live portal and that live checks stay opt-in.
+- [ ] The Technical Lead decides; the tasks do not presume the outcome.
+- [ ] Record the decision in the testing strategy, including the permitted scope, the condition that environment and workload be stated with any result, and that no throughput promise is published.
+
+## Acceptance criteria
+- [ ] `docs/01-program/TESTING-STRATEGY.md` states the amended or confirmed policy on stress and soak tests, replacing the paragraph that currently forbids them if amended.
+- [ ] The text states that such tests run offline against fixtures or a mock portal and never against live portals.
+- [ ] If accepted, the follow-up offline concurrency issue is linked from that section.
+
+## Dependencies and sequencing
+- Part of "Performance measured against decided objectives, with bounded worst-case latency" (number assigned when created) (Performance measured against decided objectives, with bounded worst-case latency).
+- Blocks "Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures" (number assigned when created) ([Engineering] Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures).
+- Blocks "Offline concurrency, soak and multi-token tests exercise the servers under parallel callers" (number assigned when created) ([Validation] Offline concurrency, soak and multi-token tests exercise the servers under parallel callers).
+Unblocks the offline performance harness and the offline concurrency, soak and multi-token test issues. If the decision is to keep the rule, those issues are re-scoped to single-call measurements.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Assumption: results from a mock portal reflect application limits, not real portal behaviour, and could be misread as capacity promises; hence the requirement to state workload and environment. Allowing the tests adds maintenance and run time; keeping the rule leaves limits unknown. Infrastructure sizing remains out of scope.
+
+## Related architecture documentation
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Risk [R-13](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-13) — Performance is unmeasured and worst-case latency is unbounded by any overall budget
+- Risk [R-02](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-02) — Silent omission and partial failure presented as complete results in search and multi-indicator tools
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-050 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

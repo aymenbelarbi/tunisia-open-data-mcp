@@ -1,0 +1,78 @@
+# [Decision] Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export
+
+## Outcome
+The Technical Lead approves or replaces the proposed decision record on caching and persistence by recording, in one table checked against the code, the retrieval mode of every built source (on demand, on demand with a bounded cache, or persisted snapshot) and by correcting the portal matrix claim that the transport server has a local index. The decision also states whether catalogue-wide operations use the CKAN bulk catalogue export, or whether the unused client method is removed or justified.
+
+## Type and priority
+**Decision** · **P2** — P2: two documents disagree about what the system does (the portal matrix promises a local index for transport that was never built), and no document states a per-source retrieval rule. Sources that are unreachable have no fallback data, so the choice has availability consequences. Nothing is failing in code.
+
+## Related architecture questions
+- [Q023](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q023) — For each source, should the MCP retrieve data on demand, maintain a local representation, or use a hybrid approach? — decision `CONFLICTING`, implementation `IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q026](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q026) — How will full loads, incremental updates, late-arriving records, deletions, corrections, and historical backfills be handled? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q207](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q207) — Which retrieval operations can use source-side filtering, pagination, bulk endpoints, incremental retrieval, or conditional requests to reduce transfer and processing time? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Every source is read on demand and nothing is copied ahead of a request. State that exists is an in-memory cache, optionally on disk, with a freshness window and a stale grace, a capability-drift baseline file, and in-memory portal health. CKAN catalogue metadata and DataStore rows are not cached; parsed spreadsheets are cached 24 hours plus a 24-hour stale grace (`crates/tn-cache/src/policy.rs:146-199`), PDFs are fetched and parsed on every call, the INS catalogue is cached 24 hours plus 12, observations are always live, and the Interior crawled index is cached 12 hours plus 12 per locale (`crates/tn-html-crawl/src/interieur_server.rs:636-698`). A search for database and search-index crates in the manifests and sources finds none.
+
+The portal matrix nevertheless states the transport portal's default stance as 'CKAN + local index; tools say there is no fallback' (`docs/04-ops-reference/PORTAL-MATRIX.md:18`), and the same row records that the portal is currently unreachable. The architecture and cache documents describe on-demand retrieval. Existing issue #68 item 22 settled CKAN metadata caching as 'nothing cached' but no item decides a local representation for any source.
+
+A cache hit inside the freshness window is stamped as retrieved now with no age caveat, because `stale_age()` returns none for fresh entries (`crates/tn-cache/src/entry.rs`), and the parsed-file cache key is `tabular-{resource_id}`, with a sheet suffix when a sheet is named (`crates/tn-ckan-server/src/rows.rs:419-431`). The CKAN client has a bulk catalogue method, `dcat_page` (`crates/tn-ckan-client/src/client.rs:497-520`), which no tool calls; catalogue-wide listings page through the search endpoint. No conditional-request code exists.
+
+Assumption: whether the portals send usable validators or support the bulk export on each host is not established, because the Tunisian hosts are unreachable from the audit environment; a related survey is a separate investigation.
+
+**Evidence**
+
+- `docs/04-ops-reference/PORTAL-MATRIX.md:18` — transport row: recorded as unreachable, default stance 'CKAN + local index; tools say there is no fallback'.
+- `crates/tn-cache/src/policy.rs:146-199` — cache presets (parsed files 24 hours plus 24, INS catalogue 24 plus 12, crawl index 12 plus 12).
+- `crates/tn-html-crawl/src/interieur_server.rs:636-698` — the Interior index is crawled on first need and cached per locale.
+- `crates/tn-ckan-server/src/rows.rs:419-431` — parsed-file cache key built from the resource id, plus the sheet name when one is requested.
+- `crates/tn-ckan-client/src/client.rs:497-520` — `dcat_page` bulk method; Command: `grep -rn "dcat_page" crates servers --include=*.rs` outside tests finds only the definition, a doc comment and a crate doc example.
+- `docs/05-architecture/state-and-cache-policy.md:12-30` and `docs/01-program/ARCHITECTURE.md:60-75` — servers described as stateless with caches as owned exceptions.
+- `docs/06-runbooks/cache-refresh.md:10-27` — what is cached per surface; observations always live.
+- Command: `grep -rniE "sqlite|rusqlite|sqlx|postgres|duckdb|tantivy|rocksdb|redb|sled|lmdb|diesel" --include=Cargo.toml --include=*.rs crates servers Cargo.toml` — no local database or index dependency.
+- Existing issue #68 item 22 and #93 (each page of a listing re-reads the portal; no snapshot).
+
+## Gap and impact
+The per-source retrieval mode is recorded nowhere, so documents conflict and users or maintainers may believe transport answers from a local index when it cannot answer at all. Whether sources that are unreachable or flaky deserve a persisted, date-labelled snapshot is undecided, as is whether a fresh cache hit must show its age. The unused bulk-export method is either dead code or an unmade optimisation. The effect is documentary inconsistency and an unmade availability choice, not a runtime defect.
+
+## Proposed tasks
+- [ ] Build one table of every built source with its retrieval mode today, the cache window and stale grace, and the code that sets them; list the hosts it covers so it can be checked against the host lists.
+- [ ] Prepare the options for the owner with consequences: on demand with bounded caches (current); persisted snapshots for unreliable sources only, served with their snapshot date; a full local mirror. State licence, stewardship and freshness obligations for each, and note that legal questions about copying portal data are for qualified legal review, owner Legal Counsel.
+- [ ] Prepare the bulk-export options: wire `dcat_page` into a named catalogue-wide operation where available (not on transport), or remove or justify the method. Use the validator and cadence survey (a separate investigation) as the evidence; do not decide before it is available, or decide with the stated assumption that its answer is unknown.
+- [ ] The Technical Lead decides and records the table and the bulk-export decision in the decision record on caching and persistence, which its owner updates; correct the transport stance in the portal matrix in the same change.
+- [ ] State in the decision how long corrections and deletions can stay hidden per source (the longest freshness window) and whether a fresh cache hit must carry its age.
+- [ ] Add a check that the cache presets in code match the documented table, and open follow-up issues for any snapshot mode or bulk-export wiring chosen, including staleness labelling.
+
+## Acceptance criteria
+- [ ] A dated per-source table of retrieval modes accepted by the owner exists in the architecture documentation, listing every built source and host.
+- [ ] `docs/04-ops-reference/PORTAL-MATRIX.md` and `docs/05-architecture/state-and-cache-policy.md` agree with the table, and the 'local index' claim for transport is corrected or backed by a follow-up issue.
+- [ ] A conformance check fails when a cache preset in code differs from the documented table.
+- [ ] The bulk-export decision is recorded: either a named tool and test use `dcat_page`, or the architecture documents justify or the code removes the method.
+- [ ] If a snapshot mode is chosen for any source, a follow-up engineering issue exists with its staleness-labelling requirement.
+
+## Dependencies and sequencing
+- Part of "Caching and retrieval are explicit, truthful and efficient" (number assigned when created) (Caching and retrieval are explicit, truthful and efficient).
+- Blocked by "Survey per source the validators, range and modified-since support and observed update cadence" (number assigned when created) ([Investigation] Survey per source the validators, range and modified-since support and observed update cadence).
+The bulk-export part and any refresh-window statement use the survey of validators, range support and update cadence per source, which needs a network that can reach the Tunisian hosts (see existing issue #68). The tasks hold if the survey is not yet available by recording the unknowns as assumptions.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+On demand is simple and avoids a data-stewardship burden but gives no availability when a portal is down. Snapshots improve availability but add a stored asset, retention and licence questions and a freshness rule. A full mirror is a larger obligation than the product currently promises ('nothing is invented'). Bulk export could cut request counts but adds a code path per portal and may be absent or unreliable on some hosts. Shortening cache windows reduces hidden staleness but raises load on rate-sensitive portals. Not deciding leaves the documents contradicting the code.
+
+## Related architecture documentation
+- [03-source-integration-and-data-acquisition.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md) — the authoritative answers for the questions above
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- [ADR-0010](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/decisions/ADR-0010-caching-persistence-and-history.md) — Caching, persistence and history (status: proposed)
+- Risk [R-06](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-06) — Cached answers are reported as freshly retrieved, and source period and update time are not separated from retrieval time
+- Risk [R-20](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-20) — Cache correctness and durability: weak keys, unchecked disk entries and soft-404 caching
+- Risk [R-09](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-09) — Source fragility: portal shapes, hosts and markup can change without a signal, and live evidence is manual
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-040 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

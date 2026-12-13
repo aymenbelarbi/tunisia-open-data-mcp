@@ -1,0 +1,75 @@
+# [Decision] Decide the security rule and pre-release review required for new MCP capabilities and material changes
+
+## Outcome
+The Security Owner decides, and records in the repository, (1) the rule that any new MCP capability (resources, prompts, subscriptions, sampling, elicitation, roots, tasks) needs a recorded security decision before it is declared, with a test that fails when a capability appears without one, and (2) which security review and testing each class of change needs before release (new tool, new outbound host, remote edge change, parser change), with a matching item in the pull-request template.
+
+## Type and priority
+**Decision** · **P2** — P2: today only tools exist, so nothing is exposed; the risk is future drift, because the only tripwire is a test that must be edited when a capability is added, and no document makes a security review a release prerequisite. The remote edge and the parsers change often, which raises the value of deciding early.
+
+## Related architecture questions
+- [Q136](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q136) — How will authorization be applied consistently to Tools, Resources, Prompts, subscriptions, and other supported MCP capabilities? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q137](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q137) — How will the MCP prevent resource-URI manipulation, identifier enumeration, method abuse, replayed requests, and unauthorized access to Resource contents? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q138](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q138) — How will client capabilities such as sampling, elicitation, and roots be handled safely without assuming that the client is trustworthy? — decision `UNDECIDED`, implementation `IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q174](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q174) — What security reviews, vulnerability assessments, penetration tests, and remediation practices are required before new capabilities and material changes are released? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Authorization is a single gate at the HTTP edge: a bearer check, then the global rate limiter, then the SDK service, applied to every request on `/mcp` regardless of JSON-RPC method (`crates/tn-mcp-remote/src/serve.rs:455-482`). Only the tools capability is declared (`crates/tn-mcp-common/src/identity.rs:90-104`); a search for resource, prompt, logging, completion, task, sampling, elicitation and roots APIs over `crates`, `servers` and `tests` finds nothing, and the test `an_unadvertised_method_is_not_found` in `tests/conformance/tests/client_simulation.rs` shows other methods answer 'method not found'. The server initiates no requests to the client; the only server-to-client traffic is progress notifications.
+
+No document says what a new capability must satisfy (authorization, read-only guarantee, sanitisation, rate cost, treating client responses as untrusted). The tripwire test must be edited by whoever adds a capability.
+
+For review and testing: CI workflows define `cargo-audit`, `cargo-deny`, weekly fuzzing of six parsers, and a grep that forbids TLS-bypass and SQL paths. The pull-request template's security items are limited to 'no write operations' and 'no TLS bypass' (`.github/pull_request_template.md:26-27`). Adversarial reviews of milestones are recorded in the roadmap issue as practice, not as a rule. No penetration test or external review is known; whether one was ever done is not established. Existing issue #55 records that the first release has not been published.
+
+Inference: because every tool is read-only over public data, per-tool authorization is not needed today; the need is a recorded rule for what changes.
+
+**Evidence**
+
+- `crates/tn-mcp-remote/src/serve.rs:455-482` — one authenticator check and one limiter for the whole `/mcp` path before the request reaches the SDK; no method- or tool-level branch.
+- `crates/tn-mcp-common/src/identity.rs:90-104` — server capabilities built with tools only.
+- `tests/conformance/tests/client_simulation.rs::an_unadvertised_method_is_not_found` — other capabilities answer 'method not found' on every server.
+- `.github/pull_request_template.md:26-27` — the only security checklist items: no write operations, no TLS bypass.
+- `.github/workflows/security-scan.yml` and `.github/workflows/fuzz.yml` — dependency scanning and weekly fuzzing of the parsers exist as automation.
+- `docs/04-ops-reference/RELEASE.md` — the release document in which a pre-release gate could be stated.
+- Command: `grep -rnE 'enable_resources|enable_prompts|enable_logging|enable_completions|enable_tasks|create_message|elicit|list_roots' --include=*.rs crates servers tests` — no hits at the audit commit.
+
+## Gap and impact
+There is no recorded rule for introducing a capability, so a maintainer adding resources or prompts inherits the edge gate for authentication but nothing records that the new surface needs the same read-only and sanitisation guarantees, or that client answers to sampling or elicitation are untrusted input. There is also no stated review per change class or pre-release gate, so security review depends on whoever runs a milestone. The effect is a risk of unreviewed security-relevant changes in the remote edge and parsers.
+
+## Proposed tasks
+- [ ] Prepare the options for the owner for the capability rule: what a new capability must record (authorization, read-only guarantee, sanitisation, rate cost, client-response trust, URI validation for resources) and where the register lives (`docs/01-program/SECURITY-MODEL.md` or `docs/01-program/COMPATIBILITY.md`). Note that per-tool authorization is not proposed until a caller-differentiated feature exists, and that this decision is independent of the OAuth question in existing issue #57.
+- [ ] Prepare the options for the review rule: required review and testing per change class (new tool, new outbound host, remote edge change, parser change), whether an adversarial review and a fuzz run are required before a minor release, and whether an external test is required before a public remote deployment. Do not assume any option; state cost and what each prevents.
+- [ ] The owner decides and records the rules in the document named above and in `CONTRIBUTING.md` or `docs/04-ops-reference/RELEASE.md`; the proposed decision record on contract versioning and capability surface is updated by its owner.
+- [ ] Specify the tripwire: a capability register that lists each declared capability with its recorded decision, and a conformance test that fails when a capability is declared, or sampling, elicitation or roots calls appear in source, without a register entry.
+- [ ] Specify the pull-request template item that matches the review rule.
+- [ ] Open follow-up engineering issues for the test and the template change if the owner adopts them.
+
+## Acceptance criteria
+- [ ] The capability-introduction rule is written in `docs/01-program/SECURITY-MODEL.md` or `docs/01-program/COMPATIBILITY.md`, dated and with an owner.
+- [ ] The required security review and testing per change class and the pre-release gate are stated in `CONTRIBUTING.md` or `docs/04-ops-reference/RELEASE.md`.
+- [ ] Either a conformance test exists that fails when a capability is declared, or sampling, elicitation or roots is used, without a register entry, or a follow-up issue for that test exists and is linked from the decision.
+- [ ] `.github/pull_request_template.md` carries a security-review checklist item matching the rule.
+- [ ] The owner's decision on an external penetration test before public remote deployment is recorded as required, not required, or deferred with a stated trigger.
+
+## Dependencies and sequencing
+- Part of "Versioned tool contracts and a principled capability surface" (number assigned when created) (Versioned tool contracts and a principled capability surface).
+- Blocks "Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions" (number assigned when created) ([Decision] Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions).
+Blocks the decision on the v1 boundary of optional MCP features, because adding resources, prompts or completions needs this rule first. Complements existing issue #57 (OAuth) and does not depend on it.
+
+## Decision owner / accountable role
+Security Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A register and a tripwire test add a small maintenance step for each capability change, which is the intended friction. Required reviews on a one-maintainer project may be hard to satisfy independently; the owner may choose a checklist-based self-review and accept that. An external test has cost and timing consequences the owner must weigh. Not deciding leaves security review as an unwritten practice. Remediation timelines for advisories are named as part of the gate but numeric values are for the owner to set.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-16](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-16) — Documentation and decision drift: documents state behaviour, guarantees or test status the code does not support
+- Risk [R-21](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-21) — Client interoperability and protocol evolution are asserted rather than evidenced
+- Risk [R-14](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-14) — Release process has never been exercised and its documented behaviour contradicts the workflows
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-047 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

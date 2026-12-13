@@ -1,0 +1,73 @@
+# [Engineering] Hand-typed statistics in tool text and caveats are bound to dated measurements or removed
+
+## Outcome
+Every statistic that a model reads in a tool description, server instruction or result caveat is either generated from the dated measurement held in the portal profile or constants next to it, or removed. A test fails when a quoted figure stops matching its source constant, so a number can no longer go stale silently in text that reaches every client.
+
+## Type and priority
+**Engineering** · **P2** — P2: figures such as coverage percentages, row counts and survey dates are sent to every client on every tool listing and read as current fact. They carry dates in most places, so the harm is a stale or partly mismatched claim, not a wrong result; but earlier sweeps already found measurements gone stale without a guard (#62) and a refuted measurement still asserted in fifteen places (#65), so the pattern recurs.
+
+## Related architecture questions
+- [Q028](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q028) — How will source schema changes, endpoint changes, format changes, unavailable files, and undocumented source behavior be detected and handled? — decision `DECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Statistics are typed by hand into strings in several crates. The CKAN server instructions state that 3.7% of the national catalogue was DataStore-queryable on 2026-08-17 and roughly 62% for the agricultural portal in a 2026-08 sample (`crates/tn-ckan-server/src/server.rs:29-34`); the culture tool description quotes 1,452 rows on 2026-08-03 (`crates/tn-ckan-server/src/server.rs:363-368`); the PDF tool description quotes 23 of 35 sampled files on 2026-12-07 (`crates/tn-ckan-server/src/server.rs:416-418`). The portal profile holds the dated measurement as a structured value, with 192 DataStore-active of 5,157 sampled on 2026-08-17 (`crates/tn-ckan-server/src/profile.rs:222-226`), but the prose does not read from it. The agricultural result caveats carry survey counts, such as 309 schemas across 360 resources and 16 datasets, 9 tables and 6 organisations on 2026-08-17 (`crates/tn-ckan-server/src/agri.rs:186-195`, `:610-614`). The interior server instructions state that the newest dataset dates from 2022 and quote several counts (`crates/tn-html-crawl/src/interieur_server.rs:55-74`); according to a debt item only one of those counts is bound to a constant by a test [TD-067](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-067). The README quotes 1,452 rows, 10,902 stops and 1,251 lines across 19 governorates. Related debt items are [TD-011](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-011), [TD-029](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-029) and [TD-044](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-044). A test asserts the literal text '3.7%' in the instructions (`crates/tn-ckan-server/src/server.rs:1873`), which freezes the text rather than binding it to the measurement. A review finding reports that some figures differ from what the code delivers, for example the number of rows read versus rows mapped and the governorate count [CR-095](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-095); that finding was only partly confirmed, since the culture description already dates its figure. Assumption: the README taxi figures were not re-measured by this audit.
+
+**Evidence**
+
+- `crates/tn-ckan-server/src/server.rs:29-34` — instructions with hand-typed 3.7% and about 62% coverage figures and dates.
+- `crates/tn-ckan-server/src/server.rs:363-368` — culture tool description with '1,452 rows on 2026-08-03'.
+- `crates/tn-ckan-server/src/server.rs:416-418` — PDF tool description with '23 of 35 sampled on 2026-12-07'.
+- `crates/tn-ckan-server/src/profile.rs:222-226` — the dated measurement held as structured data (192 of 5,157, 2026-08-17).
+- `crates/tn-ckan-server/src/agri.rs:186-195` and `:610-614` — survey counts and dates inside caveats attached to results.
+- `crates/tn-html-crawl/src/interieur_server.rs:55-74` — interior instructions with a 2022 date claim and counts.
+- `crates/tn-ckan-server/src/server.rs:1873` — test asserting the literal text '3.7%' appears in the instructions.
+- `README.md:850` and `:858` — row, stop and line counts repeated in the tool table.
+- Review finding [CR-095](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-095) and debt items [TD-011](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-011), [TD-029](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-029), [TD-067](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-067), [TD-044](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-044); existing issues #62 and #65 record earlier stale measurements.
+- `crates/tn-ckan-server/src/server.rs:363` — code-review finding CR-095 (low, plausible): Docs and tool descriptions give taxi and culture figures that the code does not deliver
+- Technical-debt item TD-011 (impact 3, risk 3, effort 2): Hand-maintained statistics repeated in tool descriptions, instructions, profile and README
+- Technical-debt item TD-029 (impact 2, risk 3, effort 2): Survey numbers and dates are baked into per-call caveats and tool descriptions
+- Technical-debt item TD-067 (impact 2, risk 2, effort 2): Counts and dates are hard-coded in tool descriptions, instructions and caveats
+- Technical-debt item TD-044 (impact 3, risk 3, effort 3): Measured constants are hard-coded and aging
+
+## Gap and impact
+Figures are repeated in several places and updated by hand, with the structured measurement beside them unused. When a portal changes, the text stays and keeps being sent as current. This is the failure the project's own contribution rules warn about, 'a number in prose is a claim the suite checks'. Impact is on the honesty of coverage claims, which is the project's main value; it is limited by the fact that most figures carry a date in their own text.
+
+## Proposed tasks
+- [ ] Inventory every hand-typed figure in tool descriptions, server instructions, result caveats and the README, with the source measurement or fixture it comes from.
+- [ ] For each figure decide: generate it from the profile or a named constant (format the string at build or construction time), phrase it explicitly as 'at survey on <date>' with a bound test, or remove it and point to the portal listing tool for the live value.
+- [ ] Generate the CKAN coverage sentences from the profile's measured-coverage value and its date; replace the literal-text assertion with a test that the sentence contains the profile's figure.
+- [ ] Bind the interior-server counts and the agricultural survey counts to constants held next to their fixtures, and add a test per quoted figure that fails when the fixture or constant changes.
+- [ ] Distinguish rows surveyed from rows mapped, and state how many governorates have non-empty files, wherever the culture and taxi figures appear; check the README figures against the fixtures they come from.
+- [ ] Extend the existing documentation-number guard so a figure in the README tool table must match its source constant, and note the rule in the contribution guide.
+
+## Acceptance criteria
+- [ ] A named test fails if the coverage percentage or sample size in the CKAN server instructions differs from the profile's measured value.
+- [ ] A named test per remaining quoted figure (culture rows, stop count, PDF sample, agricultural survey counts, interior counts) fails when its source constant or fixture changes.
+- [ ] No tool description, instruction or caveat contains a statistic without a date or a bound constant; a grep-based or table-driven check listing the exceptions passes.
+- [ ] The README tool table figures are checked against their sources by the documentation guard, and the check passes.
+
+## Dependencies and sequencing
+- Part of "Source adapters follow one contract with a checked source register and uniform drift detection" (number assigned when created) (Source adapters follow one contract with a checked source register and uniform drift detection).
+None. Generating strings from constants changes tool descriptions, so the golden schema record must be re-accepted in the same change, and this counts as a description change under the contribution rules.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Generating text from constants keeps figures consistent but does not make them current: the measurement itself still needs re-running, so the guard proves consistency, not freshness. A staleness caveat past an age would address freshness but needs an owner-set threshold, which is not proposed here. Removing figures reduces information a model could use; keeping them with a date and a test is usually better for honesty. Rewording descriptions invalidates the golden schema record for every client that pins it. Not doing this leaves the pattern recorded in #62 and #65 in place.
+
+## Related architecture documentation
+- [03-source-integration-and-data-acquisition.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md) — the authoritative answers for the questions above
+- Code review [CR-095](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-095)
+- Technical debt [TD-011](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-011)
+- Technical debt [TD-029](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-029)
+- Technical debt [TD-067](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-067)
+- Technical debt [TD-044](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-044)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-176 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

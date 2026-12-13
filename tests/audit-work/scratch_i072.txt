@@ -1,0 +1,125 @@
+PLAN ENTRY: {
+ "key": "I-072",
+ "title": "Search hits identify their portal and retrieval time and carry caveat fields like other tool results",
+ "type": "Engineering",
+ "priority": "P2",
+ "owner_role": "Technical Lead",
+ "milestone": "M3",
+ "summary": "Give each hit of the per-server search tools its portal and retrieval time and give SearchHits a caveat field (including partial coverage), so discovery results carry the same provenance as other tools; related to work item MCP-18 in #80, which proposes a new federated search but does not cover these tools.",
+ "labels": [
+  "area:ckan",
+  "area:crawl"
+ ],
+ "parent": "I-004",
+ "blocked_by": [
+  "I-055"
+ ],
+ "gap_ids": [
+  "G-Q049-3",
+  "G-Q052-1"
+ ],
+ "qids": [
+  "Q049",
+  "Q052"
+ ],
+ "finding_ids": [
+  "U01-F07",
+  "U02-F08"
+ ],
+ "debt_ids": [],
+ "risk_ids": [],
+ "adr_ids": []
+}
+MILESTONE: Truthful, complete and faithful results — Tool results never silently omit, alter or misdate data: failures, truncation, continuation, cache age, provenance and reuse terms are stated in the result, and source files are read without silent alteration.
+PARENT: I-004 Results carry provenance, freshness, quality and reuse-terms metadata
+BLOCKED BY: I-055 [Bug] Generic search names failed or timed-out portals, signals truncation and errors when every portal fails — The deep-research search tool of the CKAN servers must name every portal that failed or timed out in the result, state when more matches exist than the per-portal window returns, and return a retryable tool error instead of an empty successful list when every portal failed; each case gets an offline test. Prior audit item TOOL-09 asked for the partial-coverage caveat; TOOL-23 covers ranking and duplicates.
+
+--- gap G-Q049-3 [Engineering, P2, Technical Lead] (from Q049) Give search hits and discovery results the same provenance and caveat fields as other tools, and report omitted portals
+    summary: The search tool returns {results:[{id,title,text,url}]} with no source field or caveat field; SearchHits has no caveat field; portals that fail or time out are omitted and an all-fail result is an empty list with no error or caveat (server.rs:1163-1175, discovery.rs:76-80). Related existing open issue: #80 (M18) work item MCP-18 proposes a new federated search 'with per-source caveats' for an aggregated binary; it does not cover the existing per-server search tools, so this gap is not a duplicate but should be linked to it.
+    acceptance: A test with one failing fake portal asserts that search output names the omitted portal and carries a partial_coverage statement; each hit identifies its portal and retrieval time.
+
+--- gap G-Q052-1 [Engineering, P2, Technical Lead] (from Q052) Give search hits and discovery results the same provenance and caveat fields as other tools, and report omitted portals
+    summary: The search tool returns {results:[{id,title,text,url}]} with no source field or caveat field; SearchHits has no caveat field; portals that fail or time out are omitted and an all-fail result is an empty list with no error or caveat (server.rs:1163-1175, discovery.rs:76-80). Related existing open issue: #80 (M18) work item MCP-18 proposes a new federated search 'with per-source caveats' for an aggregated binary; it does not cover the existing per-server search tools, so this gap is not a duplicate but should be linked to it.
+    acceptance: A test with one failing fake portal asserts that search output names the omitted portal and carries a partial_coverage statement; each hit identifies its portal and retrieval time.
+
+=== Q049 [5. Data quality, provenance, temporal meaning, and usage rights / 5.2 Provenance and lineage] How will every returned record and derived result identify its original source, source version, extraction time, and relevant source location or identifier?
+statuses: decision UNDECIDED; implementation PARTIAL; evidence TEST_VERIFIED; class HUMAN_DECISION_REQUIRED; owner Technical Lead
+current state: Every structured tool returns `source` with `portal`, an optional redacted `url` and `retrieved_at` (RFC 3339 UTC) (`crates/tn-mcp-common/src/envelope.rs:264-277`). The URL is a required positional argument of `ResultEnvelope::for_portal` and a conformance lexical test checks no server builds its own provenance (`crates/tn-mcp-common/src/envelope.rs:347-356`; `tests/conformance/tests/provenance.rs::no_server_builds_its_own_provenance`; passed). The CKAN test `every_record_is_cited_by_a_url_that_names_it` passed. Provenance is per result, not per record: a page of rows carries one source block. For INS the source URL is the portal base for every call (`crates/tn-ins-client/src/server.rs:1285-1301`), but each series line carries its indicator's attribution (sources, unit, methodology, timestamp) which the code makes mandatory (`crates/tn-ins-client/src/observations.rs:1131-1224`; `elements.rs:63-78`; test `no_tool_can_emit_an_observation_without_attribution` passed). Harvested catalogue copies name their original publisher host in a caveat (test `a_harvested_copy_says_where_its_original_is` passed). Extraction time is the call time, except cached-hit paths: after a failed refresh `retrieved_at` is back-dated and a `stale` caveat added, but a fresh-window hit is stamped now (`crates/tn-cache/src/entry.rs:40-56`, confirmed review [[CR:X3-F01]]). Not provided: any source version, ETag, checksum or revision (see absence), the portal's own last-update as freshness (CKAN `metadata_modified` is passed through as a metadata date, `crates/tn-ckan-client/src/models.rs:123-132`), and provenance on `search` hits (`crates/tn-mcp-common/src/discovery.rs:76-80` has no source field for hits; `fetch` carries `DocumentMetadata`, `:108-120`). The `source.url` for CKAN actions has query removed (`crates/tn-mcp-security/src/redact.rs:98-110`), so a record's identifying query is not always recoverable from the URL.
+assessment: Result-level source and time are consistently present and enforced by construction, which is a strength. Gaps: per-record identity (the page carries one source), source version/revision, the portal's own data update time, and provenance on search hits; INS cites only the portal base URL plus attribution text. Cached-hit timestamps overstate freshness. The `redact_url` query stripping protects secrets but loses the identifying query (inference: the call arguments are not echoed, so a result cannot be reproduced from `source` alone, which matters for citations).
+proposed target: PROPOSAL: (1) Fix the fresh-hit timestamp. (2) Add portal-supplied update indicators (Last-Modified, CKAN `temporal_endDate`, INS timestamp) to provenance when available, null otherwise. (3) Echo the request identifiers (dataset id, resource id, cube, indicator keys, offset) in provenance so a record can be re-fetched. (4) Give search hits portal id and retrieval time. Not proposed: per-record provenance, since a window shares one source; document that fact. Alternative: content hash of fetched file (stronger evidence, extra cost and a legal/data-stewardship question about retaining hashes).
+validation: Extend provenance conformance test to assert retrieved_at semantics and presence of request identifiers; fixture tests per family; review of one sample answer per server.
+evidence:
+  - [code] crates/tn-mcp-common/src/envelope.rs:264-277 — Provenance struct: portal, optional URL, retrieved_at only.
+  - [code] crates/tn-mcp-common/src/envelope.rs:347-356 — for_portal makes the URL a required argument.
+  - [code] crates/tn-ins-client/src/observations.rs:1131-1224 — INS series carry mandatory per-indicator attribution; missing attribution fails the call.
+  - [code] crates/tn-mcp-common/src/discovery.rs:76-120 — Search hits have no provenance field; fetch carries DocumentMetadata with portal, retrieved_at, caveats.
+  - [code] crates/tn-cache/src/entry.rs:40-56 — Fresh cache hits have no age, so retrieved_at is call time (confirmed review finding [[CR:X3-F01]]).
+  - [test] tests/conformance/tests/provenance.rs::no_server_builds_its_own_provenance — Passed; lexical check that provenance is built only through the named constructors.
+  - [test] crates/tn-ckan-server/src/server.rs::every_record_is_cited_by_a_url_that_names_it — Passed; CKAN results cite a URL naming the document.
+  - [test] crates/tn-ins-client/src/server.rs::no_tool_can_emit_an_observation_without_attribution — Passed; INS tool output schema cannot omit attribution.
+  - [test] crates/tn-ckan-server/src/server.rs::a_harvested_copy_says_where_its_original_is — Passed; harvested copies name the original host.
+  - [doc] docs/01-program/ARCHITECTURE.md:34 — Invariant: one result envelope and one caveat vocabulary.
+  - [doc] docs/02-server-specs/MCP-03-ins-dataportal-3.md:44-48 — INS attribution invariant: no observation payload without source attribution; satisfied structurally.
+  - [absence] grep -rniE "source_version|etag|content_hash|if-none-match" --include=*.rs crates servers — 0 lines: no source version, ETag or content hash is captured anywhere in code.
+
+=== Q052 [5. Data quality, provenance, temporal meaning, and usage rights / 5.2 Provenance and lineage] How will the MCP communicate source attribution, data-quality caveats, confidence, and known limitations without obscuring the underlying evidence?
+statuses: decision DECIDED; implementation PARTIAL; evidence TEST_VERIFIED; class HUMAN_DECISION_REQUIRED; owner Product Owner
+current state: Mechanism: structured results carry `data`, `source`, `caveats` (tagged) and `warnings` (the same caveats as sentences), mirrored in structured content and text so clients reading either see them (`crates/tn-mcp-common/src/envelope.rs:23-78`, `:264-317`). Caveats are `stale`, `truncated`, `uncertain_header`, `partial_coverage`, `plaintext_transport`, `portal_sourced_text`; adding a variant is a documented minor bump and clients are told to read unknown caveats as 'something is qualified' (`docs/01-program/COMPATIBILITY.md:180-195`). Attribution: INS refuses to return a value without its indicator's sources, unit and timestamp (`crates/tn-ins-client/src/observations.rs:1155-1168`; test `an_indicator_with_no_attribution_fails_the_whole_batch` passed); harvested CKAN copies carry the original publisher in a caveat; CKAN dataset detail returns the portal's licence text (`crates/tn-ckan-server/src/server.rs:930-934`) but search results carry no licence field (`crates/tn-ckan-server/src/catalog.rs:168-210`). Evidence is not obscured: raw INS text is kept next to parsed numbers and conflicts are listed, not merged (`crates/tn-ins-client/src/observations.rs:109-161`; `crates/tn-html-crawl/src/divisions.rs:214-219`). Limitations are documented outside the response in `docs/04-ops-reference/KNOWN-LIMITATIONS.md`. Gaps: no confidence value of any kind (grep below); the `search` tool omits failed portals with only a log line and returns an empty list on total failure (`crates/tn-ckan-server/src/server.rs:1163-1175`); `search` hits carry no source or caveats (`crates/tn-mcp-common/src/discovery.rs:76-80`); the INS attribution line prints the dictionary timestamp as `updated` next to figures (review [[CR:U08-F09]]); `partial_coverage` is reused for non-coverage events such as a clamped limit (`crates/tn-mcp-common/src/instrument.rs:578-585`); an uncertain header on high-confidence misparses is not raised ([[CR:U06-F03]]).
+assessment: The caveat mechanism is a sound, disciplined foundation (single vocabulary, versioned contract, raw evidence preserved). It under-delivers on: confidence (none besides header guess), licence and reuse attribution outside CKAN detail (legal terms need Legal Counsel review per source), silent omissions in `search`, and a six-tag vocabulary too coarse for the range of conditions found (partial_coverage is free text and overloaded). Whether models actually weigh the caveats was not measured (no evaluation exists; see prior audit TOOL-27, open in #83).
+proposed target: PROPOSAL: Keep the envelope and extend it minimally: (1) caveat on `search` for omitted portals and provenance on hits; (2) split overloaded partial_coverage into specific variants (clamped limit, dropped rows, omitted source) as a minor bump; (3) add licence and attribution text as a structured field where the source states it, after Legal Counsel and Data Steward set per-source terms; (4) do not invent a numeric confidence score: expose measurable signals only. Alternative: a single `quality` object (see Q044). Trade-off: more variants versus client-side complexity.
+validation: Conformance tests per new caveat; an evaluation set measuring whether a model's final answer states the caveat (links to #83); Legal Counsel sign-off on attribution text per source.
+evidence:
+  - [code] crates/tn-mcp-common/src/envelope.rs:23-78 — Six-variant caveat vocabulary.
+  - [code] crates/tn-mcp-common/src/envelope.rs:264-317 — Envelope with source, caveats and warnings sentences.
+  - [code] crates/tn-ckan-server/src/server.rs:1163-1175 — search omits failed portals and logs only; no caveat reaches the caller.
+  - [code] crates/tn-ins-client/src/elements.rs:63-78 — INS attribution line: source, unit, updated timestamp.
+  - [code] crates/tn-ckan-server/src/catalog.rs:168-210 — Catalogue search summary has no licence field.
+  - [code] crates/tn-mcp-common/src/instrument.rs:578-585 — partial_coverage reused for clamped limits (overloaded tag).
+  - [test] crates/tn-ins-client/src/observations.rs::an_indicator_with_no_attribution_fails_the_whole_batch — Passed; attribution is mandatory.
+  - [test] crates/tn-ins-client/src/server.rs::no_tool_can_emit_an_observation_without_attribution — Passed; schema-level attribution guarantee.
+  - [test] tests/conformance/tests/provenance.rs::no_server_builds_its_own_provenance — Passed; one constructor path for provenance.
+  - [doc] docs/01-program/COMPATIBILITY.md:180-195 — Caveat variants are contract; new variants are minor; unknown caveats mean qualified.
+  - [doc] docs/01-program/ARCHITECTURE.md:34 — One result envelope, one caveat vocabulary invariant.
+  - [absence] grep -rniE "confidence" --include=*.rs crates servers | grep -vi header — Only header-confidence code and comments; no confidence value for data.
+
+--- U01-F07: {
+ "id": "U01-F07",
+ "kind": "correctness",
+ "title": "`fetch` presents a harvested copy as the dataset itself: the harvest caveat exists only on `get_dataset_metadata`",
+ "file": "crates/tn-ckan-server/src/server.rs",
+ "line_start": 1292,
+ "line_end": 1353,
+ "severity": "low",
+ "description": "`get_dataset_metadata` attaches `catalog::harvest_caveat` when the national catalog's record is a copy of a sector-portal dataset (server.rs:956-964; the caveat says the original 'can differ - other resources, another DataStore status, downloads that answer', crates/tn-ckan-server/src/catalog.rs:1099-1103). `fetch_dataset`, the same lookup for search-and-fetch clients, builds its metadata from `provenance()` only (server.rs:1346-1352 and 1414-1426): portal-sourced-text, the sanitiser note and plaintext transport. `DocumentMetadata.caveats` is the field the contract leaves free for exactly this (crates/tn-mcp-common/src/discovery.rs:115-120), and it is not used for it. The deep `search` also returns the copy and the original as two unrelated hits (prior TOOL-23).",
+ "failure_scenario": "On `tn-opendata-mcp`, `search` returns a `data-gov-tn:dataset:<uuid>` hit for a dataset harvested from openculture; `fetch` of that id returns the copy's text and resource list with no word that it is a copy. The model follows a copied resource whose download host is dead (the case the caveat was written for) and concludes the data is unavailable, although the original on `openculture` works.",
+ "evidence": "server.rs:960-963 `if id == PortalId::DataGovTn && let Some(caveat) = catalog::harvest_caveat(&package, &self.registry.ids()) { envelope = envelope.with_caveat(caveat); }` has no counterpart in `fetch_dataset` (server.rs:1292-1353); `grep -n harvest_caveat crates/tn-ckan-server/src/server.rs` matches only line 961. The existing test `a_harvested_copy_says_where_its_original_is` (server.rs:2214-2252) exercises `get_dataset_metadata` only.",
+ "suggested_fix": "In `fetch_dataset`, when `profile.id == PortalId::DataGovTn`, push `catalog::harvest_caveat(&package, &self.registry.ids())` into the caveats passed to `DocumentMetadata::new`, and extend the harvested-fixture test to `fetch`.",
+ "already_tracked": "Same class as the harvested-copy fix made for get_dataset_metadata (cited in code as TOOL-25, server.rs:956-959) and TOOL-23 (AUDIT-2026-11-27.md:1955-1961, duplicates in deep search, open); the fetch path is not mentioned in either and is still present.",
+ "unit": "U01",
+ "verdict": "CONFIRMED",
+ "reviewer_severity": "low",
+ "verifier_reasoning": "harvest_caveat is referenced only at server.rs:961 (get_dataset_metadata); fetch_dataset builds metadata from provenance only.",
+ "how_checked": "grep -n harvest_caveat crates/tn-ckan-server/src/server.rs -> single hit line 961.",
+ "n": 97
+}
+
+--- U02-F08: {
+ "id": "U02-F08",
+ "kind": "maintainability",
+ "title": "Coverage caveat depends on args.portal, not the profile passed to search()",
+ "file": "crates/tn-ckan-server/src/catalog.rs",
+ "line_start": 323,
+ "line_end": 338,
+ "severity": "low",
+ "description": "catalog::search receives both a PortalProfile and SearchArgs, but build_filters decides which portal's coverage figures to quote from args.portal (default data-gov-tn). server.rs writes args.portal back before calling, which is an undocumented requirement of a public function (re-exported as search_datasets). This re-creates the defect the comment at catalog.rs:72-83 describes.",
+ "failure_scenario": "A library or test caller invokes tn_ckan_server::search_datasets(client, &PortalProfile::of(Transport), &SearchArgs{spatial_name: Some(\"Sfax\"), ..}) with portal None: the caveat states '53 of 2897 ... of the national catalog' for a search on transport (136 datasets).",
+ "evidence": "catalog.rs:323 `let searching = portal_or_default(args.portal);` inside build_filters(args) which has no profile; server.rs:866-871 writes `args.portal = Some(id)` with a comment explaining why.",
+ "suggested_fix": "Pass profile.id into build_filters (or set args.portal inside search) so the function cannot disagree with the client it is given.",
+ "already_tracked": null,
+ "unit": "U02",
+ "verdict": "CONFIRMED",
+ "reviewer_severity": "low",
+ "verifier_reasoning": "build_filters reads portal_or_default(args.portal) (catalog.rs:323); search is given a profile separately; server.rs:862-871 writes args.portal back with a comment explaining why. Library-level inconsistency as described; low is right.",
+ "how_checked": "Read catalog.rs:316-340, server.rs:860-872.",
+ "n": 81
+}

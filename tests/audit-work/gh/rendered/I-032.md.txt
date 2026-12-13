@@ -1,0 +1,78 @@
+# [Decision] Decide which identity classes the product needs and whether OAuth-only clients are v1 targets
+
+## Outcome
+The Product Owner records, given the v1 client targets, which caller identity classes the remote edge must distinguish (none, client application, organisation, end user, and any others) and whether clients that support only OAuth 2.1 must be supported in v1. The decision is recorded in `docs/01-program/TRANSPORTS.md` and on #57 and #68, states the trigger that would reopen it, and answers item 20 of #68 and whether the conditions recorded in #57 are met.
+
+## Type and priority
+**Decision** · **P2** — P2: the present bearer-or-nothing model is documented, consistent and adequate for a keyless public-data service, so there is no live defect. The decision gates the authorisation, abuse-prevention and tenancy decisions, and a client that requires OAuth can currently only be served in public mode, the weaker posture.
+
+## Related architecture questions
+- [Q117](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q117) — How will the MCP authenticate end users, organizations, client applications, AI agents, and machine-to-machine integrations as distinct identities? — decision `DECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q118](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q118) — Which authentication mechanisms will be supported, including OAuth 2.1, authorization-code flows, PKCE, API keys, service accounts, and delegated authentication? — decision `DECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q119](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q119) — How will tokens be validated for issuer, audience, expiration, scopes, signature, and intended resource server to prevent substitution or misuse? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Remote mode has one credential class: static opaque bearer tokens from a process-wide list, or none in public mode. The authenticator returns pass or a failure reason and produces no subject, scope or audience (`crates/tn-mcp-remote/src/auth.rs:176-214`; public mode returns success without inspecting any header, line 178). The request handed to the MCP service carries no caller value (`crates/tn-mcp-remote/src/serve.rs:455-482`). Every holder of a listed token is the same principal.
+
+Supported mechanisms are static bearer tokens from the environment or a token file with strength rules, and public mode that needs an explicit acknowledgement (`crates/tn-mcp-remote/src/config.rs:310-353`, `:418-445`). OAuth 2.1, PKCE, dynamic client registration, service accounts and API keys distinct from the bearer are not supported. The 401 carries a Bearer challenge only and no protected-resource metadata is served (`crates/tn-mcp-remote/src/serve.rs:499-510`).
+
+The client table states that a client requiring OAuth 2.1 is not supported (`docs/01-program/COMPATIBILITY.md:213-221`); `docs/01-program/TRANSPORTS.md:71-78` records why OAuth and multi-tenant isolation are not done. Tests cover that public mode serves a request with no credential and that a wrong token is refused exactly like a missing one (`crates/tn-mcp-remote/tests/edge.rs::public_mode_serves_a_request_that_carries_no_credential`, `::a_wrong_token_is_refused_exactly_like_a_missing_one`).
+
+Issue #57 records the OAuth option, its costs and its triggers. Items 16 (is public mode meant for real deployments), 19 (hosted endpoint) and 20 (is a client that needs OAuth a v1 target) of #68 are unticked. An earlier review noted that some hosted clients accept static header credentials; that has not been re-verified, and a report that organisation-managed connectors assume OAuth was not verified.
+
+**Evidence**
+
+- `crates/tn-mcp-remote/src/auth.rs:176-214` - `check` returns pass or a failure reason; public mode returns success.
+- `crates/tn-mcp-remote/src/serve.rs:455-482` - nothing about the caller is attached to the request.
+- `crates/tn-mcp-remote/src/serve.rs:499-510` - 401 with a Bearer challenge and no metadata.
+- `crates/tn-mcp-remote/src/config.rs:310-353` - token sources, strength rules and public-mode exclusivity.
+- `docs/01-program/COMPATIBILITY.md:213-221` - client table; OAuth 2.1 clients listed as not supported.
+- `docs/01-program/TRANSPORTS.md:71-78` - OAuth 2.1 and multi-tenant isolation not implemented, with reasons.
+- `crates/tn-mcp-remote/tests/edge.rs::public_mode_serves_a_request_that_carries_no_credential` - public mode behaves as documented.
+- `crates/tn-mcp-remote/tests/edge.rs::a_wrong_token_is_refused_exactly_like_a_missing_one` - uniform refusal.
+- Search for OAuth, OpenID, JWKS and JWT terms in `crates` and `servers`: only comments stating OAuth is not implemented.
+- MCP authorization specification <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization> - authorization is optional for a server; servers that implement it must serve protected-resource metadata and validate token audience.
+
+## Gap and impact
+The position is recorded as a decision conditional on there being no per-user data, but the owner has not ticked the related items of #68, so which identity classes are required and whether OAuth-only clients matter is open. Consequences of the current model: no per-client rate limit, no attribution in logs, no way to revoke or distinguish one client, and OAuth-only clients can connect only through unauthenticated public mode. The impact is on what hosted deployments the project can support; it is not a vulnerability by itself.
+
+## Proposed tasks
+- [ ] Prepare the options with consequences for the owner: (a) stay bearer-only and treat it as final until a stated trigger; (b) add validation of tokens from an external OAuth 2.1 issuer with protected-resource metadata and audience checks; (c) add per-client labelled bearer tokens as a stepping stone giving attribution and revocation. Do not presuppose which is chosen; costs of (b) include key-set caching, rotation and new failure modes listed in #57.
+- [ ] List the identity classes (end user, organisation, client application, AI agent, machine integration) and for each record whether it must be distinguished, with the reason, so 'not required' is explicit where it applies.
+- [ ] Verify, as an input to the decision, which target clients accept static header credentials and which require OAuth, from vendor documentation read on a stated date; record the sources and the date.
+- [ ] Record the owner's decision and date in `docs/01-program/TRANSPORTS.md`, tick or annotate items 16, 19 and 20 of #68, and update #57 with whether its triggers are met; make the client table in `docs/01-program/COMPATIBILITY.md` agree.
+- [ ] State the trigger that would reopen the decision (for example per-user data, a named blocked deployment, or a per-client limit requirement).
+
+## Acceptance criteria
+- [ ] A dated decision in `docs/01-program/TRANSPORTS.md` states the supported authentication mechanisms and the identity classes distinguished or explicitly not required.
+- [ ] Items 16 and 20 of #68 and the issue #57 carry dated notes linking to the decision.
+- [ ] The decision states the trigger that would reopen it.
+- [ ] The client table in `docs/01-program/COMPATIBILITY.md` agrees with the decision, with the vendor documentation date recorded.
+
+## Dependencies and sequencing
+- Part of "Remote edge with decided identity, revocable credentials, abuse limits and an audit trail" (number assigned when created) (Remote edge with decided identity, revocable credentials, abuse limits and an audit trail).
+- Blocked by "Decide the product definition, derived-value boundary rule, source scope and extension model" (number assigned when created) ([Decision] Decide the product definition, derived-value boundary rule, source scope and extension model).
+- Blocked by "Decide the v1 client and transport targets and how search and fetch behave across installed servers" (number assigned when created) ([Decision] Decide the v1 client and transport targets and how search and fetch behave across installed servers).
+- Blocks "Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model" (number assigned when created) ([Decision] Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model).
+- Blocks "Decide the remote-mode authorization model and when credential revocation and external token validation apply" (number assigned when created) ([Decision] Decide the remote-mode authorization model and when credential revocation and external token validation apply).
+- Blocks "Decide the abuse-prevention model for remote deployments and whether public mode is acceptable" (number assigned when created) ([Decision] Decide the abuse-prevention model for remote deployments and whether public mode is acceptable).
+Blocked by the product-definition decision and by the decision on v1 client and transport targets, which names the clients whose authentication needs matter. It blocks the remote authorisation-model decision, the abuse-prevention decision and the multi-tenant hosting decision. Tasks hold whichever option wins.
+
+## Decision owner / accountable role
+Product Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Bearer-only is simple, has a small attack surface and is permitted by the specification, but leaves OAuth-only clients with only public mode, which raises the stakes of the public-mode question. Validating external tokens widens client support but adds key-set caching, rotation and failure modes and needs negative tests per claim. Per-client labelled tokens give attribution and revocation without an issuer but no lifecycle beyond adding and removing tokens. Hosting and deployment design are out of scope; only the application-level identity requirement is decided here.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-08](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-08) — Remote edge offers only a shared anonymous bearer, one global rate bucket and no audit trail or revocation
+- Risk [R-23](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-23) — No tenant, entitlement, quota or metering concept exists if the product is to be sold or hosted for multiple customers
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-032 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

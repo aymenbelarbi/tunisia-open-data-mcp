@@ -1,0 +1,15 @@
+{
+ "batch": "B01",
+ "items": [
+  {"key": "I-001", "verdict": "CORRECTED", "changes": "Issue #68 facts corrected: item 17 is annotated 'kept' but still unticked (not ticked), item 27 sits in the portals-and-data section, not product scope; only item 22 of 13-23 is ticked. CI guard citation narrowed to ci.yml:127-134. ARCHITECTURE.md claim reworded as an audit finding rather than an assertion."},
+  {"key": "I-002", "verdict": "CORRECTED", "changes": "Removed a dated state reference; Cargo.lock citation given a line range (2179-2180). Scan results, 68 tag-pinned uses: lines and workflow line numbers re-checked and hold."},
+  {"key": "I-003", "verdict": "CORRECTED", "changes": "Vague acceptance 'a test or documented table' replaced with a concrete table in COMPATIBILITY.md plus a test asserting each family carries the named fields. Evidence lines verified."},
+  {"key": "I-004", "verdict": "CORRECTED", "changes": "README claim was untrue: the licence section says 'most commonly Licence Ouverte' and points to get_dataset_metadata for per-dataset licences, not a single label; rewritten with README.md:1337-1343. Gap sentence corrected (licence is available via the metadata tool). Provenance citation widened to envelope.rs:264-283."},
+  {"key": "I-005", "verdict": "UPHELD", "changes": "none"},
+  {"key": "I-006", "verdict": "CORRECTED", "changes": "Removed dates; transport outage attributed to #66 and #93. Added direct evidence that DriftSignal (tn-observability/src/drift.rs:46-60) is used by the environment server but not by interieur_server.rs, replacing a records-only claim."},
+  {"key": "I-008", "verdict": "CORRECTED", "changes": "Placeholder-token statement corrected: the placeholder passes the weak-token minimums (config.rs:129-136) per [[CR:U12-F11]], rather than 'a child checks whether it is accepted'. slow.rs citation moved to 62-76 where the deadline resets per frame. 'rotation without restarts' corrected to 'without two restarts' as #93 states. Added [[CR:X1-F02]]."},
+  {"key": "I-009", "verdict": "UPHELD", "changes": "none (allowlist, blocking.rs, fuzz targets and #68 item 13 verified)"},
+  {"key": "I-010", "verdict": "CORRECTED", "changes": "SECURITY-MODEL.md:31 described accurately as the 'Repeated-call DoS' row; inference about third-party model providers softened."},
+  {"key": "I-070", "verdict": "CORRECTED", "changes": "False claim that no incident runbook exists: docs/06-runbooks/incident-response.md exists but covers only portal drift, TLS pin failure and upstream outage; current state, evidence and acceptance now target extending it. Noted state-and-cache-policy.md. Removed internal risk id R-08."}
+ ]
+}

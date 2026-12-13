@@ -1,0 +1,69 @@
+# [Bug] Drift baseline writes are race-free across processes and a reported drift is not silently absorbed
+
+## Outcome
+Concurrent writers of the drift baseline file cannot corrupt it, lose each other's entries or leave a staging file behind, and a capability change that has been reported is not silently accepted as the new normal after a single log line. The baseline write follows the same unique-staging, cleanup-on-failure pattern the disk cache already uses, and the shared default path is either made per binary or protected by a cross-process lock.
+
+## Type and priority
+**Bug** · **P2** — P2: the defects only affect the drift-detection feature, and the race needs two CKAN binaries started together, which a desktop client can do. A missed drift report means a silent wrong-answer condition goes unseen, which is what this feature exists to prevent, but no served data is altered by the defect itself.
+
+## Related architecture questions
+- [Q146](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q146) — How will execution contexts, temporary files, intermediate results, query parameters, and sensitive variables be isolated and cleaned up after execution? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+All CKAN binaries resolve the same default baseline path (`crates/tn-observability/src/drift.rs:225-253`: the explicit environment override, then a state directory, then the home directory). Each process loads the whole baseline file, updates its own portal keys and saves the whole file back. The only serialisation is an in-process mutex created per process (`crates/tn-ckan-server/src/runtime.rs:166-202`). The save writes a fixed staging name derived from the path with the extension `json.tmp`, with no flush to disk and no removal if the write or rename fails (`crates/tn-observability/src/drift.rs:297-313`). The comparison method records the new fingerprint in the same call that reports a change (`crates/tn-observability/src/drift.rs:321-330`), and the caller saves unconditionally, so a change is reported exactly once, as a warning log line and one in-memory counter. By contrast the optional disk cache writes a unique staging file per write, removes it on failure and clears stray staging files at open (`crates/tn-cache/src/disk.rs:100-136`, `:310-327`). Inference: two processes started together can overwrite each other's keys or hit a rename failure that is logged only as a warning. Assumption: a desktop client launching stdio servers may discard stderr, so the single warning may never be read; neither the race nor the discarded stderr was reproduced in the audit. The drift callback also does blocking file I/O under a blocking mutex on an async worker (`crates/tn-ckan-server/src/registry.rs:489-491`), a low-impact related debt item [TD-108](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-108).
+
+**Evidence**
+
+- `crates/tn-observability/src/drift.rs:225-253` — one default baseline path for every process.
+- `crates/tn-observability/src/drift.rs:297-313` — save writes `drift-baseline.json.tmp`, no flush, no cleanup on error, then renames.
+- `crates/tn-observability/src/drift.rs:321-330` — `observe` inserts the new fingerprint and returns the previous one only when it differed.
+- `crates/tn-ckan-server/src/runtime.rs:166-202` — load, observe, emit and unconditional save under a mutex that exists once per process.
+- `crates/tn-cache/src/disk.rs:100-136` — the cache's unique staging file, removal on failure, atomic rename and directory sync.
+- `crates/tn-cache/tests/disk.rs::staging_files_an_interrupted_write_left_are_cleared_at_open` — passed in the audit run; shows the pattern to reuse.
+- Review findings [CR-044](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-044) and [CR-045](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-045), both confirmed by reading the code; the race itself was not reproduced.
+- `crates/tn-observability/src/drift.rs:297` — code-review finding CR-044 (medium, confirmed): Drift baseline is shared by all CKAN binaries with only an in-process mutex and a fixed temp filename
+- `crates/tn-observability/src/drift.rs:321` — code-review finding CR-045 (medium, confirmed): Drift is reported once, then absorbed into the baseline, so a missed log line makes the degraded state permanent and silent
+- Technical-debt item TD-108 (impact 1, risk 2, effort 2): Synchronous file I/O and a blocking std Mutex inside the async portal check callback
+
+## Gap and impact
+Two CKAN binaries starting together can lose each other's fingerprints, so a later real removal of a portal extension is treated as a first observation and not reported; or one rename fails and only a warning is logged. Separately, once a change has been reported, the baseline already holds the new state, so a missed log line makes the degraded state permanent and silent: the health counters read zero on the next start. The feature exists to catch silent wrong answers after a portal change, so both defects weaken it exactly where it matters. Impact is limited to drift detection and to operators who rely on it.
+
+## Proposed tasks
+- [ ] Write failing tests first: (a) two writers on one path, run as two processes or two threads using the same file-level path, must leave valid JSON containing both writers' keys and no staging file; (b) a failing write must remove its staging file; (c) an observed change must still be reported on the next load until it is acknowledged or cleared.
+- [ ] Choose with the Technical Lead how the shared file is protected, either a default path per binary or an advisory cross-process lock around load-modify-save; implement the choice, keeping an explicit environment override working.
+- [ ] Write through a unique staging name in the same directory, flush it to disk, rename it, and remove it on any failure, reusing the cache's helper if it can be shared without a dependency cycle.
+- [ ] Keep the previously accepted fingerprint until the change is acknowledged, or record current and accepted fingerprints separately and re-emit the signal at each start while they differ, or expose a standing degraded-since state through the portal status tool and readiness output; pick one and document it.
+- [ ] Move the baseline load and save in the availability callback off the async worker, or document why it is acceptable at the current file size.
+- [ ] Update `docs/04-ops-reference/OBSERVABILITY.md` and the startup runbook to state the baseline path rule, the lock or per-binary behaviour and how a reported drift is cleared.
+
+## Acceptance criteria
+- [ ] A named test running two writers against one baseline path ends with valid JSON holding both writers' entries and no `*.tmp` file in the directory.
+- [ ] A named test with an unwritable destination or a forced rename failure leaves no staging file.
+- [ ] A named test shows that after a capability change is observed once, a second load still reports the drift (or the standing degraded state) until it is explicitly cleared.
+- [ ] The default path for two different CKAN binaries differs, or the lock is demonstrated by the concurrency test; the explicit environment override still wins, shown by an existing or new test.
+- [ ] The operations documentation states the baseline rule and the way to clear a reported drift.
+
+## Dependencies and sequencing
+- Part of "Source adapters follow one contract with a checked source register and uniform drift detection" (number assigned when created) (Source adapters follow one contract with a checked source register and uniform drift detection).
+None blocking. Related to the issue making every drift signal kind have an emitter; both touch the drift module and should not be merged in conflicting shapes.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A per-binary baseline is simplest and removes the race but splits state across files and changes where existing baselines live, so first-start behaviour after upgrade is a first observation. A file lock adds a platform-dependent dependency and a failure mode when the lock cannot be taken, which must degrade to a warning rather than block startup. Making a reported drift sticky means operators must be told how to clear it, otherwise a legitimate portal change keeps alarming; that clearing action must itself be documented and tested. Not doing this leaves drift detection unreliable when several CKAN binaries run on one machine.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-09](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-09) — Source fragility: portal shapes, hosts and markup can change without a signal, and live evidence is manual
+- Code review [CR-044](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-044)
+- Code review [CR-045](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-045)
+- Technical debt [TD-108](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-108)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-151 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

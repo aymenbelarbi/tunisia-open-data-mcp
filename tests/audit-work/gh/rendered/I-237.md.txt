@@ -1,0 +1,58 @@
+# [Engineering] Sanitiser truncation respects grapheme boundaries, marks the cut and removes line and paragraph separators
+
+## Outcome
+The text sanitiser cuts at user-perceived character boundaries, appends a visible truncation marker inside the string when it cuts, and removes the Unicode line separator and paragraph separator. Each behaviour has a unit test, including Arabic text with combining marks.
+
+## Type and priority
+**Engineering** · **P3** — P3: the effect is cosmetic or misleading rendering of truncated titles and descriptions, not data loss or a security breach, and the limit is only reached on long text.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+`Budget::sanitize_text` iterates over Unicode scalar values and stops once `max_text_chars` have been kept. It returns the cut text and a changed flag, and nothing is appended to the string, so a reader of the text alone cannot tell it was cut. Characters are removed if they are hidden-format characters or control characters other than newline and tab (`is_neutralised`). U+2028 and U+2029 are neither of those classes, so Inference: they pass through unchanged; this should be confirmed by the first test written. The cut can fall between an Arabic base letter and the combining marks that follow it. The doc comment explains that ZWNJ and ZWJ are kept deliberately because Arabic and Persian shaping needs them, which any change must preserve.
+
+**Evidence**
+
+- `crates/tn-mcp-security/src/budget.rs:144-163` — `sanitize_text` counts scalar values, breaks at the limit, appends no marker
+- `crates/tn-mcp-security/src/budget.rs:166-172` — `is_neutralised` removes hidden-format and control characters except newline and tab
+- `crates/tn-mcp-security/src/budget.rs:116-124` — documented decision to keep ZWNJ and ZWJ
+- [TD-110](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-110)
+- Technical-debt item TD-110 (impact 1, risk 2, effort 2): Sanitiser truncation can split a grapheme and does not mark the cut
+
+## Gap and impact
+A truncated Arabic title can end on a base letter whose marks were dropped, so it renders differently from the source, and a model or user cannot tell from the string that it was shortened. Line and paragraph separators can break layout in clients that treat them as line breaks. Impact is low and limited to long or unusual text.
+
+## Proposed tasks
+- [ ] Choose the segmentation approach (grapheme clusters through a Unicode segmentation crate already acceptable to the dependency policy, or a smaller rule that never ends on a base followed by combining marks) and note it in the pull request.
+- [ ] Cut at the chosen boundary and append a visible marker inside the string when the cut happens; keep the changed flag.
+- [ ] Decide whether the limit counts the marker, and document it on the method.
+- [ ] Add U+2028 and U+2029 to the characters removed, keeping ZWNJ and ZWJ.
+- [ ] Add unit tests: Arabic letter with combining marks at the cut point, marker present on cut and absent otherwise, U+2028 and U+2029 removed, ZWNJ and ZWJ kept, text exactly at the limit.
+- [ ] Check the tool-output golden tests and update any that contain truncated text.
+
+## Acceptance criteria
+- [ ] A unit test cuts an Arabic base letter followed by combining marks at the limit and shows the marks are not separated from the base.
+- [ ] A unit test shows a truncated string ends with the marker and an untruncated string does not.
+- [ ] A unit test shows U+2028 and U+2029 are removed and ZWNJ and ZWJ are kept.
+- [ ] `cargo test -p tn-mcp-security --locked` and the conformance sanitisation tests pass.
+
+## Dependencies and sequencing
+- Part of "Hostile portal content is contained, sanitised and fetched only from trusted hosts" (number assigned when created) (Hostile portal content is contained, sanitised and fetched only from trusted hosts).
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A grapheme crate adds a dependency to the security crate and needs a dependency-policy check. A marker changes output length and the text clients see, which may affect golden tests. Not doing the work leaves a cosmetic defect only.
+
+## Related architecture documentation
+- Technical debt [TD-110](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-110)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-237 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

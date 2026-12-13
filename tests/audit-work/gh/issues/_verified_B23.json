@@ -1,0 +1,55 @@
+{
+ "batch": "B23",
+ "items": [
+  {
+   "key": "I-204",
+   "verdict": "UPHELD",
+   "changes": "none"
+  },
+  {
+   "key": "I-223",
+   "verdict": "CORRECTED",
+   "changes": "Qualified bare file names (server.rs, climate_live.rs) with full repo-relative paths; facts otherwise verified against code."
+  },
+  {
+   "key": "I-227",
+   "verdict": "UPHELD",
+   "changes": "none"
+  },
+  {
+   "key": "I-228",
+   "verdict": "UPHELD",
+   "changes": "none"
+  },
+  {
+   "key": "I-230",
+   "verdict": "UPHELD",
+   "changes": "none"
+  },
+  {
+   "key": "I-244",
+   "verdict": "CORRECTED",
+   "changes": "Removed claim that a shared walk exists (the library walk is private; other walk copies have different signatures); removed false statement that a failure hides other tests in the same binary; acceptance for helper search made precise."
+  },
+  {
+   "key": "I-245",
+   "verdict": "CORRECTED",
+   "changes": "Replaced invented repetition count (50) in acceptance with a recorded repetition count."
+  },
+  {
+   "key": "I-246",
+   "verdict": "CORRECTED",
+   "changes": "Marked the claim that only count and tree tests enumerate servers/ as taken from the debt record."
+  },
+  {
+   "key": "I-247",
+   "verdict": "CORRECTED",
+   "changes": "Made the vague 'uppercase letters it should map' property testable."
+  },
+  {
+   "key": "I-184",
+   "verdict": "CORRECTED",
+   "changes": "Removed reference to plan wording the reader never saw; made the public API acceptance criterion observable."
+  }
+ ]
+}

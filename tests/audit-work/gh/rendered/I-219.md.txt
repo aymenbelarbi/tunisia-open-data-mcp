@@ -1,0 +1,64 @@
+# [Engineering] CI installs the Rust toolchain and fuzz tooling once per run, with caches
+
+## Outcome
+CI installs the Rust toolchain from the pinned toolchain file instead of a second 'stable' download, builds or fetches the fuzz tool once rather than compiling it in each fuzz matrix job, and keeps the audit and SBOM tools in a cache that does not depend on saving after failure. The change is measured: run times before and after are recorded in the issue.
+
+## Type and priority
+**Engineering** · **P3** — P3: this is a cost and speed matter. Nothing is incorrect, but the repository's CI already stopped once because of account spending, so cheaper runs reduce the chance of that recurring. No target saving is claimed.
+
+## Related architecture questions
+- [Q099](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/09-evolution-versioning-and-extensibility.md#q099) — How will automated contract tests verify that new releases preserve expected behavior for existing tools and clients? — decision `DECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+`rust-toolchain.toml` pins channel 1.94 with rustfmt and clippy (`rust-toolchain.toml:1-6`). Even so, `dtolnay/rust-toolchain@stable` is a step in 12 places: four in `ci.yml`, three each in `release.yml` and `security-scan.yml`, and one each in the portal characterisation and portal drift workflows. Inference: because cargo honours the toolchain file, the 'stable' install is a second download that the build does not use, except where a job needs a component or target the file does not declare; that needs checking per job.
+
+The fuzz workflow runs six matrix targets (`.github/workflows/fuzz.yml:31-32`); each runs `cargo install cargo-fuzz --version 0.13.2 --locked` (`.github/workflows/fuzz.yml:45-46`), so the tool is compiled six times per run. The security scan restores a cargo-audit binary from `Swatinem/rust-cache` with `cache-on-failure: true`, and a comment there says that without it the tool was compiled on every run, 351 of the job's 375 seconds (`.github/workflows/security-scan.yml:28-45`). The SBOM job installs `cargo-cyclonedx` with `cargo install` at `.github/workflows/security-scan.yml:88-89` with no version-checked skip.
+
+**Evidence**
+
+- `rust-toolchain.toml:1-6` — channel 1.94 pinned with components
+- `grep -c 'rust-toolchain@stable' .github/workflows/*.yml` — 4 in ci, 1 in portal-characterisation, 1 in portal-drift, 3 in release, 3 in security-scan
+- `.github/workflows/fuzz.yml:31-32` and `:45-46` — six matrix targets, each running `cargo install cargo-fuzz`
+- `.github/workflows/security-scan.yml:28-45` — cache-on-failure and a version-checked cargo-audit install; the comment records the compile time lost without it
+- `.github/workflows/security-scan.yml:88-89` — cargo-cyclonedx compiled by `cargo install` in the SBOM job
+- [TD-111](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-111) — the technical-debt item; partly tracked as CI-22
+- Technical-debt item TD-111 (impact 2, risk 1, effort 2): Toolchain installs are redundant and uncached across workflows
+
+## Gap and impact
+Each run repeats downloads and compiles that add nothing to the verdict, on an account where cost has already blocked CI. The fuzz job in particular pays the tool build six times. The cost is time and spend, not correctness.
+
+## Proposed tasks
+- [ ] Measure first: record the duration of the toolchain install, the fuzz tool install and the SBOM tool install steps from a recent run of each workflow, so the change can be judged against them.
+- [ ] For each of the 12 toolchain steps, determine whether the pinned file already provides what the job needs (components, targets); remove the step or have it read the channel from the file where it does; keep an explicit toolchain for the MSRV and fuzz nightly jobs, whose selectors are intentional.
+- [ ] Fetch a prebuilt cargo-fuzz release at the pinned version with checksum verification, or build it once in a prior job and share it as an artifact or cache; keep the version pin.
+- [ ] Give the audit and SBOM tools one caching approach, keyed on the tool version, that is saved on success and does not rely on cache-on-failure.
+- [ ] Keep the conformance tests that compare the toolchain selectors passing, and record the before and after durations in the issue.
+
+## Acceptance criteria
+- [ ] The count of `dtolnay/rust-toolchain@stable` steps is lower than 12 or each remaining one has a comment naming why the pinned file is not enough.
+- [ ] A fuzz workflow run compiles cargo-fuzz at most once, shown by the run logs.
+- [ ] The security scan and SBOM jobs restore their tools from a cache on a second run, shown by the logs.
+- [ ] `cargo test -p tn-conformance --test workflow_hygiene --locked` and the toolchain parity tests pass.
+- [ ] The issue records measured durations before and after.
+
+## Dependencies and sequencing
+- Part of "Supply chain and CI verdict restored: green dependency scan, running CI and pinned workflow actions" (number assigned when created) (Supply chain and CI verdict restored: green dependency scan, running CI and pinned workflow actions).
+Best done after the action-pinning issue, so each new or changed step is written with a pinned reference once. Needs working runners to measure.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Removing a 'stable' install can break a job that relied on a component the file lacks; per-job checking guards that. A prebuilt fuzz tool adds a download whose integrity must be verified, so the checksum step is mandatory. Caches can hold stale tools; keying on the version avoids it. Doing nothing leaves repeated cost.
+
+## Related architecture documentation
+- [09-evolution-versioning-and-extensibility.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/09-evolution-versioning-and-extensibility.md) — the authoritative answers for the questions above
+- Technical debt [TD-111](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-111)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-219 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

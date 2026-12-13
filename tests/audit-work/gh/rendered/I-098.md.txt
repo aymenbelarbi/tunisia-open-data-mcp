@@ -1,0 +1,67 @@
+# [Documentation] Ready-made, test-parsed client configurations exist for every client named as a v1 target
+
+## Outcome
+For every client that the v1 client-target decision names, the repository has an `examples/<client>/` folder with a ready configuration and a one-line install command, a test that parses each configuration file, and a dated entry in the client-verification log. Readers of the examples no longer have to guess how to connect those clients.
+
+## Type and priority
+**Documentation** · **P2** — P2: integration for clients other than Claude Desktop and Cursor is guesswork today and the audience is non-technical, but the effect is on adoption and the work cannot start until the client list is decided.
+
+## Related architecture questions
+- [Q094](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q094) — What documentation, examples, metadata, and machine-readable descriptions are needed for reliable tool selection and integration? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+The `examples/` folder holds ready configurations for two clients, Claude Desktop (`examples/claude-desktop/config.json`) and Cursor (`examples/cursor/mcp.json`), plus hand-run protocol requests (`examples/cli/`), a remote deployment sample (`examples/hosted/`) and a prompt walk-through (`examples/prompts/flagship-path.md`). Claude Code appears only as one command in the examples index (`examples/README.md:36-43`); there is no folder for it. VS Code, Windsurf, Zed, Gemini CLI, Codex and ChatGPT have no example.
+
+The hand-run requests are guarded by `tests/conformance/tests/handshake_examples.rs::every_snippet_file_shows_the_stateless_form`, and README tool names and counts are checked. Inference: from the file listing, no test parses the two existing client configuration files; this was not searched for exhaustively.
+
+The compatibility document claims client support without a dated log; that is addressed by a separate planned issue. The previous audit listed this gap as MCP-14 in epic #80. Which clients are in scope for v1 is an undecided owner question (item 29 of #68).
+
+**Evidence**
+
+- `examples/README.md:36-43` — lists configurations for Claude Desktop and Cursor and gives a single command for Claude Code.
+- `ls examples` — shows only `claude-desktop`, `cli`, `cursor`, `hosted` and `prompts`; no other client folder exists.
+- `tests/conformance/tests/handshake_examples.rs::every_snippet_file_shows_the_stateless_form` — guards the hand-run examples, not client configuration files.
+- #80 — the open epic listing configurations for further clients as open work.
+- #68 — item 29 (client verification) is unticked.
+
+## Gap and impact
+A user of any client outside the two exemplified has no tested starting point, and the project makes no verified claim for them. The impact is friction and wrong or untested configurations in the wild; it does not affect data returned by the servers. Whether a given client is worth supporting is the owner's decision, so this issue covers only the clients that decision names.
+
+## Proposed tasks
+- [ ] Take the client list from the v1 client-target decision; if a client is added later, repeat the steps below for it.
+- [ ] For each client, check the vendor's current documentation for where its MCP configuration lives, the file format and the transport it supports, and record the documentation source and the date in the folder's README.
+- [ ] Add `examples/<client>/` with the configuration file (or the single command where the client has no file) and a short README with the one-line install command and how to confirm the server is connected.
+- [ ] Add a test under the existing conformance tests that parses every configuration file in `examples/` (JSON, TOML or YAML as applicable) and checks the server command, arguments and any environment names against the shipped binaries.
+- [ ] Extend the docs check so every client named in the compatibility document has an examples folder and a row in the client-verification log.
+- [ ] Run each configuration in the real client by hand and enter the result (client, version, operating system, transport, server commit, date) in the client-verification log; where it cannot be run, say so in the log instead of claiming support.
+- [ ] Update the examples index and the README install section to list the new clients.
+
+## Acceptance criteria
+- [ ] `examples/<client>/` exists for every client in the v1 client-target decision, each containing a configuration or a one-line command and a README.
+- [ ] A conformance test parses every configuration file under `examples/` and passes with `cargo test --locked`; it fails when a file is made invalid JSON or names a binary that does not exist (shown once).
+- [ ] The client-verification log has a dated row for each of those clients, or an explicit not-verified row with the reason.
+- [ ] The docs check fails when a client is named as supported in the compatibility document without an examples folder.
+
+## Dependencies and sequencing
+- Part of "Users and contributors can install, connect, learn and extend the servers without guesswork" (number assigned when created) (Users and contributors can install, connect, learn and extend the servers without guesswork).
+- Blocked by "Decide the v1 client and transport targets and how search and fetch behave across installed servers" (number assigned when created) ([Decision] Decide the v1 client and transport targets and how search and fetch behave across installed servers).
+- Blocked by "Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard" (number assigned when created) ([Documentation] Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard).
+Blocked by the decision on v1 client and transport targets (which clients) and by the client-verification log work (where the dated rows go). Writing configurations before the decision risks documenting clients the project will not support.
+
+## Decision owner / accountable role
+Product Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Each added client is a configuration format the project must keep correct as the client changes; the parse test and dated log limit silent drift but do not prevent a client changing its format. Verifying by hand needs access to each client and is the owner's time. Documenting only the clients decided keeps the claim honest; not doing this leaves users to guess and leaves the support matrix unevidenced. No portal is contacted and no secret is needed, since the servers use no credentials.
+
+## Related architecture documentation
+- [08-mcp-protocol-client-interoperability-and-developer-experience.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md) — the authoritative answers for the questions above
+- Risk [R-21](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-21) — Client interoperability and protocol evolution are asserted rather than evidenced
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-098 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

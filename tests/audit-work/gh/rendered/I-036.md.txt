@@ -1,0 +1,74 @@
+# [Decision] Decide parser isolation for portal files: in-process guards only or a resource-limited child process
+
+## Outcome
+The Security Owner chooses and records how portal files are parsed: in-process guards only, a resource-limited child process, or in-process guards with an interim restriction on the riskiest formats (legacy XLS, PDF reading) until containment exists. The choice closes item 13 and informs item 14 of #68, and the proposed decision record on untrusted portal content is updated by its owner. The confirmed memory-bound violations are fixed in their own issues whichever option is chosen.
+
+## Type and priority
+**Decision** · **P1** — P1: parsing of third-party files runs in the same process that serves every remote caller, and the code states that an allocation abort cannot be contained in-process. Review findings show a 1.2 MB XLS file driving about 7.7 GB of memory and a small PDF producing gigabytes of text, so one crafted file listed by a portal could end all sessions. The decision is the only item in the group with a real architectural cost.
+
+## Related architecture questions
+- [Q146](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q146) — How will execution contexts, temporary files, intermediate results, query parameters, and sensitive variables be isolated and cleaned up after execution? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Spreadsheets, PDFs and the statistics portal's XML are parsed in-process. Parsing runs on a blocking pool of two slots with a 30 second wait and run deadline; an overrunning parse keeps its thread and slot until it finishes and cannot be killed (`crates/tn-mcp-common/src/blocking.rs:129-147`). The module documentation states plainly that it does not contain an abort, that a stack overflow or failed allocation ends the process on any thread, and that only a separate process would contain it, which is an owner decision (`crates/tn-mcp-common/src/blocking.rs:30-34`; `docs/01-program/SECURITY-MODEL.md:30`).
+
+In-process guards exist: size caps before parsing, decompression ratio caps, format sniffing, and a PDF model built before the extractor sees the file (`crates/tn-tabular/src/pdf_guard.rs`). Per-call execution has a ten-minute deadline, cancellation and panic containment (`crates/tn-mcp-common/src/instrument.rs:254-286`). No portal data is written to temporary files.
+
+Confirmed review findings show the guards can be exceeded: a 1.2 MB legacy XLS used about 7.7 GB of memory ([CR-007](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-007)), a small PDF passes the guard and makes the extractor produce gigabytes of text ([CR-010](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-010)), and unbounded element nesting in the statistics portal's XML aborts the process (`crates/tn-ins-client/src/elements.rs:110`, [CR-006](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-006)). The debt item records that parsing hostile bytes in the serving process lets one payload end every session ([TD-094](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-094)). A search of `crates` and `servers` for `setrlimit` or `RLIMIT` found nothing. The owner decision is open as item 13 of #68 (tracked under #70); no option is ticked.
+
+**Evidence**
+
+- `crates/tn-mcp-common/src/blocking.rs:30-34` — the module says it does not contain an abort and that only a separate process would.
+- `crates/tn-mcp-common/src/blocking.rs:129-147` — a parse holds its permit until it finishes, even after the deadline; the thread cannot be killed.
+- `docs/01-program/SECURITY-MODEL.md:30` — file-parser abuse controls listed, including the PDF model, and the admitted limit that only a separate process stops an abandoned parse.
+- `crates/tn-mcp-common/src/instrument.rs:254-286` — per-call select over cancellation, deadline and the call, with panic containment.
+- `crates/tn-tabular/src/pdf_guard.rs` — the PDF is modelled before lopdf or pdf-extract sees it.
+- Review findings [CR-010](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-010) and [CR-007](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-007) — a small PDF and a 1.2 MB XLS driving gigabytes of memory.
+- Command run during the audit: a search of `crates` and `servers` for `setrlimit` and `RLIMIT` produced nothing.
+- Issues #68 (item 13: in-process guards or a resource-limited child process; item 14: legacy XLS and PDF reader on by default) and #70.
+- `crates/tn-ins-client/src/elements.rs:110` — unbounded element nesting in the statistics XML aborts the process ([CR-006](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-006)).
+- Technical-debt item TD-094 (impact 4, risk 3, effort 4): Hostile third-party bytes are parsed in the same process that serves every remote caller; an allocation failure or long parse takes all sessions down
+
+## Gap and impact
+The owner has not chosen between containing hostile files with bounds inside the serving process and containing them in a separate, resource-limited process. Until then, an allocation abort or stack overflow from a crafted spreadsheet, PDF or XML document takes down every remote caller at once, and the abandoned-parse behaviour leaves slots occupied. The inputs must come from a portal-listed file or response; the product's allowlist includes hosts the family does not control, so a compromised or abused source is plausible but not observed. The impact is availability of a shared remote server; no data disclosure is established.
+
+## Proposed tasks
+- [ ] Prepare the options with consequences for the Security Owner: (P1) in-process guards only, with the confirmed bound violations fixed and regression-tested; (P2) a re-executed child process under operating-system resource limits and a hard wall-clock kill; (P3) interim default-off for legacy XLS and the PDF reader until containment lands. State for each what it contains, what still takes the process down, the start-up and data-transfer cost, and the platform differences (the platform question is item 10 of #68).
+- [ ] Measure, on crafted fixtures kept out of the default test run where they are large, the memory and time each existing guard permits for the XLS and PDF inputs from the review findings and for the deeply nested XML input, so the owner decides on recorded numbers. Do not run live portal tests.
+- [ ] List which resources in the corpus are published only in legacy XLS or PDF, from recorded fixtures, so the cost of option P3 to users is stated.
+- [ ] The Security Owner records the choice, a dated entry that ticks item 13 (and states the answer to item 14) of #68 and updates the security model; the proposed decision record is updated by its owner. Do not presuppose which option wins when drafting follow-up work.
+- [ ] Name the regression tests the choice requires: the crafted XLS and PDF inputs and the nested XML input are refused or contained without the server process ending, and a version-pin test ties the PDF guard's memory model to the PDF library versions it was measured on.
+
+## Acceptance criteria
+- [ ] Item 13 of #68 is ticked with the chosen option and a dated note, and item 14 shows the owner's answer on legacy XLS and the PDF reader.
+- [ ] `docs/01-program/SECURITY-MODEL.md` states the chosen isolation option, what it contains and what it does not, and the blocking-pool module documentation matches.
+- [ ] A table records the measured memory and time for the crafted XLS, PDF and nested XML inputs under the current guards.
+- [ ] Follow-up engineering issues exist for the chosen option and for the regression tests that show the crafted inputs are refused or contained without terminating the server process.
+
+## Dependencies and sequencing
+- Part of "Hostile portal content is contained, sanitised and fetched only from trusted hosts" (number assigned when created) (Hostile portal content is contained, sanitised and fetched only from trusted hosts).
+- Blocks "Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on" (number assigned when created) ([Validation] Version-pin test ties the PDF guard's memory model to the lopdf and pdf-extract versions it was measured on).
+None blocks this decision. It informs the version-pin test for the PDF guard. The confirmed bound violations in the XLS, PDF and XML parsers are fixed in their own issues and are not waiting for this decision.
+
+## Decision owner / accountable role
+Security Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A child process contains aborts and memory exhaustion but adds start-up cost or a worker pool, data transfer between processes, a second executable or re-exec path, and platform differences. In-process guards are cheap but an allocation abort still ends all sessions, and every new parser path needs its own bound. Disabling legacy XLS and PDF removes the worst paths but loses resources published only in those formats. Assumption: restart-on-crash by a supervising layer is a deployment matter outside this repository and is not relied on here. The hostile-file likelihood is Medium because inputs must come from a listed source. Not deciding leaves the shared process exposed to a single crafted file. Related risks are the cache correctness and source fragility risks.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- [ADR-0009](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md) — Handling of untrusted portal content (status: proposed)
+- Risk [R-05](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-05) — Hostile or corrupted portal files can exhaust memory or time, or abort the process that serves every caller
+- Risk [R-07](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-07) — Untrusted portal text reaches the model without a uniform success-path sanitisation backstop
+- Risk [R-19](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-19) — Dead and third-party-controlled hosts remain on the HTTPS download allowlist, and redirect failures can pass as bodies
+- Risk [R-20](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-20) — Cache correctness and durability: weak keys, unchecked disk entries and soft-404 caching
+- Technical debt [TD-094](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-094)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-036 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

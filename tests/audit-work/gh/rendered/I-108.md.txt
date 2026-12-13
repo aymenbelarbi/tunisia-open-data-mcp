@@ -1,0 +1,74 @@
+# [Investigation] Survey per source the validators, range and modified-since support and observed update cadence
+
+## Outcome
+A dated, read-only survey, run from a network that can reach the Tunisian hosts, that records for every source and file-serving host which validators (ETag, Last-Modified, Content-Length), range requests, modified-since parameters and DCAT paging behaviour it supports, and what update cadence was observed. Each entry is marked verified or not reachable and carries the probe command. The result is the evidence the decision on retrieval mode and refresh windows needs.
+
+## Type and priority
+**Investigation** · **P2** — P2: nothing is broken today, but two later decisions (retrieval mode per source, and whether conditional refresh is worth building) cannot be made on evidence until the survey exists. The only recorded observation suggests validators may be meaningless on at least one host, so building revalidation first would be a guess.
+
+## Related architecture questions
+- [Q207](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q207) — Which retrieval operations can use source-side filtering, pagination, bulk endpoints, incremental retrieval, or conditional requests to reduce transfer and processing time? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q024](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q024) — Which sources support incremental retrieval, change detection, filtering, pagination, bulk downloads, conditional requests, or other efficient extraction methods? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q029](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q029) — How will synchronization schedules and refresh policies account for the different update frequencies and reliability characteristics of government sources? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+No conditional-request code exists. A search of the Rust sources and Cargo manifests for `If-None-Match`, `ETag` and `If-Modified-Since` finds nothing ([Q024](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q024), [Q207](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q207)). Cache refresh therefore re-downloads whole files after the 24 h window.
+
+The only recorded measurement of validator behaviour is an ignored live test: on 2026-08-17 all seven Environment ministry workbooks reported one identical `Last-Modified`, which the test comments read as a deploy stamp rather than a per-file revision date. That test was not run in this audit.
+
+CKAN search and DataStore calls push filters, paging, sort and field selection to the portal. A bulk `/dcat.json` method (`dcat_page`, 100 datasets per page) exists in the client and is gated on detected capability, but no tool calls it. The CKAN `modified_since`-style filter is not exposed.
+
+Source cadence is recorded almost nowhere: the agridata profile notes that climate stations update hourly, and no cadence field exists in code. Refresh windows are fixed by cache kind, not by source.
+
+Inference: whether the other portals send usable validators or accept range requests is unknown. The audit container could not reach the `.tn` hosts, so none of this was probed; the need to probe from inside Tunisia is already noted in #68.
+
+**Evidence**
+
+- `crates/tn-html-crawl/tests/environnement_live.rs:44-64` — ignored live test documenting that all seven workbooks shared one `Last-Modified` on 2026-08-17 and that it is a deploy stamp; the only recorded validator observation.
+- `crates/tn-ckan-client/src/client.rs:497-520` — `dcat_page` bulk export, capability gated, 100 per page, the DCAT export endpoint is used because the portal's catalogue export endpoint returns HTTP 500.
+- `crates/tn-http/src/client.rs:29-32` — per-response ceiling of 32 MiB, the size a needless re-download can reach.
+- `docs/07-reference/REVERIFY-2026-12-11.md` — latest re-verification; records that transport and INS did not answer from the audit network and that the national catalogue sits behind a web firewall.
+- Command run during the audit: a case-insensitive search of `crates` and `servers` Rust sources and manifests for `if-none-match|etag|if-modified-since|conditional request` returned 0 lines.
+- Command run during the audit: a search for `dcat_page` outside the client crate and tests returned 0 lines (no consumer).
+
+## Gap and impact
+Cadence and validator support are unmeasured for every source except one. Without them the project cannot say whether a 24 h refresh is too long, too short or wasteful, nor whether conditional revalidation would save anything. The decision on each source's retrieval mode (including use of the DCAT bulk export) is blocked on this evidence. Impact is on efficiency and freshness accuracy for operators and users, not on correctness today.
+
+## Proposed tasks
+- [ ] Agree the probe list with the Technical Lead: each CKAN portal, the INS portal, the Interior listing and file host, and the Environment file host, with the largest representative resource per file host.
+- [ ] Write the probe procedure using read-only requests only (GET and HEAD, with a small `Range` request) through the project's normal HTTP client, with TLS verification on and the documented per-host rate limits; no new live test is enabled by default.
+- [ ] Run the probes from a network that can reach the `.tn` hosts and record per host: `ETag`, `Last-Modified`, `Content-Length`, `Accept-Ranges` and the response to a conditional request.
+- [ ] For CKAN portals record whether a `metadata_modified` filter works through `fq` and how the DCAT export paging behaves (page size, last page, failure mode).
+- [ ] Sample update cadence per source by repeating a cheap probe over a period the owner chooses, and record the observed cadence or mark it unmeasured.
+- [ ] Record the result as a dated section in the reference documents, one row per source and host, each marked verified or not reachable, with the exact probe commands; for hosts that stay unreachable say so explicitly.
+- [ ] Add a short summary of what the evidence implies for the retrieval-mode decision and for conditional refresh, without making either decision.
+
+## Acceptance criteria
+- [ ] A dated section in `docs/07-reference/` lists every source and file-serving host with validator headers, range support, modified-since parameters, DCAT paging behaviour and observed cadence.
+- [ ] Each row is marked verified or not reachable and includes the command that produced it.
+- [ ] The Environment host row states whether the seven workbooks still share one `Last-Modified`.
+- [ ] The probe procedure issues no write requests and does not disable TLS verification, and is not run by default test commands.
+
+## Dependencies and sequencing
+- Part of "Caching and retrieval are explicit, truthful and efficient" (number assigned when created) (Caching and retrieval are explicit, truthful and efficient).
+- Blocks "Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export" (number assigned when created) ([Decision] Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export).
+Needs a network that can reach the `.tn` hosts (see #68). The decision issue on the retrieval mode of every source consumes this result.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Probing government portals adds load; keep it to a handful of read-only requests and respect the per-host rate profiles. A single probe day may misrepresent cadence, so the record should state its sampling window. Assumption: the portals' behaviour from Tunisia matches what any client sees; a web firewall may treat probes differently. Not doing the survey keeps the project choosing refresh policy without evidence.
+
+## Related architecture documentation
+- [03-source-integration-and-data-acquisition.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md) — the authoritative answers for the questions above
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Risk [R-09](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-09) — Source fragility: portal shapes, hosts and markup can change without a signal, and live evidence is manual
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-108 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

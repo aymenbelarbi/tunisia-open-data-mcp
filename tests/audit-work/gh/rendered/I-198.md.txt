@@ -1,0 +1,71 @@
+# [Bug] Tabular row tools resolve column names and formats correctly: control characters, count columns
+
+## Outcome
+Tabular row tools can address every column the portal exposes: columns whose names contain control characters are selectable and filterable, the column-name resolver no longer picks a misspelled count column or a file-name column as the row name, and a usable mimetype is used when the declared format is an empty string. Each case is covered by a fixture test.
+
+## Type and priority
+**Bug** · **P2** — P2: the control-character case makes real columns of a recorded openculture resource impossible to filter by either spelling, and the format case refuses files the tools could read. The resolver case has limited reach because production tools use pinned names, so the group is not higher.
+
+## Related architecture questions
+- [Q045](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q045) — How will missing values, malformed values, duplicates, inconsistent formats, conflicting records, invalid relationships, and suspicious outliers be detected and handled? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Three defects were confirmed in the code review.
+
+(1) `query_tabular_dataset` rejects any filter key that contains a control character (`crates/tn-ckan-server/src/rows.rs:223-228`), while column names returned to the caller pass through the sanitiser, which drops control characters (`crates/tn-ckan-server/src/rows.rs:283`). A recorded openculture resource has fields whose true names carry CP850 bytes decoded as U+0082 and U+008A; the shown name no longer equals the field and the true name is refused locally. Assumption: the fixture's resource id and field names are as the review recorded; the fixture is `fixtures/ckan/openculture_datastore_schemas.json`.
+
+(2) The name resolver guards against count columns by the prefixes nombre, nombres, nbr and nb (`crates/tn-ckan-server/src/columns.rs:139-141`) but accepts any name starting with `nom` or `non` (`crates/tn-ckan-server/src/columns.rs:250-254`), so the recorded agridata column `Nonbre_lacs` resolves as a name and a file-name column is also accepted. The property test checks only the nombre and nbr prefixes (`crates/tn-ckan-server/tests/column_properties.rs:340-341`).
+
+(3) The format hint is `resource.format.as_deref().or(resource.mimetype.as_deref())`, so an empty-string format wins over a usable mimetype (`crates/tn-ckan-server/src/rows.rs:402-407`, same pattern for PDFs at `crates/tn-ckan-server/src/rows.rs:722-728`). The catalogue code already documents that empty formats occur upstream (`crates/tn-ckan-server/src/catalog.rs:877-879`). Production tools use pinned column names or year and place only, so the resolver defect mainly affects library callers and drift hints (inference).
+
+**Evidence**
+
+- `crates/tn-ckan-server/src/rows.rs:223-228` — filter keys with control characters are refused.
+- `crates/tn-ckan-server/src/rows.rs:283` — column names are cleaned through the sanitiser, dropping control characters.
+- `fixtures/ckan/openculture_datastore_schemas.json` — recorded fields with C1 control characters in their names.
+- `crates/tn-ckan-server/src/columns.rs:139-141` and `crates/tn-ckan-server/src/columns.rs:250-254` — count-prefix guard versus `nom`/`non` prefix match.
+- `crates/tn-ckan-server/tests/column_properties.rs:340-341` — the property test checks only two count prefixes.
+- `crates/tn-ckan-server/src/rows.rs:402-407` and `crates/tn-ckan-server/src/rows.rs:722-728` — empty format shadows the mimetype.
+- `crates/tn-ckan-server/src/catalog.rs:877-879` — comment that empty-string formats occur upstream.
+- `crates/tn-ckan-server/src/rows.rs:223` — code-review finding CR-021 (medium, confirmed): Columns whose names contain C1 control characters cannot be addressed by name
+- `crates/tn-ckan-server/src/columns.rs:141` — code-review finding CR-085 (low, confirmed): Name resolver can pick a count column spelled `Nonbre_`, and a file-name column
+- `crates/tn-ckan-server/src/rows.rs:402` — code-review finding CR-092 (low, confirmed): An empty-string format hides a usable mimetype, so readable files are refused
+
+## Gap and impact
+A model cannot filter on or select some real columns, may be told a lake count is the row name, and is told a CSV or PDF is unsupported when the mimetype says otherwise. These are failures to answer, or wrong labels, rather than corrupted values; they reduce the share of portal data the tools can actually read.
+
+## Proposed tasks
+- [ ] Add failing fixture tests first: filtering and selecting the openculture columns with control characters; resolving the agridata `Nonbre_lacs` columns; reading a resource with format '' and mimetype text/csv, and one with application/pdf.
+- [ ] Choose how control characters in column names are represented (an escaped form accepted in filters and fields, or a server-side map from cleaned to original names) and document the choice in the tool descriptions.
+- [ ] Extend the count guard to the misspelled prefixes seen in the corpus and exclude file-name columns; extend the property test to every count spelling in the fixtures.
+- [ ] Treat blank or whitespace formats as absent before the mimetype fallback, in both the tabular and PDF paths; infer from the URL extension only as a last resort and say so in the hint.
+- [ ] Run the crate tests and the documentation check.
+
+## Acceptance criteria
+- [ ] A named test filters on the openculture column whose name contains a control character and receives rows; the name shown to the caller can be passed back unchanged.
+- [ ] A named test asserts that the resolver does not return `Nonbre_lacs` or a file-name column as the name column for the recorded agridata schema, and the property test covers every count spelling in the fixtures.
+- [ ] A named test reads a resource with format '' and mimetype text/csv through the tabular tool and one with application/pdf through the PDF tool.
+- [ ] `cargo test -p tn-ckan-server --locked` passes.
+
+## Dependencies and sequencing
+- Part of "Spreadsheet, CSV and PDF content is read without silent alteration" (number assigned when created) (Spreadsheet, CSV and PDF content is read without silent alteration).
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Accepting an escaped name changes the contract for column names shown to callers, so the compatibility policy applies. Extending the count guard could exclude a genuine name column that starts with the same letters; the fixture corpus bounds that risk but does not remove it. Falling back to the mimetype could route a mislabelled file to a parser, which the parser's size and format checks still bound.
+
+## Related architecture documentation
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- Code review [CR-021](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-021)
+- Code review [CR-085](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-085)
+- Code review [CR-092](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-092)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-198 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

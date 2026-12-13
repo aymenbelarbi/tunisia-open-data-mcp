@@ -1,0 +1,74 @@
+# [Decision] Decide the acceptable staleness of each information type so cache windows can be aligned to it
+
+## Outcome
+The Product Owner records, for each information type the servers relay (catalogue metadata, parsed file contents, statistics series, pinned resource maps), the oldest an answer may be before it must be refreshed or caveated. The Technical Lead can then check every cache window and grace period against that table. The decision is recorded in the repository's cache policy document and in the proposed decision record on caching.
+
+## Type and priority
+**Decision** · **P2** — P2: the current windows work and stale values are labelled, so nothing is failing; but without a stated requirement the caching work in the same milestone (refresh deadlines, skipping uncached metadata calls, paging reuse) has no target to be judged against, and the risk of cached answers being read as fresh is rated Medium.
+
+## Related architecture questions
+- [Q213](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q213) — What caching strategy is appropriate for each information type based on access frequency, computational cost, change frequency, and freshness requirements? — decision `DECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Cache windows exist and are documented per surface, but none is derived from a stated freshness requirement.
+
+- Parsed tabular files: 24 h fresh plus 24 h stale grace. INS catalogue: 24 h plus 12 h. Crawl indices: 12 h plus 12 h (`crates/tn-cache/src/policy.rs:146-199`).
+- INS observations and CKAN metadata and rows are never cached. The INS exclusion follows the specification rule that portal downtime must fail clearly (`docs/02-server-specs/MCP-03-ins-dataportal-3.md:138-143`).
+- The policy table gives one-line reasons per surface (`docs/05-architecture/state-and-cache-policy.md:89-117`).
+- The strategy is uniform: a fixed time-to-live plus stale-on-failure. A grep for etag, if-none-match and if-modified-since over crates and servers returned nothing, so no conditional revalidation exists.
+- No benchmark harness or measured change rate exists in the repository, so the windows are not evidence-derived. Inference: they are reasonable defaults.
+- A parsed file can be served up to 48 h after it was fetched (24 h fresh plus 24 h grace, the grace part only after a failed refresh). The caller sees an age caveat only when the value is served stale, not on a fresh hit (`crates/tn-cache/src/entry.rs:46-51`).
+- The only freshness rules already fixed are that INS observations are never cached (a specification requirement) and that CKAN catalogue metadata and rows are not cached; the policy table records the latter as "not implemented" rather than as a freshness requirement.
+- Assumption: portal files may change faster than 24 h for some datasets; this is not measured.
+
+**Evidence**
+
+- `crates/tn-cache/src/policy.rs:146-199` — presets with the TTL and grace values for parsed files, INS catalogue and crawl indices
+- `docs/05-architecture/state-and-cache-policy.md:89-117` — per-surface TTL table with a one-line reason each
+- `docs/02-server-specs/MCP-03-ins-dataportal-3.md:138-143` — spec rule that INS downtime must fail clearly and not serve stale observations silently
+- `grep -rniE 'etag|if-none-match|if-modified-since' crates servers --include=*.rs` — no output: no conditional revalidation anywhere
+- `grep -rniE 'benchmark|criterion|load test' --include=*.rs --include=Cargo.toml crates servers fuzz` — only unrelated comment matches: no measured cost or change rate exists to derive windows from
+- `crates/tn-cache/src/entry.rs:46-51` — an age is returned only for values served stale, so fresh hits carry no age
+
+## Gap and impact
+There is no recorded requirement saying how old a statistic, a file parse or a catalogue entry may be before a user should be warned. The windows therefore cannot be tested or tuned, and a long window cannot be justified or shortened on evidence. The impact is on users who cite a retrieved answer as current and on maintainers who must choose windows by guesswork; it is a decision gap, not a defect in the code.
+
+## Proposed tasks
+- [ ] Prepare a table of information types (catalogue metadata, parsed file contents, statistics series, pinned resource maps, crawl indices) with today's TTL and grace taken from the policy presets.
+- [ ] For each type, list the options the owner can choose between: a maximum acceptable age, a visible-age caveat only, or revalidation against the portal's last-modified value, with the consequence of each for portal load and staleness.
+- [ ] List what evidence the owner needs and who gathers it (portal update cadence per dataset class is measured by the cadence investigation, not assumed here).
+- [ ] The Product Owner chooses a maximum acceptable age per information type, or states that none is required and why.
+- [ ] Record the decision in the cache policy document as a table of type, maximum age, evidence and resulting window, and update the proposed decision record on caching.
+- [ ] State that any later change of a window must cite the table.
+
+## Acceptance criteria
+- [ ] `docs/05-architecture/state-and-cache-policy.md` contains a section listing, for each information type, the maximum acceptable age, the evidence for it and the resulting TTL and grace, signed off by the Product Owner.
+- [ ] The proposed decision record on caching is updated by its owner to reflect the chosen option.
+- [ ] Each preset in `crates/tn-cache/src/policy.rs` is either shown to match the table or a follow-up issue for the mismatch is linked from the section.
+
+## Dependencies and sequencing
+- Part of "Caching and retrieval are explicit, truthful and efficient" (number assigned when created) (Caching and retrieval are explicit, truthful and efficient).
+- Blocks "Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel" (number assigned when created) ([Engineering] Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel).
+- Blocks "Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version" (number assigned when created) ([Engineering] Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version).
+- Blocks "Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window" (number assigned when created) ([Engineering] Paging find_* listings, places tools, PDF pages and INS observations reads the portal once per window).
+This decision feeds the refresh-deadline, uncached-metadata and paging-reuse engineering issues in the same milestone. It does not depend on them. Cadence measurements, if the owner wants evidence-based ages, come from the separate source-cadence investigation.
+
+## Decision owner / accountable role
+Product Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Assumption: shorter windows increase portal load, and the per-host rate limiters already protect portals. A strict age requirement may force conditional requests or live reads, which raises latency; a loose one keeps cost low but relies on the age caveat being visible. Not deciding keeps today's windows but leaves them unjustified.
+
+## Related architecture documentation
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Risk [R-06](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-06) — Cached answers are reported as freshly retrieved, and source period and update time are not separated from retrieval time
+- Risk [R-20](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-20) — Cache correctness and durability: weak keys, unchecked disk entries and soft-404 caching
+- Risk [R-09](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-09) — Source fragility: portal shapes, hosts and markup can change without a signal, and live evidence is manual
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-041 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

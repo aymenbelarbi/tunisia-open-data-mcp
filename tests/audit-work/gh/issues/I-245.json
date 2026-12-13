@@ -21,7 +21,7 @@
  ],
  "acceptance": [
   "`grep -rn 'tokio::time::sleep' crates/*/tests tests/conformance/tests` returns only tests marked as paused-clock, or each remaining use is listed with a reason in the testing documentation.",
-  "Running the instrumentation tests 50 times in a row on Linux, repeated with the test threads set high, yields no failure.",
+  "Running the instrumentation tests repeatedly on Linux, including with the test thread count set above the number of cores, yields no failure; the number of repetitions used is recorded in the pull request.",
   "No test writes to `target/` under the repository root; a search for `target/tmp` in tests returns nothing.",
   "One CI run records pass or fail for the Linux, macOS and Windows test legs, with a link in the issue."
  ],

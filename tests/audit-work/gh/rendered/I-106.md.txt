@@ -1,0 +1,67 @@
+# [Investigation] Measure INS indicator search and key lookup time on the largest dimension and decide on an index
+
+## Outcome
+The time of INS indicator search and of key lookup on the largest recorded INS dimension is measured with the offline harness, and a written conclusion, change or leave, with the numbers attached, is recorded. If the numbers justify a change, the conclusion names the change (a precomputed folded-name list and key map built when the dimension is cached) and its measured before and after effect.
+
+## Type and priority
+**Investigation** · **P3** — P3: a one-off audit measurement already showed that key lookup costs hundreds of milliseconds for one large answer, so the question is real, but the structures involved are small and the effect is bounded to large cube answers. The repeatable measurement and the decision are valuable and are cheap once the harness exists; the work is not urgent.
+
+## Related architecture questions
+- [Q197](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q197) — How do the current specialized access structures perform for full-text search, geospatial operations, administrative hierarchies, and time-series analysis, and where do benchmarks justify a change? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+INS indicator search (`DimensionElements::search`, `crates/tn-ins-client/src/elements.rs:259-307`) walks every element of the dimension tree and folds the name and the full name of each element on every query; `fold` allocates a new string per call (`crates/tn-mcp-common/src/text.rs:136-160`). `DimensionElements::by_key` (`elements.rs:245-251`) is `flat_map(Element::walk).find(...)`, and `walk` builds a vector of cloned paths for the whole tree before `find` sees the first element (`elements.rs:110-123`). The observation handler calls `by_key` for every observation and every non-indicator dimension (`crates/tn-ins-client/src/server.rs:957-962`), synchronously on an async worker. `len()` uses the same walk.
+
+No benchmark covers any of this. A one-off measurement made during the audit with a throwaway program, in release mode, on the repository's region fixture (`fixtures/ins/dimension_regions.xml`, 2,374 nodes) took about 630 ms for 9,774 key lookups on one dimension; a verifier reproduced about 639 ms ([CR-040](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-040)). That figure is not from the planned harness, is machine-specific and is not a committed baseline. Fact: the real indicator dimension has 7,361 elements and no recorded fixture is that large. Inference: sizes are small, so search per query is probably cheap compared with network time, but this is not measured; no index or search engine dependency exists in the workspace.
+
+**Evidence**
+
+- `crates/tn-ins-client/src/elements.rs:245-251` — `by_key` walks the whole tree per key.
+- `crates/tn-ins-client/src/elements.rs:110-123` — `walk` allocates a vector of path clones for the whole tree.
+- `crates/tn-ins-client/src/elements.rs:259-307` — `search` folds and scans every element name per query.
+- `crates/tn-ins-client/src/server.rs:957-962` — `by_key` is called per observation per dimension in the async handler.
+- `crates/tn-mcp-common/src/text.rs:136-160` — `fold` allocates per call.
+- Audit measurement (throwaway program, release build, region fixture of 2,374 nodes): 9,774 key lookups took about 630 ms; recorded as an indication only.
+- `fixtures/ins/dimension_regions.xml` — the recorded dimension fixture with the most elements (about 2,374); `fixtures/ins/dimension_indicators_sample.xml` is larger in bytes but holds about 800 elements. The real indicator dimension has 7,361 elements (`crates/tn-ins-client/src/elements.rs:5`), more than any fixture.
+- `crates/tn-ins-client/src/server.rs:945` — code-review finding CR-040 (medium, confirmed): Label lookup does an O(tree) allocating walk per observation per dimension, on the async worker
+
+## Gap and impact
+It is not known whether search per query or key lookup per observation is material compared with network time on realistic answers, or how the cost grows with a large cube. A hostile or accidental large answer could keep one worker busy without yielding, stalling other sessions in remote mode. Without a repeatable measurement, either an unnecessary index is built or a real cost is left. The impact is bounded to INS tools.
+
+## Proposed tasks
+- [ ] Using the offline performance harness, add cases for INS indicator search (several query shapes: exact, prefix, contains, accented French) and for key lookup on the largest recorded dimension fixture, at the number of observations of a realistic and of a large answer. Because no recorded fixture reaches the real 7,361 elements, also include a synthetic tree of that size built in the test and say so in the results.
+- [ ] Run the cases, record the numbers with the machine description and commit hash in the baseline file, and report allocations per call if the harness provides them.
+- [ ] Compare the cost with the time of the upstream request for the same tool recorded by the harness, so the share of local work is visible.
+- [ ] Write the conclusion (change or leave) with the numbers attached, and have the Technical Lead approve it; record it in the INS server documentation or in the pull request that closes this issue.
+- [ ] If the conclusion is change, specify the change (a key map and a folded-name list built once when the dimension is cached, and a lazy walk) and file or link the engineering issue that implements it, with the measured before figure as its acceptance baseline.
+
+## Acceptance criteria
+- [ ] The committed baseline contains search and key-lookup timings on the recorded fixture with the most elements and on a synthetic tree of 7,361 elements, with the commit and machine stated.
+- [ ] A written conclusion, change or leave, is recorded in the stated place with the numbers attached and approved by the Technical Lead.
+- [ ] If the conclusion is change, an engineering issue exists that names the structure to build and the before figure to beat.
+- [ ] The harness command that produces the numbers is documented and runs offline.
+
+## Dependencies and sequencing
+- Part of "Performance measured against decided objectives, with bounded worst-case latency" (number assigned when created) (Performance measured against decided objectives, with bounded worst-case latency).
+- Blocked by "Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures" (number assigned when created) ([Engineering] Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures).
+- Blocks "Selectors, parsed coordinates and folded names are prepared once, not on every call and page" (number assigned when created) ([Engineering] Selectors, parsed coordinates and folded names are prepared once, not on every call and page).
+Blocked by the offline performance harness, which supplies the measurement method and baseline format. The change that would follow, preparing folded names and parsed values once, is covered by a separate planned issue on prepared selectors, coordinates and folded names.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Fixtures may be smaller than the largest real answers, so the conclusion should state the sizes it covers and the extrapolation it assumes. Timings depend on the machine, so only relative figures and the share of end-to-end time should drive the decision. Not measuring risks either optimising a cost that does not matter or leaving a lookup that blocks a worker on large answers.
+
+## Related architecture documentation
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Risk [R-13](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-13) — Performance is unmeasured and worst-case latency is unbounded by any overall budget
+- Code review [CR-040](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-040)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-106 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

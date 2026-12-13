@@ -6,7 +6,7 @@
  "evidence": [
   "`crates/tn-mcp-security/src/budget.rs:144-163` — `sanitize_text` counts scalar values, breaks at the limit, appends no marker",
   "`crates/tn-mcp-security/src/budget.rs:166-172` — `is_neutralised` removes hidden-format and control characters except newline and tab",
-  "`crates/tn-mcp-security/src/budget.rs:120-127` — documented decision to keep ZWNJ and ZWJ",
+  "`crates/tn-mcp-security/src/budget.rs:116-124` — documented decision to keep ZWNJ and ZWJ",
   "[[TD:U10-D05]]"
  ],
  "gap_and_impact": "A truncated Arabic title can end on a base letter whose marks were dropped, so it renders differently from the source, and a model or user cannot tell from the string that it was shortened. Line and paragraph separators can break layout in clients that treat them as line breaks. Impact is low and limited to long or unusual text.",

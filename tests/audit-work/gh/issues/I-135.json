@@ -1,0 +1,32 @@
+{
+ "key": "I-135",
+ "outcome": "A reviewed and signed-off threat model document exists in the repository. It lists the assets, the threat actors, the trust boundaries between client, model, server and portals, and the abuse cases for each published MCP capability, with the control and the test for each. A repository check fails when a published capability type is missing from it.",
+ "priority_rationale": "P2: the controls exist and several are test-verified, but no document states what they are for, which actors are in scope or which risks the owner accepts. As the remote edge and new tools grow, the lack of one reference makes review harder and leaves prompt injection as an unrecorded accepted risk.",
+ "current_state": "`docs/01-program/SECURITY-MODEL.md` has a table of threats with the control and what it does not cover, a posture section and guidance sections, and `SECURITY.md` lists controls. Neither is organised as a threat model, and no repository document lists assets, actors, trust boundaries or abuse cases per capability. Observed in code: the servers declare the tools capability only (`ServerConfig` is built with `enable_tools()`), so no resources or prompts are offered; the tool list is pinned by a golden file; read-only access, the egress allowlist, never disabling TLS verification and sanitised portal text are enforced and have named tests. Per the audit records, the real assets are shared bearer tokens, portal capacity, the integrity of model-facing text and the supply chain; there are no accounts, customer data or usage records. Inference: authenticated clients are indistinguishable from each other, insiders are treated as out of scope, and prompt injection is mitigated by labelling rather than prevented, which is not recorded as an accepted risk. Open work on the remote identity model is tracked in #57 and #93.",
+ "evidence": [
+  "`docs/01-program/SECURITY-MODEL.md:18-37` — threat-by-control table; not a threat model",
+  "`SECURITY.md:1-12` and `SECURITY.md:66-78` — private reporting, and the section listing the project's controls",
+  "`crates/tn-mcp-common/src/identity.rs:84-100` — capabilities declared are tools only",
+  "`tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` — read-only property test",
+  "`tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification` — TLS verification is never bypassed",
+  "`tests/conformance/golden/tool-surface.txt` — the pinned tool list",
+  "`scripts/check-docs.sh` — existing documentation guard that can host the capability check",
+  "Command: listing `docs/01-program/` shows no threat-model document"
+ ],
+ "gap_and_impact": "Without a consolidated model, the asset set, actor scope and invariants that hold whatever the client does are implied in prose. New tools get no abuse-case checklist, unused protocol features are not stated as off, and the accepted residual risks (prompt injection, malicious token holder, insiders) are not owner-signed. Impact is on review quality and on future features breaking an invariant without a guard; it is not a known vulnerability.",
+ "tasks": [
+  "Draft the document under `docs/01-program/` with: an asset register (each asset, its control, its test; record that query strings are not confidential); a threat-actor table with scope, control and accepted residual risk; a trust-boundary table and diagram naming the enforcing file, the test and any external assumption; a per-capability abuse-case table (tools offered; resources and prompts stated as not offered); and the list of properties that must hold whatever the client does, each with a named test.",
+  "Seed it from the existing security model, the open items in #57 and #93 and the audit's proposals, and link rather than copy those documents.",
+  "Add a check in `scripts/check-docs.sh` or a conformance test that fails when a published capability type or a tool in the pinned surface has no row in the document.",
+  "Record prompt injection and the malicious-token-holder case as residual risks for the Security Owner to accept or reject.",
+  "Obtain the Security Owner's review and record the sign-off in the document."
+ ],
+ "acceptance": [
+  "The threat-model document exists and contains the asset register, actor table, trust-boundary table, per-capability abuse table and invariant list, each row naming a control and a test or an accepted risk.",
+  "The check fails when a capability type or tool in the pinned surface is removed from the document (shown by a test or a documented run) and passes otherwise.",
+  "Every test named in the document exists and passes.",
+  "The Security Owner's sign-off is recorded in the document."
+ ],
+ "dependencies_note": "None. Decisions on the remote identity model will change some rows; record those rows as pending the decision under #57 and update them when it lands.",
+ "risks_tradeoffs": "A document drifts unless guarded; the check covers capabilities and tools, not the prose of each row, so periodic review is still needed. Recording accepted residual risks makes them visible, which is the purpose, but needs an owner to decide. Not writing it leaves the current position: sound controls with no statement of what they cover."
+}

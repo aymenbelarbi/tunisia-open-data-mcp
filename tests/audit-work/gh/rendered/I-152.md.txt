@@ -1,0 +1,70 @@
+# [Validation] Worst-case CPU time and peak memory of the heaviest legal call per tool are measured and budgeted
+
+## Outcome
+A committed, reproducible measurement of CPU time and peak memory for the most expensive legal call of each tool, at the edge limits, plus a recorded cost budget per tool and a test that fails when a budget is exceeded. The budgets are set by the owner from the measured numbers, consistent with the per-call deadline decision.
+
+## Type and priority
+**Validation** · **P2** — P2: the repository bounds inputs by caps but no measurement shows what a within-limit worst case costs, and the audit rates resource exhaustion by portal files as a high risk. No incident is attributed to this.
+
+## Related architecture questions
+- [Q165](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q165) — How will resource-exhaustion attacks caused by expensive joins, recursive queries, large aggregations, pathological filters, oversized inputs, and costly operations be prevented? — decision `DECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+The server runs no database; its heavy work is parsing downloaded files and forwarding CKAN queries. Controls observed: a 32 MiB portal body cap (`crates/tn-http/src/client.rs:32`); parser ingestion limits and a PDF cost model before parsing, described in `docs/01-program/SECURITY-MODEL.md:30`; two parse slots with a 30 s wait and a 30 s run limit (`crates/tn-mcp-common/src/blocking.rs:38-54`); a 600 s tool deadline (`crates/tn-mcp-common/src/instrument.rs:139`); a response ceiling enforced at dispatch (test `tests/conformance/tests/instrumentation.rs::a_result_over_the_response_budget_is_refused_at_dispatch`); and oversized input refused before parsing (`crates/tn-tabular/tests/ingest.rs::oversized_input_is_refused_before_parsing`).
+
+The security model itself states that CPU time is only partly bounded, and a test shows an abandoned parse keeps its slot until it ends (`crates/tn-mcp-common/src/blocking.rs::an_abandoned_parse_keeps_its_slot_until_it_stops`). A search for benchmark, criterion or load-test material in crates, servers, conformance tests, fuzz and workflows found no measurement of this system. Inference: with two slots, two slow files can occupy both and other parses wait up to 30 s, then are refused.
+
+Parser isolation in a separate process is a separate open owner decision (#70, and item 13 of #68); the per-call response budget is item 15 of #68.
+
+**Evidence**
+
+- `crates/tn-http/src/client.rs:32` — `DEFAULT_MAX_RESPONSE_BYTES` is 32 MiB.
+- `docs/01-program/SECURITY-MODEL.md:30` — file-parser abuse row: caps, PDF cost model, parse slots, and the stated residual that CPU time is only partly bounded.
+- `crates/tn-mcp-common/src/blocking.rs:38-54` — `PARSE_SLOTS = 2` and `PARSE_DEADLINE = 30 s`; the comment cites a 3.49 s worst parse measured once on a hostile PDF.
+- `crates/tn-mcp-common/src/instrument.rs:139` — 600 s tool deadline.
+- `tests/conformance/tests/instrumentation.rs::a_result_over_the_response_budget_is_refused_at_dispatch` — oversize results are refused.
+- `crates/tn-mcp-common/src/blocking.rs::an_abandoned_parse_keeps_its_slot_until_it_stops` — an abandoned parse holds its slot.
+- Search for `benchmark|criterion|load test` over crates, servers, conformance tests, fuzz and workflows found no latency or cost measurement of this system.
+- Related code-review findings: the retry loop has no overall time bound ([CR-036](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-036)) and a 1.2 MB XLS file takes several gigabytes of memory to parse ([CR-007](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-007)); both show that cost within the byte caps is not bounded by the caps.
+
+## Gap and impact
+The byte budget bounds what is held at once, not repeated CPU work, and no figure exists for what a legal worst-case call costs per tool. Safety claims therefore rest on caps rather than measured budgets, and a regression that makes a within-limit input much more expensive would not be noticed. In public remote mode, repeated heavy calls could degrade every caller. The impact is bounded: parse limits and the deadline exist, and the audit has not measured the real size of the gap.
+
+## Proposed tasks
+- [ ] Using the offline performance harness (planned separately, which provides the fake portal and fixtures), identify for each tool the heaviest legal call at the edge limits: largest accepted file per format, widest fan-out, longest legal query arguments.
+- [ ] Add a reproducible measurement (committed script or benchmark target) that records CPU time and peak resident memory for each of those calls, run without any live portal.
+- [ ] Record the measured numbers and the method in a document in the repository, with the build profile and fixture versions used.
+- [ ] The Technical Lead and Security Owner set a budget per tool from the numbers and the per-call deadline decision; record it next to the measurements. Do not invent budgets before measuring.
+- [ ] Add a test that runs the heaviest-call set and fails when a recorded budget is exceeded; document where it runs and whether it is part of the default test run or an opt-in job.
+- [ ] For any input that exceeds its budget, add a regression or fuzz case and open a separate bug issue; do not widen scope into parser isolation.
+
+## Acceptance criteria
+- [ ] A committed command or benchmark target reproduces the CPU-time and peak-memory measurement for the heaviest legal call of every tool without network access, and its usage is documented.
+- [ ] A document in the repository lists, per tool, the measured worst-case CPU time and peak memory and the budget set by the owner.
+- [ ] A named test fails when a measured value exceeds its recorded budget; a second named test shows this by running the same check against a deliberately lowered budget and asserting the failure.
+- [ ] The document states how the budgets relate to the decided per-call deadline.
+
+## Dependencies and sequencing
+- Part of "Performance measured against decided objectives, with bounded worst-case latency" (number assigned when created) (Performance measured against decided objectives, with bounded worst-case latency).
+- Blocked by "Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies" (number assigned when created) ([Decision] Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies).
+- Blocked by "Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures" (number assigned when created) ([Engineering] Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures).
+Blocked by the decision on the per-call deadline and retry/fan-out budgets and by the offline performance harness. Parser isolation (#70) is decided elsewhere; the tasks hold whichever way it goes, though budgets may need re-measuring if isolation is adopted.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+CPU and memory numbers depend on the machine and build profile, so a hard test threshold can be flaky; the budget should carry margin chosen by the owner after repeated runs, or use a relative regression check. Measuring on fixtures may miss real portal files that behave worse. Not doing this keeps safety claims unmeasured; doing it adds a maintained benchmark job.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-13](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-13) — Performance is unmeasured and worst-case latency is unbounded by any overall budget
+- Risk [R-05](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-05) — Hostile or corrupted portal files can exhaust memory or time, or abort the process that serves every caller
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-152 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

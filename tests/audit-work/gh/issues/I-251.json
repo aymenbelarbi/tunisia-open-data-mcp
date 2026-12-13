@@ -26,7 +26,7 @@
   "A named test fails when the rmcp deserialisation prefix is changed and passes with the current one.",
   "A test shows an integer argument with maximum and default but no clamp declaration is refused or reported, per the chosen design.",
   "A snapshot test in `tn-mcp-common` covers each portable-schema rewrite and fails on a changed schemars output.",
-  "No source file in `crates/tn-mcp-common/src` that results from the split exceeds the size the owner sets, and the conformance golden files are unchanged.",
+  "No source file produced by the `instrument.rs` split exceeds a line count the owner sets and records in the pull request, and the conformance golden files are unchanged.",
   "`cargo test -p tn-mcp-common --locked` and `cargo test -p conformance --locked` (without live features) pass."
  ],
  "dependencies_note": "Recursive-reference handling in the portable rewriting is tracked by the document-id investigation; this issue adds only the snapshot test.",

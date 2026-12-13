@@ -1,0 +1,69 @@
+# [Engineering] Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers
+
+## Outcome
+A versioned corpus manifest and query suite for Tunisian data exists and is published in the repository. The manifest names each dataset (portal, resource id, retrieval date, licence status), and the suite holds Arabic, French and English queries with expected answers, administrative-geography cases tied to a named vintage and freshness expectations. It is the shared input of the offline performance harness and of the model evaluation, and an offline runner can execute it against recorded fixtures.
+
+## Type and priority
+**Engineering** · **P2** — P2: the performance harness and the planned model evaluation both need representative data and judged queries, and none exist. The selection is a stewardship judgement that must be made before those two can give meaningful results. It is not P1 because nothing is failing today.
+
+## Related architecture questions
+- [Q234](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q234) — What representative benchmark datasets and query suites will test different data volumes, distributions, selectivities, and analytical complexities? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q252](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q252) — How will representative Tunisian datasets and workflows be selected to benchmark data correctness, freshness, multilingual search relevance, query behavior, geographic operations, and end-to-end performance across Arabic, French, and relevant administrative geographies? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+No curated benchmark corpus or query suite exists. The repository's recorded fixtures were chosen for functional coverage of parsers and tools, not for volume, distribution or multilingual relevance: for example `fixtures/ckan/`, `fixtures/csv/agridata_sample.csv`, `fixtures/ins/`, `fixtures/html/environnement_open_data.html`, the conformance golden files under `tests/conformance/golden`, and two portal characterisation files under `fixtures/portals/`. The only volume figures in the code are observations in comments (for example a 30,768-row agridata station and a 2.3 MB INS dictionary that took 40 s).
+
+Building blocks exist: governorate matching across French, Arabic and transliterated spellings with tests (`a_name_matches_across_scripts_spellings_and_articles`, `every_name_finds_its_own_governorate_and_no_other` in `crates/tn-mcp-common/src/governorates.rs`) and a text-folding function with an idempotence test. The governorate table stores names and aliases but no INS code, validity date or vintage (`governorates.rs:19-33`). No relevance judgements, correctness oracle, or geography or freshness benchmark exists (a search found none). The administrative geography varies by source. The Interior ministry's two delegation datasets disagree, summing to 264 and 274 across eight governorates, and a third (Arabic) page has 274 rows (`crates/tn-html-crawl/src/divisions.rs:15-26`, pinned by a test). The INS national classification is cited in the evidence as stating 24 governorates, 264 delegations and 2,083 sectors at 31 December 2012; that page was not re-read for this issue. Existing issue #83 (evaluation) and #79 (test foundation) list benchmarks and an evaluation harness as exit criteria. Assumption: redistributing portal data as fixtures needs a licence review, which is a separate question.
+
+**Evidence**
+
+- `crates/tn-mcp-common/src/governorates.rs:19-33` — governorate table holds French, Arabic, aliases and portal spellings only, with no INS code or vintage.
+- `crates/tn-html-crawl/src/divisions.rs:15-26` — records that the two delegation datasets sum to 264 and 274 and disagree across eight governorates.
+- `crates/tn-html-crawl/src/divisions.rs::the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates` — a test pinning that disagreement on recorded fixtures.
+- `crates/tn-mcp-common/src/governorates.rs::a_name_matches_across_scripts_spellings_and_articles` — existing name matching test across Arabic, French and transliterations.
+- `docs/01-program/TESTING-STRATEGY.md:5-26` — states that load testing is deliberately absent and describes the existing test layers.
+- Command run: search for `relevance`, `ndcg`, `recall@`, `precision@`, `judgements` in crates and conformance tests — one incidental match, so no judged query set exists.
+- <https://www.ins.tn/publication/classification-nationale-des-unites-administratives> — INS national classification of administrative units (24 governorates, 264 delegations, 2,083 sectors at 31 December 2012).
+
+## Gap and impact
+Without a chosen corpus and judged queries, performance results depend on arbitrary fixtures and any evaluation of search relevance, answer correctness or freshness handling has no oracle. Multilingual relevance (diacritics, transliterations, Arabic and French variants) and geography vintages are exactly where this project's users meet errors, yet nothing tests them end to end. The impact is on the credibility of any measurement or evaluation result.
+
+## Proposed tasks
+- [ ] With the Product Owner, choose a set of representative datasets across the CKAN portals, the INS source and the Interior and Environment sources, by usage and risk, spanning small, medium and large tables, wide sheets, PDF and a range of filter selectivity, using the workload classes and workflows approved by the decision on workload classes.
+- [ ] For each dataset record portal, resource id, retrieval date, size and licence status in a versioned manifest; do not commit a fixture whose licence status has not been reviewed (the licence review is a task for qualified legal review, owner Legal Counsel).
+- [ ] Write the query suite in Arabic, French and English, including diacritic, transliteration and decomposed-accent variants, with the expected tool and expected answer for each.
+- [ ] Add administrative-geography cases tied to a named vintage, covering the known 264 versus 274 delegation disagreement, and freshness cases that use the stale and drift signals against recorded modification dates.
+- [ ] Provide an offline runner that executes the suite against recorded fixtures and reports per-language match rate, answer correctness, staleness handling and timing; no live portal is contacted.
+- [ ] Document how the corpus is versioned, how a fixture is added or retired, and who approves changes.
+
+## Acceptance criteria
+- [ ] A committed corpus manifest lists every dataset with portal, resource id, retrieval date and licence status.
+- [ ] A committed query file contains Arabic, French and English queries, each with an expected tool and answer, and includes diacritic and transliteration variants.
+- [ ] The geography cases name the vintage they are valid for and include the 264 versus 274 delegation case.
+- [ ] A documented command runs the suite offline and prints per-language match rate and correctness; it passes on a clean checkout without network access.
+- [ ] The manifest records the owner who approved the selection.
+
+## Dependencies and sequencing
+- Part of "Performance measured against decided objectives, with bounded worst-case latency" (number assigned when created) (Performance measured against decided objectives, with bounded worst-case latency).
+- Blocked by "Decide workload classes, provisional performance objectives, overload priority and representative workflows" (number assigned when created) ([Decision] Decide workload classes, provisional performance objectives, overload priority and representative workflows).
+- Blocks "Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task" (number assigned when created) ([Validation] Opt-in model evaluation measures tool selection, answer quality, calls, tokens and time per task).
+Blocked by the decision on workload classes and representative workflows, which determines which workflows the corpus must cover. The offline performance harness and the opt-in model evaluation both consume this corpus.
+
+## Decision owner / accountable role
+Data Steward. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A frozen corpus ages as portals change, so the manifest needs retrieval dates and a refresh rule. Fixtures that cannot be redistributed limit offline reproducibility; the alternative is to keep only metadata and a retrieval script, which then needs opt-in network access. Representativeness is a judgement and can bias results towards the chosen datasets. Not doing this leaves performance and evaluation numbers without a defensible input.
+
+## Related architecture documentation
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Risk [R-13](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-13) — Performance is unmeasured and worst-case latency is unbounded by any overall budget
+- Risk [R-12](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-12) — Arabic and French handling gaps cause silent non-matches and mislabelled language
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-077 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

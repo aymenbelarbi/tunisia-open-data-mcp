@@ -21,7 +21,7 @@
   "`cargo test -p tn-tabular --locked` passes, including `pdf_hostile`, with no test changed.",
   "A listing of the limit constants before and after shows identical names and values.",
   "At least one unit test exists in the raw-scan module and one in the page-walk module.",
-  "No resulting module file exceeds the size the owner sets."
+  "No resulting module file exceeds a line count the owner sets and records in the pull request."
  ],
  "dependencies_note": "Do the related bounds bug fix and the version-pin validation first or in the same pull request series, so that behaviour changes and the pure move are not mixed.",
  "risks_tradeoffs": "A move of limit code can alter shared state by accident; keeping the hostile-file tests unchanged and refusing mixed behaviour edits limits that. Not doing it keeps the review cost on the module that defends against untrusted files."

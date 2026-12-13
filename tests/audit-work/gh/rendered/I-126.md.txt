@@ -1,0 +1,66 @@
+# [Documentation] Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap
+
+## Outcome
+A table in `docs/` lists every data-returning tool with its filter, sort, projection, range, paging and search support, whether each operation runs at the portal or inside the server, and the cap that applies. A conformance test compares the table with the published tool schemas and fails when they disagree. The table records today's behaviour and does not decide which query operations the project should add.
+
+## Type and priority
+**Documentation** · **P2** — P2: no tool is broken, but the argument vocabulary differs per tool family and nothing states it in one place, so clients and contributors must infer semantics. The cost of the table is small and it is a prerequisite for any later decision on range or aggregate predicates.
+
+## Related architecture questions
+- [Q064](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q064) — What query model should clients use, and how will its semantics remain consistent across different datasets and source adapters? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q065](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q065) — Which query operations must be supported: filtering, projection, sorting, pagination, search, grouping, aggregation, joins, statistical functions, time-series operations, and geospatial operations? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q071](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q071) — Which operations can be pushed down to source systems or data engines, and which must be executed within the MCP's own data-processing layer? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+There is no query language; each tool family has its own typed arguments. CKAN DataStore reads take exact-match `filters`, full-text `query`, `fields`, `sort`, `limit` and `offset` (`crates/tn-ckan-server/src/rows.rs:49-80`, `crates/tn-ckan-client/src/client.rs:524-546`). INS observation reads take indicator keys, region, dimension filters (equality by element key) and `from_year`/`to_year`, which the portal evaluates (`crates/tn-ins-client/src/server.rs:204-262`). Spreadsheet reads on the CKAN servers and the Environment inventory read offer only `limit`, `offset` and `sheet` over a parsed table (`crates/tn-ckan-server/src/rows.rs:82-101`, `crates/tn-html-crawl/src/environnement_server.rs:103-118`). The Interior search tool instead takes text, dataset-type and category substring arguments (`crates/tn-html-crawl/src/interieur_server.rs:184-200`). Climate `from`/`to` are applied in-process by text comparison on rows already fetched, so they cannot reach rows older than the 2,000 most recent read (`crates/tn-ckan-server/src/climate.rs:371-392`, caveat at `:876-904`). The places tools compute a haversine radius in-process (`crates/tn-ckan-server/src/places.rs:225-235`). Paging by `limit`/`offset`/`next_offset` is shared (`crates/tn-mcp-common/src/window.rs:59-76`). The same word differs by tool: `filters` is column equality on CKAN and element-key equality on INS, and `sort` exists only on DataStore reads (Inference, from the records above). No document lists these per tool; `docs/01-program/COMPATIBILITY.md` states only that SQL is never used (`:387-391`). Assumption: the table can be built from the schemas plus a small hand-written column for execution site and cap, because execution site is not visible in a schema.
+
+**Evidence**
+
+- `crates/tn-ckan-server/src/rows.rs:49-80` — DataStore read arguments: equality filters, query, fields, sort, limit, offset; no comparisons, no SQL.
+- `crates/tn-ckan-server/src/rows.rs:82-101` — file reads take only limit, offset and sheet.
+- `crates/tn-ins-client/src/server.rs:204-262` — INS arguments: dimension filters by element key, from_year/to_year, limit/offset.
+- `crates/tn-ckan-server/src/climate.rs:371-392` — climate date range applied locally on fetched rows.
+- `crates/tn-ckan-server/src/climate.rs:876-904` — caveat that from/to cannot reach rows beyond the 2,000 most recent read.
+- `crates/tn-ckan-server/src/places.rs:225-235` — haversine radius, the only geospatial computation.
+- `crates/tn-mcp-common/src/window.rs:59-76` — per-tool window clamp, source of the cap column.
+- `docs/01-program/COMPATIBILITY.md:387-391` — rule that the DataStore SQL endpoint is never called.
+- `tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql` — passes in the central run; guards the no-SQL rule, not the vocabulary.
+- Command `grep -rniE 'group_by|groupby|median|percentile|stddev' --include=*.rs crates servers` — matches only latency percentiles in a measurement harness; no caller-facing grouping or aggregation exists.
+- `crates/tn-html-crawl/src/environnement_server.rs:103-118` — Environment inventory read takes only limit, offset and sheet.
+
+## Gap and impact
+No document states which operations each tool supports, where they run, or which cap applies, and nothing checks the claim against the schemas. A client or contributor cannot tell that `filters` means different things on different tools, or that a date range only covers a fetched window. This does not endanger data correctness (limits are disclosed by caveat), but it blocks any consistency review across adapters and makes later decisions on range or aggregate predicates harder to scope.
+
+## Proposed tasks
+- [ ] Enumerate every data-returning tool from the published tool list and, for each, record filter, sort, projection, range, paging and search support, execution site (portal or in-process) and the applicable window default and maximum.
+- [ ] Write the table under `docs/` (for example next to the other program documents) and link it from `docs/01-program/COMPATIBILITY.md`; state in a short note where the same argument name has different meaning across tools.
+- [ ] Add a conformance test that loads the table and the tool schemas and fails when a documented argument is absent from a schema, a schema argument of those categories is missing from the table, or a tool is missing or extra.
+- [ ] Record in the table's header that it describes current behaviour only and refers to the owner decision on query operations for any change.
+- [ ] Add a line to the contributor guidance in `CONTRIBUTING.md` (creating a short new-tool note there if none exists) saying that a change adding or altering a tool argument must update the table.
+
+## Acceptance criteria
+- [ ] A table exists under `docs/` with one row per data-returning tool and columns for filter, sort, projection, range, paging, search, execution site and cap.
+- [ ] A conformance test compares the table with the tool schemas and passes in CI.
+- [ ] Removing an argument from the table, or adding one to a tool schema without a table entry, makes that test fail (shown in the pull request).
+- [ ] `docs/01-program/COMPATIBILITY.md` links to the table.
+
+## Dependencies and sequencing
+- Part of "Versioned tool contracts and a principled capability surface" (number assigned when created) (Versioned tool contracts and a principled capability surface).
+None. The table documents current behaviour whichever way the owner decides on range and aggregate predicates (item 21 of #68); it will need updating if that decision adds operations.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A hand-maintained execution-site column can go stale; the test only guards what schemas show, so the column needs a review prompt in the new-tool checklist. Not doing this leaves the vocabulary differences discoverable only by reading code. The table must not be read as a commitment to add the missing operations.
+
+## Related architecture documentation
+- [06-data-representation-query-model-and-analytical-execution.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md) — the authoritative answers for the questions above
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-126 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -1,0 +1,79 @@
+# [Decision] Decide whether local snapshots, an ingestion store, history or as-known-at queries are in scope
+
+## Outcome
+The Product Owner, with the Data Steward and with Legal Counsel's input on redistribution, records one decision on whether any dataset is snapshotted locally or ingested into a store, at what freshness per dataset class, and whether revisions, corrections and as-known-at queries are represented. The decision is written in the architecture documents, and the product's documents and tool text state the limit that follows from it. Documenting the product as a current-view-only live reader is one of the options; the owner may choose any of them.
+
+## Type and priority
+**Decision** · **P2** — P2: nothing is broken today, because the servers are stateless and consistent with that. But the choice gates design work on persistence, history and snapshot freshness, and the documents do not say whether a local copy is ruled out. A decision is cheap now and expensive to reverse after code exists.
+
+## Related architecture questions
+- [Q211](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q211) — What latency and query-availability improvements result from using local snapshots at different freshness levels, and how should those measured trade-offs be evaluated against each dataset's freshness requirements? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q198](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q198) — What query-time parsing, normalization, conversion, or enrichment work is repeatedly incurred, and what measured performance improvement would result from moving suitable work into ingestion? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q054](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q054) — How will historical snapshots, revisions, corrections, retroactive changes, and time-valid relationships be represented? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q055](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q055) — How will users query data as it was known at a past point in time versus data currently believed to describe that historical period? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+No local copy of portal data exists. Searches of the Rust sources and manifests for an embedded database, an index library or a scheduler found only the words 'misled' and 'acronym', so there is no store and no scheduled synchronisation. What persists is limited: in-memory caches, an optional JSON-file-per-key cache for the statistics catalogue when `TN_INS_CACHE_DIR` is set, and a capability-drift baseline file.
+
+The cache policy table lists parsed tabular files at 24 h plus 24 h grace, the statistics catalogue at 24 h plus 12 h, HTML crawl indexes at 12 h plus 12 h, and states that statistics observations and CKAN metadata and rows are never cached (`docs/05-architecture/state-and-cache-policy.md:105-109`). The INS spec requires downtime to fail clearly rather than serve stale observations (`docs/02-server-specs/MCP-03-ins-dataportal-3.md:142`).
+
+No tool accepts an `as_of`, `known_at`, revision or vintage argument. The statistics observation tool takes only `from_year` and `to_year`, which select the data's own period (`crates/tn-ins-client/src/server.rs:243-252`). The result envelope has no version or as-of field. The dataset model carries record creation and modification times only (`crates/tn-ckan-client/src/models.rs:123-139`). No document states that revisions and history are out of scope.
+
+Inference: the portals' availability varies (the transport portal has stopped answering, per #66 and #93), so a snapshot would help availability, but no per-dataset freshness requirement or measurement exists to size that benefit. Assumption: the audit could not reach the portals, so whether any portal exposes dataset versions is unchecked.
+
+**Evidence**
+
+- `docs/05-architecture/state-and-cache-policy.md:105-109` — cache TTL table: parsed files, statistics catalogue and HTML indexes are cached; statistics observations and CKAN metadata and rows are never cached.
+- `docs/05-architecture/state-and-cache-policy.md:14-20` — the servers are stateless: no per-connection state, and no call depends on an earlier one.
+- `docs/02-server-specs/MCP-03-ins-dataportal-3.md:142` — portal downtime should fail clearly and not serve stale observation data silently.
+- `crates/tn-ins-client/src/server.rs:243-252` — the observation tool selects by `from_year`/`to_year` only; no vintage or knowledge-time argument.
+- `crates/tn-ckan-client/src/models.rs:123-139` — dataset model has record created and modified dates but no revision, version or validity field.
+- `crates/tn-mcp-common/src/envelope.rs:389-406` — the cache-aware envelope constructor; a stale hit is a cached current value, not a historical view.
+- Command run during the audit: a case-insensitive search of `crates` and `servers` for sqlite, postgres, duckdb, tantivy, rocksdb, sled, lmdb and similar returned two comment hits ('misled') and no store.
+- Command run during the audit: a search for cron, scheduler and background sync or ingest returned two hits, both the substring inside 'acronym'.
+- Issues #66 and #93 — the transport portal has stopped answering.
+
+## Gap and impact
+No document decides whether local snapshots, an ingestion store, revisions or as-known-at queries are in scope. The silence leaves three consequences. First, a user who needs reproducible or historical answers cannot tell that the product only reports what a portal serves at call time, and a figure that was later revised looks the same as one that was not. Second, engineering for availability (serving data while a portal is down) cannot start, because a snapshot touches source licences and redistribution rights and the 'fail clearly' rule for statistics. Third, an offline or cross-source query requirement, if one appears, has no recorded conditions under which the stateless design would be reopened. The impact is a limit that is currently implicit, not a malfunction.
+
+## Proposed tasks
+- [ ] Prepare the options for the Product Owner: (a) live-only or bounded caches with no store (current behaviour); (b) persisted snapshots for named unreliable sources, served with their snapshot date; (c) a full local mirror. State for each the availability gain, the new stored data asset, the refresh cadence needed, the retention duty, and the interaction with the statistics 'fail clearly' rule.
+- [ ] Prepare the history options: (a) document the product as current-view-only, with no revisions or as-known-at queries and a caveat where period-bound answers could have been revised; (b) version-aware retrieval where a source exposes versions, then a store with valid time and recorded time if demand exists. Include the option that callers archive result envelopes themselves.
+- [ ] With the Data Steward, draft a per-dataset-class freshness table (for example statistics indicators, administrative divisions, transport stops, climate observations) listing for each class one of: live only, cached with a stated freshness, or snapshotted with a stated refresh cadence. Leave the values for the owner; do not invent them.
+- [ ] Ask Legal Counsel to review source terms for any class where a persistent copy is an option; record the question and the answer owner without drawing a conclusion in the issue.
+- [ ] The Product Owner records the decision where the repository records decisions: the architecture folder and the stateless and cache policy document, with the conditions that would reopen it (for example offline operation, cross-source queries, a source exposing versions). The proposed decision record is updated by its owner to accepted or replaced.
+- [ ] Whichever way the decision goes, update `docs/05-architecture/state-and-cache-policy.md` to match, and if history is out of scope add a 'current view only' statement to the README and the tool descriptions, with a documentation test that guards it; if history is in scope, open a design issue for versioned retrieval.
+
+## Acceptance criteria
+- [ ] A dated decision exists in `docs/05-architecture/` stating, per dataset class, live only, cached with a stated freshness, or snapshotted with a stated refresh cadence.
+- [ ] The same record states whether an ingestion step with a local store is in scope, with the conditions that would reopen the question.
+- [ ] The record states whether revisions, corrections and as-known-at queries are in scope; if out of scope, the README and tool descriptions contain a current-view-only statement and a documentation test fails when it is removed; if in scope, a design issue for versioned retrieval is open.
+- [ ] Where any copy is kept, the record names Legal Counsel's sign-off on redistribution; where none is kept, the record says so.
+- [ ] `docs/05-architecture/state-and-cache-policy.md` is consistent with the recorded decision, and the proposed decision record for caching, persistence and history shows the owner's accepted or replaced status.
+
+## Dependencies and sequencing
+- Part of "Caching and retrieval are explicit, truthful and efficient" (number assigned when created) (Caching and retrieval are explicit, truthful and efficient).
+- Blocked by "Decide the product definition, derived-value boundary rule, source scope and extension model" (number assigned when created) ([Decision] Decide the product definition, derived-value boundary rule, source scope and extension model).
+- Blocked by "Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine" (number assigned when created) ([Decision] Decide the analytical scope: pass-through retrieval, structured predicates, summary tools or a local engine).
+Sequence after the decision on the product definition and the decision on analytical scope: whether the product is a read-only lookup layer or hosts an analytical engine changes whether a store is even a candidate. Cache-age reporting on fresh hits and the staleness-per-information-type decision are separate and do not wait on this one.
+
+## Decision owner / accountable role
+Product Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Choosing current-view-only is cheap and keeps the stateless design, but an unreachable portal still yields no data once the stale grace period ends, and stating the limit may make the product look less capable than users assume. Choosing snapshots improves availability but adds retention, refresh and licence duties, may hold personal data copied from rows, and contradicts the statistics 'fail clearly' rule unless that rule is revised. Assumption: no portal-provided version mechanism is relied on until it has been checked through a sanctioned, opt-in measurement. Deferring the decision leaves the limit unstated and invites accidental scope growth. Related risks are cached answers reported as freshly retrieved, cache correctness and source fragility.
+
+## Related architecture documentation
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Risk [R-06](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-06) — Cached answers are reported as freshly retrieved, and source period and update time are not separated from retrieval time
+- Risk [R-20](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-20) — Cache correctness and durability: weak keys, unchecked disk entries and soft-404 caching
+- Risk [R-09](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-09) — Source fragility: portal shapes, hosts and markup can change without a signal, and live evidence is manual
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-042 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

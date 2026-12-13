@@ -1,0 +1,79 @@
+# [Documentation] Operations and spec documents state the rate limits, caches and measurements the code implements
+
+## Outcome
+The operations, compatibility and server-spec documents state the per-portal request rates, measurement status, cache behaviour and test plans that the code and the cache policy actually implement. Superseded design text in the server specs is either corrected or marked historical.
+
+## Type and priority
+**Documentation** · **P3** — P3: documentation only, but these statements are used by operators and contributors to size load, judge cache ownership and plan work, and one of them understates data.gov.tn traffic (the document says 2–4 requests per second, the code allows 10). Part of the wider documentation-drift risk.
+
+## Related architecture questions
+- [Q012](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md#q012) — Which capabilities should be reusable across datasets, and which require dataset-specific behavior or contracts? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Four groups of statements disagree with the code or with the repository's own policy document.
+
+1. `docs/04-ops-reference/DEPLOYMENT.md:154-157` says `tn-http` governs each portal at 2–4 requests per second. `crates/tn-http/src/rate.rs` sets data.gov.tn at 10 rps (burst 20, lines 190-191), the INS portal at 2 rps (burst 3, lines 242-243) and the other hosts at the conservative default of 5 rps (burst 10).
+
+2. `docs/04-ops-reference/ENDPOINT-REFERENCE.md:108-126` says four of six portals were measured and marks agridata and transport as 'unmeasured'. `crates/tn-http/src/rate.rs:278-312` records agridata as measured up to concurrency 24 and deliberately left at 5 rps, and `rate.rs:328-337` records the transport portal as measured in the same run (tolerated concurrency 24, left at 5 rps). So the document's 'four of the six were measured' and the two 'unmeasured' rows disagree with the code, which carries a measurement record for all six hosts.
+
+3. `docs/01-program/COMPATIBILITY.md:332` says only `tn-ins-mcp` caches across calls. `docs/05-architecture/state-and-cache-policy.md:103-112` lists parsed tabular-file caches (24 h) and HTML crawl indices (12 h) in addition. Related counts at COMPATIBILITY.md:565 and ARCHITECTURE.md:18-21 were flagged but the review could not establish a contradiction.
+
+4. Server specs `docs/02-server-specs/MCP-02-agridata-tn-2.md:244-245`, `MCP-04*.md:158-159` say to cache CKAN metadata for one hour and row results, and `MCP-01*.md:261` lists SQL guard negative tests. The cache policy says CKAN metadata and DataStore rows are never cached and `datastore_search_sql` is refused, so no SQL guard exists.
+
+**Evidence**
+
+- `docs/04-ops-reference/DEPLOYMENT.md:154-157` — '2–4 requests per second' per portal
+- `crates/tn-http/src/rate.rs:186-191` and `:242-243` — data.gov.tn 10 rps burst 20, INS 2 rps burst 3
+- `docs/04-ops-reference/ENDPOINT-REFERENCE.md:108-126` — table marking agridata and transport 'unmeasured'
+- `crates/tn-http/src/rate.rs:278-337` — agridata and transport both carry a measurement record (concurrency 24) and are left at 5 rps
+- `docs/01-program/COMPATIBILITY.md:332` — 'Only `tn-ins-mcp` caches across calls'
+- `docs/05-architecture/state-and-cache-policy.md:103-112` — cache table including parsed files and crawl indices, CKAN never cached
+- `docs/02-server-specs/MCP-02-agridata-tn-2.md:242-246` — 'Cache metadata 1 hour' under design requirements
+- `docs/02-server-specs/MCP-01*.md:259-262` — 'SQL guard negative tests'
+- `docs/04-ops-reference/DEPLOYMENT.md:154` — code-review finding CR-157 (low, confirmed): DEPLOYMENT states 2-4 rps per portal; rate profile is 5/10/2
+- `docs/04-ops-reference/ENDPOINT-REFERENCE.md:108` — code-review finding CR-159 (low, confirmed): ENDPOINT-REFERENCE says agridata and transport rate limits are unmeasured
+- `docs/01-program/COMPATIBILITY.md:332` — code-review finding CR-153 (low, plausible): COMPATIBILITY claims only tn-ins-mcp caches across calls
+- `docs/02-server-specs/MCP-02-agridata-tn-2.md:244` — code-review finding CR-156 (low, plausible): Server specs describe caches and guards that do not exist
+
+## Gap and impact
+An operator or reviewer who relies on these statements underestimates upstream load on data.gov.tn, may repeat a measurement already done, may believe only one server holds cached state when parsed-file and crawl caches also exist, and a contributor following a spec could add a metadata cache that breaks the repository's never-cache-wrong-data rule or search for a SQL guard that does not exist. No runtime defect results; the cost is wrong decisions from untrustworthy documents.
+
+## Proposed tasks
+- [ ] Correct DEPLOYMENT.md to quote the rate profile (or point at `RateProfile::for_host`) rather than a range, and state that burst values differ.
+- [ ] Update the ENDPOINT-REFERENCE.md headline ('four of the six were measured') and the agridata and transport rows to match the measurement records in `rate.rs:278-337`, citing the same evidence the code cites.
+- [ ] Correct COMPATIBILITY.md line 332 to match the cache policy table and cite it; re-read lines 565 and ARCHITECTURE.md:18-21 and correct them only if a contradiction is confirmed.
+- [ ] In MCP-01, MCP-02 and MCP-04 mark the caching and SQL-guard requirements as superseded and point to the cache policy and the SQL refusal, or rewrite them.
+- [ ] Run `scripts/check-docs.sh` and `cargo test -p tn-conformance --test documented_counts`; consider adding the rates to the documented-count checks so they cannot drift again.
+
+## Acceptance criteria
+- [ ] DEPLOYMENT.md no longer states '2–4 requests per second' and its figures equal the profile table in `crates/tn-http/src/rate.rs` (or it links to it).
+- [ ] ENDPOINT-REFERENCE.md no longer marks agridata or transport as 'unmeasured' and its measured-count sentence agrees with `RateEvidence` records in `crates/tn-http/src/rate.rs`.
+- [ ] COMPATIBILITY.md no longer says only `tn-ins-mcp` caches across calls.
+- [ ] MCP-01, MCP-02 and MCP-04 carry no un-flagged requirement to cache CKAN metadata or rows or to build a SQL guard.
+- [ ] `scripts/check-docs.sh` passes.
+
+## Dependencies and sequencing
+- Part of "M14 — Documentation that is true on first run" (number assigned when created) (M14 — Documentation that is true on first run).
+None. The agreed cache policy is the source for the corrections; if a decision to cache CKAN data is taken later, these statements are revisited then.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Low risk. Marking old specs historical is cheaper than rewriting them and keeps their design history; the trade-off is that readers must notice the status line. The review rated two of the four findings only as plausible, so each correction should be verified before editing.
+
+## Related architecture documentation
+- [02-capability-architecture-and-mcp-surface.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md) — the authoritative answers for the questions above
+- Risk [R-16](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-16) — Documentation and decision drift: documents state behaviour, guarantees or test status the code does not support
+- Code review [CR-157](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-157)
+- Code review [CR-159](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-159)
+- Code review [CR-153](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-153)
+- Code review [CR-156](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-156)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-162 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

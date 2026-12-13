@@ -1,0 +1,65 @@
+# [Validation] Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions
+
+## Outcome
+A conformance test file starts the real remote edge and, with a raw HTTP client, asserts the protocol behaviour that the MCP SDK currently provides and the repository does not test: required-header rejection, the unsupported-version error, status mapping, no `Mcp-Session-Id`, 405 for GET and DELETE on `/mcp`, `resultType` on call results, `serverInfo` metadata, and cancellation when a client drops the connection. An SDK upgrade that changes any of these then fails a test.
+
+## Type and priority
+**Validation** · **P2** — P2: the remote edge is the only HTTP surface, and its stateless-session behaviour rests on one configuration line plus SDK defaults whose default is the opposite. No data is at risk today, but an upgrade could change behaviour silently.
+
+## Related architecture questions
+- [Q088](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q088) — How will initialization, capability negotiation, session state, request sequencing, and protocol-version differences be handled consistently? — decision `DECIDED`, implementation `IMPLEMENTED`, evidence `TEST_VERIFIED`
+- [Q122](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q122) — How will sessions be bound to authenticated identities, expired, terminated, and protected against hijacking, fixation, replay, and cross-session confusion? — decision `DECIDED`, implementation `NOT_APPLICABLE`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Remote mode builds the SDK service with sessions off and plain-JSON responses, and forces Origin validation (`crates/tn-mcp-remote/src/serve.rs:189-210`). Each request is authenticated on its own (`serve.rs:455-465`). `docs/01-program/SECURITY-MODEL.md:28` and `docs/01-program/COMPATIBILITY.md:141-147` state that there is no per-connection state. Initialization, header validation, the unsupported-version error and the HTTP status mapping are done by `rmcp` 3.12.1, not by repository code. Tracing the vendored SDK source (not the repository) showed that its default is sessions on, GET is served only in legacy session mode or with an event store, and DELETE only in legacy mode, otherwise 405. A search for `Mcp-Session-Id`, `32022`, `32020` and `resultType` in tests finds nothing except `resultType` on `tools/list` in `crates/tn-mcp-common/src/surface.rs`. The existing edge tests cover tokens, readiness, rate limits, hosts and origins (`crates/tn-mcp-remote/tests/edge.rs`) and `a_correct_token_gets_through_to_the_protocol` shows a request is served without a prior session but does not look at response headers. Cancellation by notification is tested only in process (`tests/conformance/tests/instrumentation.rs::a_call_the_client_cancels_is_dropped`); the documentation says closing the HTTP connection cancels (`COMPATIBILITY.md:240-250`), which no test exercises over HTTP. Not established: whether the SDK cancels a plain-JSON request on disconnect.
+
+**Evidence**
+
+- `crates/tn-mcp-remote/src/serve.rs:189-210` — sessions off, JSON responses, Origin validation forced, session manager constructed as the SDK requires.
+- `crates/tn-mcp-remote/tests/edge.rs::a_correct_token_gets_through_to_the_protocol` — passes; a single POST with the token gets an initialize result; response headers are not asserted.
+- `docs/01-program/SECURITY-MODEL.md:28` — states no per-connection state and legacy session mode off.
+- `docs/01-program/COMPATIBILITY.md:240-250` — documents cancellation on disconnect and that a cancel notification is answered 202 and ignored.
+- Command `grep -rnE '32022|32020|HEADER_MISMATCH|UNSUPPORTED_PROTOCOL_VERSION|resultType' crates servers tests --include=*.rs` — only `resultType` on `tools/list` in `crates/tn-mcp-common/src/surface.rs`.
+- Command `grep -rniE 'Mcp-Session-Id|session_id' --include=*.rs crates servers` — no output.
+- Vendored SDK source (the dependency `rmcp` 3.12.1, file `tower.rs` of its streamable HTTP server, not part of this repository) — default `legacy_session_mode` true; GET and DELETE return 405 when it is off.
+- <https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning> — the 2026-07-28 revision requires per-request protocol version and an unsupported-version error.
+
+## Gap and impact
+Protocol behaviour owned by the SDK is not pinned by any repository test, and cancellation on dropped connections is documented but unverified for plain-JSON responses. An SDK upgrade or a refactor of the edge configuration could re-enable sessions, change a status code or drop a response field without a test failing, so remote clients would see the change first. The impact is client incompatibility, not data errors.
+
+## Proposed tasks
+- [ ] Add a raw-HTTP conformance file (in `crates/tn-mcp-remote/tests/` or `tests/conformance/tests/`) that starts the real edge on a local port with a test token and uses a plain HTTP client, not the SDK client.
+- [ ] Assert: a missing or contradicting `MCP-Protocol-Version` or method header is rejected as the SDK documents; an unsupported protocol version gets the unsupported-version error; an unknown method is answered with the SDK's error; the status for each case.
+- [ ] Assert: no `Mcp-Session-Id` in responses, a supplied one is ignored, GET and DELETE on `/mcp` return 405.
+- [ ] Assert `resultType` on a `tools/call` result and the `serverInfo` entry in result `_meta`, noting that the latter is a SHOULD in the specification.
+- [ ] Add a test that drops the HTTP connection during a slow call (a fixture tool that waits) and observes the call future dropped well before the 600 s deadline; if the SDK does not cancel plain-JSON requests, record that as a finding instead of a passing test.
+- [ ] Record one raw capture of initialize or discover and a `tools/call` in the pull request, and list the SDK version the tests were written against.
+
+## Acceptance criteria
+- [ ] The new tests pass in CI against the pinned SDK version.
+- [ ] Changing the session configuration (`legacy_session_mode`) in a scratch run makes the 405 and no-session-header tests fail (shown in the pull request).
+- [ ] Each listed behaviour has at least one named test, or a recorded finding where the SDK does not behave as documented.
+- [ ] The disconnect test shows the call dropped before its deadline, or `docs/01-program/COMPATIBILITY.md:240-250` is corrected to what was observed.
+
+## Dependencies and sequencing
+- Part of "MCP wire behaviour and client interoperability are proven by tests and dated client runs, not asserted" (number assigned when created) (MCP wire behaviour and client interoperability are proven by tests and dated client runs, not asserted).
+None. Re-run on every SDK upgrade; expect to update expected values deliberately when the SDK changes.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Raw-wire tests encode SDK 3.12 behaviour and need updating on upgrades; that is the purpose. Relying on the SDK's own test suite is cheaper but would not catch a change in this repository's configuration. Tests must run against a local server only; no portal access is involved.
+
+## Related architecture documentation
+- [08-mcp-protocol-client-interoperability-and-developer-experience.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md) — the authoritative answers for the questions above
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-21](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-21) — Client interoperability and protocol evolution are asserted rather than evidenced
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-078 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

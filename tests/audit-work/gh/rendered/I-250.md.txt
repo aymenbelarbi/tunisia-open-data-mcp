@@ -1,0 +1,67 @@
+# [Engineering] All TN_* settings are read through one validated configuration registry and an invalid log filter is reported
+
+## Outcome
+All TN_* settings and RUST_LOG are read through one registry with typed parsing, documented defaults and one empty or invalid value policy, and the process warns about unknown TN_* names and about a RUST_LOG value it cannot parse. The registry reports the effective settings at startup without printing secret values.
+
+## Type and priority
+**Engineering** · **P3** — P3: no incorrect behaviour is shown, but a mistyped setting is ignored silently. The review rates the debt low-to-moderate (impact 2, risk 2).
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+Observed: the review counted 21 distinct names read in code. Thirteen `TN_MCP_*` settings are read in `crates/tn-mcp-remote/src/config.rs`; `TN_REFUSE_PLAINTEXT` is read once into a process-wide static at `crates/tn-http/src/client.rs:72-76` and only the exact value `1` refuses plaintext; `TN_INS_CACHE_DIR` is read in `crates/tn-ins-client/src/server.rs:397`; `TN_LOG_FORMAT`, `TN_LOG_UNTRUSTED`, `TN_DRIFT_BASELINE` and `RUST_LOG` are read in `crates/tn-observability`. Each crate parses its own and applies its own policy for empty and invalid values.
+
+Observed: `crates/tn-observability/src/logging.rs:110` (in `init_with`) builds the filter with `EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"))`, so an unparsable `RUST_LOG` falls back to `info` with no message.
+
+Inference: a mistyped variable name (for example `TN_MCP_RPS`) is ignored without notice, because nothing scans the environment for unknown names; this was not demonstrated by a run. The review also notes that only INS has a disk cache setting; whether other caches should be persistent is a separate decision.
+
+Assumption: the setting read once into a static (`TN_REFUSE_PLAINTEXT`) can be moved into the registry without changing when they are read.
+
+**Evidence**
+
+- `crates/tn-observability/src/logging.rs:106-112` — invalid RUST_LOG discarded without a message.
+- `crates/tn-http/src/client.rs:57-76` — plaintext refusal read once into a static; only `1` counts.
+- `crates/tn-mcp-remote/src/config.rs:1-100` — thirteen settings parsed in one crate.
+- `crates/tn-ins-client/src/server.rs:397` — `TN_INS_CACHE_DIR` read separately (per the review).
+- [TD-077](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-077) and [TD-089](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-089) — the debt items.
+- Technical-debt item TD-077 (impact 2, risk 2, effort 2): Configuration is read ad hoc in seven files with no single registry; only INS has a disk cache setting
+- Technical-debt item TD-089 (impact 2, risk 1, effort 1): Invalid RUST_LOG silently falls back to info
+
+## Gap and impact
+An operator cannot list the configuration surface from one place, and a typo is silently ignored. A mistyped log directive hides the very logs needed when diagnosing a portal problem. Note that the effect on safety settings is limited: the defaults are the safe ones.
+
+## Proposed tasks
+- [ ] List every variable read anywhere in the workspace, with its default and its policy for empty and invalid values; record the table in the documentation and add a check that derives the list by grep and compares it with the table.
+- [ ] Design the registry (typed accessors, one empty and invalid policy, a function that returns the effective settings) and decide whether `TN_REFUSE_PLAINTEXT` keeps its once-per-process read.
+- [ ] Move each crate's reads onto it; no secret value (such as a token) is ever included in the startup report.
+- [ ] At startup, warn on environment names that start with `TN_` and are not in the registry.
+- [ ] Log a warning, after the subscriber is installed, that names the rejected RUST_LOG value, and keep the `info` fallback.
+
+## Acceptance criteria
+- [ ] A unit test sets an invalid RUST_LOG value and asserts that a warning naming the value is emitted and that the filter is `info`.
+- [ ] A test with an unknown `TN_`-prefixed variable asserts that a startup warning names it.
+- [ ] The documented variable table matches the variables read in code; a check fails when a new variable is added without a table row.
+- [ ] A test shows the startup report contains no token value.
+- [ ] `cargo test --workspace --locked` passes without live features.
+
+## Dependencies and sequencing
+- Part of "Code structure follows the intended layers: shared handler, thin adapters, one portal registration" (number assigned when created) (Code structure follows the intended layers: shared handler, thin adapters, one portal registration).
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Warning on unknown TN_* names can annoy users who set test-only variables; the registry should list those. Centralising adds a dependency from several crates to one, which must stay below the leaf crates. Not doing it leaves silent misconfiguration.
+
+## Related architecture documentation
+- Technical debt [TD-077](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-077)
+- Technical debt [TD-089](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-089)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-250 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

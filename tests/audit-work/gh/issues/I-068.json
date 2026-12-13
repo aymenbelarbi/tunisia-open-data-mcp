@@ -1,10 +1,10 @@
 {
  "outcome": "MCP behaviour that the servers inherit from the SDK, their behaviour towards clients with different capabilities, the search and fetch door, and the client support claimed in the compatibility document are each backed by a repeatable test or a dated verification record. General offline coverage is tracked elsewhere.",
  "priority_rationale": "P2: the likelihood of an unevidenced compatibility claim is Medium and the impact is Low (incompatibility, not wrong data), per the risk record; the claim itself breaks the repository's own evidence rule.",
- "current_state": "The compatibility document marks Claude Desktop and Cursor `Tested` and others `Expected to work` (`docs/01-program/COMPATIBILITY.md:197-223`). The repository's evidence rule says to describe things as verified only with a backing probe (`CONTRIBUTING.md:11-17`). Observed: the conformance simulated client declares empty client capabilities and uses the same SDK as the server (`tests/conformance/tests/common/mod.rs:34-52`); no file records a dated run of a named client product (the search for a client-verification log found only the prior audit text). Inference: SDK-shared defects and capability variation are therefore not exercised. Single-portal binaries have golden and routing tests but are outside the protocol suites (`tests/conformance/tests/single_portal.rs`).",
+ "current_state": "The compatibility document marks Claude Desktop and Cursor `Tested` and others `Expected to work` (`docs/01-program/COMPATIBILITY.md:197-223`). The repository's evidence rule says an endpoint may be described as verified only if a live probe backs it, and otherwise to mark it UNKNOWN (`CONTRIBUTING.md:11-19`). Observed: the conformance simulated client declares empty client capabilities and uses the same SDK as the server (`tests/conformance/tests/common/mod.rs:34-52`); no file records a dated run of a named client product (a search of `docs/`, `examples/` and `README.md` for a client-verification log finds only a proposal in `docs/07-reference/AUDIT-2026-11-27.md`). Inference: SDK-shared defects and capability variation are therefore not exercised. Single-portal binaries have golden and routing tests but are outside the protocol suites (`tests/conformance/tests/single_portal.rs`). The protocol tests cover the four servers `tn-opendata-mcp`, `tn-ins-mcp`, `tn-interieur-mcp` and `tn-environnement-mcp`.",
  "evidence": [
   "`docs/01-program/COMPATIBILITY.md:197-223` — client matrix marks Claude Desktop and Cursor as `Tested` and others as `Expected to work` or `Not supported`; states that no suite can check a specific product.",
-  "`CONTRIBUTING.md:11-17` — evidence rule: verified only with a backing probe, otherwise UNKNOWN.",
+  "`CONTRIBUTING.md:11-19` — evidence rule: verified only with a backing probe, otherwise UNKNOWN.",
   "`tests/conformance/tests/common/mod.rs:34-52` — simulated client uses default (empty) capabilities over an in-memory pipe.",
   "`tests/conformance/tests/client_simulation.rs::a_tool_answer_is_readable_without_structured_content` — passes in the central test run; shows text-only readability."
  ],
@@ -13,7 +13,7 @@
  "acceptance": [
   "Each child issue of this epic is closed or withdrawn with a recorded reason.",
   "Every `Tested` label in `docs/01-program/COMPATIBILITY.md` links to a dated verification record, and a test fails when one does not.",
-  "A raw-HTTP conformance test and a non-SDK client run are recorded as passing for the servers."
+  "A raw-HTTP conformance test that sends JSON-RPC without the SDK client passes in the offline suite, and a dated run of an MCP client not built on `rmcp` against every server binary is recorded with its result."
  ],
  "dependencies_note": "Which clients count as v1 targets is decided by the client-and-transport decision; verification effort should follow that list.",
  "risks_tradeoffs": "Manual client verification needs a person per release and ages; dating each row makes that visible. Not doing this leaves claims unevidenced. Closed GUI clients cannot be automated, so some rows stay manual.",

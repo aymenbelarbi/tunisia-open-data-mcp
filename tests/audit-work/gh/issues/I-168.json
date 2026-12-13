@@ -23,7 +23,7 @@
  "acceptance": [
   "A test on the recorded harvested record asserts that a title equal to the French title is not presented as an Arabic title and that `fetch` prints it once.",
   "A test on a record with Arabic text in the field asserts that it is presented with its label or script indication per the decision.",
-  "No tool description, server instruction or document in `docs/` or `README.md` calls a portal `title_ar` or `notes_ar` value the Arabic title without qualification (a search for the phrases prints nothing).",
+  "`grep -rniE 'arabic (title|description|notes)' crates servers README.md docs/01-program docs/02-server-specs docs/04-ops-reference` lists only lines that qualify the field as the portal's own second-language field (or that concern a source verified to hold Arabic script), and the owner's chosen wording is recorded in the decision record.",
   "The golden surface file and the conformance suite pass after the description change."
  ],
  "dependencies_note": "Blocked by the decision on language and script labelling and the cross-language query policy; the duplicate-line fix and the wording corrections hold whichever approach is chosen and could be done first.",

@@ -1,0 +1,63 @@
+# [Engineering] Domain modules share one sanitise, fold-match and caveat-assembly path
+
+## Outcome
+One small shared helper accounts for rows read, dropped and unreadable in the climate, places, agri and taxi modules, and the standard partial-coverage caveats are produced from it. After this, dropped-row counting and unsteady-listing handling behave the same in every module.
+
+## Type and priority
+**Engineering** · **P3** — P3: caveat consistency is a core promise of the project, but the divergences found are small and no wrong answer has been shown from them.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+Observed: four modules of `tn-ckan-server` repeat the same idioms. Climate and places both sanitise a text value before the emptiness check (`crates/tn-ckan-server/src/climate.rs:325-333`, `crates/tn-ckan-server/src/places.rs:338-347`). Taxi sanitises header cells as it builds lines (`crates/tn-ckan-server/src/taxi.rs:289-296`) and agri sanitises column names before classifying them (`crates/tn-ckan-server/src/agri.rs:452-458`). Each module builds its own `PartialCoverage` caveat text by hand (for example `climate.rs:561,846,866,892`, `places.rs:410-417,667-683`, `agri.rs:531-610`, `taxi.rs:375`), and `unsteady_listing` is applied in places, agri and taxi (`places.rs:652`, `agri.rs:572`, `taxi.rs:395`) but a search of `climate.rs` found no use.
+
+Observed: the climate module documents that values that fail to parse are counted and reported rather than dropped quietly (`crates/tn-ckan-server/src/climate.rs:66-71`). Reported by the review but not re-verified here: places skips a row with a blank cleaned name without counting it (`places.rs:338-347` shows the skip). Assumption: these differences are unintended, since no document says places should behave differently from climate. Inference: because the code is repeated rather than shared, further differences will appear as modules change.
+
+Not established: the debt item's verdict is plausible rather than confirmed, and the full list of divergent behaviours has not been enumerated. The first task is to enumerate them.
+
+**Evidence**
+
+- `crates/tn-ckan-server/src/climate.rs:325-333` — sanitise then emptiness check.
+- `crates/tn-ckan-server/src/climate.rs:66-71` — unparseable values are counted and reported.
+- `crates/tn-ckan-server/src/places.rs:338-347` — the same sanitise-then-check idiom; a blank name is skipped.
+- `crates/tn-ckan-server/src/agri.rs:531-610` — hand-built partial-coverage caveats in agri.
+- `crates/tn-ckan-server/src/taxi.rs:375` — a hand-built partial-coverage caveat in taxi.
+- [TD-045](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-045) — the debt item; its verdict is plausible, not confirmed.
+- Technical-debt item TD-045 (impact 3, risk 3, effort 3): Repeated sanitise-then-check, fold-contains and caveat-assembly patterns across four modules
+
+## Gap and impact
+Caveats are how the servers tell a model that an answer is partial. When four modules each assemble them, a change or fix made in one is easy to miss in the others, and a model can be told 'complete' where rows were dropped. The impact is bounded: it affects accuracy signalling in specific tools, not availability or security.
+
+## Proposed tasks
+- [ ] Enumerate, for each of the four modules, how rows read, rows dropped and resources unreadable are counted and what caveat text results; record the table in the pull request.
+- [ ] Design the smallest shared type that every module feeds with those three counts and that produces the standard partial-coverage caveat; place it where the shared caveat code already lives.
+- [ ] Move each module onto it one at a time, keeping tool output identical except where the table shows an unintended difference; list those differences and decide for each whether the new behaviour is the intended one.
+- [ ] Add a test per module that drops a row and an unreadable resource and checks the caveat.
+- [ ] Apply `unsteady_listing` handling through the shared path where the listing is paged.
+
+## Acceptance criteria
+- [ ] A test in each of climate, places, agri and taxi feeds a dropped row and asserts the same caveat tag and wording from the shared helper.
+- [ ] A search of the four modules for `Caveat::PartialCoverage {` finds no construction outside the shared helper (or each remaining one is named in a comment with the reason it cannot use the helper).
+- [ ] Golden tool schemas and answers are unchanged, or the intended changes are listed in the changelog entry.
+- [ ] `cargo test -p tn-ckan-server --locked` and the conformance suite pass without live features.
+
+## Dependencies and sequencing
+- Part of "Code structure follows the intended layers: shared handler, thin adapters, one portal registration" (number assigned when created) (Code structure follows the intended layers: shared handler, thin adapters, one portal registration).
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A shared helper can hide real per-portal differences; the helper should carry counts, not portal wording. Unifying behaviour changes answers for places (it will start reporting dropped rows), which is intended but visible to clients. Not doing it leaves the drift risk in place.
+
+## Related architecture documentation
+- Technical debt [TD-045](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-045)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-186 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

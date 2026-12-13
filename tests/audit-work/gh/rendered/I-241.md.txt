@@ -1,0 +1,68 @@
+# [Validation] Offline concurrency, soak and multi-token tests exercise the servers under parallel callers
+
+## Outcome
+An offline test suite that drives the servers with several parallel callers, a soak run and a remote edge configured with several bearer tokens, reporting latency and memory trends, within whatever scope the stress-testing decision allows. Result: a recorded baseline of how the edge and the parse slots behave under parallel use, and tests that fail on a regression.
+
+## Type and priority
+**Validation** · **P3** — P3: the remote server is expected to serve concurrent agent clients, yet nothing exercises concurrency today. No failure is attributed to this, and the work waits for the decision on whether such tests are permitted.
+
+## Related architecture questions
+- [Q221](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q221) — How should queues, concurrency limits, and admission policies prevent expensive operations from causing head-of-line blocking? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+- [Q224](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q224) — What backpressure and graceful-degradation behavior should apply when request arrival rates exceed processing capacity? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+`docs/01-program/TESTING-STRATEGY.md:15-22` states that load is not tested, as a decision, because there is no deployment to size against, and that bounds are enforced instead: per-portal rate limiting, per-call budgets, and per-client rate and burst caps in remote mode. The last claim does not match the code: the remote listener builds one global rate limiter (`crates/tn-mcp-remote/src/serve.rs:222-225`, one check per HTTP request at `:467`), and `docs/01-program/SECURITY-MODEL.md:31` says the caps are global rather than per client.
+
+The remote lifecycle tests (`tests/conformance/tests/remote_lifecycle.rs`) start the edge with one token and drive one client per test, covering sessions and token refusal. A search of the conformance tests found no concurrent-client, soak or latency-regression test ([TD-093](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-093)). Remote mode accepts a bearer token set (`crates/tn-mcp-remote/src/config.rs:16`, `:149-152`), so a multi-token configuration exists; Assumption: no test exercises more than one token at a time. The edge also closes connections beyond 512 at accept (`crates/tn-mcp-remote/src/serve.rs:305-330`) and the process has two parse slots (`crates/tn-mcp-common/src/blocking.rs:47`). There is no cap on concurrent tool calls ([Q221](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q221)).
+
+**Evidence**
+
+- `docs/01-program/TESTING-STRATEGY.md:15-22` — states load is deliberately not tested and claims per-client caps.
+- `crates/tn-mcp-remote/src/serve.rs:222-225` and `:467` — one global limiter, checked once per HTTP request.
+- `docs/01-program/SECURITY-MODEL.md:31` — states the edge caps are global rather than per client.
+- `crates/tn-mcp-remote/src/serve.rs:305-330` — connection semaphore of 512, excess closed at accept.
+- `tests/conformance/tests/remote_lifecycle.rs:38-45` — the harness starts the edge with one bearer token (`TN_MCP_TOKEN`) and each test drives one client.
+- `crates/tn-mcp-remote/src/config.rs:16` — remote mode requires at least one bearer token; `:149-152` — the configuration holds a set of accepted tokens.
+- Technical-debt item [TD-093](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-093); audit questions [Q221](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q221) and [Q224](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q224).
+- Technical-debt item TD-093 (impact 4, risk 3, effort 4): No load, performance, concurrency or multi-tenant tests
+
+## Gap and impact
+No test shows how the servers behave when several callers act at once: whether one caller can drain the shared edge limiter, whether parse slots starve other callers, whether memory grows over a long run, or whether multiple tokens interact correctly. Regressions in these behaviours would first show up with real remote users. The impact is bounded because limits exist and the remote edge is not yet shown to carry heavy traffic.
+
+## Proposed tasks
+- [ ] Wait for the decision on amending the no-load-testing rule; confirm the permitted scope (offline only, fixtures only, no live portal) before building anything. The tasks below assume offline application-level tests are allowed; if the owner narrows the scope, keep only the allowed parts.
+- [ ] Add a concurrent-client test on the existing remote lifecycle harness: N parallel sessions calling a fixture-backed tool; assert every call is answered or refused with a retryable error and none hangs.
+- [ ] Add a multi-token test: two tokens, interleaved calls, each session isolated, a wrong token refused while the others continue; record the observed rate-limit sharing between tokens (global limiter today) so a later per-client limiter has a baseline.
+- [ ] Add a parse-slot contention test: more parallel parse calls than slots, with one slow fixture, asserting the documented 30 s wait or refusal behaviour (use a shortened deadline through test configuration).
+- [ ] Add a soak run, opt-in and not part of the default test run, that repeats a mixed call set against fakes and records latency percentiles and resident memory at intervals.
+- [ ] Record the results and method in the repository next to the testing strategy; correct the per-client wording in the testing strategy if it is still inaccurate when this lands.
+
+## Acceptance criteria
+- [ ] A named conformance test runs at least two bearer tokens concurrently against the remote edge and passes in the default offline test run.
+- [ ] A named test runs more parallel callers than parse slots and shows excess calls end with a retryable error rather than a hang.
+- [ ] A soak command exists, is documented as opt-in, and writes latency and memory figures to a stated location.
+- [ ] No test in this suite contacts a live portal; the suite passes with the network disabled.
+- [ ] The testing strategy states the permitted scope of load and soak tests as decided by the owner.
+
+## Dependencies and sequencing
+- Part of "Performance measured against decided objectives, with bounded worst-case latency" (number assigned when created) (Performance measured against decided objectives, with bounded worst-case latency).
+- Blocked by "Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests" (number assigned when created) ([Decision] Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests).
+Blocked by the decision on allowing offline stress and soak tests. A harness for latency and memory measurement is planned separately; reuse it rather than building a second one.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Concurrency tests can be flaky if they depend on timing; use deterministic fakes and wide margins. A soak run costs CI time, so keep it opt-in. Numbers measured here describe the test machine, not any deployment, so they must not be presented as capacity figures. Not doing this leaves the claims about the remote edge untested.
+
+## Related architecture documentation
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Technical debt [TD-093](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-093)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-241 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

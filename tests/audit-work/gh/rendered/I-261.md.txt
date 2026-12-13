@@ -1,0 +1,63 @@
+# [Engineering] Place results keep the source columns their resource map does not project, or name the tool that returns them
+
+## Outcome
+The place-finding tools stop silently discarding the source columns that a pinned resource map does not project. Either each Place carries a bounded, verbatim copy of the unmapped columns of its source row, or the tool descriptions name the tabular tool and resource that return the full row. Which of the two is chosen follows the canonical-model decision, and the choice is recorded with a fixture test.
+
+## Type and priority
+**Engineering** · **P3** — P3: no data is lost on the generic tabular paths, and the loss on the place tools is by design. It limits what a specialist can see through the place tools (for example opening hours or other portal-specific attributes) but nothing is wrong or unsafe today.
+
+## Related architecture questions
+- [Q035](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q035) — How will source-specific schemas map to canonical entities and attributes without losing information needed by specialist users? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+The culture and transport servers read pinned TOML resource maps that name, per resource, which source columns hold name, latitude, longitude, venue and category (`crates/tn-ckan-server/resources/transport.toml:40-70`, for example `columns = { name = "Nom de la station", latitude = "lat", longitude = "lon", venue = "Commune", category = "Type de la station" }`). The result type `Place` has exactly name, latitude, longitude, venue, category, distance and `source_dataset` (`crates/tn-ckan-server/src/places.rs:163-185`). The row-to-Place conversion builds that struct from the mapped columns only and returns nothing else from the row (`crates/tn-ckan-server/src/places.rs:321-380`). Rows with a blank name, or coordinates missing or outside Tunisia, are skipped.
+
+The description of `find_cultural_sites` says it reads five pinned resources and points to `find_cultural_events` for festivals; it does not say where to get the full source row (`crates/tn-ckan-server/src/server.rs:353-368`). Users can reach the full row through the generic tabular tools, but only if they know the resource and the column names; `Place` carries the dataset name but not the resource identifier. The transport place tool `find_transport_stops` returns the same `Place` type and its description likewise names no tool for the full row (`crates/tn-ckan-server/src/server.rs:435-452`).
+
+Assumption: the shared-model decision (a thin shared layer with verbatim source values as default, proposed in the canonical-model decision record) has not yet been taken by the owner.
+
+**Evidence**
+
+- `crates/tn-ckan-server/resources/transport.toml:40-70` — pinned maps project five source columns per resource onto Place fields.
+- `crates/tn-ckan-server/src/places.rs:163-185` — the `Place` struct has no field for other source columns.
+- `crates/tn-ckan-server/src/places.rs:321-380` — the conversion returns a Place built only from the mapped columns.
+- `crates/tn-ckan-server/src/server.rs:353-368` — the `find_cultural_sites` description names no tool for the full row.
+- `crates/tn-ckan-server/src/server.rs:435-452` — the `find_transport_stops` description names no tool for the full row.
+
+## Gap and impact
+A specialist who finds a place through the place tools cannot see any attribute outside the five mapped ones, and the result gives no pointer to where the full row can be read. The audit found no code path that loses information in the generic tabular tools, so the impact is limited to usability and to completeness of cited results on the place tools. A verbatim passthrough enlarges responses, which the 1 MiB response check bounds.
+
+## Proposed tasks
+- [ ] Wait for or reference the owner's canonical-model decision, and confirm whether verbatim source attributes are to travel beside mapped fields.
+- [ ] Prepare the two options for the owner with consequences: (a) an optional bounded `extra` object on Place holding unmapped columns verbatim, with limits on column count and value length; (b) no passthrough, with each place tool description naming the tabular tool and the resource identifier or dataset to use for the full row.
+- [ ] Implement the chosen option. For (a): extend `Place`, copy unmapped columns through the same text cleaning used for other fields, apply the bound, and document truncation; for (b): add the resource identifier to the result if needed and update the tool descriptions.
+- [ ] Add a unit test over a fixture resource with extra columns asserting the chosen behaviour, and a test that the bound holds for a row with many or very long extra values.
+- [ ] Update the tool descriptions and the resource-map workflow document to state the behaviour.
+
+## Acceptance criteria
+- [ ] A unit test over a fixture row with extra columns passes and shows either the extra columns present verbatim within the stated bound, or no extra columns together with a tool description that names the tool that returns the full row.
+- [ ] A test shows that a row with more or longer extra values than the bound is limited and the result still serialises under the response size check.
+- [ ] The owner's choice between the two options is recorded in the repository's decision record or the issue.
+- [ ] The `find_cultural_sites`, `find_cultural_events` and `find_transport_stops` descriptions match the implemented behaviour.
+
+## Dependencies and sequencing
+- Part of "Shared semantics, multilingual matching and Tunisian reference data" (number assigned when created) (Shared semantics, multilingual matching and Tunisian reference data).
+- Blocked by "Decide the canonical-model strategy and which entity types receive shared identity first" (number assigned when created) ([Decision] Decide the canonical-model strategy and which entity types receive shared identity first).
+Blocked by the decision on the canonical-model strategy; the tasks above hold whichever way it goes, but the implementation choice should not precede it.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A passthrough makes responses larger and carries raw portal text, so it must go through the same sanitising as other text and be bounded. Choosing description-only keeps results small but relies on the user making a second call. Doing nothing leaves a specialist with no pointer from a place to its full row.
+
+## Related architecture documentation
+- [04-canonical-data-model-and-semantic-interoperability.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md) — the authoritative answers for the questions above
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-261 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

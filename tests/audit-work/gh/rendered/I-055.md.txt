@@ -1,0 +1,80 @@
+# [Bug] Generic search names failed or timed-out portals, signals truncation and errors when every portal fails
+
+## Outcome
+The generic `search` tool of the CKAN servers tells the caller which portals failed or timed out, says when more matches exist than the per-portal window returned, and returns a retryable tool error rather than an empty success when every portal failed. Each of the three cases has an offline test.
+
+## Type and priority
+**Bug** · **P1** — P1: an empty successful answer after total failure is indistinguishable from 'no dataset matches', so a client can tell a user that Tunisia publishes nothing on a topic. The prior audit asked for the partial-coverage signal (TOOL-09) and it was not delivered.
+
+## Related architecture questions
+- [Q019](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md#q019) — How deterministic should each tool be, and how will nondeterministic, approximate, or best-effort behavior be described to clients? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q020](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md#q020) — What common conventions should all tools follow for naming, filtering, pagination, sorting, aggregation, errors, provenance, and metadata? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+- [Q031](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q031) — How will source-specific quirks be isolated so that one provider's structure or failure behavior does not leak into unrelated datasets or tools? — decision `DECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q081](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q081) — How will the system distinguish complete results, partial results, sampled results, truncated results, and approximate results? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q086](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q086) — Under what conditions should the MCP return partial results, retry, use a documented fallback, or fail the operation entirely? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CONFLICTING`
+- [Q209](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q209) — How should the MCP manage sources with different response times when one operation depends on several providers? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+`search` in `crates/tn-ckan-server/src/server.rs` fans out to every configured portal under a time budget (`each_within`, `server.rs:1161`), logs each portal that failed or timed out with `tracing::info!` and the text 'search went on without a portal' (`server.rs:1167-1175`), and builds hits only from the portals that answered (`server.rs:1177-1202`). There is no branch for the case where nothing answered. The return value is `SearchHits`, whose only field is `results` (`crates/tn-mcp-common/src/discovery.rs:76-80`), so the contract has nowhere to name a skipped portal.
+
+The search arguments carry only the query, so each portal returns the default window of 10 datasets (`crates/tn-ckan-server/src/catalog.rs:58-60`); portals' hits are concatenated in portal order with no total, offset or truncation marker.
+
+Observed by the reviewer: with every portal behind a blackhole proxy, `search {query: "eau"}` returned isError false and `{"results": []}` after about ten seconds. Inference: a single failing or late portal is equally invisible. Assumption: the shape of the contract (a single `results` key, chosen so the tool matches the search-and-fetch convention) can be extended with an optional metadata field or caveat; this depends on the result-vocabulary decision. See [CR-005](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-005) and [CR-026](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-026).
+
+**Evidence**
+
+- `crates/tn-ckan-server/src/server.rs:1161-1175` — fan-out, then misses only logged.
+- `crates/tn-ckan-server/src/server.rs:1177-1202` — hits built from answered portals; returns `SearchHits { results }` with no check that anything answered.
+- `crates/tn-mcp-common/src/discovery.rs:76-80` — `SearchHits` has a single `results` field.
+- `crates/tn-ckan-server/src/catalog.rs:58-60` — the default window is 10 datasets.
+- Reviewer reproduction against the audit-commit binary with every portal blackholed — returned isError false and an empty `results` list after about 10 seconds.
+- `CONTRIBUTING.md:50-53` — rule that a partial crawl must never be presented as complete; the same principle applies to a partial fan-out.
+- `crates/tn-ckan-server/src/server.rs:1161` — code-review finding CR-005 (high, confirmed): Deep-research `search` returns an empty, successful result when every portal failed
+- `crates/tn-ckan-server/src/server.rs:1147` — code-review finding CR-026 (medium, confirmed): Deep `search` truncates to the first 10 datasets per portal and concatenates portals, with no total, offset or truncation signal
+
+## Gap and impact
+Missing: any client-visible signal for failed portals, for truncation, and for total failure. Impact: models and users read an outage or a truncated window as 'no match' or 'these are all the matches'. On a server whose portal was unreachable for weeks, this was the steady state. It also runs against the spirit of the contribution rule that a partial crawl must never be presented as complete (`CONTRIBUTING.md:50-53`). A related ranking and duplicate question (TOOL-23) is separate.
+
+## Proposed tasks
+- [ ] Wait for or contribute to the decision on the completeness vocabulary and failure semantics (the decision issue on result completeness); write the tasks below against whichever field and reason names it approves.
+- [ ] Reproduce first: offline tests with fake portals where (a) all fail, (b) one hangs or fails while others answer, (c) a portal has more matches than the window; they fail on the current code.
+- [ ] When no portal answered, return a retryable portal-unavailable tool error that names each portal and its reason; if every portal returned the same argument error, return that error instead.
+- [ ] When some portals were missed, name them (and why) in the result using the field the decision approves; keep the log line.
+- [ ] When a portal reports more matches than were returned, say so in the result; decide with the owner whether to also raise the per-portal window.
+- [ ] Update the tool description and the tool-contract documentation to describe the new fields.
+- [ ] Update the schema golden file for the search tool.
+
+## Acceptance criteria
+- [ ] An offline test with every fake portal failing shows `search` returning a tool error flagged retryable that names the portals.
+- [ ] An offline test with one hanging and one answering fake portal shows the result naming the omitted portal.
+- [ ] An offline test with more matches than the window shows the result stating that more exist.
+- [ ] The schema golden test passes with the new field and the tool description mentions the behaviour.
+- [ ] No test or code path calls a live portal.
+
+## Dependencies and sequencing
+- Part of "Results state their completeness, failures and continuation truthfully" (number assigned when created) (Results state their completeness, failures and continuation truthfully).
+- Blocked by "Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results" (number assigned when created) ([Decision] Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results).
+- Blocks "Search hits identify their portal and retrieval time and carry caveat fields like other tool results" (number assigned when created) ([Engineering] Search hits identify their portal and retrieval time and carry caveat fields like other tool results).
+Blocked by the decision on the completeness vocabulary, failure semantics and error kinds: the names of the new field and the error kind come from it. The tests and behaviour (error on total failure, named portals, truncation signal) hold either way. A follow-on issue makes search hits identify their portal and retrieval time.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Returning an error on total failure changes behaviour for clients that expected an empty list; this is intended. Extending `SearchHits` may affect clients that validate the search contract strictly; an optional field limits this. Raising the window increases portal load and result size, and is left to the owner with a measurement. Not doing this keeps silent omission in the family's main discovery tool.
+
+## Related architecture documentation
+- [02-capability-architecture-and-mcp-surface.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md) — the authoritative answers for the questions above
+- [03-source-integration-and-data-acquisition.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md) — the authoritative answers for the questions above
+- [07-workflow-orchestration-results-and-failure-semantics.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md) — the authoritative answers for the questions above
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Code review [CR-005](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-005)
+- Code review [CR-026](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-026)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-055 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -2,15 +2,15 @@
  "key": "I-161",
  "outcome": "The release runbook, the shipped examples, the portal survey script and the licence comment in `deny.toml` stop stating things that are false. After this issue a person following `docs/04-ops-reference/RELEASE.md` is told what the workflows do, the examples inside a release archive do not say that no release exists, regenerated survey fixtures carry the real survey date, and the licence comment matches the licences allowed.",
  "priority_rationale": "P2: first-time release operators follow the runbook under pressure and the examples are packaged into every archive, so the false statements would reach users with the first release. The individual errors are low severity and cheap to fix.",
- "current_state": "`docs/04-ops-reference/RELEASE.md:113` says the tag workflow creates the tag and stops, and that `release.yml` takes over from the push; the audit found that the tag is pushed with the job token, which does not start another workflow run. The same document labels the tag workflow untested as of a 2026-08-15 date and its verification list (`RELEASE.md:236-240`) runs `cargo test --workspace` and `cargo test --workspace --doc` without the `RUSTFLAGS` and `ci-local` parity that `CONTRIBUTING.md:115-122` says CI requires; it also uses a v0.4.0 example tag.\n\n`scripts/package-release.sh:93` copies `examples/` into every archive verbatim, and `examples/README.md:13-16` says the Releases page is empty because no release has been published. `examples/hosted/README.md:25` says to run with `.env loaded`; Assumption: no code reads a `.env` file, which the audit did not confirm in full.\n\n`scripts/survey-portal.sh:131` writes the literal `\"surveyed\": \"2026-08-03\"`. `deny.toml:55-57` says permissive licences only, no copyleft, while the allow list includes `MPL-2.0` (`deny.toml:67`); four locked crates (cssparser, cssparser-macros, dtoa-short, selectors) use it.",
+ "current_state": "`docs/04-ops-reference/RELEASE.md:113` says the tag workflow creates the tag and stops, and that `release.yml` takes over from the push; the audit found that the tag is pushed with the job token, which does not start another workflow run. The same document carries a dated note that the tag workflow is untested, and its verification list (`RELEASE.md:236-240`) runs `cargo test --workspace` and `cargo test --workspace --doc` without the `RUSTFLAGS` and `ci-local` parity that `CONTRIBUTING.md:115-122` says CI requires; it also uses a v0.4.0 example tag.\n\n`scripts/package-release.sh:93` copies `examples/` into every archive verbatim, and `examples/README.md:13-16` says the Releases page is empty because no release has been published. `examples/hosted/README.md:25` says to run with `.env loaded`; Assumption: no code reads a `.env` file (a search of the Rust sources and manifests found no loader, but it was not exhaustive).\n\n`scripts/survey-portal.sh:131` writes the literal `\"surveyed\": \"2026-08-03\"`. `deny.toml:55-57` says permissive licences only, no copyleft, while the allow list includes `MPL-2.0` (`deny.toml:67`); four locked crates (cssparser, cssparser-macros, dtoa-short, selectors) use it.",
  "evidence": [
-  "`docs/04-ops-reference/RELEASE.md:108-116` \u2014 says `release.yml` takes over from the tag push and marks the workflow untested with a dated note.",
-  "`docs/04-ops-reference/RELEASE.md:232-241` \u2014 verification commands without the RUSTFLAGS and doc-test parity described in CONTRIBUTING.",
-  "`CONTRIBUTING.md:115-122` \u2014 states the verification list was corrected to match CI and that `ci_parity.rs` guards ci.yml.",
-  "`examples/README.md:13-16` \u2014 says the Releases page is empty; `scripts/package-release.sh:93` copies examples verbatim.",
-  "`examples/hosted/README.md:22-27` \u2014 instructs running with `.env` loaded.",
-  "`scripts/survey-portal.sh:128-133` \u2014 hard-coded survey date literal.",
-  "`deny.toml:54-67` \u2014 comment says no copyleft; allow list contains MPL-2.0."
+  "`docs/04-ops-reference/RELEASE.md:108-116` — says `release.yml` takes over from the tag push and marks the workflow untested with a dated status note.",
+  "`docs/04-ops-reference/RELEASE.md:232-241` — verification commands without the RUSTFLAGS and doc-test parity described in CONTRIBUTING.",
+  "`CONTRIBUTING.md:115-122` — states the verification list was corrected to match CI and that `ci_parity.rs` guards ci.yml.",
+  "`examples/README.md:13-16` — says the Releases page is empty; `scripts/package-release.sh:93` copies examples verbatim.",
+  "`examples/hosted/README.md:22-27` — instructs running with `.env` loaded.",
+  "`scripts/survey-portal.sh:128-133` — hard-coded survey date literal.",
+  "`deny.toml:54-67` — comment says no copyleft; allow list contains MPL-2.0."
  ],
  "gap_and_impact": "Five statements are false or stale. The runbook error could make a release operator wait for a workflow that never starts, which matters most for the first release; the examples error is shipped to every user; the survey date breaks the repository's rule of dated provenance for evidence files; the licence comment could lead a reviewer to wrong conclusions about obligations. None is a code defect, and the effect is confusion rather than data loss.",
  "tasks": [
@@ -25,7 +25,7 @@
  "acceptance": [
   "`RELEASE.md` contains no statement that contradicts `.github/workflows/tag.yml` and `release.yml`, checked by a reviewer against both files and recorded in the pull request.",
   "`grep -n \"empty\\|no release has been published\" examples/README.md` prints nothing.",
-  "Running `scripts/survey-portal.sh` against a recorded fixture or in a dry mode writes a `surveyed` value equal to the run date, shown in the pull request.",
+  "`grep -n '\"surveyed\": \"20' scripts/survey-portal.sh` prints nothing, and the script's Python block computes the date at run time (shown in the pull request diff).",
   "`deny.toml` comment mentions MPL-2.0 and `cargo deny check licenses` still exits 0.",
   "`./scripts/check-docs.sh` passes."
  ],

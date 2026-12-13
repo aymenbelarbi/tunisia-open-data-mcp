@@ -22,7 +22,7 @@
  ],
  "acceptance": [
   "`cargo tree -d` lists no duplicate `quick-xml`.",
-  "`cargo test -p conformance --test security_floors --locked` passes with the decided floor set, and the document that describes it matches.",
+  "`cargo test -p tn-conformance --test security_floors --locked` passes with the decided floor set, and the document that describes it matches.",
   "The INS XML fuzz target runs against the new parser for its seed corpus without a crash.",
   "The decision on the PDF parser (pin, patch or replace) and on floors versus scan is recorded in the repository with owner and date.",
   "Pull requests #84-#91 are each merged, superseded or closed with a reason."

@@ -17,7 +17,7 @@
   "Write a bundle manifest per shipped binary (server type binary, per-platform entry points, user-supplied settings such as the cache directory) and a root `server.json` listing the bundle packages with their hashes filled in at release time.",
   "Extend the release workflow to pack one bundle per platform target next to the existing archives, attest them like the archives, and attach them to the release; keep the dry-run dispatch path so the bundles build without publishing.",
   "Add a CI step that validates `server.json` and the bundle manifest with the registry and bundle tools and fails on error.",
-  "After the first release exists, publish the entry with the registry publisher and record the date and result in the release notes.",
+  "After the first release exists, publish the entry with the registry publisher and record the result in the release notes.",
   "Add the one-click route to the install section of the README and a guard (a docs check) that its version and package names match `server.json`."
  ],
  "acceptance": [

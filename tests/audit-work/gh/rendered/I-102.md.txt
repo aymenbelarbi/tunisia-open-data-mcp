@@ -1,0 +1,84 @@
+# [Bug] Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows
+
+## Outcome
+The tabular reader no longer alters or hides workbook content silently. Merged label cells are expanded or flagged, a hidden sheet is never chosen as the default without saying so, a sheet that fails to open is reported rather than skipped, and a header row made of year labels is recognised. Each case has a fixture test showing corrected output or an `uncertain_header` or `partial_coverage` caveat, and TSV, XLSM and hidden-sheet inputs gain test and fuzz coverage.
+
+## Type and priority
+**Bug** · **P1** — P1 because each case returns a plausible, confident table that is wrong or incomplete (a merged-label case reproduced with header confidence High and three of five rows returned with a null label), and a model citing the result has no signal. It is not P0 because no security boundary is crossed and the caller can still reach the correct data by passing a sheet name or reading the source.
+
+## Related architecture questions
+- [Q045](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q045) — How will missing values, malformed values, duplicates, inconsistent formats, conflicting records, invalid relationships, and suspicious outliers be detected and handled? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q048](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q048) — What happens when validation fails: reject the data, quarantine it, accept it with warnings, apply a documented correction, or expose multiple source values? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q155](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q155) — How will malicious, corrupted, manipulated, or compromised datasets and metadata be detected before ingestion, normalization, indexing, or exposure? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Observed by reading the code and by reproduction programs written for the audit (not in the repository): 
+
+- Merged cells: the workbook readers take values from the library as given and the crate contains no merge handling (a search for `merge` in `crates/tn-tabular/src` returns nothing relevant). A workbook with a label merged over three rows came back as `[Tunis,2020,10] [Null,2021,11] [Null,2022,12]` with header confidence High ([CR-008](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-008)).
+- Hidden sheets: with no sheet named, the first sheet with rows is read in workbook order (`crates/tn-tabular/src/parse.rs:437-440`). Visibility is never consulted. The caveat that lists other sheets calls the one read 'the first with rows' and does not say it is hidden (`crates/tn-tabular/src/mcp.rs:185-203`). A hidden first sheet was returned with no caveat ([CR-046](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-046)).
+- Sheets that fail to open: both readers use `let Ok(..) = ... else { continue }`, discarding the error (`parse.rs:355-357`, `:437-440`), so the next sheet is presented as the default ([CR-148](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-148)).
+- Year-label headers: `detect_header` treats any first-row cell that parses as a number as data (`parse.rs:874-890`), so `Gouvernorat,2019,2020` gives header confidence None, columns `column_1..` and the header returned as a data row ([CR-050](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-050)). The caller does see the None confidence, but names are lost.
+- Coverage: no test in `crates/tn-tabular/tests` mentions TSV, and the fuzz targets are `tabular_csv`, `tabular_xls` and `tabular_xlsx` only; sheet choice is tested but not visibility or open failure ([CR-146](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-146)).
+
+Inference: merged label layouts are likely common in ministry workbooks, but the review did not measure how common; the defect itself is reproduced.
+
+**Evidence**
+
+- `crates/tn-tabular/src/parse.rs:354-357` — a failing `worksheet_range` is skipped with `continue`; the error is dropped.
+- `crates/tn-tabular/src/parse.rs:437-440` — the streaming reader does the same and the first sheet with rows becomes the default; no visibility check.
+- `crates/tn-tabular/src/parse.rs:874-890` — `detect_header` returns None when any first-row cell parses as a number, which includes year labels.
+- `crates/tn-tabular/src/mcp.rs:185-203` — the other-sheets caveat says 'the first with rows' and names no hidden state.
+- `grep -rn merge crates/tn-tabular/src` — no merged-cell handling found.
+- `grep -rniE tsv crates/tn-tabular/tests` — no output; `ls fuzz/fuzz_targets` lists ins_xml, interieur_html, pdf_text, tabular_csv, tabular_xls, tabular_xlsx.
+- Reproduction run on a generated workbook with merged labels: header_confidence High, rows Tunis/Null/Null/Sfax/Null; a filter on Tunis returns one of three rows (review finding [CR-008](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-008)).
+- `crates/tn-tabular/src/parse.rs:421` — code-review finding CR-008 (high, confirmed): XLSX merged cells are not expanded: rows under a merged label cell come back with a null label and cannot be attributed
+- `crates/tn-tabular/src/parse.rs:874` — code-review finding CR-050 (medium, confirmed): A header row made of year labels is classed as data: column names are lost and the header comes back as a data row
+- `crates/tn-tabular/src/parse.rs:437` — code-review finding CR-046 (medium, confirmed): A hidden or very-hidden sheet is returned as the workbook's default sheet with no caveat
+- `crates/tn-tabular/src/parse.rs:354` — code-review finding CR-148 (low, confirmed): A sheet that fails to open is skipped silently: the next sheet is presented as 'the first with rows', and a named sheet is reported as empty
+- `crates/tn-tabular/src/format.rs:55` — code-review finding CR-146 (low, confirmed): TSV, XLSM, a workbook with hidden/unreadable sheets and any non-UTF-8-non-1252 CSV have no test or fuzz coverage
+
+## Gap and impact
+Merged label cells, year columns and auxiliary sheets are plausible layouts in Tunisian statistical workbooks (Assumption: not measured; how often portal files use them is not established). Today the reader can return rows without their governorate, internal working data from a hidden sheet, or a later sheet standing in for one that could not be read, each with no caveat. A filter such as Gouvernorat=Tunis then reports a complete answer that omits rows (in the reproduction, two of the three Tunis rows). The impact is wrong figures cited with confidence; the fix must either correct the data or say plainly that it could not.
+
+## Proposed tasks
+- [ ] Write failing fixture tests first: a workbook with merged label ranges, a hidden first sheet, a first sheet whose part cannot be opened, and a CSV and XLSX whose header row is `Label,2019,2020`.
+- [ ] Merged cells: read the merged regions and either copy the top-left value into the covered cells or add a caveat that merged cells are present and labels were not propagated, and lower header confidence. Choose the option in a short design note; both must keep the row count unchanged.
+- [ ] Hidden sheets: read sheet visibility, skip non-visible sheets when choosing the default while still listing them, and say in the other-sheets caveat when a sheet is hidden; allow an explicit sheet name to read a hidden sheet with a caveat.
+- [ ] Open failures: keep the open error. For a named sheet return the malformed-file error; for the default read, record the skipped sheet and emit a partial-coverage caveat naming it.
+- [ ] Year-label headers: recognise a text first cell followed by four-digit year labels as a header, and make the numeric test used for header detection recognise space and no-break-space thousands separators.
+- [ ] Add a TSV ingest test with quoted tabs and Arabic text, an XLSM test, a hidden-sheet test, and fuzz targets for TSV and for reading a named sheet.
+- [ ] Update the envelope or tool documentation where caveat wording changes, and the changelog.
+
+## Acceptance criteria
+- [ ] A fixture test with merged label cells passes: either every row carries its label, or the table carries a caveat naming the merged cells and header confidence is not High.
+- [ ] A fixture test with a hidden first sheet shows the default read returns the first visible sheet, or carries a caveat that names the hidden sheet.
+- [ ] A fixture test with an unopenable first sheet shows a partial-coverage caveat naming it for the default read and a malformed-file error for the named read.
+- [ ] A test on `Gouvernorat,2019,2020` input shows the header names are preserved and the header row is not returned as data.
+- [ ] `crates/tn-tabular/tests` contains TSV and XLSM tests, and `fuzz/fuzz_targets` contains a TSV target; the fuzz build and the tabular test suite pass.
+
+## Dependencies and sequencing
+- Part of "Spreadsheet, CSV and PDF content is read without silent alteration" (number assigned when created) (Spreadsheet, CSV and PDF content is read without silent alteration).
+None. Related tabular defects (encoding, decimal-comma CSVs, cell cut-off, impossible date serials) are tracked separately and can proceed independently, but share the caveat wording, so agree it once.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Expanding merged cells changes the number of populated cells, which may differ from what a user sees in a spreadsheet; flagging is the safer minimum if expansion proves ambiguous. Skipping hidden sheets by default could surprise callers who relied on the old default; the caveat and an explicit sheet argument mitigate this. More caveats lengthen responses. Not doing this leaves silent wrong answers for any workbook with these layouts.
+
+## Related architecture documentation
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Code review [CR-008](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-008)
+- Code review [CR-050](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-050)
+- Code review [CR-046](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-046)
+- Code review [CR-148](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-148)
+- Code review [CR-146](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-146)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-102 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

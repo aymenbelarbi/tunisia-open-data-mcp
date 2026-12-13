@@ -1,0 +1,96 @@
+PLAN ENTRY: {
+ "key": "I-089",
+ "title": "README licence section names the licences actually observed per source instead of 'Licence Ouverte'",
+ "type": "Documentation",
+ "priority": "P2",
+ "owner_role": "Product Owner",
+ "milestone": "M3",
+ "summary": "Replace the unsupported README statement that data is most commonly under Licence Ouverte with the licences actually observed per source, with dates and links to each source's terms page, and state that INS, Interior and Environment licences are not returned by the tools; the wording of any not-legal-advice note is left to Legal Counsel in the linked documentation issue.",
+ "labels": [
+  "area:docs"
+ ],
+ "parent": "I-004",
+ "gap_ids": [
+  "G-Q057-4",
+  "G-Q247-4"
+ ],
+ "qids": [
+  "Q057",
+  "Q247"
+ ],
+ "finding_ids": [
+  "U13-F14"
+ ],
+ "debt_ids": [],
+ "risk_ids": [],
+ "adr_ids": [],
+ "blocked_by": []
+}
+MILESTONE: Truthful, complete and faithful results — Tool results never silently omit, alter or misdate data: failures, truncation, continuation, cache age, provenance and reuse terms are stated in the result, and source files are read without silent alteration.
+PARENT: I-004 Results carry provenance, freshness, quality and reuse-terms metadata
+
+--- gap G-Q057-4 [Documentation, P2, Product Owner] (from Q057) Correct the README statement that data is 'most commonly Licence Ouverte / Open Licence'
+    summary: README.md:1341-1343 says the data is most commonly under 'Licence Ouverte / Open Licence' and that each dataset's licence is returned by get_dataset_metadata. The fixtures show the Tunisian national licence, the placeholders other-open and other-at, CC BY 3.0 (Interior) and an all-rights-reserved footer (Environment); 'Licence Ouverte' appears in none, and licences for INS, Interior and Environment are not returned by any tool. The statement is unsupported and could mislead users about reuse rights.
+    acceptance: README licence section names the licences actually observed per source with dates, states that INS/Interior/Environment licences are not returned by the tools, links to the source terms pages, and carries a 'not legal advice' note approved by Legal Counsel; check-docs passes.
+
+--- gap G-Q247-4 [Documentation, P2, Product Owner] (from Q247) Correct the README statement that data is 'most commonly Licence Ouverte / Open Licence'
+    summary: README.md:1341-1343 says the data is most commonly under 'Licence Ouverte / Open Licence' and that each dataset's licence is returned by get_dataset_metadata. The fixtures show the Tunisian national licence, the placeholders other-open and other-at, CC BY 3.0 (Interior) and an all-rights-reserved footer (Environment); 'Licence Ouverte' appears in none, and licences for INS, Interior and Environment are not returned by any tool. The statement is unsupported and could mislead users about reuse rights.
+    acceptance: README licence section names the licences actually observed per source with dates, states that INS/Interior/Environment licences are not returned by the tools, links to the source terms pages, and carries a 'not legal advice' note approved by Legal Counsel; check-docs passes.
+
+=== Q057 [5. Data quality, provenance, temporal meaning, and usage rights / 5.4 Licensing and permissible use] What licence, attribution, redistribution, commercial-use, and reuse conditions apply to each source and each derived dataset?
+statuses: decision UNDECIDED; implementation PARTIAL; evidence CODE_VERIFIED; class EXTERNALLY_VERIFIABLE; owner Legal Counsel
+current state: The repository states the terms of the data in three README lines: code is Apache-2.0 and the data 'belongs to the Tunisian government agencies ... under their own licences - most commonly Licence Ouverte / Open Licence' (`README.md:1337-1343`). Derived datasets: none are produced or stored; the product returns bounded, sanitised excerpts and a few computed answers (for example the administrative-division join and INS series reshaping), with no licence statement for them. What the recorded fixtures show per source: national catalogue and agridata search records carry the national open public data licence with a licence URL; the harvested national record carries the placeholder `other-open`; transport carries `other-at` ('Other (Attribution)'); openculture carries `other-open` ('Autre (Ouvert)') (`fixtures/ckan/data-gov-tn/package_search_rows1.json:1`, `fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json:10-11`, `fixtures/ckan/transport/package_search_rows1.json:1`, `fixtures/ckan/openculture/package_search_rows1.json:1`). Interior pages state CC BY 3.0 in the footer 'sauf mention contraire' (`crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html:913`); the Environment page footer says 'Tous droits reserves' (`fixtures/html/environnement_open_data.html:1241`); INS has a licence page on www.ins.tn that was not cited in the repository. In code, only `license_id`/`license_title` are modelled, merged into one string and returned only by `get_dataset_metadata` (`crates/tn-ckan-client/src/models.rs:133-139`, `crates/tn-ckan-server/src/server.rs:930-935`, `:1656-1658`); `license_url` and `isopen` are never read (absence grep). Search results, row tools and the INS, Interior and Environment servers return no licence. External terms (from the publishers' own texts): the national licence permits commercial and non-commercial reuse, redistribution and derived works, and requires producer name and date of last update with no implied endorsement (Arts. 2-4).
+assessment: Only one source family (national and agridata) shows an operative open licence in the fixtures, and the repository checked one sample record per portal, so the real distribution of licences is not established. Transport and openculture placeholders carry no text; Environment states all rights reserved; INS applicability is unverified. The README sentence is unsupported by any fixture (interpretation). Derived outputs are not addressed at all. Everything about what these terms permit for this product is for qualified legal review, not decided here.
+proposed target: PROPOSAL: build a reviewed per-source terms register (licence id, text URL, attribution wording in French and Arabic, status) and render the relevant entry in every data-bearing result; correct the README; request written terms from publishers with placeholder or all-rights-reserved terms; have counsel review. Alternatives: return only a link to the source's terms page; restrict the served set to sources with a cleared licence. Trade-off: a register needs upkeep when portals change terms without notice (data.gov.tn terms say they may change at any time).
+validation: Legal review sign-off per source; a register with test coverage of every served source; fixture tests that each tool output carries the register entry; periodic re-check of portal terms pages (dated).
+evidence:
+  - [doc] README.md:1337-1343 — Only statement of data terms: 'most commonly Licence Ouverte / Open Licence'; each dataset licence 'returned by get_dataset_metadata'.
+  - [code] crates/tn-ckan-client/src/models.rs:133-139 — Only license_id and license_title are modelled; absence means the portal recorded none.
+  - [code] crates/tn-ckan-server/src/server.rs:930-935 — Licence string is title with id fallback, sanitised; placeholder values pass through unchanged.
+  - [code] crates/tn-ckan-server/src/catalog.rs:168-210 — DatasetSummary (search result) has no licence field.
+  - [absence] grep -rn 'license_url\|isopen' --include=*.rs crates servers tests — No hits: the licence URL and open flag the portals send are never read.
+  - [absence] grep -rniE 'licen[cs]e' --include=*.rs crates/tn-html-crawl/src crates/tn-ins-client/src crates/tn-mcp-common/src crates/tn-tabular/src servers — No licence handling for INS, Interior, Environment, tabular or envelope code.
+  - [code] fixtures/ckan/transport/package_search_rows1.json:1 — Transport record carries license_id other-at, title 'Other (Attribution)', no licence URL.
+  - [code] fixtures/html/environnement_open_data.html:1241 — Environment page footer 'Tous droits reserves'; no reuse licence on the page.
+  - [code] crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html:913 — Interior footer: CC BY 3.0 unported, 'sauf mention contraire'.
+  - [external] https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf — National licence Arts. 2-4: reuse worldwide, commercial and non-commercial, redistribution and derivative works; attribution of producer and date of last update required; no endorsement implied.
+  - [external] https://www.ins.tn/conditions-utilisation — INS licence similar to the national one; Art. 2 includes an intellectual-property assignment clause; applicability to dataportal.ins.tn not established.
+  - [external] https://www.environnement.gov.tn/open-data — Page states no licence or terms; footer 'Tous droits reserves'.
+  - [doc] docs/02-server-specs/MCP-03-ins-dataportal-3.md:105-106 — Spec 'Mandatory invariant': every INS data-bearing response must include source attribution. The only repository rule touching attribution; it covers INS attribution, not licence conditions.
+
+=== Q247 [5. Data quality, provenance, temporal meaning, and usage rights / Tunisia-specific supplement] Which Tunisian laws, regulations, licences, contractual terms, and source-provider conditions may govern collection, processing, combination, commercial access, redistribution, and creation of derivative data products, and which interpretations require qualified legal review?
+statuses: decision UNDECIDED; implementation NOT_IMPLEMENTED; evidence DOCUMENTED_ONLY; class EXTERNALLY_VERIFIABLE; owner Legal Counsel
+current state: The repository names no Tunisian law, decree, regulator or licence text: a search of the README, SECURITY.md, Claude.md, CONTRIBUTING.md and docs for decree, organic law, terms of use and similar finds no legal reference (absence grep). Instruments identified from external sources, listed as what the texts say, not as conclusions. (1) Government Decree no. 2021-3 of 6 January 2021 on open public data: Art. 11 requires each dataset to be published under an open public data licence that is irrevocable, allows commercial and non-commercial use and requires mention of producer and date; Arts. 3 and 10 put masking of personal data on the publishing body; Arts. 22-23 call for persistent version URIs (Arabic text read; wording is the researcher's translation). (2) National open public data licence (Arts. 2-8): reuse including redistribution and derived information, attribution of producer and last-update date, no implied endorsement, Tunisian law governs. (3) Organic Law 2016-22 on access to information: proactive publication of statistical and other information; exceptions for privacy, personal data and intellectual property; contains no reuse or commercial-use provisions in the copy read. (4) Organic Law 2004-63 on personal data protection and its authority INPDP (relevant to personal data in datasets; see Q148/Q248). (5) Law 99-32 of 1999 on the national statistical system: statistical secrecy, Art. 11 contribution decreed possible for some users, Art. 13 duty of private bodies exploiting statistical information to inform the Conseil National de la Statistique. (6) Law 94-36 on literary and artistic property (copyright). (7) INS 'Conditions d'utilisation' licence, CC BY 3.0 on Interior, 'Tous droits reserves' on the Environment page, and CKAN placeholder licences on transport/openculture. (8) data.gov.tn general terms (producers responsible for content; terms may change without notice). Convention 108/108+ is cited by the decree. Open interpretive questions are listed in the assessment.
+assessment: The list is the best available from public texts but is not a legal opinion: the decree text was read in Arabic only, the JORT publication references were not opened, Law 99-32 amendments are unverified, and whether each instrument reaches every source (for example Environment and Interior ministry pages that are not open-data portals) is not established. Interpretive questions for qualified counsel: (a) is an intermediary software operator a reuser under the national licence and what attribution output satisfies Art. 4 for row-level tool outputs; (b) may data under the national licence be combined with CC BY 3.0, INS terms or all-rights-reserved material and under what notice; (c) does Law 94-36 or any database right apply to extraction of rows; (d) does Law 99-32 Art. 13 or a decree under Art. 11 affect redistribution of INS-derived indicators; (e) what duties arise for personal data that publishers nevertheless left in datasets (Law 2004-63); (f) does decree 2021-3 apply to all sources; (g) is the README statement accurate; (h) what disclaimer should accompany the software. Compatibility claims inside the licences (CC-BY, OGL, ODC-BY) are the publishers' own and are untested.
+proposed target: PROPOSAL: commission a legal review that answers the interpretive list above and produces a short governing-instruments table kept in docs with review date and reviewer; add a 'not legal advice' notice to the README. Alternatives: seek written clarification from the e-Government Unit (national portal operator) and INS on intermediary reuse. Trade-off: counsel time versus risk of unreviewed commercial exposure.
+validation: Signed legal memorandum answering each listed question; the instruments table committed with review date; a docs check that README references it.
+evidence:
+  - [absence] grep -rnIiE 'décret|decret|loi organique|terms of use|conditions d.utilisation|INPDP|2016-22|2021-3' README.md SECURITY.md Claude.md CONTRIBUTING.md docs --include=*.md --exclude-dir=09-archive — Run in the repository at the audit commit: no output, i.e. no Tunisian legal instrument is named in the product documentation.
+  - [doc] README.md:1337-1343 — Only data-terms statement; names no instrument.
+  - [external] https://legislation-securite.tn — Decree 2021-3 (Arabic text), Art. 11 licence characteristics, Arts. 3 and 10 personal-data masking by publishers, Arts. 22-23 versions; researcher's translation.
+  - [external] https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf — National licence Arts. 2-8 as extracted from the PDF.
+  - [external] https://legislation-securite.tn/wp-content/uploads/sites/5/2023/11/Loi-organique-n°-2016-22-du-24-mars-2016-Fr.pdf — Organic Law 2016-22: proactive publication, exceptions Arts. 24-28; no reuse or commercial provisions in the text read.
+  - [external] https://www.ins.tn/conditions-utilisation — INS licence text; relation to dataportal.ins.tn not established.
+  - [external] https://www.environnement.gov.tn/open-data — No licence; footer 'Tous droits reserves'.
+  - [absence] grep -rnIiE 'décret|decret|loi organique|INPDP|2004-63|2016-22|2021-3|droit tunisien|tunisian law' --include=*.md . — Broader search over every Markdown file: one incidental hit (COMPATIBILITY.md:445, 'the term Tunisian law uses' for an agricultural cooperative name); no legal instrument is named or analysed anywhere.
+
+--- U13-F14: {
+ "id": "U13-F14",
+ "kind": "doc-drift",
+ "title": "Data licence statement is unsupported by fixtures",
+ "file": "README.md",
+ "line_start": 1341,
+ "line_end": 1343,
+ "severity": "low",
+ "description": "README says data is under agencies' own licences, most commonly Licence Ouverte. No document records evidence; fixtures show Licence Nationale de Donnees Publiques Ouvertes, other-open, other-at and Autre (Ouvert).",
+ "failure_scenario": "A downstream user redistributes data believing Licence Ouverte terms apply.",
+ "evidence": "fixture licence values under tests/fixtures; README.md:1341-1343.",
+ "suggested_fix": "Replace with per-portal observed licence values (see debt item on licence inventory).",
+ "already_tracked": null,
+ "unit": "U13",
+ "verdict": "PLAUSIBLE",
+ "reviewer_severity": "low",
+ "verifier_reasoning": "README.md:1341-1343 says 'most commonly Licence Ouverte'. No other doc says so, and fixtures show license_title values 'Licence Nationale de Donnees Publiques Ouvertes', 'other-open', 'Other (Attribution)', 'Autre (Ouvert)'. That the claim is unsupported in-repo is true; whether it is false against live portals is unknown (portals unreachable).",
+ "how_checked": "grep of license fields in fixtures; grep 'Licence Ouverte' across docs and README.",
+ "n": 71
+}

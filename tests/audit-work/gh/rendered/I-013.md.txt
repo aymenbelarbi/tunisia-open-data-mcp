@@ -1,0 +1,62 @@
+# [Epic] Versioned tool contracts and a principled capability surface
+
+## Outcome
+The tool contract is versioned beyond schemas, deprecation is mechanised, goldens cover every binary, the capability-surface and optional-MCP-feature principles are recorded, and client and protocol claims are evidenced. The epic closes when its decisions are recorded and its contract, documentation and validation children are done.
+
+## Type and priority
+**Parent tracking issue (epic)** · **P2** — P2: the tool surface is the public API and its stability promise is only partly enforced; no breakage has been observed.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+The tool surface is declared the public API with a change-to-bump table (`docs/01-program/COMPATIBILITY.md:149-160`). Golden files pin tool names for the bundled server and for the four single-portal binaries (`tests/conformance/golden/tool-surface.txt:1-47`, `tests/conformance/golden/single-portal-surface.txt:1-63`), and golden schema files under `tests/conformance/golden/tool-schemas/` pin the full tool objects (titles, descriptions, schemas, annotations) of four servers: `tn-opendata-mcp`, `tn-ins-mcp`, `tn-interieur-mcp` and `tn-environnement-mcp`, checked by `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record`. Observed: the four single-portal binaries have no golden schema file, and none of the golden schema files contains server instructions. The server advertises the tools capability only (`crates/tn-mcp-common/src/identity.rs:92-98`). Versioning rules cover names and schemas; the table does not mention identifiers or query semantics. Assumption: no owner decision yet records a capability-surface principle or the v1 boundary of optional MCP features.
+
+**Evidence**
+
+- `docs/01-program/COMPATIBILITY.md:149-160` — the tool surface is versioned as the public API with a change-to-bump table.
+- `tests/conformance/golden/tool-surface.txt:1-47` and `tests/conformance/golden/single-portal-surface.txt:1-63` — name lists for the bundled server and the single-portal binaries; `tests/conformance/golden/tool-schemas/` holds full tool objects for four servers only, with no server instructions.
+- `crates/tn-mcp-common/src/identity.rs:92-98` — the server is built with only the tools capability enabled.
+
+## Gap and impact
+Versioning rules cover tool names and schemas but not identifiers and query semantics, and there is no mechanical check that a contract change carries a migration note. Integrators and clients depend on these contracts; undetected change could break them.
+
+## Proposed tasks
+- [ ] "Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas" (number assigned when created) — [Decision] Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas
+- [ ] "Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions" (number assigned when created) — [Decision] Decide the v1 boundary of optional MCP features: tools only, or resources, prompts and completions
+- [ ] "Decide the MCP protocol-version floor and the rule for retiring old protocol revisions" (number assigned when created) — [Decision] Decide the MCP protocol-version floor and the rule for retiring old protocol revisions
+- [ ] "Decide the security rule and pre-release review required for new MCP capabilities and material changes" (number assigned when created) — [Decision] Decide the security rule and pre-release review required for new MCP capabilities and material changes
+- [ ] "Golden contract record pins tool objects, schemas and server instructions of all eight binaries" (number assigned when created) — [Engineering] Golden contract record pins tool objects, schemas and server instructions of all eight binaries
+- [ ] "Deprecation convention written; CI fails when contract changes since the last release lack a migration note" (number assigned when created) — [Engineering] Deprecation convention written; CI fails when contract changes since the last release lack a migration note
+- [ ] "Each tool's documentation separates interface-owned output fields from pass-through source fields" (number assigned when created) — [Documentation] Each tool's documentation separates interface-owned output fields from pass-through source fields
+- [ ] "Evaluate resource ids in search summaries and sample rows in schema output against call counts" (number assigned when created) — [Investigation] Evaluate resource ids in search summaries and sample rows in schema output against call counts
+- [ ] "Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception" (number assigned when created) — [Documentation] Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception
+- [ ] "Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap" (number assigned when created) — [Documentation] Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap
+- [ ] "New-tool overlap review and a test that search and fetch return the same facts as the typed tools" (number assigned when created) — [Engineering] New-tool overlap review and a test that search and fetch return the same facts as the typed tools
+- [ ] "Format-to-tool routing guidance comes from one place instead of three diverging copies" (number assigned when created) — [Engineering] Format-to-tool routing guidance comes from one place instead of three diverging copies
+- [ ] "Establish whether any portal slug yields a document id fetch cannot read or a search hit silently dropped" (number assigned when created) — [Investigation] Establish whether any portal slug yields a document id fetch cannot read or a search hit silently dropped
+- [ ] "Tool schema simplifier leaves a recursive $ref in place instead of overflowing the stack at server start" (number assigned when created) — [Engineering] Tool schema simplifier leaves a recursive $ref in place instead of overflowing the stack at server start
+
+## Acceptance criteria
+- [ ] Each child issue of this epic is closed or withdrawn with a recorded reason.
+- [ ] The capability-surface, MCP-feature-boundary, protocol-floor and new-capability security decisions are recorded in the repository's decision-record location.
+- [ ] The versioning section of `docs/01-program/COMPATIBILITY.md` names the scope beyond schemas (identifiers and query semantics), and a named CI check fails on a test change to a golden contract file that has no migration note.
+
+## Dependencies and sequencing
+Engineering children that extend goldens should follow the versioning-scope decision so they pin the right objects.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Stricter contract pinning adds friction to intentional changes; the migration-note rule makes that explicit. Not acting leaves silent contract drift possible.
+
+## Related architecture documentation
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-013 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

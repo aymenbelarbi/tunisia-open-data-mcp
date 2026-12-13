@@ -1,0 +1,74 @@
+# [Bug] Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time
+
+## Outcome
+A cached value served inside its freshness window reports the time it was actually fetched, or carries a cache-age caveat, on the interior, environment, INS and CKAN file read paths. A behavioural conformance test with a controlled clock replaces the source-text ledger as the guard.
+
+## Type and priority
+**Bug** · **P1** — P1: provenance and retrieval time are product promises, and today a value up to 12 to 24 hours old is stamped with the call time and no caveat, so a correction published inside the window is invisible. The reviewer rated the finding high; the reviewer who verified it judged the impact bounded to metadata and inventories, since INS observations are not cached.
+
+## Related architecture questions
+- [Q026](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q026) — How will full loads, incremental updates, late-arriving records, deletions, corrections, and historical backfills be handled? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q029](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md#q029) — How will synchronization schedules and refresh policies account for the different update frequencies and reliability characteristics of government sources? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q044](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q044) — Which quality dimensions will be measured, including completeness, validity, consistency, uniqueness, timeliness, accuracy, and referential integrity? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q049](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q049) — How will every returned record and derived result identify its original source, source version, extraction time, and relevant source location or identifier? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+- [Q082](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q082) — How much context should be returned with a result to make it interpretable without forcing clients to retrieve excessive metadata or repeat queries? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+The cache classifies an entry as fresh whenever its age is within the time-to-live (`crates/tn-cache/src/entry.rs:118-130`) and the fresh variant carries no age: `stale_age()` returns `None` for it (`entry.rs:44-50`). `ResultEnvelope::from_cache` treats `None` as 'fetched now' and stamps the call time with no caveat (`crates/tn-mcp-common/src/envelope.rs:383-406`); only a stale entry gets its real fetch time and a stale caveat. Callers on the interior, environment and INS servers and the CKAN file reader pass `stale_age()` (for example `crates/tn-html-crawl/src/interieur_server.rs:460`, `crates/tn-ins-client/src/server.rs:1286`, `crates/tn-ckan-server/src/rows.rs:474`, `crates/tn-html-crawl/src/environnement_server.rs:643`); the environment `fetch` builds its document metadata from the current clock directly (`crates/tn-html-crawl/src/environnement_server.rs:575-580`).
+
+The presets give parsed files and the INS catalogue a 24 h freshness window and crawl indexes 12 h (`crates/tn-cache/src/policy.rs:141-197`). Inference: a value fetched 23 h ago is reported as retrieved now. The reviewer also noted that with persistent INS cache the entry is reloaded after a restart and looks fresh again, and that a backwards clock makes an entry look new because of the saturating subtraction; these were read, not run.
+
+`tests/conformance/tests/cache_freshness.rs` is a source-text ledger (`every_cache_site_surfaces_staleness`, `every_get_or_refresh_is_in_the_ledger`) that checks each cache site reads the age, not the value reported; the audit found no test that seeds an old entry and checks the envelope. See [CR-016](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-016) and [TD-004](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-004).
+
+**Evidence**
+
+- `crates/tn-cache/src/entry.rs:44-50` — `Fresh` returns no age from `stale_age()`.
+- `crates/tn-cache/src/entry.rs:118-130` — any age within the time-to-live is `Fresh`.
+- `crates/tn-mcp-common/src/envelope.rs:383-406` — `from_cache` stamps the call time when no age is given; documentation says `None` means fetched now.
+- `crates/tn-cache/src/policy.rs:141-197` — parsed files and the INS catalogue have a 24 h freshness window, crawl indexes 12 h.
+- `tests/conformance/tests/cache_freshness.rs::every_cache_site_surfaces_staleness` — a source-text ledger rather than a behavioural check.
+- `crates/tn-html-crawl/src/environnement_server.rs:575-580` — the `fetch` document metadata takes the current clock directly, with no age.
+- `crates/tn-cache/src/entry.rs:46` — code-review finding CR-016 (medium, confirmed): A fresh cache hit up to 12-24 h old is stamped as retrieved now, in the interior, environment and INS servers (and CKAN file reads)
+- Technical-debt item TD-004 (impact 3, risk 4, effort 2): No end-to-end test that cached answers carry their true age
+
+## Gap and impact
+Missing: the age of fresh cache hits in the result, and a test that would notice. Impact: the retrieval time in a cited answer can be a day later than the real one; a correction or withdrawal published inside the window is not visible to the caller; any refresh policy is unobservable. The retrieval time is part of the source line users are told to cite.
+
+## Proposed tasks
+- [ ] Reproduce first: a test with a controllable clock that seeds a cache entry, advances the clock by most of the window, and calls each cached tool, asserting the envelope's retrieval time; it fails now. Cover the interior, environment, INS catalogue and CKAN file read paths.
+- [ ] Make the fresh state carry the age (or have the envelope always compute the retrieval time as now minus age) and add the cache-age caveat or field the completeness and freshness decision approves; keep the stale caveat for entries past the window.
+- [ ] Apply the same to the environment fetch's document metadata.
+- [ ] Decide how a backwards-moving clock and an entry reloaded from the persistent INS cache are reported, and record the rule.
+- [ ] Replace or supplement the source-text ledger in `cache_freshness.rs` with the behavioural test.
+- [ ] Update the tool descriptions and the schema golden files where a field is added.
+
+## Acceptance criteria
+- [ ] A named conformance test using a controlled clock shows, for each of the four read paths, that a second call inside the window reports the original retrieval time or a cache-age caveat and not the call time.
+- [ ] The same test fails when the age is dropped from a call site.
+- [ ] Entries past the window still produce the stale caveat (existing tests pass).
+- [ ] The schema golden test passes if a field is added.
+
+## Dependencies and sequencing
+- Part of "Results carry provenance, freshness, quality and reuse-terms metadata" (number assigned when created) (Results carry provenance, freshness, quality and reuse-terms metadata).
+The wire shape of a cache-age field belongs to the decision on the provenance and freshness metadata; the fix to retrieval time does not need a new field. Search-hit provenance is a separate issue.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Reporting true retrieval times changes values clients may have cached or compared; this is the intended correction. Adding a caveat for every fresh hit may add noise; showing only the true retrieval time is the minimal fix, and the owner decides about a caveat. Not doing this leaves provenance overstating freshness on every cached read. Assumption: call sites listed by the reviewer are complete; the test should enumerate cached tools rather than rely on the list.
+
+## Related architecture documentation
+- [03-source-integration-and-data-acquisition.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md) — the authoritative answers for the questions above
+- [05-data-quality-provenance-temporal-semantics-and-usage-rights.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md) — the authoritative answers for the questions above
+- [07-workflow-orchestration-results-and-failure-semantics.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md) — the authoritative answers for the questions above
+- Code review [CR-016](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-016)
+- Technical debt [TD-004](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-004)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-065 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -1,0 +1,72 @@
+# [Investigation] Dated register of portal datasets and columns that may hold person-level data, with method and coverage
+
+## Outcome
+A dated register, reviewed by the Data Steward, lists for each reachable portal the datasets, columns and dataset-level contact fields that may hold person-level data, with the method used, the coverage achieved and what was not examined. It is the input to the personal-data posture decision and to any later control.
+
+## Type and priority
+**Investigation** · **P1** — P1 for its milestone because the posture decision and the control that follows cannot be taken without knowing which datasets are affected. Exposure itself is unproven, which on its own would suggest a lower priority, but the register is the cheapest first step and blocks two other issues.
+
+## Related architecture questions
+- [Q147](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q147) — How will datasets and fields be classified for confidentiality, sensitivity, personal-data content, and access restrictions, even when the original source is publicly accessible? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q148](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q148) — How will personal information, sensitive fields, confidential records, and potentially re-identifiable data be detected and prevented from unintended exposure? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q248](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q248) — How will personal data and sensitive information in Tunisian public datasets be identified and assessed against applicable Tunisian data-protection obligations, including purpose limitation, minimization, lawful basis, retention, access, and data-subject rights where applicable, with unresolved legal interpretations escalated for qualified review? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+No survey of person-level content exists and no classification is modelled anywhere.
+
+- A grep for personal-data, privacy, data-protection and classification terms across README, SECURITY.md, docs, crates and servers (excluding the archive) returned nothing, so the repository never names the issue.
+- Recorded schema fixtures show column names that could hold personal contact data: Directeur, Telephone and E-mail in a regional-libraries dataset (`fixtures/ckan/openculture_datastore_schemas.json:1881-1934`), and a project owner beside a subsidy amount (`fixtures/ckan/openculture_datastore_schemas.json:2757-2782`). The fixtures hold column names only; whether values are natural persons is not shown.
+- CKAN contact fields are kept in the flattened `extra` map of the package model (`crates/tn-ckan-client/src/models.rs:103-188`) but are not emitted by the metadata tool output type (`crates/tn-ckan-server/src/server.rs:1624-1684`).
+- A recorded openculture search response carries a person's name in an author email field (`fixtures/ckan/openculture/package_search_rows1.json`); the data.gov.tn fixture replaced such fields with a placeholder (`fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json:1-15`). No written rule explains either choice.
+- Row-returning tools pass cell values through verbatim. Surface in scope: four CKAN portals, 210 Interior datasets and the environment workbooks.
+
+**Evidence**
+
+- `fixtures/ckan/openculture_datastore_schemas.json:1881-1934` — Directeur, Telephone and E-mail column names in a recorded schema
+- `fixtures/ckan/openculture_datastore_schemas.json:2757-2782` — project owner column beside a subsidy amount
+- `crates/tn-ckan-client/src/models.rs:103-188` — contact fields survive only inside the flattened extra map
+- `crates/tn-ckan-server/src/server.rs:1624-1684` — metadata output type carries no author, maintainer or email field
+- `fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json:1-15` — contact fields replaced by placeholders when recorded
+- `grep -rniE 'personal data|privacy|INPDP|2004-63|\bPII\b' README.md SECURITY.md docs crates servers` — no output outside the archive: nothing in the repository mentions the topic
+- `SECURITY.md:11-32` — scope statement that omits confidentiality or privacy of portal data
+
+## Gap and impact
+The extent of person-level content in what the generic tools can read is unknown. Without a register there is no basis to say which datasets are affected, to choose between omitting, masking or flagging, or to brief Legal Counsel. The impact is an undetermined exposure for the project and its users, not a confirmed one.
+
+## Proposed tasks
+- [ ] Agree the method with the Data Steward: which sources are sampled, how column names and sample values are inspected, and how portal use stays read-only and within rate limits; no live check runs by default and any live inspection is opt-in.
+- [ ] Enumerate datasets and columns per source: the four CKAN portals, the Interior catalogue and the environment workbooks, from recorded fixtures first and from portal catalogues second.
+- [ ] Classify each finding with a small class set (no personal data, organisational contact, possible natural person, unknown), recording evidence per entry but no personal values.
+- [ ] Record coverage achieved and the datasets not examined.
+- [ ] Write the register as a dated document in the style of the existing reconnaissance notes, link it from the security model, and have the Data Steward review it.
+- [ ] Hand the register to Legal Counsel for the separate posture decision; legal interpretation is not part of this issue.
+
+## Acceptance criteria
+- [ ] A dated document in `docs/07-reference/` lists, per portal, datasets and columns with suspected person-level content.
+- [ ] The document states the method, the coverage achieved and the datasets not examined.
+- [ ] The document contains no personal values, only dataset and column identifiers.
+- [ ] The Data Steward's review is recorded in the document.
+
+## Dependencies and sequencing
+- Part of "Personal data in relayed portal rows is handled under a posture decided by Legal Counsel" (number assigned when created) (Personal data in relayed portal rows is handled under a posture decided by Legal Counsel).
+- Blocks "Decide the personal-data handling posture for portal rows relayed to AI clients" (number assigned when created) ([Decision] Decide the personal-data handling posture for portal rows relayed to AI clients).
+- Blocks "One register-driven hook omits or masks designated person-level columns in every row-returning tool" (number assigned when created) ([Engineering] One register-driven hook omits or masks designated person-level columns in every row-returning tool).
+Blocks the personal-data posture decision and the issue that adds a register-driven omission or masking hook. Can start immediately from existing fixtures.
+
+## Decision owner / accountable role
+Data Steward. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Assumption: a manual survey scales poorly across hundreds of datasets but is auditable; heuristics on column names are cheaper and noisy. The register may find nothing, which is also a useful result. Any live inspection raises portal load and is opt-in. Not doing it leaves the posture decision uninformed.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-22](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-22) — Personal data in portal rows may be relayed to AI clients with no classification or handling posture
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-141 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

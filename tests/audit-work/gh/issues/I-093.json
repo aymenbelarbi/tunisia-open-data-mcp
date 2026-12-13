@@ -2,13 +2,13 @@
  "key": "I-093",
  "outcome": "`docs/01-program/TESTING-STRATEGY.md` describes the remote edge's rate limit as one global limiter counting HTTP requests, and a check or review confirms no other document claims per-client caps. If a keyed limiter is later built, the sentence points to its test.",
  "priority_rationale": "P3: a documentation error with no runtime effect, but it is used to justify not load-testing and misleads readers about protection from one noisy caller.",
- "current_state": "Observed: `docs/01-program/TESTING-STRATEGY.md:19-21` says the bounds enforced instead of measured are 'per-portal rate limiting, per-call row and byte budgets, and per-client RPS and burst caps in remote mode'. The sentence is part of the explanation of why load is deliberately not tested.\n\nObserved: the remote edge builds a single `RateLimiter::direct` for the listener from the configured requests per second and burst (`crates/tn-mcp-remote/src/serve.rs:215-226`); it is global, not keyed by client, and counts HTTP requests rather than tool calls. `docs/01-program/TRANSPORTS.md:76` states that per-client rate limiting is deliberately absent because behind a proxy every request appears to come from the proxy, and `README.md:1082` advises a proxy with per-client limits in front. A prior review finding (X2-F08) records the same mismatch.\n\nObserved: a grep for 'per-client' in `docs/01-program/*.md`, `README.md` and `docs/04-ops-reference/*.md` finds the TESTING-STRATEGY sentence plus the two correct statements above. Not established: other directories (for example the archive and the server specs) were not searched in this issue's preparation. Per-client limits as a product feature are discussed in the OAuth issue #57.",
+ "current_state": "Observed: `docs/01-program/TESTING-STRATEGY.md:19-21` says the bounds enforced instead of measured are 'per-portal rate limiting, per-call row and byte budgets, and per-client RPS and burst caps in remote mode'. The sentence is part of the explanation of why load is deliberately not tested.\n\nObserved: the remote edge builds a single `RateLimiter::direct` for the listener from the configured requests per second and burst (`crates/tn-mcp-remote/src/serve.rs:215-226`); it is global, not keyed by client, and counts HTTP requests rather than tool calls. `docs/01-program/TRANSPORTS.md:76` states that per-client rate limiting is deliberately absent because behind a proxy every request appears to come from the proxy, and `README.md:1081-1083` advises a proxy with per-client limits in front. A prior review finding (X2-F08) records the same mismatch.\n\nObserved: a grep for 'per-client' in `docs/01-program/*.md`, `README.md` and `docs/04-ops-reference/*.md` finds the TESTING-STRATEGY sentence plus the two correct statements above. Files that contain the string also include `docs/04-ops-reference/DEPLOYMENT.md`, which was not read in full for this issue, and the archive and server specs were not searched. Per-client limits as a product feature are discussed in the OAuth issue #57.",
  "evidence": [
   "`docs/01-program/TESTING-STRATEGY.md:19-21` — the incorrect sentence.",
   "`crates/tn-mcp-remote/src/serve.rs:215-226` — one direct limiter for the whole listener.",
   "`docs/01-program/TRANSPORTS.md:76` — per-client limiting listed as deliberately absent.",
-  "`README.md:1082` — advice to put a proxy with per-client limits in front.",
-  "`grep -n per-client docs/01-program/*.md README.md docs/04-ops-reference/*.md` — three lines, one of them the incorrect claim.",
+  "`README.md:1081-1083` — advice to put a proxy with per-client limits in front.",
+  "`grep -rniE per-client docs README.md` — matches in `TESTING-STRATEGY.md`, `TRANSPORTS.md`, `DEPLOYMENT.md`, `README.md` and the prior audit document; only the `TESTING-STRATEGY.md` sentence is a claim of an enforced cap among those read.",
   "[[CR:X2-F08]] — the confirmed review finding."
  ],
  "gap_and_impact": "A reader of the testing strategy can believe a single caller cannot exhaust the remote limit, when in fact one caller can use the whole global bucket and lock out others. The claim also props up the decision not to load-test. The effect is on trust in the documents, not on code.",
@@ -20,7 +20,7 @@
  ],
  "acceptance": [
   "`TESTING-STRATEGY.md` describes the remote limit as global and refers to `TRANSPORTS.md`.",
-  "`grep -rniE 'per-client' docs README.md` shows no sentence claiming the server enforces a per-client cap.",
+  "Every line that `grep -rniE 'per-client' docs README.md` prints outside `docs/09-archive` and `docs/07-reference` is read, and none says the server enforces a per-client cap; lines that say per-client limiting is absent or belongs to a proxy are kept.",
   "`scripts/check-docs.sh` prints success."
  ],
  "dependencies_note": "None. A keyed limiter, if ever built, supersedes the wording.",

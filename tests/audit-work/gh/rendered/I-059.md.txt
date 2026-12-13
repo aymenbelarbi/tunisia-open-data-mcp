@@ -1,0 +1,76 @@
+# [Bug] Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation
+
+## Outcome
+Every paged tool treats an offset at or past the end the same way, and the Environment `fetch` tool tells the caller when it returned only part of a sheet and how to read the rest. The rule is applied to `search_interior_datasets`, `read_environment_inventory`, `query_tabular_dataset`, `read_tabular_resource` and the tools that already use `check_offset`, and offline tests cover each tool.
+
+## Type and priority
+**Bug** · **P2** — P2: today an offset past the end is an error in some tools and an empty success in others, and a deep-research client that fetches an Environment sheet silently receives only 50 rows as if they were the whole document. Wrong counts can follow without any warning.
+
+## Related architecture questions
+- [Q020](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md#q020) — What common conventions should all tools follow for naming, filtering, pagination, sorting, aggregation, errors, provenance, and metadata? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+- [Q080](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md#q080) — How should the MCP support pagination, continuation, resumable retrieval, and references to large or previously computed results? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+- [Q229](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q229) — How should partial results, resumable retrieval, truncation, and continuation work when a query produces more information than can reasonably be delivered in one response? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Paging is offset-based and stateless. `tn_mcp_common::check_offset` (`crates/tn-mcp-common/src/window.rs:234-240`) refuses an offset at or past the end, and `page()` calls it (`crates/tn-mcp-common/src/envelope.rs:231-240`). It is used directly by the INS observations code (`crates/tn-ins-client/src/observations.rs:1262`) and agridata (`crates/tn-ckan-server/src/agri.rs:416`).
+
+It is not used by `search_interior_datasets`, which does `.skip(offset).take(limit)` (`crates/tn-html-crawl/src/interieur_server.rs:819-830`), by `read_environment_inventory` (`crates/tn-html-crawl/src/environnement_server.rs:411-426`), or by `read_tabular` (`read_tabular_resource`) in `crates/tn-ckan-server/src/rows.rs:396-497`, which skips rows without the check; `query_rows` (`query_tabular_dataset`) passes the offset to the portal's DataStore and the audit did not establish what that returns past the end. These three skip rows past the end and return an empty page with `returned: 0`.
+
+The Environment `fetch` calls `read_environment_inventory` with `limit: None`, so the default window of 50 rows applies, renders only those rows as the document text, and copies only the table caveats into the metadata (`environnement_server.rs:546-583`). `next_offset` and `total_rows` of the structured result are dropped. Inference: a sheet with more than 50 rows therefore looks complete.
+
+**Evidence**
+
+- `crates/tn-mcp-common/src/window.rs:234-240` — `check_offset` refuses an offset at or past the total.
+- `crates/tn-html-crawl/src/environnement_server.rs:546-583` — `fetch` reads the default window, renders `table.data.rows`, and builds metadata from `table.caveats` only.
+- `crates/tn-html-crawl/src/environnement_server.rs:411-426` — offset skipped without a past-the-end check.
+- `crates/tn-html-crawl/src/interieur_server.rs:819-830` — `search_interior_datasets` skips and takes with no check.
+- `crates/tn-ckan-server/src/rows.rs:396-497` — `read_tabular_resource` computes returned and next offset without a bounds check.
+- `tests/conformance/tests/paging.rs::every_capped_tool_can_read_past_its_cap` — passes; it checks that arguments exist to get past a cap, not what happens past the end.
+- `crates/tn-ins-client/src/observations.rs::an_offset_past_the_end_is_refused` — the existing test for the refusing behaviour.
+- `crates/tn-html-crawl/src/environnement_server.rs:546` — code-review finding CR-031 (medium, confirmed): Environment `fetch` returns only the first 50 rows with no truncation or paging signal
+- `crates/tn-ckan-server/src/rows.rs:254` — code-review finding CR-090 (low, confirmed): Offset past the end returns an empty page with no error or caveat
+- `crates/tn-html-crawl/src/interieur_server.rs:819` — code-review finding CR-110 (low, confirmed): Offset beyond the end returns an empty page instead of being refused, unlike the shared paging convention
+
+## Gap and impact
+A client that remembers a `next_offset` and calls again after the data shrank, or guesses an offset, receives `rows: []` from four tools and a refusal from others, so the same mistake reads as 'no data' in one place and an error in another. For the Environment `fetch`, a 400-row workbook is presented as a 50-row document with no sign of the rest, so counting or lookup answers built on it can be wrong without warning. The effect is on any model-driven research use of these tools.
+
+## Proposed tasks
+- [ ] Take the offset-past-the-end rule and the continuation vocabulary from the planned decision on completeness, failure semantics and continuation. Assumption for the tasks below: the existing `PastTheEnd` refusal is kept; if the decision picks another rule, apply that rule through the same single helper.
+- [ ] Route `search_interior_datasets`, `read_environment_inventory`, `query_tabular_dataset` (when the portal reports a total) and `read_tabular_resource` through the shared helper so the rule is written once.
+- [ ] Make Environment `fetch` add a truncation caveat naming the number of rows returned and the total, and point at `read_environment_inventory` with an offset; alternatively render up to the 500-row cap and say so. Decide with the owner and record which.
+- [ ] Add offline tests for each tool: an offset at the last item works, an offset at the end and far beyond follow the rule, and `fetch` on a sheet longer than its window states truncation.
+- [ ] Extend the conformance paging test so a tool that can truncate must expose both the continuation field and the past-the-end behaviour.
+- [ ] Write the paging contract (past-the-end rule, continuation fields, `fetch` behaviour) into `docs/01-program/COMPATIBILITY.md`.
+
+## Acceptance criteria
+- [ ] For each of the four named tools and for the tools that use `check_offset`, a test passes showing an offset at or past the end follows the single decided rule.
+- [ ] A test with a fixture workbook longer than the fetch window shows the `fetch` metadata contains a truncation caveat giving returned and total row counts.
+- [ ] A conformance test fails if a paged tool is added that skips rows without the shared helper.
+- [ ] `docs/01-program/COMPATIBILITY.md` contains a section stating the rule and the `fetch` continuation behaviour.
+
+## Dependencies and sequencing
+- Part of "Results state their completeness, failures and continuation truthfully" (number assigned when created) (Results state their completeness, failures and continuation truthfully).
+- Blocked by "Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results" (number assigned when created) ([Decision] Decide the completeness vocabulary, failure-semantics policy, continuation model and error kinds for results).
+Blocked by the planned decision on the completeness vocabulary, failure policy and continuation model. The tasks hold either way because the rule is applied through one helper.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Changing an empty success into an error is a behaviour change for clients that relied on an empty page as end-of-data; list it in the changelog. The re-read cost of each page (#93) is not addressed here. Leaving it as is keeps `fetch` silently partial.
+
+## Related architecture documentation
+- [02-capability-architecture-and-mcp-surface.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md) — the authoritative answers for the questions above
+- [07-workflow-orchestration-results-and-failure-semantics.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md) — the authoritative answers for the questions above
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Code review [CR-031](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-031)
+- Code review [CR-090](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-090)
+- Code review [CR-110](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-110)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-059 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

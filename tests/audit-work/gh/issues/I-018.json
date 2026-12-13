@@ -24,7 +24,7 @@
   "A decision record in the repository lists the operations that accept multiple identifiers or compose several upstream reads, the per-call cap for each, and the operations that deliberately stay single-entity, each with a reason.",
   "The measured upstream request counts and added latency per composing tool are attached to the decision.",
   "Each composing tool has a follow-up item or an existing test that asserts its upstream request ceiling with a counting fake portal and reports partial failure per item.",
-  "If any tool surface changes, the golden files and conformance tests are updated in the same change and CI passes."
+  "If any tool surface changes, the golden files and conformance tests are updated in the same change and `cargo test -p tn-conformance --locked` passes."
  ],
  "dependencies_note": "Cannot be decided before the orchestration-boundary decision between client-driven calls and server-side composite tools. The inventory and measurement tasks can start earlier.",
  "risks_tradeoffs": "Batching and composition reduce round trips but lengthen single calls, hold the shared per-host rate bucket against other callers, and can exceed client timeouts. Single-entity tools are simpler and fail independently but cost more model round trips. Caps that are too low reject legitimate use; too high reintroduce unbounded fan-out. Numeric caps are not proposed here: they follow measurement and are the owner's to set."

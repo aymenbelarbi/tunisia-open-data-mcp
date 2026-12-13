@@ -10,7 +10,7 @@
   "`crates/tn-html-crawl/src/divisions.rs::two_rows_that_key_alike_are_refused_rather_than_merged` — colliding keys are refused, not merged.",
   "`crates/tn-tabular/src/table.rs:50-56` — a null cell and blank text are both treated as null.",
   "`crates/tn-ins-client/src/observations.rs:154-160` and test `a_non_numeric_value_is_reported_rather_than_dropped` — INS keeps an optional value plus the raw text; `n/a` gives null with raw `n/a`.",
-  "`crates/tn-ckan-server/src/climate.rs:347` — a missing unit becomes the literal `unknown`; the sentinel test around line 1137 rejects `N/A`, empty, `null` and `-`.",
+  "`crates/tn-ckan-server/src/climate.rs:347` — a missing unit becomes the literal `unknown`; test `a_value_that_is_not_a_number_is_rejected_rather_than_coerced` in the same file rejects `N/A`, empty, `null` and `-`.",
   "`docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-135` — climate units disagree and are returned verbatim.",
   "`docs/01-program/COMPATIBILITY.md:530-535` — states that nothing is normalised across datasets.",
   "Existing issues: #82 (stable geographic identifiers, shared gazetteer), #68 item 26 (acceptability of a non-government source for the geography spine), #81 (user-facing glossary in documentation)."

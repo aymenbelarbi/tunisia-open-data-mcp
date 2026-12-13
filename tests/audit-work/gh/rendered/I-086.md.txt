@@ -1,0 +1,65 @@
+# [Engineering] A client that stops reading progress notifications cannot hold a tool call past its deadline
+
+## Outcome
+A client that requests progress and then stops reading cannot hold a tool call past its deadline or ignore cancellation. The heartbeat write in tool dispatch is bounded by a timeout or moved off the loop that polls the call, and a conformance test with a blocked notification sink proves it. The offline harness, once it exists, also reports time to first progress notification and peak memory for a slow-file fixture.
+
+## Type and priority
+**Engineering** · **P3** — P3: code-read only and not reproduced; it needs a client that sends a progress token and then stops draining, and the deadline is a backstop. The failure would be a stuck call, not wrong data.
+
+## Related architecture questions
+- [Q091](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q091) — How will the MCP behave when clients differ in their support for Tools, Resources, Prompts, streaming, progress notifications, sampling, elicitation, or other protocol capabilities? — decision `UNDECIDED`, implementation `IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q186](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md#q186) — For operations whose response behavior is defined by the MCP interaction design, what latency, memory, payload, and client-perceived responsiveness effects result from progressive responses, streaming, progress notifications, and long-running task patterns? — decision `DECIDED`, implementation `PARTIAL`, evidence `TEST_VERIFIED`
+
+## Current state and evidence
+Dispatch races the call, the deadline, cancellation and a heartbeat in one `select` loop (`crates/tn-mcp-common/src/instrument.rs:224-275`). When the heartbeat is due it runs `beat.send().await` inside that arm (`instrument.rs:269-273`); while that write is pending, the loop polls nothing else, so the call, the 600 s deadline (`TOOL_DEADLINE`, `instrument.rs:139`) and the cancellation token are not polled. The review states the SDK's notification send waits for the transport to accept the message, so a client that stops reading could block it (review finding [CR-136](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-136), code read, not executed; not verified against the SDK). Heartbeats exist only when the request carries a progress token, every five seconds (`crates/tn-mcp-common/src/progress.rs:46`). Existing tests cover function only: `tests/conformance/tests/instrumentation.rs::a_long_call_reports_progress_before_its_result`, `a_call_the_client_cancels_is_dropped` and `a_call_past_its_deadline_is_answered_and_stopped` pass. Nothing measures time to first progress notification, memory during a long read, or behaviour with a timeout-resetting client (`COMPATIBILITY.md:238-243` documents the design only). The suite client declares no capabilities (`tests/conformance/tests/common/mod.rs:34-41`).
+
+**Evidence**
+
+- `crates/tn-mcp-common/src/instrument.rs:262-275` — heartbeat send awaited inside the select arm.
+- `crates/tn-mcp-common/src/instrument.rs:139` — `TOOL_DEADLINE`, 600 seconds.
+- `crates/tn-mcp-common/src/progress.rs:42-46` — five-second heartbeat.
+- `tests/conformance/tests/instrumentation.rs::a_long_call_reports_progress_before_its_result` — passes; progress delivered for a call with a token.
+- `tests/conformance/tests/instrumentation.rs::a_call_past_its_deadline_is_answered_and_stopped` — passes; deadline works with a draining client.
+- `docs/01-program/COMPATIBILITY.md:225-243` — progress and deadline design; no measurement.
+- Review finding [CR-136](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-136) — unbounded write in the select arm; code read only.
+- `crates/tn-mcp-common/src/instrument.rs:269` — code-review finding CR-136 (low, plausible): Progress heartbeat write is awaited inside the select arm with no bound
+
+## Gap and impact
+With a client that sends a progress token and then stops reading, a heartbeat write could block the dispatch loop, so a call that should have ended at its deadline or on cancellation keeps its resources until the write returns. Whether this happens depends on SDK transport behaviour not established here. The deadline and cancellation guarantees documented for clients are untested under that condition, and no measurement describes client-perceived responsiveness for long calls.
+
+## Proposed tasks
+- [ ] Write a conformance test with a notification sink that never completes a write, and a fixture call that exceeds a shortened deadline; reproduce whether the deadline answer is delayed (record the result either way).
+- [ ] If it reproduces, bound the heartbeat send with a timeout or move it off the select loop (for example a separate task with a bounded channel that drops a beat when full) so the loop keeps polling the call, deadline and cancellation.
+- [ ] Add a test for cancellation while the sink is blocked.
+- [ ] When the offline performance harness exists, add a slow-file fixture scenario that records time to first progress notification and peak memory, and store the result where the harness stores its outputs.
+- [ ] Update `docs/01-program/COMPATIBILITY.md:225-243` if behaviour with a stalled client changes.
+
+## Acceptance criteria
+- [ ] A test with a blocked notification sink shows the call ending with the deadline answer or cancellation within the deadline plus a bound stated in the test.
+- [ ] Existing instrumentation tests still pass, including that progress arrives for a draining client and that a quick call sends none.
+- [ ] If the blocking does not reproduce, the test remains as a regression guard and the pull request records the observation.
+- [ ] The harness reports time to first notification and peak memory for the slow-file fixture, or an issue comment records that the harness does not exist yet.
+
+## Dependencies and sequencing
+- Part of "MCP wire behaviour and client interoperability are proven by tests and dated client runs, not asserted" (number assigned when created) (MCP wire behaviour and client interoperability are proven by tests and dated client runs, not asserted).
+The measurement task needs the offline performance harness; the bounded-write fix and its test do not and can go first.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Dropping a heartbeat when the writer is slow lowers the chance that a client resets its own timeout, which is the purpose of progress; a bounded timeout keeps most behaviour. A detached writer adds a task to manage on cancellation. Leaving it unfixed is low-risk until a stalled client is observed.
+
+## Related architecture documentation
+- [08-mcp-protocol-client-interoperability-and-developer-experience.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md) — the authoritative answers for the questions above
+- [12-performance-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/12-performance-architecture.md) — the authoritative answers for the questions above
+- Risk [R-13](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-13) — Performance is unmeasured and worst-case latency is unbounded by any overall budget
+- Code review [CR-136](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-136)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-086 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

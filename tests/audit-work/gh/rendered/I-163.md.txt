@@ -1,0 +1,84 @@
+# [Documentation] Reference documents agree on line and variable counts, portal status, fix scope and live-testing claims
+
+## Outcome
+The reference documents stop contradicting each other and the code on five points: binary line counts and image base, the number of environment variables, the claim that every tool is exercised against live portals, a stale UNKNOWN in the reconnaissance record, and the fix-scope advice in the operations document. Counts that can be derived are derived or replaced with links.
+
+## Type and priority
+**Documentation** · **P3** — P3: each item is low severity and documentation only, but together they erode trust in documents that are meant to be evidence (part of a medium-rated documentation drift risk). One item, the live-testing claim, is a user-facing statement of assurance.
+
+## Related architecture questions
+- [Q012](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md#q012) — Which capabilities should be reusable across datasets, and which require dataset-specific behavior or contracts? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q093](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q093) — How will developers discover available capabilities, understand their intended use, inspect their schemas, and learn about dataset coverage and limitations? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+Observed in the tree:
+
+- `docs/05-architecture/repo-architecture.md:116` says five binaries are 26–29 lines and three are 59–63. `wc -l servers/*/src/main.rs` gives 19, 19, 19, 20 and 22 for five and 39, 40 and 44 for three. `dependency-matrix.md:33` already says 19–44 (correct) and `docs/03-build-playbook/RUST-SHARED-CRATES.md:41` repeats 26–29. `repo-architecture.md:31` calls the image distroless while `Dockerfile:9` is `FROM scratch`.
+- `docs/02-server-specs/MCP-01-data-gov-tn.md:255` (and the specs MCP-02, MCP-04, MCP-05) say 'the fourteen in README § 10'; the README table has 18 `TN_` rows. MCP-03 still lists `TN_INS_BASE_URL`, which the review found no Rust file reads.
+- `README.md:86-89` says every tool is exercised against the live portals it reads, while the README itself records (around `README.md:967-991`) that the transport portal has not been answering.
+- `docs/07-reference/RECON-2026-08.md:571` still says UNKNOWN for the dataset detail-page URL pattern, which `docs/04-ops-reference/KNOWN-LIMITATIONS.md:418` records as settled. The header of the same file (lines 5-6) says nine portals plus one more, so the portal count there is not a contradiction.
+- `docs/04-ops-reference/OPERATIONS.md:28` says 'Prefer small, reviewable fixes', while `CONTRIBUTING.md:149-168` says size is bounded by the unit of work, not by a preference for small diffs. Already tracked as prior-audit item DOC-29.
+
+**Evidence**
+
+- `docs/05-architecture/repo-architecture.md:114-120` — '26–29 lines' and '59–63' claim
+- `docs/05-architecture/repo-architecture.md:31` — 'distroless image'
+- `Dockerfile:9` — `FROM scratch`
+- command: `wc -l servers/*/src/main.rs` prints 19, 20, 39, 40, 44, 19, 22, 19 lines for the eight binaries
+- `docs/02-server-specs/MCP-01-data-gov-tn.md:255` — 'the fourteen in README § 10'
+- command: `grep -c '^| `TN_' README.md` prints 18
+- `README.md:86-89` — 'every tool here is exercised against the live portals it reads'
+- `docs/07-reference/RECON-2026-08.md:571-573` — stale UNKNOWN
+- `docs/04-ops-reference/OPERATIONS.md:26-29` and `CONTRIBUTING.md:149-168` — fix-scope advice that differs
+- command: `grep -rn 'the fourteen' docs` prints four server-spec lines (MCP-01, MCP-02, MCP-04, MCP-05) and one line in COMPATIBILITY.md:312
+- `docs/05-architecture/repo-architecture.md:116` — code-review finding CR-163 (low, confirmed): Binary line counts and image base are wrong in architecture docs
+- `docs/02-server-specs/MCP-01-data-gov-tn.md:255` — code-review finding CR-155 (low, confirmed): Specs and setup guide say 'fourteen' env variables; code and README have 18
+- `README.md:88` — code-review finding CR-067 (low, confirmed): README claims every tool is exercised against live portals while transport is down
+- `docs/07-reference/RECON-2026-08.md:571` — code-review finding CR-166 (low, plausible): Stale UNKNOWN and portal count in the declared source of truth
+- `docs/04-ops-reference/OPERATIONS.md:28` — code-review finding CR-160 (low, plausible): OPERATIONS.md contradicts CONTRIBUTING on fix scope
+
+## Gap and impact
+A reader sizing the thin-binary claim or the image contents gets the wrong picture, an operator looking for the full configuration list in a spec misses four variables, a user may trust live coverage that has not been verified for months on the transport portal, a contributor following the declared first source for portal facts trusts a stale UNKNOWN, and operators may follow advice contributors reject. No runtime behaviour is affected.
+
+## Proposed tasks
+- [ ] Move binary line counts into a derived region maintained by `scripts/regenerate-inventories.sh` (or replace them with the property 'a few dozen lines'); correct 'distroless' to the scratch base the Dockerfile uses; fix RUST-SHARED-CRATES.md consistently.
+- [ ] Replace 'the fourteen in README § 10' in the four server specs with a link to the README section; remove `TN_INS_BASE_URL` from MCP-03 or mark it as not implemented.
+- [ ] Qualify the README live-testing sentence: say that live checks are opt-in and name where the date of the last live pass per portal is recorded, then keep that record current.
+- [ ] Append resolution notes to RECON-2026-08.md for the URL-pattern UNKNOWN (pointing to KNOWN-LIMITATIONS), or demote the document to the archive tree.
+- [ ] Delete the fix-scope line in OPERATIONS.md or replace it with a link to CONTRIBUTING.md.
+- [ ] Run `scripts/check-docs.sh` and the documented-counts tests.
+
+## Acceptance criteria
+- [ ] No document under `docs/` states 26–29 or 59–63 lines for the binaries, and the Dockerfile base is described as it is.
+- [ ] `grep -rn 'the fourteen' docs` prints nothing, and MCP-03 no longer lists `TN_INS_BASE_URL` as a supported variable.
+- [ ] README no longer states without qualification that every tool is exercised against live portals, and names where the last live pass per portal is recorded.
+- [ ] RECON-2026-08.md has no unresolved UNKNOWN that another document records as settled, or is moved to the archive tree.
+- [ ] OPERATIONS.md contains no fix-scope rule that differs from CONTRIBUTING.md; `scripts/check-docs.sh` passes.
+
+## Dependencies and sequencing
+- Part of "M14 — Documentation that is true on first run" (number assigned when created) (M14 — Documentation that is true on first run).
+None. Qualifying the live-testing claim needs a record of the last live pass per portal, which depends on live checks run by someone with network access to the portals; the task records what exists rather than running new ones.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Low risk. Derived regions add a small maintenance step but prevent recurrence. Verify each statement again before editing. Live checks stay opt-in and read-only.
+
+## Related architecture documentation
+- [02-capability-architecture-and-mcp-surface.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md) — the authoritative answers for the questions above
+- [08-mcp-protocol-client-interoperability-and-developer-experience.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md) — the authoritative answers for the questions above
+- Risk [R-16](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-16) — Documentation and decision drift: documents state behaviour, guarantees or test status the code does not support
+- Code review [CR-163](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-163)
+- Code review [CR-155](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-155)
+- Code review [CR-067](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-067)
+- Code review [CR-166](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-166)
+- Code review [CR-160](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-160)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-163 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

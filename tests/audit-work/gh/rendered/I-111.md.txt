@@ -1,0 +1,64 @@
+# [Documentation] Each tool's documentation separates interface-owned output fields from pass-through source fields
+
+## Outcome
+Each tool's documentation states which output fields are part of the stable interface and which are passed through from the source portal, and a fixture test shows that a renamed upstream column changes only source-owned fields.
+
+## Type and priority
+**Documentation** · **P2** — P2: clients cannot tell what a portal change will break, and the compatibility policy leaves result contents unpromised without saying which fields that covers. The work is documentation plus one test.
+
+## Related architecture questions
+- [Q098](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/09-evolution-versioning-and-extensibility.md#q098) — How will dataset schema changes be separated from MCP interface changes so that source evolution does not unnecessarily break client integrations? — decision `DECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+`docs/01-program/COMPATIBILITY.md:274-285` states that result contents are not promised: portal changes are 'the weather' and surface as drift signals, not version bumps. Tabular tools return the portal's own column names instead of normalised records, because the portals publish many distinct schemas (`docs/01-program/COMPATIBILITY.md:443-444`, as recorded in the policy); no canonical cross-source model exists, and answers carry no schema-version field (searches for `schema_version|contract_version` in crates and servers found no hits).
+
+Nine tools are bound to a portal by hand-written pins (`crates/tn-ckan-server/src/server.rs:236-246`); the four culture and transport tools among them read pinned resource maps (`crates/tn-ckan-server/resources/openculture.toml` and `transport.toml`). For those four the output fields derive from the maps' column spellings, so a portal rename changes the maps and possibly the answer. Assumption: no document lists, per tool, which output fields are interface-owned; none was found in the compatibility document. No test checks that renaming a column in a recorded fixture leaves interface-owned fields unchanged. The contributor rule never to invent schema fields (`CONTRIBUTING.md:34-35`) argues against a mapping layer.
+
+**Evidence**
+
+- `docs/01-program/COMPATIBILITY.md:274-285` — result contents are not promised.
+- `docs/01-program/COMPATIBILITY.md:384-404` — capabilities detected at runtime; drift is not a version event.
+- `crates/tn-ckan-server/src/server.rs:236-246` — nine tools bound to portals by hand-written pins; the culture and transport ones use resource maps.
+- `crates/tn-ckan-server/resources/openculture.toml` and `crates/tn-ckan-server/resources/transport.toml` — pinned maps that name source columns.
+- Search `canonical (model|schema)|unified (model|schema)|common schema` over crates and servers — no output.
+- Search `schema_version|contract_version` over crates and servers — no hits.
+
+## Gap and impact
+A client author cannot know whether `name` or `stop_id` in a result is guaranteed or merely what the portal currently calls a column, so integrations may be built on unstable fields, or avoid stable ones. When a portal renames a column the project treats it as drift, but clients see changed content with no way to anticipate it. Impact is limited to integrators; no data is wrong.
+
+## Proposed tasks
+- [ ] Inventory every tool's output schema and classify each field as interface-owned (named and shaped by this project) or source-owned (passed through from a portal, including column names and values); the Data Steward reviews the classification.
+- [ ] Publish the classification in the compatibility document or a generated per-tool reference, with a rule for new tools, as set by the capability-surface decision; if possible generate it from the output schemas so it cannot drift, and add a documentation check that fails when a tool is missing from it.
+- [ ] Mark source-owned fields in the output schema descriptions only if the decision on versioning scope allows a change to the recorded schemas; otherwise keep the marking in the document.
+- [ ] Add a fixture test: take a recorded portal fixture for one of the culture or transport tools that read a pinned map, rename one upstream column, and assert the interface-owned fields of the result are unchanged and the source-owned part reflects the rename (or the documented drift signal is raised).
+- [ ] Do not introduce a mapping layer or invented field names in this issue.
+
+## Acceptance criteria
+- [ ] The compatibility document or a generated reference lists, for every shipped tool, its interface-owned and source-owned output fields.
+- [ ] A documentation check fails when a tool in the golden surface is missing from that list.
+- [ ] A named test renames a column in a recorded fixture and shows interface-owned fields unchanged.
+- [ ] The Data Steward's review of the classification is recorded in the pull request.
+
+## Dependencies and sequencing
+- Part of "Versioned tool contracts and a principled capability surface" (number assigned when created) (Versioned tool contracts and a principled capability surface).
+- Blocked by "Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas" (number assigned when created) ([Decision] Decide the capability-surface principle, catalogue-growth policy and versioning scope beyond tool schemas).
+Blocked by the decision on the capability-surface principle and versioning scope, which sets whether source-owned fields are marked in the schemas and how the interface is defined. The classification work can be drafted before the decision but must be reconciled with it.
+
+## Decision owner / accountable role
+Data Steward. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+The classification will lag if tools change; a generated or checked document reduces that. Declaring fields source-owned tells clients they may change without notice, which is honest but lowers the apparent stability. A mapping layer would stabilise names but adds maintenance and invented field names, which the contributor rules forbid. Not doing this leaves integrators guessing.
+
+## Related architecture documentation
+- [09-evolution-versioning-and-extensibility.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/09-evolution-versioning-and-extensibility.md) — the authoritative answers for the questions above
+- Risk [R-21](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-21) — Client interoperability and protocol evolution are asserted rather than evidenced
+- Risk [R-16](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-16) — Documentation and decision drift: documents state behaviour, guarantees or test status the code does not support
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-111 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

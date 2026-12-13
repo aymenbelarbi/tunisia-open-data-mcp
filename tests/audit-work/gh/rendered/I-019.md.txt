@@ -1,0 +1,87 @@
+# [Decision] Decide whether the product has any commercial access model, and if so its entitlements and metering
+
+## Outcome
+The Commercial Owner decides, from the options prepared in the proposed decision record on tenancy, entitlements and metering, whether any data or capability will be restricted by customer, tier or use case. The decision is recorded in the repository and on item 19 of #68. Only if a commercial model is chosen does the record go on to define the commercial entities, the billable unit, attribution, counting of multi-step calls, usage-record reconciliation and per-caller quotas.
+
+## Type and priority
+**Decision** · **P2** — P2: nothing is broken, but until the owner states yes or no every commercial-access question has no target, and identity work (#57) and the hosted-endpoint question (#68 item 19) cannot be settled. It is not P1 because the product is currently offered free and open source.
+
+## Related architecture questions
+- [Q008](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/01-product-boundary-and-value-proposition.md#q008) — Which data and capabilities should be available universally, and which may be restricted to specific customer segments, subscriptions, or use cases? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q103](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q103) — What are the commercial entities in the product: individual users, customer organizations, applications, service accounts, or a combination? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q104](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q104) — Which capabilities, datasets, query types, and service levels belong to each subscription or entitlement tier? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q105](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q105) — How will customer entitlements be represented as machine-enforceable policies rather than scattered checks inside individual tools? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q106](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q106) — How will subscription changes, trials, suspensions, renewals, and cancellations affect active credentials, sessions, and ongoing access? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q107](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q107) — What constitutes a billable unit: request, tool invocation, record returned, dataset accessed, query complexity, computation consumed, or another measurable event? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q108](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q108) — At what granularity must usage be attributed: customer, organization, user, client application, tool, dataset, operation, and request? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q109](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q109) — How will usage measurement remain consistent when a single user request triggers multiple internal operations, source calls, joins, or derived computations? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q110](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q110) — How will usage records be made auditable, deduplicated, reconciled, and sufficiently accurate for billing and customer reporting? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+- [Q111](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md#q111) — How will quotas, rate allowances, query budgets, feature entitlements, and overage behavior be represented and enforced consistently? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q167](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q167) — How will commercially restricted capabilities be protected against unauthorized consumption, quota circumvention, replay, and exploitation of differences between free and paid entitlements? — decision `UNDECIDED`, implementation `NOT_IMPLEMENTED`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+No commercial concept exists in the code. All tools and data are available to every caller that passes the edge (Inference from a search of `crates` and `servers` for tenant, entitlement, quota, metering and billing terms; the only matches were documentation and a rate-limit type). The licence is Apache-2.0 (`Cargo.toml:9`).
+
+Remote mode accepts any token from a process-wide list of static bearer tokens; a match is not mapped to any caller identity (`crates/tn-mcp-remote/src/auth.rs:176-214`). It then charges one global rate limiter for every authenticated request (`crates/tn-mcp-remote/src/serve.rs:460-470`). Tokens are static and are read at start-up, so revoking one needs a restart. Metrics are in-process counters per tool and global upstream and cache counters; they are not tied to a call or a caller. No durable usage record, audit log or reconciliation exists.
+
+`docs/01-program/TRANSPORTS.md:78` states that multi-tenant isolation is not attempted. `docs/01-program/TESTING-STRATEGY.md:20` refers to per-client request-rate limits, which the code does not implement; the claim does not match the code, which charges one global bucket.
+
+The nearest existing decisions are item 19 of #68 (hosted public endpoint: who operates and pays), item 20 and #57 (OAuth), and item 28 (audience). None addresses commercialisation. Source licence terms are unestablished and are the subject of a separate legal review.
+
+**Evidence**
+
+- `crates/tn-mcp-remote/src/serve.rs:460-470` - bearer check logs the failure reason, then a single `edge.limiter.check()` serves every caller.
+- `docs/01-program/TRANSPORTS.md:78` - multi-tenant isolation is documented as not attempted.
+- `docs/01-program/TESTING-STRATEGY.md:20` - mentions per-client rate caps that the code does not provide.
+- `Cargo.toml:9` - `license = "Apache-2.0"`.
+- Search of `crates` and `servers` for entitlement, metering, quota and billing terms: no entitlement or billing code; the only quota hit is the outbound rate-limit type in the HTTP client.
+- `crates/tn-mcp-remote/src/auth.rs:176-214` - the token check returns pass or a failure reason and identifies no caller.
+
+## Gap and impact
+No document says whether this server family will ever have paying or identified customers, tiers, entitlements, metered usage or quotas, or whether every capability stays universal. Any hosted or multi-customer offer would need design from scratch, and charging for access to public portal data needs legal review before it is possible. Because one caller can consume the shared allowance, fair-use policy is also unresolved. Impact is on planning and on whether the identity and tenancy work has a target; the risk is rated unknown rather than high because no commercial offer exists.
+
+## Proposed tasks
+- [ ] Present the options to the Commercial Owner without a recommendation: (1) no commercial access model, all capabilities universal with technical limits only; (2) anonymous shared-token access with per-token limits; (3) identified callers with entitlements and metering. For each, list gains, costs and prerequisites (caller identity from #57, a tenancy decision, durable usage records, legal review).
+- [ ] Attach the outcome of the legal review of source terms (the separate decision on reuse, redistribution and commercial terms) so any restriction is judged against what the licences allow. Legal questions are for qualified legal review, owner Legal Counsel.
+- [ ] Collect the inputs the owner needs from item 19 of #68 (who operates and pays) and the audience decision.
+- [ ] Record the owner's decision, date and review date where the repository records decisions and on #68 item 19. If the answer is no commercial model, state it in the docs and close the dependent commercial-access questions as not applicable.
+- [ ] If Option 2 or 3 is chosen: list the commercial entity types, the first tier boundary and the earliest milestone, and file separate issues for lifecycle rules, the billable unit, attribution dimensions, multi-step counting and reconciliation. Do not design a billing system in this issue.
+- [ ] Correct the per-client rate claim in the testing-strategy document whichever way the decision goes.
+
+## Acceptance criteria
+- [ ] A dated decision in the repository states either that all capabilities are universal and only fair-use limits apply, or lists the restricted capabilities and segments with Legal Counsel's review attached.
+- [ ] Item 19 of #68 carries a dated note linking to the decision.
+- [ ] The record names the owner role and a review date.
+- [ ] If a commercial model is chosen, the record names the entity types, the first tier boundary and the earliest milestone.
+- [ ] A search of `docs/01-program/TESTING-STRATEGY.md` finds no claim of per-client rate caps that the code does not implement.
+
+## Dependencies and sequencing
+- Part of "Product boundary, analytical scope and commercial model decided by their owners" (number assigned when created) (Product boundary, analytical scope and commercial model decided by their owners).
+- Blocked by "Decide the product definition, derived-value boundary rule, source scope and extension model" (number assigned when created) ([Decision] Decide the product definition, derived-value boundary rule, source scope and extension model).
+- Blocked by "Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source" (number assigned when created) ([Decision] Obtain qualified legal review of reuse, redistribution, commercial and attribution terms for every source).
+- Blocks "Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model" (number assigned when created) ([Decision] Decide whether multi-tenant hosting is in scope and, if so, the tenant isolation model).
+- Blocks "Decide the rule for combining sources and for any paid capability before one is built" (number assigned when created) ([Decision] Decide the rule for combining sources and for any paid capability before one is built).
+Blocked by the product-definition decision and by the qualified legal review of source terms. It blocks the multi-tenant hosting decision and the rule for combining sources and for any paid capability. Tasks after the decision depend on which option wins; those under Option 1 are limited to recording and documentation.
+
+## Decision owner / accountable role
+Commercial Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Option 1 adds no state and keeps the remote edge simple, but leaves the server unable to attribute usage to any caller. Options 2 and 3 enable a hosted or paid offer but require identity, durable records outside the process and legal review of charging for public data. Assumption: no number, price or limit is proposed here; any quota value is for the owner to set after measurement. Not deciding leaves identity and tenancy work without a target. Hosting and deployment design are outside this issue; only application-level requirements are in scope.
+
+## Related architecture documentation
+- [01-product-boundary-and-value-proposition.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/01-product-boundary-and-value-proposition.md) — the authoritative answers for the questions above
+- [10-commercial-access-entitlements-and-usage-accounting.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md) — the authoritative answers for the questions above
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- [ADR-0008](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/decisions/ADR-0008-tenancy-entitlements-and-metering.md) — Tenancy, entitlements and metering (status: proposed)
+- Risk [R-23](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-23) — No tenant, entitlement, quota or metering concept exists if the product is to be sold or hosted for multiple customers
+- Risk [R-08](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-08) — Remote edge offers only a shared anonymous bearer, one global rate bucket and no audit trail or revocation
+- Risk [R-03](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-03) — Reuse, attribution and commercial-use terms of the data are not established, and results do not carry them
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-019 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -1,0 +1,66 @@
+# [Epic] Shared semantics, multilingual matching and Tunisian reference data
+
+## Outcome
+Tunisian reference data and shared semantics are decided and then delivered as one coherent theme: a recorded model strategy, a versioned administrative-geography reference, one shared number, date, unit and missing-value treatment, and Arabic and French matching that never merges distinct places or entities. The epic is done when its child decisions are recorded by their owners and its engineering, validation and documentation children are closed.
+
+## Type and priority
+**Parent tracking issue (epic)** · **P2** — P2: results from different sources currently use different conventions, and a fold function already diverged across three crates. No data is lost, and there is no observed user harm, so this is not P1.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+Each source keeps values verbatim by documented per-case choice (see `docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-126` for climate units and `docs/01-program/COMPATIBILITY.md:528-536` for the Interior ministry datasets). Accent folding was written three times in three crates and the copies produced different results for the same input; a conformance test now guards one implementation (`tests/conformance/tests/one_implementation.rs:1-20`). Every structured result uses one envelope (`crates/tn-mcp-common/src/envelope.rs:300-318`). Inference: because there is no shared administrative-geography reference, place filters are matched on names, so distinct places with similar names are at risk of being merged; the child issues establish whether that happens. Assumption: no authoritative machine-readable gazetteer has yet been chosen; the decision issue for the geography source settles this. The child issues contain the detail; this epic only tracks the theme.
+
+**Evidence**
+
+- `crates/tn-mcp-common/src/envelope.rs:300-318` — every structured result is a `ResultEnvelope` with `data`, `source`, `caveats` and `warnings`; nothing marks a field as source, normalised or calculated.
+- `tests/conformance/tests/one_implementation.rs:1-20` — documents that accent folding was implemented three times and diverged (`Òasis` folded differently on different portals).
+- `docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-126` — verbatim climate units kept by documented choice.
+- `docs/01-program/COMPATIBILITY.md:528-536` — the Interior ministry datasets are returned with the portal's own column names; nothing is normalised across datasets.
+
+## Gap and impact
+There is no recorded model strategy, no versioned geography reference and no single number and date handling path across tabular, climate, INS and place code. Users asking cross-source or Arabic and French place questions can receive inconsistent matches. The impact is correctness and trust in answers, not availability.
+
+## Proposed tasks
+- [ ] "Decide the canonical-model strategy and which entity types receive shared identity first" (number assigned when created) — [Decision] Decide the canonical-model strategy and which entity types receive shared identity first
+- [ ] "Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources" (number assigned when created) — [Decision] Decide the terminology crosswalk, cross-dataset semantics and missing-value vocabulary across sources
+- [ ] "Decide how cross-dataset relationships are represented: fields on results or a persisted link index" (number assigned when created) — [Decision] Decide how cross-dataset relationships are represented: fields on results or a persisted link index
+- [ ] "Decide the authoritative, versioned source for Tunisian administrative geography and reference registries" (number assigned when created) — [Decision] Decide the authoritative, versioned source for Tunisian administrative geography and reference registries
+- [ ] "Decide language and script labelling of returned text and the cross-language query policy" (number assigned when created) — [Decision] Decide language and script labelling of returned text and the cross-language query policy
+- [ ] "Dated inventory of Tunisian reference registries with authority, licence, format and update status" (number assigned when created) — [Investigation] Dated inventory of Tunisian reference registries with authority, licence, format and update status
+- [ ] "Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results" (number assigned when created) — [Engineering] Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results
+- [ ] "Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places" (number assigned when created) — [Engineering] Place filters resolve by code into typed match, ambiguous or none results and never merge distinct places
+- [ ] "Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms" (number assigned when created) — [Engineering] Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms
+- [ ] "Localized Arabic and French fixture corpus with table-driven tests for names, places, numbers and dates" (number assigned when created) — [Validation] Localized Arabic and French fixture corpus with table-driven tests for names, places, numbers and dates
+- [ ] "Periods, units, currency and language tags returned as normalised companions beside verbatim source values" (number assigned when created) — [Engineering] Periods, units, currency and language tags returned as normalised companions beside verbatim source values
+- [ ] "Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source" (number assigned when created) — [Documentation] Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source
+- [ ] "Schema tools return portal field labels and units, and reference lists are readable as MCP resources" (number assigned when created) — [Engineering] Schema tools return portal field labels and units, and reference lists are readable as MCP resources
+- [ ] "title_ar and notes_ar are no longer presented as Arabic when portals fill them with French" (number assigned when created) — [Engineering] title_ar and notes_ar are no longer presented as Arabic when portals fill them with French
+- [ ] "Numbers and dates parse through one shared function across tabular, climate, INS and place code" (number assigned when created) — [Engineering] Numbers and dates parse through one shared function across tabular, climate, INS and place code
+- [ ] "Catalogue spelling snapshot has a scripted, documented refresh procedure" (number assigned when created) — [Documentation] Catalogue spelling snapshot has a scripted, documented refresh procedure
+- [ ] "Place results keep the source columns their resource map does not project, or name the tool that returns them" (number assigned when created) — [Engineering] Place results keep the source columns their resource map does not project, or name the tool that returns them
+
+## Acceptance criteria
+- [ ] Every child issue of this epic is closed or explicitly withdrawn with a recorded reason.
+- [ ] The decision records for canonical model, terminology and geography source are accepted by their owners in the repository's decision-record location.
+- [ ] A Tunisian geography reference exists with a recorded version, and a test shows a place filter returning typed matched, ambiguous or none results.
+
+## Dependencies and sequencing
+The engineering children of this epic wait on the decisions about the canonical model, the geography source and the language policy; sequencing is carried by each child's blocked-by links.
+
+## Decision owner / accountable role
+Product Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Standardising representations can change tool outputs; additive companions beside verbatim values keep the contract compatible. Not doing this leaves divergent matching behaviour and unresolved place ambiguity. Assumption: the owner keeps source-verbatim values authoritative.
+
+## Related architecture documentation
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-007 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

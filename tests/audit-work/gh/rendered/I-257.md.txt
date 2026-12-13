@@ -1,0 +1,62 @@
+# [Engineering] INS observations handler separates validation, upstream calls, analysis and caveat assembly
+
+## Outcome
+`get_ins_observations` is split into validation, planning, upstream retrieval, interpretation and rendering stages, each unit tested, with measured portal quirks recorded in one documented module. The tool's arguments and result shape do not change.
+
+## Type and priority
+**Engineering** · **P3** — P3: no defect is shown, but this is the most accuracy-critical INS path and the review rates impact and risk 3 because gaps hide in code that is hard to test in pieces.
+
+## Related architecture questions
+Not applicable: this issue groups work found by the code review rather than by an audit question.
+
+## Current state and evidence
+Observed: the handler for `get_ins_observations` spans `crates/tn-ins-client/src/server.rs:712-1080`, about 370 lines. In one function it validates arguments, builds the selection, completes the window, fetches, detects stratification, diagnoses empty results, resolves attribution, fetches labels, builds series, pages and assembles caveats. `server.rs` is 1,934 lines in total, with tests beginning near line 1,536.
+
+Observed: the function already contains a duplicate dimension check commented as 'belt and braces' (`server.rs:794-801`) and measured portal quirks recorded only in comments. Inference: because the function mixes I/O with interpretation, the interpretation steps (stratification, empty-result diagnosis, caveats) can only be tested through the whole handler with a fake portal; the test suite still covers it that way, but how thoroughly was not measured here.
+
+The tool's argument schema and answer shape are pinned by golden files in `tests/conformance/golden/`, which constrains the refactor.
+
+**Evidence**
+
+- `crates/tn-ins-client/src/server.rs:712-1080` — the long handler.
+- `crates/tn-ins-client/src/server.rs:794-801` — an inline check inside it.
+- `wc -l crates/tn-ins-client/src/server.rs` — 1934 lines.
+- [TD-051](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-051) — the debt item; verdict confirmed, line estimates slightly generous.
+- Technical-debt item TD-051 (impact 3, risk 3, effort 3): get_ins_observations is a 370-line function mixing validation, I/O, analysis and caveat assembly
+
+## Gap and impact
+A change to one concern (for example caveat wording) requires reading the whole handler, and the empty-result and stratification logic cannot be tested with plain inputs. For users, an accuracy bug in this tool would give wrong statistics, so ease of testing matters here. There is no known bug.
+
+## Proposed tasks
+- [ ] Write the stage boundaries (validate, plan, fetch, interpret, render) and the data each hands to the next.
+- [ ] Extract the pure stages first (validate, plan, interpret, render) and add unit tests with fixed inputs, including empty-result, stratified and duplicate-name cases already present in fixtures.
+- [ ] Keep the fetch stage as the only part that talks to the portal, through the existing client.
+- [ ] Move the portal-quirk facts now living in comments into one documented module.
+- [ ] Remove the duplicate inline dimension check only if the shared check covers it, in line with the dead-API cleanup issue.
+
+## Acceptance criteria
+- [ ] The golden schema and answer files for `get_ins_observations` are unchanged and the INS conformance tests pass.
+- [ ] Each stage has at least one unit test that does not use a fake portal.
+- [ ] No function in the handler path exceeds a line count the owner sets and records in the pull request.
+- [ ] A single module documents each measured portal quirk with its source.
+
+## Dependencies and sequencing
+- Part of "Code structure follows the intended layers: shared handler, thin adapters, one portal registration" (number assigned when created) (Code structure follows the intended layers: shared handler, thin adapters, one portal registration).
+Coordinate with the dead-API cleanup issue, which touches the same inline check.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+Splitting accuracy-critical logic can introduce an ordering change; the unchanged golden answers and fixtures are the safeguard. The benefit is test coverage rather than runtime behaviour. Not doing it keeps hard-to-test code in the key path.
+
+## Related architecture documentation
+- Technical debt [TD-051](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-051)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-257 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

@@ -23,7 +23,7 @@
   "The count of `dtolnay/rust-toolchain@stable` steps is lower than 12 or each remaining one has a comment naming why the pinned file is not enough.",
   "A fuzz workflow run compiles cargo-fuzz at most once, shown by the run logs.",
   "The security scan and SBOM jobs restore their tools from a cache on a second run, shown by the logs.",
-  "`cargo test -p conformance --test workflow_hygiene --locked` and the toolchain parity tests pass.",
+  "`cargo test -p tn-conformance --test workflow_hygiene --locked` and the toolchain parity tests pass.",
   "The issue records measured durations before and after."
  ],
  "dependencies_note": "Best done after the action-pinning issue, so each new or changed step is written with a pinned reference once. Needs working runners to measure.",

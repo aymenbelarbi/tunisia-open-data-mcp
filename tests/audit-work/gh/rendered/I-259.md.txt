@@ -1,0 +1,66 @@
+# [Engineering] Identifiers are validated inside each client, so malformed ids fail before any portal request
+
+## Outcome
+Dataset, resource and Interior catalogue identifiers are validated inside the client methods that build portal URLs, and tool arguments are checked before any portal lookup, so a malformed identifier is refused at once with an argument error rather than after a wait and reported as a portal outage.
+
+## Type and priority
+**Engineering** · **P3** — P3: no exploit is known because the server callers validate before calling, and the wrong-error behaviour affects only invalid input. It is defence in depth against a portal reported to have a state-changing GET endpoint (a rating call), plus a clearer answer for the model.
+
+## Related architecture questions
+- [Q137](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q137) — How will the MCP prevent resource-URI manipulation, identifier enumeration, method abuse, replayed requests, and unauthorized access to Resource contents? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+`InterieurClient::dataset_page_in` is a public method that interpolates `slug` into `/{locale}/catalog/{slug}` with no validation or escaping; safety rests on its server callers restricting the slug to lowercase letters, digits and hyphen. The listing parser accepts anything after `/catalog/` except infographic variants and empty values, so a search can return a slug that the get and fetch tools then refuse ([TD-041](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-041)). In the CKAN server, `get_dataset_metadata` and `get_resource_schema` await `self.portal(id)` before calling `checked_dataset_id` and `checked_resource_id`. Per the review, the portal wait can last up to ten seconds, after which an invalid id gets a retryable portal-unavailable answer; the review reproduced this offline ([CR-096](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-096)). `get_climate_observations` validates first, deliberately. The CKAN client methods `package_show` and `resource_show` pass the id on as a query parameter without validating it, so there too the check lives only in the server layer. Named-tool validation of CKAN names and UUIDs exists in the security crate, and a conformance test shows an id from another server is refused.
+
+**Evidence**
+
+- `crates/tn-html-crawl/src/interieur.rs:905-913` — `dataset_page_in` joins the slug unvalidated
+- `crates/tn-html-crawl/src/interieur.rs:394-405` — listing parser accepts any text after `/catalog/`
+- `crates/tn-html-crawl/src/interieur_server.rs:1178-1195` — caller-side slug rule
+- `crates/tn-ckan-server/src/server.rs:889-896` — `get_dataset_metadata` awaits the portal before checking the dataset id ([CR-096](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-096))
+- `crates/tn-ckan-server/src/server.rs:984-992` — `get_resource_schema` does the same for the resource id
+- `crates/tn-ckan-client/src/client.rs:262-272` — `package_show` and `resource_show` send the id without validation
+- `crates/tn-mcp-security/src/validate.rs:152-207` — existing CKAN name and UUID validators
+- [TD-041](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-041)
+- `crates/tn-ckan-server/src/server.rs:893` — code-review finding CR-096 (low, confirmed): Arguments are validated after the portal lookup, so a malformed id waits ten seconds and is reported as a portal outage
+- Technical-debt item TD-041 (impact 2, risk 2, effort 1): Slug contract is enforced by callers, not by the client or the listing parser
+
+## Gap and impact
+A public client method that builds URLs trusts its callers, so a future caller could reach a path it should not, including the portal's rating endpoint, which is reported to change state on a GET. Separately, an id that can never be valid waits out the portal check and is answered as an outage with advice to retry, so a model repeats the same bad call. Both are small, local fixes.
+
+## Proposed tasks
+- [ ] In `dataset_page_in`, validate the slug against the rule used by the server (lowercase letters, digits, hyphen) and return an error before any request; add an equivalent check to the CKAN client methods that build URLs from dataset and resource ids.
+- [ ] In the listing parser, drop rows whose slug fails the rule, with a warning, so search never returns an id the get tool refuses.
+- [ ] Move the id checks above the portal lookup in `get_dataset_metadata` and `get_resource_schema`, as `get_climate_observations` already does.
+- [ ] Unit tests per client: for the Interior slug, `../x`, `a/b` and an empty slug are refused; for the CKAN ids, invalid names and UUIDs are refused without a request.
+- [ ] A server test showing an invalid id on a portal that is down or unchecked returns the invalid-arguments error immediately and not a portal-unavailable one.
+
+## Acceptance criteria
+- [ ] `dataset_page_in` returns an error for `../x`, `a/b` and an empty slug, shown by a unit test that makes no HTTP request.
+- [ ] A test shows an invalid dataset id and an invalid resource id return the invalid-arguments error with no portal lookup performed.
+- [ ] A listing-parser test shows a row with an invalid slug is dropped.
+- [ ] `cargo test -p tn-html-crawl -p tn-ckan-server --locked` passes.
+
+## Dependencies and sequencing
+- Part of "Hostile portal content is contained, sanitised and fetched only from trusted hosts" (number assigned when created) (Hostile portal content is contained, sanitised and fetched only from trusted hosts).
+None. Argument size limits are covered by a separate issue.
+
+## Decision owner / accountable role
+Technical Lead. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+If the portal ever uses slugs outside the current rule, the stricter listing filter would hide them; the rule should be checked against a recorded fixture. Duplicated checks in server and client must share one definition to avoid drift. Leaving it unchanged carries no known exploit.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-07](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-07) — Untrusted portal text reaches the model without a uniform success-path sanitisation backstop
+- Code review [CR-096](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/code-review.md#cr-096)
+- Technical debt [TD-041](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-041)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-259 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

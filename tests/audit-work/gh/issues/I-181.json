@@ -17,13 +17,13 @@
   "List the corpus: visual-order Arabic PDF, Windows-1256 CSV, semicolon CSV with decimal commas, CP850 CSV, TSV, multi-sheet workbook with a hidden sheet, merged cells, multi-row header, year-labelled header, grouped thousands, percent cells, text-typed numbers, and NFD/NBSP/gaf text samples.",
   "For each file record source, date, licence status and what was anonymised in a provenance file next to it; obtain Legal Counsel's confirmation of redistribution rights where the source terms are unclear, and use a minimal synthetic stand-in, marked as synthetic, where they are not.",
   "Add the files under the existing fixtures layout and one named end-to-end test per file asserting the content and caveats the reader should produce; mark tests of known defects so each is shown failing before its fix.",
-  "Seed the fuzz corpora for the CSV, XLS, XLSX and PDF targets from the new files.",
+  "Extend `fuzz/seed-corpus.sh` and the `fuzz/seeds` directories so the CSV, XLS, XLSX and PDF fuzz targets are seeded from the new files (seed directories today exist only for the PDF and XLSX targets).",
   "Record in the testing strategy document how the corpus is extended."
  ],
  "acceptance": [
   "Each file listed in the corpus has a provenance entry giving source, date, anonymisation and rights status.",
   "A named test exists per file asserting the expected parsed content, header decision, encoding and caveats, and each test that covers a known defect is recorded as failing before the corresponding fix.",
-  "The fuzz seed directories for the tabular targets contain the new files.",
+  "After running `fuzz/seed-corpus.sh`, the seed directories for the CSV, XLS, XLSX and PDF fuzz targets contain the new files.",
   "docs/01-program/TESTING-STRATEGY.md describes the corpus and how to add to it."
  ],
  "dependencies_note": "The workbook, CSV and number-handling bug fixes use this corpus; it can be built first so each fix lands with its failing-first test.",

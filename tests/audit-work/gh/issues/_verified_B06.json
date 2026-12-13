@@ -1,0 +1,55 @@
+{
+ "batch": "B06",
+ "items": [
+  {
+   "key": "I-041",
+   "verdict": "CORRECTED",
+   "changes": "Replaced 'a cached statistic can be up to 48 h old' (INS statistics are never cached; the 48 h applies to parsed files, grace only after a failed refresh) and the unsupported 'owner has settled' line with what the policy table actually records (INS observations never cached by spec; CKAN not cached because not implemented). Added entry.rs:46-51 evidence for age only on stale hits; removed internal phrasing."
+  },
+  {
+   "key": "I-043",
+   "verdict": "CORRECTED",
+   "changes": "Gave line ranges for the generic tool entry points in server.rs. Corrected the claim that climate, agriculture, transport and culture tools read resource maps (only openculture.toml and transport.toml exist and the cited COMPATIBILITY lines cover culture only); reworded to cite the culture tools as an example."
+  },
+  {
+   "key": "I-048",
+   "verdict": "CORRECTED",
+   "changes": "Added evidence for the two shared parse slots (blocking.rs:47). Corrected '#83 asserts latency against budgets' to say #83's exit criterion asks for latency asserted against budgets not yet defined."
+  },
+  {
+   "key": "I-049",
+   "verdict": "CORRECTED",
+   "changes": "Task that wrote down one specific partial-result rule rewritten so the decision is not presupposed (options listed). Removed the requirement to record a decision date from acceptance."
+  },
+  {
+   "key": "I-050",
+   "verdict": "UPHELD",
+   "changes": "none; TESTING-STRATEGY.md:5-26, serve.rs:222-225/305, rate.rs:250-260 and instrument.rs:139 confirmed."
+  },
+  {
+   "key": "I-045",
+   "verdict": "CORRECTED",
+   "changes": "Fixed outcome grammar about #82; named #82 items accurately (MCP-10/TOOL-30 resources/prompts/completions; MCP-24 Tasks and MCP Apps, needing owner). Replaced an angle-bracket link in evidence with a plain description of the specification page."
+  },
+  {
+   "key": "I-046",
+   "verdict": "CORRECTED",
+   "changes": "Removed 'dated' policy-sentence requirements (no dates rule); acceptance now names floor and retirement rule. Evidence (identity.rs:90-101, COMPATIBILITY.md:15-53, client_simulation.rs:53-62) confirmed."
+  },
+  {
+   "key": "I-141",
+   "verdict": "CORRECTED",
+   "changes": "Removed internal 'gap rating' wording from the priority rationale. Fixture line ranges, models.rs extra map, DatasetDetail and SECURITY.md scope confirmed; no personal values present."
+  },
+  {
+   "key": "I-147",
+   "verdict": "UPHELD",
+   "changes": "none; serde 1.0.229 still in both lockfiles, deny.toml:5, release.yml:135-138 (no --locked, no scanner), package-release.sh:66, dependabot directory '/' only confirmed."
+  },
+  {
+   "key": "I-217",
+   "verdict": "CORRECTED",
+   "changes": "ci.yml:194 shows push runs are Linux-only and macOS/Windows run for PR, schedule and dispatch; acceptance and dispatch task now require a dispatched or scheduled run so the macOS/Windows criterion is achievable. Removed 'Fact from the debt record' internal phrasing; added the ci.yml:194 evidence."
+  }
+ ]
+}

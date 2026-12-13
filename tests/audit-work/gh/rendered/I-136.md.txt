@@ -1,0 +1,69 @@
+# [Documentation] Data-handling statement says what the servers keep, log and cache, and which controls operators must provide
+
+## Outcome
+One published page states, for each data class (tool arguments, results, error reasons, logs, caches, bearer tokens), whether the application keeps it, where, for how long or operator-defined, and which controls are the application's and which are assumed from whoever runs it. A check keeps the page in step with the logged fields.
+
+## Type and priority
+**Documentation** · **P2** — P2: remote deployments handle user queries and operators need a stated position. The behaviour is already conservative, so the gap is the missing statement, not the code.
+
+## Related architecture questions
+- [Q151](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q151) — What customer data and query information will be retained, for how long, for which purposes, and how will deletion and retention requirements be enforced? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q152](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q152) — How will sensitive information be protected in intermediate processing, caches, query histories, error messages, logs, and exported results? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+- [Q153](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md#q153) — What application- and data-layer protections are required to preserve confidentiality and integrity as sensitive and customer data is collected, processed, transferred between application components, cached, retrieved, exported, and deleted, and which protection requirements depend on out-of-scope infrastructure or key-management controls? — decision `UNDECIDED`, implementation `PARTIAL`, evidence `CODE_VERIFIED`
+
+## Current state and evidence
+The application holds no customer accounts, query history or stored results. Per the records, tool arguments are not written to the application log by default, and the MCP library's request and result logging is capped at info unless the operator sets `TN_LOG_UNTRUSTED=1`; each call logs server, tool, call id, outcome, duration and, on failure, an error kind and a reason clipped to 300 characters that may quote a value the model sent. Caches are in memory, except the opt-in INS catalogue (metadata only) persisted when `TN_INS_CACHE_DIR` is set; the cache policy document lists lifetimes. Bearer tokens are kept out of Debug output by hand-written Debug implementations. Log destination and retention are decided by whoever runs the process. `OBSERVABILITY.md` and the cache policy describe logging and caching, but no page says this in data-handling terms. The README states that only search terms leave the machine and that there is no telemetry; it says nothing on log retention or remote-mode access logs ([TD-003](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-003)). Not assessed here: any legal obligation, which needs qualified legal review.
+
+**Evidence**
+
+- `docs/04-ops-reference/OBSERVABILITY.md:40-74` — fields logged per call and what is never logged
+- `crates/tn-mcp-common/src/instrument.rs:296-370` — per-call log lines; failure reason clipped to 300 characters; arguments not passed
+- `crates/tn-mcp-common/src/instrument.rs::a_long_reason_is_clipped_on_a_character_boundary` — clipping test
+- `crates/tn-observability/src/logging.rs:17-45` — rmcp payload logging capped unless `TN_LOG_UNTRUSTED=1`
+- `crates/tn-observability/src/logging.rs::debug_logging_does_not_write_rmcp_payloads` — test that payloads are not logged
+- `docs/05-architecture/state-and-cache-policy.md:100-110` — cache lifetimes and what is never cached
+- `crates/tn-ins-client/src/server.rs:378-420` — opt-in disk persistence of the catalogue
+- `crates/tn-mcp-remote/src/auth.rs:56-74` — Debug for the authenticator prints a count only
+- `README.md:1185` — the only privacy statement today ([TD-003](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-003))
+- Technical-debt item TD-003 (impact 3, risk 4, effort 2): No privacy or data-protection position
+
+## Gap and impact
+Operators and users cannot read, in one place, that the application keeps no query history, that error reasons may quote what a caller typed, what log retention the operator must set, or which protections (encryption at rest, retention, key management) are outside the application. The privacy position is a documentation gap with a possible reputational and review cost; nothing in the observed code contradicts the intended behaviour.
+
+## Proposed tasks
+- [ ] Draft the page under `docs/` with one table: data class, kept or not, where, how long (or operator-defined), application-level control, external assumption. Include tool arguments, results, error reasons, access and application logs, caches in memory and on disk, metrics counters, and bearer tokens.
+- [ ] State the requirement that the operator sets log retention, and have the owner choose any recommended maximum.
+- [ ] State which controls are application-level and testable and which depend on the deployment, without designing the deployment.
+- [ ] Extend the logging tests so that a distinctive search string used in a representative call appears nowhere in captured logs on success and failure paths except in the documented clipped reason.
+- [ ] Add a check (a documentation guard or a conformance test) that fails when a log field emitted per call is not listed on the page.
+- [ ] Link the page from the README privacy answer and from the security model; Legal Counsel reviews any statement that touches legal obligations.
+
+## Acceptance criteria
+- [ ] The page exists and has a row for each of the six data classes with the five columns filled.
+- [ ] The extended logging test passes and fails if tool arguments are written to the log.
+- [ ] The field check fails when a new per-call log field is added without a row and passes on the page as first published.
+- [ ] The Security Owner has reviewed the page; any legal statement is marked as reviewed by Legal Counsel or omitted.
+
+## Dependencies and sequencing
+- Part of "Security governance documented: threat model, data-handling statement and security incident runbook" (number assigned when created) (Security governance documented: threat model, data-handling statement and security incident runbook).
+None. If a personal-data handling posture is decided later, add its consequences to the page.
+
+## Decision owner / accountable role
+Security Owner. This is a role, not a named person: the audit does not assign people.
+
+## Risks and trade-offs
+A statement is a commitment; it must describe what the code does, so the tests matter more than the wording. Naming operator duties without designing infrastructure keeps the page in scope. A configuration switch to drop failure reasons from logs is optional and not part of this issue.
+
+## Related architecture documentation
+- [11-security-architecture.md](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/11-security-architecture.md) — the authoritative answers for the questions above
+- Risk [R-22](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-22) — Personal data in portal rows may be relayed to AI clients with no classification or handling posture
+- Risk [R-08](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/architecture-risk-register.md#r-08) — Remote edge offers only a shared anonymous bearer, one global rate bucket and no audit trail or revocation
+- Technical debt [TD-003](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/tech-debt-register.md#td-003)
+- [Roadmap](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/github-roadmap.md) and [audit index](https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/05-architecture/audit-2026-12/README.md)
+
+The document links above resolve once the audit documents in pull request #95 are on `main`.
+
+<!-- audit-2026-12:I-136 -->
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

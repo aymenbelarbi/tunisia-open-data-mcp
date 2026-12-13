@@ -21,7 +21,7 @@
  "acceptance": [
   "A test creates the cache directory and asserts owner-only permissions on platforms that support them.",
   "A test places an oversized entry file and an entry owned or permissioned outside policy in the directory and shows each is skipped with a warning.",
-  "A test shows a stale entry with a forged recent timestamp is not served as fresh.",
+  "A test shows a stale entry whose stored timestamp has been forged to a recent value is not served as fresh, using the freshness source chosen by the decision on the cache tamper control.",
   "A test shows a group or world readable token file yields the decided warning or error; the configuration documentation describes it."
  ],
  "dependencies_note": "Blocked by the decision on the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope: it picks between a private directory and a content hash.",
