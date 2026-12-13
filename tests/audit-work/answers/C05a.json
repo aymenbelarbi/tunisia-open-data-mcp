@@ -100,9 +100,9 @@
    "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "No policy document defines detection and handling rules, so UNDECIDED. Detection exists for some defect kinds in some tools (unparseable climate values, out-of-box coordinates, non-numeric INS values) and is absent for duplicates, outliers and conflicting records generally, so PARTIAL; traced in code and confirmed by tests and review findings. What to fix is determinable from code.",
-   "current_state": "Handling is per tool and per defect, not a shared validation layer. **Missing values**: spreadsheet blanks become `Cell::Null` and JSON null (`crates/tn-tabular/src/table.rs:55`, `crates/tn-tabular/src/mcp.rs:168`); INS values that do not parse keep `raw_value` and a null number (`crates/tn-ins-client/src/observations.rs:1131-1224`; tests `a_non_numeric_value_is_reported_rather_than_dropped`, `a_value_that_does_not_parse_keeps_what_the_portal_sent` passed); a climate row with no unit gets the text `unknown`. **Malformed values**: climate readings that are not finite numbers (`N/A`, empty, `null`, `-`) are rejected and counted in `unparseable_values` (`crates/tn-ckan-server/src/climate.rs:339-358`, `:778-790`; test `a_value_that_is_not_a_number_is_rejected_rather_than_coerced` passed); place rows with coordinates outside a Tunisia box are skipped with a debug log only (`crates/tn-ckan-server/src/places.rs:320-378`). **Duplicates**: only link de-duplication in the crawl harvester (`crates/tn-html-crawl/src/harvest.rs:143`) and harvested-copy labelling on search results; no record-level duplicate detection. **Inconsistent formats**: dates and units are passed through as strings; numbers in XLSX integer cells serialise as floats (`crates/tn-tabular/src/parse.rs:565-571`). **Conflicting records**: the Interior division join lists disagreements between sources (`crates/tn-html-crawl/src/divisions.rs:35-36`). **Invalid relationships and outliers**: a grep finds no outlier or anomaly detection; no referential checks exist beyond joining by governorate name. Confirmed review findings show silent alteration in tabular parsing: merged cells yield null labels (X3-F02, no `merge` handling in `crates/tn-tabular/src`), semicolon CSVs with decimal commas are garbled with header confidence High (U06-F03), non-UTF-8 CSV is decoded as Windows-1252 without a signal (`crates/tn-tabular/src/parse.rs:713-775`), cells are cut at the cell cap without a flag (`crates/tn-tabular/src/parse.rs:648-657`), hidden and failing sheets are not distinguished.",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No policy document defines detection and handling rules, so UNDECIDED. Detection exists for some defect kinds in some tools (unparseable climate values, out-of-box coordinates, non-numeric INS values, duplicated governorate keys in the division join) and is absent for outliers, general duplicates and conflicting records outside the division join, so PARTIAL; traced in code and confirmed by passed tests. The specific silent-alteration defects are fixable from code, but which defect classes to detect and how to handle each (reject, flag, pass through) is a handling policy an owner must set, so HUMAN_DECISION_REQUIRED.",
+   "current_state": "Handling is per tool and per defect, not a shared validation layer. **Missing values**: spreadsheet blanks become `Cell::Null` and JSON null (`crates/tn-tabular/src/table.rs:55`, `crates/tn-tabular/src/mcp.rs:168`); INS values that do not parse keep `raw_value` and a null number (`crates/tn-ins-client/src/observations.rs:1131-1224`; tests `a_non_numeric_value_is_reported_rather_than_dropped`, `a_value_that_does_not_parse_keeps_what_the_portal_sent` passed); a climate row with no unit gets the text `unknown`. **Malformed values**: climate readings that are not finite numbers (`N/A`, empty, `null`, `-`) are rejected and counted in `unparseable_values` (`crates/tn-ckan-server/src/climate.rs:339-358`, `:778-790`; test `a_value_that_is_not_a_number_is_rejected_rather_than_coerced` passed); place rows with coordinates outside a Tunisia box are skipped with a debug log only (`crates/tn-ckan-server/src/places.rs:320-378`). **Duplicates**: link de-duplication in the crawl harvester (`crates/tn-html-crawl/src/harvest.rs:143`), harvested-copy labelling on search results, and one record-level check: the Interior division join refuses (fails the call with a shape-changed error) when two governorate rows key to the same name instead of merging them (`crates/tn-html-crawl/src/divisions.rs:369-376`; test `two_rows_that_key_alike_are_refused_rather_than_merged` passed). No general duplicate-record detection exists for tables, DataStore rows or INS series. **Inconsistent formats**: dates and units are passed through as strings; numbers in XLSX integer cells serialise as floats (`crates/tn-tabular/src/parse.rs:565-571`). **Conflicting records**: the Interior division join lists disagreements between sources (`crates/tn-html-crawl/src/divisions.rs:35-36`). **Invalid relationships and outliers**: a grep finds no outlier or anomaly detection; no referential checks exist beyond joining by governorate name. Confirmed review findings show silent alteration in tabular parsing: merged cells yield null labels (X3-F02, no `merge` handling in `crates/tn-tabular/src`), semicolon CSVs with decimal commas are garbled with header confidence High (U06-F03), non-UTF-8 CSV is decoded as Windows-1252 without a signal (`crates/tn-tabular/src/parse.rs:713-775`), cells are cut at the cell cap without a flag (`crates/tn-tabular/src/parse.rs:648-657`), hidden and failing sheets are not distinguished.",
    "evidence": [
     {
      "type": "code",
@@ -133,6 +133,16 @@
      "type": "code",
      "ref": "crates/tn-tabular/src/parse.rs:648-657",
      "note": "Cells silently cut at the byte cap."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:369-376",
+     "note": "Division join: a governorate name that keys to one already taken fails the call rather than merging two rows (the only record-level duplicate check)."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-html-crawl/src/divisions.rs::two_rows_that_key_alike_are_refused_rather_than_merged",
+     "note": "Passed in test_all.log; duplicated governorate rows are refused, not merged."
     },
     {
      "type": "test",
@@ -352,7 +362,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No policy chooses between reject, quarantine, warn, correct or expose-both, so UNDECIDED. Rejection, warnings and exposure of conflicts each exist in some tool; quarantine and documented correction do not, so PARTIAL, code-verified. The policy is an owner decision.",
-   "current_state": "Behaviour on validation failure is chosen per tool: **Reject the whole call**: an INS observation without attribution fails the batch (`crates/tn-ins-client/src/observations.rs:1155-1168`; tests `an_indicator_with_no_attribution_fails_the_whole_batch`, `an_empty_attribution_line_is_refused` passed), and a changed page shape in an answering division source fails the whole `get_administrative_divisions` call (`crates/tn-html-crawl/src/divisions.rs:289-298`). **Skip and count**: climate unparseable values (`crates/tn-ckan-server/src/climate.rs:778-790`). **Skip silently**: out-of-Tunisia coordinates (debug log only, `crates/tn-ckan-server/src/places.rs:320-378`); a spreadsheet sheet that fails to open is skipped and the next presented as the first with rows (review U06-F09). **Accept with warnings**: `uncertain_header`, `truncated`, `partial_coverage` caveats. **Documented correction**: the CP850 repair in the folding function is for comparison only and never displayed (`crates/tn-mcp-common/src/text.rs:138-176`); no correction is applied to returned data except sanitising hidden characters, with `portal_sourced_text`/`partial_coverage` noted (`docs/01-program/SECURITY-MODEL.md:57-70`). **Expose multiple values**: only the Interior division disagreements (`crates/tn-html-crawl/src/divisions.rs:214-219`). **Quarantine**: no store exists, so none (the system keeps no records; `docs/01-program/ARCHITECTURE.md:60-70` lists state held).",
+   "current_state": "Behaviour on validation failure is chosen per tool: **Reject the whole call**: an INS observation without attribution fails the batch (`crates/tn-ins-client/src/observations.rs:1155-1168`; tests `an_indicator_with_no_attribution_fails_the_whole_batch`, `an_empty_attribution_line_is_refused` passed), a changed page shape in an answering division source fails the whole `get_administrative_divisions` call (`crates/tn-html-crawl/src/divisions.rs:289-298`), and so do two governorate rows that key alike (`crates/tn-html-crawl/src/divisions.rs:369-376`; test `two_rows_that_key_alike_are_refused_rather_than_merged` passed). **Skip and count**: climate unparseable values (`crates/tn-ckan-server/src/climate.rs:778-790`). **Skip silently**: out-of-Tunisia coordinates (debug log only, `crates/tn-ckan-server/src/places.rs:320-378`); a spreadsheet sheet that fails to open is skipped and the next presented as the first with rows (review U06-F09). **Accept with warnings**: `uncertain_header`, `truncated`, `partial_coverage` caveats. **Documented correction**: the CP850 repair in the folding function is for comparison only and never displayed (`crates/tn-mcp-common/src/text.rs:138-176`); no correction is applied to returned data except sanitising hidden characters, with `portal_sourced_text`/`partial_coverage` noted (`docs/01-program/SECURITY-MODEL.md:66-70`). **Expose multiple values**: only the Interior division disagreements (`crates/tn-html-crawl/src/divisions.rs:214-219`). **Quarantine**: no store exists, so none (the system keeps no records; `docs/01-program/ARCHITECTURE.md:60-70` lists state held).",
    "evidence": [
     {
      "type": "code",
@@ -391,8 +401,13 @@
     },
     {
      "type": "doc",
-     "ref": "docs/01-program/SECURITY-MODEL.md:57-70",
-     "note": "States when caveats are added for sanitisation (derived, not remembered)."
+     "ref": "docs/01-program/SECURITY-MODEL.md:66-70",
+     "note": "States that partial_coverage is added only when sanitising actually removed or truncated text; portal_sourced_text is unconditional."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:369-376",
+     "note": "Reject: duplicated governorate key fails the division call rather than merging rows."
     }
    ],
    "assessment": "The mix is reasonable in individual cases but not a policy: the same kind of failure (a bad row) is rejected, counted, or silently dropped depending on the tool. Quarantine is not applicable to a no-store design; the useful options are reject, accept with warnings and expose-both, and the owner should state which applies to which defect class. Silent skips are the main risk.",
@@ -539,7 +554,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Give search hits and discovery results the same provenance and caveat fields as other tools, and report omitted portals",
-     "summary": "The search tool returns {results:[{id,title,text,url}]} with no source field or caveat field; SearchHits has no caveat field; portals that fail or time out are omitted and an all-fail result is an empty list with no error or caveat (server.rs:1163-1175, discovery.rs:76-80).",
+     "summary": "The search tool returns {results:[{id,title,text,url}]} with no source field or caveat field; SearchHits has no caveat field; portals that fail or time out are omitted and an all-fail result is an empty list with no error or caveat (server.rs:1163-1175, discovery.rs:76-80). Related existing open issue: #80 (M18) work item MCP-18 proposes a new federated search 'with per-source caveats' for an aggregated binary; it does not cover the existing per-server search tools, so this gap is not a duplicate but should be linked to it.",
      "acceptance": "A test with one failing fake portal asserts that search output names the omitted portal and carries a partial_coverage statement; each hit identifies its portal and retrieval time."
     }
    ],
@@ -556,7 +571,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides lineage recording, so UNDECIDED. No lineage record or step list is produced anywhere, so NOT_IMPLEMENTED; verified by tracing the transformations and a search that finds no lineage construct. Whether lineage is wanted given a thin pass-through design is a product decision.",
-   "current_state": "No transformation lineage is recorded. A grep for `lineage` in code finds nothing (the `methodolog` hits are INS indicator metadata fields). The transformations that exist are few and fixed per tool: text sanitising (hidden characters removed; flagged by a `partial_coverage` caveat only when something was removed, `docs/01-program/SECURITY-MODEL.md:57-70`); INS grouping of observations into series with labels attached from cached dimension elements (`crates/tn-ins-client/src/observations.rs:1131-1224`); the Interior division join across four datasets with disagreements listed (`crates/tn-html-crawl/src/divisions.rs:189-219`, `:288-515`); haversine distance and coordinate filtering for places (`crates/tn-ckan-server/src/places.rs:228-234`, `:320-378`); decimal-comma and date handling in climate (`crates/tn-ckan-server/src/climate.rs:339-392`); spreadsheet parse with inferred types, truncation and header guess (`crates/tn-tabular/src/parse.rs`, `table.rs`). Each is visible to a caller only through the output itself or a caveat; there is no step list, no transformation identifier, and no record linking an output to input fragments. There is no normalisation across sources, enrichment, entity linkage or aggregation to trace: the verified-absence table in the current-state description lists canonical model, record linkage, joins and aggregation as absent (greps below).",
+   "current_state": "No transformation lineage is recorded. A grep for `lineage` in code finds nothing (the `methodolog` hits are INS indicator metadata fields). The transformations that exist are few and fixed per tool: text sanitising (hidden characters removed; flagged by a `partial_coverage` caveat only when something was removed, `docs/01-program/SECURITY-MODEL.md:66-70`); INS grouping of observations into series with labels attached from cached dimension elements (`crates/tn-ins-client/src/observations.rs:1131-1224`); the Interior division join across four datasets with disagreements listed (`crates/tn-html-crawl/src/divisions.rs:189-219`, `:288-515`); haversine distance and coordinate filtering for places (`crates/tn-ckan-server/src/places.rs:228-234`, `:320-378`); decimal-comma and date handling in climate (`crates/tn-ckan-server/src/climate.rs:339-392`); spreadsheet parse with inferred types, truncation and header guess (`crates/tn-tabular/src/parse.rs`, `table.rs`). Each is visible to a caller only through the output itself or a caveat; there is no step list, no transformation identifier, and no record linking an output to input fragments. There is no normalisation across sources, enrichment, entity linkage or aggregation to trace: the verified-absence table in the current-state description lists canonical model, record linkage, joins and aggregation as absent (greps below).",
    "evidence": [
     {
      "type": "absence",
@@ -585,8 +600,8 @@
     },
     {
      "type": "doc",
-     "ref": "docs/01-program/SECURITY-MODEL.md:57-70",
-     "note": "Only documented transformation disclosure: caveat when sanitising removed text."
+     "ref": "docs/01-program/SECURITY-MODEL.md:66-70",
+     "note": "Only documented transformation disclosure: partial_coverage caveat when sanitising removed or truncated text."
     }
    ],
    "assessment": "Given a stateless pass-through server that does little more than clean, window and group, formal lineage would be mostly overhead; the practical need is that each output says which transformations touched it. Today that is true only for sanitising, truncation and header guessing. If cross-source linking or aggregation is added later (see #82 capability expansion, TOOL-22 in the prior audit), lineage becomes necessary and cheaper to design in first (inference).",
@@ -774,7 +789,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Give search hits and discovery results the same provenance and caveat fields as other tools, and report omitted portals",
-     "summary": "The search tool returns {results:[{id,title,text,url}]} with no source field or caveat field; SearchHits has no caveat field; portals that fail or time out are omitted and an all-fail result is an empty list with no error or caveat (server.rs:1163-1175, discovery.rs:76-80).",
+     "summary": "The search tool returns {results:[{id,title,text,url}]} with no source field or caveat field; SearchHits has no caveat field; portals that fail or time out are omitted and an all-fail result is an empty list with no error or caveat (server.rs:1163-1175, discovery.rs:76-80). Related existing open issue: #80 (M18) work item MCP-18 proposes a new federated search 'with per-source caveats' for an aggregated binary; it does not cover the existing per-server search tools, so this gap is not a duplicate but should be linked to it.",
      "acceptance": "A test with one failing fake portal asserts that search output names the omitted portal and carries a partial_coverage statement; each hit identifies its portal and retrieval time."
     },
     {

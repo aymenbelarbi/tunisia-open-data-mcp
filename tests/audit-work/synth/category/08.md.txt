@@ -1,0 +1,117 @@
+## Scope, ownership and boundaries
+
+This category asks whether the Model Context Protocol (MCP, the open protocol AI clients use to call tools on a server) surface of the server family is well defined, consistently implemented and tested, whether it works across the clients people actually use, and whether a developer can discover, understand and integrate it. It answers questions [[Q087]] to [[Q095]]. The audit finds a deliberately narrow, well-tested tools-only protocol surface, and a client-compatibility story whose documentation claims more than the repository can prove. Most open items are documentation, validation and owner decisions, not defects in the protocol code.
+
+What this category owns:
+
+- supported protocol revisions and transports ([[Q087]]) and the lifecycle, negotiation and session behaviour ([[Q088]]);
+- which optional protocol features exist and how absence is communicated ([[Q089]]);
+- which clients must work, how that is tested, and how client differences are handled ([[Q090]], [[Q091]], [[Q092]]);
+- developer discovery, documentation, metadata and tool naming and schema design ([[Q093]], [[Q094]], [[Q095]]).
+
+What it leaves to neighbours:
+
+- Protocol security, authentication, OAuth 2.1 and the threat model for untrusted portal text belong to category 11.
+- Versioning of tool contracts, deprecation policy and release comparison belong to category 9.
+- Protocol efficiency (response size, payload doubling, latency budgets) belongs to category 12; this category only records where it touches client behaviour.
+- Hosting, deployment and network design are out of scope for the whole audit.
+
+## Current-state architecture
+
+Fact only. Each family server is a binary that wraps the shared MCP library code and speaks the protocol through the `rmcp` software development kit (SDK), locked at version 3.12.1 in the audit tree ([[Q087]], [[Q088]]).
+
+- **Identity and capabilities.** `crates/tn-mcp-common/src/identity.rs:90-101` builds the server description for every server: the preferred protocol revision `2026-07-28`, instructions, a website URL and the tools capability only. A test asserts all server types agree (`tests/conformance/tests/protocol.rs::every_server_pins_the_same_protocol_version`). The pin is a preference, not a floor: clients using the revisions from `2024-11-05` to `2025-11-25` negotiate at their own revision through `initialize` ([[Q087]]).
+- **Transports.** Standard input and output is the default; Streamable HTTP is selected by configuration. HTTP with server-sent events is documented as closed and not built (`docs/01-program/TRANSPORTS.md:13-37`). Remote mode runs with sessions off and plain JSON responses on one path (`crates/tn-mcp-remote/src/serve.rs:189-210`), so no per-connection business state exists ([[Q088]]).
+- **Surface hints.** The tool list and the `server/discover` answer for the newest revision are built in one place with a five-minute cache hint (`crates/tn-mcp-common/src/surface.rs:53-88`).
+- **Dispatch.** Every tool call passes one function with a 600-second deadline, a cancellation race, argument checks and a response budget (`crates/tn-mcp-common/src/instrument.rs:126-198`). A progress heartbeat is created only when the client sends a progress token (`crates/tn-mcp-common/src/instrument.rs:224-275`).
+- **Errors and output.** Failures are tool results with text and metadata, never structured content (`crates/tn-mcp-common/src/error.rs:240-281`). Schemas are flattened to a portable subset (`crates/tn-mcp-common/src/portable.rs:72-82`).
+- **Client matrix.** `docs/01-program/COMPATIBILITY.md:214-223` names client families and marks two as tested ([[Q090]]).
+- **Tests.** The conformance suite under `tests/conformance/tests/` runs a simulated client built with the SDK and no declared capabilities (`tests/conformance/tests/common/mod.rs:30-53`) at five protocol revisions, plus a real HTTP lifecycle at two ([[Q087]], [[Q090]]).
+- **Discovery.** Golden files pin the tool surface and schemas (`tests/conformance/golden/`); the README tool reference is checked for tool names and counts only ([[Q093]]).
+
+What does not exist, and how that was verified:
+
+- Resources, prompts, completions, logging, tasks, sampling, elicitation and roots: a search of crates, servers and tests for the SDK calls that enable them returned nothing ([[Q089]]). Unadvertised list methods answer `-32601` at all five revisions.
+- Any branch on client identity or declared capability: a search for client-information reads found only two test fixtures ([[Q091]], [[Q092]]).
+- A dated record of any named client product being run: a search of docs, examples and the README found only the prior audit text ([[Q090]]).
+- A registry descriptor, bundle manifest or `llms.txt` file: a directory search printed nothing ([[Q093]], [[Q094]]).
+- Any repository test of the SDK-owned wire errors (unsupported version, header mismatch) ([[Q088]]).
+
+## Assessment
+
+Status picture, counted from the nine records: decisions are recorded for four questions ([[Q087]], [[Q088]], [[Q092]], [[Q095]]) and undecided for five ([[Q089]], [[Q090]], [[Q091]], [[Q093]], [[Q094]]). Implementation is complete for three ([[Q087]], [[Q088]], [[Q091]]) and partial for six. Evidence is test-verified for four ([[Q087]], [[Q088]], [[Q089]], [[Q095]]), code-verified for four ([[Q091]] to [[Q094]]) and conflicting for one ([[Q090]]).
+
+Adequacy. The design keeps variance low on purpose: tools only, no session state, no dependence on client identity, explicit paging arguments, and a text mirror of every structured answer. That is a sound choice for a read-only family, and the mechanical rules (names, closed schemas, dated figures, routing text, byte budgets) are well guarded ([[Q088]], [[Q091]], [[Q095]]).
+
+Contradictions and gaps.
+
+- The client matrix says "Tested" for two clients while no dated run exists, which breaches the repository's own evidence rule in `CONTRIBUTING.md` ([[Q090]]). The one client-specific design choice, no structured content on errors, rests on an unreproduced third-party report.
+- The suite client is the same SDK as the server and declares no capabilities, so SDK-shared defects and capability variation are untested ([[Q090]], [[Q091]]).
+- SDK-owned wire behaviour (unsupported-version error, headers, 404 and 405 mapping, cancellation on HTTP disconnect) has no repository test, so an SDK upgrade can change it silently ([[Q087]], [[Q088]]).
+- The four single-portal binaries are checked for names and routing only ([[CR:U11-F11]], [[Q090]]).
+- `fetch` lists PDF resources as fetchable and then refuses them ([[CR:U01-F05]], [[Q092]]).
+- A progress write is awaited without a bound inside dispatch ([[CR:U09-F05]], [[Q091]]); worst-case retry latency exceeds typical client timeouts ([[CR:X2-F03]]).
+- No document lists supported and unsupported protocol features or client-capability behaviour ([[Q089]], [[Q091]]).
+- README argument tables are unchecked against schemas, limits are not reachable through MCP, and no registry descriptor exists ([[Q093]], [[Q094]]).
+- Tool selection is steered but never measured, and the shared `search` and `fetch` names collide if several servers are installed together ([[Q092]], [[Q095]]).
+
+## Target direction (proposed)
+
+Everything below is proposed and needs owner approval.
+
+1. **Make the claims match the evidence first.** Downgrade the two "Tested" cells until a dated client-verification log exists, and add a guard that fails on an unlinked claim: [[G-Q090-1]]. Alternative: leave the cells and add a caveat. Trade-off: the downgrade is honest at once but looks weaker to readers.
+2. **Pin SDK-owned behaviour.** Add raw HTTP conformance tests for version errors, required headers, 404 and 405 mapping, and disconnect cancellation: [[G-Q088-1]]. Add a non-SDK client run and protocol suites for the single-portal binaries: [[G-Q090-3]]. This costs test time, and a second client stack adds maintenance, but it is the only way to see SDK-shared faults.
+3. **Keep tools-only and write it down.** Record the v1 feature boundary and document the supported and unsupported features and client-capability behaviour: [[G-Q089-1]], [[G-Q089-2]], [[G-Q091-2]]. The alternative, adding resources or prompts, widens the surface and the test burden and is a product choice.
+4. **Fix the two small defects.** Make `fetch` stop advertising PDF ids it refuses ([[G-Q092-1]]) and bound the progress write ([[G-Q091-1]]).
+5. **Developer experience.** Publish registry and bundle descriptors ([[G-Q093-1]], [[G-Q094-1]]), guard README argument tables ([[G-Q093-2]]), add client configurations ([[G-Q094-2]]), write the tool-authoring checklist ([[G-Q094-3]], [[G-Q095-1]]), and French and Arabic guides ([[G-Q094-4]]).
+6. **Measure tool selection** with an opt-in evaluation harness before rewriting descriptions ([[G-Q092-2]], [[G-Q095-2]]), and decide how `search` and `fetch` behave when servers are combined ([[G-Q095-3]]).
+
+## Decisions required and their owners
+
+| Decision needed | Owner role | Questions | Tracked by |
+|---|---|---|---|
+| Which optional MCP features the family offers in v1 (resources, prompts, completions, Tasks) | Product Owner | [[Q089]] | [[G-Q089-1]] |
+| Which clients and transports are v1 targets, and who records dated verification | Product Owner | [[Q090]] | [[G-Q090-2]], [[G-Q090-1]] |
+| Response-size target and how client-capability differences are treated | Technical Lead | [[Q091]] | [[G-Q091-2]] |
+| Publishing channels and machine-readable descriptors | Product Owner | [[Q093]], [[Q094]] | [[G-Q093-1]], [[G-Q094-1]] |
+| Minimum integration documentation set per client, and audience languages | Product Owner | [[Q094]] | [[G-Q094-2]], [[G-Q094-4]] |
+| Protocol floor and revision-retirement rule (already documented as no floor, not yet confirmed in the issue) | Technical Lead | [[Q087]] | [[G-Q087-1]] |
+| Generic `search` and `fetch` when several servers are installed together | Product Owner | [[Q095]] | [[G-Q095-3]] |
+
+## Validation plan
+
+Tests that exist and passed in the baseline run:
+
+- `tests/conformance/tests/protocol.rs::every_server_pins_the_same_protocol_version`, `the_tool_schemas_match_the_golden_record`, `every_tool_description_helps_a_model_choose`.
+- `tests/conformance/tests/client_simulation.rs::every_server_negotiates_down_to_the_first_revision`, `every_revision_the_sdk_knows_is_simulated`, `an_unadvertised_method_is_not_found`, `a_tool_answer_is_readable_without_structured_content`.
+- `tests/conformance/tests/remote_lifecycle.rs::a_modern_client_discovers_and_calls_over_http`, `an_initializing_client_still_calls_over_http`.
+- `tests/conformance/tests/instrumentation.rs::a_long_call_reports_progress_before_its_result`, `a_call_the_client_cancels_is_dropped` (in-process client only).
+- `tests/conformance/tests/client_portability.rs::every_input_schema_is_in_the_subset_every_client_reads`.
+- `tests/conformance/tests/documented_counts.rs::every_tool_the_family_serves_appears_in_the_readme` (names only).
+
+Tests or measurements that do not exist yet (proposed):
+
+- raw HTTP tests for SDK-owned MUST behaviour and disconnect cancellation ([[G-Q088-1]]);
+- a run by a client built on a different SDK, and protocol suites for the single-portal binaries ([[G-Q090-3]]);
+- a test with a capability-declaring client ([[G-Q091-2]]) and a stalled-reader test for the progress write ([[G-Q091-1]]);
+- a fetch-then-read test for a PDF resource id ([[G-Q092-1]]);
+- a README-versus-schema argument guard ([[G-Q093-2]]);
+- a tool-selection evaluation reporting per-model rates before and after description changes ([[G-Q092-2]]).
+
+Reviews and sign-offs: the Product Owner approves the v1 client and feature boundary; the Technical Lead approves test additions and any SDK upgrade; a dated client-verification log is signed by whoever runs each client.
+
+## Cross-references
+
+- [[Q009]], [[Q011]]: how capabilities are organised and how tools are grouped and named to avoid overwhelming clients; the product-shape categories own those principles, this category only checks the advertised result.
+- [[Q019]]: how deterministic tools are and how approximate behaviour is described to clients; owned by the tool-design category.
+- [[Q038]]: machine-readable definitions, units and code lists; owned by the data-semantics category.
+- [[Q052]]: source attribution, caveats and limitations in answers; owned by the data-quality category.
+- [[Q096]] to [[Q099]]: category 9 owns versioning of tool contracts, deprecation and release-to-release contract tests.
+- [[Q139]]: handling of malformed messages, unexpected sequences and version inconsistencies; owned by the failure-handling category.
+- [[Q158]], [[Q161]]: category 11 owns prompt injection and the separation of data from instructions.
+- [[Q184]]: balance of static and dynamic capability discovery as the catalogue grows; owned by the scalability category.
+- [[Q223]]: propagation of cancellation to underlying work; owned by category 12.
+- [[Q237]]: performance evaluation across clients and usage patterns; owned by category 12.
+- [[#57]], [[#68]], [[#76]], [[#80]], [[#81]], [[#82]], [[#83]]: existing GitHub issues for OAuth, owner decisions and the open epics this category relies on.
+
+<!-- CATEGORY-COMPLETE -->

@@ -24,6 +24,30 @@
    "verdict": "CORRECTED",
    "changes": "#68 item 17 was described as 'ticked'/'recorded as done'; its checkbox is unticked and the note says single-portal binaries were kept pending the owner, so wording and the issue evidence note were corrected. Fixed the absence-grep note (COMPATIBILITY.md:218 'flagship' refers to the stdio path, not an example prompt). Statuses and gap upheld.",
    "checked": "Opened ARCHITECTURE.md:27-57 and 86-93, server.rs:230-248 (PORTAL_TOOLS), README.md:174-193; ran grep -c rmcp on agri/climate/places/taxi.rs (0 each); re-ran the differentiat|premium|flagship|moat grep (2 hits as described); read #68 items 17, 18, 26 in existing_issues_open.md."
+  },
+  {
+   "question_id": "Q005",
+   "verdict": "CORRECTED",
+   "changes": "Removed the test evidence protocol.rs::every_tool_is_annotated_read_only_and_titled: the test asserts titles and read-only/destructive/idempotent/open-world annotations only and does not demonstrate anything about the unit of value or a uniform result contract. Removed a dangling parenthetical about an unverified response-size cap. Statuses (UNDECIDED/PARTIAL/CODE_VERIFIED/HUMAN_DECISION_REQUIRED) and the shared product-definition gap upheld.",
+   "checked": "Opened README.md:816-829 and 913-916, envelope.rs:300-318, places.rs:150-192, protocol.rs:145-196; confirmed test names in test_all.log (758, 764); re-ran the persona/customer absence grep and a broader 'unit of value|primary unit|audience' grep (no output in either)."
+  },
+  {
+   "question_id": "Q006",
+   "verdict": "CORRECTED",
+   "changes": "envelope.rs:15-60 did not cover the Caveat enum (it spans 16-79; plaintext_transport and portal_sourced_text fell outside) - range fixed. current_state misdescribed CONTRIBUTING.md:47-57 as two generic policy lines; it lists four failure-mode rules, none on transformation boundaries - reworded. Replaced the unlocated 'README caveat table' with README.md:687 and added it as evidence. Statuses and the shared boundary gap upheld (CONTRIBUTING failure modes are not a decision on the faithful/derived boundary, so UNDECIDED stands).",
+   "checked": "Opened README.md:596-622, 680-690, 858-867, 936-939; KNOWN-LIMITATIONS.md:106-127; COMPATIBILITY.md:526-538; CONTRIBUTING.md:40-60; envelope.rs:10-79; places.rs:218-238; confirmed protocol.rs::the_tool_surface_matches_the_golden_record ok at test_all.log:764; grep for verbatim/normalisation rules in Claude.md, CONTRIBUTING.md, docs/01-program (only an unrelated naming note in COMPATIBILITY.md:414)."
+  },
+  {
+   "question_id": "Q007",
+   "verdict": "CORRECTED",
+   "changes": "investigation_class CODE_VERIFIABLE -> HUMAN_DECISION_REQUIRED: the question asks how the MCP will distinguish value classes, which cannot be resolved from code; it needs a vocabulary decision and a compatibility classification (owner roles already named), consistent with UNDECIDED and the Decision gap. Fixed envelope.rs:15-60 -> 16-79 (Caveat enum incl. plaintext_transport and portal_sourced_text). Other statuses, evidence and both gaps upheld.",
+   "checked": "Opened envelope.rs:10-79, 258-276, 300-318; places.rs:150-192; rows.rs:186-202; tn-ins-client/src/lib.rs:55-75 and grep of observations.rs for the attribution invariant (lines 949-968); README.md:680-690; #68 item 23 in existing_issues_open.md:305. Re-ran both absence greps (sampling hits are data-sampling comments only; derived/calculated/inferred only the two schemars comments) plus a broader derivation|value_class|is_derived|computed grep (no contract field)."
+  },
+  {
+   "question_id": "Q008",
+   "verdict": "CORRECTED",
+   "changes": "'one shared bearer token' was inaccurate: auth.rs holds a list of interchangeable tokens (rotation) with no client identity or scope - reworded and added auth.rs:40-54 and TRANSPORTS.md:46-48 as evidence for the previously uncited auth claim. 'Per-source licence terms are not recorded' contradicted README.md:1337-1343, which says each dataset's licence is returned by get_dataset_metadata - reworded to say no per-source record of reuse restrictions exists, with no legal conclusion. Sharpened the #57 note to what the issue records. Statuses (UNDECIDED/NOT_IMPLEMENTED/CODE_VERIFIED/HUMAN_DECISION_REQUIRED) and gap upheld; the gap references #68 items 19 and 28, which track adjacent decisions but not this one.",
+   "checked": "Opened TRANSPORTS.md:44-52 and 70-80, tn-mcp-remote/src/lib.rs:54-66, auth.rs:14-60, DEPLOYMENT.md:310-323, server.rs:232-248, README.md:1335-1344; read #57 body in existing_issues.json and #68 items 19, 20, 28 (existing_issues_open.md:301-316); re-ran the entitle|tenant|subscription|billing|plan_tier|customer grep (4 comment-only hits as stated)."
   }
  ]
 }

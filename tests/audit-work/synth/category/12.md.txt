@@ -1,0 +1,119 @@
+## Scope, ownership and boundaries
+
+This category covers how fast, how heavy and how repeatable the servers are when they answer a tool call: the workload the tools are expected to carry, the latency and size of a call, the work done per call (parsing, filtering, fan-out), caching and its freshness rules, behaviour under load, the shape and size of results as they cost model context, and the measurement and benchmark machinery that would prove any of this. It records what exists, what is only bounded by a limit, and what has never been measured. The servers hold no database and ingest nothing ahead of a request, so most "storage" and "query engine" questions in this range are answered by the absence of such a layer.
+
+The category answers these question ranges: [[Q175]] to [[Q186]] (workloads, latency targets, transport cost), [[Q187]] to [[Q198]] (call count, data layout, access structures), [[Q199]] to [[Q211]] (execution, pushdown, snapshots), [[Q212]] to [[Q224]] (caching, precomputation, scheduling, overload), [[Q225]] to [[Q238]] (result shape, measurement, regression testing) and [[Q252]] (a Tunisian benchmark corpus).
+
+What it leaves to its neighbours:
+
+- Abuse prevention, authentication and per-client limits belong to category 11. Here the rate limiter is described only for its effect on latency.
+- Query semantics (which filters, joins and aggregates a tool may offer) belong to category 6. Here only the cost of what is offered is assessed.
+- The shape, provenance and caveats of a result belong to category 7. Here only their size and duplication are assessed.
+- Hosting, deployment topology and capacity sizing are out of scope. Where a requirement depends on them, it is stated as an application-level requirement only.
+
+## Current-state architecture
+
+Fact only. Every figure below is a limit or a constant in code, not a measured result.
+
+**Call path.** Each tool call is dispatched by `dispatch` in `crates/tn-mcp-common/src/instrument.rs:196-215`, raced against the client's cancellation and a 600 s tool deadline (`TOOL_DEADLINE`, `crates/tn-mcp-common/src/instrument.rs:139`). An oversize result is refused, not cut, once its serialised size passes 1 MiB (`crates/tn-mcp-common/src/instrument.rs:688-738`; [[Q179]], [[Q229]]). A call carrying a progress token receives a heartbeat every five seconds (`crates/tn-mcp-common/src/progress.rs:42-46`; test `a_long_call_reports_progress_before_its_result` in `tests/conformance/tests/instrumentation.rs`; [[Q186]]).
+
+**Outbound work.** Portal requests go through `tn-http` with a per-host token bucket (5 requests per second, burst 10 by default, 2 and 3 for INS), five attempts of jittered backoff, a 10 s connect timeout and a 60 s request timeout (180 s for INS) ([[Q206]], [[Q210]]). There is no total time bound over the retries ([[Q178]]; review finding [[CR:X2-F03]]).
+
+**Parsing.** Spreadsheet and PDF parsing runs on the blocking pool behind two process-wide slots, with a 30 s wait and a 30 s run limit (`crates/tn-mcp-common/src/blocking.rs:47-53`; tests `a_slow_parse_is_abandoned_at_the_deadline` and `an_abandoned_parse_keeps_its_slot_until_it_stops`; [[Q221]]).
+
+**Caching.** Six caches go through `tn-cache` with a fresh period, a stale grace period and entry and byte bounds: parsed CKAN files, the INS catalogue, INS dimension elements, Interior crawl pages and listing, and Environment workbooks (`crates/tn-cache/src/policy.rs:146-183`; [[Q212]], [[Q213]]). One refresh per key runs at a time (test `concurrent_misses_collapse_into_one_upstream_refresh` in `crates/tn-cache/tests/cache.rs`; [[Q216]]). CKAN metadata, DataStore rows, INS observations and PDFs are not cached ([[Q180]], [[Q206]]). Invalidation exists as `Cache::invalidate` (`crates/tn-cache/src/cache.rs:272`) but nothing outside the cache's own tests calls it ([[Q215]]).
+
+**Fan-out.** The deep `search` asks every portal at once, 20 s each (`SEARCH_BUDGET`, `crates/tn-ckan-server/src/server.rs:1469-1477`; [[Q209]]). Climate, agriculture and taxi tools issue one request per station or resource with `join_all`, without a cache ([[Q190]]).
+
+**Measurement.** In-process counters and a latency histogram with bounds from 10 ms to 30 s per tool (`crates/tn-observability/src/metrics.rs:31`; [[Q231]], [[Q233]]). One tracing span per call, no per-stage spans ([[Q232]]).
+
+**Transport.** Remote mode is stateless with plain JSON responses (`crates/tn-mcp-remote/src/serve.rs:185-210`); `tools/list` is static and marked cacheable for five minutes (`crates/tn-mcp-common/src/surface.rs:53-60`; [[Q182]] to [[Q184]]).
+
+**What does not exist.** No benchmark target, load tool, regression baseline, query engine, local store, ingestion step, index or per-class scheduling exists. This was checked by searches recorded in [[Q187]], [[Q193]], [[Q199]], [[Q211]], [[Q235]] and [[Q252]]. Load testing is a documented decision (`docs/01-program/TESTING-STRATEGY.md:14-24`; [[Q236]]).
+
+## Assessment
+
+**Status picture.** Of the 65 questions in this category, 12 have a decided position in the documents and 53 are undecided. One question is implemented, 42 are partly implemented, 19 are not implemented and 3 do not apply because no query planner exists. By evidence, 9 are verified by tests, 53 by reading code, 2 lack sufficient evidence ([[Q177]], [[Q218]]) and 1 is conflicting ([[Q215]]).
+
+**Adequacy.** The design is conservative and bounded: windows, a hard response ceiling, two parse slots, per-host pacing and a cache with honest staleness labels. It protects the portals more than it minimises latency ([[Q206]], [[Q238]]). No latency target, workload definition or token budget exists, so adequacy cannot be judged ([[Q175]], [[Q178]], [[Q226]]).
+
+**Verified weaknesses.**
+- Worst-case latency exceeds both client timeouts and, for INS, the 600 s deadline ([[Q178]], [[Q210]]; [[CR:X2-F03]]).
+- An uncached `resource_show` precedes every file read, so a cache hit still costs an upstream call and an outage defeats the cache ([[Q190]], [[Q208]], [[Q214]]; [[CR:X2-F01]]).
+- A stale value is served only after the refresh has failed, so a degraded portal makes each post-expiry read wait the full retry window ([[Q215]], [[Q224]]; [[CR:X2-F04]]).
+- Expensive failures are not remembered and downloaded bytes are held before a parse slot is granted ([[Q221]]; [[CR:X2-F05]], [[CR:X2-F02]]).
+- Fan-out tools multiply upstream load for identical concurrent calls ([[Q216]]; [[CR:X2-F06]]).
+- The deep search names omitted portals only in a log ([[Q209]]).
+- Climate date windows are cut from the latest 2,000 rows ([[Q195]]).
+
+**Contradictions.** The cache policy and runbook promise refresh triggers the code does not wire ([[Q215]]). `docs/01-program/TESTING-STRATEGY.md` cites per-client rate caps while the edge limiter is one global bucket ([[Q181]], [[Q224]]; [[CR:X2-F08]]).
+
+**Debt.** No benchmarks or performance objectives exist ([[TD:X2-D01]], [[TD:U13-D03]]); the PDF path caches nothing ([[TD:U06-D06]]).
+
+## Target direction (proposed)
+
+All of the following is proposed and awaits owner approval.
+
+**1. Decide before measuring.** The Product Owner would decide the workload classes, per-class objectives and a per-call deadline that clients can rely on ([[G-Q175-1]], [[G-Q206-1]], [[G-Q238-1]]). Alternative: measure first and derive objectives afterwards. Trade-off: measuring first avoids invented numbers but leaves nothing to judge results against. The records favour a lightweight decision of classes first.
+
+**2. Build the measurement base.** A repeatable in-process harness on recorded fixtures (latency, response bytes, upstream request counts) ([[G-Q176-2]], [[G-Q187-1]]), a benchmark crate for parse, sanitise, serialise and dispatch ([[G-Q225-2]]), size and time regression guards in CI ([[G-Q235-1]]), and per-stage spans with a percentile-capable metric set ([[G-Q231-1]]). Alternative: live-portal profiling, rejected because portals must not be loaded and the audit environment cannot reach them.
+
+**3. Bound worst-case time.** An overall retry budget derived from the deadline decision, and a bounded refresh deadline so a stale complete value is served while the refresh continues ([[G-Q178-3]], [[G-Q215-2]]).
+
+**4. Remove repeated upstream reads.** Cache resource metadata and built listings, key the parsed-file cache on file version, coalesce fan-out calls, and remember expensive terminal failures ([[G-Q190-1]], [[G-Q214-1]], [[G-Q212-1]], [[G-Q221-2]]). Trade-off: more cached state against the project's freshness-first rules, which the freshness decision ([[G-Q213-1]]) must settle.
+
+**5. Admission control.** A cap on in-flight calls and on bytes held before a parse slot ([[G-Q221-1]]).
+
+**6. Honest results.** Report omitted portals and fail when none answered ([[G-Q209-2]]); make continuation signals consistent ([[G-Q229-1]]); decide the token budget per tool ([[G-Q226-1]]).
+
+**7. Scope decisions kept separate.** Local snapshots, a local query engine and aggregate tools change product scope and raise licence questions; they are decisions for people ([[G-Q211-1]], [[G-Q199-1]], [[G-Q230-1]]).
+
+**8. Documentation.** Correct the rate-limit claim and the cache refresh promises ([[G-Q181-3]], [[G-Q215-1]]).
+
+## Decisions required and their owners
+
+| Decision needed | Owner role | Questions | Tracked by (gap tokens) |
+|---|---|---|---|
+| Workload classes and per-class performance objectives | Product Owner | [[Q175]], [[Q177]], [[Q178]], [[Q238]] | [[G-Q175-1]], [[G-Q238-1]] |
+| Per-call deadline clients can rely on; retry, fan-out and partial-result budgets | Technical Lead | [[Q206]], [[Q209]], [[Q210]] | [[G-Q206-1]] |
+| Whether calls are classed (interactive, bulk, background) and what each class is guaranteed | Product Owner | [[Q219]], [[Q220]], [[Q222]] | [[G-Q219-1]] |
+| Acceptable staleness per information type | Product Owner | [[Q213]] | [[G-Q213-1]] |
+| Cache refresh triggers: wire the documented ones or correct the documents (conflicting) | Technical Lead | [[Q215]] | [[G-Q215-1]] |
+| Whether local snapshots or an ingestion store are in scope | Product Owner | [[Q198]], [[Q211]] | [[G-Q211-1]], [[G-Q198-2]] |
+| Whether a local query engine or analytical layer is in scope | Product Owner | [[Q199]], [[Q201]], [[Q205]] | [[G-Q199-1]] |
+| Whether summary or aggregate tools are offered | Product Owner | [[Q230]] | [[G-Q230-1]] |
+| Result-delivery patterns and per-tool token budget | Product Owner | [[Q225]], [[Q226]], [[Q228]] | [[G-Q225-1]], [[G-Q226-1]] |
+| Multi-entity retrieval and server-side orchestration policy | Technical Lead | [[Q188]], [[Q189]] | [[G-Q188-1]] |
+| Tool-catalogue growth policy | Technical Lead | [[Q184]] | [[G-Q184-1]] |
+| Whether to amend the "no load testing" decision for application-level stress tests | Technical Lead | [[Q236]] | [[G-Q236-1]] |
+| Representative agent workflows for judging interaction cost | Product Owner | [[Q187]], [[Q237]] | [[G-Q187-2]] |
+| Benchmark corpus selection and its licence status | Data Steward | [[Q234]], [[Q252]] | [[G-Q234-1]] |
+
+## Validation plan
+
+**Tests that exist today.**
+- `servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe` (discovery within 5 s with portals unreachable).
+- `tests/conformance/tests/instrumentation.rs::a_call_the_client_cancels_is_dropped`, `a_long_call_reports_progress_before_its_result` and `a_successful_call_is_counted_and_timed`.
+- `tests/conformance/tests/protocol.rs::every_tool_list_fits_its_budget` (tool list size cap).
+- `crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh` (single flight).
+- `crates/tn-mcp-common/src/blocking.rs::a_slow_parse_is_abandoned_at_the_deadline` and `an_abandoned_parse_keeps_its_slot_until_it_stops`.
+- `crates/tn-ckan-server/src/server.rs::search_asks_every_portal_at_once_and_keeps_the_ones_that_answer`.
+
+These prove behaviour and limits. None measures speed, size trends or load.
+
+**Tests and measurements that do not exist yet.** A benchmark target, a per-tool response-size baseline, a retry-budget test with a blackholed portal, an end-to-end test that cached answers carry their true age ([[TD:X3-D03]]), a test that a stale value is served within a bounded time when refresh stalls, a concurrency test for fan-out tools, and an opt-in model-driven evaluation over README questions in Arabic, French and English (the issue [[#83]] plans it). All must run offline on recorded fixtures; live portals must not be loaded.
+
+**Reviews and sign-offs.** Product Owner approval of workload classes and objectives before any threshold is enforced; Data Steward and Legal Counsel review of fixture redistribution before a benchmark corpus is published; Technical Lead approval of any change to the load-testing decision.
+
+## Cross-references
+
+- [[Q056]]: how freshness, update cadence and covered period are communicated; this category sets the cache ages that feed it.
+- [[Q058]], [[Q249]]: source usage and legal restrictions when data is combined or stored; decide whether snapshots, derived data or stored fixtures are permitted.
+- [[Q060]]: data representations per workload; this category only assesses the cost of the current in-memory form.
+- [[Q062]], [[Q065]]: partitioning and the supported query operations; this category assesses the cost of what is offered.
+- [[Q079]], [[Q081]], [[Q083]], [[Q086]]: response shape, complete versus partial results, error categories and the partial-or-fail rule; this category covers only size and time bounds.
+- [[Q111]], [[Q126]]: quotas, rate allowances and least privilege; abuse and entitlement limits belong to category 11, while this category covers their latency effect.
+- [[#57]]: OAuth and per-client identity; per-client limits and cache safety when identity arrives.
+- [[#79]], [[#83]]: open epics for benchmarks and the evaluation harness.
+
+<!-- CATEGORY-COMPLETE -->

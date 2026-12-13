@@ -1,0 +1,41 @@
+{
+ "chunk": "C04a",
+ "verdicts": [
+  {
+   "question_id": "Q033",
+   "verdict": "CORRECTED",
+   "changes": "Evidence models.rs:55-61 pointed at CkanApiError, not Package; re-pointed to models.rs:183-187 (Package.extra) in evidence and current_state. Added passing test raw_fields_survive_round_tripping and the MCP-01 spec 'Field normalization rule' (a per-source rule, so decision stays UNDECIDED). Statuses unchanged.",
+   "checked": "Opened models.rs:1-14,50-65,100-190,355-371,425-440; places.rs:160-186; transport.toml:35-72; governorates.rs:15-35; id.rs:76-101; CONTRIBUTING.md:26-46; MCP-01 spec:127-171. Re-ran the canonical-model absence grep (0 matches). Confirmed raw_fields_survive_round_tripping ok in test_all.log. Checked that code at HEAD equals the audit commit outside tests/audit-work."
+  },
+  {
+   "question_id": "Q034",
+   "verdict": "CORRECTED",
+   "changes": "Minor: current_state now notes DMS coordinate parsing and that spreadsheet date cells become text; added the two code citations (places.rs:248-263, parse.rs:565-578; the old parse.rs:560-575 range was slightly off). Statuses and gaps unchanged; geography gap already says it is TOOL-24 in #82.",
+   "checked": "Opened governorates.rs:15-66, places.rs:248-263 and 335-370, climate.rs:330-366, observations.rs:74-86, text.rs:130-178, parse.rs:556-578, KNOWN-LIMITATIONS.md:95-136. Re-ran currency and unit-conversion greps plus broader 'currenc|dinar' grep (0 hits). External INS URL taken from research note, not re-fetched."
+  },
+  {
+   "question_id": "Q035",
+   "verdict": "CORRECTED",
+   "changes": "investigation_class CODE_VERIFIABLE -> HUMAN_DECISION_REQUIRED (the record carries the shared canonical-model Decision gap, so resolution needs an owner choice). Added the MCP-01 and MCP-02 spec mapping rules as doc evidence and in current_state; decision stays UNDECIDED because they are per-source rules, not a canonical model.",
+   "checked": "Opened transport.toml:35-72, places.rs:160-186 and 335-370, RESOURCE-MAP-WORKFLOW.md:13-31, server.rs:995-1050 and 1595-1612, climate.rs:92-100, MCP-01:127-171, MCP-02:186-190."
+  },
+  {
+   "question_id": "Q036",
+   "verdict": "CORRECTED",
+   "changes": "Overstatement fixed: the INS check requires a non-empty attribution line, not that it names sources, unit and methodology (fields are all Optional); added elements.rs:39-54. Test note for regions_parse_with_their_iso_codes narrowed to what it asserts (Tunis ISO TN-11). Statuses unchanged.",
+   "checked": "Opened id.rs:76-101, table.rs:215-262, observations.rs:1145-1170 plus grep of attribution, elements.rs:30-60, 80-95, 210-230, 719-729; confirmed regions_parse_with_their_iso_codes ok in test_all.log."
+  },
+  {
+   "question_id": "Q037",
+   "verdict": "CORRECTED",
+   "changes": "CATALOGUE_SPELLINGS has 145 entries (counted), not 154. Absence note rewritten to match the grep result (0 matches). Gap summary now names DOC-13 in #81 as a related, narrower item. Statuses unchanged.",
+   "checked": "Opened KNOWN-LIMITATIONS.md:95-136, text.rs:375-530 (counted 145 quoted entries), client.rs:470-522, governorates.rs:19-66; grepped dcat_page callers (none outside tn-ckan-client); re-ran skos/codelist grep (0)."
+  },
+  {
+   "question_id": "Q038",
+   "verdict": "CORRECTED",
+   "changes": "Attribution overstatement corrected (fields optional; check is on a non-empty line). server.rs range extended to 1000-1046 so the cited partial_coverage caveat is inside it. Added identity.rs:96 (tools-only capabilities). Gap summary now names MCP-10/TOOL-30 in #82 as the existing item for resources/prompts. Statuses unchanged.",
+   "checked": "Opened server.rs:995-1050 and 1595-1612, models.rs:355-371, observations.rs:1145-1170, elements.rs:39-54, climate.rs:330-366, identity.rs:90-100, interieur_server.rs:1779-1795; confirmed the_tool_catalog_is_sorted_with_output_schemas ok in test_all.log; re-ran the enable_resources grep and a broader list_resources/prompt grep (0)."
+  }
+ ]
+}

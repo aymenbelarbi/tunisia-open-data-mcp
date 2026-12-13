@@ -1,0 +1,23 @@
+{
+ "chunk": "C04b",
+ "verdicts": [
+  {
+   "question_id": "Q239",
+   "verdict": "CORRECTED",
+   "changes": "Interior title_ar citation pointed at the locale cache code (633-650), which does not show title_ar; added 220-226 and is_arabic 1366-1369. The absence note said there was no detection code; a broader grep found the is_arabic script check, so the note and current_state were qualified. Statuses upheld.",
+   "checked": "Opened text.rs:72-76, models.rs:116-122, server.rs:918-926 and 30-42, governorates.rs:64-89, transport_datastore_schemas.json:937-952, agridata_sample.csv:1, interieur_server.rs:633-650/220-226/780-795/1366-1369; re-checked title_ar==title in package_search_rows1.json with Python; confirmed english_queries test passed in test_all.log; re-ran the absence grep and a broader is_arabic grep; #68 item 28 per existing_issues_open.md."
+  },
+  {
+   "question_id": "Q240",
+   "verdict": "CORRECTED",
+   "changes": "Absence grep pattern was noisy (matched AtomicU64/conspicuous via 'icu'); replaced with a word-bounded grep that returns nothing. The original probe directory had been overwritten with a different program, so the command evidence now cites the verifier's re-run probe, whose output confirms every gap claimed. Statuses upheld.",
+   "checked": "Opened text.rs:136-178, governorates.rs:104-123, hidden.rs ZWNJ handling, CATALOGUE_SPELLINGS; confirmed 3 cited tests passed in test_all.log; re-ran fold/governorate probe in scratch/C04b/verify; ran the word-bounded normalisation grep."
+  },
+  {
+   "question_id": "Q241",
+   "verdict": "CORRECTED",
+   "changes": "Target recommendation claimed INS cube suggestions are edit-distance 'did you mean'; catalogue.rs:145-169 is substring-based, so the parenthetical was corrected. Added the divisions.rs:517-524 comment rejecting fuzzy joins (contrary to the MCP-03 spec line) and the taxi.rs call site showing the substring fallback is reachable; broadened the absence grep and recorded its one comment hit; replaced the overwritten probe reference with the verifier's re-run. Statuses upheld.",
+   "checked": "Opened governorates.rs:64-89 and 119-150, divisions.rs:512-570, MCP-03 spec :115-118, catalogue.rs:145-169, taxi.rs same_place call sites; confirmed both governorate tests passed in test_all.log; re-ran same_place probe; ran the broadened fuzzy-matching grep."
+  }
+ ]
+}

@@ -319,7 +319,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document designates a primary value unit; the code returns several different units depending on the tool. The mix was traced in tool code and goldens but the choice is the owner's.",
-   "current_state": "Different tools deliver different units. Datasets: search and metadata return dataset-level hits with the dataset page as source (`README.md:816-829`). Records: `query_tabular_dataset`, `read_tabular_resource` and `get_interior_dataset` return rows or tables with portal column names. Entities: place and station tools return named things with coordinates (`crates/tn-ckan-server/src/places.rs:156-170`). Indicators: `search_ins_indicators` and `get_ins_observations` return series per indicator and region with source, name and unit stated once (`README.md:915`). Analytical results: none beyond distance ordering and a merged administrative hierarchy. Complete domain workflows: not offered; each call is one step and the model chains them. Every result is wrapped in the same envelope with source URL, retrieval time and caveats (`crates/tn-mcp-common/src/envelope.rs:302-317`), so the common unit is 'a bounded, cited answer to one tool call', (the response-size cap was not re-verified for this record). The `search` and `fetch` tools use a different shape (provenance in metadata) (`README.md:825-829`).",
+   "current_state": "Different tools deliver different units. Datasets: search and metadata return dataset-level hits with the dataset page as source (`README.md:816-829`). Records: `query_tabular_dataset`, `read_tabular_resource` and `get_interior_dataset` return rows or tables with portal column names. Entities: place and station tools return named things with coordinates (`crates/tn-ckan-server/src/places.rs:156-170`). Indicators: `search_ins_indicators` and `get_ins_observations` return series per indicator and region with source, name and unit stated once (`README.md:915`). Analytical results: none beyond distance ordering and a merged administrative hierarchy. Complete domain workflows: not offered; each call is one step and the model chains them. Every result is wrapped in the same envelope with source URL, retrieval time and caveats (`crates/tn-mcp-common/src/envelope.rs:302-317`), so the common unit is 'a bounded, cited answer to one tool call',. The `search` and `fetch` tools use a different shape (provenance in metadata) (`README.md:825-829`).",
    "evidence": [
     {
      "type": "doc",
@@ -340,11 +340,6 @@
      "type": "code",
      "ref": "crates/tn-ckan-server/src/places.rs:156-170",
      "note": "Entity-like unit: Place with name, coordinates, source dataset."
-    },
-    {
-     "type": "test",
-     "ref": "tests/conformance/tests/protocol.rs::every_tool_is_annotated_read_only_and_titled",
-     "note": "Passed in test_all.log: every tool is declared and consistently annotated, confirming a uniform tool contract."
     },
     {
      "type": "absence",
@@ -387,7 +382,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "Faithfulness is applied through several documented per-case choices, but there is no general rule on which parts may transform, so the decision is undecided and implementation partial (behaviour consistent, rule absent). Code and docs were read together.",
-   "current_state": "Source-faithful by documented choice: column names verbatim, including upstream typos and mojibake (`README.md:598-620`: the `ÿ` is passed through rather than corrected); climate units returned per reading and never normalised (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:110-125`); both 264 and 274 delegation totals returned with the dataset naming each, never picking one (`README.md:938`); interior tables carry the portal's column names with nothing normalised across datasets (`docs/01-program/COMPATIBILITY.md:530-536`); non-numeric climate values excluded and counted rather than coerced to zero (`README.md:860-866`). Transformed: types inferred (`crates/tn-ckan-server/src/rows.rs:190-200`), hidden characters stripped from portal text (README caveat table, `portal_sourced_text`), counts clamped with `partial_coverage` caveat (`crates/tn-mcp-common/src/envelope.rs:15-60`). Derived: distance (`crates/tn-ckan-server/src/places.rs:222-236`), merged administrative hierarchy, assembled INS series. The two policy lines that exist are generic: 'a partial crawl must never be presented as complete' and 'low-confidence header detection must be reported' (`CONTRIBUTING.md:47-57`).",
+   "current_state": "Source-faithful by documented choice: column names verbatim, including upstream typos and mojibake (`README.md:598-620`: the `ÿ` is passed through rather than corrected); climate units returned per reading and never normalised (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:110-125`); both 264 and 274 delegation totals returned with the dataset naming each, never picking one (`README.md:938`); interior tables carry the portal's column names with nothing normalised across datasets (`docs/01-program/COMPATIBILITY.md:530-536`); non-numeric climate values excluded and counted rather than coerced to zero (`README.md:860-866`). Transformed: types inferred (`crates/tn-ckan-server/src/rows.rs:190-200`), hidden characters stripped from portal text (alteration reported as `partial_coverage`, presence flagged by `portal_sourced_text`, `README.md:687`), counts clamped with `partial_coverage` caveat (`crates/tn-mcp-common/src/envelope.rs:16-79`). Derived: distance (`crates/tn-ckan-server/src/places.rs:222-236`), merged administrative hierarchy, assembled INS series. The only written policy that touches this is CONTRIBUTING.md's four 'failure modes we care about most' (partial crawl never presented as complete, zero scraper results never reported as success, stale data never served as current, low-confidence headers reported not smoothed) (`CONTRIBUTING.md:47-57`); none of them states which tools may transform, enrich or derive values.",
    "evidence": [
     {
      "type": "doc",
@@ -410,9 +405,14 @@
      "note": "Failure modes: confident wrong data, partial presented as complete, stale as current."
     },
     {
+     "type": "doc",
+     "ref": "README.md:687",
+     "note": "portal_sourced_text marks presence of portal prose; alteration (e.g. removed characters) is reported separately as partial_coverage."
+    },
+    {
      "type": "code",
-     "ref": "crates/tn-mcp-common/src/envelope.rs:15-60",
-     "note": "Caveat vocabulary that flags truncation, uncertain headers, partial coverage and portal-sourced text."
+     "ref": "crates/tn-mcp-common/src/envelope.rs:16-79",
+     "note": "The six Caveat variants (stale, truncated, uncertain_header, partial_coverage, plaintext_transport, portal_sourced_text)."
     },
     {
      "type": "code",
@@ -458,9 +458,9 @@
    "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "The envelope separates provenance and caveats from data, but no contract field classifies a value as source, normalised, calculated, inferred or AI-generated, and no decision commits to one. Absence verified by reading the envelope and a repository search; classification of the fix is code-verifiable once the owner decides.",
-   "current_state": "Contract-level mechanisms that exist: `ResultEnvelope` splits `data`, `source` (portal, URL, retrieval time), `caveats` and `warnings` (`crates/tn-mcp-common/src/envelope.rs:262-275`, `302-317`); six typed caveats mark truncation, stale cache, uncertain header, partial coverage, plaintext transport and portal-sourced text (`envelope.rs:15-60`); INS observations cannot be built without an attribution (`crates/tn-ins-client/src/lib.rs:66-70`); place results name `source_dataset` (`crates/tn-ckan-server/src/places.rs:176-190`); tabular columns carry `inferred_type` (`crates/tn-ckan-server/src/rows.rs:190-200`). Not present: no field marks `distance_km`, a merged hierarchy or an INS stratified series as calculated, and no 'inferred relationship' concept exists because no cross-source linking is implemented. AI-generated explanations: the server produces none (no sampling call, `grep` below), so the distinction is currently moot on the server side; the client model writes the explanation. The documented rule that portal-written free text is labelled `portal_sourced_text` covers one provenance class only (`README.md:687`).",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "The envelope separates provenance and caveats from data, but no contract field classifies a value as source, normalised, calculated, inferred or AI-generated, and no document commits to a scheme. Absence verified by reading the envelope and by repository search. Resolving the question needs an accountable choice of vocabulary and a compatibility ruling on the contract change (the 'how will' is a design decision), hence HUMAN_DECISION_REQUIRED; implementing it afterwards is ordinary engineering.",
+   "current_state": "Contract-level mechanisms that exist: `ResultEnvelope` splits `data`, `source` (portal, URL, retrieval time), `caveats` and `warnings` (`crates/tn-mcp-common/src/envelope.rs:262-275`, `302-317`); six typed caveats mark truncation, stale cache, uncertain header, partial coverage, plaintext transport and portal-sourced text (`crates/tn-mcp-common/src/envelope.rs:16-79`); INS observations cannot be built without an attribution (`crates/tn-ins-client/src/lib.rs:66-70`); place results name `source_dataset` (`crates/tn-ckan-server/src/places.rs:176-190`); tabular columns carry `inferred_type` (`crates/tn-ckan-server/src/rows.rs:190-200`). Not present: no field marks `distance_km`, a merged hierarchy or an INS stratified series as calculated, and no 'inferred relationship' concept exists because no cross-source linking is implemented. AI-generated explanations: the server produces none (no sampling call, `grep` below), so the distinction is currently moot on the server side; the client model writes the explanation. The documented rule that portal-written free text is labelled `portal_sourced_text` covers one provenance class only (`README.md:687`).",
    "evidence": [
     {
      "type": "code",
@@ -474,7 +474,7 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-mcp-common/src/envelope.rs:15-60",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:16-79",
      "note": "The six Caveat variants; none denotes a calculated or inferred value."
     },
     {
@@ -545,12 +545,22 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides on universal versus restricted access, and no mechanism for segments or subscriptions exists; absence verified by search. Multi-tenancy is documented as deliberately not attempted, which is a technical limit, not a product decision on segmentation.",
-   "current_state": "Every tool and dataset is available to every caller who can reach a server. Remote mode has one shared bearer token (or a public mode with an explicit acknowledgement) and a global rate limit, with no per-client identity (`docs/01-program/TRANSPORTS.md:72-78`; `crates/tn-mcp-remote/src/lib.rs:56-65`). The only restriction mechanism is per-binary tool lists: single-portal binaries expose only the tools their portal serves (`crates/tn-ckan-server/src/server.rs:236-246`), a technical filter not an entitlement. Multi-tenancy is 'not attempted': the single-owner cache rule forbids two tenants in one process (`docs/04-ops-reference/DEPLOYMENT.md:312-322`). OAuth 2.1 is unimplemented and tracked as #57. Whether a hosted public endpoint will exist and who pays for it is an open owner decision (#68 item 19). The code is Apache-2.0 and the data stays under its publishers' licences (`README.md:1337-1343`). No entitlement, tenant, subscription, billing or customer concept exists in the Rust code (command below; matches are comments only). Per-source licence and reuse terms are not recorded (see Q057).",
+   "current_state": "Every tool and dataset is available to every caller who can reach a server. Remote mode accepts any token from a configured list of interchangeable bearer tokens (a list, for rotation; no token is bound to a client identity or to a set of tools), or a public mode that needs two agreeing acknowledgements, and applies one global rate limit (`crates/tn-mcp-remote/src/auth.rs:40-54`; `docs/01-program/TRANSPORTS.md:46-48`, `72-78`; `crates/tn-mcp-remote/src/lib.rs:56-65`). The only restriction mechanism is per-binary tool lists: single-portal binaries expose only the tools their portal serves (`crates/tn-ckan-server/src/server.rs:236-246`), a technical filter not an entitlement. Multi-tenancy is 'not attempted': the single-owner cache rule forbids two tenants in one process (`docs/04-ops-reference/DEPLOYMENT.md:312-322`). OAuth 2.1 is unimplemented and tracked as #57. Whether a hosted public endpoint will exist and who pays for it is an open owner decision (#68 item 19). The README states the code is Apache-2.0, that the data is published under each agency's own licence, and that each CKAN dataset's licence is returned by `get_dataset_metadata` (`README.md:1337-1343`). No entitlement, tenant, subscription, billing or customer concept exists in the Rust code (command below; matches are comments only). Beyond that per-dataset licence field, no per-source record of reuse terms or restrictions exists in the repository (see Q057); this audit draws no legal conclusion from the licences.",
    "evidence": [
     {
      "type": "doc",
      "ref": "docs/01-program/TRANSPORTS.md:72-78",
      "note": "Per-client rate limiting, OAuth 2.1 and multi-tenant isolation are explicitly not done."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/auth.rs:40-54",
+     "note": "Authenticator is Bearer{tokens: list} or Public; tokens are interchangeable, with no client identity or per-token scope."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/TRANSPORTS.md:46-48",
+     "note": "Bearer tokens with rotation; unauthenticated serving needs two independent acknowledgements."
     },
     {
      "type": "code",
@@ -570,7 +580,7 @@
     {
      "type": "doc",
      "ref": "README.md:1337-1343",
-     "note": "Licence statement: code Apache-2.0; data under each publisher's own licence."
+     "note": "Licence section: code Apache-2.0; data under each publisher's own licence; each dataset's licence returned by get_dataset_metadata."
     },
     {
      "type": "issue",
@@ -580,7 +590,7 @@
     {
      "type": "issue",
      "ref": "#57",
-     "note": "OAuth 2.1 is not implemented; per-user data is the stated trigger to revisit."
+     "note": "Open; records that OAuth 2.1 is not implemented ('bearer, or nothing at all') and quotes auth.rs: there is no per-user data, which is the point to revisit."
     },
     {
      "type": "absence",

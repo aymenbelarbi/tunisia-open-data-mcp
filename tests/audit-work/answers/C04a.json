@@ -7,7 +7,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document states a canonical-model decision (CONTRIBUTING only forbids inventing schema fields), so UNDECIDED; a repo-wide grep finds no canonical schema, so NOT_IMPLEMENTED and CODE_VERIFIED by absence; resolving it needs an accountable product/technical owner choice.",
-   "current_state": "No canonical cross-source data model exists. Each source family keeps its own shapes and the server returns them with light cleaning: CKAN packages keep unknown fields in a flattened `extra` map (`crates/tn-ckan-client/src/models.rs:60-61`), DataStore column ids are returned verbatim (`models.rs:359-371`), INS observations carry the portal's attribution, unit and raw text, and Interior/Environment data are returned as parsed tables. What is shared across sources is the response vocabulary (the `ResultEnvelope`, six caveats, nine error kinds, `DocumentId{portal,kind,key}`), not content. Two small exceptions exist: `Place` (name, latitude, longitude, venue, category, source_dataset) for culture and transport places (`crates/tn-ckan-server/src/places.rs:163-185`), populated through pinned TOML resource maps (`crates/tn-ckan-server/resources/transport.toml:40-70`), and the 24-entry `Governorate` table (`crates/tn-mcp-common/src/governorates.rs:19-33`). `Place` drops every column not mapped. Source-specific meaning is preserved mostly by not transforming: names, units and column ids are passed as sent. Documents state the rules 'never invent schema fields' and 'portal quirks do not go in shared crates' (`CONTRIBUTING.md:28-45`) but no document sets a target model.",
+   "current_state": "No canonical cross-source data model exists. Each source family keeps its own shapes and the server returns them with light cleaning: CKAN packages keep unknown fields in a flattened `extra` map (`crates/tn-ckan-client/src/models.rs:183-187`), DataStore column ids are returned verbatim (`models.rs:359-371`), INS observations carry the portal's attribution, unit and raw text, and Interior/Environment data are returned as parsed tables. What is shared across sources is the response vocabulary (the `ResultEnvelope`, six caveats, nine error kinds, `DocumentId{portal,kind,key}`), not content. Two small exceptions exist: `Place` (name, latitude, longitude, venue, category, source_dataset) for culture and transport places (`crates/tn-ckan-server/src/places.rs:163-185`), populated through pinned TOML resource maps (`crates/tn-ckan-server/resources/transport.toml:40-70`), and the 24-entry `Governorate` table (`crates/tn-mcp-common/src/governorates.rs:19-33`). `Place` drops every column not mapped. Source-specific meaning is preserved mostly by not transforming: names, units and column ids are passed as sent. Documents state the rules 'never invent schema fields' and 'portal quirks do not go in shared crates' (`CONTRIBUTING.md:28-45`) and the data.gov.tn spec requires raw CKAN fields to be preserved with normalised structs only where a schema is stable (`docs/02-server-specs/MCP-01-data-gov-tn.md:170-171`), but these are per-source rules: no document sets a cross-source target model.",
    "evidence": [
     {
      "type": "absence",
@@ -36,13 +36,23 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-ckan-client/src/models.rs:55-61",
-     "note": "Package model keeps unrecognised portal fields in a flattened serde map instead of discarding them."
+     "ref": "crates/tn-ckan-client/src/models.rs:183-187",
+     "note": "Package keeps every field the portal sent that the type does not model in a flattened serde `extra` map instead of discarding it."
     },
     {
      "type": "code",
      "ref": "crates/tn-mcp-common/src/id.rs:78-100",
      "note": "DocumentKind has four kinds (Dataset, Resource, Sheet, Cube): an addressing scheme for the search/fetch pair, not a content model."
+    },
+    {
+     "type": "test",
+     "ref": "crates/tn-ckan-client/src/models.rs::raw_fields_survive_round_tripping",
+     "note": "Passed in test_all.log: fields the Package type does not model are still reachable in `extra` after deserialising a data.gov.tn fixture."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/02-server-specs/MCP-01-data-gov-tn.md:170-171",
+     "note": "Spec 'Field normalization rule': the MCP must preserve raw CKAN fields in generic responses and expose normalised higher-level structs only where the schema is stable and known. A per-source rule, not a cross-source canonical model."
     }
    ],
    "assessment": "Fact: pass-through preserves source meaning, which is the safest default for specialist users, and the code avoids guessing (governorate() returns None rather than a near match). Fact: the cost is that callers receive heterogeneous shapes (dates, units, name columns differ per source) and must interpret each; there is no queryable cross-source layer. Inference: because the project is an MCP tool surface for an LLM client, a heavy canonical schema may be unnecessary; a thin shared layer (places, periods, units, administrative codes) is the likelier fit, but this is a product choice, not something the code can settle. Risk: without a recorded decision, per-source features keep adding private shapes (Place, Divisions, INS Attribution), making a later unification costlier.",
@@ -82,7 +92,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "Only a per-field documented practice (units verbatim) exists, not a decision covering the listed concepts, so UNDECIDED; some concepts are handled (governorate names, coordinates, text folding) and others absent, so PARTIAL; verified by reading code and absence greps.",
-   "current_state": "The code represents each concept differently or not at all. Identifiers: per-source (CKAN slug and UUID, INS cube/dimension/element keys, Interior slug); no cross-source id. Names and multilingual labels: portal text kept as sent, Arabic held in flat sibling fields (`title_ar`, `notes_ar`, `crates/tn-ckan-client/src/models.rs:108-123`); `fold` is for comparison only (`crates/tn-mcp-common/src/text.rs:138-176`); no transliteration, translation or language tag. Administrative hierarchy: three unlinked representations (governorate table, Interior division join, INS region tree); no code or validity period (`crates/tn-mcp-common/src/governorates.rs:19-33`). Coordinates: decimal degrees as `f64` after comma-to-point replacement, a Tunisia bounding box drops outliers (`crates/tn-ckan-server/src/places.rs:340-366`). Dates and periods: passed as the portal's strings; INS period prefix `YEARS` is the only one observed (`crates/tn-ins-client/src/observations.rs:78-84`); spreadsheet floats stay floats (`crates/tn-tabular/src/parse.rs:560-575`). Units: verbatim, default text `unknown` (`crates/tn-ckan-server/src/climate.rs:345-360`). Currency: no code handles currency (grep, absence evidence). Addresses: Interior and transport `venue`/`Commune` text only.",
+   "current_state": "The code represents each concept differently or not at all. Identifiers: per-source (CKAN slug and UUID, INS cube/dimension/element keys, Interior slug); no cross-source id. Names and multilingual labels: portal text kept as sent, Arabic held in flat sibling fields (`title_ar`, `notes_ar`, `crates/tn-ckan-client/src/models.rs:108-123`); `fold` is for comparison only (`crates/tn-mcp-common/src/text.rs:138-176`); no transliteration, translation or language tag. Administrative hierarchy: three unlinked representations (governorate table, Interior division join, INS region tree); no code or validity period (`crates/tn-mcp-common/src/governorates.rs:19-33`). Coordinates: decimal degrees as `f64` after comma-to-point replacement, or parsed from degrees-minutes-seconds text (`crates/tn-ckan-server/src/places.rs:248-263`); a Tunisia bounding box drops outliers (`crates/tn-ckan-server/src/places.rs:340-366`). Dates and periods: passed as the portal's strings; INS period prefix `YEARS` is the only one observed (`crates/tn-ins-client/src/observations.rs:78-84`); spreadsheet floats stay floats and spreadsheet date cells are rendered to text (`crates/tn-tabular/src/parse.rs:565-578`). Units: verbatim, default text `unknown` (`crates/tn-ckan-server/src/climate.rs:345-360`). Currency: no code handles currency (grep, absence evidence). Addresses: Interior and transport `venue`/`Commune` text only.",
    "evidence": [
     {
      "type": "code",
@@ -128,6 +138,16 @@
      "type": "external",
      "ref": "https://www.ins.tn/publication/classification-nationale-des-unites-administratives",
      "note": "INS publishes an official code system for governorates, delegations and sectors that could serve as the identifier basis (per research note, French half legible)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/places.rs:248-263",
+     "note": "coordinate(): numbers taken as-is; strings parsed as decimal after replacing comma with point, otherwise as DMS."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/parse.rs:565-578",
+     "note": "XLSX cells: Int and Float kept as numbers, DateTime rendered to text, ISO date strings kept as text; no period type."
     }
    ],
    "assessment": "Fact: preserving values as sent avoids silent errors but pushes interpretation to the client. Documented risk (research of fixture data): real sources mix DD/MM/YYYY with time, ISO dates, French and Arabic month names, space-separated thousands and comma decimals ('4 069 681', '47,5'), and currency labels 'Dt', 'DT', 'millime'; the number parser would fail or misread thousands separators (inference from code: `replace(',', \".\")` then parse). A spreadsheet year can serialise as `2011.0`. Tunisian time is fixed UTC+1; the code has no time-zone handling, and CKAN timestamps are naive strings. Limitation: no live data was reachable, so behaviour on current portal data is not established.",
@@ -178,9 +198,9 @@
    "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "A workflow document governs only the pinned CKAN place maps, not canonical entities, so no authoritative decision on source-to-canonical mapping (UNDECIDED); mapping exists for a few place collections only (PARTIAL); verified by reading the mapping code and TOML.",
-   "current_state": "Source-to-shared mapping exists in one narrow area. Pinned TOML resource maps for the culture and transport portals name, per resource, which source columns hold name, latitude, longitude, venue and category (`crates/tn-ckan-server/resources/transport.toml:40-70`), following `docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md:26-30` (never guess field names; keep raw and normalised names visible; fail clearly when a resource disappears). The result is `Place`, which keeps name, coordinates, venue, category and the source dataset but discards every other column of the row (`crates/tn-ckan-server/src/places.rs:163-185`, `:340-366`). Rows with blank or out-of-bounds coordinates are dropped. Everywhere else there is no mapping: `get_resource_schema` returns column name and declared type only (`crates/tn-ckan-server/src/server.rs:1600-1609`), `read_tabular_resource` returns the parsed table, and climate rows are read via four required column names (`crates/tn-ckan-server/src/climate.rs:97`). Specialist users can always reach the full row through the tabular tools, so no information is lost on those paths; on the place tools it is lost by design.",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "A workflow document governs only the pinned CKAN place maps, not canonical entities, so no authoritative decision on source-to-canonical mapping (UNDECIDED); mapping exists for a few place collections only (PARTIAL); verified by reading the mapping code and TOML. Investigation class changed to HUMAN_DECISION_REQUIRED by the verifier: how sources map to canonical entities cannot be resolved until the canonical-model strategy (Decision gap shared with Q033) is chosen.",
+   "current_state": "Source-to-shared mapping exists in one narrow area. Pinned TOML resource maps for the culture and transport portals name, per resource, which source columns hold name, latitude, longitude, venue and category (`crates/tn-ckan-server/resources/transport.toml:40-70`), following `docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md:26-30` (never guess field names; keep raw and normalised names visible; fail clearly when a resource disappears). The result is `Place`, which keeps name, coordinates, venue, category and the source dataset but discards every other column of the row (`crates/tn-ckan-server/src/places.rs:163-185`, `:340-366`). Rows with blank or out-of-bounds coordinates are dropped. Everywhere else there is no mapping: `get_resource_schema` returns column name and declared type only (`crates/tn-ckan-server/src/server.rs:1600-1609`), `read_tabular_resource` returns the parsed table, and climate rows are read via four required column names (`crates/tn-ckan-server/src/climate.rs:97`). Specialist users can always reach the full row through the tabular tools, so no information is lost on those paths; on the place tools it is lost by design. Two per-source spec rules govern mapping today: keep raw CKAN fields and normalise only where the schema is stable (`docs/02-server-specs/MCP-01-data-gov-tn.md:170-171`), and keep a validated resource-mapping file where raw field names vary (`docs/02-server-specs/MCP-02-agridata-tn-2.md:188-189`); neither defines canonical cross-source entities.",
    "evidence": [
     {
      "type": "code",
@@ -211,6 +231,16 @@
      "type": "absence",
      "ref": "grep -rniE 'canonical (model|schema)|unified (model|schema)|common schema' --include=*.rs crates servers",
      "note": "0 matches: no code names a canonical, unified or common cross-source schema."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/02-server-specs/MCP-01-data-gov-tn.md:170-171",
+     "note": "Spec 'Field normalization rule': the MCP must preserve raw CKAN fields in generic responses and expose normalised higher-level structs only where the schema is stable and known. A per-source rule, not a cross-source canonical model."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/02-server-specs/MCP-02-agridata-tn-2.md:188-189",
+     "note": "Spec 'Mapping rule': raw field names vary by resource, so a resources.toml mapping file must be maintained and validated at startup."
     }
    ],
    "assessment": "Fact: the mapping approach is safe (explicit, dated, fails loudly) but is per-resource hand curation; every new portal resource needs a new entry and surveys show schemas rarely agree ('no two agree on a schema', transport.toml header). Fact: Place cannot carry extra attributes such as opening hours, so a specialist needing them must use the tabular tools and know the column names. Inference: because there is no canonical target besides Place, 'canonical mapping' effectively means 'resource map for places'; scaling it to other entity types needs the Q033 decision first.",
@@ -258,7 +288,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document defines these concepts as a model (UNDECIDED); the code distinguishes dataset, resource/table and cube concretely but has no entity, attribute, measure, dimension or derived-indicator abstraction beyond INS (PARTIAL); verified by reading the id and INS code.",
-   "current_state": "The distinctions that exist are source-technical, not conceptual. `DocumentKind` separates Dataset, Resource, Sheet and Cube for the `search`/`fetch` pair (`crates/tn-mcp-common/src/id.rs:78-100`), and a test-backed rule stops a resource id being resolved as its parent dataset. Dataset versus resource is the CKAN package/resource distinction (`crates/tn-ckan-client/src/models.rs`); table versus record is the parsed `Table` and its rows (`crates/tn-tabular/src/table.rs`), with column types inferred from data (`table.rs:215-260`). The INS client is the only place with measure/dimension semantics: cubes, dimensions, dimension elements (key, name, ISO, attribution) and indicator values with an attribution that must name sources, unit and methodology, otherwise the call fails (`crates/tn-ins-client/src/observations.rs:1150-1168`). The search result type marks whether an element is `measurable` (`crates/tn-ins-client/src/elements.rs:214-228`). Entities (institution, place, company) and derived indicators are not modelled: climate observations are rows with a measurement name, unit and value, and no tool computes or labels derived indicators.",
+   "current_state": "The distinctions that exist are source-technical, not conceptual. `DocumentKind` separates Dataset, Resource, Sheet and Cube for the `search`/`fetch` pair (`crates/tn-mcp-common/src/id.rs:78-100`), and a test-backed rule stops a resource id being resolved as its parent dataset. Dataset versus resource is the CKAN package/resource distinction (`crates/tn-ckan-client/src/models.rs`); table versus record is the parsed `Table` and its rows (`crates/tn-tabular/src/table.rs`), with column types inferred from data (`table.rs:215-260`). The INS client is the only place with measure/dimension semantics: cubes, dimensions, dimension elements (key, name, ISO, attribution) and indicator values that cannot be returned without a known, non-empty attribution line, otherwise the call fails (`crates/tn-ins-client/src/observations.rs:1150-1168`); the element `Attribution` carries optional sources, unit, methodology, comment and timestamp (`crates/tn-ins-client/src/elements.rs:39-54`). The search result type marks whether an element is `measurable` (`crates/tn-ins-client/src/elements.rs:214-228`). Entities (institution, place, company) and derived indicators are not modelled: climate observations are rows with a measurement name, unit and value, and no tool computes or labels derived indicators.",
    "evidence": [
     {
      "type": "code",
@@ -273,7 +303,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ins-client/src/observations.rs:1150-1168",
-     "note": "An INS value cannot be returned without a non-empty indicator attribution (sources, unit, methodology)."
+     "note": "An INS value cannot be returned unless its indicator has a known attribution whose line is non-empty; the check does not require sources, unit or methodology individually."
     },
     {
      "type": "code",
@@ -283,12 +313,17 @@
     {
      "type": "test",
      "ref": "crates/tn-ins-client/src/elements.rs::regions_parse_with_their_iso_codes",
-     "note": "Passed: dimension elements parse with hierarchy and ISO attribute."
+     "note": "Passed in test_all.log: the region dimension fixture parses and 'Gouvernorat de Tunis' carries ISO code TN-11 (checks the ISO attribute only)."
     },
     {
      "type": "absence",
      "ref": "grep -rniE 'canonical (model|schema)|unified (model|schema)|common schema' --include=*.rs crates servers",
      "note": "0 matches: no code names a canonical, unified or common cross-source schema."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ins-client/src/elements.rs:39-54",
+     "note": "Attribution: sources, unit, methodology, comment, timestamp, all Option<String>."
     }
    ],
    "assessment": "Fact: the INS path respects a measure/dimension/attribution structure because the source API does; CKAN and crawled sources have no such structure and are tables of text. Inference: 'measurable' is a heuristic and a measure/dimension split for CKAN tables would require inference from column names, which the CONTRIBUTING rule against inventing schema fields discourages. Derived indicators are absent, which is consistent with the read-only retrieval scope but means users cannot tell computed from published figures if one is ever added.",
@@ -327,12 +362,12 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document sets a standardisation policy for concepts, taxonomies or code lists (UNDECIDED); no shared taxonomy or definition store exists in code, only the governorate table (NOT_IMPLEMENTED); verified by absence greps; standardising across institutions needs data-steward judgement.",
-   "current_state": "Terminology is not standardised across sources. Each portal's categories, themes and vocabularies are returned in the portal's own words: the catalogue's `national_theme` is polluted with raw UUIDs and test data (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:97-100` area), climate measurement names come from two firmware families that share no vocabulary (eight stations report `Température`, five `HC Air temperature`), and INS indicator names are INS's. The one shared reference is the 24-row governorate table (`crates/tn-mcp-common/src/governorates.rs:64`) with its folding-based name matching, plus a table of 154 accented catalogue words used to expand search queries (`crates/tn-mcp-common/src/text.rs:381-527`), which is a spelling aid, not a taxonomy. No code list, thesaurus, SKOS/ontology or business-term store exists (grep below). The DCAT bulk interface is used only as a capability flag and a client method (`crates/tn-ckan-client/src/client.rs:475-520`), not to publish a vocabulary.",
+   "current_state": "Terminology is not standardised across sources. Each portal's categories, themes and vocabularies are returned in the portal's own words: the catalogue's `national_theme` is polluted with raw UUIDs and test data (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:97-100` area), climate measurement names come from two firmware families that share no vocabulary (eight stations report `Température`, five `HC Air temperature`), and INS indicator names are INS's. The one shared reference is the 24-row governorate table (`crates/tn-mcp-common/src/governorates.rs:64`) with its folding-based name matching, plus a table of 145 accented catalogue words used to expand search queries (`crates/tn-mcp-common/src/text.rs:381-527`), which is a spelling aid, not a taxonomy. No code list, thesaurus, SKOS/ontology or business-term store exists (grep below). The DCAT bulk interface is used only as a capability flag and a client method (`crates/tn-ckan-client/src/client.rs:475-520`), not to publish a vocabulary.",
    "evidence": [
     {
      "type": "absence",
      "ref": "grep -rniE 'skos|ontology|crosswalk|thesaurus|code ?list|codelist' --include=*.rs crates servers",
-     "note": "No taxonomy, code-list or ontology code; the only 'vocabulary' hits are the caveat vocabulary, a portal station vocabulary and test names."
+     "note": "0 matches: no taxonomy, code-list, thesaurus or ontology code."
     },
     {
      "type": "absence",
@@ -376,7 +411,7 @@
      "priority": "P2",
      "owner_role": "Data Steward",
      "title": "Decide how terminology, taxonomies and code lists are standardised across institutions (adopt external standards by reference vs maintain a reviewed glossary)",
-     "summary": "No shared taxonomy, code list or business-term definition exists; portal vocabularies are returned as published and one (national_theme) is polluted. The owner must choose a standards-by-reference approach and a reviewed glossary scope. No existing open issue records this decision.",
+     "summary": "No shared taxonomy, code list or business-term definition exists; portal vocabularies are returned as published and one (national_theme) is polluted. The owner must choose a standards-by-reference approach and a reviewed glossary scope. No existing open issue records this decision. Related but narrower: DOC-13 in open epic #81 tracks a user-facing FR/AR/EN glossary for documentation, not a cross-institution term standard; link the two.",
      "acceptance": "A recorded decision naming adopted external standards, glossary scope and reviewer; first glossary file committed with source institution and retrieval date per term."
     }
    ],
@@ -394,7 +429,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "No document commits to exposing field semantics (UNDECIDED); tool output schemas, INS attribution and per-reading units exist but definitions, allowed values and code lists are not exposed and MCP resources are not offered (PARTIAL); verified by code and absence greps.",
-   "current_state": "Machine-readable semantics are limited to structure. Tools publish JSON output schemas (test-verified for the Interior and Environment servers by `the_tool_catalog_is_sorted_with_output_schemas`, `crates/tn-html-crawl/src/interieur_server.rs:1779`), which describe field names and types and caveat vocabulary but not units or definitions. Per-source semantics reach the caller as follows: INS indicators carry attribution (sources, unit, methodology, comment, timestamp) and a call fails without it (`crates/tn-ins-client/src/observations.rs:1150-1168`); climate readings carry the unit verbatim (`crates/tn-ckan-server/src/climate.rs:335-365`) and `list_climate_stations` lists every unit and measurement a station reports; `get_resource_schema` returns only column name and CKAN's declared type, which is often `text` for numeric data (`crates/tn-ckan-server/src/server.rs:1000-1030`, `:1600-1609`), and the DataStore field model has no description, unit or allowed-values attribute (`crates/tn-ckan-client/src/models.rs:359-371`). Allowed values appear only where a tool offers a filter vocabulary. MCP resources, prompts and completions are not declared (grep below).",
+   "current_state": "Machine-readable semantics are limited to structure. Tools publish JSON output schemas (test-verified for the Interior and Environment servers by `the_tool_catalog_is_sorted_with_output_schemas`, `crates/tn-html-crawl/src/interieur_server.rs:1779`), which describe field names and types and caveat vocabulary but not units or definitions. Per-source semantics reach the caller as follows: INS indicators carry an attribution (optional sources, unit, methodology, comment, timestamp) and a call fails if the attribution line is missing or empty (`crates/tn-ins-client/src/observations.rs:1150-1168`); climate readings carry the unit verbatim (`crates/tn-ckan-server/src/climate.rs:335-365`) and `list_climate_stations` lists every unit and measurement a station reports; `get_resource_schema` returns only column name and CKAN's declared type, which is often `text` for numeric data (`crates/tn-ckan-server/src/server.rs:1000-1046`, `:1600-1609`), and the DataStore field model has no description, unit or allowed-values attribute (`crates/tn-ckan-client/src/models.rs:359-371`). Allowed values appear only where a tool offers a filter vocabulary. MCP resources, prompts and completions are not declared: the server capabilities enable tools only (`crates/tn-mcp-common/src/identity.rs:96`).",
    "evidence": [
     {
      "type": "test",
@@ -408,13 +443,13 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-ckan-server/src/server.rs:1000-1030",
+     "ref": "crates/tn-ckan-server/src/server.rs:1000-1046",
      "note": "get_resource_schema builds fields from datastore_search with name and type only; a failure returns an empty list plus a partial_coverage caveat."
     },
     {
      "type": "code",
      "ref": "crates/tn-ins-client/src/observations.rs:1150-1168",
-     "note": "INS values require attribution including unit and methodology."
+     "note": "INS values require a known, non-empty attribution line; the unit and methodology inside it are optional fields."
     },
     {
      "type": "code",
@@ -425,6 +460,11 @@
      "type": "absence",
      "ref": "grep -rnE 'enable_resources|enable_prompts|enable_completions' --include=*.rs crates servers",
      "note": "0 matches: no MCP resources, prompts or completions are declared; only tools."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/identity.rs:96",
+     "note": "ServerCapabilities::builder().enable_tools().build(): only the tools capability is advertised."
     }
    ],
    "assessment": "Fact: the strongest semantic metadata is INS attribution and per-reading units, which are source-supplied; the weakest is CKAN column metadata where the declared type is unreliable (agridata types every value as text). Inference: CKAN DataStore can carry field `info` (labels, notes) on some portals, but the code does not read it, so any such definitions are lost; whether the four portals populate it is not established. A machine-readable definitions endpoint would need data from the institutions (Q037).",
@@ -446,7 +486,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Expose field-level semantics (labels, units, allowed values) and reference lists as MCP resources and in schema tools",
-     "summary": "get_resource_schema returns only column name and type; DataStore field info is not read; no MCP resources exist for reference lists the server holds (governorates, climate vocabularies). Clients must guess meanings. #82 lists resources as an open item but not field semantics.",
+     "summary": "get_resource_schema returns only column name and type; DataStore field info is not read; no MCP resources exist for reference lists the server holds (governorates, climate vocabularies). Clients must guess meanings. MCP-10 / TOOL-30 in open epic #82 already track adding MCP resources, prompts and completions; this gap's new part is field-level semantics in schema tools and reference lists as resources, and should be linked to MCP-10.",
      "acceptance": "get_resource_schema returns portal-provided field labels/notes verbatim for a fixture that has them; at least the governorate list and climate vocabulary are readable as MCP resources; covered by tests and the golden surface."
     }
    ],

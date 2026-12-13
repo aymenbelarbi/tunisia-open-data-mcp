@@ -25,7 +25,6 @@
 - U02-F03 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/rows.rs:223 — Columns whose names contain C1 control characters cannot be addressed by name
 - U02-F02 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/rows.rs:341 — query_tabular_dataset still tells the model that nothing here can read a PDF (already tracked: TOOL-03 (AUDIT-2026-11-27.md:946-949): fixed in catalog.rs only; still present in rows.rs)
 - X2-F01 [medium, performance, CONFIRMED] crates/tn-ckan-server/src/rows.rs:398 — Every page of a file read, and every read when a portal is degraded, starts with an uncached resource_show that sits in front of the cache
-- U02-F01 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/rows.rs:461 — A cached file parse up to 24 h old is reported as freshly retrieved
 - X2-F02 [medium, performance, CONFIRMED] crates/tn-ckan-server/src/rows.rs:462 — Downloaded file bytes are held in memory before a parse slot is granted, so the 2-slot semaphore does not bound memory (already tracked: CODE-28 (the to_vec copy only; still present at parse.rs:261))
 - U01-F04 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/server.rs:1000 — `get_resource_schema` reports a failed `datastore_search` as 'this resource exposes no column schema'
 - U01-F12 [medium, correctness, CONFIRMED] crates/tn-ckan-server/src/server.rs:1147 — Deep `search` truncates to the first 10 datasets per portal and concatenates portals, with no total, offset or truncation signal (already tracked: TOOL-23 (docs/07-reference/AUDIT-2026-11-27.md:1955-1961) covers 'unranked' and duplicates for the deep search; concurrency was fixed (TOOL-09) but ranking, dedup and the missing truncation signal are still present.)
@@ -59,7 +58,6 @@
 - U12-F01 [medium, security, CONFIRMED] deny.toml:5 — Lockfile pins yanked serde 1.0.229; both cargo-deny and cargo-audit --deny warnings fail
 - U13-F02 [medium, doc-drift, CONFIRMED] docs/04-ops-reference/KNOWN-LIMITATIONS.md:157 — Docs say INS dimension ids are never tool arguments; get_ins_observations takes a filters map
 - U13-F01 [medium, doc-drift, CONFIRMED] docs/04-ops-reference/OBSERVABILITY.md:139 — Three of six documented drift signals are never emitted
-- U13-F08 [medium, doc-drift, CONFIRMED] docs/06-runbooks/startup.md:24 — Startup runbook says resource maps are validated at startup; code validates per call
 - U12-F11 [medium, security, CONFIRMED] examples/hosted/env.example:43 — examples/hosted/env.example ships a placeholder TN_MCP_TOKEN that the server accepts as strong
 - U12-F10 [medium, correctness, CONFIRMED] fuzz/Cargo.toml:24 — fuzz/Cargo.lock resolves independently: fuzzing runs different dependency versions than the shipped lock and is not scanned or updated
 - U11-F04 [medium, maintainability, CONFIRMED] tests/conformance/tests/derived_docs_refusal.rs:46 — derived_docs_refusal creates a directory in the source tree with no cleanup guard
@@ -169,7 +167,6 @@
 - U13-F06 [low, doc-drift, CONFIRMED] docs/05-architecture/repo-architecture.md:116 — Binary line counts and image base are wrong in architecture docs
 - U13-F10 [low, security, CONFIRMED] docs/06-runbooks/smoke-tests.md:16 — Runbooks tell operators to fetch a CA intermediate over plain HTTP into /tmp with no hash check
 - U01-F08 [low, doc-drift, CONFIRMED] docs/06-runbooks/startup.md:24 — The startup runbook lists checks the CKAN servers do not perform: resource maps 'validated at startup' and a local smoke query (already tracked: DOC-11 (AUDIT-2026-11-27.md:1292-1298) corrected other statements in startup.md (lines 28-39 then); checks 5 and 6 were not listed and are still present.)
-- U02-F11 [low, doc-drift, CONFIRMED] docs/06-runbooks/startup.md:24 — Docs say resource maps are validated at startup and live in resources.toml; code validates per call from two other files
 - U13-F11 [low, doc-drift, PLAUSIBLE] docs/07-reference/RECON-2026-08.md:571 — Stale UNKNOWN and portal count in the declared source of truth (already tracked: DOC-23)
 - U12-F14 [low, doc-drift, CONFIRMED] examples/README.md:13 — Release archives ship examples/README.md saying no release has been published
 - U08-F13 [low, test-gap, CONFIRMED] fuzz/fuzz_targets/ins_xml.rs:1 — Fuzz target covers two of the four INS parsers
@@ -200,7 +197,6 @@
 - U02-D01 [code, impact 3, risk 3, effort 2, priority 24, CONFIRMED] Format-to-tool routing duplicated in three places (already tracked: TOOL-03)
 - U05-D04 [infrastructure, impact 3, risk 3, effort 2, priority 24, CONFIRMED] Plaintext access to openculture.gov.tn and dataportal.ins.tn is the default (already tracked: docs/07-reference/AUDIT-2026-11-27.md:164 (plaintext refusal switch, DOC-21); still present as an opt-in)
 - U06-D08 [test, impact 3, risk 3, effort 2, priority 24, PLAUSIBLE] No end-to-end test with a real portal PDF or Arabic PDF in visual order; fixtures hold one XLSX, one CSV and one XLS
-- U07-D01 [code, impact 3, risk 3, effort 2, priority 24, PLAUSIBLE] ServerHandler boilerplate copied into both servers, with cross-module helper coupling (already tracked: CODE-23 (still present))
 - U08-D04 [documentation, impact 3, risk 3, effort 2, priority 24, PLAUSIBLE] Unit/scale semantics are unspecified: indicator UNIT strings carry scale words and a separate UNITS dimension exists
 - U12-D03 [dependency, impact 3, risk 3, effort 2, priority 24, CONFIRMED] Eight Dependabot PRs open since 2026-12-07 with no CI; one is harmful (already tracked: #84-#91, SEC-14/CI-20)
 - U12-D04 [infrastructure, impact 3, risk 3, effort 2, priority 24, PLAUSIBLE] No enforced review or required checks: CODEOWNERS names a single owner and rulesets are unavailable (already tracked: #68 item 5, SEC-23)
@@ -236,7 +232,6 @@
 - U05-D05 [test, impact 3, risk 3, effort 3, priority 18, CONFIRMED] Live and rate-limit evidence is manual, with two committed runs from different networks
 - U06-D03 [code, impact 3, risk 3, effort 3, priority 18, CONFIRMED] Two parallel code paths for sheet reading (XLS dense via worksheet_range, XLSX sparse stream) with different cap semantics (already tracked: #68 (keeping XLS) relates; the semantic differences are not tracked.)
 - U06-D06 [architecture, impact 3, risk 3, effort 3, priority 18, CONFIRMED] PDF path caches nothing and re-downloads and re-parses on every call, reading all pages for any window
-- U07-D02 [dependency, impact 3, risk 3, effort 3, priority 18, CONFIRMED] Interior binary links spreadsheet and PDF parsers it never uses (already tracked: CODE-27 (still present))
 - U08-D02 [architecture, impact 3, risk 3, effort 3, priority 18, CONFIRMED] get_ins_observations is a 370-line function mixing validation, I/O, analysis and caveat assembly
 - U09-D02 [code, impact 3, risk 3, effort 3, priority 18, CONFIRMED] portable.rs rewrites JSON Schema by string keys tied to schemars output shape
 - U09-D03 [architecture, impact 3, risk 3, effort 3, priority 18, CONFIRMED] Dispatch policy is inferred from schema shape and an rmcp message string
@@ -271,7 +266,6 @@
 - U08-D05 [test, impact 3, risk 2, effort 3, priority 15, CONFIRMED] INS crate has no offline integration tests of its own; its tests/ directory is live-only and one recorder writes into the repo
 - U10-D03 [architecture, impact 3, risk 2, effort 3, priority 15, CONFIRMED] No metrics export path for long-running remote mode beyond /readyz and a shutdown snapshot (already tracked: #35 (remote mode metrics surface) - check status in existing_issues_index.md)
 - U11-D03 [architecture, impact 3, risk 2, effort 3, priority 15, CONFIRMED] Oversized test files
-- U11-D07 [documentation, impact 3, risk 2, effort 3, priority 15, PLAUSIBLE] Prose-policing guard set has ongoing cost and no owner documentation
 - X4-D09 [test, impact 3, risk 2, effort 3, priority 15, PLAUSIBLE] Documentation, CI and release policing is 7,900 of the 17,700 conformance-test lines, coupling cargo test to prose (quantifies U11-D07)
 - U01-D05 [documentation, impact 2, risk 1, effort 1, priority 15, CONFIRMED] Misplaced rustdoc and four copies of 'can fall back' prose across binaries
 - U04-D06 [code, impact 1, risk 2, effort 1, priority 15, CONFIRMED] Case-insensitive filesystems can collide cache keys that memory treats as distinct

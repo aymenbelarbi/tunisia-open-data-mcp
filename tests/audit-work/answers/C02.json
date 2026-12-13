@@ -149,9 +149,9 @@
    "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "TEST_VERIFIED",
-   "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "Name format is enforced and documented as policy only in test comments, and no grouping rule is stated, so UNDECIDED. Naming and sorting are implemented and tested, but grouping beyond verb prefixes and per-binary filtering is absent, hence PARTIAL.",
-   "current_state": "Names are lowercase snake_case, 3-64 characters (`every_tool_name_is_lowercase_snake_case`, `tests/conformance/tests/protocol.rs:43-62`, passed). Names use six verb prefixes (`list_`, `get_`, `search_`, `find_`, `read_`, `query_`), which `routing.rs` treats as the family vocabulary (`tests/conformance/tests/routing.rs:23-60`). Names are unique within and across servers except `search` and `fetch`, which are exempt because the deep-research contract fixes them (`protocol.rs:65-100`; the comment records this as debt). `tools/list` is sorted and stable (`protocol.rs:322-351`). Every tool has a human `title` and a description of at least 80 characters (`protocol.rs:102-130`). Server `instructions` give a three-point orientation before any call (`crates/tn-ckan-server/src/server.rs:24-44`, test `every_server_explains_its_corpus_before_the_first_call`), and `routing.rs` checks that every tool named in text exists on that server (`every_tool_a_server_names_is_one_it_serves`).\n\nGrouping is by binary and by filtering: single-portal builds hide the nine tools tied to other portals (`server.rs:228-246`; `tests/conformance/tests/single_portal.rs`). There is no namespace prefix by source, no tool grouping metadata, no category tags; the bundle shows a flat list of 20. The deep-research `search`/`fetch` names collide conceptually with `search_tunisian_open_data` and per-server searches.",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "Name format is enforced and documented as policy only in test comments, and no grouping rule is stated, so UNDECIDED. Naming and sorting are implemented and tested, but grouping beyond verb prefixes and per-binary filtering is absent, hence PARTIAL. Resolving 'how should tools be grouped and named' needs the Technical Lead to adopt a rule, so the class is HUMAN_DECISION_REQUIRED (consistent with Q009/Q010).",
+   "current_state": "Names are lowercase snake_case, 3-64 characters (`every_tool_name_is_lowercase_snake_case`, `tests/conformance/tests/protocol.rs:43-62`, passed). Apart from `search` and `fetch`, every name begins with one of six verbs (`list_`, `get_`, `search_`, `find_`, `read_`, `query_`); `routing.rs` uses that list only to recognise tool-like names in descriptive text (`tests/conformance/tests/routing.rs:25-60`), and no test requires a new tool to use one of them. Names are unique within and across servers except `search` and `fetch`, which are exempt because the deep-research contract fixes them (`protocol.rs:65-100`; the comment records this as debt). `tools/list` is sorted and stable (`protocol.rs:322-351`). Every tool has a human `title` (`every_tool_is_annotated_read_only_and_titled`) and a description of at least 80 characters (`every_tool_description_helps_a_model_choose`, `protocol.rs:102-130`). Server `instructions` give a three-point orientation before any call (`crates/tn-ckan-server/src/server.rs:24-44`, test `every_server_explains_its_corpus_before_the_first_call`), and `routing.rs` checks that every tool named in text exists on that server (`every_tool_a_server_names_is_one_it_serves`).\n\nGrouping is by binary and by filtering: single-portal builds hide the nine tools tied to other portals (`server.rs:228-246`; `tests/conformance/tests/single_portal.rs`). There is no namespace prefix by source, no tool grouping metadata, no category tags; the bundle shows a flat list of 20. The deep-research `search`/`fetch` names collide conceptually with `search_tunisian_open_data` and per-server searches.",
    "evidence": [
     {
      "type": "test",
@@ -181,7 +181,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE \"tool_group|category|namespace\" crates/tn-mcp-common/src/surface.rs crates/tn-mcp-common/src/identity.rs",
-     "note": "No output: no grouping metadata is attached to tools (checked by me; surface.rs only sets ttl and cache scope)."
+     "note": "No output: no grouping metadata is attached to tools. A broader grep for group/category/tag in meta or annotation code across crates/ found nothing either (one hit is a CKAN dataset 'Tags' doc comment)."
     }
    ],
    "assessment": "Naming is disciplined and machine-checked; discoverability for a 20-tool bundle depends on verb prefixes, descriptions and instructions. Weaknesses: (1) `search` vs `search_tunisian_open_data` vs `search_interior_datasets` vs `search_ins_indicators` differ in contract (the generic one takes only `query` and cannot page, see Q020); (2) the verb vocabulary is a test convention, not a written rule; (3) no evidence on how clients with tool-count limits behave, and the project does not know. The 5-minute `ttlMs` cache of `tools/list` is documented (`COMPATIBILITY.md:60-78`).",
@@ -214,17 +214,27 @@
   },
   {
    "question_id": "Q012",
-   "decision_status": "DECIDED",
+   "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
-   "evidence_status": "CONFLICTING",
-   "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "ARCHITECTURE.md states a rule for what may vary by portal, so DECIDED. The reuse exists but code departs from the rule's wording (per-portal tool routing and host maps), so PARTIAL, and documents and code disagree, so CONFLICTING.",
-   "current_state": "**Reusable across datasets (and portals):** the envelope, caveat vocabulary, error taxonomy and instrumented dispatch (`docs/01-program/ARCHITECTURE.md:30-39`); the paging `Window` (`crates/tn-mcp-common/src/window.rs:44-80`); accent folding, one implementation guarded by `tests/conformance/tests/one_implementation.rs`; the 24-governorate name table (`crates/tn-mcp-common/src/governorates.rs`); tabular and PDF reading by resource id for any CKAN portal (`query_tabular_dataset`, `read_tabular_resource`, `read_pdf_resource`, each taking `portal`).\n\n**Dataset-specific:** two committed resource maps, `crates/tn-ckan-server/resources/openculture.toml` and `transport.toml`, loaded with `include_str!` (`crates/tn-ckan-server/src/resource_map.rs:36-38`), with validation dates; the climate, taxi, places, crop, water and cooperative tools that hard-code `PortalId::Agridata`, transport or culture (`crates/tn-ckan-server/src/agri.rs:295`, `climate.rs:495`); the Interior administrative-division join; the Environment workbook reader; INS cube/dimension logic.\n\n`ARCHITECTURE.md:41-56` says everything portal-specific is 'a value looked up by host or by `PortalId`, never a branch copied into a server'. The code has the `PORTAL_TOOLS` table (`server.rs:228-246`) and per-portal tool modules, so the sentence overstates uniformity. Three governorate representations coexist and are not unified (INS region keys, the shared table, the Interior join).",
+   "evidence_status": "CODE_VERIFIED",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "ARCHITECTURE.md:41-56 describes, in present tense ('Not \"should be\" — is, today', :28), which plumbing values vary by portal; it does not state a rule for which capabilities should be reusable across datasets and which need dataset-specific contracts, and this record's own decision gap says that boundary is unrecorded, so UNDECIDED. The reusable layers and the dataset-specific modules were traced in code (CODE_VERIFIED); cross-source identity is missing, so PARTIAL. ARCHITECTURE.md is inaccurate in two places (it omits per-portal tool membership and counts fifteen rmcp references where server.rs has 19); that is a documentation defect tracked as G-Q012-1, not a disagreement about the reuse boundary itself. Setting the boundary is a Technical Lead decision.",
+   "current_state": "**Reusable across datasets (and portals):** the envelope, caveat vocabulary, error taxonomy and instrumented dispatch (`docs/01-program/ARCHITECTURE.md:30-39`); the paging `Window` (`crates/tn-mcp-common/src/window.rs:44-80`); accent folding, one implementation guarded by `tests/conformance/tests/one_implementation.rs`; the 24-governorate name table (`crates/tn-mcp-common/src/governorates.rs`); tabular and PDF reading by resource id for any CKAN portal (`query_tabular_dataset`, `read_tabular_resource`, `read_pdf_resource`, each taking `portal`).\n\n**Dataset-specific:** two committed resource maps, `crates/tn-ckan-server/resources/openculture.toml` and `transport.toml`, loaded with `include_str!` (`crates/tn-ckan-server/src/resource_map.rs:36-38`), with validation dates; the climate, taxi, places, crop, water and cooperative tools that hard-code `PortalId::Agridata`, transport or culture (`crates/tn-ckan-server/src/agri.rs:295`, `climate.rs:495`); the Interior administrative-division join; the Environment workbook reader; INS cube/dimension logic.\n\n`ARCHITECTURE.md:41-56` says everything portal-specific is 'a value looked up by host or by `PortalId`, never a branch copied into a server'. The code has the `PORTAL_TOOLS` table (`server.rs:228-246`) and per-portal tool modules, so the sentence overstates uniformity; it also says all fifteen `rmcp` references in `tn-ckan-server` are in `server.rs` (`ARCHITECTURE.md:84-87`), where `grep -c rmcp crates/tn-ckan-server/src/server.rs` gives 19 and `registry.rs` has one more. Governorate names are matched through the shared table by the CKAN server (`crates/tn-ckan-server/src/catalog.rs:381`, `taxi.rs:617`) and by the Interior division join (`crates/tn-html-crawl/src/divisions.rs:579-591`), but the INS client does not use it: its region dimension carries the portal's own element names and ISO codes, and `tn-ins-client` has no reference to `tn_mcp_common::governorate` (grep below). There is no shared identifier across sources.",
    "evidence": [
     {
      "type": "doc",
-     "ref": "docs/01-program/ARCHITECTURE.md:30-56",
-     "note": "Invariants identical across binaries and the 'what varies by portal, and only these' rule."
+     "ref": "docs/01-program/ARCHITECTURE.md:41-56",
+     "note": "'What varies by portal, and only these': a present-tense description of portal-specific plumbing (protocol, profile, rate/retry, TLS, pinned maps); it does not decide which capabilities are reusable."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/ARCHITECTURE.md:84-87",
+     "note": "Claims all fifteen rmcp references in tn-ckan-server are in server.rs."
+    },
+    {
+     "type": "command",
+     "ref": "grep -c rmcp crates/tn-ckan-server/src/server.rs; grep -rln rmcp crates/tn-ckan-server/src/",
+     "note": "19 in server.rs; files: registry.rs and server.rs. The doc count of fifteen is stale."
     },
     {
      "type": "code",
@@ -245,6 +255,16 @@
      "type": "test",
      "ref": "tests/conformance/tests/one_implementation.rs::accent_folding_has_one_implementation",
      "note": "Passed: only one accent-folding implementation exists in the workspace."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:579-591",
+     "note": "Interior governorate matching goes through the shared tn_mcp_common::governorate table."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rn \"governorate\\|same_place\" crates/tn-ins-client/src --include=*.rs | grep tn_mcp_common",
+     "note": "No output: the INS client does not use the shared governorate table."
     }
    ],
    "assessment": "The reuse seam is well placed (shared result shape, windowing, folding, tabular reading), and dataset-specific knowledge is isolated to pinned maps and task tools with validation dates. Weaknesses: the doc rule is stricter than the code; the transport map's validity against the live portal is unknown because the portal has not answered since 2026-10-12 (`COMPATIBILITY.md:101`); cross-source entities (governorate, delegation, region) have no shared identifier, so a question joining INS and Interior data is manual (prior-audit theme; shared identity is Q041). Inference: adding a fifth CKAN portal requires touching `PORTAL_TOOLS`, host maps and profiles, which the doc does not say.",
@@ -291,7 +311,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "No written process or policy for spotting overlap exists, so UNDECIDED. Several mechanical guards exist (unique names, one-implementation, golden surface) but no overlap review, so PARTIAL; assessed by reading the guards and searching for a process.",
-   "current_state": "Mechanisms that prevent drift: tool names unique across servers except `search`/`fetch` (`tests/conformance/tests/protocol.rs:65-100`); the golden tool and schema records make every addition or rename a reviewable diff (`protocol.rs:408-500`, `docs/01-program/COMPATIBILITY.md:149-186`); primitives with one implementation (`tests/conformance/tests/one_implementation.rs`); provenance built only by two named constructors (`tests/conformance/tests/provenance.rs`); every text-routed tool name must exist on that server (`tests/conformance/tests/routing.rs:61-100`); a ledger records the fate of all 33 prescribed tools (`COMPATIBILITY.md:406-424`).\n\nOverlaps that exist today: four servers each declare `search` and `fetch`, with the `protocol.rs` comment admitting that composing routers would force a merge, 'a design decision and not a rename'; the bundle's `search` duplicates `search_tunisian_open_data` with a narrower contract (query only, ten datasets per portal, no truncation signal; review finding U01-F12); `fetch` of a dataset and `get_dataset_metadata` return overlapping content, and `fetch` of a resource duplicates `read_tabular_resource`; Interior and Environment `search` overlap their typed searches and the Interior one matches only French (U07-F03). `CONTRIBUTING.md` has no 'adding a tool' step.",
+   "current_state": "Mechanisms that prevent drift: tool names unique across servers except `search`/`fetch` (`tests/conformance/tests/protocol.rs:65-100`); the golden tool and schema records make every addition or rename a reviewable diff (`protocol.rs:408-500`, `docs/01-program/COMPATIBILITY.md:149-186`); primitives with one implementation (`tests/conformance/tests/one_implementation.rs`); provenance built only by two named constructors (`tests/conformance/tests/provenance.rs`); every tool name that a server's text mentions must exist on that server, and every `read_*` tool must be named somewhere in its server's text (`tests/conformance/tests/routing.rs:61-124`); a ledger records the fate of all 33 prescribed tools (`COMPATIBILITY.md:406-424`).\n\nOverlaps that exist today: four servers each declare `search` and `fetch`, with the `protocol.rs` comment admitting that composing routers would force a merge, 'a design decision and not a rename'; the bundle's `search` calls the same `catalog::search` as `search_tunisian_open_data` but with only `query` set, so it takes the default window of ten datasets per portal (`crates/tn-ckan-server/src/catalog.rs:60`), cannot page, and reports a portal that did not answer only in the log because `SearchHits` has no field for it (`crates/tn-ckan-server/src/server.rs:1130-1171`); `fetch` of a dataset and `get_dataset_metadata` return overlapping content, and `fetch` of a resource duplicates `read_tabular_resource`; Interior and Environment `search` overlap their typed searches, and Interior's `search` folds and matches the French title, category and producer only (`crates/tn-html-crawl/src/interieur_server.rs:446-480`), whereas `search_interior_datasets` matches an Arabic query against the Arabic listing (`interieur_server.rs:782-788`). `CONTRIBUTING.md` has no 'adding a tool' step.",
    "evidence": [
     {
      "type": "code",
@@ -311,20 +331,25 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-server/src/server.rs:1111-1202",
-     "note": "Generic `search` re-implements catalogue search with a reduced contract next to `search_tunisian_open_data`."
+     "note": "Generic `search` delegates to `catalog::search` with only `query` set (default window, no paging) and logs, rather than returns, any portal that did not answer: same engine as `search_tunisian_open_data`, narrower contract."
     },
     {
      "type": "absence",
      "ref": "grep -n -iE \"new tool|adding a tool|golden|tool-surface\" CONTRIBUTING.md docs/06-runbooks/*.md",
-     "note": "No output (0 lines): no contributor step for adding a tool or reviewing overlap."
+     "note": "No output (exit 1): no contributor step for adding a tool or reviewing overlap. Broader grep over Claude.md and docs/01-program found only statements that the golden file pins the surface (Claude.md:43, COMPATIBILITY.md:160-180, SECURITY-MODEL.md:26), not an overlap-review step."
     },
     {
      "type": "test",
      "ref": "tests/conformance/tests/routing.rs::every_reading_tool_is_named_by_its_servers_text",
-     "note": "Passed: every reading tool is named in its server's text, so a new tool cannot be added without being routed to."
+     "note": "Passed: every tool whose name starts with `read_` is named in its server's instructions or schema text. It does not cover other verbs, so it is a routing guard, not an overlap check."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/interieur_server.rs:446-480",
+     "note": "Interior `search` matches the folded query against French title, category and producer only."
     }
    ],
-   "assessment": "The guards stop silent divergence of shared primitives and silent surface changes, but nothing compares what tools do. The `search`/`fetch` pair is an acknowledged duplication that already diverges in behaviour (Arabic matching, truncation, resource ids that `fetch` advertises and then refuses, U01-F05). Risk is moderate: the pair is an adapter for deep-research clients, so some duplication is intended, but the contradiction cases are real.",
+   "assessment": "The guards stop silent divergence of shared primitives and silent surface changes, but nothing compares what tools do. The `search`/`fetch` pair is an acknowledged duplication that already diverges in behaviour (Interior Arabic matching, the fixed ten-per-portal window, no signal for a missing portal). Risk is moderate: the pair is an adapter for deep-research clients, so some duplication is intended, but the contradiction cases are real.",
    "target_recommendation": "PROPOSAL: add a short 'new or changed tool' checklist to CONTRIBUTING.md (which layer, which existing tool it could be, which golden files change, which contract fields it shares) and a test that `search`/`fetch` agree with the typed tools on the facts they both return (ids, coverage counts, language note). Alternative: generate `search`/`fetch` from the typed implementations so they cannot drift.",
    "decision_owner": "Technical Lead",
    "validation": "CONTRIBUTING.md checklist reviewed; a conformance test compares `search` hits with `search_tunisian_open_data` results for the same query offline on a fixture.",
@@ -343,7 +368,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Add an overlap review step and a search/fetch-versus-typed-tool consistency test",
-     "summary": "No process or test detects capability overlap; the generic search/fetch pair already diverges from the typed tools (U01-F05, U01-F12, U07-F03).",
+     "summary": "No process or test detects capability overlap; the generic search/fetch pair already diverges from the typed tools (fixed ten-per-portal window and no missing-portal signal on the CKAN bundle; French-only matching in Interior `search`).",
      "acceptance": "CONTRIBUTING.md has a new-tool checklist; a conformance test fails when search/fetch return different facts from the typed tool for one fixture."
     }
    ],
@@ -428,9 +453,9 @@
    "decision_status": "UNDECIDED",
    "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "EXTERNALLY_VERIFIABLE",
-   "status_rationale": "No document states criteria for choosing tool, resource or prompt, so UNDECIDED; the criteria are therefore not implemented anywhere (only one primitive exists). The protocol's own definitions can be checked externally, and client behaviour is not established.",
-   "current_state": "No criteria are written. The practical rule in force is 'everything is a tool': even static or slowly changing reference information is a tool call, for example `list_portals` (portal coverage, status), `list_themes`, `list_organizations`, `list_ins_cubes`, `list_environment_inventories` and `get_administrative_divisions`. Identifiable documents are fetched through the `fetch` tool by opaque id (`crates/tn-ckan-server/src/server.rs:1207-1260`). The Engineering Handbook states generic external guidance (resources for identifiable data with stable URIs, tools for parameterised work) at `docs/MCP-Server-Engineering-Handbook.md` Part V, but it is not a repository decision and no tool was classified against it. The MCP specification distinguishes the primitives by who controls them: model (tools), application (resources), user (prompts), per research note R1.",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "No document states criteria for choosing tool, resource or prompt, so UNDECIDED; only one primitive exists, so no criteria are applied anywhere (NOT_IMPLEMENTED), established by reading the capability builder and searching the authoritative documents. The protocol's definitions of the primitives are external input, but they do not choose the criteria for this product; adopting criteria is a Product Owner decision, so the class is HUMAN_DECISION_REQUIRED.",
+   "current_state": "No criteria are written. The practical rule in force is 'everything is a tool': even static or slowly changing reference information is a tool call, for example `list_portals` (portal coverage, status), `list_themes`, `list_organizations`, `list_ins_cubes`, `list_environment_inventories` and `get_administrative_divisions`. Identifiable documents are fetched through the `fetch` tool by opaque id (`crates/tn-ckan-server/src/server.rs:1207-1260`). The Engineering Handbook states generic external guidance (resources for identifiable data with stable URIs, tools for parameterised work) at `docs/MCP-Server-Engineering-Handbook.md:190-198` (Part V, Resource design), but it is not a repository decision and no tool was classified against it. The MCP specification distinguishes the primitives by who controls them: model (tools), application (resources), user (prompts), per research note R1.",
    "evidence": [
     {
      "type": "code",
@@ -444,13 +469,13 @@
     },
     {
      "type": "doc",
-     "ref": "docs/MCP-Server-Engineering-Handbook.md:147-153",
-     "note": "External guidance on tool design; not a repository rule."
+     "ref": "docs/MCP-Server-Engineering-Handbook.md:190-198",
+     "note": "Part V 'Resource design': external guidance on stable URIs and resource_link; not a repository rule and no tool was classified against it."
     },
     {
      "type": "absence",
      "ref": "grep -n -iE \"resource template|resources/list|prompts/list|primitive\" Claude.md CONTRIBUTING.md docs/01-program/ARCHITECTURE.md docs/01-program/COMPATIBILITY.md docs/01-program/TRANSPORTS.md",
-     "note": "Checked by me: no authoritative document defines when to use each primitive."
+     "note": "No output (exit 1): no authoritative document defines when to use each primitive. A broader grep over docs/01-program and docs/05-architecture found only crate-boundaries.md mentions of example prompts as a directory."
     },
     {
      "type": "external",
@@ -493,8 +518,8 @@
    "implementation_status": "IMPLEMENTED",
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "ARCHITECTURE.md and COMPATIBILITY.md state read-only as an invariant, so DECIDED. Behaviour and annotations are enforced by passing tests, so IMPLEMENTED and TEST_VERIFIED. Whether a write is ever required is a product question but none is currently claimed.",
-   "current_state": "All tools are read-only. `docs/01-program/ARCHITECTURE.md:39` lists 'Read-only: everywhere' as an invariant. Every `#[tool]` declares `read_only_hint = true`, `destructive_hint = false`, `idempotent_hint = true`, `open_world_hint = true` (for example `crates/tn-ckan-server/src/server.rs:845-856`), and `every_tool_is_annotated_read_only_and_titled` fails if a tool does not (`tests/conformance/tests/protocol.rs:150-199`). `no_code_in_this_family_can_write_to_a_portal` scans all Rust sources for forbidden CKAN write actions, HTTP verbs and DataStore mutation (`tests/conformance/tests/read_only.rs:119-180`). The CKAN SQL endpoint is also refused (`read_only.rs:438-470`). `COMPATIBILITY.md:70-78` records why annotations are written explicitly.\n\nNo product document requires a state-changing operation: the product is a reader of public portals. Local side effects exist but are not user-visible state: in-memory caches, an optional INS disk cache directory (`TN_INS_CACHE_DIR`), and a drift baseline file; the `readOnlyHint` refers to the upstream and user data, not to these. Outbound fetches are `GET` through the allowlisted client only.",
+   "status_rationale": "COMPATIBILITY.md states 'Every tool only reads' as a client contract rule (:72-78) and ARCHITECTURE.md lists read-only as a workspace invariant (:39), so DECIDED. Behaviour and annotations are enforced by passing tests, so IMPLEMENTED and TEST_VERIFIED. Whether a write is ever required is a product question but none is currently claimed.",
+   "current_state": "All tools are read-only. `docs/01-program/ARCHITECTURE.md:39` lists 'Read-only: everywhere' as an invariant. Every `#[tool]` declares `read_only_hint = true`, `destructive_hint = false`, `idempotent_hint = true`, `open_world_hint = true` (for example `crates/tn-ckan-server/src/server.rs:845-856`), and `every_tool_is_annotated_read_only_and_titled` fails if a tool does not (`tests/conformance/tests/protocol.rs:150-199`). `no_code_in_this_family_can_write_to_a_portal` scans all Rust sources for forbidden CKAN write actions, HTTP verbs and DataStore mutation (`tests/conformance/tests/read_only.rs:119-180`). The CKAN SQL endpoint is also refused (`read_only.rs:438-470`). `COMPATIBILITY.md:72-78` states 'Every tool only reads' as part of the client contract and records why annotations are written explicitly.\n\nNo product document requires a state-changing operation: the product is a reader of public portals. Local side effects exist but are not user-visible state: in-memory caches, an optional INS disk cache directory (`TN_INS_CACHE_DIR`), and a drift baseline file written by the CKAN runtime (`crates/tn-ckan-server/src/runtime.rs:198`); the `readOnlyHint` refers to the upstream and user data, not to these. Outbound fetches are `GET` through the allowlisted client only.",
    "evidence": [
     {
      "type": "doc",
@@ -503,8 +528,8 @@
     },
     {
      "type": "doc",
-     "ref": "docs/01-program/COMPATIBILITY.md:70-78",
-     "note": "Why every tool declares annotations explicitly."
+     "ref": "docs/01-program/COMPATIBILITY.md:72-78",
+     "note": "Contract rule 'Every tool only reads': every tool carries readOnlyHint true / destructiveHint false, written per tool so a writing tool would have to declare it, enforced by protocol.rs."
     },
     {
      "type": "test",
@@ -606,12 +631,12 @@
   },
   {
    "question_id": "Q018",
-   "decision_status": "DECIDED",
+   "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "TEST_VERIFIED",
-   "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "COMPATIBILITY.md fixes the tool surface as the versioned API and golden files pin it, so DECIDED. Input contracts are complete and tested, but output field meaning (units, null versus absent) is stripped from output schemas and not documented in one place, so PARTIAL.",
-   "current_state": "**Inputs:** every tool has a JSON Schema with `additionalProperties: false`, required fields marked, optional fields typed as nullable (`[\"string\",\"null\"]`), numeric `default`, `minimum` and `maximum` (for example `limit` 1-500 default 50 on `query_tabular_dataset`, default 100 on `get_climate_observations`), date `pattern`s for `from`/`to` and `yyyy` years, and enums for `portal` (`tests/conformance/golden/tool-schemas/tn-opendata-mcp.json`). Unknown arguments are refused by name (`an_argument_the_tool_does_not_take_is_refused_by_name`, `tests/conformance/tests/client_simulation.rs:763-812`, passed), malformed dates are refused before any portal call (`a_malformed_date_or_year_is_refused_before_any_portal_is_asked`, passed), and counts state their window in the schema (`every_count_states_its_window_in_the_schema`, `tests/conformance/tests/client_portability.rs:457`, passed). Each server's whole schema is a golden file compared per JSON path (`tests/conformance/tests/protocol.rs:451-500`).\n\n**Outputs:** every structured tool returns `ResultEnvelope<T>` with `data`, `source` (`portal`, optional redacted `url`, RFC 3339 UTC `retrieved_at`), `caveats` and `warnings` (`crates/tn-mcp-common/src/envelope.rs:262-317`); `search` and `fetch` are fixed by an external contract instead (`crates/tn-mcp-common/src/discovery.rs:15-35`). Output schemas carry structure only: every `description` was dropped to cut the bundle's tool list from 136 KB to ~55 KB (`docs/01-program/COMPATIBILITY.md:80-93`), so field meaning (for example units; INS observations carry `unit: Option<String>`, `crates/tn-ins-client/src/observations.rs:985-987`) is in tool descriptions, instructions and answers, not in the machine schema. Rules for null versus omitted are by serde attribute per field (caveats and warnings are omitted when empty), not stated in a document. Constraints that exist only in the input schema are not re-checked at runtime in at least one case (`within_km` without a point is ignored; review finding U03-F04).",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "COMPATIBILITY.md decides parts of the contract: the tool surface is the versioned API (:149-165), output schemas carry shape and no prose (:80-93), and errors have a fixed JSON form (:95-110). No authoritative document decides the rest of what the question asks about: units, null-versus-omitted semantics, id formats, ordering, or what `limit` counts per tool. Because those core parts are undecided, the status is UNDECIDED rather than DECIDED; choosing them is a Technical Lead decision. Input contracts are complete and tested, but output field meaning is stripped from output schemas and not documented in one place, so PARTIAL; the input side is TEST_VERIFIED.",
+   "current_state": "**Inputs:** every tool has a JSON Schema with `additionalProperties: false`, required fields marked, optional fields typed as nullable (`[\"string\",\"null\"]`), numeric `default`, `minimum` and `maximum` (for example `limit` 1-500 default 50 on `query_tabular_dataset`, default 100 on `get_climate_observations`), date `pattern`s for `from`/`to` and `yyyy` years, and enums for `portal` (`tests/conformance/golden/tool-schemas/tn-opendata-mcp.json`). Unknown arguments are refused by name (`an_argument_the_tool_does_not_take_is_refused_by_name`, `tests/conformance/tests/client_simulation.rs:763-812`, passed), malformed dates are refused before any portal call (`a_malformed_date_or_year_is_refused_before_any_portal_is_asked`, passed), and counts state their window in the schema (`every_count_states_its_window_in_the_schema`, `tests/conformance/tests/client_portability.rs:457`, passed). Each server's whole schema is a golden file compared per JSON path (`tests/conformance/tests/protocol.rs:451-500`).\n\n**Outputs:** every structured tool returns `ResultEnvelope<T>` with `data`, `source` (`portal`, optional redacted `url`, RFC 3339 UTC `retrieved_at`), `caveats` and `warnings` (`crates/tn-mcp-common/src/envelope.rs:262-317`); `search` and `fetch` are fixed by an external contract instead (`crates/tn-mcp-common/src/discovery.rs:15-35`). Output schemas carry structure only: every `description` was dropped to cut the bundle's tool list from 136 KB to ~55 KB (`docs/01-program/COMPATIBILITY.md:80-93`), so field meaning (for example units; INS observations carry `unit: Option<String>`, `crates/tn-ins-client/src/observations.rs:985-987`) is in tool descriptions, instructions and answers, not in the machine schema. Rules for null versus omitted are by serde attribute per field (caveats and warnings are omitted when empty), not stated in a document. An argument that only matters with another is silently ignored without it in at least one case: `within_km` (declared `min 0`, default 25, `crates/tn-ckan-server/src/places.rs:143-146`) is used only inside the branch that has a search point (`places.rs:554-559`), so `within_km` without coordinates is ignored, whereas a half coordinate pair is refused (`places.rs:391-401`).",
    "evidence": [
     {
      "type": "code",
@@ -645,11 +670,16 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-ckan-server/src/places.rs:391-401",
-     "note": "within_km ranges stated in the schema, with the runtime path ignoring within_km when no point is given (U03-F04)."
+     "ref": "crates/tn-ckan-server/src/places.rs:544-559",
+     "note": "within_km is applied only inside `if let Some(origin) = near`; without a point it is silently ignored (the schema states min 0, default 25 at places.rs:143-146)."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:149-165",
+     "note": "Decision: the tool surface is the versioned public API, with a bump table for input and output changes. It does not decide units or null semantics."
     }
    ],
-   "assessment": "Inputs are a real contract and one of the repository's strengths. The weak side is the output contract: clients and evaluators cannot learn units, null/absent semantics, id formats or ordering from the schema, and no single document lists per-tool inputs, outputs, defaults and units (README tool sections and tool descriptions carry fragments, and the README claim that every tool returns the envelope is wrong for `search` and `fetch`, U09-F12). Nullable-optional (`[\"x\",\"null\"]`) and omitted are both accepted for inputs, which is portable but means 'null' has no distinct meaning on input. Units differ in meaning under one name: `limit` counts rows, observations (INS counts values across series), hits, or datasets depending on the tool.",
+   "assessment": "Inputs are a real contract and one of the repository's strengths. The weak side is the output contract: clients and evaluators cannot learn units, null/absent semantics, id formats or ordering from the schema, and no single document lists per-tool inputs, outputs, defaults and units (README tool sections and tool descriptions carry fragments; README.md:663 says every tool returns the same envelope, and only a later section, README.md:825, excepts `search` and `fetch`). Nullable-optional (`[\"x\",\"null\"]`) and omitted are both accepted for inputs, which is portable but means 'null' has no distinct meaning on input. Units differ in meaning under one name: `limit` counts rows, observations (INS counts values across series), hits, or datasets depending on the tool.",
    "target_recommendation": "PROPOSAL: generate a reference page per tool from the golden schemas plus a hand-written contract table covering units (km, degrees, years, rows versus values), null versus omitted rules, id formats, ordering guarantees and default windows, and check it in CI against the golden files so it cannot drift. Alternative: restore selected output descriptions (units only) within the byte budget. Trade-off: schema size versus self-describing output.",
    "decision_owner": "Technical Lead",
    "validation": "A doc-generation test fails when the golden schemas change without the reference; the reference states units and null rules for every output field in at least the bundle's 20 tools.",
@@ -667,7 +697,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Publish a normative tool-contract reference: conventions, units, null semantics and per-tool contracts",
-     "summary": "Input contracts are rigorous but output field meaning (units, null versus omitted, id formats, ordering, meaning of `limit` per tool) is stripped from schemas and written nowhere in one place; README's 'every tool returns the envelope' is also inaccurate for search and fetch (U09-F12).",
+     "summary": "Input contracts are rigorous, but no decision or document fixes output field meaning (units, null versus omitted, id formats, ordering, what `limit` counts per tool), and output schemas are shape-only. README.md:663 states every tool returns the envelope; the search/fetch exception appears only at README.md:825. The Technical Lead must choose the conventions before they can be published.",
      "acceptance": "A generated and checked reference lists, for every tool, input constraints, output fields with units and null rules, and the search/fetch exceptions; the README claim is corrected."
     }
    ],
@@ -684,7 +714,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document sets a determinism policy for tools, so UNDECIDED. Caveats and ordering rules exist for some cases (PARTIAL), but fan-out search and live-portal dependence are not described to clients; established by tracing code, not by any determinism test of search.",
-   "current_state": "All tools advertise `idempotentHint: true`, meaning repeating a call changes nothing, which is true of effects but not of results (`docs/01-program/COMPATIBILITY.md:70-78`). Results depend on live portals: every envelope stamps `source.retrieved_at` (`crates/tn-mcp-common/src/envelope.rs:262-285`); cached spreadsheets are served for 24 h plus 24 h stale grace and then flagged with a `stale` caveat (`crates/tn-cache/src/policy.rs:146-157`); catalogue metadata and DataStore rows are not cached.\n\nDeterministic by construction: windows and paging (`limit` clamp, `next_offset`, `crates/tn-mcp-common/src/window.rs`); fixed ordering for places (`places_that_share_a_name_sort_the_same_way_every_time`, `crates/tn-ckan-server/src/places.rs:1355`, passed) and taxi lines (`taxi_lines_page_in_a_fixed_order`, `crates/tn-ckan-server/src/taxi.rs:486`, passed); ambiguous station or measurement names are errors listing candidates, not a silent choice.\n\nNon-deterministic or best-effort: catalogue search ranking is the portal's own Solr ranking; the generic `search` queries all portals in parallel with a 20 s budget each (`crates/tn-ckan-server/src/server.rs:1477`, `:1161-1202`), drops a portal that misses the budget and tells only the log (comment at `:1163-1166`), concatenates portal results in registry order, and returns an empty successful result when every portal failed (review U01-F01); a deadline overrun is reported as `portal_unavailable` (current-state doc). Heuristics are labelled through caveats: `uncertain_header`, `partial_coverage`, `truncated`, `stale`, `plaintext`, `portal_sourced_text` (`crates/tn-mcp-common/src/envelope.rs:23-80`). Tool descriptions do not state which tools are time-dependent or best-effort.",
+   "current_state": "All tools advertise `idempotentHint: true`, meaning repeating a call changes nothing, which is true of effects but not of results (`docs/01-program/COMPATIBILITY.md:70-78`). Results depend on live portals: every envelope stamps `source.retrieved_at` (`crates/tn-mcp-common/src/envelope.rs:262-285`); parsed files use a 24 h freshness window plus 24 h stale grace (`crates/tn-cache/src/policy.rs:146-157`), and an answer served stale carries a `stale` caveat; the DataStore row path caches nothing (`crates/tn-ckan-server/src/rows.rs:306`).\n\nDeterministic by construction: windows and paging (`limit` clamp, `next_offset`, `crates/tn-mcp-common/src/window.rs`); fixed ordering for places (`places_that_share_a_name_sort_the_same_way_every_time`, `crates/tn-ckan-server/src/places.rs:1355`, passed) and taxi lines (`taxi_lines_page_in_a_fixed_order`, `crates/tn-ckan-server/src/taxi.rs:486`, passed); ambiguous station or measurement names are errors listing candidates, not a silent choice.\n\nNon-deterministic or best-effort: catalogue search ranking is the portal's own Solr ranking; the generic `search` queries all portals in parallel with a 20 s budget each (`crates/tn-ckan-server/src/server.rs:1477`, `:1161-1202`), drops a portal that misses the budget and tells only the log (comment at `:1163-1166`), concatenates portal results in registry order, and, because a failed or late portal only goes to `missed` (`server.rs:1499-1519`) and the result is built from `answered` alone, returns an empty successful result when every portal failed; a call that overruns the dispatch deadline is reported as `portal_unavailable` (`crates/tn-mcp-common/src/instrument.rs:639-650`). Heuristics are labelled through caveats: `uncertain_header`, `partial_coverage`, `truncated`, `stale`, `plaintext`, `portal_sourced_text` (`crates/tn-mcp-common/src/envelope.rs:23-80`). Tool descriptions do not state which tools are time-dependent or best-effort.",
    "evidence": [
     {
      "type": "code",
@@ -694,7 +724,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-server/src/server.rs:1161-1202",
-     "note": "Deep search fan-out: failed or late portals are dropped and logged only; no caveat or error field in the result."
+     "note": "Deep search fan-out: failed or late portals are logged only; results are built from answered portals, so total failure yields an empty successful result."
     },
     {
      "type": "code",
@@ -715,9 +745,19 @@
      "type": "doc",
      "ref": "docs/01-program/COMPATIBILITY.md:274-280",
      "note": "'What is deliberately not promised': result contents are not versioned; portals change what they publish."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:639-650",
+     "note": "A call that overruns its deadline becomes a PortalUnavailable tool error."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/07-reference/AUDIT-2026-11-27.md:552-560",
+     "note": "Prior audit TOOL-09 asked for concurrent search with a PartialCoverage caveat naming a timed-out portal."
     }
    ],
-   "assessment": "Result contents are explicitly outside the compatibility promise, which is honest, and degradation is mostly surfaced through caveats. The notable gap is the deep `search` door: it is the only tool whose result can silently omit a whole portal or be wholly empty after total failure, and its contract (`SearchHits { results }`) has no field to say so; the code comments acknowledge this (U01-F01, U01-F03, U01-F12 in the review). `idempotentHint` may be read by a client as 'same answer', which is not promised. No test measures run-to-run variation of any tool against recorded portals.",
+   "assessment": "Result contents are explicitly outside the compatibility promise, which is honest, and degradation is mostly surfaced through caveats. The notable gap is the deep `search` door: it is the only tool whose result can silently omit a whole portal or be wholly empty after total failure, and its contract (`SearchHits { results }`) has no field to say so; the code comment at `server.rs:1163-1166` acknowledges this. The prior audit's TOOL-09 recommended a partial-coverage caveat naming a timed-out portal (`docs/07-reference/AUDIT-2026-11-27.md:552-560`); the concurrency half was delivered, the caveat was not, because the contract has no field for it. `idempotentHint` may be read by a client as 'same answer', which is not promised. No test measures run-to-run variation of any tool against recorded portals.",
    "target_recommendation": "PROPOSAL: (1) add a determinism line to each tool description (live-data dependent; ordering rule; best-effort where applicable) generated from a small table checked by a conformance test; (2) make deep `search` fail with `portal_unavailable` when every portal missed and put a one-line note in the first result's text or the log-visible `metadata` when some portals missed (the fixed contract has no other field); (3) document that `idempotentHint` refers to effects. Alternative: add a typed `search_tunisian_open_data`-style multi-portal tool with a proper envelope and steer capable clients to it.",
    "decision_owner": "Technical Lead",
    "validation": "Offline test with scripted portals: all fail yields isError; one fails yields a visible note; tool descriptions pass a test that each states its time-dependence class.",
@@ -735,7 +775,7 @@
      "priority": "P1",
      "owner_role": "Technical Lead",
      "title": "Deep search and fetch: signal partial failure and truncation, and follow the family paging conventions",
-     "summary": "Deep `search` returns an empty successful result when every portal failed and omits missed portals without any client-visible signal; it also returns only the first ten hits per portal with no total or truncation marker (U01-F01, U01-F12; prior audit TOOL-09 asked for a partial-coverage caveat and it was not delivered).",
+     "summary": "Deep `search` returns an empty successful result when every portal failed and omits missed portals without any client-visible signal; it also returns only the default ten hits per portal (catalog.rs:60) with no total or truncation marker. Prior audit TOOL-09 asked for a partial-coverage caveat; concurrency was delivered, the signal was not.",
      "acceptance": "With every portal scripted to fail, `search` returns a tool error; with one failed or late portal, the result carries a visible note; with more than ten matches, the result says more exist; each case has an offline test."
     }
    ],
@@ -747,12 +787,12 @@
   },
   {
    "question_id": "Q020",
-   "decision_status": "DECIDED",
+   "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "TEST_VERIFIED",
-   "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "COMPATIBILITY.md fixes the envelope, error taxonomy and naming as policy, so DECIDED. Naming, errors, provenance and paging are implemented and tested, but filtering, sorting, date-range naming and offset handling differ between tool families and aggregation is absent, so PARTIAL.",
-   "current_state": "**Naming:** lowercase snake_case with a fixed verb set (`protocol.rs:43-62`, `routing.rs:23`). **Pagination:** a shared `Window::new(default, max)` per tool; `limit` is clamped silently (`limit: 0` becomes 1, `crates/tn-mcp-common/src/window.rs:1-35`), `next_offset` is returned only when more remains, and every capped tool must be readable past its cap (`every_capped_tool_can_read_past_its_cap`, `tests/conformance/tests/paging.rs:47`, passed); a negative offset is refused (`a_negative_offset_is_refused_rather_than_clamped`, `tests/conformance/tests/instrumentation.rs:1167`, passed). `search_ins_indicators` is the one declared no-paging tool (`paging.rs:40-45`). **Sorting:** only `query_tabular_dataset` accepts a `sort` expression (`crates/tn-ckan-server/src/rows.rs:70-72`); other tools use fixed orders. **Filtering:** per-tool shapes: `filters` as column-to-value map on `query_tabular_dataset` and INS, `governorate`, `theme`, `organization`, `tags`, `spatial_name` as separate arguments elsewhere. **Aggregation:** none; tools return rows or table descriptions, never computed aggregates (current-state absence table). **Errors:** nine kinds, tool results with `isError: true`, a JSON body `{error, message, retryable, suggestion}` plus `_meta` key `tn-gov-data/error` (`crates/tn-mcp-common/src/error.rs:62-98`; `COMPATIBILITY.md:95-110`). **Provenance:** every envelope has `source.portal`, redacted URL and `retrieved_at`; hand-built provenance is banned by `tests/conformance/tests/provenance.rs`. **Metadata:** title and four annotations on every tool (`protocol.rs:150-199`).\n\n**Departures:** date ranges are `from`/`to` (climate) but `from_year`/`to_year` (INS); PDF paging is `from_page`/`pages` while others use `offset`; `limit` counts different things (rows, INS values across series, hits, datasets); `search` and `fetch` have no limit/offset/total and no envelope (`discovery.rs:15-35`); `search_interior_datasets` and `read_environment_inventory` return an empty page for an offset past the end where other tools refuse it (U07-F12); the Environment `fetch` returns 50 rows with no truncation signal (U07-F04); the `portal` argument text on single-portal builds still says it defaults to `data-gov-tn` (U01-F10).",
+   "investigation_class": "HUMAN_DECISION_REQUIRED",
+   "status_rationale": "COMPATIBILITY.md decides some conventions: the error form and tags (:95-110), shape-only output schemas (:80-93), read-only annotations and titles (:72-78) and the versioning of the surface (:149-165). Naming and paging rules exist only as test behaviour and code comments, and nothing authoritative decides filtering, sorting, aggregation, date-range naming or what `limit` counts, so the set of conventions the question asks for is UNDECIDED; choosing them is a Technical Lead decision. Naming, errors, provenance and paging are implemented and tested, but filtering, sorting, date-range naming and offset handling differ between tool families and aggregation is absent, so PARTIAL.",
+   "current_state": "**Naming:** lowercase snake_case (`protocol.rs:43-62`); the six-verb list in `routing.rs:25` recognises tool names in text and is not enforced on names. **Pagination:** a shared `Window::new(default, max)` per tool; `limit` is clamped silently (`limit: 0` becomes 1, `crates/tn-mcp-common/src/window.rs:1-35`), `next_offset` is returned only when more remains, and every capped tool must be readable past its cap (`every_capped_tool_can_read_past_its_cap`, `tests/conformance/tests/paging.rs:47`, passed); a negative offset is refused (`a_negative_offset_is_refused_rather_than_clamped`, `tests/conformance/tests/instrumentation.rs:1167`, passed). `search_ins_indicators` is the one declared no-paging tool (`paging.rs:40-45`). **Sorting:** only `query_tabular_dataset` accepts a `sort` expression (`crates/tn-ckan-server/src/rows.rs:70-72`; the only other `sort` fields are CKAN client request structs); other tools use fixed orders. **Filtering:** per-tool shapes: `filters` as column-to-value map on `query_tabular_dataset` and INS, `governorate`, `theme`, `organization`, `tags`, `spatial_name` as separate arguments elsewhere. **Aggregation:** none; tools return rows or table descriptions, never computed aggregates (grep below finds only comments). **Errors:** nine kinds, tool results with `isError: true`, a JSON body `{error, message, retryable, suggestion}` plus `_meta` key `tn-gov-data/error` (`crates/tn-mcp-common/src/error.rs:62-98`; `COMPATIBILITY.md:95-110`). **Provenance:** every envelope has `source.portal`, redacted URL and `retrieved_at`; hand-built provenance is banned by `tests/conformance/tests/provenance.rs`. **Metadata:** title and four annotations on every tool (`protocol.rs:150-199`).\n\n**Departures:** date ranges are `from`/`to` (climate) but `from_year`/`to_year` (INS); PDF paging is `from_page`/`pages` while others use `offset`; `limit` counts different things (rows, INS values across series, hits, datasets); `search` and `fetch` have no limit/offset/total and no envelope (`discovery.rs:15-35`); `search_interior_datasets` and `read_environment_inventory` skip `offset` rows without `check_offset` (`crates/tn-html-crawl/src/interieur_server.rs:821-827`, `environnement_server.rs:411-423`), so an offset past the end returns an empty page where tools using `check_offset` refuse it; the Environment `fetch` calls `read_environment_inventory` with no limit (default window 50, `environnement_server.rs:100`) and renders only the returned rows, dropping `total_rows` and `next_offset` (`environnement_server.rs:556-570`); the `portal` argument documentation is compiled text that says it defaults to `data-gov-tn` (`crates/tn-ckan-server/src/rows.rs:50`, `catalog.rs:97`) on every binary, while single-portal builds default to the portal they serve (`server.rs:228-234`).",
    "evidence": [
     {
      "type": "test",
@@ -792,10 +832,25 @@
     {
      "type": "absence",
      "ref": "grep -rniE '\\bjoin(s|ed)? (across|between) datasets|group_by|groupby|aggregat' --include=*.rs crates servers",
-     "note": "Per the verified current-state table: 8 lines, all comments; no aggregation capability."
+     "note": "8 lines, all comments (checked): no aggregation capability."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/environnement_server.rs:546-570",
+     "note": "Environment fetch reads the inventory with limit/offset None and renders only the returned rows; total_rows and next_offset are not carried into the fetched text."
+    },
+    {
+     "type": "absence",
+     "ref": "grep -rn \"check_offset\" crates --include=*.rs",
+     "note": "Used only in tn-mcp-common, agri.rs and tn-ins-client observations.rs; not in tn-html-crawl, so Interior and Environment offsets past the end are not refused."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:95-110",
+     "note": "Decided convention: errors are tool results with a fixed JSON body and _meta key; error tags are part of the contract."
     }
    ],
-   "assessment": "Naming, errors, provenance and envelope conventions are exemplary and enforced; paging is largely shared but the exceptions are unannounced to clients. Sorting and aggregation are largely absent, which pushes any ranking or counting onto the model and means a model asked for 'the largest' or 'total' must page all rows (and cannot see a total in most tools). Date naming and `limit` semantics are inconsistent enough to cause wrong calls (inference). Several divergences are already logged as review findings; none is tracked by an open issue except in the broad epics (#82 for aggregates).",
+   "assessment": "Naming, errors, provenance and envelope conventions are exemplary and enforced; paging is largely shared but the exceptions are unannounced to clients. Sorting and aggregation are largely absent, which pushes any ranking or counting onto the model and means a model asked for 'the largest' or 'total' must page all rows (and cannot see a total in most tools). Date naming and `limit` semantics are inconsistent enough to cause wrong calls (inference). None of these divergences is tracked by an open issue except in the broad epics (#82 for aggregates).",
    "target_recommendation": "PROPOSAL: write the conventions as one normative page (see G-Q018-1), choose canonical names for date ranges and state per-tool what `limit` counts; fix the paging divergences (offset past the end via `check_offset`, truncation signal on Environment `fetch`, `search` totals); decide separately, under #82, whether bounded aggregates or sorts are in scope. Renames are a major bump (`COMPATIBILITY.md:149-165`), so prefer adding aliases and documenting before removing.",
    "decision_owner": "Technical Lead",
    "validation": "A conformance test checks that every tool with offset refuses or flags an offset past the end, that every date-range argument matches the chosen names, and that the reference page lists every convention exception.",
@@ -814,7 +869,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Publish a normative tool-contract reference: conventions, units, null semantics and per-tool contracts",
-     "summary": "Conventions are enforced in several places but written nowhere as one contract, and departures (date-range names, meaning of limit, PDF paging, search/fetch exceptions) are undocumented. Same gap as Q018.",
+     "summary": "Conventions are enforced in several places but only errors, output shapes, annotations and versioning are decided in COMPATIBILITY.md; paging, filtering, sorting, date-range names and the meaning of limit are neither decided nor written down, and departures (from/to vs from_year/to_year, PDF paging, search/fetch exceptions) are undocumented. Same gap as Q018.",
      "acceptance": "One normative conventions page exists, is linked from CONTRIBUTING.md and COMPATIBILITY.md, and lists every exception by tool."
     },
     {
@@ -823,7 +878,7 @@
      "priority": "P2",
      "owner_role": "Technical Lead",
      "title": "Align paging and truncation behaviour of Interior and Environment tools with the family convention",
-     "summary": "search_interior_datasets and read_environment_inventory return an empty successful page for an offset past the end (U07-F12), the Environment fetch returns 50 rows with no truncation signal (U07-F04), and the single-portal portal-argument text is stale (U01-F10).",
+     "summary": "search_interior_datasets and read_environment_inventory do not use check_offset, so an offset past the end returns an empty successful page (interieur_server.rs:821-827, environnement_server.rs:411-423); the Environment fetch returns the first 50 rows and drops total_rows/next_offset (environnement_server.rs:546-570); the compiled `portal` argument text says it defaults to data-gov-tn on single-portal builds (rows.rs:50, catalog.rs:97).",
      "acceptance": "Each named tool refuses an offset at or past the end via check_offset, fetch reports truncation, and offline tests cover the three cases."
     },
     {
@@ -832,7 +887,7 @@
      "priority": "P1",
      "owner_role": "Technical Lead",
      "title": "Deep search and fetch: signal partial failure and truncation, and follow the family paging conventions",
-     "summary": "Deep search/fetch lack limit, offset, total or truncation signal and drop failed portals silently (U01-F01, U01-F12); same gap as Q019.",
+     "summary": "Deep search/fetch lack limit, offset, total or truncation signal and drop failed portals with only a log line (server.rs:1161-1171); same gap as Q019.",
      "acceptance": "With every portal scripted to fail search returns a tool error, missed portals and truncation are visible in the result, and offline tests cover each case."
     }
    ],

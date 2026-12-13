@@ -1,0 +1,77 @@
+{
+ "chunk": "C11f",
+ "verdicts": [
+  {
+   "question_id": "Q163",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened serve.rs:205-230 and 450-485 (global RateLimiter::direct, auth then limiter, WARN lines without peer), client.rs:145-165 (HOST_LIMITERS), SECURITY-MODEL.md:279-291, TRANSPORTS.md:72-79; confirmed both edge tests pass in test_all.log; re-ran the identity absence grep (only portable.rs/text.rs \"subject\" data matches) and a broader peer/ConnectInfo grep (peer only logged at debug on connection lifecycle, serve.rs:310-378, not on refusals); checked #93 records the SEC-24 throttle remainder."
+  },
+  {
+   "question_id": "Q164",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened lib.rs:56-65, TRANSPORTS.md:72-79 (documented decision: per-client limits belong to the proxy, multi-tenancy not attempted), serve.rs:215-225, instrument.rs:486-551 (into_range clamp/refuse), instrument.rs:38-55 (undeclared args refused), instrument.rs:139 (600 s), instrument.rs:684-700, config.rs:257 (4 MiB body), blocking.rs:40-53; confirmed the five cited tests pass in test_all.log; re-ran the tenant/quota grep (only governor Quota, redact.rs test strings, unrelated words). DECIDED is supported by TRANSPORTS.md as a rule for identity/tenant level; the Decision gap is for the residual application-level abuse model and is shared with Q163."
+  },
+  {
+   "question_id": "Q165",
+   "verdict": "CORRECTED",
+   "changes": "Assessment said three slow files stall other parses; with PARSE_SLOTS = 2 it is two (blocking.rs:46), and a waiting parse is refused after 30 s. Corrected that inference. Statuses upheld.",
+   "checked": "Opened client.rs:25-35 (32 MiB), SECURITY-MODEL.md:30 (file-parser abuse row, residual CPU/abandoned-thread risk), blocking.rs:40-53; confirmed the three tests pass in test_all.log; re-ran the datastore_search_sql grep (comments only in client.rs:313/350, lib.rs:17, climate.rs:889; guard in tests/conformance/tests/read_only.rs and ci.yml); checked filters.rs scalar_map and the six fuzz targets in fuzz/fuzz_targets."
+  },
+  {
+   "question_id": "Q166",
+   "verdict": "CORRECTED",
+   "changes": "The current_state cited auth.rs:85-107 (the AuthFailure enum) for \"a token has no identity or scope\"; that range does not show it. Re-pointed to auth.rs:176-180 (check returns Result<(), AuthFailure>, nothing about the caller) and added it as evidence. Statuses upheld: no document decides how to separate heavy legitimate use from abuse.",
+   "checked": "Opened auth.rs:30-200, serve.rs:215-225, instrument.rs:280-322, correlation.rs:25-70 (CallId pid-sequence; span has server/tool/call_id only), metrics.rs:1-15; read #57 in existing_issues_open.md (lines 63, 84: per-client identity and trigger); re-ran both absence greps."
+  },
+  {
+   "question_id": "Q167",
+   "verdict": "CORRECTED",
+   "changes": "implementation_status NOT_APPLICABLE -> NOT_IMPLEMENTED: no entitlement/quota/replay-protection mechanism exists and the need is undecided, so N/A was settling an open question; rationale and assessment adjusted. Decision UNDECIDED, CODE_VERIFIED (absence), HUMAN_DECISION_REQUIRED and the P3 Commercial Owner gap upheld.",
+   "checked": "Opened serve.rs:450-485, DEPLOYMENT.md:198-212 (tokens read once, rotation by two restarts, no reload), auth.rs:41-47 and 176-200 (static token list, no expiry/audience); re-ran the tenant/entitlement/quota grep and the identity grep; checked INS attribution claim (crates/tn-ins-client/src/server.rs:47,122-123) and golden files in tests/conformance/golden."
+  },
+  {
+   "question_id": "Q168",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened serve.rs:450-485 (WARN request refused/rate limited without peer) and 318-334 (connection-limit WARN with peer), instrument.rs:280-322, auth.rs:85-107 (AuthFailure reasons, logs only), OBSERVABILITY.md:190-202 (\"## Audit\" is an operational-logging note); confirmed both instrumentation tests pass in test_all.log; re-ran the audit-log absence grep (no output) and a broader grep -rniE \"audit\" crates servers (only comments about past audits)."
+  },
+  {
+   "question_id": "Q169",
+   "verdict": "CORRECTED",
+   "changes": "Evidence and current_state cited auth.rs:85-107 (the AuthFailure enum) for \"tokens matched in constant time with no identity, scope, audience or expiry\"; re-pointed to auth.rs:198-212 where the comparison and the identity-free Ok(()) are. Statuses upheld (UNDECIDED / NOT_IMPLEMENTED / CODE_VERIFIED / HUMAN_DECISION_REQUIRED).",
+   "checked": "Opened correlation.rs:25-70, instrument.rs:280-322 (no argument logging on the call line), auth.rs:176-215; re-ran the identity and audit-log absence greps."
+  },
+  {
+   "question_id": "Q170",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened OBSERVABILITY.md:8-24 (stderr only, TN_LOG_UNTRUSTED) and 68-74 (never logged), redact.rs:96-111 (query, fragment, userinfo stripped), auth.rs:56-74 (Debug prints count, never tokens); confirmed debug_logging_does_not_write_rmcp_payloads passes in test_all.log; re-ran the audit/tamper-evidence absence grep (no output)."
+  },
+  {
+   "question_id": "Q171",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened serve.rs:450-485 and 318-334, lib.rs:50-66, auth.rs:85-107, metrics.rs:1-15; grep -rniE \"auth|rate_limit|refused|unauthor\" crates/tn-observability/src/metrics.rs crates/tn-mcp-remote/src/health.rs found only the auth-mode field in the probe body and no auth-failure or rate-limit counter; serve.rs calls only metrics.log_snapshot(); checked #93 line on SEC-24 remainder."
+  },
+  {
+   "question_id": "Q172",
+   "verdict": "CORRECTED",
+   "changes": "Added an absence grep over docs/06-runbooks/incident-response.md backing the claim that the runbook has no credential-compromise, abuse or vulnerability section (the 1-20 range alone could not show that). Statuses upheld; gaps kept (the Engineering gap overlaps #93 SEC-24 remainder, as its summary already says).",
+   "checked": "Opened incident-response.md in full (92 lines; section headings at 3-86), DEPLOYMENT.md:198-212 and 236-250 (rotation by two restarts; close public mode by unsetting both variables), SECURITY.md:1-30 and grep for disclosure/advisory/supported versions (line 81: only latest release gets fixes; no disclosure timeline); #93 line on SIGHUP re-read; re-ran the audit-log absence grep."
+  },
+  {
+   "question_id": "Q173",
+   "verdict": "CORRECTED",
+   "changes": "Evidence cited incident-response.md:1-20 for the communication rules, which are at lines 79-84 (1-20 is purpose, severity and first response); re-pointed the evidence and the current_state link. Statuses upheld; no legal conclusion is drawn (Legal Counsel named).",
+   "checked": "Opened incident-response.md:75-92, SECURITY.md:1-30 and grep for disclosure/advisory (no notification commitment; line 81 supported versions), SECURITY-MODEL.md:279-291; re-ran the tenant/entitlement grep."
+  },
+  {
+   "question_id": "Q174",
+   "verdict": "CORRECTED",
+   "changes": "Narrowed the release.yml:212-241 note: that range generates and merges the SBOM; attestation is a later step (attest-sbom at line 306), not in the cited range. Statuses upheld: grep of CONTRIBUTING.md, Claude.md, RELEASE.md and docs/01-program for adversarial/security review/threat model/pen test found no rule requiring a pre-release security review, so UNDECIDED and PARTIAL stand.",
+   "checked": "Opened security-scan.yml (push/PR/weekly cron, cargo audit --deny warnings, cargo-deny, issue on failure), fuzz.yml (59 lines; six targets in fuzz/fuzz_targets), release.yml:210-242 and grep for attest, pull_request_template.md (38 lines; items 26-27 only security checks), SECURITY-MODEL.md:18-32; read #67 M9/M10 adversarial-review lines and #55 in the issue index; grep -rniE \"adversarial|security|review|audit\" CONTRIBUTING.md Claude.md docs/04-ops-reference/RELEASE.md (no review requirement; Claude.md:87 is a spec-content heading)."
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "chunk": "C03",
+ "verdicts": [
+  {
+   "question_id": "Q021",
+   "verdict": "CORRECTED",
+   "changes": "Added issue #39 as evidence (the rationale cited it without an evidence item); added to the assessment the observed fact that openbaladiati.tn and app.openbaladiati.tn remain in RESOURCE_HOSTS although #39 records the domain as repurposed. Statuses upheld: PORTAL-MATRIX default-stance column plus #39 record the current scope; expansion is an open owner item (#68 item 26), gap correctly says it is already tracked.",
+   "checked": "Opened profile.rs:17-79 and :205-270, allowlist.rs:65-89, PORTAL-MATRIX.md:14-25, RECON-2026-08.md:19-35, environnement.rs:120-147; read #39, #68 item 26 and #82 TOOL-28 from the saved issue files."
+  },
+  {
+   "question_id": "Q022",
+   "verdict": "CORRECTED",
+   "changes": "Widened the portal-drift.yml citation from :32-37 (only the cron block) to :1-37 so it covers the stated purpose, and corrected its note (it runs all live suites weekly, reporting only). Statuses upheld.",
+   "checked": "Opened MCP-06 spec:1-12, profile.rs:205-270, rate.rs:159-275, allowlist.rs:65-89, portal-drift.yml:1-40; re-ran the cadence absence grep (0 lines) and a broader grep for frequency/license: only INS observation Frequency and CKAN dataset-level license_id exist, neither a source-level attribute."
+  },
+  {
+   "question_id": "Q023",
+   "verdict": "CORRECTED",
+   "changes": "Fixed a wrong citation in current_state: the 64-entry / 256 MiB parsed-file cache is at rows.rs:1101-1112, not rows.rs:419-431 (that range builds the cache key). CONFLICTING upheld: #68 item 22 and cache-refresh.md decide CKAN metadata is not cached and state-and-cache-policy describes on-demand retrieval, while PORTAL-MATRIX:18 records transport stance as CKAN + local index, which no code implements.",
+   "checked": "Opened ARCHITECTURE.md:60-75, state-and-cache-policy.md:12-30, cache-refresh.md:10-27, policy.rs:146-199, rows.rs:419-431 and 1092-1112, read_pdf (rows.rs:710+, no cache), ins server.rs:396-425, interieur_server.rs:636-698; re-ran the database absence grep (only two misled comments)."
+  },
+  {
+   "question_id": "Q024",
+   "verdict": "CORRECTED",
+   "changes": "The record claimed nothing records validator support; a broader grep found crates/tn-html-crawl/tests/environnement_live.rs:46-70, which records (2026-08-17) that all environment workbooks share one Last-Modified deploy stamp. Added it as evidence and qualified current_state, assessment and the gap summary; added client.rs:29-32 as the source of the 32 MiB figure. Statuses upheld (UNDECIDED, PARTIAL, CODE_VERIFIED, EXTERNALLY_VERIFIABLE).",
+   "checked": "Opened client.rs:318-346, 475-520, 726-827; models.rs:125-133; interieur.rs:119-128; cache-refresh.md:29-50; re-ran the etag absence grep (0 lines) and the dcat_page consumer grep (0 lines outside the client, also checked tests/); broader grep for last-modified found the environnement_live counter-example."
+  },
+  {
+   "question_id": "Q025",
+   "verdict": "CORRECTED",
+   "changes": "Two citation fixes: registry.rs range extended to 66-118 so it includes the 60 s TIMER_TICK the note cites; divisions.rs:288-300 (start of assemble, which does not show disagreement reporting) replaced by divisions.rs:1-40, the module contract that states disagreements are enumerated. Statuses upheld.",
+   "checked": "Opened registry.rs:60-125, xml.rs:118-143, interieur.rs:465-480, environnement.rs:120-147, resource_map.rs:325-372 and its callers (places.rs:502,527 call validate per request), observations.rs:1150-1170, divisions.rs:1-40 and 288-300, envelope.rs:300-317, CONTRIBUTING.md:50-56; re-ran the cron/scheduler absence grep (only acronym matches)."
+  },
+  {
+   "question_id": "Q026",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Traced the fresh-hit provenance claim: entry.rs:40-55 stale_age() is None for Fresh; envelope.rs:389-406 from_cache then calls for_portal with the call time, so a fresh cache hit up to the TTL old is stamped as retrieved now (confirmed). Opened policy.rs:1-24 and 146-199, rows.rs:419-431 (cache key tabular-{resource_id}), cache-refresh.md:10-27, #93 item on per-page re-reads; re-ran both absence greps (one unrelated comment; no store). P1 on the bug gap kept: it contradicts the envelope's own stated meaning of retrieved_at."
+  },
+  {
+   "question_id": "Q027",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "All four cited tests found as passed in logs/test_all.log (lines 67, 68, 90, 798) and their fn definitions exist; opened CONTRIBUTING.md:26-31 (hard rule: no write operations), tn-http client.rs:318-342 (POST documented as a read verb, retries safe), rows.rs:380-460 (uncached resource_show, then key from resource id and sheet only, get_or_refresh single-flight), state-and-cache-policy.md:32-60 (OS lock, staged/synced/renamed writes). DECIDED rests on the CONTRIBUTING hard rule."
+  },
+  {
+   "question_id": "Q028",
+   "verdict": "CORRECTED",
+   "changes": "Added #93 as an evidence item for the assessment claim that GitHub Actions currently runs no jobs (previously asserted without an evidence item); widened the inline portal-drift.yml citation to 1-37. Statuses and gap upheld.",
+   "checked": "Three cited tests found passed in test_all.log (lines 1005, 1006, 1343) with fn definitions present; opened CONTRIBUTING.md:46-56, runtime.rs:140-200 (baseline load/observe/save), drift.rs variants and test module boundary (line 380), environnement_server.rs:610-640 (SelectorMatchedNothing and record_incomplete), REVERIFY-2026-12-11.md:78-101 and 139-160; re-ran both absence greps and a broader one (record_incomplete and drift in interieur_server.rs appear only in tests/comments; MappedResourceMissing/DatastoreDeactivated only in drift.rs tests and a health.rs test)."
+  },
+  {
+   "question_id": "Q029",
+   "verdict": "CORRECTED",
+   "changes": "Assessment said the decision against per-portal TTL settings exists only in a code comment; it is recorded in docs/01-program/COMPATIBILITY.md:327-337 (added as doc evidence). Noted that its rationale (only tn-ins-mcp caches across calls) is inaccurate against the in-process caches in code. Registry citation range extended to 66-118. Statuses upheld: that decision covers configurability, not cadence-based refresh.",
+   "checked": "Both cited tests found passed in test_all.log (lines 48, 1745) with fn definitions present; opened policy.rs:1-25 and 146-199, retry.rs:30-75 (five attempts default, registre 8, comment pointing at the TTL decision), registry.rs:66-118, PORTAL-MATRIX.md:14-25; grepped docs for _CACHE_TTL_SECS and read COMPATIBILITY.md:305-340 and MCP-01 spec:249-255; re-ran the cadence absence grep (0)."
+  },
+  {
+   "question_id": "Q030",
+   "verdict": "CORRECTED",
+   "changes": "The claim that ARCHITECTURE.md overstates layering rested only on a review-file ID (X4-F02), which may not be cited as evidence. Re-verified in the repo and replaced with code evidence: server.rs:236-246 (PORTAL_TOOLS) and catalog.rs:1025-1030 (host-to-portal match) contradict ARCHITECTURE.md:43. Gap summary updated the same way. Statuses upheld.",
+   "checked": "Opened CONTRIBUTING.md:36-42, ARCHITECTURE.md:25-58 and 74-78, registry.rs:176-194, rate.rs and allowlist.rs ranges, governorates.rs:1-64; re-ran the adapter-trait absence grep (1 match, Connector) and a broader grep for every trait in non-test code (Clock, TransportObserver, Connector only)."
+  },
+  {
+   "question_id": "Q031",
+   "verdict": "CORRECTED",
+   "changes": "Softened the sibling-fallback finding: README/ARCHITECTURE say the bundle can often answer from a sibling, which is ambiguous rather than false (the error suggests the harvesting catalogue and the caller can follow it in the same server); reworded current_state and assessment accordingly, lowered G-Q031-2 from P2 to P3 and retitled it. Fixed inline ARCHITECTURE range to 82-85. The search silent-omission bug (G-Q031-1, P2) confirmed and kept; no existing issue or prior-audit item found for it.",
+   "checked": "Opened registry.rs:1015-1042 and its test a_down_portal_points_at_the_harvester_that_has_a_copy (fn at :1224, passed at test_all.log:267); server.rs:1140-1202 (missed portals only logged, SearchHits has no skipped field, all-fail yields empty results); README.md:234-239; ARCHITECTURE.md:80-86; grepped AUDIT-2026-11-27.md and open issues for an existing record of the search omission (none)."
+  },
+  {
+   "question_id": "Q032",
+   "verdict": "CORRECTED",
+   "changes": "Two claims rested only on review-file IDs (U07-F03, U07-F04). Re-verified in the repo and replaced with code evidence: interieur_server.rs:326-331 and :629-631 (generic search schema invites Arabic but searches the French catalogue only) and environnement_server.rs:100, :554-583 (fetch uses the 50-row default window with no paging signal). Statuses and gap upheld.",
+   "checked": "Opened server.rs:48-118 (PortalReport fields), window.rs:1-20, interieur_server.rs:82, INS server.rs:183 and :273, envelope.rs:300-317, models.rs:127-132; the_tool_schemas_match_the_golden_record exists at protocol.rs:451 and passed (test_all.log:763); re-ran the adapter-trait absence grep."
+  }
+ ]
+}

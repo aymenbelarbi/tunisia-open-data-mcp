@@ -82,7 +82,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No decision names needed indexes; the MCP builds none (absence verified), and lookups are either portal-side or linear scans, so implementation is not implemented; which indexes the portals have is outside the repository.",
-   "current_state": "No index or specialised access structure is built or persisted. Identifier lookups rely on the portal (`resource_show`, `package_show`) or on exact string match over cached lists: `Catalogue::cube` and `resolve_cube` scan all cubes linearly and rank substring hits by name length (`crates/tn-ins-client/src/catalogue.rs:133-165`). Text search is delegated to CKAN's `q` or to substring containment over folded names in process; folding and the 24-entry governorate table give name equivalence, not an index (`crates/tn-mcp-common/src/governorates.rs:128-149`). Date ranges are text comparison over a fetched window (`crates/tn-ckan-server/src/climate.rs:371-392`). Geographic search is a linear haversine pass over fetched rows (`crates/tn-ckan-server/src/places.rs:554-560`). Hierarchy (governorate > delegation > imada) is assembled per call from four datasets (`crates/tn-html-crawl/src/divisions.rs:288-515`). No cross-dataset relationship structure exists.",
+   "current_state": "No index or specialised access structure is built or persisted. Identifier lookups rely on the portal (`resource_show`, `package_show`) or on exact string match over cached lists: `Catalogue::cube` and `resolve_cube` scan all cubes linearly and rank substring hits by name length (`crates/tn-ins-client/src/catalogue.rs:133-165`). Text search is delegated to CKAN's `q` or to substring containment over folded names in process; folding and the 24-entry governorate table give name equivalence, not an index (`crates/tn-mcp-common/src/governorates.rs:64-149`). Date ranges are text comparison over a fetched window (`crates/tn-ckan-server/src/climate.rs:371-392`). Geographic search is a linear haversine pass over fetched rows (`crates/tn-ckan-server/src/places.rs:554-560`). Hierarchy (governorate > delegation > imada) is assembled per call from four datasets (`crates/tn-html-crawl/src/divisions.rs:288-515`). No cross-dataset relationship structure exists.",
    "evidence": [
     {
      "type": "code",
@@ -91,8 +91,8 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-mcp-common/src/governorates.rs:128-149",
-     "note": "24-entry governorate table; governorate() and same_place() match French, Arabic and Latin spellings folded; the only shared entity vocabulary."
+     "ref": "crates/tn-mcp-common/src/governorates.rs:64-149",
+     "note": "GOVERNORATES: [Governorate; 24] table (line 64); governorate() and same_place() match French, Arabic and Latin spellings folded, by linear find; the only shared entity vocabulary."
     },
     {
      "type": "code",
@@ -116,8 +116,8 @@
     },
     {
      "type": "absence",
-     "ref": "grep -rniE 'tantivy|rstar|hnsw|inverted index|btreeindex|trie' --include=*.rs --include=Cargo.toml crates servers",
-     "note": "No index structure beyond std collections; any BTreeMap use is for ordered maps of arguments, not indexes."
+     "ref": "grep -rniE 'tantivy|rstar|hnsw|inverted.index|btreeindex|\\btrie\\b|kdtree|kd_tree|geohash' --include=*.rs --include=Cargo.toml crates servers",
+     "note": "2 matches, both false positives on the French word 'pluviométrie' (crates/tn-mcp-common/src/text.rs:485, crates/tn-ckan-server/src/server.rs:40); no index or spatial structure crate or type. (The earlier unbounded 'trie' pattern matched 362 lines such as 'entries'/'retries' and was unsound.)"
     }
    ],
    "assessment": "Inference: scale today is small (78 INS cubes, hundreds of rows per pinned resource, at most 2,000 rows per climate station read), so linear scans are not shown to be a problem; no measurement of scan cost exists in the repository. The need for indexes arises only if a local store is introduced. Portal-side indexing is the portal's concern and unknown to this audit (not established).",
@@ -208,7 +208,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "A rule of not normalising across datasets is documented, but no document allocates transformations between fetch-time and query-time, so the decision is undecided; fetch-time parsing and sanitising exist while normalisation is deliberately absent, hence partial.",
-   "current_state": "There is no ingestion pipeline; the nearest stage is fetch-and-parse on demand. Done when a file is fetched: bounded parse of XLSX/XLS/CSV into typed cells, header detection with a confidence level, column type inference, error cells kept as text, cell truncation at 32 KiB (`crates/tn-tabular/src/parse.rs:584-600`, `crates/tn-tabular/src/limits.rs:49-80`), and sanitising of every portal string before output (`crates/tn-ckan-server/src/rows.rs:241-262`). Column names are kept verbatim and never tidied (`crates/tn-tabular/src/table.rs:77-86`). Done at call time: name folding and matching, comma-decimal parsing of climate values, local date windows, distance, sorting and paging. Deliberately not done anywhere: renaming or normalising columns across datasets, unit conversion and date normalisation (`docs/01-program/COMPATIBILITY.md:530-535`, `README.md:948-952`, `docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-125`). No transformed result is persisted; only the parsed table is cached for 24 h.",
+   "current_state": "There is no ingestion pipeline; the nearest stage is fetch-and-parse on demand. Done when a file is fetched: bounded parse of XLSX/XLS/CSV into typed cells, header detection with a confidence level, column type inference, error cells kept as text, cell truncation at 32 KiB (`crates/tn-tabular/src/parse.rs:584-600`, `crates/tn-tabular/src/limits.rs:49-80`), and sanitising of every portal string before output (`crates/tn-ckan-server/src/rows.rs:275-292`). Column names are kept verbatim and never tidied (`crates/tn-tabular/src/table.rs:77-86`). Done at call time: name folding and matching, comma-decimal parsing of climate values, local date windows, distance, sorting and paging. Deliberately not done anywhere: renaming or normalising columns across datasets, unit conversion and date normalisation (`docs/01-program/COMPATIBILITY.md:530-535`, `README.md:948-952`, `docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-125`). No transformed result is persisted; only the parsed table is cached for 24 h.",
    "evidence": [
     {
      "type": "code",
@@ -227,8 +227,8 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-ckan-server/src/rows.rs:241-262",
-     "note": "Sanitiser walks every column name and cell before output."
+     "ref": "crates/tn-ckan-server/src/rows.rs:275-292",
+     "note": "A Sanitiser cleans every column name (clean.text) and every row (clean.row) of the fetched window before output, and its changes become caveats."
     },
     {
      "type": "doc",
@@ -248,7 +248,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-server/src/climate.rs:339-363",
-     "note": "valeur typed text upstream; comma replaced by dot, parsed as f64, non-finite dropped and counted."
+     "note": "valeur typed text upstream; comma replaced by dot, parsed as f64, non-finite values rejected (the caller counts rejected rows, line 787)."
     }
    ],
    "assessment": "Inference: leaving normalisation to the reader preserves provenance and avoids confident wrong merges (the project's stated worst failure mode in CONTRIBUTING.md:47-53), but it pushes cleaning, unit reconciliation and date handling onto the model, with no rules written for them. Which fetch-time versus call-time transforms are intended (for example comma decimals, date text) is knowable only from code.",
@@ -286,7 +286,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "The SQL refusal is a documented decision, but the positive query model clients should use is not decided (#68 item 21 is open), so UNDECIDED; each adapter has its own tool-argument model, which is partial consistency; traced in code.",
-   "current_state": "There is no query language. Clients call tools with typed arguments, each family with its own vocabulary. CKAN: exact-match `filters` (string map), full-text `query`, `fields`, `sort`, `limit`, `offset` passed to `datastore_search` (`crates/tn-ckan-server/src/rows.rs:49-80`, `crates/tn-ckan-client/src/client.rs:524-546`). INS: indicator keys, region, dimension-id to element-key filters and `from_year`/`to_year`, translated into a `GetData` selection that the portal computes (`crates/tn-ins-client/src/server.rs:204-262`). Spreadsheet and Interior/Environment tools offer only `limit`, `offset` (and `sheet`) over a parsed table (`crates/tn-ckan-server/src/rows.rs:82-101`). Typed tools add their own arguments, for example climate `from`/`to` and places `near`/`within_km`. Consistency mechanisms are structural: one result envelope with caveats, one error taxonomy, shared windows and a rule that unknown arguments are refused (`docs/01-program/ARCHITECTURE.md:30-40`). SQL is excluded by documented rule (`docs/01-program/COMPATIBILITY.md:387-391`), enforced by a passing conformance test. The owner has not answered whether compiled structured predicates are allowed (#68 item 21).",
+   "current_state": "There is no query language. Clients call tools with typed arguments, each family with its own vocabulary. CKAN: exact-match `filters` (string map), full-text `query`, `fields`, `sort`, `limit`, `offset` passed to `datastore_search` (`crates/tn-ckan-server/src/rows.rs:49-80`, `crates/tn-ckan-client/src/client.rs:524-546`). INS: indicator keys, region, dimension-id to element-key filters and `from_year`/`to_year`, translated into a `GetData` selection that the portal computes (`crates/tn-ins-client/src/server.rs:204-262`). Spreadsheet and Interior/Environment tools offer only `limit`, `offset` (and `sheet`) over a parsed table (`crates/tn-ckan-server/src/rows.rs:82-101`). Typed tools add their own arguments, for example climate `from`/`to` and places `near`/`within_km`. Consistency mechanisms are structural: one result envelope with caveats and one error taxonomy (`docs/01-program/ARCHITECTURE.md:30-40`), shared windows, and refusal of unknown arguments in the shared dispatch before a tool runs (`crates/tn-mcp-common/src/instrument.rs:40-49`). SQL is excluded by documented rule (`docs/01-program/COMPATIBILITY.md:387-391`), enforced by a passing conformance test. The owner has not answered whether compiled structured predicates are allowed (#68 item 21).",
    "evidence": [
     {
      "type": "code",
@@ -312,6 +312,11 @@
      "type": "doc",
      "ref": "docs/01-program/ARCHITECTURE.md:30-40",
      "note": "Documents the shared invariants (envelope, caveats, error kinds, dispatch) that give uniform result semantics, not a uniform query model."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/instrument.rs:40-49",
+     "note": "Shared dispatch refuses any argument a tool does not take, naming it and the accepted arguments (TOOL-08), so every input schema's additionalProperties:false is enforced uniformly."
     },
     {
      "type": "doc",
@@ -351,7 +356,7 @@
      "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
     },
     {
-     "gap_id": "G-Q064-1",
+     "gap_id": "G-Q064-2",
      "type": "Documentation",
      "priority": "P2",
      "owner_role": "Technical Lead",
@@ -413,7 +418,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE 'group_by|groupby|\\.sum::<|median|percentile|stddev' --include=*.rs crates servers",
-     "note": "No computed aggregate in non-test code; the tools return rows, series or table descriptions, never computed aggregates (matches seen are comments or unrelated)."
+     "note": "All matches are in crates/tn-http/tests/portal_characterisation.rs (latency percentiles of a measurement harness); none in tool code. A broader check, grep -rnE '\\.sum(::<[^>]*>)?\\(\\)|\\baverage\\b|\\bmean\\b|\\bavg\\b' crates servers --include=*.rs, finds only internal sums (retry budget, fixed delegation/imada totals in divisions.rs:480-490) and metrics means: no caller-facing grouping or aggregation operation."
     },
     {
      "type": "test",
@@ -449,7 +454,7 @@
      "acceptance": "A dated decision is recorded in the repository (ADR or KNOWN-LIMITATIONS.md) stating, per operation class (range filter, group/aggregate, join, geospatial, time series), whether the MCP supports it, delegates it, or declares it out of scope, and #68 item 21 is ticked with a link to it."
     },
     {
-     "gap_id": "G-Q065-1",
+     "gap_id": "G-Q065-2",
      "type": "Documentation",
      "priority": "P2",
      "owner_role": "Technical Lead",
@@ -471,7 +476,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No decision specifies cross-dataset behaviour; the product has no cross-dataset query (absence verified), only name matching and one fixed join, so not implemented.",
-   "current_state": "There is no canonical cross-source schema, no record linkage and no cross-dataset query. The nearest elements: a 24-entry governorate table that resolves French, Arabic and Latin spellings to one entry (`crates/tn-mcp-common/src/governorates.rs:128-149`, test passed), used by place, taxi and INS name filters; and the Interior administrative-division assembly that joins governorates, delegations and imadas from four fixed datasets by folded governorate name and reports source disagreements rather than choosing (`crates/tn-html-crawl/src/divisions.rs:288-515`). Entity keys differ by source (INS region element keys, CKAN free-text governorate columns, Interior names). Units are returned verbatim and may conflict (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-125`); dates are source text (CKAN naive ISO, Interior YYYY/MM/DD, INS yyyy or m.yyyy) with no date library in the query paths. Documents state that nothing is normalised across datasets.",
+   "current_state": "There is no canonical cross-source schema, no record linkage and no cross-dataset query. The nearest elements: a 24-entry governorate table that resolves French, Arabic and Latin spellings to one entry (`crates/tn-mcp-common/src/governorates.rs:64-149`, test passed), used by place, taxi and INS name filters; and the Interior administrative-division assembly that joins governorates, delegations and imadas from four fixed datasets by folded governorate name and reports source disagreements rather than choosing (`crates/tn-html-crawl/src/divisions.rs:288-515`). Entity keys differ by source (INS region element keys, CKAN free-text governorate columns, Interior names). Units are returned verbatim and may conflict (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-125`); dates are source text (CKAN naive ISO, Interior YYYY/MM/DD, INS yyyy or m.yyyy) with no date library in the query paths. Documents state that nothing is normalised across datasets.",
    "evidence": [
     {
      "type": "absence",
@@ -480,8 +485,8 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-mcp-common/src/governorates.rs:128-149",
-     "note": "24-entry governorate table; governorate() and same_place() match French, Arabic and Latin spellings folded; the only shared entity vocabulary."
+     "ref": "crates/tn-mcp-common/src/governorates.rs:64-149",
+     "note": "GOVERNORATES: [Governorate; 24] (line 64); governorate() and same_place() match French, Arabic and Latin spellings folded; the only shared entity vocabulary."
     },
     {
      "type": "test",
@@ -517,6 +522,11 @@
      "type": "issue",
      "ref": "#82",
      "note": "TOOL-24 (open, in M20): no stable geographic identifiers, divisions, INS regions, CKAN spatial fields and taxi governorates cannot be joined."
+    },
+    {
+     "type": "issue",
+     "ref": "#68",
+     "note": "Item 26 (open): asks which new sources matter and whether a non-government source (OCHA/HDX COD-AB) is acceptable for the geography spine."
     }
    ],
    "assessment": "Inference: a cross-dataset answer today is assembled by the model, using governorate names as the only common key, and unit and period compatibility is the model's responsibility. The refusal to normalise is consistent with the project's failure-mode rule, but it means the MCP cannot promise consistent entity, unit or temporal semantics across datasets. The geography spine depends on a source decision (a non-government source such as HDX COD-AB is an open owner question in #68).",
@@ -537,7 +547,7 @@
      "priority": "P2",
      "owner_role": "Data Steward",
      "title": "Decide and specify cross-dataset semantics: shared geography key, entity vocabulary, units and time basis",
-     "summary": "No canonical cross-source schema, record linkage or cross-dataset join exists; the nearest things are the 24-governorate table and the Interior division join. Existing TOOL-24 (open, in #82) proposes a shared gazetteer crate; #68 item on the geography spine asks whether a non-government source is acceptable. A decision on what cross-dataset consistency the MCP promises (names only, codes, units, periods) is required before any cross-dataset tool.",
+     "summary": "No canonical cross-source schema, record linkage or cross-dataset join exists; the nearest things are the 24-governorate table and the Interior division join. Existing TOOL-24 (open, in #82) proposes a shared gazetteer crate; #68 item 26 asks whether a non-government source is acceptable. A decision on what cross-dataset consistency the MCP promises (names only, codes, units, periods) is required before any cross-dataset tool.",
      "acceptance": "A recorded decision names the identifier scheme for governorates and delegations and the source it comes from, and states whether unit and period harmonisation is in or out of scope; TOOL-24 is updated or closed accordingly."
     }
    ],
@@ -631,6 +641,11 @@
     },
     {
      "type": "code",
+     "ref": "crates/tn-ins-client/src/server.rs:262-280",
+     "note": "INS value window Window::new(500, 1_000) and SERIES_PER_PAGE = 40."
+    },
+    {
+     "type": "code",
      "ref": "crates/tn-tabular/src/limits.rs:49-80",
      "note": "Default ingestion bounds: 100,000 rows, 512 columns, 32 KiB per cell, 5,000,000 cells, 64 MiB input."
     },
@@ -652,7 +667,7 @@
     {
      "type": "code",
      "ref": "crates/tn-ckan-server/src/climate.rs:339-363",
-     "note": "valeur typed text upstream; comma replaced by dot, parsed as f64, non-finite dropped and counted."
+     "note": "valeur typed text upstream; comma replaced by dot, parsed as f64, non-finite values rejected (the caller counts rejected rows, line 787)."
     },
     {
      "type": "code",
@@ -783,7 +798,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No decision requires cost-based choices; no join algorithm, order selection, statistics or strategy choice exists (absence verified).",
-   "current_state": "Join order, join algorithms and aggregation strategies do not exist because there are no general joins or aggregates. The only data-driven decisions are hand-coded: climate asks the station for its measurement vocabulary before choosing an equality filter and refuses an ambiguous name rather than picking (`crates/tn-ckan-server/src/climate.rs:716-760`); `distinct` is sent only with a projection so a mistaken request does not become a whole-table scan (`crates/tn-ckan-client/src/client.rs:625-654`); the cache skips the portal when a fresh parse exists (`crates/tn-cache/src/policy.rs:146-172`). No table statistics, row counts or cost estimates are collected; DataStore `total` is passed through when reported.",
+   "current_state": "Join order, join algorithms and aggregation strategies do not exist because there are no general joins or aggregates. The only data-driven decisions are hand-coded: climate asks the station for its measurement vocabulary before choosing an equality filter and refuses an ambiguous name rather than picking (`crates/tn-ckan-server/src/climate.rs:716-760`); `distinct` is sent only with a projection so a mistaken request does not become a whole-table scan (`crates/tn-ckan-client/src/client.rs:625-654`); the cache skips the portal when a fresh parse exists (`crates/tn-cache/src/cache.rs:540-561`, with the 24 h parsed-file preset at `crates/tn-cache/src/policy.rs:146-156`). No table statistics, row counts or cost estimates are collected; DataStore `total` is passed through when reported.",
    "evidence": [
     {
      "type": "absence",
@@ -793,7 +808,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE 'group_by|groupby|\\.sum::<|median|percentile|stddev' --include=*.rs crates servers",
-     "note": "No computed aggregate in non-test code; the tools return rows, series or table descriptions, never computed aggregates (matches seen are comments or unrelated)."
+     "note": "All matches are in crates/tn-http/tests/portal_characterisation.rs (latency percentiles of a measurement harness); none in tool code, so no aggregation strategy exists to choose."
     },
     {
      "type": "code",
@@ -809,6 +824,11 @@
      "type": "test",
      "ref": "crates/tn-ckan-client/src/client.rs::distinct_rides_along_with_a_projection",
      "note": "Passed: distinct and fields travel together."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-cache/src/cache.rs:540-561",
+     "note": "get_or_refresh returns a fresh hit without calling the portal; only a miss or stale entry triggers the refresh closure."
     }
    ],
    "assessment": "Inference: not needed for the current single-source retrieval workload; the question is contingent on the scope decision and has no independent action.",
@@ -930,8 +950,17 @@
      "priority": "P3",
      "owner_role": "Technical Lead",
      "title": "Correct the stale 'SQL endpoint returns HTTP 500' statement in DatastoreQuery documentation",
-     "summary": "crates/tn-ckan-client/src/client.rs:524-529 says the SQL endpoint returns HTTP 500 on data.gov.tn so exact match and full text are the whole surface; lib.rs, COMPATIBILITY.md and read_only.rs record that it works since 2026-08-17 and the refusal rests on the injection surface. The contradictory doc invites the reversal that read_only.rs warns about.",
+     "summary": "crates/tn-ckan-client/src/client.rs:524-529 says the SQL endpoint returns HTTP 500 on data.gov.tn so exact match and full text are the whole surface; lib.rs, COMPATIBILITY.md and read_only.rs record that it works since 2026-08-17 and the refusal rests on the injection surface. The contradictory doc invites the reversal that read_only.rs warns about. The prior audit's TOOL-03 (docs/07-reference/AUDIT-2026-11-27.md, M12, closed) fixed the same stale sentence in the query_tabular_dataset schema (rows.rs) but this copy in the client crate's DatastoreQuery doc (line 527) survived.",
      "acceptance": "The doc comment states the refusal reason as the injection surface, consistent with lib.rs; grep for 'returns HTTP 500 on data.gov.tn' in crates finds no statement presented as current."
+    },
+    {
+     "gap_id": "G-Q071-3",
+     "type": "Documentation",
+     "priority": "P2",
+     "owner_role": "Technical Lead",
+     "title": "Publish a query-capability matrix per tool: supported operators, pushdown versus local, bounds and consistency across adapters",
+     "summary": "Each tool defines its own argument vocabulary (CKAN filters/query/sort/fields; INS dimension filters and from_year/to_year; climate from/to applied locally; spreadsheet reads with limit/offset only). No document lists which operations each tool supports, whether they run at the portal or in-process, and which cap applies, so semantic consistency across adapters cannot be checked.",
+     "acceptance": "A table in docs/ lists every data-returning tool with filter, sort, projection, range, paging and search support, execution site (portal or in-process) and cap, and a conformance test compares it with the tool schemas."
     }
    ],
    "csv_summary": {
@@ -1020,17 +1049,17 @@
     {
      "type": "absence",
      "ref": "grep -rniE 'sampl(e|ing)|approx|stddev|variance|percentile|confidence interval|random' --include=*.rs crates servers | grep -vi 'test\\|approximate_bytes\\|sampling the values\\|sampled'",
-     "note": "No statistical or sampling code; remaining matches are byte-weight estimates and comments about reading data."
+     "note": "45 lines remain, all comments, doc strings, test names, fixtures or non-statistical uses: a metrics sample dropped on a poisoned mutex (tn-observability/src/metrics.rs:237), refresh-schedule jitter from RandomState (tn-ckan-server/src/registry.rs:572-581), a coverage sample size in profile.rs, and prose. No sampling, approximation or statistical method operates on returned data."
     },
     {
      "type": "absence",
      "ref": "grep -rniE 'group_by|groupby|\\.sum::<|median|percentile|stddev' --include=*.rs crates servers",
-     "note": "No computed aggregate in non-test code; the tools return rows, series or table descriptions, never computed aggregates (matches seen are comments or unrelated)."
+     "note": "All matches are in crates/tn-http/tests/portal_characterisation.rs (latency percentiles of a measurement harness); none in tool code: no computed aggregate is returned."
     },
     {
      "type": "code",
      "ref": "crates/tn-ckan-server/src/climate.rs:339-363",
-     "note": "valeur typed text upstream; comma replaced by dot, parsed as f64, non-finite dropped and counted."
+     "note": "valeur typed text upstream; comma replaced by dot, parsed as f64, non-finite values rejected (the caller counts rejected rows, line 787)."
     },
     {
      "type": "code",
@@ -1046,6 +1075,16 @@
      "type": "code",
      "ref": "crates/tn-ckan-server/src/climate.rs:797-805",
      "note": "Total order including value so paging is reproducible."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-tabular/src/parse.rs:846",
+     "note": "Column type is inferred over every data row of the column (infer_column_type over data_rows), not a sample."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-common/src/envelope.rs:274-283",
+     "note": "Every result envelope carries retrieved_at as an RFC 3339 UTC timestamp."
     }
    ],
    "assessment": "Inference: because the product returns source values and no derived statistics, the interpretability risk is concentrated in two places: values that are windows presented as series (disclosed by caveat) and rounding of distances. If aggregation is introduced, stating precision, null handling, window and method would be mandatory because sample windows are not random samples.",

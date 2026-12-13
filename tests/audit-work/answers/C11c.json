@@ -95,7 +95,7 @@
     {
      "type": "absence",
      "ref": "grep -rnE 'peer_info|client_info|clientInfo|client_capabilities|\\.meta\\b|get_progress_token|progressToken' crates servers --include=*.rs",
-     "note": "Non-test hits: only instrument.rs:229 and progress.rs:12 (progress token). No code reads client name, version or capabilities."
+     "note": "Non-test hits that READ client metadata: only instrument.rs:229 (get_progress_token) and the progress.rs:12 doc comment. The other hits (error.rs:279, :312) are the server writing and reading its own error object in a result's _meta, not client input. No code reads client name, version or capabilities."
     },
     {
      "type": "code",
@@ -266,7 +266,7 @@
     {
      "type": "absence",
      "ref": "grep -rniE 'nonce|replay|idempotency.?key|jti' --include=*.rs crates servers",
-     "note": "No replay-protection construct exists in the code; replay safety rests on stateless idempotent reads."
+     "note": "The only hits are the substring 'nOnce' in FnOnce bounds (tn-cache/src/cache.rs:546, tn-mcp-common/src/blocking.rs:69,92,113); no nonce, replay window, idempotency key or jti construct exists. Replay safety rests on stateless idempotent reads."
     }
    ],
    "assessment": "Adequate for public read-only data. Gaps are by design rather than defects: no replay protection (harmless for reads, but the bearer token can be replayed by anyone who captures it, and TLS is out of scope of the library); enumeration is not restricted because nothing is confidential; `InterieurClient::dataset_page_in` interpolates a slug unescaped and relies on its caller's validation (`crates/tn-html-crawl/src/interieur.rs:908-913`), a latent defence-in-depth issue. If Resources are ever added, the URI scheme, authorization and traversal rules would need a fresh decision.",
@@ -448,7 +448,7 @@
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "SECURITY-MODEL and COMPATIBILITY decide input validation at every boundary and refusal of undeclared arguments; dispatch enforces schema-derived rules for every tool and tests passed. PARTIAL because string lengths are unbounded, some validation runs after the portal lookup, and operation-specific authorization does not exist (all tools read-only).",
-   "current_state": "Every tool goes through one dispatch function, which refuses undeclared arguments by name, refuses a fractional value for an integer argument, clamps a count (a schema `maximum` plus `default`) with a caveat, and refuses any other out-of-range number, all before the tool is polled (`crates/tn-mcp-common/src/instrument.rs:205-217`, `:415-445`, `:486-551`). Bounds come from the tool's own schema, so they are stated once. Types are checked by serde deserialisation into per-tool argument structs; failures are reshaped into the family's `invalid_arguments` result (`tests/conformance/tests/instrumentation.rs:847`). Tools then apply per-field rules: CKAN names and UUIDs (`crates/tn-mcp-security/src/validate.rs:152-207`), formats (`crates/tn-ckan-server/src/catalog.rs:427-435`), dates and years (`tests/conformance/tests/client_simulation.rs:845`), coordinates, INS dimension ids against the cube's catalogue before any request (`crates/tn-ins-client/src/observations.rs:477`), Interior slugs. Every tool declares both input and output schemas and every schema says `additionalProperties: false` (test `every_tool_declares_both_schemas`, passed). Operation-specific authorization is not applicable beyond the edge bearer gate: no tool differs in privilege. Gaps: only one argument carries a length cap (`tags`, `crates/tn-ckan-server/src/catalog.rs:123`), so free-text strings are bounded only by the 4 MiB HTTP body cap and unbounded over stdio; review finding U01-F02 records that `get_dataset_metadata`-style tools validate ids after the portal lookup, so a malformed id waits for the registry and is reported as a portal outage.",
+   "current_state": "Every tool goes through one dispatch function, which refuses undeclared arguments by name, refuses a fractional value for an integer argument, clamps a count (a schema `maximum` plus `default`) with a caveat, and refuses any other out-of-range number, all before the tool is polled (`crates/tn-mcp-common/src/instrument.rs:205-217`, `:415-445`, `:486-551`). Bounds come from the tool's own schema, so they are stated once. Types are checked by serde deserialisation into per-tool argument structs; failures are reshaped into the family's `invalid_arguments` result (`tests/conformance/tests/instrumentation.rs:847`). Tools then apply per-field rules: CKAN names and UUIDs (`crates/tn-mcp-security/src/validate.rs:152-207`), formats (`crates/tn-ckan-server/src/catalog.rs:427-435`), dates and years (`tests/conformance/tests/client_simulation.rs:845`), coordinates, INS dimension ids against the cube's catalogue before any request (`crates/tn-ins-client/src/observations.rs:477`), Interior slugs. Every tool declares both input and output schemas (test `every_tool_declares_both_schemas`, passed) and every input schema says `additionalProperties: false` at the root (test `every_input_schema_is_closed_and_uses_only_standard_keywords`, `tests/conformance/tests/client_portability.rs:387`, passed). Operation-specific authorization is not applicable beyond the edge bearer gate: no tool differs in privilege. Gaps: only one argument carries a schema-declared size cap (`tags`, at most 10 items, `crates/tn-ckan-server/src/catalog.rs:123`); CKAN names are capped at 100 characters by the `ckan_name` validator (`crates/tn-mcp-security/src/validate.rs:164-166`) and UUIDs have a fixed shape, but free-text strings are bounded only by the 4 MiB HTTP body cap and unbounded over stdio; review finding U01-F02 records that `get_dataset_metadata`-style tools validate ids after the portal lookup, so a malformed id waits for the registry and is reported as a portal outage.",
    "evidence": [
     {
      "type": "doc",
@@ -488,12 +488,22 @@
     {
      "type": "test",
      "ref": "tests/conformance/tests/protocol.rs::every_tool_declares_both_schemas",
-     "note": "Each tool has input and output schemas; passed."
+     "note": "Each tool has an object input schema and an object output schema; passed. (It does not check additionalProperties; see the next item.)"
     },
     {
      "type": "absence",
      "ref": "grep -rnE 'length\\(max|max_length|maxLength' crates servers --include=*.rs",
-     "note": "One hit outside tests: `tags` max 10 items (catalog.rs:123). No maxLength on any string argument."
+     "note": "One non-test hit: `tags` max 10 items (catalog.rs:123). No maxLength on any string argument in any schema; runtime length checks exist only for identifiers (ckan_name, 100 characters)."
+    },
+    {
+     "type": "test",
+     "ref": "tests/conformance/tests/client_portability.rs::every_input_schema_is_closed_and_uses_only_standard_keywords",
+     "note": "Every input schema of every server has additionalProperties: false at the root; passed in test_all.log."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-security/src/validate.rs:152-174",
+     "note": "ckan_name refuses names over 100 characters and outside [a-z0-9-_]: the only runtime length bound on a string argument."
     }
    ],
    "assessment": "Dispatch-level validation is a real strength: one enforcement point, schema as the single source of bounds, tested at five protocol revisions. Weaknesses: (1) string arguments have no length bound, so a model or caller can send multi-megabyte strings that are interpolated into upstream requests and logs; (2) validation order for some ids follows the portal lookup (U01-F02, confirmed low); (3) operation-specific authorization is moot while all tools are read-only, but nothing prevents a future write tool from skipping it. Schema-level validation of output is by tests, not at runtime.",
@@ -531,7 +541,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "COMPATIBILITY.md decides that arbitrary SQL from a model is never sent, and a conformance test enforces it; escaping and validation exist at each place a value is interpolated, but model-supplied sort, fields and free-text queries are forwarded to the portal unchecked, so PARTIAL.",
-   "current_state": "No SQL, command or expression language is executed by this repository. There is no database, no query planner (verified absence in the architecture description) and no subprocess: a search for process spawning in non-test code finds only `std::process::id()` calls. `datastore_search_sql` is never called, by decision, and a conformance test fails if the string appears in code (`docs/01-program/COMPATIBILITY.md:387-391`; `tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql`, passed). Values that are interpolated into upstream queries are handled per sink. Solr `fq` filters: theme and organisation must be CKAN names (`crates/tn-ckan-server/src/catalog.rs:271-293`), tags and sparse fields have quotes and backslashes removed (`:295-345`), format must be alphanumeric or hyphen (`:427-435`); resource and dataset ids must be UUIDs or names. DataStore `filters` are sent as a JSON object the client serialises, with control characters in column names refused (`crates/tn-ckan-server/src/rows.rs:219-232`). INS XML: dimension and element ids and periods are escaped for `& < > ' \"` and unknown dimensions refused before sending (`crates/tn-ins-client/src/observations.rs:498-566`; test `ids_are_escaped_so_a_caller_cannot_write_their_own_request`, passed), and the XML responses are parsed with DTDs refused (`a_dtd_is_refused_in_both_parsers`, passed). Cache keys become file names only through `SafeKey` (`validate.rs:81-134`). Not constrained by the server: DataStore `sort`, `fields` and `query`, and the free-text `q` of package_search, which are passed to CKAN verbatim (`rows.rs:233-252`; `crates/tn-ckan-client/src/client.rs:643-644`).",
+   "current_state": "No SQL, command or expression language is executed by this repository. There is no database, no query planner (verified absence in the architecture description) and no subprocess: a search for process spawning finds `Command::new` only in test files (`crates/tn-cache/tests/disk.rs`, `servers/tn-opendata-mcp/tests/first_response.rs`), none in library or binary source. `datastore_search_sql` is never called, by decision, and a conformance test fails if the string appears in code (`docs/01-program/COMPATIBILITY.md:387-391`; `tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql`, passed). Values that are interpolated into upstream queries are handled per sink. Solr `fq` filters: theme and organisation must be CKAN names (`crates/tn-ckan-server/src/catalog.rs:271-293`), tags and sparse fields have quotes and backslashes removed (`:295-345`), format must be alphanumeric or hyphen (`:427-435`); resource and dataset ids must be UUIDs or names. DataStore `filters` are sent as a JSON object the client serialises, with control characters in column names refused (`crates/tn-ckan-server/src/rows.rs:219-232`). INS XML: dimension and element ids and periods are escaped for `& < > ' \"` and unknown dimensions refused before sending (`crates/tn-ins-client/src/observations.rs:498-566`; test `ids_are_escaped_so_a_caller_cannot_write_their_own_request`, passed), and the XML responses are parsed with DTDs refused (`a_dtd_is_refused_in_both_parsers`, passed). Cache keys become file names only through `SafeKey` (`validate.rs:81-134`). Not constrained by the server: DataStore `sort`, `fields` and `query`, and the free-text `q` of package_search, which are passed to CKAN verbatim (`rows.rs:233-252`; DataStore `q` and `sort` at `crates/tn-ckan-client/src/client.rs:643-648`, package_search `q` at `:818-820`).",
    "evidence": [
     {
      "type": "doc",
@@ -571,7 +581,12 @@
     {
      "type": "absence",
      "ref": "grep -rnE 'Command::new|tokio::process|std::process::Command|\\.arg\\(' crates servers --include=*.rs",
-     "note": "No process spawning in the workspace; the only std::process hits are std::process::id() calls."
+     "note": "Hits only in test files (crates/tn-cache/tests/disk.rs:103, servers/tn-opendata-mcp/tests/first_response.rs:81,264); no process spawning in any non-test source."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-client/src/client.rs:813-826",
+     "note": "package_search params: the caller's free-text q and sort are pushed verbatim."
     }
    ],
    "assessment": "Value-by-value defences are present at each sink and tested for INS XML; Solr quoting by removal of quotes and backslashes is sound for the quoted-phrase contexts used. The remaining exposure is the free-form sort/fields/query strings, which depend on CKAN's own validation (inference: CKAN rejects unknown sort fields, but this was not tested against any portal and portals run different CKAN versions). Solr `q` accepts Solr query syntax from the model; this is read-only but lets a caller shape the query, which is an accepted behaviour not a recorded decision. Also, Interior `dataset_page_in` relies on caller validation (see Q137). Reviewer finding SEC items are closed (SEC-10).",
@@ -604,11 +619,11 @@
   },
   {
    "question_id": "Q142",
-   "decision_status": "DECIDED",
+   "decision_status": "UNDECIDED",
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "SECURITY-MODEL and CONTRIBUTING decide explicit allowlists and narrow tool scope; connectors and operations are tightly fixed, datasets and fields are not constrained to an approved set (any dataset or resource on a configured portal is readable), so PARTIAL.",
+   "status_rationale": "Connector and operation scope is decided (CONTRIBUTING.md hard rules: no write operations; SECURITY-MODEL principles: explicit allowlists, narrow tool scope; COMPATIBILITY.md: datastore_search_sql never called), but no document decides whether datasets, resources or fields must be limited to an approved set or whether an operator must be able to withdraw one; the generic principles do not settle that, so the question as a whole is UNDECIDED. Implementation is PARTIAL: connectors and operations are tightly fixed, datasets and fields are not constrained (any dataset or resource on a configured portal is readable).",
    "current_state": "Connectors: portals are a compiled-in enum of four CKAN portals (`crates/tn-ckan-server/src/profile.rs:17-79`) plus INS, Interior and Environnement clients, and each client carries a host allowlist (nine API hosts, eight resource-download hosts, two denied) with default-port-only enforcement (`crates/tn-http/src/allowlist.rs:60-100`, `:249-277`). Operations: the tool surface is pinned by a golden file and fails CI on rename or addition (`tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record`, passed; `docs/01-program/SECURITY-MODEL.md:26`), and only the CKAN read actions the client implements are used (no write actions, no SQL: `tests/conformance/tests/read_only.rs`). Functions: none exist, because no query language is exposed. Datasets and fields: the climate, agriculture, transport and culture tools read pinned resource ids and column names from resource maps (`crates/tn-ckan-server/resources/`, `docs/01-program/COMPATIBILITY.md:391-397`), but `get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`, `read_tabular_resource`, `read_pdf_resource` and `fetch` accept any dataset name or resource UUID on the chosen portal, and filter column names, sort and fields are free strings (`crates/tn-ckan-server/src/rows.rs:215-252`). No allowlist of datasets or columns exists, and no exclusion list for sensitive datasets. Resource downloads may go to any of the eight harvested-resource hosts, two of which are known dead or third-party (review finding X1-F01; `crates/tn-http/src/allowlist.rs:81-90`).",
    "evidence": [
     {
@@ -681,6 +696,15 @@
      "summary": "query_tabular_dataset forwards `sort` (free string), `fields` (list of strings) and `query` to CKAN datastore_search, and search forwards free text as Solr `q`, with no server-side grammar, length or column-name check beyond rejecting control characters in filter names. CKAN is the real validator, so no injection is known, but the server's safety then rests on an upstream it does not control, and malformed values cost a round trip and retries. The ban on datastore_search_sql (COMPATIBILITY.md) shows the intent to avoid model-written expressions; sort is the nearest remaining one.",
      "acceptance": "`sort` must match `<column> (asc|desc)(, ...)*` with each column among the resource's known fields, `fields` entries must be known columns, and every free-text string has a documented maximum length declared in the tool schema; each refusal happens before any network request and is covered by a unit test.",
      "gap_id": "G-Q142-2"
+    },
+    {
+     "gap_id": "G-Q142-3",
+     "type": "Decision",
+     "priority": "P3",
+     "owner_role": "Data Steward",
+     "title": "Decide whether operators need a way to withdraw a dataset or resource from the servers without a release",
+     "summary": "Any dataset or resource published on a configured portal is readable through the generic tools (get_dataset_metadata, query_tabular_dataset, read_tabular_resource, read_pdf_resource, fetch). No document decides whether the family serves everything the portal publishes or must be able to exclude an item (for example one later found to contain personal data); today exclusion needs a code change and a release.",
+     "acceptance": "The Data Steward's decision is recorded in SECURITY-MODEL.md or COMPATIBILITY.md; if an exclusion mechanism is chosen, a test shows an excluded id is refused before any upstream request."
     }
    ],
    "csv_summary": {
@@ -784,10 +808,10 @@
   {
    "question_id": "Q144",
    "decision_status": "DECIDED",
-   "implementation_status": "NOT_APPLICABLE",
-   "evidence_status": "CODE_VERIFIED",
+   "implementation_status": "IMPLEMENTED",
+   "evidence_status": "TEST_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "CONTRIBUTING.md decides that no write operations exist, so there are no side-effecting operations needing authorization, confirmation, idempotency or transactions; implementation of those controls is NOT_APPLICABLE and the absence of writes is code-verified.",
+   "status_rationale": "CONTRIBUTING.md decides that no write operations exist. The mechanism the question asks for, identifying side-effecting operations, exists: every tool must declare readOnlyHint/destructiveHint/idempotentHint and a passing test asserts them, and a passing lexical test bans write action names. Protection is by elimination, so confirmation, idempotency keys and transaction controls have nothing to apply to. IMPLEMENTED (not NOT_APPLICABLE) because identification and the elimination safeguard are real, tested mechanisms; TEST_VERIFIED for those static properties only. Run-time verification of read-only connector behaviour is missing and is the Q145 gap.",
    "current_state": "The family has no side-effecting tool by decision: `No write operations. Not to any portal, ever. Not disabled by config — absent.` (`CONTRIBUTING.md:30`). All tools are annotated read-only, idempotent, non-destructive and open-world, and a conformance test fails otherwise (`tests/conformance/tests/protocol.rs::every_tool_is_annotated_read_only_and_titled`, passed; `docs/01-program/COMPATIBILITY.md:72-81`). A lexical test forbids CKAN write actions and the Interior rating endpoint in code (`tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal`, passed). The one non-GET request path is a POST used by the INS client to send read queries, documented as a read verb (`crates/tn-http/src/client.rs:325-348`; sole caller `crates/tn-ins-client/src/client.rs:153`). The only local writes are the optional INS cache directory and the drift baseline file, both operator-configured and not triggered by a caller's content (`crates/tn-cache/src/disk.rs:100-136`, `crates/tn-observability/src/drift.rs:297-313`). There is therefore no confirmation flow, idempotency key, transaction or rollback, and none is needed. Retries are applied to POSTs on the stated ground that they are reads (`client.rs:333-336`).",
    "evidence": [
     {
@@ -891,7 +915,7 @@
     {
      "type": "absence",
      "ref": "grep -rnE '\"POST\"|Method::' tests crates/*/tests --include=*.rs",
-     "note": "Only the INS POST assertion above; no test records the methods of all outbound requests across tools."
+     "note": "Only one hit concerns an HTTP method: the INS POST assertion at sanitisation_behaviour_others.rs:488; the other hits are zip CompressionMethod lines. A follow-up grep for '.method' / \"GET\" in tests/conformance finds nothing else: no test records the methods of all outbound requests across tools."
     }
    ],
    "assessment": "Verification is real but layered on static evidence. The lexical test is a tripwire against known write names; it cannot see an endpoint composed at run time, a read action that writes (the Interior rating endpoint was found by manual measurement, not by the test), or a new portal's unknown write-on-GET. MCP annotations are hints that clients may ignore and are not independently verified against behaviour. A behavioural check with a recording fake portal across all tools would verify the downstream claim directly, and a method allowlist in tn-http (GET everywhere, POST only to the INS query paths) would make it structural. The measured GET-that-writes class is the strongest argument for this.",

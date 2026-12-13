@@ -1,0 +1,90 @@
+## Scope, ownership and boundaries
+
+This category covers how the servers reach their upstream Tunisian government sources: which sources are in scope, how each is discovered and described, whether data is read on demand or copied, how upstream change is detected, how refresh and failure are handled, and how source-specific behaviour is kept apart from shared code. It answers the questions [[Q021]] to [[Q032]]. The repository reads every source live per request and holds no ingestion pipeline, so this category is mostly about the read path, its caches and its failure behaviour.
+
+What it leaves to its neighbours:
+
+- The canonical data model and any normalisation across sources belong to category 4.
+- Data quality, provenance fields and licences belong to category 5.
+- Source latency and timeout budgets belong to category 12.
+- Source integrity and the safety of fetched content (size caps, parser hardening) belong to category 11.
+- Hosting, deployment and network design are out of scope for the whole audit.
+
+## Current-state architecture
+
+Observed fact at the audit commit. Seven sources are built and three are parked (record of [[Q021]]; matrix at `docs/04-ops-reference/PORTAL-MATRIX.md:14-25`). Four portals speak the CKAN Action API (an open-data catalogue protocol) and are compiled in as an enumeration of portals; the statistics portal speaks an XML-over-POST protocol; the interior ministry portal has no API and is read by an HTML crawl; the environment ministry portal is harvested for spreadsheet links ([[Q021]]). The set of hosts the HTTP client may contact is two constant lists, `API_HOSTS` and `RESOURCE_HOSTS` (`crates/tn-http/src/allowlist.rs:65-89`); the second list holds hosts reached only through links in harvested catalogue records. The list cannot change at run time ([[Q021]]).
+
+Responsibility is split by crate, not by an adapter interface. Shared behaviour (HTTP client with allowlist, rate and retry per host, sanitising, result envelope, caches, spreadsheet parsing, drift signals, transport) lives in common crates; source-specific behaviour lives in the CKAN client and server, the statistics client and server, and the HTML crawl crate ([[Q030]]). The only trait named `Connector` is a test seam for opening a CKAN connection, not a source abstraction (`crates/tn-ckan-server/src/registry.rs:179-193`, per [[Q030]]).
+
+Nothing is ingested. Every tool call runs a short pipeline of fetch, parse, structural validation and reply ([[Q025]]). Bounded caches sit in front of some reads: parsed files for 24 hours plus 24 hours stale grace (`crates/tn-cache/src/policy.rs:146-160`), the statistics catalogue and the crawl indexes for shorter windows; CKAN catalogue metadata, DataStore rows and statistics observations are read live ([[Q023]], [[Q029]]). A fresh cache hit reports no age (`crates/tn-cache/src/entry.rs:40-55`), and the parsed-file cache key is `tabular-{resource_id}` (`crates/tn-ckan-server/src/rows.rs:419-431`) ([[Q026]], [[Q027]]).
+
+Failure handling is loud on structure. Zero listing rows on the interior portal is a `ShapeChanged` error (`crates/tn-html-crawl/src/interieur.rs:470-478`); fewer than the expected workbooks aborts environment discovery and keeps the old cache (`crates/tn-html-crawl/src/environnement.rs:120-128`); the project rule is that partial crawls and zero scraper results never read as success (`CONTRIBUTING.md:47-56`). A failing CKAN portal is marked unavailable alone, and its error suggests another portal rather than switching to it (`crates/tn-ckan-server/src/registry.rs:1017-1040`; [[Q031]]). Drift signals are emitted by the CKAN runtime and the environment server only ([[Q028]]).
+
+What does not exist, and how it was established: no source register as data, no per-source update cadence, owner or last-verified field ([[Q022]]); no conditional requests, because the search for `ETag`, `If-None-Match` and `If-Modified-Since` found nothing ([[Q024]]); no snapshot, backfill or merge logic ([[Q026]]); no adapter trait or shared capability type ([[Q030]], [[Q032]]); no automatic fallback between portals ([[Q031]]). The bulk catalogue export `dcat_page` (`crates/tn-ckan-client/src/client.rs:497`) is built but no tool calls it ([[Q024]]).
+
+## Assessment
+
+Status picture, counted from the twelve records of this category. Decisions: five decided ([[Q021]], [[Q027]], [[Q028]], [[Q030]], [[Q031]]), six undecided ([[Q022]], [[Q024]], [[Q025]], [[Q026]], [[Q029]], [[Q032]]) and one conflicting ([[Q023]]). Implementation: three implemented, eight partial, one not implemented ([[Q026]]). Evidence: one test-verified ([[Q027]]) and eleven code-verified only.
+
+Adequacy. On-demand reads of public, small catalogues are a sound default for a read-only tool, and the read path is repeatable by construction: the read-only conformance test (`tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal`) and the single-flight cache test (`crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh`) back [[Q027]]. Failure isolation between portals is good and startup does not wait on any portal (`servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe`, [[Q031]]).
+
+Material gaps and risks:
+
+- Fresh cache hits up to 12 to 24 hours old are stamped as retrieved now, so provenance overstates freshness ([[Q026]], [[Q029]]; [[CR:X3-F01]], [[CR:U02-F01]]). This is the highest-priority item in the category.
+- The deep `search` tool omits failed portals and returns an empty list when all fail ([[Q031]]; [[CR:U01-F01]]). README and architecture wording about answering from a sibling portal describes behaviour the code does not perform ([[CR:U01-F09]]).
+- The retrieval-mode statement conflicts across documents: the portal matrix promises a local index for transport that was never built ([[Q023]]).
+- Drift detection is uneven: the interior server emits no signal ([[CR:U07-F06]]), two signal kinds have no production emitter, and one null in a non-optional CKAN field fails a whole response ([[CR:U04-F01]]) ([[Q028]]).
+- Source facts are held in three places and no structured owner, cadence or last-verified field exists ([[Q022]]); `openbaladiati.tn` hosts are still allowlisted although the record shows the domain repurposed ([[Q021]]).
+- Cadence and validator support are unmeasured, so the fixed time-to-live windows are not tied to source behaviour ([[Q024]], [[Q029]]; [[CR:X2-F04]]).
+- Reachability of transport and the statistics portal could not be observed from the audit network; that is a limit of the observation, not evidence about the portals.
+
+## Target direction (proposed)
+
+All of the following is proposed and needs an accountable owner's approval.
+
+1. Fix provenance first. Make a cache hit report its original retrieval time or an age caveat, and extend the cache-freshness conformance test from a call-site check to behaviour. Addresses [[G-Q026-1]] and [[G-Q029-2]]. Alternative: shorten windows; trade-off is more load on rate-sensitive portals.
+2. Record the retrieval mode per source (on demand, bounded cache, persisted snapshot), correct the matrix claim, and state the visibility window for corrections and deletions. A full local mirror is not proposed: it adds stewardship, licence and freshness obligations. Addresses [[G-Q023-1]] and [[G-Q026-2]].
+3. Add a machine-checked source register (owner, access method, format, cadence or "not established", limitations, last-verified date) and a lifecycle table per source, checked by a conformance test against the host lists. Addresses [[G-Q022-1]] and [[G-Q025-1]]. Alternative: prose template only; weaker because nothing fails on drift.
+4. Write the adapter contract and a typed capability descriptor as documentation plus conformance checks, not a runtime plugin system (the project rejects dynamic registration). Addresses [[G-Q030-1]] and [[G-Q032-1]]. Alternative: a Rust trait now, at the cost of refactoring several crates for no user-visible gain.
+5. Make drift detection uniform and null-tolerant. Addresses [[G-Q028-1]].
+6. Make `search` name skipped portals and fail when all fail; correct the fallback wording. Addresses [[G-Q031-1]] and [[G-Q031-2]].
+7. Measure cadence and validator support per source before designing any incremental refresh. Addresses [[G-Q024-1]] and [[G-Q029-1]].
+8. Include portal and download URL in the parsed-file cache key. Addresses [[G-Q027-1]].
+9. Scope: keep the current built sources as the stated v1 scope and gate new sources behind a recorded reconnaissance step. Addresses [[G-Q021-1]], tracked on [[#68]].
+
+## Decisions required and their owners
+
+| Decision needed | Owner role | Questions | Tracked by |
+|---|---|---|---|
+| Retrieval mode per source, and which document is authoritative where the matrix and the architecture notes conflict | Technical Lead | [[Q023]] | [[G-Q023-1]], [[G-Q026-2]] |
+| Whether to adopt a structured source register and what fields are mandatory | Data Steward | [[Q022]] | [[G-Q022-1]] |
+| How long a correction or deletion may stay invisible per source, and how cache age is shown to callers | Technical Lead | [[Q026]], [[Q029]] | [[G-Q026-1]], [[G-Q029-2]] |
+| Whether to invest in measuring cadence and conditional-request support before any incremental design | Technical Lead | [[Q024]], [[Q029]] | [[G-Q024-1]], [[G-Q029-1]] |
+| Whether the per-source acquisition lifecycle is documented as a checked table | Technical Lead | [[Q025]] | [[G-Q025-1]] |
+| Adapter contract and capability descriptor shape | Technical Lead | [[Q032]] | [[G-Q032-1]] |
+
+Separately, [[Q021]] is recorded as decided, but the choice of further sources and the rule for non-government sources remains an open Product Owner decision ([[G-Q021-1]], [[#68]] item 26).
+
+## Validation plan
+
+Tests that exist today:
+
+- `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` (no write path; [[Q027]]).
+- `crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh` and `crates/tn-cache/tests/disk.rs::concurrent_writes_of_one_key_neither_fail_nor_leave_staging_files` (cache idempotency; [[Q027]]).
+- `servers/tn-opendata-mcp/tests/first_response.rs::first_response_does_not_wait_for_the_portal_probe` and `crates/tn-ckan-server/src/registry.rs::a_down_portal_points_at_the_harvester_that_has_a_copy` (portal isolation; [[Q031]]).
+- `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record` (advertised windows; [[Q032]]).
+- `tests/conformance/tests/cache_freshness.rs::every_cache_site_surfaces_staleness` (a call-site check, not behaviour; [[Q026]]).
+
+Tests or measurements that do not exist yet (proposed): a controlled-clock test that a second cached read states its age; a test that a changed resource URL causes a second download; offline tests per adapter that changed markup yields a typed error and a drift signal in the health report; a test that every drift signal variant has a production emitter; a `search` test with one and with all portals failing; a conformance test that every allowlisted host and built server has a register row with owner, access method, format, cadence and a dated verification; a per-source probe record of validators, modified filters and cadence, to be marked not reachable where portals cannot be contacted.
+
+Reviews and sign-offs: Product Owner on source scope, Technical Lead on retrieval modes and the adapter contract, Data Steward on the first populated register. Live probes need access from a network that can reach the portals; none was run for this audit.
+
+## Cross-references
+
+- [[Q001]]: the fundamental product abstraction (raw access versus a normalised service); this category supplies the source inventory and read-path facts it depends on.
+- Category 4 questions on the canonical model: own any shared content schema and normalisation; this category states only that none exists today.
+- Category 5 questions on provenance, quality and licences: own the envelope's provenance fields and licence terms per source; the register here only references a licence.
+- Category 11 questions on source integrity: own size caps, parser hardening and content safety for fetched files.
+- Category 12 questions on latency: own retry budgets and tool deadlines; this category covers only refresh windows and reliability handling.
+
+<!-- CATEGORY-COMPLETE -->

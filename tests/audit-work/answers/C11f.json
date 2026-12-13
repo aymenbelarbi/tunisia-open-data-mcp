@@ -220,7 +220,7 @@
      "note": "Ran it: matches are only comments and docs stating the SQL action is deliberately not offered (crates/tn-ckan-client/src/client.rs:313, crates/tn-ckan-client/src/lib.rs:17); no call site exists."
     }
    ],
-   "assessment": "Strong against oversized and malformed inputs; weaker against CPU-heavy but within-limit inputs, which only a separate process with resource limits would bound (documented). No measurements of worst-case cost per tool exist in the repo, so claims of safety under attack are bounded by caps, not by measured budgets. Two slots mean three slow files can stall every other parse for up to 30 s (inference from the semaphore design).",
+   "assessment": "Strong against oversized and malformed inputs; weaker against CPU-heavy but within-limit inputs, which only a separate process with resource limits would bound (documented). No measurements of worst-case cost per tool exist in the repo, so claims of safety under attack are bounded by caps, not by measured budgets. Two slots mean two slow files can occupy both slots, so every other parse waits up to 30 s for a slot and is then refused (inference from the semaphore design).",
    "target_recommendation": "PROPOSAL: measure worst-case CPU/memory per tool at the limits and record per-tool cost budgets; decide parser isolation under #70/#68 item 13. Alternatives: lower the 32 MiB body cap or the 600 s deadline (trade-off: legitimate large resources fail).",
    "decision_owner": "Technical Lead",
    "validation": "A committed measurement script with recorded worst-case numbers per tool, and fuzz/regression tests for any parser input that exceeds its budget.",
@@ -254,12 +254,17 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides how legitimate high-volume use is told apart from abuse; nothing in code observes per-caller volume. Absence verified by grep and by tracing that no identity reaches dispatch.",
-   "current_state": "The system cannot distinguish callers. A token has no identity or scope ([auth.rs:85-107](crates/tn-mcp-remote/src/auth.rs)), the limiter is global ([serve.rs:215-225](crates/tn-mcp-remote/src/serve.rs)), and metrics are process-wide counters per tool, not per caller ([metrics.rs](crates/tn-observability/src/metrics.rs)); /readyz and the shutdown snapshot show totals only. No volume baselines, anomaly rules, allow-lists or high-volume tiers exist. The one signal that tells a caller to back off is 429 + Retry-After. Issue #57 records per-client identity and a per-client limit as things OAuth would unlock, with the trigger 'global limit demonstrably consumed by one caller'.",
+   "current_state": "The system cannot distinguish callers. A token has no identity or scope ([auth.rs:176-180](crates/tn-mcp-remote/src/auth.rs)), the limiter is global ([serve.rs:215-225](crates/tn-mcp-remote/src/serve.rs)), and metrics are process-wide counters per tool, not per caller ([metrics.rs](crates/tn-observability/src/metrics.rs)); /readyz and the shutdown snapshot show totals only. No volume baselines, anomaly rules, allow-lists or high-volume tiers exist. The one signal that tells a caller to back off is 429 + Retry-After. Issue #57 records per-client identity and a per-client limit as things OAuth would unlock, with the trigger 'global limit demonstrably consumed by one caller'.",
    "evidence": [
     {
      "type": "absence",
      "ref": "grep -rniE \"x-forwarded-for|forwarded|client_id|subject|sub_claim|principal\" crates/tn-mcp-remote/src crates/tn-mcp-common/src --include=*.rs",
      "note": "No caller-identity extraction at the edge or in dispatch; only unrelated matches (a data-processing variable named subject)."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-mcp-remote/src/auth.rs:176-180",
+     "note": "Authenticator::check returns Result<(), AuthFailure>: success carries no token label, subject or scope, so nothing about the caller reaches dispatch; public mode returns Ok(()) for every request."
     },
     {
      "type": "code",
@@ -317,10 +322,10 @@
   {
    "question_id": "Q167",
    "decision_status": "UNDECIDED",
-   "implementation_status": "NOT_APPLICABLE",
+   "implementation_status": "NOT_IMPLEMENTED",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "The repository has no commercially restricted capabilities, plans or entitlements, so there is nothing to protect yet; whether any will exist is a Commercial Owner decision. Implementation is NOT_APPLICABLE until that decision; absence verified by grep.",
+   "status_rationale": "The repository has no commercially restricted capabilities, plans or entitlements, and no mechanism to protect any (no identity, scope, quota or per-token metering); whether any capability will be restricted is a Commercial Owner decision. Implementation is recorded as NOT_IMPLEMENTED rather than NOT_APPLICABLE because the question is open, not settled: if the decision is 'nothing is restricted' the mechanism is not needed. Absence verified by grep.",
    "current_state": "No capability differs by caller: every tool is available to any holder of a valid token or, in public mode, to anyone ([serve.rs:455-482](crates/tn-mcp-remote/src/serve.rs)). There is no plan, quota, entitlement, billing or API-key concept in code. Tool descriptors are static per binary and tested by golden files. The only licence-like obligation in code is mandatory attribution on INS results. Replay: bearer tokens have no expiry, nonce or audience, so a captured token is replayable until restart-based rotation ([DEPLOYMENT.md:200-210](docs/04-ops-reference/DEPLOYMENT.md)); because tokens are static, free-vs-paid differences cannot be expressed.",
    "evidence": [
     {
@@ -344,7 +349,7 @@
      "note": "No caller-identity extraction at the edge or in dispatch; only unrelated matches (a data-processing variable named subject)."
     }
    ],
-   "assessment": "If the project stays free and open, no change is needed. If commercial tiers are ever introduced, the current bearer-token design cannot support them (no identity, scope, expiry or per-token metering) and #57 (OAuth/verified subject) would be a prerequisite. This is a decision gap, not a defect.",
+   "assessment": "If the project stays free and open, no change is needed. If commercial tiers are ever introduced, the current bearer-token design cannot support them (no identity, scope, expiry or per-token metering) and #57 (OAuth/verified subject) would be a prerequisite. This is a decision gap, not a defect: the protection mechanism is absent, and whether it is needed depends on the Commercial Owner decision.",
    "target_recommendation": "PROPOSAL: Commercial Owner records whether any capability will be restricted. If yes, require verified identity with scopes and expiry, server-side entitlement checks per tool, and per-subject metering before release. If no, state it in docs.",
    "decision_owner": "Commercial Owner",
    "validation": "A recorded decision; if tiers are chosen, a conformance test that a restricted tool is refused without entitlement.",
@@ -451,7 +456,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "Audit records attributing initiator, identity, permissions, resource and outcome do not exist; tokens carry no identity and there are no permissions to record. No decision exists on the identity model.",
-   "current_state": "A call is attributable only to a process and a sequence number: CallId is {pid}-{seq} and the span has server, tool and call_id ([correlation.rs:29-69](crates/tn-observability/src/correlation.rs)). Outcome is logged (ok, tool_error, protocol_error, cancelled). The initiator is not recorded: bearer tokens are matched in constant time with no identity, scope, audience or expiry ([auth.rs:85-107](crates/tn-mcp-remote/src/auth.rs)); no peer address on auth or rate-limit lines; tool arguments and target identifiers (dataset ids, resource ids) are not logged by dispatch. There are no permissions to record because all valid tokens are equivalent. The call_id counter restarts per process and the pid is reused, so ids are not globally unique across restarts.",
+   "current_state": "A call is attributable only to a process and a sequence number: CallId is {pid}-{seq} and the span has server, tool and call_id ([correlation.rs:29-69](crates/tn-observability/src/correlation.rs)). Outcome is logged (ok, tool_error, protocol_error, cancelled). The initiator is not recorded: bearer tokens are matched in constant time with no identity, scope, audience or expiry ([auth.rs:198-212](crates/tn-mcp-remote/src/auth.rs)); no peer address on auth or rate-limit lines; tool arguments and target identifiers (dataset ids, resource ids) are not logged by dispatch. There are no permissions to record because all valid tokens are equivalent. The call_id counter restarts per process and the pid is reused, so ids are not globally unique across restarts.",
    "evidence": [
     {
      "type": "code",
@@ -465,8 +470,8 @@
     },
     {
      "type": "code",
-     "ref": "crates/tn-mcp-remote/src/auth.rs:85-107",
-     "note": "AuthFailure reasons (missing, malformed, rejected) are for logs only; every failure returns 401."
+     "ref": "crates/tn-mcp-remote/src/auth.rs:198-212",
+     "note": "Every configured token is compared in constant time and a match returns Ok(()) with nothing about which token matched; there is no identity, scope, audience or expiry to record."
     },
     {
      "type": "absence",
@@ -661,6 +666,11 @@
      "note": "Severity levels and first response are defined for data-correctness and portal outages (SEV1 wrong data, SEV2 portal unavailable); no security-incident class."
     },
     {
+     "type": "absence",
+     "ref": "grep -niE \"secur|token|credential|vulnerab|advisor|notif|communicat\" docs/06-runbooks/incident-response.md",
+     "note": "Only match is line 79 '## Communication'; the runbook's sections are Purpose, Severity, First response, Portal drift, TLS pin failure, Upstream outage, Communication, After the incident: no security, credential or vulnerability procedure."
+    },
+    {
      "type": "doc",
      "ref": "docs/04-ops-reference/DEPLOYMENT.md:200-210",
      "note": "Token rotation takes two restarts; reloading tokens without a restart is not implemented."
@@ -730,12 +740,12 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No document decides customer notification: no customers, accounts or stored user data exist in the repository, and the runbook's communication rules cover data-correctness incidents only. Legal obligations are not assessed here.",
-   "current_state": "The system holds no customer identities, credentials of users, queries or stored data (stateless HTTP mode, no database; [SECURITY-MODEL.md:279-291](docs/01-program/SECURITY-MODEL.md)). The only communication rules are SEV1 'state plainly what data was wrong, over what window, and which tools were affected' and a note for SEV2/3 ([incident-response.md](docs/06-runbooks/incident-response.md)). SECURITY.md sets the reporting channel and acknowledgement window but no advisory or notification commitment. No notification channel, contact list or template exists. Tunisian data-protection or breach-notification obligations were not assessed and need Legal Counsel; this audit makes no legal conclusion.",
+   "current_state": "The system holds no customer identities, credentials of users, queries or stored data (stateless HTTP mode, no database; [SECURITY-MODEL.md:279-291](docs/01-program/SECURITY-MODEL.md)). The only communication rules are SEV1 'state plainly what data was wrong, over what window, and which tools were affected' and a note for SEV2/3 ([incident-response.md:79-84](docs/06-runbooks/incident-response.md)). SECURITY.md sets the reporting channel and acknowledgement window but no advisory or notification commitment. No notification channel, contact list or template exists. Tunisian data-protection or breach-notification obligations were not assessed and need Legal Counsel; this audit makes no legal conclusion.",
    "evidence": [
     {
      "type": "doc",
-     "ref": "docs/06-runbooks/incident-response.md:1-20",
-     "note": "Communication guidance limited to SEV1/SEV2 data and availability incidents."
+     "ref": "docs/06-runbooks/incident-response.md:79-84",
+     "note": "'## Communication': SEV1 'state plainly what data was wrong, over what window, and which tools were affected'; SEV2/3 note the affected portal. No security-incident or user-notification rule."
     },
     {
      "type": "doc",
@@ -802,7 +812,7 @@
     {
      "type": "code",
      "ref": ".github/workflows/release.yml:212-241",
-     "note": "SBOM merged and attested at release."
+     "note": "SBOM job: cargo-cyclonedx pinned at 0.5.9 generates per-member bills of materials, merged into workspace.cdx.json; attestation of it happens later in the same workflow (actions/attest-sbom), outside this range."
     },
     {
      "type": "code",

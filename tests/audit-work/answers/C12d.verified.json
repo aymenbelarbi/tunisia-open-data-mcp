@@ -66,6 +66,18 @@
    "verdict": "CORRECTED",
    "changes": "implementation_status NOT_IMPLEMENTED -> PARTIAL: the record itself shows parse work is moved off async workers and capped at two slots, a real (CPU-side) allocation in favour of interactive calls. Replaced review-finding IDs (X2-F07, X2-F02) in current_state with direct code citations and added tn-http client.rs:304-306 evidence for JSON decoding on the worker.",
    "checked": "Opened runtime.rs:112-126 (single default multi-thread runtime), progress.rs:40-47, blocking.rs:1-12 and :110-146, rows.rs:455-470, tn-http client.rs:29-32 and :304-306."
+  },
+  {
+   "question_id": "Q223",
+   "verdict": "CORRECTED",
+   "changes": "Rationale said 'decided in code docs' citing the prior audit's CODE-07 finding, which is not an authoritative decision; DECIDED kept but now grounded on docs/01-program/COMPATIBILITY.md:240-251 (cancellation rule incl. the deliberate shared-refresh exception) and SECURITY-MODEL.md:31, both added as doc evidence. Added retry.rs:38-45 evidence for the five-attempt default. Other statuses and gap kept.",
+   "checked": "Opened instrument.rs:250-290, cache.rs:580-615, blocking.rs:10-30, tn-http client.rs:410-440, retry.rs:36-100, rate.rs:236-250, COMPATIBILITY.md:225-258; grepped docs for 'cancel'; confirmed both cited tests exist (instrumentation.rs:495, tn-cache tests/cache.rs:722) and passed in logs/test_all.log (lines 678, 54)."
+  },
+  {
+   "question_id": "Q224",
+   "verdict": "CORRECTED",
+   "changes": "Replaced the review-finding ID (X2-F08) in current_state with direct evidence; added SECURITY-MODEL.md:31 as doc evidence, which states the edge limits are global and bound rate not total cost, and noted it contradicts TESTING-STRATEGY.md:20. Rationale refined. Statuses (UNDECIDED/PARTIAL/CODE_VERIFIED/HUMAN_DECISION_REQUIRED) and three gaps kept.",
+   "checked": "Opened serve.rs:218-228, :300-332, :460-470, :508-522 (429 test assertion at :619), cache.rs:620-652, blocking.rs:112-132, tn-ckan-server server.rs:1155-1165, TESTING-STRATEGY.md:15-22; confirmed one_hanging_portal_costs_search_its_budget_not_more exists (server.rs:2752) and passed (test_all.log:349)."
   }
  ]
 }

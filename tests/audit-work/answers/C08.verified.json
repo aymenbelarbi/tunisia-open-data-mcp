@@ -1,0 +1,59 @@
+{
+ "chunk": "C08",
+ "verdicts": [
+  {
+   "question_id": "Q087",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened crates/tn-mcp-common/src/identity.rs:90-101, docs/01-program/COMPATIBILITY.md:15-53, docs/01-program/TRANSPORTS.md:13-37, crates/tn-mcp-remote/src/serve.rs:189-210, servers/tn-opendata-mcp/tests/first_response.rs (20-tool assertion); confirmed all 7 cited tests 'ok' in logs/test_all.log; confirmed #68 items 20 and 23 unticked in existing_issues_open.md."
+  },
+  {
+   "question_id": "Q088",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened crates/tn-mcp-common/src/surface.rs:53-88, crates/tn-mcp-common/src/instrument.rs:126-198, docs/01-program/COMPATIBILITY.md:141-147 and 236-250, docs/01-program/TRANSPORTS.md:80-86, tests/conformance/tests/remote_lifecycle.rs header; all cited tests ok in test_all.log; re-ran the absence grep plus a broader grep for Mcp-Method/MCP-Protocol-Version/405/DELETE in crates/tn-mcp-remote/tests \u2014 only an unknown-path 404 test exists (edge.rs::an_unknown_path_is_a_404_not_a_401), so the gap stands."
+  },
+  {
+   "question_id": "Q089",
+   "verdict": "CORRECTED",
+   "changes": "Corrected the #82 evidence note (only MCP-24 is marked 'needs owner'; MCP-10 is a plain work item) and the rationale wording; corrected the README/docs absence-grep note, which does return a second, unrelated hit (COMPATIBILITY.md:520, data 'sampling'). Statuses unchanged.",
+   "checked": "Opened identity.rs:83-101 and test only_the_tools_capability_is_declared; re-ran both absence greps plus a broader grep of docs for prompts/resources/elicitation; read #82 body in existing_issues.json; AUDIT-2026-11-27.md:1905-1930; all cited tests ok in test_all.log."
+  },
+  {
+   "question_id": "Q090",
+   "verdict": "CORRECTED",
+   "changes": "Minor: the single-portal coverage claim 'names only' understated tests/conformance/tests/single_portal.rs (it also checks routing, list_portals wording and a golden surface); reworded in current_state and G-Q090-3. Statuses (UNDECIDED/PARTIAL/CONFLICTING/HUMAN_DECISION_REQUIRED) upheld.",
+   "checked": "Opened COMPATIBILITY.md:195-223 and :108-118, CONTRIBUTING.md:9-18, tests/conformance/tests/common/mod.rs:30-53, examples/ listing and examples/README.md:38-45, single_portal.rs test list; re-ran the client-verification absence grep (only the prior audit matches); cited tests ok in test_all.log; #68 items 20/29 unticked."
+  },
+  {
+   "question_id": "Q091",
+   "verdict": "CORRECTED",
+   "changes": "Rationale for UNDECIDED refined to acknowledge that COMPATIBILITY.md does state two specific client-facing rules (errors without structuredContent; progress/cancellation/deadline) while no overall capability-variance policy exists. Statuses and gaps unchanged.",
+   "checked": "Re-ran the client-capability absence grep (only the two test fixtures match); opened error.rs:240-281, instrument.rs:220-280 and progress.rs:40-50,136-152 (confirmed notify_progress awaited inside select with no timeout, supporting G-Q091-1), README.md:795-832, COMPATIBILITY.md:108-118 and 225-254; confirmed MCP-12 open in #93 (existing_issues_open.md:1003); progress/search-fetch/text-only tests ok in test_all.log."
+  },
+  {
+   "question_id": "Q092",
+   "verdict": "CORRECTED",
+   "changes": "Added direct evidence for the fetch/PDF defect (crates/tn-tabular/src/mcp.rs:62-66: refusal text says PDFs cannot be parsed), so G-Q092-1 no longer rests only on a review finding. Statuses unchanged; DECIDED kept because COMPATIBILITY.md states the specific rules (annotations declared, unknown caveats read as qualifications), though no single list exists.",
+   "checked": "Opened auth.rs:14-36, server.rs:24-46 and 1321-1380, rows.rs:336-348 and read_tabular, tn-tabular format.rs:55-66 and mcp.rs:60-70, envelope.rs:70-79, id.rs symbols, COMPATIBILITY.md:70-95 and 186-196; traced fetch_resource -> read_tabular -> TabularFormat::parse -> UnsupportedFormat for PDF; all cited tests ok in test_all.log."
+  },
+  {
+   "question_id": "Q093",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened surface.rs:53-88, identity.rs:40-45, server.rs:645-665 (list_portals), README.md:755-760 and 955-962, KNOWN-LIMITATIONS.md head, golden tool-surface.txt (counted 20/6/5/4 = 35) and tool-schemas/ listing, scripts/regenerate-inventories.sh exists; re-ran the find absence command (no output) and a wider find for server.json; re-ran the README-argument grep (only a comment matches); all cited tests and every_tool_list_fits_its_budget (61_000 at protocol.rs:582) ok in test_all.log."
+  },
+  {
+   "question_id": "Q094",
+   "verdict": "CORRECTED",
+   "changes": "Added the one existing CONTRIBUTING rule on tool changes (CONTRIBUTING.md:178, migration note for name/schema changes) to the current_state and to the absence-evidence note, which previously implied CONTRIBUTING said nothing about tools. Statuses and gaps unchanged; G-Q094-1 shares its title with G-Q093-1 as intended.",
+   "checked": "Re-ran the CONTRIBUTING grep (no output) plus a broader grep for 'tool' (found :41 and :178); opened README.md:101-124 contents, examples/ listing, examples/README.md:38-45, examples/prompts/flagship-path.md head, COMPATIBILITY.md:149-152; confirmed #68 items 28/29 unticked and MCP-14/MCP-15/DOC-13/DOC-15/DOC-17/icons in the open-issue bodies; cited tests ok in test_all.log."
+  },
+  {
+   "question_id": "Q095",
+   "verdict": "CORRECTED",
+   "changes": "Minor: the evidence note calling every_tool_description_helps_a_model_choose 'the whole quality gate' was overstated (routing.rs and dated_figures.rs also constrain description text); reworded. Statuses (DECIDED via COMPATIBILITY.md:122-185, PARTIAL, TEST_VERIFIED, CODE_VERIFIABLE) and gaps upheld; G-Q095-1 shares its title with G-Q094-3 and G-Q095-2 with G-Q092-2 for merging.",
+   "checked": "Opened protocol.rs:60-80 and 102-132, discovery.rs:172-184, COMPATIBILITY.md:120-128 and 149-152, README.md:245 and 435 (install several servers); re-ran the CONTRIBUTING absence grep (no output); all 15 cited tests ok in test_all.log."
+  }
+ ]
+}

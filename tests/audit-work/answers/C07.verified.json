@@ -1,0 +1,83 @@
+{
+ "chunk": "C07",
+ "verdicts": [
+  {
+   "question_id": "Q074",
+   "verdict": "CORRECTED",
+   "changes": "Wording: \"35 distinct tools\" corrected to 35 server/tool entries (29 distinct names) per golden file; dispatch description narrowed to what line 139 shows (the 600 s deadline). Statuses and gap upheld; checked #82 (M20 capability expansion) does not record an orchestration-boundary decision. Gap summary now names adjacent open owner items #68 item 18 / #80 MCP-18 (aggregated server, federated search) and #68 item 21 / #82 (structured predicates/aggregates).",
+   "checked": "Opened instrument.rs:130-145, server.rs:20-46 and 1135-1205, divisions.rs:285-300, climate.rs:528-555, ARCHITECTURE.md:76-95, golden tool-surface.txt (counted entries); reran the absence grep (hits only orchestrator comments in tn-mcp-remote); confirmed the_tool_surface_matches_the_golden_record ok in test_all.log; searched existing_issues_open.md."
+  },
+  {
+   "question_id": "Q075",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened server.rs:20-46 and 1176-1198, tn-ins-client server.rs:895-940, envelope.rs:200-262, divisions.rs:205-223; test the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates ok in test_all.log; reran absence grep (only two unrelated dependency-graph comments)."
+  },
+  {
+   "question_id": "Q076",
+   "verdict": "UPHELD",
+   "changes": "none",
+   "checked": "Opened envelope.rs:264-317, tn-ins-client server.rs:918-934, divisions.rs:125-140, discovery.rs:50-82, COMPATIBILITY.md:138-147; test a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer ok in log; reran result_id/lineage absence grep (no hits)."
+  },
+  {
+   "question_id": "Q077",
+   "verdict": "CORRECTED",
+   "changes": "Gap summary now names existing open issue #82 (M20, items MCP-10/TOOL-30 proposing MCP prompts) as related. Statuses upheld.",
+   "checked": "Opened identity.rs:85-100, COMPATIBILITY.md:404-422 and 455-467, golden tool-surface.txt; reran prompt absence grep (no hits) and a broader case-insensitive prompt/resource grep (only client_simulation test hits); read #82 body in existing_issues_open.md."
+  },
+  {
+   "question_id": "Q078",
+   "verdict": "CORRECTED",
+   "changes": "The absence-grep note claimed no output; the exact grep returns one hit (catalog.rs:1202, a URL-sanitising unit test), so the note now states it and why it is not a counter-example. Replaced the vague client_simulation reference with the named passing test an_unadvertised_method_is_not_found. Gap summary now names #82 (MCP-10 resources) as related. Statuses upheld.",
+   "checked": "Opened instrument.rs:685-738, identity.rs:85-100, tn-mcp-security budget.rs:25-45 (1 MiB default confirmed), window constants across crates (10/50 catalog, 50/500 rows, 10/50 PDF pages confirmed), client_simulation.rs:714-752; tests a_result_over_the_response_budget_is_refused_at_dispatch and an_unadvertised_method_is_not_found ok in log."
+  },
+  {
+   "question_id": "Q079",
+   "verdict": "CORRECTED",
+   "changes": "Absence-grep note said hits were only comments; they are in a latency-measurement test harness, so the note now says so. Added ARCHITECTURE.md:34 (invariant: one envelope, one caveat vocabulary) as decision evidence and README.md:660-665 for the stated README inconsistency; status_rationale narrowed so DECIDED covers only the envelope, not aggregates/derived shapes. Statuses kept.",
+   "checked": "Opened envelope.rs:264-317, COMPATIBILITY.md:53-94, 149-186, 440-445, ARCHITECTURE.md:28-36, protocol.rs:240-262, rows.rs:161-192, interieur_server.rs:243-254, catalog.rs:215-223, README.md:660-666 and 822-828; reran aggregate absence grep; every_result_is_wrapped_in_the_family_envelope ok in log."
+  },
+  {
+   "question_id": "Q080",
+   "verdict": "CORRECTED",
+   "changes": "Replaced review-file references with code citations for the offset-past-the-end inconsistency and found a fourth tool with the empty-page behaviour (read_environment_inventory); stated precisely that Environment fetch carries no truncation caveat for its 50-row window. Added two code evidence items; corrected the absence note. Gap updated. Statuses upheld.",
+   "checked": "Opened window.rs:44-75 and 175-190, envelope.rs:200-262, environnement_server.rs:405-470 and 540-585, discovery.rs:129-154, rows.rs offset handling (209-264, 396-497), interieur_server.rs:821-851; grep of page()/check_offset callers; reran cursor absence grep; checked tests every_capped_tool_can_read_past_its_cap, a_long_listing_pages_through_without_overlap, an_offset_past_the_end_is_refused, climate_observations_page_through_once_each, paging_crosses_and_skips_whole_series all ok in log; grep of docs for paging policy (none)."
+  },
+  {
+   "question_id": "Q081",
+   "verdict": "CORRECTED",
+   "changes": "Gap G-Q081-2 summary rewritten to stand on code citations rather than review-file IDs, after confirming both silent omissions in code (deep search returns Ok with only the answering portals; INS AttributedSeries is built from observations only, outcome caveats fire only when the whole series is empty). Environment fetch statement given its code citation. Statuses and P1 priority upheld.",
+   "checked": "Opened envelope.rs:23-78, 183-196, instrument.rs:540-590 (into_range notes become partial_coverage), server.rs:650-742 (list_portals caveats), 1100-1202 (deep search), tn-ins-client server.rs:895-1070 and observations.rs:1100-1200, profile.rs:115-131; tests the_truncation_caveat_names_the_cap_that_was_applied, row_caps_truncate_and_say_so, list_portals_reports_downed_portals_as_partial_coverage ok in log; reran approximate/sampled grep; checked open issues for the omission (none)."
+  },
+  {
+   "question_id": "Q082",
+   "verdict": "CORRECTED",
+   "changes": "Replaced the review-ID support for the fresh-cache-age claim with code: added crates/tn-cache/src/policy.rs:145-200 (12 h / 24 h fresh lifetimes) as evidence and rewrote the gap summary on code citations. Statuses upheld.",
+   "checked": "Opened envelope.rs:380-407, tn-cache entry.rs:40-55, policy.rs:145-200, tn-ins-client server.rs:912-934, catalog.rs:990-1161 (harvest_caveat), discovery.rs:50-82, COMPATIBILITY.md:88-93; tests a_stale_value_dates_itself_from_the_fetch_and_not_from_the_answer and every_server_explains_its_corpus_before_the_first_call ok in log; grep of open issues for cache-age tracking (none)."
+  },
+  {
+   "question_id": "Q083",
+   "verdict": "CORRECTED",
+   "changes": "Added ARCHITECTURE.md:35 (one error taxonomy, nine kinds) as decision evidence; replaced review-ID support in the assessment with code (too_slow at instrument.rs:639-652; went_unanswered on search-budget timeout at server.rs:1161-1172, labelled inference). Statuses and gap upheld.",
+   "checked": "Opened error.rs:60-120, 160-190, 236-285, COMPATIBILITY.md:95-136, ARCHITECTURE.md:28-36, instrument.rs:635-680, blocking.rs:95-150, registry.rs:814-827; tests only_transport_flakiness_is_advertised_as_retryable, a_negative_offset_is_refused_rather_than_clamped, flaky_portals_become_readable_retryable_tool_errors, a_tool_error_carries_no_structured_content, rmcps_refusal_of_unreadable_arguments_arrives_in_the_family_shape, a_shape_change_reaches_the_model_and_is_not_retryable all ok in log."
+  },
+  {
+   "question_id": "Q084",
+   "verdict": "CORRECTED",
+   "changes": "Replaced the vague auth claim (\"current-state, edge tests\") with named passing tests and added one as evidence; replaced the review-ID support for silent 4,000-character truncation with code (tn-mcp-security budget.rs:144-163, the changed flag discarded in into_tool_response) and added it as evidence; gap summary rewritten on code. Statuses upheld.",
+   "checked": "Opened error.rs:236-285, SECURITY-MODEL.md:25, COMPATIBILITY.md:95-136, instrument.rs:655-680 and 725-738, registry.rs:1020-1040, tn-mcp-security budget.rs:25-45 and 144-174, tn-mcp-remote tests/edge.rs test names; tests a_panicking_tool_is_answered_and_counted, a_failed_call_is_logged_with_its_kind_and_reason, a_shortcut_over_a_down_portal_says_there_is_no_fallback, a_failure_without_a_suggestion_does_not_invent_one, a_wrong_token_is_refused_exactly_like_a_missing_one ok in log."
+  },
+  {
+   "question_id": "Q085",
+   "verdict": "CORRECTED",
+   "changes": "Removed the unsupported claim that deep-research fetch hides portal failures (fetch reads one named portal); gap summary rewritten on code citations rather than review IDs. Statuses and P1 upheld.",
+   "checked": "Opened server.rs:650-742 and 1135-1205, discovery.rs:50-82, climate.rs:528-555 (error cause discarded), divisions.rs:125-140, 205-223, 285-300, catalog.rs harvest_caveat, tn-ins-client server.rs:895-1070 and observations.rs:1100-1200; tests search_asks_every_portal_at_once_and_keeps_the_ones_that_answer, list_portals_reports_downed_portals_as_partial_coverage, the_two_delegation_datasets_still_disagree_by_ten_across_eight_governorates ok in log."
+  },
+  {
+   "question_id": "Q086",
+   "verdict": "CORRECTED",
+   "changes": "Added README.md:809-812 doc evidence and an absence grep (no automatic portal substitution) to support CONFLICTING; removed review-ID support from assessment and gap summaries; replaced the invented \"ten retries-worth\" with a non-numeric statement; noted the 8-attempt per-host policy applies to a host nothing fetches. Statuses upheld. Added docs/06-runbooks/cache-refresh.md:8-9 (the one written fallback rule) and noted it in status_rationale; decision stays UNDECIDED because it covers only the cache case.",
+   "checked": "Opened retry.rs:28-82, client.rs:395-460, registry.rs:1020-1040, README.md:232-239 and 809-812, ARCHITECTURE.md:76-95, server.rs:1013-1047; ran grep -rniE \"fallback|sibling\" over tn-ckan-server src; tests default_allows_four_retries_after_the_first_attempt, a_stale_but_complete_value_is_served_when_a_refresh_fails, there_is_no_way_to_publish_a_partial_value, a_shortcut_over_a_down_portal_says_there_is_no_fallback ok in log; checked prior audit and open issues for the sibling claim (not tracked)."
+  }
+ ]
+}

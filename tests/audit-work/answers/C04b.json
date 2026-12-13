@@ -7,7 +7,7 @@
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "status_rationale": "No repository document or issue decides how Arabic and French coexist in values and queries (issue #68 item 28 on audience and languages is unticked), so UNDECIDED. The pass-through of source text and the cross-script governorate matching exist but there is no model, so PARTIAL; verified by reading the code. Settling it needs a product owner.",
-   "current_state": "Source text is preserved by not transforming it: portal strings are returned as published after safety sanitising, and `fold` is documented as 'for comparison only — never for display' (`crates/tn-mcp-common/src/text.rs:72-76`). Arabic and French live side by side as flat sibling fields from the source: `title`/`title_ar` and `notes`/`notes_ar` on CKAN packages (`crates/tn-ckan-client/src/models.rs:116-122`, returned unchanged apart from sanitising at `crates/tn-ckan-server/src/server.rs:918-926`), and as bilingual column pairs such as `Label_fr`/`Label_ar` (`fixtures/ckan/transport_datastore_schemas.json:937-952`) and `nom_ar,nom_fr,unite` (`fixtures/csv/agridata_sample.csv:1`). The Interior portal is crawled in both locales and its Arabic titles are exposed as `title_ar` (`crates/tn-html-crawl/src/interieur_server.rs:633-650`). Query handling is: fold both sides (accents, Arabic letter variants) for in-memory matches, and for the 24 governorates a hand-written table maps French, Arabic and Latin spellings to one entity (`crates/tn-mcp-common/src/governorates.rs:64-89`). There is no canonical multilingual value model: no language tag on any field, no per-value `lang`/`script` metadata, no canonical label per entity beyond the 24-row table. The servers tell the calling model to translate English queries into French or Arabic (`crates/tn-ckan-server/src/server.rs:37-40`), held by a conformance test.",
+   "current_state": "Source text is preserved by not transforming it: portal strings are returned as published after safety sanitising, and `fold` is documented as 'for comparison only — never for display' (`crates/tn-mcp-common/src/text.rs:72-76`). Arabic and French live side by side as flat sibling fields from the source: `title`/`title_ar` and `notes`/`notes_ar` on CKAN packages (`crates/tn-ckan-client/src/models.rs:116-122`, returned unchanged apart from sanitising at `crates/tn-ckan-server/src/server.rs:918-926`), and as bilingual column pairs such as `Label_fr`/`Label_ar` (`fixtures/ckan/transport_datastore_schemas.json:937-952`) and `nom_ar,nom_fr,unite` (`fixtures/csv/agridata_sample.csv:1`). The Interior portal is crawled in both locales (`crates/tn-html-crawl/src/interieur_server.rs:633-650`) and, when the query contains Arabic script, its Arabic titles are exposed as `title_ar` (`crates/tn-html-crawl/src/interieur_server.rs:220-226`, script check at `:1366-1369`). Query handling is: fold both sides (accents, Arabic letter variants) for in-memory matches, and for the 24 governorates a hand-written table maps French, Arabic and Latin spellings to one entity (`crates/tn-mcp-common/src/governorates.rs:64-89`). There is no canonical multilingual value model: no language tag on any field, no per-value `lang`/`script` metadata in responses (the only script check is the Interior server's Arabic-query routing), no canonical label per entity beyond the 24-row table. The servers tell the calling model to translate English queries into French or Arabic (`crates/tn-ckan-server/src/server.rs:37-40`), held by a conformance test.",
    "evidence": [
     {
      "type": "code",
@@ -47,12 +47,22 @@
     {
      "type": "absence",
      "ref": "grep -rniE 'whatlang|lingua|lang_detect|language_tag|\"lang\"' --include=*.rs crates servers",
-     "note": "No language-tagging or detection code (only prose mentions of 'language')."
+     "note": "No language-tagging library or per-value lang field. Counter-example found with a broader search (grep -rn 'fn is_arabic' crates): the Interior server has a script test (any char in U+0600-06FF) that routes Arabic queries to the Arabic listing; that is script detection, not language tagging of returned values."
     },
     {
      "type": "issue",
      "ref": "#68",
      "note": "Owner-decision item 28 'Audience and languages (M19)' is unticked: who is the primary reader, French first then Arabic then English, who reviews the Arabic."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/interieur_server.rs:220-226",
+     "note": "Interior search results carry a French `title` and an optional `title_ar`, given when the query was Arabic."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/interieur_server.rs:1366-1369",
+     "note": "is_arabic: a query containing any U+0600-06FF character is treated as Arabic (script check, not language detection)."
     }
    ],
    "assessment": "Fact: the design is 'preserve the source, fold for matching', which keeps source text intact and is the right default for a read-only gateway. Gaps (inference): there is no statement of which language is canonical for a value, no field says which language or script a returned string is in, and `title_ar` can hold French (recorded fixture), so a consumer that trusts the suffix is misled. Cross-language matching works only for the 24 governorates; every other entity relies on folded substring comparison inside one script. Because the model is left to translate queries, behaviour depends on the calling model rather than on tested server logic. No measurement exists of how often Arabic and French values for the same entity are both present.",
@@ -91,7 +101,7 @@
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
    "status_rationale": "No document sets a normalisation rule list, so UNDECIDED. The `fold` function implements accent, ligature, Arabic variant and digit rules (tested), but Unicode normalisation forms, apostrophes, NBSP and the Tunisian gaf are missing, so PARTIAL. Named passing tests show the implemented rules; the gaps were shown by a probe I ran, so evidence is TEST_VERIFIED for the implemented part.",
-   "current_state": "One shared function, `tn_mcp_common::fold` (`crates/tn-mcp-common/src/text.rs:138-176`), is the only normaliser; a conformance test fails if a second accent map appears (`tests/conformance/tests/one_implementation.rs::accent_folding_has_one_implementation`). It trims, lowercases, maps French accented vowels, `ç`, `ñ` and two CP850 mojibake bytes to ASCII, expands `œ`/`æ`, drops Arabic vowel marks U+064B-065F, superscript alef and tatweel, unifies `أ إ آ ٱ`->`ا`, `ة`->`ه`, `ى ئ ی`->`ي`, `ؤ`->`و`, `ک`->`ك`, and maps both Arabic-Indic digit sets to ASCII. It is idempotent and never used for display. Governorate keys additionally strip spaces, hyphens, `'`, U+2019, `.` and the Arabic article `ال` and `ولاية` (`crates/tn-mcp-common/src/governorates.rs:108-123`). Raw values are preserved because only the comparison copy is folded. Gaps I confirmed by running `fold` in a scratch program in /tmp/claude-0/s/915362962993/scratchpad/audit/scratch/C04b/probe (cargo run --offline, path dependency on crates/tn-mcp-common): decomposed `é` (e + U+0301) does not equal precomposed `é`; NBSP is kept inside `Sidi` NBSP `Bouzid`; full-width Latin is untouched; the Arabic ligature U+FEFB does not fold to `لا`; the Tunisian gaf `ڨ` is unknown (`governorate(\"ڨابس\")` is None); U+02BC apostrophe is not stripped though U+2019 is. Real captured fixtures contain tatweel, vowel marks and precomposed accents only, so these gaps are latent.",
+   "current_state": "One shared function, `tn_mcp_common::fold` (`crates/tn-mcp-common/src/text.rs:138-176`), is the only normaliser; a conformance test fails if a second accent map appears (`tests/conformance/tests/one_implementation.rs::accent_folding_has_one_implementation`). It trims, lowercases, maps French accented vowels, `ç`, `ñ` and two CP850 mojibake bytes to ASCII, expands `œ`/`æ`, drops Arabic vowel marks U+064B-065F, superscript alef and tatweel, unifies `أ إ آ ٱ`->`ا`, `ة`->`ه`, `ى ئ ی`->`ي`, `ؤ`->`و`, `ک`->`ك`, and maps both Arabic-Indic digit sets to ASCII. It is idempotent and never used for display. Governorate keys additionally strip spaces, hyphens, `'`, U+2019, `.` and the Arabic article `ال` and `ولاية` (`crates/tn-mcp-common/src/governorates.rs:108-123`). Raw values are preserved because only the comparison copy is folded. Gaps confirmed by running `fold` in a scratch program (cargo run --offline, path dependency on crates/tn-mcp-common; re-run by the verifier): decomposed `é` (e + U+0301) does not equal precomposed `é`; NBSP is kept inside `Sidi` NBSP `Bouzid`; full-width Latin is untouched; the Arabic ligature U+FEFB does not fold to `لا`; the Tunisian gaf `ڨ` is unknown (`governorate(\"ڨابس\")` is None); U+02BC apostrophe is not stripped though U+2019 is. Real captured fixtures contain tatweel, vowel marks and precomposed accents only, so these gaps are latent.",
    "evidence": [
     {
      "type": "code",
@@ -120,13 +130,13 @@
     },
     {
      "type": "command",
-     "ref": "scratch probe (cargo run --offline) calling tn_mcp_common::fold and governorate",
-     "note": "Output: NFD equals NFC false; NBSP kept; ڨابس resolves false; U+FEFB equals لا false; U+02BC apostrophe false; U+2019 true."
+     "ref": "cd scratch/C04b/verify && cargo run --offline -q (probe calling tn_mcp_common::fold and tn_mcp_common::governorate)",
+     "note": "Output: NFD==NFC false; NBSP kept true; U+FEFB==لا false; U+02BC folds like ' false; governorate('ڨابس') None; governorate with U+2019 found; with U+02BC not found."
     },
     {
      "type": "absence",
-     "ref": "grep -rniE 'nfkc|nfkd|nfc|unicode-normalization|icu' --include=*.rs --include=Cargo.toml crates servers",
-     "note": "No Unicode normalisation step or crate in workspace code."
+     "ref": "grep -rniwE 'nfkc|nfkd|nfc|nfd|unicode_normalization|unicode-normalization|icu_normalizer' --include=*.rs --include=Cargo.toml crates servers Cargo.toml",
+     "note": "No matches: no Unicode normalisation step or crate. (The original pattern without -w matched unrelated words such as AtomicU64 and conspicuous.)"
     }
    ],
    "assessment": "Fact: the Arabic and French variant rules in the code match what the real fixtures contain (tatweel `المنستيـر`, shadda `منّوبة`, precomposed accents). The folding is deliberately lossy (`ة`=`ه`, `ى`=`ي` merge distinct letters, stated in the doc comment), which raises recall at the cost of rare false equalities; it is applied to both sides so it is symmetric. Gaps: no NFC step, so input from a client that sends decomposed text will miss; NBSP and zero-width characters inside names are not handled at match time (the sanitiser drops some format characters but keeps ZWNJ deliberately); ڨ/ق/ك/غ variants that UK PCGN documents for Tunisian place names are not covered (inference: user queries typed on Tunisian keyboards may use them). The folding output also is not exposed as a separate normalised search field; each tool folds on the fly, and the CKAN server-side query (Solr) does not fold at all, which is compensated only by a 100-odd-word spelling list. Standard reference: Unicode UAX #15 defines NFC/NFKC.",
@@ -166,8 +176,8 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "No document decides transliteration or entity-merge policy (the MCP-03 spec only says 'use fuzzy matching', a spec line that no code follows), so UNDECIDED. Cross-script matching exists for the 24 governorates only, so PARTIAL. Named tests pass for the governorate cases; the risk statements come from a probe I ran.",
-   "current_state": "There is no transliteration engine. Cross-script matching is a hand-written alias table for the 24 governorates, with French, Arabic, 'published' catalogue spellings and Latin variants (`Safaqis`, `Banzart`, `Qairouan`; `crates/tn-mcp-common/src/governorates.rs:64-89`). `governorate()` returns None for anything else, and the doc says 'Never a guess' (`governorates.rs:121-127`). A test asserts no key names two governorates and that Sfax/Sousse, Kebili/Gabès never match (`governorates.rs::every_name_finds_its_own_governorate_and_no_other`, `::a_name_matches_across_scripts_spellings_and_articles`, both passed). The Interior join folds names and applies one pinned misspelling fix (`tatouine`->`tataouine`, `crates/tn-html-crawl/src/divisions.rs:535`, `:546-570`). For every non-governorate name, `same_place` falls back to folded substring containment (`governorates.rs:144-150`). My probe in a scratch program in /tmp/claude-0/s/915362962993/scratchpad/audit/scratch/C04b/probe (cargo run --offline, path dependency on crates/tn-mcp-common) shows `same_place(\"Tunisie\",\"Tunis\")`, `same_place(\"Sfax Sud\",\"Sfax\")` and `same_place(\"Ben Arous\",\"Arous\")` are true, and `same_place(\"قرطاج\",\"Carthage\")` is false. The spec `docs/02-server-specs/MCP-03-ins-dataportal-3.md:118` says to use fuzzy matching for place names and transliteration variance; no fuzzy matching exists (`grep` for levenshtein/jaro/strsim in workspace code returns nothing). No entity merging or record linkage is performed anywhere, so no false merge is produced at present; the risk is in the substring filter.",
+   "status_rationale": "No document decides a transliteration or entity-merge policy: the MCP-03 spec line says only 'use fuzzy matching' and says nothing on false merges, nothing implements it, and a code comment in the Interior join argues the opposite; so UNDECIDED. Cross-script matching exists for the 24 governorates only, so PARTIAL. Named passing tests cover the governorate cases; the substring-risk statements come from a probe the verifier re-ran.",
+   "current_state": "There is no transliteration engine. Cross-script matching is a hand-written alias table for the 24 governorates, with French, Arabic, 'published' catalogue spellings and Latin variants (`Safaqis`, `Banzart`, `Qairouan`; `crates/tn-mcp-common/src/governorates.rs:64-89`). `governorate()` returns None for anything else, and the doc says 'Never a guess' (`governorates.rs:121-127`). A test asserts no key names two governorates and that Sfax/Sousse, Kebili/Gabès never match (`governorates.rs::every_name_finds_its_own_governorate_and_no_other`, `::a_name_matches_across_scripts_spellings_and_articles`, both passed). The Interior join folds names and applies one pinned misspelling fix (`tatouine`->`tataouine`, `crates/tn-html-crawl/src/divisions.rs:535`, `:546-570`). For every non-governorate name, `same_place` falls back to folded substring containment (`governorates.rs:144-150`). A scratch probe (cargo run --offline, path dependency on crates/tn-mcp-common; re-run by the verifier) shows `same_place(\"Tunisie\",\"Tunis\")`, `same_place(\"Sfax Sud\",\"Sfax\")` and `same_place(\"Ben Arous\",\"Arous\")` are true, and `same_place(\"قرطاج\",\"Carthage\")` is false. The spec `docs/02-server-specs/MCP-03-ins-dataportal-3.md:118` says to use fuzzy matching for place names and transliteration variance; no fuzzy matching exists (grep for levenshtein/jaro/strsim finds only a code comment), and a code comment in the Interior join argues against edit-distance matching because it would merge governorates differing by one letter (`crates/tn-html-crawl/src/divisions.rs:517-524`). No entity merging or record linkage is performed anywhere, so no false merge is produced at present; the risk is in the substring filter.",
    "evidence": [
     {
      "type": "code",
@@ -201,17 +211,27 @@
     },
     {
      "type": "absence",
-     "ref": "grep -rniE 'levenshtein|jaro|strsim|edit.distance|record linkage|entity resolution' --include=*.rs crates servers",
-     "note": "No matches in workspace code."
+     "ref": "grep -rniE 'levenshtein|jaro|strsim|edit.distance|record linkage|entity resolution|damerau|similarity' --include=*.rs --include=Cargo.toml crates servers",
+     "note": "One match only: a doc comment at crates/tn-html-crawl/src/divisions.rs:522 explaining why no edit-distance join is used. No fuzzy-matching code or crate."
     },
     {
      "type": "command",
-     "ref": "scratch probe (cargo run --offline) calling same_place",
-     "note": "Output: Tunisie~Tunis true, Sfax Sud~Sfax true, Ben Arous~Arous true, قرطاج~Carthage false."
+     "ref": "cd scratch/C04b/verify && cargo run --offline -q (probe calling tn_mcp_common::same_place)",
+     "note": "Output (verifier re-run): Tunisie~Tunis true, Sfax Sud~Sfax true, Ben Arous~Arous true, قرطاج~Carthage false."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-html-crawl/src/divisions.rs:517-524",
+     "note": "Code comment rejecting fuzzy/edit-distance joins because they would merge governorates that differ by a letter; contrary in direction to the MCP-03 spec line, but a code comment is not an authoritative decision."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-ckan-server/src/taxi.rs:205-212",
+     "note": "The taxi governorate filter calls same_place, so the substring fallback is reachable from a tool filter."
     }
    ],
    "assessment": "Fact: for governorates the design is safe (closed table, exact key, None on miss). Inference: the substring fallback is a search convenience, not entity matching, but it is reachable from filters such as the taxi governorate filter and returns true for `Tunisie` vs `Tunis`, i.e. a country name matching a governorate; a caller treating a hit as identity would merge distinct places. Cities, delegations, communes and institutions have no cross-script mapping, so a user writing `Carthage` cannot reach Arabic-only rows. UK PCGN notes that official Tunisian spellings are French-style and differ from systematic romanisations, so a rule-based transliterator would generate spellings that exist nowhere on the ground; a curated alias table with sources is the safer pattern.",
-   "target_recommendation": "PROPOSAL: keep the no-guess principle and make it explicit: (a) matching returns a confidence class (exact key, alias, substring) in the result so callers can tell identity from containment; (b) extend curated alias tables to delegations and communes from the INS gazetteer (Q243) with the source and date per alias; (c) do not add automatic transliteration or fuzzy merging unless a measured benchmark (Q252) shows net benefit and a merge is never written without a code match. Alternative: add edit-distance suggestions as 'did you mean' only, never as matches (INS cube suggestions already do this at `crates/tn-ins-client/src/catalogue.rs:145-169`).",
+   "target_recommendation": "PROPOSAL: keep the no-guess principle and make it explicit: (a) matching returns a confidence class (exact key, alias, substring) in the result so callers can tell identity from containment; (b) extend curated alias tables to delegations and communes from the INS gazetteer (Q243) with the source and date per alias; (c) do not add automatic transliteration or fuzzy merging unless a measured benchmark (Q252) shows net benefit and a merge is never written without a code match. Alternative: add edit-distance suggestions as 'did you mean' only, never as matches (INS cube lookup already returns substring-based suggestions, not matches, on a miss at `crates/tn-ins-client/src/catalogue.rs:145-169`; it is not edit-distance).",
    "decision_owner": "Data Steward",
    "validation": "Tests: a table-driven set of must-match and must-not-match pairs (Tunisie/Tunis, Ben Arous/Arous, Sfax Sud/Sfax, Béja/Beja Nord) and a confidence label assertion; a review of every alias with a recorded source.",
    "related_questions": [

@@ -1,0 +1,85 @@
+## Scope, ownership and boundaries
+
+This category decides what the product is: which unit of value it delivers, for whom, which workflows are in and out of scope, where the line between source-faithful data and derived data falls, how platform capabilities differ from domain capabilities, and whether any capability is ever restricted by customer or use case. It records what the repository shows about each of these and which of them have been decided by a person. It does not design tools or capabilities (category 2) and does not decide commercial access, pricing or entitlement mechanics (category 10). It answers questions [[Q001]] to [[Q008]].
+
+What this category leaves to its neighbours:
+
+- Tool contracts, schemas and naming of individual capabilities: category 2.
+- Canonical data models and cross-source reconciliation: categories 4 and 5, including source licence and reuse terms ([[Q057]] to [[Q059]]).
+- Commercial packaging, hosted service and monetisation: category 10 ([[Q103]] to [[Q105]]).
+- Transport, authentication and rate limiting mechanics: the remote-mode material in the security and transport categories.
+
+## Current-state architecture
+
+Fact only. The product is a set of read-only MCP (Model Context Protocol) servers that fetch Tunisian government data from portals at call time and hand it to an AI assistant; the assistant writes the answer. The README states this directly: the program "tidies up what comes back" and hands it over "with the source URL and any warnings attached", and "Your assistant writes the answer" (`README.md:158-168`). Counts of servers and tools are carried by the record for [[Q001]].
+
+Responsibilities, by layer:
+
+- Result shape. Every tool result is a `ResultEnvelope` holding `data`, a `source` record, structured `caveats` and plain-sentence `warnings` (`crates/tn-mcp-common/src/envelope.rs:300-318`). The `Caveat` enum carries the typed conditions such as stale cache and truncation (`crates/tn-mcp-common/src/envelope.rs:16-79`). The architecture document states that the envelope, error taxonomy, dispatch, transport entry point and HTTP client are identical across all eight binaries, and that no write operation exists (`docs/01-program/ARCHITECTURE.md:27-39`). The `search` and `fetch` tools deliberately use a different shape ([[Q005]]).
+- Advertised surface. The server advertises tools only; the capabilities builder enables nothing else (`crates/tn-mcp-common/src/identity.rs:96`).
+- Raw access versus domain lookups. General tools work on any CKAN portal; nine domain tools are bound to a named portal in `PORTAL_TOOLS` (`crates/tn-ckan-server/src/server.rs:236-246`). Single-portal binaries expose only the tools their portal serves ([[Q004]]).
+- Light transformation. Column types are inferred by sampling, and column names are kept as they appear in the file (`crates/tn-ckan-server/src/rows.rs:192-200`). Distance ordering uses a haversine function (`crates/tn-ckan-server/src/places.rs:222-236`). INS observations cannot be constructed without an attribution (`crates/tn-ins-client/src/lib.rs:62-72`).
+- Source fidelity by documented choice. Climate units are returned as the portal gives them (`docs/04-ops-reference/KNOWN-LIMITATIONS.md:110-118`), and nothing is normalised across the interior portal's datasets (`docs/01-program/COMPATIBILITY.md:530-536`). The contributor guide names the failure modes the project cares about most, such as partial crawls shown as complete and stale data shown as current (`CONTRIBUTING.md:47-57`).
+- Access. Remote mode accepts any token from a list of interchangeable bearer tokens, or a public mode (`crates/tn-mcp-remote/src/auth.rs:40-54`). Multi-tenant isolation, per-client rate limiting and OAuth 2.1 are documented as not implemented (`docs/01-program/TRANSPORTS.md:72-78`, `crates/tn-mcp-remote/src/lib.rs:56-65`). The deployment guide forbids several tenants in one process (`docs/04-ops-reference/DEPLOYMENT.md:312-322`).
+
+What does not exist, and how that was checked. No document names a persona, target audience or customer (a search of the README, `docs/01-program`, `docs/00-index`, `CONTRIBUTING.md` and `Claude.md`, recorded under [[Q001]] and [[Q003]]). No MCP prompts or resources are advertised, and no sampling or elicitation call exists (a search of `crates` and `servers`, recorded under [[Q002]] and [[Q007]]). No entitlement, tenant, subscription or billing code exists (a search recorded under [[Q008]]). No envelope field marks a value as calculated or inferred ([[Q007]]). No document states which tools may normalise, enrich or calculate ([[Q002]], [[Q006]]).
+
+## Assessment
+
+Status picture, counted from the eight records: none of the eight questions has a recorded decision (all are undecided); one is implemented in code ([[Q001]]), six are partly implemented ([[Q002]] to [[Q007]]) and one is not implemented ([[Q008]]); all eight are verified against code or documents, and none is verified by a test that asserts the property in question.
+
+Adequacy. The behaviour is coherent and conservative: a thin, provenance-bearing access layer with a few domain shortcuts, no write path, and a practice of keeping source values verbatim where they are wrong or ambiguous. The weakness is that this coherence is by precedent, not by stated rule.
+
+- The product definition is implicit ([[Q001]], [[Q003]], [[Q005]]). The roadmap speaks of the "best" server and of capability expansion without saying whether the target is breadth of raw access, normalisation or domain intelligence, so new sources are chosen by technical opportunity. No release has been published, so who actually uses the servers is not established.
+- The faithful-versus-derived boundary is unwritten ([[Q002]], [[Q006]], [[Q007]]). Distance, the merged administrative hierarchy and assembled INS series are derived, yet nothing in the envelope says so; a consumer must read tool descriptions. No test asserts a general "source fields are unmodified" property.
+- Document contradictions: the README says every tool returns the envelope, but `search` and `fetch` do not ([[CR:U09-F12]]); the README promises portal fallback that the code only suggests in an error message ([[CR:U01-F09]]); the data licence statement at `README.md:1337-1343` is not supported by fixtures ([[CR:U13-F14]]). Hand-maintained statistics repeated across descriptions and the README drift ([[TD:U01-D02]]).
+- Derivation correctness is partly unobserved: places rows dropped by the mapper are not counted ([[CR:U03-F02]]) and the caveat branches of the places tools lack offline tests ([[CR:U03-F10]]).
+- Universal access is an accident of scope, not a decision ([[Q008]]); any restriction depends on licence review and the hosted-endpoint question.
+
+## Target direction (proposed)
+
+All of the following is proposed and needs approval by the named owner.
+
+1. Record a one-paragraph product definition: unit of value, intended users, in-scope and out-of-scope workflows, and a short non-goal list. The records suggest the current behaviour fits "a provenance-first access and lookup layer, with domain lookups only where a source shape justifies them" ([[G-Q001-1]], [[G-Q003-1]], [[G-Q005-1]]). Alternatives: grow towards a normalised cross-portal service (higher value, large cost, depends on categories 4 and 5), or drop domain lookups and stay a pure access layer (simplest, loses the distinctive tools).
+2. Write the boundary rule: raw-reading tools expose source values verbatim; any transformation, calculation or merge is named and labelled; interpretation stays with the client model ([[G-Q002-1]], [[G-Q006-1]], [[G-Q007-1]]). Alternative: an opt-in normalised view per tool, defaults verbatim.
+3. Add an optional machine-readable value-class annotation to the shared envelope as an additive change ([[G-Q007-2]]). Trade-off: one change covers every tool, but it alters the tools-as-API contract, which the compatibility policy classifies. Cheaper alternatives (naming convention, descriptions only) are weaker.
+4. Classify each tool as platform or domain in a table kept beside the golden tool list, and let the Product Owner nominate strategic domain tools ([[G-Q004-1]]).
+5. Record that the open-source servers expose all capabilities to all callers, and require a separate decision, after licence review, before any restriction or entitlement mechanism is built ([[G-Q008-1]]).
+
+Items 2 to 4 depend on item 1. Note that three gaps carry the same title and describe one decision; they should be consolidated when the issues are triaged.
+
+## Decisions required and their owners
+
+| Decision needed | Owner role | Questions | Tracked by (gap tokens) |
+|---|---|---|---|
+| Product definition: value unit, intended users, in-scope and out-of-scope workflows | Product Owner | [[Q001]], [[Q003]], [[Q005]] | [[G-Q001-1]], [[G-Q003-1]], [[G-Q005-1]] |
+| Source-faithful versus derived boundary as a written rule, with labelling of derived fields | Product Owner | [[Q002]], [[Q006]], [[Q007]] | [[G-Q002-1]], [[G-Q006-1]], [[G-Q007-1]] |
+| Platform versus domain classification and the strategic domain tools | Product Owner | [[Q004]] | [[G-Q004-1]] |
+| Whether any data or capability will be restricted by segment, subscription or use case | Commercial Owner, with Legal Counsel on reuse terms | [[Q008]] | [[G-Q008-1]] |
+
+The engineering change in [[G-Q007-2]] (Technical Lead) follows the labelling decision and is not itself a decision. Related open owner items already exist on [[#68]], and the roadmap is [[#67]].
+
+## Validation plan
+
+Tests that exist today and bear on this category:
+
+- `tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record` pins the advertised tool surface.
+- `tests/conformance/tests/protocol.rs::every_tool_is_annotated_read_only_and_titled` pins the read-only annotations.
+- `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` checks that no write request is built.
+- `tests/conformance/tests/read_only.rs::no_code_in_this_family_calls_datastore_search_sql` checks that arbitrary SQL is never reached (named in the record for [[Q002]]).
+
+Not yet existing, and proposed: a documentation check that the README tagline and "cannot do" table agree with the product definition; a conformance check that every tool in the golden surface carries a platform or domain class and a derivation level; a test that every field classed as calculated appears in the proposed envelope annotation for the places, INS and administrative-division tools; a property test that a verbatim-class tool returns values equal to its fixture input; and a review of sample tool outputs against the declared value unit.
+
+Sign-offs needed: Product Owner on the definition, boundary rule and tool classification; Technical Lead on the envelope change and its compatibility classification; Commercial Owner and Legal Counsel on any restriction decision.
+
+## Cross-references
+
+- [[Q009]] to [[Q013]]: the organising principle for capabilities, general versus specialised tools, grouping and naming, and reuse across datasets. Owned by the capability design category; they depend on the platform and domain classification here.
+- [[Q014]], [[Q015]], [[Q016]]: whether information is a tool, a resource or a prompt, and which capabilities are read-oriented. Owned by the capability design category; the read-only posture recorded here is the input.
+- [[Q018]], [[Q020]]: input and output contracts and common conventions including provenance. Owned by the tool contract questions; the envelope annotation proposed here would be a contract change they govern.
+- [[Q033]], [[Q035]], [[Q036]]: canonical data model, mapping from source schemas, and the definition of dataset, record and entity. Owned by the data model category; any move beyond source-faithful output depends on them.
+- [[Q048]], [[Q049]], [[Q050]], [[Q051]], [[Q052]]: validation outcomes, source identification, transformation lineage, calculation definitions and communication of caveats. Owned by the data quality and lineage questions; they would supply the vocabulary for labelling derived values.
+- [[Q057]], [[Q058]], [[Q059]]: source licences, usage restrictions and the difference between access and redistribution rights. Owned by Legal Counsel and the licensing questions.
+- [[Q103]], [[Q104]], [[Q105]]: commercial entities, subscription tiers and machine-enforceable entitlements. Owned by the Commercial Owner; this category only records that none exist today.
+
+<!-- CATEGORY-COMPLETE -->

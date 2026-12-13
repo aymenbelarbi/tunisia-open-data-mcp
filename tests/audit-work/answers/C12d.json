@@ -749,9 +749,19 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "TEST_VERIFIED",
    "investigation_class": "CODE_VERIFIABLE",
-   "status_rationale": "Decided in code docs: dispatch must drop a cancelled call (CODE-07 in the prior audit). Partial: the call future and its in-flight HTTP work are dropped, but the detached cache refresh and a running blocking parse continue; no overall retry budget. Dispatch cancellation is test-verified.",
+   "status_rationale": "Decided: docs/01-program/COMPATIBILITY.md:240-251 states that notifications/cancelled (or a closed connection) stops the call by dropping its future, with a stated exception that a shared cache refresh runs to its end, and SECURITY-MODEL.md:31 states every call is stopped when its client cancels it. Partial: the call future and its in-flight HTTP work are dropped, but the detached cache refresh (by documented design) and a running blocking parse continue, and there is no overall retry budget. Dispatch cancellation is test-verified.",
    "current_state": "On cancellation (client notification or connection close) dispatch selects the cancellation token first and drops the call future (crates/tn-mcp-common/src/instrument.rs:254-286); counted as cancelled, not as an error. Test: a_call_the_client_cancels_is_dropped (tests/conformance/tests/instrumentation.rs, passed) shows the handler's future is dropped within seconds. Dropping the future drops pending HTTP requests and rate-limiter waits and the search fan-out's join_all (inference from Rust drop semantics; test covers the handler drop only). Not propagated: (a) cache refresh runs in a detached tokio task that continues after all callers cancel and holds the key gate through its retries (cache.rs:587-612; test a_waiter_behind_an_abandoned_refresh_is_answered_by_it shows it continues deliberately); (b) a blocking parse cannot be killed and holds its slot until it ends (blocking.rs); (c) the progress notification write is awaited inside the select arm so cancellation is not polled during it (instrument.rs:269-273). tn-http has no total retry budget: five attempts of up to 60 s (INS 180 s) each. The detach is a deliberate choice so waiters are not restarted.",
    "evidence": [
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:240-251",
+     "note": "States cancellation drops the call's future and what it waits on, except a shared cache refresh, which runs to its end bounded by HTTP timeouts and retries; remote mode cancels on connection close."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:31",
+     "note": "Repeated-call DoS row: 'every call stopped when its client cancels it, or after ten minutes'."
+    },
     {
      "type": "code",
      "ref": "crates/tn-mcp-common/src/instrument.rs:254-286",
@@ -781,6 +791,11 @@
      "type": "code",
      "ref": "crates/tn-http/src/client.rs:417-434",
      "note": "Retry loop of up to five attempts with no overall deadline."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/retry.rs:38-45",
+     "note": "Default RetryPolicy max_attempts 5; per-attempt timeout comes from rate.rs (180 s for dataportal.ins.tn at rate.rs:241-244)."
     }
    ],
    "assessment": "Cancellation reaches the request level but not the shared work, by design for single-flight. Costs: a stalling portal keeps work running to completion after the client has gone (INS worst case exceeds the 600 s tool deadline, from constants, not run live); parse CPU cannot be reclaimed without a separate process (#68 item 13, open). A refresh with no waiters left continues pointlessly.",
@@ -816,8 +831,8 @@
    "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
-   "status_rationale": "No document decides overload behaviour beyond the existing limits; code has rate-limiting and connection refusal but little graceful degradation. What to shed first is an owner trade-off.",
-   "current_state": "At the remote edge, requests over the global limiter get HTTP 429 with a retry hint and connections over 512 are closed at accept (crates/tn-mcp-remote/src/serve.rs:305-330, :467, :512-520; test in serve.rs asserts 429). Parse slot exhaustion returns a retryable budget_exceeded with a suggestion after 30 s (blocking.rs:116-130). Upstream failure degrades to the last complete cached value labelled stale, only after the refresh fails (cache.rs:626-650), and search answers from portals that responded within 20 s while naming those that did not (server.rs:1161, test one_hanging_portal_costs_search_its_budget_not_more passed). Missing: a cap on in-flight calls, shedding of heavy work first, load-aware refusal, and stale-while-revalidate so degraded portals do not delay cached answers. The edge limiter counts requests, not tool calls, and is global rather than per client, although docs/01-program/TESTING-STRATEGY.md:20 claims per-client caps (review finding X2-F08; code at serve.rs:222-225 confirms one direct limiter). A request count limit does not bound ten-minute calls.",
+   "status_rationale": "No document decides overload behaviour (what to shed, in-flight caps) beyond the existing limits; SECURITY-MODEL.md:31 accepts that remote-mode limits bound the rate, not the total cost, and TESTING-STRATEGY.md:17-21 records that load is deliberately not tested. Code has rate limiting and connection refusal but little cost-aware degradation. What to shed first is an owner trade-off.",
+   "current_state": "At the remote edge, requests over the global limiter get HTTP 429 with a retry hint and connections over 512 are closed at accept (crates/tn-mcp-remote/src/serve.rs:305-330, :467, :512-520; test in serve.rs asserts 429). Parse slot exhaustion returns a retryable budget_exceeded with a suggestion after 30 s (blocking.rs:116-130). Upstream failure degrades to the last complete cached value labelled stale, only after the refresh fails (cache.rs:626-650), and search answers from portals that responded within 20 s while naming those that did not (server.rs:1161, test one_hanging_portal_costs_search_its_budget_not_more passed). Missing: a cap on in-flight calls, shedding of heavy work first, load-aware refusal, and stale-while-revalidate so degraded portals do not delay cached answers. The edge limiter counts requests, not tool calls, and is global rather than per client, although docs/01-program/TESTING-STRATEGY.md:20 claims per-client caps (code at serve.rs:222-225 builds one direct limiter, and docs/01-program/SECURITY-MODEL.md:31 itself says the edge caps are 'global rather than per client', so the two documents disagree). A request count limit does not bound ten-minute calls.",
    "evidence": [
     {
      "type": "code",
@@ -848,6 +863,11 @@
      "type": "code",
      "ref": "crates/tn-mcp-remote/src/serve.rs:467",
      "note": "limiter.check() once per HTTP request."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/SECURITY-MODEL.md:31",
+     "note": "States the remote edge caps are global rather than per client, and that remote mode's limits bound the rate, not the total cost (accepted residual risk); contradicts TESTING-STRATEGY's 'per-client' wording."
     }
    ],
    "assessment": "The system degrades honestly (retryable errors, labelled stale data, partial search with caveats) but cannot shed load by cost and lets one client drain the shared bucket. Documentation overstates per-client protection. Stale-serving after an immediate refresh failure is slow when the portal times out (five attempts, up to minutes).",

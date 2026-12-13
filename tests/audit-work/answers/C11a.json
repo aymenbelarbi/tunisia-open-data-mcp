@@ -727,9 +727,9 @@
    "decision_status": "DECIDED",
    "implementation_status": "NOT_APPLICABLE",
    "evidence_status": "CODE_VERIFIED",
-   "investigation_class": "EXTERNALLY_VERIFIABLE",
-   "status_rationale": "Remote mode is deliberately stateless with sessions off (decided in docs and the protocol revision), so session binding is not applicable; two protocol behaviours (405 on GET/DELETE, no session header) rest on the SDK and are not asserted by a repository test.",
-   "current_state": "Remote mode runs rmcp's Streamable HTTP service with `legacy_session_mode = false` and `json_response = true` (`crates/tn-mcp-remote/src/serve.rs:189-197`); Origin validation is forced on (`:207`). Each request is authenticated on its own (`:455-465`): there is no session, no session identifier, no cookie and no per-session data, so fixation, hijack and cross-session confusion have nothing to attach to. `docs/01-program/SECURITY-MODEL.md:28` states 'no per-connection business state' and 'there is no session to abuse'. Replay: a captured bearer request can be replayed by anyone who holds it; there is no nonce or timestamp, because the token itself is the bearer credential. The `LocalSessionManager::default()` is still constructed (`serve.rs:210`) as rmcp requires; whether it is reachable with sessions off was not exercised. `grep -rniE \"Mcp-Session-Id|session_id\" --include=*.rs crates servers` returned nothing: neither the code nor the tests assert that no session header is issued or that GET and DELETE on `/mcp` return 405. External evidence (research note on the SDK source) says rmcp 3.12.1 answers 405 in this mode, but no repository test shows it.",
+   "investigation_class": "CODE_VERIFIABLE",
+   "status_rationale": "DECIDED: COMPATIBILITY.md:143-145 and SECURITY-MODEL.md:28 state the stateless core as policy (legacy_session_mode off, no per-connection state). Implementation NOT_APPLICABLE because remote mode has no session to bind, expire or terminate; per-request bearer authentication replaces it (token replay and expiry are Q121). CODE_VERIFIED: the configuration and the rmcp 3.12.1 dispatch path were traced, but no repository test asserts the 405 / no-session-header behaviour. CODE_VERIFIABLE: the residual question (does the shipped binary ever issue or honour a session) can be settled by an edge test, with no owner decision or external source needed.",
+   "current_state": "Remote mode runs rmcp's Streamable HTTP service with `legacy_session_mode = false` and `json_response = true` (`crates/tn-mcp-remote/src/serve.rs:189-197`); Origin validation is forced on (`:207`). Each request is authenticated on its own (`:455-465`): there is no session, no session identifier, no cookie and no per-session data, so fixation, hijack and cross-session confusion have nothing to attach to. `docs/01-program/SECURITY-MODEL.md:28` states 'no per-connection business state' and 'there is no session to abuse'. Replay: a captured bearer request can be replayed by anyone who holds it; there is no nonce or timestamp, because the token itself is the bearer credential. The `LocalSessionManager::default()` is still constructed (`serve.rs:210`) as rmcp requires; no repository test exercises it with sessions off. `grep -rniE \"Mcp-Session-Id|session_id\" --include=*.rs crates servers` returned nothing: neither the code nor the tests assert that no session header is issued or that GET and DELETE on `/mcp` return 405. Tracing the vendored rmcp 3.12.1 source (the dependency, not this repository): `StreamableHttpService::handle` serves GET only when `legacy_session_mode` is on or the session manager has an event store, and DELETE only when `legacy_session_mode` is on; anything else gets 405. `LocalSessionManager::default()` has no event store. rmcp's own default for `legacy_session_mode` is `true`, so the explicit `false` at `serve.rs:193` is what makes remote mode stateless. No repository test pins this.",
    "evidence": [
     {
      "type": "code",
@@ -740,6 +740,11 @@
      "type": "doc",
      "ref": "docs/01-program/SECURITY-MODEL.md:28",
      "note": "Hidden-state abuse row: no per-connection state, legacy session mode off."
+    },
+    {
+     "type": "doc",
+     "ref": "docs/01-program/COMPATIBILITY.md:143-145",
+     "note": "Policy: 'Stateless core. No hidden per-connection business state. In remote mode legacy_session_mode is off, so requests are served without a session', as SEP-2567 requires for 2026-07-28."
     },
     {
      "type": "code",
@@ -754,15 +759,20 @@
     {
      "type": "test",
      "ref": "crates/tn-mcp-remote/tests/edge.rs::a_correct_token_gets_through_to_the_protocol",
-     "note": "Passed: each request carries the token and gets served without any prior session."
+     "note": "Passed (test_all.log:1605): a single POST carrying the token gets an initialize result with HTTP 200. It shows a request is served with no prior session. It does not assert that no session header comes back."
     },
     {
      "type": "external",
      "ref": "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices",
      "note": "2026-07-28 revision removes protocol-level sessions; replaces session hijacking guidance by State Handle Hijacking; servers that implement authorization must verify every inbound request."
+    },
+    {
+     "type": "command",
+     "ref": "d=~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rmcp-3.12.1; grep -n \"legacy_session_mode\\|METHOD_NOT_ALLOWED\" $d/src/transport/streamable_http_server/tower.rs; sed -n 1955,1985p $d/src/transport/streamable_http_server/tower.rs",
+     "note": "rmcp 3.12.1 dependency source: default legacy_session_mode: true (line 341); handle() routes GET only if legacy_session_mode or an event store exists, DELETE only if legacy_session_mode, and returns 405 otherwise (1966-1983). LocalSessionManager's event_store is None unless with_event_store is called (session/local.rs:39-46, 180-182)."
     }
    ],
-   "assessment": "With sessions off the session-class attacks do not apply, and per-request authentication satisfies the specification's 'verify all inbound requests'. Residual risks: (a) token replay if a token leaks (see Q121); (b) legacy clients that send `initialize` and expect a session may be answered per their revision but session behaviour is not tested here; (c) stdio sessions are bound to the process and its parent, with no protection against a hostile parent; (d) the 405 behaviour is unverified at repository level. If tools ever return state handles, they need binding to an identity, which cannot exist until identity does.",
+   "assessment": "With sessions off the session-class attacks do not apply, and per-request authentication satisfies the specification's 'verify all inbound requests'. Residual risks: (a) token replay if a token leaks (see Q121); (b) legacy clients that send `initialize` and expect a session may be answered per their revision but session behaviour is not tested here; (c) stdio sessions are bound to the process and its parent, with no protection against a hostile parent; (d) the 405 and no-session-header behaviour depends on rmcp, whose default is sessions ON, and on one config line; it is traced in the SDK source but not pinned by a repository test, so a refactor or SDK change could silently reintroduce sessions. If tools ever return state handles, they need binding to an identity, which cannot exist until identity does.",
    "target_recommendation": "PROPOSAL: add an edge test asserting that no `Mcp-Session-Id` header is returned, that a supplied one is ignored, and that GET and DELETE on `/mcp` return 405, so a future rmcp default change is caught. Keep the stateless decision; record that state handles must be bound to an authenticated principal if introduced.",
    "decision_owner": "Technical Lead",
    "validation": "New edge.rs tests passing against rmcp 3.12.x; re-run on each rmcp upgrade.",

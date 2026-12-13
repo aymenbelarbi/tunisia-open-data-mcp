@@ -88,7 +88,7 @@
    "decision_owner": "Commercial Owner",
    "external_sources": [],
    "status_rationale": "No tier, plan or service level is defined anywhere (UNDECIDED, NOT_IMPLEMENTED); established by absence search; needs a commercial or product owner (HUMAN_DECISION_REQUIRED).",
-   "current_state": "No subscription tiers or entitlements exist. All tools of a given server are available to any caller who passes the edge; the edge has no per-caller capability filter (`crates/tn-mcp-remote/src/serve.rs:455-482`). Differences between deployments are by binary and toolset (single-portal binaries list only the tools their portal serves; #68 item 17 records that decision as made, item 18 on an aggregate with `TN_TOOLSETS` is open), not by customer. Service levels are not defined: DEPLOYMENT.md describes rate limit settings `TN_MCP_RPS` and `TN_MCP_BURST` as operator tuning, not entitlements (`docs/04-ops-reference/DEPLOYMENT.md:212-232`), and no availability, latency or support commitment is documented (see absence search for pricing/commercial terms). Dataset and query-type differences exist only as technical limits of the sources (for example DataStore coverage per portal), not as commercial classes. The licence is Apache-2.0 (`Cargo.toml:9`).",
+   "current_state": "No subscription tiers or entitlements exist. All tools of a given server are available to any caller who passes the edge; the edge has no per-caller capability filter (`crates/tn-mcp-remote/src/serve.rs:455-482`). Differences between deployments are by binary and toolset (single-portal binaries list only the tools their portal serves; #68 item 17 is annotated 2026-12-11 as 'kept', although its checkbox is still open, item 18 on an aggregate with `TN_TOOLSETS` is open), not by customer. Service levels are not defined: DEPLOYMENT.md describes rate limit settings `TN_MCP_RPS` and `TN_MCP_BURST` as operator tuning, not entitlements (`docs/04-ops-reference/DEPLOYMENT.md:212-232`), and no availability, latency or support commitment is documented (see absence search for pricing/commercial terms). Dataset and query-type differences exist only as technical limits of the sources (for example DataStore coverage per portal), not as commercial classes. The licence is Apache-2.0 (`Cargo.toml:9`).",
    "evidence": [
     {
      "type": "absence",
@@ -221,7 +221,7 @@
    "decision_owner": "Commercial Owner",
    "external_sources": [],
    "status_rationale": "No subscriptions or sessions tied to accounts exist, so lifecycle behaviour is undecided and unimplemented; absence verified; owner decision required.",
-   "current_state": "There are no subscriptions, trials, suspensions, renewals or cancellations. Credentials are static shared tokens read once at start-up; changing or revoking one requires a restart (`crates/tn-mcp-remote/src/config.rs:310-392`, rotation described as two restarts in #57). Tokens carry no expiry, no state and no link to an account (`crates/tn-mcp-remote/src/auth.rs:10-30`). The server is stateless across calls apart from caches; there is no per-caller session record that lifecycle events could act on (`crates/tn-mcp-remote/src/serve.rs:455-482`). The authenticator is checked per request, so removing a token at restart takes effect on the next request, but already-open streams are cancelled only by the drain behaviour described in DEPLOYMENT.md, not by credential change.",
+   "current_state": "There are no subscriptions, trials, suspensions, renewals or cancellations. Credentials are static shared tokens read once at start-up; changing or revoking one requires a restart (`crates/tn-mcp-remote/src/config.rs:310-392`; rotation is two restarts and reloading without restart 'is not implemented', `docs/04-ops-reference/DEPLOYMENT.md:200-210`, also #57). Tokens carry no expiry, no state and no link to an account (`crates/tn-mcp-remote/src/auth.rs:10-30`). The server is stateless across calls apart from caches; there is no per-caller session record that lifecycle events could act on (`crates/tn-mcp-remote/src/serve.rs:455-482`). The authenticator is checked per request, so removing a token at restart takes effect on the next request, but already-open streams are cancelled only by the shutdown drain (`docs/04-ops-reference/DEPLOYMENT.md:309-313`), not by credential change.",
    "evidence": [
     {
      "type": "absence",
@@ -245,8 +245,13 @@
     },
     {
      "type": "doc",
-     "ref": "docs/04-ops-reference/DEPLOYMENT.md:312-320",
-     "note": "Shutdown and drain behaviour and the statement that multi-tenancy is not supported yet."
+     "ref": "docs/04-ops-reference/DEPLOYMENT.md:200-210",
+     "note": "Token rotation: tokens are read once at start-up, rotation is two restarts, and 'Reloading tokens without a restart is not implemented.'"
+    },
+    {
+     "type": "doc",
+     "ref": "docs/04-ops-reference/DEPLOYMENT.md:309-313",
+     "note": "Shutdown: SIGTERM/SIGINT drain, open streams cancelled, in-flight requests get TN_MCP_DRAIN_SECONDS; no credential-driven termination."
     }
    ],
    "assessment": "Fact: revocation is by restart. Inference: with no accounts, lifecycle effects have nothing to attach to; #57 itself lists revoking one client without a restart as a benefit of identity. The question matters only if commercial entities are introduced.",
@@ -439,6 +444,11 @@
      "type": "code",
      "ref": "crates/tn-mcp-common/src/instrument.rs:12-40",
      "note": "Dispatch layer is the single point that sees every tool call and result."
+    },
+    {
+     "type": "code",
+     "ref": "crates/tn-http/src/client.rs:426-434",
+     "note": "The retry loop waits on the host limiter before every attempt, retries included, so one call can spend several upstream tokens."
     }
    ],
    "assessment": "Fact: no per-call roll-up of internal work exists. Inference: because retries and cache hits vary with portal health and cache state, a unit that counts internal operations would make the same request cost different amounts; a unit anchored to the customer-visible call would be stable. That is an input to the owner's decision, not a conclusion.",
@@ -476,7 +486,7 @@
    "decision_owner": "Commercial Owner",
    "external_sources": [],
    "status_rationale": "No usage records exist to audit or reconcile (UNDECIDED, NOT_IMPLEMENTED); verified by absence search of audit logs and usage records; requires owner decisions on accuracy and retention.",
-   "current_state": "No durable usage record, audit log of tool calls, deduplication key or reconciliation process exists (absence search). The call id is process id plus sequence (`crates/tn-observability/src/correlation.rs:40-50`), so it restarts with each process and is not globally unique across restarts or replicas. Metrics are in memory and dumped as a snapshot on request or at shutdown (`crates/tn-observability/src/metrics.rs:287`; shutdown logging described in `docs/04-ops-reference/DEPLOYMENT.md:312-316`); a crash or restart loses them. Per-call tracing spans go to standard error with no caller identity. Storage of records would also be a new persistent state, which the repository's cache policy restricts to one owner per volume (`docs/04-ops-reference/DEPLOYMENT.md:317-321`).",
+   "current_state": "No durable usage record, audit log of tool calls, deduplication key or reconciliation process exists (absence search). The call id is process id plus sequence (`crates/tn-observability/src/correlation.rs:40-50`), so it restarts with each process and is not globally unique across restarts or replicas. Metrics are in memory and dumped as a snapshot on request or at shutdown (`crates/tn-observability/src/metrics.rs:287`; shutdown logging described in `docs/04-ops-reference/DEPLOYMENT.md:309-313`); a crash or restart loses them. Per-call tracing spans go to standard error with no caller identity. Storage of records would also be a new persistent state, which the repository's cache policy restricts to one owner per volume (`docs/04-ops-reference/DEPLOYMENT.md:315-322`).",
    "evidence": [
     {
      "type": "absence",
@@ -500,7 +510,7 @@
     },
     {
      "type": "doc",
-     "ref": "docs/04-ops-reference/DEPLOYMENT.md:317-321",
+     "ref": "docs/04-ops-reference/DEPLOYMENT.md:315-322",
      "note": "'Multi-tenancy. Do not host several tenants in one process' because the cache design forbids it."
     }
    ],
@@ -534,13 +544,13 @@
   },
   {
    "decision_status": "UNDECIDED",
-   "implementation_status": "NOT_IMPLEMENTED",
+   "implementation_status": "PARTIAL",
    "evidence_status": "CODE_VERIFIED",
    "investigation_class": "HUMAN_DECISION_REQUIRED",
    "decision_owner": "Commercial Owner",
    "external_sources": [],
-   "status_rationale": "Technical rate and size limits partly exist (PARTIAL) and TRANSPORTS.md records that per-client limits are left to a proxy, but no commercial allowance, budget, entitlement or overage model is decided (UNDECIDED); code and tests verify the global limits (CODE_VERIFIED); needs an owner decision (HUMAN_DECISION_REQUIRED).",
-   "current_state": "What exists: one global inbound token-bucket limiter for the whole remote edge, checked after authentication, returning 429 with Retry-After (`crates/tn-mcp-remote/src/serve.rs:222-225`, `:455-482`; tests passed in the audit run: `the_rate_limit_returns_429_with_retry_after`, `an_unauthenticated_flood_does_not_consume_the_quota` in `crates/tn-mcp-remote/tests/edge.rs`); per-host outbound limiters shared by all callers (`crates/tn-http/src/client.rs:128-165`); a response byte budget and per-tool row caps in the dispatch layer (`crates/tn-mcp-common/src/instrument.rs:12-40`); fixed limits of 512 connections and body and timeout caps (README). What does not exist: per-caller quotas, daily or monthly budgets, feature entitlements, overage behaviour or any shared representation of them. Documents decide that per-client limits belong to the proxy layer that knows the client (`docs/01-program/TRANSPORTS.md:70-79`, `docs/04-ops-reference/DEPLOYMENT.md:250-262`). Contradiction: `docs/01-program/TESTING-STRATEGY.md:19-21` lists 'per-client RPS and burst caps in remote mode' as an enforced bound, but the code limiter is global and none is per client (verified at `crates/tn-mcp-remote/src/serve.rs:222-225`).",
+   "status_rationale": "Technical, uniform limits exist (one global inbound rate limiter with 429 overage, per-host outbound limiters, a response byte budget), but per-caller quotas, budgets, feature entitlements and any shared policy representation are absent (PARTIAL). TRANSPORTS.md records only that per-client rate limits are left to a proxy; no commercial allowance or overage model is decided (UNDECIDED). The global limiter is exercised by passing edge tests and the absences were verified by code search; overall CODE_VERIFIED because the central claim is about absent mechanisms. Needs an owner decision (HUMAN_DECISION_REQUIRED).",
+   "current_state": "What exists: one global inbound token-bucket limiter for the whole remote edge, checked after authentication, returning 429 with Retry-After (`crates/tn-mcp-remote/src/serve.rs:222-225`, `:455-482`; tests passed in the audit run: `the_rate_limit_returns_429_with_retry_after`, `an_unauthenticated_flood_does_not_consume_the_quota` in `crates/tn-mcp-remote/tests/edge.rs`); per-host outbound limiters shared by all callers (`crates/tn-http/src/client.rs:128-165`); a response byte budget and per-tool row caps in the dispatch layer (`crates/tn-mcp-common/src/instrument.rs:12-40`); fixed limits of at most 512 open connections and a ten-second progress timeout (`README.md:1078-1083`). What does not exist: per-caller quotas, daily or monthly budgets, feature entitlements, overage behaviour or any shared representation of them. Documents decide that per-client limits belong to the proxy layer that knows the client (`docs/01-program/TRANSPORTS.md:70-79`, `docs/04-ops-reference/DEPLOYMENT.md:250-262`). Contradiction: `docs/01-program/TESTING-STRATEGY.md:19-21` lists 'per-client RPS and burst caps in remote mode' as an enforced bound, but the code limiter is global and none is per client (verified at `crates/tn-mcp-remote/src/serve.rs:222-225`).",
    "evidence": [
     {
      "type": "code",
@@ -581,6 +591,11 @@
      "type": "code",
      "ref": "crates/tn-http/src/client.rs:128-165",
      "note": "Outbound per-host token buckets shared across all callers."
+    },
+    {
+     "type": "doc",
+     "ref": "README.md:1078-1083",
+     "note": "Two fixed limits: at most 512 open connections and ten seconds to make progress; recommends a proxy with per-client limits in front."
     }
    ],
    "assessment": "Fact: limits exist only as technical protections, uniform for everyone; one heavy caller can consume the shared allowance (the scenario #57 names). Overage today means a 429, not a charge or degradation. Inference: since the global limiter, per-host limiters and byte budgets are separate mechanisms with separate configuration, a future allowance model would have to relate them deliberately or they will drift. The TESTING-STRATEGY wording overstates the protection and should be corrected regardless of the commercial decision.",
