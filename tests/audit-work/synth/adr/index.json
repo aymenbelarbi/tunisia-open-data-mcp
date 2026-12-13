@@ -1,0 +1,530 @@
+[
+  {
+    "adr_id": "ADR-0001",
+    "title": "Product boundary and supported operating modes",
+    "owner_role": "Product Owner",
+    "qids": [
+      "Q001",
+      "Q002",
+      "Q003",
+      "Q004",
+      "Q005",
+      "Q006",
+      "Q007",
+      "Q021",
+      "Q090",
+      "Q095",
+      "Q100",
+      "Q101",
+      "Q102"
+    ],
+    "gap_ids": [
+      "G-Q001-1",
+      "G-Q002-1",
+      "G-Q003-1",
+      "G-Q004-1",
+      "G-Q005-1",
+      "G-Q006-1",
+      "G-Q007-1",
+      "G-Q021-1",
+      "G-Q090-2",
+      "G-Q095-3",
+      "G-Q100-2",
+      "G-Q101-1",
+      "G-Q102-1"
+    ],
+    "risk_ids": [
+      "R-15",
+      "R-21"
+    ],
+    "summary": "Proposes recording the product as a read-only, provenance-first access and lookup layer with a verbatim-by-default rule, a v1 source and client scope, and an extension model, for the Product Owner to confirm."
+  },
+  {
+    "adr_id": "ADR-0002",
+    "title": "Canonical data model and semantic layer",
+    "owner_role": "Product Owner",
+    "qids": [
+      "Q033",
+      "Q034",
+      "Q035",
+      "Q036",
+      "Q037",
+      "Q039",
+      "Q041",
+      "Q042",
+      "Q047",
+      "Q063",
+      "Q066",
+      "Q068",
+      "Q073",
+      "Q098"
+    ],
+    "gap_ids": [
+      "G-Q033-1",
+      "G-Q035-1",
+      "G-Q036-1",
+      "G-Q037-1",
+      "G-Q039-1",
+      "G-Q041-1",
+      "G-Q042-1",
+      "G-Q047-1",
+      "G-Q066-1"
+    ],
+    "risk_ids": [
+      "R-01",
+      "R-11",
+      "R-10"
+    ],
+    "summary": "Proposes keeping verbatim source values and adding a thin shared reference layer (geography, periods, units, language tags, missing-value vocabulary) instead of a full canonical schema."
+  },
+  {
+    "adr_id": "ADR-0003",
+    "title": "Multilingual text and Tunisian reference data",
+    "owner_role": "Data Steward",
+    "qids": [
+      "Q040",
+      "Q043",
+      "Q239",
+      "Q240",
+      "Q241",
+      "Q242",
+      "Q243",
+      "Q244",
+      "Q245",
+      "Q246",
+      "Q251"
+    ],
+    "gap_ids": [
+      "G-Q243-1",
+      "G-Q244-2",
+      "G-Q239-1",
+      "G-Q242-1",
+      "G-Q245-1"
+    ],
+    "risk_ids": [
+      "R-10",
+      "R-12",
+      "R-11"
+    ],
+    "summary": "Proposes that the Data Steward name an authoritative, versioned source for administrative geography and registries, with a preserve-source language policy and code-based, no-false-merge place matching."
+  },
+  {
+    "adr_id": "ADR-0004",
+    "title": "Provenance, quality, freshness and usage-rights metadata in the response envelope",
+    "owner_role": "Product Owner",
+    "qids": [
+      "Q044",
+      "Q046",
+      "Q049",
+      "Q050",
+      "Q052",
+      "Q053",
+      "Q056",
+      "Q057",
+      "Q058",
+      "Q059",
+      "Q082",
+      "Q247",
+      "Q249",
+      "Q250"
+    ],
+    "gap_ids": [
+      "G-Q044-1",
+      "G-Q046-1",
+      "G-Q052-2",
+      "G-Q053-1",
+      "G-Q056-2",
+      "G-Q057-1",
+      "G-Q058-1",
+      "G-Q059-1",
+      "G-Q247-1",
+      "G-Q250-1",
+      "G-Q058-3"
+    ],
+    "risk_ids": [
+      "R-03",
+      "R-06",
+      "R-01"
+    ],
+    "summary": "Proposes a committed set of quality and date signals in the envelope, truthful cache age, and a rights model that waits for Legal Counsel's review, without choosing the legal option."
+  },
+  {
+    "adr_id": "ADR-0005",
+    "title": "Query and analytical execution model",
+    "owner_role": "Product Owner",
+    "qids": [
+      "Q051",
+      "Q060",
+      "Q061",
+      "Q064",
+      "Q065",
+      "Q067",
+      "Q069",
+      "Q070",
+      "Q071",
+      "Q072",
+      "Q074",
+      "Q075",
+      "Q077",
+      "Q188",
+      "Q189",
+      "Q199",
+      "Q200",
+      "Q201",
+      "Q204",
+      "Q205",
+      "Q217",
+      "Q230"
+    ],
+    "gap_ids": [
+      "G-Q060-1",
+      "G-Q061-1",
+      "G-Q064-1",
+      "G-Q065-1",
+      "G-Q067-1",
+      "G-Q069-1",
+      "G-Q070-1",
+      "G-Q071-1",
+      "G-Q072-1",
+      "G-Q074-1",
+      "G-Q075-1",
+      "G-Q077-1",
+      "G-Q188-1",
+      "G-Q189-1",
+      "G-Q199-1",
+      "G-Q200-1",
+      "G-Q201-1",
+      "G-Q204-1",
+      "G-Q205-1",
+      "G-Q217-1",
+      "G-Q230-1",
+      "G-Q051-1"
+    ],
+    "risk_ids": [
+      "R-15",
+      "R-13"
+    ],
+    "summary": "Proposes recording the current pass-through retrieval gateway and client-driven orchestration as the scope, with structured predicates or a local engine left as explicit owner choices."
+  },
+  {
+    "adr_id": "ADR-0006",
+    "title": "Result paging, continuation, completeness and failure semantics",
+    "owner_role": "Technical Lead",
+    "qids": [
+      "Q019",
+      "Q020",
+      "Q076",
+      "Q078",
+      "Q079",
+      "Q080",
+      "Q081",
+      "Q083",
+      "Q084",
+      "Q085",
+      "Q086",
+      "Q225",
+      "Q226",
+      "Q228",
+      "Q229"
+    ],
+    "gap_ids": [
+      "G-Q076-1",
+      "G-Q078-1",
+      "G-Q079-1",
+      "G-Q080-2",
+      "G-Q081-1",
+      "G-Q083-1",
+      "G-Q225-1",
+      "G-Q226-1",
+      "G-Q228-1"
+    ],
+    "risk_ids": [
+      "R-02",
+      "R-13"
+    ],
+    "summary": "Proposes one completeness vocabulary, a written partial-failure and no-automatic-fallback policy, consistent stateless paging, and measured per-tool response budgets."
+  },
+  {
+    "adr_id": "ADR-0007",
+    "title": "Identity and authorisation for the remote edge",
+    "owner_role": "Security Owner",
+    "qids": [
+      "Q117",
+      "Q118",
+      "Q119",
+      "Q121",
+      "Q123",
+      "Q124",
+      "Q125",
+      "Q126",
+      "Q127",
+      "Q128",
+      "Q163",
+      "Q164",
+      "Q166",
+      "Q168",
+      "Q169",
+      "Q170",
+      "Q171"
+    ],
+    "gap_ids": [
+      "G-Q117-1",
+      "G-Q118-1",
+      "G-Q119-1",
+      "G-Q123-1",
+      "G-Q124-1",
+      "G-Q125-1",
+      "G-Q126-2",
+      "G-Q127-1",
+      "G-Q128-2",
+      "G-Q163-1",
+      "G-Q164-1",
+      "G-Q166-1",
+      "G-Q168-1",
+      "G-Q169-1",
+      "G-Q170-1",
+      "G-Q171-2"
+    ],
+    "risk_ids": [
+      "R-08",
+      "R-23"
+    ],
+    "summary": "Proposes hardening the shared-bearer remote edge now and validating externally issued OAuth 2.1 tokens only when the conditions in issue 57 are met, with an audit-event model."
+  },
+  {
+    "adr_id": "ADR-0008",
+    "title": "Tenancy, entitlements and metering",
+    "owner_role": "Commercial Owner",
+    "qids": [
+      "Q008",
+      "Q103",
+      "Q104",
+      "Q105",
+      "Q106",
+      "Q107",
+      "Q108",
+      "Q109",
+      "Q110",
+      "Q111",
+      "Q129",
+      "Q130",
+      "Q131",
+      "Q132",
+      "Q133",
+      "Q167"
+    ],
+    "gap_ids": [
+      "G-Q008-1",
+      "G-Q103-1",
+      "G-Q104-1",
+      "G-Q105-1",
+      "G-Q106-1",
+      "G-Q107-1",
+      "G-Q108-1",
+      "G-Q109-1",
+      "G-Q110-1",
+      "G-Q111-1",
+      "G-Q129-1",
+      "G-Q130-1",
+      "G-Q131-1",
+      "G-Q132-1",
+      "G-Q133-1",
+      "G-Q167-1"
+    ],
+    "risk_ids": [
+      "R-23",
+      "R-08",
+      "R-03"
+    ],
+    "summary": "Sets out options for whether the product has any commercial access model, tenancy, entitlements or metering, for the Commercial Owner to decide first, without recommending one."
+  },
+  {
+    "adr_id": "ADR-0009",
+    "title": "Handling of untrusted portal content",
+    "owner_role": "Security Owner",
+    "qids": [
+      "Q146",
+      "Q154",
+      "Q155",
+      "Q156",
+      "Q158",
+      "Q159",
+      "Q161",
+      "Q162",
+      "Q165"
+    ],
+    "gap_ids": [
+      "G-Q146-1",
+      "G-Q154-1",
+      "G-Q155-3",
+      "G-Q156-1",
+      "G-Q156-2",
+      "G-Q156-3",
+      "G-Q159-2",
+      "G-Q162-1"
+    ],
+    "risk_ids": [
+      "R-05",
+      "R-07",
+      "R-19",
+      "R-20"
+    ],
+    "summary": "Asks the Security Owner to choose parser isolation and record the content-integrity limit, and proposes a central success-path sanitisation backstop beside per-tool rules."
+  },
+  {
+    "adr_id": "ADR-0010",
+    "title": "Caching, persistence and history",
+    "owner_role": "Technical Lead",
+    "qids": [
+      "Q023",
+      "Q024",
+      "Q026",
+      "Q029",
+      "Q054",
+      "Q055",
+      "Q142",
+      "Q198",
+      "Q207",
+      "Q211",
+      "Q213",
+      "Q215"
+    ],
+    "gap_ids": [
+      "G-Q023-1",
+      "G-Q026-2",
+      "G-Q054-1",
+      "G-Q055-1",
+      "G-Q142-3",
+      "G-Q198-2",
+      "G-Q207-2",
+      "G-Q211-1",
+      "G-Q213-1"
+    ],
+    "risk_ids": [
+      "R-06",
+      "R-20",
+      "R-09"
+    ],
+    "summary": "Proposes recording on-demand reads with bounded caches per source, staleness requirements per information type, and a current-view-only limit, leaving snapshots and history to the owner."
+  },
+  {
+    "adr_id": "ADR-0011",
+    "title": "Contract versioning, capability surface and MCP feature adoption",
+    "owner_role": "Technical Lead",
+    "qids": [
+      "Q009",
+      "Q010",
+      "Q011",
+      "Q012",
+      "Q013",
+      "Q014",
+      "Q015",
+      "Q087",
+      "Q089",
+      "Q096",
+      "Q097",
+      "Q099",
+      "Q136",
+      "Q137",
+      "Q138",
+      "Q174",
+      "Q184"
+    ],
+    "gap_ids": [
+      "G-Q009-1",
+      "G-Q010-1",
+      "G-Q011-1",
+      "G-Q012-2",
+      "G-Q014-1",
+      "G-Q015-1",
+      "G-Q087-1",
+      "G-Q089-1",
+      "G-Q096-1",
+      "G-Q136-1",
+      "G-Q137-2",
+      "G-Q138-1",
+      "G-Q174-1",
+      "G-Q184-1"
+    ],
+    "risk_ids": [
+      "R-16",
+      "R-21",
+      "R-14"
+    ],
+    "summary": "Proposes extending the tools-as-API versioning policy to identifiers and query semantics, writing the capability-surface principle, and gating any new MCP feature behind a security decision."
+  },
+  {
+    "adr_id": "ADR-0012",
+    "title": "Performance objectives and benchmarking",
+    "owner_role": "Product Owner",
+    "qids": [
+      "Q175",
+      "Q176",
+      "Q177",
+      "Q178",
+      "Q179",
+      "Q180",
+      "Q187",
+      "Q206",
+      "Q209",
+      "Q210",
+      "Q219",
+      "Q220",
+      "Q222",
+      "Q234",
+      "Q236",
+      "Q237",
+      "Q238",
+      "Q252"
+    ],
+    "gap_ids": [
+      "G-Q175-1",
+      "G-Q176-1",
+      "G-Q177-1",
+      "G-Q178-1",
+      "G-Q179-1",
+      "G-Q180-1",
+      "G-Q187-2",
+      "G-Q206-1",
+      "G-Q209-1",
+      "G-Q210-1",
+      "G-Q219-1",
+      "G-Q220-1",
+      "G-Q222-1",
+      "G-Q236-1",
+      "G-Q238-1"
+    ],
+    "risk_ids": [
+      "R-13",
+      "R-02"
+    ],
+    "summary": "Proposes deciding workload classes, provisional per-class objectives and a reliable per-call deadline, then building an offline measurement base, without publishing unmeasured figures."
+  },
+  {
+    "adr_id": "ADR-0013",
+    "title": "Personal data in relayed portal rows",
+    "owner_role": "Legal Counsel",
+    "qids": [
+      "Q147",
+      "Q148",
+      "Q149",
+      "Q150",
+      "Q151",
+      "Q152",
+      "Q153",
+      "Q248"
+    ],
+    "gap_ids": [
+      "G-Q147-1",
+      "G-Q148-1",
+      "G-Q149-1",
+      "G-Q150-1",
+      "G-Q248-1"
+    ],
+    "risk_ids": [
+      "R-22",
+      "R-03"
+    ],
+    "summary": "Sets out options for relaying portal rows that may identify people and asks Legal Counsel and the Data Steward to decide the posture, with a dataset survey starting at once."
+  }
+]

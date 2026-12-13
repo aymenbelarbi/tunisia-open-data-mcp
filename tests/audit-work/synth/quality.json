@@ -233,8 +233,8 @@
   {
    "name": "Maintainability, modularity and separation of concerns",
    "anchor": "maintainability-and-modularity",
-   "rating": "ADEQUATE",
-   "summary": "The code is split along clear seams: shared crates carry the transport, security, cache, envelope and error contracts, and the binaries are thin. Mechanical guards stop known divergences from returning. No material structural defect was found, but several maintainability costs are recorded: hand-kept bookkeeping, a very large server file with portal-specific tool routing, and documents whose counts and claims have drifted from the code.",
+   "rating": "NEEDS_IMPROVEMENT",
+   "summary": "The code is split along clear seams: shared crates carry the transport, security, cache, envelope and error contracts, and the binaries are thin. Mechanical guards stop known divergences from returning. No structural defect in the crate boundaries was found. The rating is held below ADEQUATE because confirmed maintainability concerns exist, which the scale counts as material: adding a portal touches many hand-kept places, the main server file mixes portal-specific tool routing with the protocol boundary, and several documents state behaviour, counts or limits the code does not have, including a per-client rate limit that does not exist.",
    "criteria": "Crate boundaries, how portal-specific behaviour is isolated, duplication control, size and cohesion of the main modules, how many places must change to add a portal or tool, and whether documentation matches the code.",
    "strengths": [
     "Shared invariants live in shared crates and are listed with their location: `docs/01-program/ARCHITECTURE.md:27-39`; the repository contract says portal quirks stay out of shared crates unless permanent: `CONTRIBUTING.md:38-40` ([[Q012]], [[Q030]]).",
@@ -471,8 +471,8 @@
   {
    "name": "Cost and computational efficiency",
    "anchor": "cost-and-computational-efficiency",
-   "rating": "NOT_ASSESSED",
-   "summary": "Money cost cannot be judged because the code has no cost model, no measurement, and no deployment to attribute cost to, and infrastructure sizing is outside this audit. Code-visible computational inefficiencies exist (an uncached metadata call before each file read, whole-file re-downloads, uncached fan-outs), but their size is unmeasured, so a rating of efficiency would be a guess.",
+   "rating": "NEEDS_IMPROVEMENT",
+   "summary": "Money cost cannot be judged: the code has no cost model or measurement, there is no deployment to attribute cost to, and infrastructure sizing is outside this audit. Computational efficiency can be judged from the code, and it carries confirmed avoidable work: an uncached metadata request before every file read, whole-file re-downloads with no conditional requests, uncached fan-outs, and expensive failures that are retried on every call. Their size is unmeasured, so the rating records the evidenced inefficiencies and the missing measurement, not a demonstrated cost overrun.",
    "criteria": "Avoidable upstream requests, repeated work, cache effectiveness, payload and token cost to the client, and whether cost is attributable or measured. Infrastructure cost is out of scope.",
    "strengths": [
     "Single-flight caching and a 24-hour parsed-file cache avoid repeated downloads and parses: `crates/tn-cache/src/cache.rs:540-624`, `crates/tn-cache/src/policy.rs:146-157` ([[Q191]], [[Q208]]).",
@@ -488,7 +488,7 @@
     "Search summaries carry no resource ids, so a model needs an extra call to proceed, and the text mirror duplicates structured content, adding client token cost: `crates/tn-ckan-server/src/catalog.rs:510-545` ([[Q187]], [[Q226]], [[Q227]])."
    ],
    "risks": "[[R-13]] (performance unmeasured, no remembered failures, no admission control). Cost to portal operators is an externality: repeated upstream load is bounded by rate limits but not minimised.",
-   "not_assessed": "Compute, bandwidth and model-context cost per call; the value of snapshots or precomputation; and any cost attributable to a customer. To assess, the following are needed: a benchmark harness with representative workloads ([[Q234]], [[Q235]]); token-cost measurement for the text mirror ([[Q227]]); a Product Owner statement of the expected workload mix ([[Q177]]); and, if ingestion is considered, a licence review ([[Q211]], [[Q217]]). Infrastructure sizing is out of scope.",
+   "not_assessed": "Money cost, and the size of the inefficiencies above, were not assessed: compute, bandwidth and model-context cost per call; the value of snapshots or precomputation; and any cost attributable to a customer. To assess, the following are needed: a benchmark harness with representative workloads ([[Q234]], [[Q235]]); token-cost measurement for the text mirror ([[Q227]]); a Product Owner statement of the expected workload mix ([[Q177]]); and, if ingestion is considered, a licence review ([[Q211]], [[Q217]]). Infrastructure sizing is out of scope.",
    "qids": [
     "Q024",
     "Q086",
@@ -525,7 +525,7 @@
    "weaknesses": [
     "Governorates and delegations are matched by three non-agreeing implementations, with a substring fallback that can imply identity and a hand-written Interior join key with one named misspelling fix; accent folding omits combining marks and letters such as the Tunisian gaf: `crates/tn-mcp-common/src/governorates.rs:121-150`, `crates/tn-html-crawl/src/divisions.rs:535-570` ([[R-10]], [[R-12]], [[Q040]], [[Q241]], [[CR:U09-F03]], [[CR:U09-F02]]).",
     "The governorate record has four name fields only: no official code, validity period or source citation, and two code systems exist; the 264 versus 274 delegation counts are unresolved: `crates/tn-mcp-common/src/governorates.rs:19-33` ([[Q034]], [[Q043]], [[Q243]], [[Q252]]).",
-    "Arabic is carried as flat sibling fields, nothing labels the language of a field, and the Arabic title field can hold French: `crates/tn-ckan-client/src/models.rs:116-122` ([[R-12]], [[Q239]], [[CR:U07-F03]]).",
+    "Arabic is carried as flat sibling fields, nothing labels the language of a field, and the Arabic title field can hold French: `crates/tn-ckan-client/src/models.rs:116-122` ([[R-12]], [[Q239]], [[CR:U02-F09]], [[CR:U01-F13]]).",
     "Zero-result answers can be read as 'no data' because nothing hints at the other language, and cross-language recall and precision are unmeasured outside governorates ([[Q242]], [[Q251]]).",
     "Numbers, dates and units are published in mixed forms (DD/MM/YYYY, comma decimals, Dt, DT and millime) and are left to the client; a thousands comma is read as a decimal point: `crates/tn-tabular/src/table.rs:43-49` ([[R-11]], [[Q246]], [[Q034]]).",
     "A French and an Arabic name for one ministry are unrelated strings, and no Arabic-language reviewer is named ([[Q245]], [[Q250]]).",

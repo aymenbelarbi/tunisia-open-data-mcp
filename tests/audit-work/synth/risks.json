@@ -5,7 +5,7 @@
    "title": "Silent alteration of tabular content: spreadsheet and CSV files can be read wrongly with no caveat",
    "rating": "High",
    "likelihood": "High",
-   "likelihood_rationale": "The review reproduced each case on constructed inputs: merged-cell labels dropped, decimal-comma CSV garbled, year-label headers classed as data, non-UTF-8 CSV decoded as Windows-1252. Real Tunisian portal workbooks are not available offline, so how often real files hit these paths is not established, but the code paths are the default ones for every spreadsheet.",
+   "likelihood_rationale": "The review reproduced each case on constructed inputs: merged-cell labels dropped, decimal-comma CSV garbled, year-label headers classed as data, non-UTF-8 CSV decoded as Windows-1252. One case is shown on a recorded portal table: on the interior delegation table, 250 of 274 rows lose their governorate because a row-spanned cell is not expanded ([[CR:U07-F02]]). Real Tunisian portal workbooks are otherwise not available offline, so how often other files hit these paths is not established, but the code paths are the default ones for every spreadsheet.",
    "impact": "High",
    "impact_rationale": "Answers are consumed by AI clients and then by people who cannot see the source file. A wrong number or a lost row label presented with header confidence High is a wrong answer that looks correct, which is the core harm for a data-access product.",
    "confidence": "Medium",
@@ -44,13 +44,13 @@
    "cause": "The tabular reader in `tn-tabular` guesses header rows, delimiters, encodings and column types from content and does not report when a guess drops, shifts or clamps data. Merged cells, hidden sheets, year-label headers, cell-length cuts and Excel date serials are each handled by a default that discards information rather than raising a caveat. Rows dropped by validation are logged, not returned to the caller.",
    "consequence": "A model or a person receives rows with null labels, shifted columns, mojibake instead of Arabic, clamped dates or missing later rows, and nothing in the result says so. Decisions or published statements built on the answer inherit the error, and the product's credibility as a faithful relay of government data is damaged.",
    "evidence": [
-    "`crates/tn-tabular/src/parse.rs:421` - XLSX merged cells are not expanded, so rows under a merged label cell carry a null label (X3-F02).",
-    "`crates/tn-tabular/src/parse.rs:664` - a semicolon-delimited CSV with decimal commas comes back garbled with header confidence High and no caveat (U06-F03).",
+    "`crates/tn-tabular/src/parse.rs:421` - XLSX merged cells are not expanded, so rows under a merged label cell carry a null label ([[CR:X3-F02]]).",
+    "`crates/tn-tabular/src/parse.rs:664` - a semicolon-delimited CSV with decimal commas comes back garbled with header confidence High and no caveat ([[CR:U06-F03]]).",
     "`crates/tn-tabular/src/parse.rs:437` - a hidden sheet is returned as the default sheet with no caveat; `crates/tn-tabular/src/parse.rs:618` - impossible date serials become plausible clamped dates.",
     "`crates/tn-html-crawl/src/interieur.rs:739` - a row-spanned governorate cell is not expanded, so most rows of the delegation table lose their governorate.",
     "[[Q045]] and [[Q048]] records: decision and implementation of loss reporting are not in place; rows dropped by validation are reported only to logs."
    ],
-   "existing_controls": "Size and row bounds exist, and the result type has a caveat mechanism and a truncated flag (`TabularTable::needs_caveat`), but it ignores dropped columns and none of the cases above sets it. No fixture of a real Tunisian workbook layout exists to catch regressions (debt X3-D04).",
+   "existing_controls": "Size and row bounds exist, and the result type has a caveat mechanism and a truncated flag (`TabularTable::needs_caveat`), but it ignores dropped columns and none of the cases above sets it. No fixture of a real Tunisian workbook layout exists to catch regressions (debt [[TD:X3-D04]]).",
    "treatment": "PROPOSED: the Technical Lead approves a rule that any transformation that discards or reinterprets source content must raise a caveat or a flag, then implements the fixes tracked by [[G-Q045-1]], [[G-Q048-1]], [[G-Q045-2]], [[G-Q048-2]] and [[G-Q155-2]], and documents the semantics under [[G-Q063-1]]. The Data Steward is asked to supply a small corpus of real workbook layouts (see [[G-Q234-1]]) so the fixes can be tested against real shapes.",
    "risk_id": "R-01"
   },
@@ -58,7 +58,7 @@
    "title": "Silent omission and partial failure presented as complete results in search and multi-indicator tools",
    "rating": "High",
    "likelihood": "High",
-   "likelihood_rationale": "Deep-research `search` returns an empty successful result when every portal fails and omits failed portals without naming them; multi-indicator INS answers omit an indicator that returned nothing. Portal outages and rate-limit queueing are expected conditions for the government portals this product depends on, so the paths run in normal use.",
+   "likelihood_rationale": "Deep-research `search` returns an empty successful result when every portal fails and omits failed portals without naming them; multi-indicator INS answers omit an indicator that returned nothing. Portal outages and rate-limit queueing are expected conditions for the government portals this product depends on; the transport portal has not answered since 2026-10-12 ([[#66]]), so a deep search across portals already runs with one portal missing.",
    "impact": "High",
    "impact_rationale": "An empty or partial answer is read by an AI client as 'nothing exists' or 'this is everything'. The harm is a confident wrong negative or an incomplete comparison, and the caller has no field from which to detect it.",
    "confidence": "High",
@@ -99,22 +99,22 @@
    "cause": "The shared result contract has no field for 'a source was left out' or 'this list was cut'; the deep `search` door logs omissions instead of returning them. A request that queues behind this process's own rate limiter is reported as a portal outage. Failure paths of `search`, `fetch` and `get_resource_schema` have no behavioural test.",
    "consequence": "Users and agents conclude that a topic has no open data, or compare incomplete series, without a signal to retry or to try another source. The README promise of answering from a sibling portal is not what the code does.",
    "evidence": [
-    "`crates/tn-ckan-server/src/server.rs:1161` - failed portals are logged, not returned, and an all-portals failure yields an empty success (U01-F01).",
-    "`crates/tn-ins-client/src/server.rs:898` - a requested indicator that returns nothing is silently absent when others return data (U08-F03).",
-    "`crates/tn-html-crawl/src/environnement_server.rs:546` - Environment `fetch` returns the first 50 rows with no truncation or paging signal.",
+    "`crates/tn-ckan-server/src/server.rs:1161-1202` - failed portals are logged, not returned, and an all-portals failure yields an empty success ([[CR:U01-F01]]).",
+    "`crates/tn-ins-client/src/server.rs:898-934` - a requested indicator that returns nothing is silently absent when others return data ([[CR:U08-F03]]).",
+    "`crates/tn-html-crawl/src/environnement_server.rs:546-583` - Environment `fetch` returns the first 50 rows with no truncation or paging signal.",
     "[[Q081]] and [[Q086]] records: the completeness vocabulary (complete, partial, truncated) is undecided and unimplemented."
    ],
-   "existing_controls": "Several tools do return caveats and a truncated flag, and generic errors are classified. None of these cover the deep `search` door or multi-indicator INS answers, and no test exercises the failure paths (debt U01-D03).",
+   "existing_controls": "Several tools do return caveats and a truncated flag, and generic errors are classified. None of these cover the deep `search` door or multi-indicator INS answers, and no test exercises the failure paths (debt [[TD:U01-D03]]).",
    "treatment": "PROPOSED: define the response-completeness vocabulary ([[G-Q079-1]], [[G-Q081-1]]) and the failure-semantics policy ([[G-Q086-1]]), then fix the silent omissions through [[G-Q019-1]], [[G-Q081-2]], [[G-Q085-1]], [[G-Q086-2]] and [[G-Q209-2]] with behavioural tests. The Technical Lead owns the work; the Product Owner approves the vocabulary.",
    "risk_id": "R-02"
   },
   {
    "title": "Reuse, attribution and commercial-use terms of the data are not established, and results do not carry them",
-   "rating": "High",
+   "rating": "Unknown",
    "likelihood": "High",
    "likelihood_rationale": "The condition exists today as fact: only one tool returns a licence string, the portals publish differing or placeholder terms, and the README states a licence that the fixtures do not support. Whether any particular reuse is a problem is a legal question and is not judged here.",
-   "impact": "High",
-   "impact_rationale": "The impact rests on a legal reading that this audit does not make. If a source condition such as mandatory attribution applies, results that omit it could breach it for every downstream user, and any paid offer built on the data would be exposed. The rating reflects that exposure, not a finding of breach.",
+   "impact": "Unknown",
+   "impact_rationale": "The impact rests on a legal reading that this audit does not make. If a source condition such as mandatory attribution applies, results that omit it could breach it for every downstream user, and any paid offer built on the data would be exposed. Because the size of that exposure depends on a legal reading, impact and rating are recorded as Unknown, not Low; the qualified legal review requested in [[G-Q057-1]] would settle it. The related gaps are marked P1. Nothing here is a finding of breach.",
    "confidence": "Medium",
    "confidence_rationale": "Per-source terms were collected from fixtures and public pages by the research notes; several portals were unreachable, and one fixture record per portal is a thin sample. No legal interpretation was performed.",
    "owner_role": "Legal Counsel",
@@ -157,23 +157,23 @@
    "cause": "The code models only the licence identifier and title and surfaces them in one tool. There is no per-source terms register, no attribution or last-update field in data-bearing results, no rule for derived or combined data, and no recorded legal review of Tunisian reuse terms.",
    "consequence": "Downstream users receive data with no stated conditions, and the maintainers cannot answer whether commercial redistribution, combination or paid access is permitted for any source. A future commercial decision would be blocked or taken blind.",
    "evidence": [
-    "`README.md:1341` - states that data is most commonly under a Licence Ouverte; the fixtures carry the national licence, `other-open` and `other-at` and no such string (U13-F14).",
+    "`README.md:1341-1343` - states that data is most commonly under a Licence Ouverte; the fixtures carry the national licence, `other-open` and `other-at` and no such string ([[CR:U13-F14]]).",
     "[[Q057]] record: operative terms are clear only for national-portal records; placeholders and all-rights-reserved statements leave reuse rights unestablished.",
-    "Source-licence research note (R3): per-source terms differ and several state no licence URL; flagged as requiring qualified legal review."
+    "The audit's external research on source licences: per-source terms differ and several state no licence URL; flagged as requiring qualified legal review."
    ],
    "existing_controls": "`get_dataset_metadata` returns the licence string where the portal provides one, and some tools return a source line. There is no register and no guard that a data-bearing result carries terms.",
-   "treatment": "PROPOSED: Legal Counsel performs the review requested in [[G-Q057-1]] (the same request appears as [[G-Q058-1]], [[G-Q059-1]] and [[G-Q247-1]]); the Data Steward builds the register ([[G-Q057-2]]) and requests written terms where missing ([[G-Q057-5]]); the Technical Lead carries licence, attribution and date in results ([[G-Q057-3]], [[G-Q249-2]]). The README sentence is corrected under [[G-Q057-4]]. Any commercial rule is the Commercial Owner's decision ([[G-Q058-3]]).",
+   "treatment": "PROPOSED: Legal Counsel performs the code review requested in [[G-Q057-1]] (the same request appears as [[G-Q058-1]], [[G-Q059-1]] and [[G-Q247-1]]); the Data Steward builds the register ([[G-Q057-2]]) and requests written terms where missing ([[G-Q057-5]]); the Technical Lead carries licence, attribution and date in results ([[G-Q057-3]], [[G-Q249-2]]). The README sentence is corrected under [[G-Q057-4]]. Any commercial rule is the Commercial Owner's decision ([[G-Q058-3]]).",
    "risk_id": "R-03"
   },
   {
    "title": "Supply-chain and CI verdict is missing: yanked serde releases fail the dependency scan and GitHub Actions starts no job",
    "rating": "High",
    "likelihood": "High",
-   "likelihood_rationale": "Both conditions are observed at the audit commit: the dependency scan fails locally and every workflow run ends within seconds with no runner because of the account billing condition.",
+   "likelihood_rationale": "Both conditions are observed at the audit commit: the dependency scan fails locally and every workflow job is refused before it starts because of the account billing condition.",
    "impact": "High",
    "impact_rationale": "With no CI verdict, formatting, lint, tests, the conformance suite and the scan are not enforced on any change, and eight dependency pull requests sit unreviewed. A release cut now would ship with no automated gate. The impact is bounded by the fact that the same checks pass locally.",
    "confidence": "High",
-   "confidence_rationale": "Local runs of the test suite, formatting, lint and documentation guard passed; `cargo deny check` failed on three yanked crates; the pull-request comment records the billing annotation on both the pull request and `main`. Not established: whether the billing block is resolved after the audit date.",
+   "confidence_rationale": "Local runs of the test suite, formatting, lint and documentation guard passed; `cargo deny check` failed on three yanked crates; [[#93]] records the billing annotation on every run. Not established: whether the billing block is resolved after the audit date.",
    "owner_role": "Technical Lead",
    "affected_qids": [
     "Q157",
@@ -203,10 +203,10 @@
    "cause": "Account billing blocks hosted runners; the lockfile pins serde, serde_core and serde_derive 1.0.229, which the registry has yanked while `deny.toml` denies yanked crates; release verification has no scan gate and runs without the lockfile; Actions are referenced by mutable tag; the fuzz lockfile resolves independently.",
    "consequence": "Regressions and vulnerable or withdrawn dependencies can reach `main` and a release without any automated signal; a compromised mutable Action tag would run with write and attestation permissions; users cannot rely on the claimed supply-chain controls.",
    "evidence": [
-    "`deny.toml:5` - `yanked = \"deny\"`; the local `cargo deny check` run failed with three yanked-crate errors.",
-    "`.github/workflows/release.yml:135` - release verification runs fmt, clippy and tests without `--locked` and with no cargo-audit or cargo-deny step (U12-F03).",
-    "`.github/workflows/fuzz.yml:42` - Actions referenced by mutable tag (U12-F07).",
-    "Pull-request comment record: every check fails within about three seconds with a payments annotation, on the pull request and on `main`."
+    "`deny.toml:4-5` - `yanked = \"deny\"`; the local `cargo deny check` run failed with three yanked-crate errors.",
+    "`.github/workflows/release.yml:135-138` - release verification runs fmt, clippy and tests without `--locked` and with no cargo-audit or cargo-deny step ([[CR:U12-F03]]).",
+    "`.github/workflows/fuzz.yml:42` - Actions referenced by mutable tag ([[CR:U12-F07]]).",
+    "[[#93]] records that no job has started on `main` since commit `5e9ca31`: every job is refused with an account-payments or spending-limit annotation ([[TD:U12-D01]])."
    ],
    "existing_controls": "Local verification passes; `security_floors.rs` hand-maintains version floors; the scan tools exist in configuration. None of these run automatically while Actions is blocked.",
    "treatment": "PROPOSED: the Technical Lead updates the lockfile and gates releases on the scan ([[G-Q157-1]]), pins Actions to commit SHAs ([[G-Q157-2]]) and fixes Dependabot handling ([[G-Q157-3]]); the owner of the GitHub account resolves billing, tracked in [[#93]] and [[#68]]. Change review for security-sensitive files is a decision under [[G-Q156-3]].",
@@ -220,7 +220,7 @@
    "impact": "High",
    "impact_rationale": "Parsing runs in the same process that serves all remote callers. A crash or multi-gigabyte allocation takes the whole server down; for INS, deeply nested XML aborts the process rather than returning an error.",
    "confidence": "Medium",
-   "confidence_rationale": "Reproduced on synthetic inputs by the review; real exposure depends on what portals serve and on the host's memory limits, which are out of scope for this audit.",
+   "confidence_rationale": "Reproduced on synthetic inputs by the code review; real exposure depends on what portals serve and on the host's memory limits, which are out of scope for this audit.",
    "owner_role": "Security Owner",
    "affected_qids": [
     "Q155",
@@ -231,7 +231,6 @@
    "gap_ids": [
     "G-Q155-1",
     "G-Q146-1",
-    "G-Q146-2",
     "G-Q221-1",
     "G-Q222-2"
    ],
@@ -248,15 +247,15 @@
     "X1-D02",
     "U06-D01"
    ],
-   "cause": "Memory and time bounds for XLS shared strings, PDF text output and XML nesting are hand-maintained models of third-party library behaviour that the review showed can be exceeded. Downloaded bytes are held before a parse slot is granted, and there is no cap on in-flight calls.",
+   "cause": "Memory and time bounds for XLS shared strings, PDF text output and XML nesting are hand-maintained models of third-party library behaviour that the code review showed can be exceeded. Downloaded bytes are held before a parse slot is granted, and there is no cap on in-flight calls.",
    "consequence": "A single crafted or corrupted file makes the server fail for every caller, or degrades it for minutes. In public remote mode any caller who can make the server open such a file can repeat it.",
    "evidence": [
-    "`crates/tn-ins-client/src/elements.rs:110` - unbounded element nesting aborts the whole process (U08-F01).",
-    "`crates/tn-tabular/src/parse.rs:264` - a 1.2 MB XLS takes 7.7 GB of memory (U06-F02).",
-    "`crates/tn-tabular/src/pdf.rs:278` - a 1 KB PDF passes the guard and makes the extractor write gigabytes of text (U06-F01).",
+    "`crates/tn-ins-client/src/elements.rs:110` - unbounded element nesting aborts the whole process ([[CR:U08-F01]]).",
+    "`crates/tn-tabular/src/parse.rs:264` - a 1.2 MB XLS takes 7.7 GB of memory ([[CR:U06-F02]]).",
+    "`crates/tn-tabular/src/pdf.rs:278` - a 1 KB PDF passes the guard and makes the extractor write gigabytes of text ([[CR:U06-F01]]).",
     "[[Q155]] record: documented bounds are still exceeded by hostile inputs."
    ],
-   "existing_controls": "`pdf_guard`, size caps, a two-slot parse semaphore, a request deadline and fuzz targets exist. The review showed each can be bypassed by the inputs above; fuzzing has not run in CI during the billing block.",
+   "existing_controls": "`pdf_guard`, size caps, a two-slot parse semaphore, a request deadline and fuzz targets exist. The code review showed that the guards and bounds can be exceeded by the inputs above; fuzzing has not run in CI during the billing block.",
    "treatment": "PROPOSED: the Security Owner decides parser isolation ([[G-Q146-1]]); the Technical Lead fixes the bound violations ([[G-Q155-1]]) and adds admission control ([[G-Q221-1]]). Memory limits of the host are an infrastructure matter and out of scope here; the application-level requirement is that no input can abort the process.",
    "risk_id": "R-05"
   },
@@ -266,9 +265,9 @@
    "likelihood": "High",
    "likelihood_rationale": "A cache hit inside the freshness window is stamped with the call time in the interior, environment and INS servers and for CKAN file reads, so every such hit is mislabelled; this is the normal path.",
    "impact": "Medium",
-   "impact_rationale": "Entries are up to 12 to 24 hours old per the review, so the practical error is bounded for slowly changing statistics. It matters when a user cites 'retrieved now' as evidence of currency, and it hides source-side staleness altogether.",
+   "impact_rationale": "Entries are up to 12 to 24 hours old per the code review, so the practical error is bounded for slowly changing statistics. It matters when a user cites 'retrieved now' as evidence of currency, and it hides source-side staleness altogether.",
    "confidence": "High",
-   "confidence_rationale": "Confirmed in code; no end-to-end test checks that cached answers carry their true age (debt X3-D03). Source update cadence per portal is not measured.",
+   "confidence_rationale": "Confirmed in code; no end-to-end test checks that cached answers carry their true age (debt [[TD:X3-D03]]). Source update cadence per portal is not measured.",
    "owner_role": "Technical Lead",
    "affected_qids": [
     "Q026",
@@ -297,7 +296,7 @@
    "cause": "The cache entry keeps its stored time, but several callers stamp `retrieved_at` as now and do not record source-side update time. There is no shared vocabulary that separates source-stated period, source update time and retrieval time.",
    "consequence": "Provenance asserts a fetch that did not happen, so users and auditors cannot tell how old an answer is. A stale portal state can persist unnoticed.",
    "evidence": [
-    "`crates/tn-cache/src/entry.rs:46` - `stale_age` exists and returns an age only for stale values, so fresh hits carry no age (X3-F01).",
+    "`crates/tn-cache/src/entry.rs:46-51` - `stale_age` exists and returns an age only for stale values, so fresh hits carry no age ([[CR:X3-F01]]).",
     "[[Q044]] record: cache age is not reported on fresh hits.",
     "[[Q056]] record: period and update cadence are not exposed on row-returning results."
    ],
@@ -339,9 +338,9 @@
    "cause": "Sanitisation is opt-in per tool rather than applied where dispatch sees every result, provenance URL redaction is a caller convention, and the integrity position for content beyond transport security is undecided.",
    "consequence": "A future tool or an edge case can pass portal text unsanitised; a compromised or malicious portal record can carry instructions or misleading text to the model.",
    "evidence": [
-    "`crates/tn-mcp-common/src/discovery.rs:129` - caveats rendered into fetch metadata bypass the hidden-character scrub (U09-F01).",
-    "`crates/tn-html-crawl/src/environnement_server.rs:268` - scraped workbook URLs are returned unsanitised (U07-F07).",
-    "`tests/conformance/tests/sanitisation_behaviour.rs:329` - the behavioural sweep covers only hidden characters and required arguments (U11-F02)."
+    "`crates/tn-mcp-common/src/discovery.rs:129` - caveats rendered into fetch metadata bypass the hidden-character scrub ([[CR:U09-F01]]).",
+    "`crates/tn-html-crawl/src/environnement_server.rs:268` - scraped workbook URLs are returned unsanitised ([[CR:U07-F07]]).",
+    "`tests/conformance/tests/sanitisation_behaviour.rs:329` - the behavioural sweep covers only hidden characters and required arguments ([[CR:U11-F02]])."
    ],
    "existing_controls": "A shared sanitiser, redaction of provenance URLs by convention, a read-only tool surface and a golden-pinned tool list exist.",
    "treatment": "PROPOSED: add a success-path backstop in dispatch ([[TD:X1-D01]] describes it) and close the two bypass paths under [[G-Q158-1]] and [[G-Q161-1]]; the Security Owner records the content-integrity position under [[G-Q154-1]].",
@@ -392,12 +391,12 @@
    "cause": "Authentication is a shared opaque token (or none in public mode); the limiter is one global bucket; failures are not throttled or counted as security events; the token cannot be reloaded; a placeholder token from an example file is accepted as strong; request-body timeouts bound idle gaps, not total time.",
    "consequence": "A single anonymous caller can deny service to others, abuse cannot be attributed, a leaked token needs a restart to remove, and documentation tells operators that per-client caps exist when they do not.",
    "evidence": [
-    "`crates/tn-mcp-remote/src/serve.rs:467` - a single limiter is charged for every authenticated request (X1-F02).",
-    "`crates/tn-mcp-remote/src/slow.rs:60` - body timeout limits idle gaps only (U10-F01).",
-    "`examples/hosted/env.example:43` - placeholder `TN_MCP_TOKEN` accepted as strong (U12-F11).",
+    "`crates/tn-mcp-remote/src/serve.rs:467` - a single limiter is charged for every authenticated request ([[CR:X1-F02]]).",
+    "`crates/tn-mcp-remote/src/slow.rs:60` - body timeout limits idle gaps only ([[CR:U10-F01]]).",
+    "`examples/hosted/env.example:43` - placeholder `TN_MCP_TOKEN` accepted as strong ([[CR:U12-F11]]).",
     "[[Q117]] record: shared bearer only; OAuth 2.1 validation tracked in [[#57]]."
    ],
-   "existing_controls": "A token check that logs the failure reason without returning it, a global rate limit, Origin and Host checks, request-size limits and body timeouts exist; remote-mode abuse tests are absent (U11-F06).",
+   "existing_controls": "A token check that logs the failure reason without returning it, a global rate limit, Origin and Host checks, request-size limits and body timeouts exist; remote-mode abuse tests are absent ([[CR:U11-F06]]).",
    "treatment": "PROPOSED: the Product Owner and Security Owner decide the identity and authorisation model ([[G-Q117-1]], [[G-Q123-1]]) with [[#57]]; then add credential lifecycle ([[G-Q121-1]], [[G-Q128-1]]), authentication throttling ([[G-Q163-2]]), audit events ([[G-Q168-1]]) and protocol-abuse tests ([[G-Q134-1]]). Correct the per-client claim under [[G-Q126-1]].",
    "risk_id": "R-08"
   },
@@ -442,9 +441,9 @@
    "cause": "No source register or adapter contract exists; each family is wired by hand; drift detection is non-uniform and reports once then absorbs the change; live checks are manual.",
    "consequence": "A portal change is found by users rather than by the project; adding a portal touches many files; parked portals keep consuming maintenance attention.",
    "evidence": [
-    "`docs/04-ops-reference/OBSERVABILITY.md:139` - three of six documented drift signals are never emitted (U13-F01).",
-    "`crates/tn-observability/src/drift.rs:321` - drift is reported once, then absorbed into the baseline (U10-F03).",
-    "`crates/tn-ckan-server/tests/common/mod.rs:16` - live suites return green when the portal is unreachable (U03-F11)."
+    "`docs/04-ops-reference/OBSERVABILITY.md:139-146` - three of six documented drift signals are never emitted ([[CR:U13-F01]]).",
+    "`crates/tn-observability/src/drift.rs:321` - drift is reported once, then absorbed into the baseline ([[CR:U10-F03]]).",
+    "`crates/tn-ckan-server/tests/common/mod.rs:17-47` - live suites return green when the portal is unreachable ([[CR:U03-F11]])."
    ],
    "existing_controls": "Per-portal drift signals for some servers, recorded fixtures, a manual live characterisation process and a refusal of plaintext portals by option.",
    "treatment": "PROPOSED: create a machine-checked source register ([[G-Q022-1]]), a source-adapter contract ([[G-Q030-1]]) and uniform drift detection ([[G-Q028-1]]); measure update cadence ([[G-Q024-1]]). Parked-portal retention is a Product Owner decision ([[TD:X4-D10]]).",
@@ -488,8 +487,8 @@
    "cause": "Governorate and delegation names are free text joined by ad hoc keys, with accent folding that omits combining marks and letters such as the Tunisian gaf.",
    "consequence": "Wrong or lost regions in joins across INS, Interior and Environment results.",
    "evidence": [
-    "`crates/tn-html-crawl/src/divisions.rs:625` - the join has only a lower bound on rows, so an extra row becomes a governorate and doubles totals (U07-F05).",
-    "`crates/tn-mcp-common/src/governorates.rs:64` - the shared table does not know a published spelling (U09-F03).",
+    "`crates/tn-html-crawl/src/divisions.rs:625-646` - the join has only a lower bound on rows, so an extra row becomes a governorate and doubles totals ([[CR:U07-F05]]).",
+    "`crates/tn-mcp-common/src/governorates.rs:64-89` - the shared table does not know a published spelling ([[CR:U09-F03]]).",
     "[[Q043]] record: no shared entity identity."
    ],
    "existing_controls": "A shared governorate table and a fold function exist and are used by some tools.",
@@ -534,8 +533,8 @@
    "cause": "No shared parsing and semantics contract; unit and scale information is carried in free text; missing, suppressed and not-applicable values are not distinguished.",
    "consequence": "Wrong magnitudes or dates reach users, and values cannot be compared across sources.",
    "evidence": [
-    "`crates/tn-tabular/src/table.rs:47` - inferred types treat '1,234' as 1.234 and 'NaN' as a number (X3-F04).",
-    "`crates/tn-ins-client/src/elements.rs:74` - an update timestamp is printed next to figures without a stated meaning (U08-F09)."
+    "`crates/tn-tabular/src/table.rs:47` - inferred types treat '1,234' as 1.234 and 'NaN' as a number ([[CR:X3-F04]]).",
+    "`crates/tn-ins-client/src/elements.rs:74` - an update timestamp is printed next to figures without a stated meaning ([[CR:U08-F09]])."
    ],
    "existing_controls": "Verbatim cell text is preserved in most results and type inference is advisory.",
    "treatment": "PROPOSED: write the data-semantics contract ([[G-Q063-1]], [[G-Q068-1]]), a shared parser ([[G-Q246-1]]) and a value-class annotation ([[G-Q007-2]]); the Data Steward defines missing-value semantics ([[G-Q047-1]]).",
@@ -578,8 +577,8 @@
    "cause": "The shared fold function does not remove combining marks; language fields are taken from portal field names rather than detected; no fixture corpus exists for Arabic and French text.",
    "consequence": "Arabic-speaking users receive empty or French results presented as Arabic; cross-language search is unreliable.",
    "evidence": [
-    "`crates/tn-mcp-common/src/text.rs:138` - `fold` does not strip combining marks (U09-F02).",
-    "`crates/tn-html-crawl/src/interieur_server.rs:326` - generic search advertises Arabic and matches only French (U07-F03)."
+    "`crates/tn-mcp-common/src/text.rs:138` - `fold` does not strip combining marks ([[CR:U09-F02]]).",
+    "`crates/tn-html-crawl/src/interieur_server.rs:326` - generic search advertises Arabic and matches only French ([[CR:U07-F03]])."
    ],
    "existing_controls": "Arabic-aware normalisation exists in part, and some Arabic fallback logic is implemented.",
    "treatment": "PROPOSED: close normalisation gaps ([[G-Q240-1]]), label language and script ([[G-Q239-1]]) and add a localised fixture corpus ([[G-Q251-1]], [[G-Q252-1]]); the Product Owner decides the cross-language query policy ([[G-Q242-1]]).",
@@ -630,9 +629,9 @@
    "cause": "Retry, deadline and cache refresh are separate mechanisms with no overall budget; a stale value is served only after a refresh fails; expensive failures are not remembered; there is no admission control.",
    "consequence": "Slow or unavailable answers for clients, and load multiplied onto government portals, which could provoke blocking.",
    "evidence": [
-    "`crates/tn-http/src/client.rs:417` - worst-case latency far above any client timeout (X2-F03).",
-    "`crates/tn-cache/src/cache.rs:540` - a stale complete value is served only after the refresh failed (X2-F04).",
-    "`crates/tn-ckan-server/src/climate.rs:530` - unbounded fan-out without single-flight (X2-F06)."
+    "`crates/tn-http/src/client.rs:426-475` - the retry loop has no elapsed-time bound, so worst-case latency is far above any client timeout ([[CR:X2-F03]]).",
+    "`crates/tn-cache/src/cache.rs:540-650` - a stale complete value is served only after the refresh failed ([[CR:X2-F04]]).",
+    "`crates/tn-ckan-server/src/climate.rs:530-539` - unbounded fan-out without single-flight ([[CR:X2-F06]])."
    ],
    "existing_controls": "A per-host rate limiter, a per-call deadline, retry with backoff and a two-slot parse semaphore exist; no measurement validates them.",
    "treatment": "PROPOSED: the Product Owner decides workload classes and objectives ([[G-Q175-1]]); the Technical Lead adds a measurement harness ([[G-Q176-2]], [[G-Q199-2]]) and then budgets and bounds ([[G-Q178-3]], [[G-Q208-3]], [[G-Q221-1]]).",
@@ -671,8 +670,8 @@
    "cause": "Release workflows were written without a first run, and documentation drifted from them.",
    "consequence": "Delayed or incorrect first release; misleading supply-chain attestations.",
    "evidence": [
-    "`.github/workflows/tag.yml:81` - push with the default token does not start `release.yml` (U12-F05).",
-    "`.github/workflows/release.yml:218` - SBOM job checks out the default branch on a publishing dispatch (U12-F04)."
+    "`.github/workflows/tag.yml:81-83` - push with the default token does not start `release.yml` ([[CR:U12-F05]]).",
+    "`.github/workflows/release.yml:218-221` - SBOM job checks out the default branch on a publishing dispatch ([[CR:U12-F04]])."
    ],
    "existing_controls": "A dry-run path and a tag check script exist; neither has run on a hosted runner.",
    "treatment": "PROPOSED: after CI is restored, run the dry run and fix the defects through the findings listed; define the pre-release security review under [[G-Q174-1]].",
@@ -766,8 +765,8 @@
    "cause": "Hand-maintained counts and claims, and no ADR or documentation drift guards beyond a partial documentation check.",
    "consequence": "Operators and clients form wrong expectations from documents, such as per-client rate limits or portal fallback, and maintainers lose a trustworthy reference.",
    "evidence": [
-    "`README.md:88` - claims every tool is exercised against live portals while transport is down (U13-F13).",
-    "`docs/04-ops-reference/KNOWN-LIMITATIONS.md:157` - says INS dimension ids are never tool arguments (U13-F02)."
+    "`README.md:88` - claims every tool is exercised against live portals while transport is down ([[CR:U13-F13]]).",
+    "`docs/04-ops-reference/KNOWN-LIMITATIONS.md:163-166` - says INS dimension ids are never taken from a tool argument, although `get_ins_observations` takes a filters map ([[CR:U13-F02]])."
    ],
    "existing_controls": "`scripts/check-docs.sh` passes; it checks structure, not these claims.",
    "treatment": "PROPOSED: correct the instances through the listed gaps, add guards ([[G-Q093-2]]) and keep decisions in ADRs.",
@@ -777,7 +776,7 @@
    "title": "Single-maintainer and review process risk: no enforced review or required checks",
    "rating": "Medium",
    "likelihood": "Medium",
-   "likelihood_rationale": "CODEOWNERS names a single owner, rulesets are unavailable per the review, and CI is blocked, so no gate stands between a change and `main`.",
+   "likelihood_rationale": "CODEOWNERS names a single owner, rulesets and required checks are unavailable on the current plan according to [[#68]] item 1, and CI is blocked, so no gate stands between a change and `main`.",
    "impact": "Medium",
    "impact_rationale": "Mistakes and sensitive-file changes (golden contract files, workflows, allowlist) are not independently reviewed; knowledge is concentrated.",
    "confidence": "Low",
@@ -802,10 +801,10 @@
    "cause": "Governance settings and tooling are limited; CI tooling is thousands of lines of shell.",
    "consequence": "Defects or unsafe changes to security-sensitive files can reach `main` without independent review, and project knowledge sits with one person.",
    "evidence": [
-    "`CODEOWNERS` names a single owner (U12-D04, PLAUSIBLE)."
+    "`CODEOWNERS:6` names a single owner, and nothing makes review or checks mandatory ([[TD:U12-D04]]; rated plausible, not confirmed, by the code review)."
    ],
    "existing_controls": "Conformance tests pin tool lists and some workflow properties; local checks.",
-   "treatment": "PROPOSED: the Technical Lead decides review rules ([[G-Q156-3]], [[G-Q159-2]]) and tracks the work under [[#68]] item 5.",
+   "treatment": "PROPOSED: the Security Owner decides how changes to security-sensitive files are reviewed ([[G-Q156-3]], [[G-Q159-2]]); requiring code-owner review needs repository settings that [[#68]] (items 1, 2 and 5) leaves to the repository owner.",
    "risk_id": "R-17"
   },
   {
@@ -846,8 +845,8 @@
    "cause": "Tests grew around source-text ledgers; the frozen contract covers four servers.",
    "consequence": "Silent regressions in single-portal binaries and failure paths.",
    "evidence": [
-    "`tests/conformance/tests/single_portal.rs:65` - single-portal binaries tested for names only (U11-F11).",
-    "`tests/conformance/tests/read_only.rs:60` - write guard is a string grep (U11-F03)."
+    "`tests/conformance/tests/single_portal.rs:65` - single-portal binaries tested for names only ([[CR:U11-F11]]).",
+    "`tests/conformance/tests/read_only.rs:60` - write guard is a string grep ([[CR:U11-F03]])."
    ],
    "existing_controls": "The workspace test suite passed locally at the audit commit and a conformance suite exists, but see the gaps above.",
    "treatment": "PROPOSED: extend contract goldens ([[G-Q099-1]], [[G-Q159-1]]), add protocol-abuse tests ([[G-Q139-1]]) and behavioural checks replacing ledgers.",
@@ -857,9 +856,9 @@
    "title": "Dead and third-party-controlled hosts remain on the HTTPS download allowlist, and redirect failures can pass as bodies",
    "rating": "Medium",
    "likelihood": "Low",
-   "likelihood_rationale": "Exploitation needs a portal record pointing to such a host or an expired domain being re-registered; none was observed.",
-   "impact": "Medium",
-   "impact_rationale": "A portal-listed URL on a re-registered domain would be fetched with the public-CA trust profile and parsed; combined with the parser risk this widens the attack surface. The record rates the bug P1 for fix priority.",
+   "likelihood_rationale": "Exploitation needs a portal record with an HTTPS URL on such a host. One listed domain already serves an unrelated site and another does not resolve, so control by a third party is not hypothetical; today every portal URL on these hosts is plain HTTP, which is refused, and no exploit was observed.",
+   "impact": "High",
+   "impact_rationale": "A portal-listed HTTPS URL on such a host would be fetched with the public-CA trust profile and parsed, so third-party bytes would reach the parsers that [[R-05]] shows can abort the shared process, and third-party text would reach the model as data. The related gap is marked P1.",
    "confidence": "Medium",
    "confidence_rationale": "Allowlist contents confirmed; no exploit was attempted.",
    "owner_role": "Security Owner",
@@ -884,8 +883,8 @@
    "cause": "Hosts discovered during recon were kept after the portal died; hop cap and unfollowed 3xx are returned as successes.",
    "consequence": "Wider fetch surface than needed; wrong content treated as data.",
    "evidence": [
-    "`crates/tn-http/src/allowlist.rs:81` - dead and third-party domains stay on the allowlist (X1-F01).",
-    "`crates/tn-http/src/tls.rs:495` - redirect cap returned as a success (U05-F01)."
+    "`crates/tn-http/src/allowlist.rs:81-90` - dead and third-party domains stay on the allowlist ([[CR:X1-F01]]).",
+    "`crates/tn-http/src/tls.rs:495-498` - redirect cap returned as a success ([[CR:U05-F01]])."
    ],
    "existing_controls": "A host allowlist, redirect allowlist test, DNS public-address guard.",
    "treatment": "PROPOSED: remove the hosts ([[G-Q142-1]], [[G-Q143-1]]) and treat redirect failures as errors ([[G-Q143-2]]).",
@@ -927,8 +926,8 @@
    "cause": "The cache was built per server without a shared key and integrity design: keys omit portal and file URL, disk entries carry no version or hash, and expiry is only checked at read.",
    "consequence": "A stale or wrong-file parse can be served until the entry expires, and a tampered cache directory would be trusted without any check.",
    "evidence": [
-    "`crates/tn-cache/src/cache.rs:316` - expired entries are skipped at open but never deleted (U04-F03).",
-    "`crates/tn-html-crawl/src/interieur_server.rs:723` - soft-404 cached for 24 h (U07-F08)."
+    "`crates/tn-cache/src/cache.rs:316-337` - expired entries are skipped at open but never deleted ([[CR:U04-F03]]).",
+    "`crates/tn-html-crawl/src/interieur_server.rs:723-752` - soft-404 cached for 24 h ([[CR:U07-F08]])."
    ],
    "existing_controls": "TTL, size caps, memory-first reads.",
    "treatment": "PROPOSED: re-key parsed-file cache ([[G-Q027-1]], [[G-Q214-1]]) and decide the tamper control ([[G-Q156-2]]).",
@@ -942,7 +941,7 @@
    "impact": "Low",
    "impact_rationale": "Failures would show as client incompatibility, not data errors.",
    "confidence": "Medium",
-   "confidence_rationale": "MCP-specification research (R1) establishes the standard; compatibility of real clients was not tested here.",
+   "confidence_rationale": "The audit's external research on the MCP specification establishes the standard; compatibility of real clients was not tested here.",
    "owner_role": "Product Owner",
    "affected_qids": [
     "Q087",
@@ -1009,7 +1008,7 @@
    "consequence": "Possible relay of person-level data to third-party models; obligations not assessed.",
    "evidence": [
     "[[Q147]] record: no classification mechanism.",
-    "R2 research note: Tunisian data-protection law needs qualified legal review."
+    "The audit's external research on Tunisian law: applying the data-protection law to this product needs qualified legal review."
    ],
    "existing_controls": "None specific; the data is public on the portals.",
    "treatment": "PROPOSED: Legal Counsel decides the posture ([[G-Q147-1]]); the Data Steward surveys datasets ([[G-Q147-2]]); then add a register-driven hook ([[G-Q149-2]]).",
@@ -1073,7 +1072,7 @@
     "`crates/tn-mcp-remote/src/serve.rs:467` - one global limiter."
    ],
    "existing_controls": "None; none required while the product is not offered commercially.",
-   "treatment": "PROPOSED: decide first ([[G-Q103-1]], [[G-Q129-1]]); no design should start before.",
+   "treatment": "PROPOSED: the Commercial Owner and Product Owner record the decisions first ([[G-Q103-1]], [[G-Q129-1]]); the proposal is that no tenant, entitlement or metering design starts before then.",
    "risk_id": "R-23"
   }
  ]
