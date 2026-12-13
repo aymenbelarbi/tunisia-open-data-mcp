@@ -923,7 +923,9 @@
    "labels": [],
    "finding_ids": [],
    "debt_ids": [],
-   "blocked_by": []
+   "blocked_by": [
+    "I-133"
+   ]
   },
   {
    "key": "I-031",
@@ -1118,7 +1120,7 @@
   },
   {
    "key": "I-037",
-   "title": "Decide the content-integrity limit for portal data, the on-disk cache tamper control and malware scanning scope",
+   "title": "Decide the portal content-integrity limit, the on-disk cache tamper control and malware-scanning scope",
    "type": "Decision",
    "priority": "P2",
    "owner_role": "Security Owner",
@@ -1235,7 +1237,9 @@
    "labels": [],
    "finding_ids": [],
    "debt_ids": [],
-   "blocked_by": []
+   "blocked_by": [
+    "I-108"
+   ]
   },
   {
    "key": "I-041",
@@ -1452,6 +1456,3102 @@
    "debt_ids": [],
    "adr_ids": [],
    "blocked_by": []
+  },
+  {
+   "key": "I-048",
+   "title": "Decide workload classes, provisional performance objectives, overload priority and representative workflows",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M6",
+   "summary": "Approve or replace the proposal in ADR-0012: decide whether tool calls are classed (for example interactive, bulk, background), the provisional latency and capacity objective of each class labelled as unmeasured until a run exists, acceptable degradation and priority under overload, and the representative agent workflows used to judge interaction overhead.",
+   "parent": "I-012",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q175-1",
+    "G-Q176-1",
+    "G-Q177-1",
+    "G-Q178-1",
+    "G-Q179-1",
+    "G-Q180-1",
+    "G-Q238-1",
+    "G-Q219-1",
+    "G-Q220-1",
+    "G-Q222-1",
+    "G-Q187-2"
+   ],
+   "qids": [
+    "Q175",
+    "Q176",
+    "Q177",
+    "Q178",
+    "Q179",
+    "Q180",
+    "Q238",
+    "Q219",
+    "Q220",
+    "Q222",
+    "Q187"
+   ],
+   "risk_ids": [
+    "R-13",
+    "R-02"
+   ],
+   "adr_ids": [
+    "ADR-0012"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": []
+  },
+  {
+   "key": "I-049",
+   "title": "Decide the per-call deadline clients can rely on and the retry, fan-out and partial-result budgets it implies",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Part of decision record ADR-0012: choose the per-call deadline a client can rely on (the deadline half of item 15 of #68) and derive from it the overall retry budget, fan-out limits and the point at which a partial result is returned instead of waiting.",
+   "parent": "I-012",
+   "gap_ids": [
+    "G-Q206-1",
+    "G-Q209-1",
+    "G-Q210-1"
+   ],
+   "qids": [
+    "Q206",
+    "Q209",
+    "Q210"
+   ],
+   "risk_ids": [
+    "R-13",
+    "R-02"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-050",
+   "title": "Decide whether to amend the no-load-testing decision to allow offline application-level stress and soak tests",
+   "type": "Decision",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Part of decision record ADR-0012: decide whether stress and soak tests that run offline against recorded fixtures, never against live portals, are allowed, and record the amended rule in the testing strategy.",
+   "parent": "I-012",
+   "gap_ids": [
+    "G-Q236-1"
+   ],
+   "qids": [
+    "Q236"
+   ],
+   "risk_ids": [
+    "R-13",
+    "R-02"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-051",
+   "title": "Decide the personal-data handling posture for portal rows relayed to AI clients",
+   "type": "Decision",
+   "priority": "P1",
+   "owner_role": "Legal Counsel",
+   "milestone": "M1",
+   "summary": "Using the options set out in ADR-0013, Legal Counsel answers the interpretation questions for each role (software author, hosted operator, user) and decides the posture for classification, filtering, retention and escalation of person-level data in relayed portal rows. Inputs: the exposed sources and generic readers, fixture evidence of person-level columns, the dataset classification survey and whether a hosted endpoint is planned (item 19 of #68).",
+   "parent": "I-010",
+   "gap_ids": [
+    "G-Q147-1",
+    "G-Q148-1",
+    "G-Q149-1",
+    "G-Q150-1",
+    "G-Q248-1"
+   ],
+   "qids": [
+    "Q147",
+    "Q148",
+    "Q149",
+    "Q150",
+    "Q248"
+   ],
+   "risk_ids": [
+    "R-22",
+    "R-03"
+   ],
+   "adr_ids": [
+    "ADR-0013"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "blocked_by": [
+    "I-141"
+   ]
+  },
+  {
+   "key": "I-052",
+   "title": "Offline performance harness measures per-tool latency, upstream requests, bytes and memory on fixtures",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Build a deterministic harness (counting fake portal plus recorded fixtures, no live portal) that runs each tool and each representative workflow over stdio and Streamable HTTP and reports latency percentiles, tool calls, upstream requests, bytes downloaded, rows scanned, parse time, peak memory and concurrency behaviour, with results committed as a dated baseline. Related existing issues: #79 (benchmarks work item) and #83 (latency per tool measured).",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-012",
+   "blocked_by": [
+    "I-048",
+    "I-050"
+   ],
+   "gap_ids": [
+    "G-Q176-2",
+    "G-Q179-2",
+    "G-Q181-2",
+    "G-Q183-2",
+    "G-Q185-2",
+    "G-Q187-1",
+    "G-Q193-1",
+    "G-Q194-1",
+    "G-Q196-1",
+    "G-Q199-2",
+    "G-Q202-1",
+    "G-Q203-1",
+    "G-Q218-1"
+   ],
+   "qids": [
+    "Q176",
+    "Q179",
+    "Q181",
+    "Q183",
+    "Q185",
+    "Q187",
+    "Q193",
+    "Q194",
+    "Q196",
+    "Q199",
+    "Q202",
+    "Q203",
+    "Q218"
+   ],
+   "debt_ids": [
+    "X2-D01"
+   ],
+   "finding_ids": [],
+   "risk_ids": [
+    "R-13"
+   ],
+   "adr_ids": []
+  },
+  {
+   "key": "I-053",
+   "title": "Benchmark crate with committed baselines for parsing, sanitising, serialising and size checks",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Add an offline benchmark suite (cargo bench or an equivalent documented command) covering XLSX and CSV parsing, PDF extraction, sanitising a large Arabic and French text, envelope serialisation and the response-size check, and commit a baseline result file stating the commit it was taken at. Related existing issue: #79 (benchmarks work item).",
+   "labels": [
+    "area:testing",
+    "area:tabular"
+   ],
+   "parent": "I-012",
+   "gap_ids": [
+    "G-Q225-2",
+    "G-Q227-1",
+    "G-Q233-2",
+    "G-Q235-2"
+   ],
+   "qids": [
+    "Q225",
+    "Q227",
+    "Q233",
+    "Q235"
+   ],
+   "risk_ids": [
+    "R-13"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-054",
+   "title": "Retries of one upstream request share an overall time budget shorter than the tool deadline",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "send_with_retry has no overall elapsed-time bound, so five attempts of up to 60 s (CKAN) or 180 s (INS) exceed client timeouts and, for INS, the 600 s tool deadline. Add a per-call budget shared across attempts, sized from the decided per-call deadline, with a test against a portal that never answers for CKAN and INS hosts.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-012",
+   "blocked_by": [
+    "I-049"
+   ],
+   "gap_ids": [
+    "G-Q178-3",
+    "G-Q206-2",
+    "G-Q210-2"
+   ],
+   "qids": [
+    "Q178",
+    "Q206",
+    "Q210"
+   ],
+   "finding_ids": [
+    "X2-F03"
+   ],
+   "risk_ids": [
+    "R-13"
+   ],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-055",
+   "title": "Generic search names failed or timed-out portals, signals truncation and errors when every portal fails",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "The deep-research search tool of the CKAN servers must name every portal that failed or timed out in the result, state when more matches exist than the per-portal window returns, and return a retryable tool error instead of an empty successful list when every portal failed; each case gets an offline test. Prior audit item TOOL-09 asked for the partial-coverage caveat; TOOL-23 covers ranking and duplicates.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-003",
+   "blocked_by": [
+    "I-025"
+   ],
+   "gap_ids": [
+    "G-Q019-1",
+    "G-Q020-3",
+    "G-Q031-1",
+    "G-Q081-2",
+    "G-Q086-2",
+    "G-Q209-2"
+   ],
+   "qids": [
+    "Q019",
+    "Q020",
+    "Q031",
+    "Q081",
+    "Q086",
+    "Q209"
+   ],
+   "finding_ids": [
+    "U01-F01",
+    "U01-F12"
+   ],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-056",
+   "title": "Cache refresh has a deadline, serves stale values while refreshing and stops when all callers cancel",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "get_or_refresh returns a stale value only after the refresh fails and the detached refresh has no deadline, so after expiry on a degraded portal every caller waits out the whole retry window and abandoned work keeps running. Give the refresh a bounded deadline, return the stale value (marked stale) within it while the single refresh continues, end the refresh within a stated bound once all waiters cancel, and document or contain parses that outlive their deadline.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-011",
+   "blocked_by": [
+    "I-049",
+    "I-041"
+   ],
+   "gap_ids": [
+    "G-Q215-2",
+    "G-Q224-2",
+    "G-Q223-1"
+   ],
+   "qids": [
+    "Q215",
+    "Q224",
+    "Q223"
+   ],
+   "finding_ids": [
+    "X2-F04",
+    "U04-F07"
+   ],
+   "risk_ids": [
+    "R-13",
+    "R-06"
+   ],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-057",
+   "title": "Multi-indicator INS answers name every requested indicator that returned no series",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "get_ins_observations must list, in the structured result or a caveat, each requested indicator that produced no observations instead of silently omitting it, and every tool that combines several sources must expose a per-source status in its schema; covered by offline tests.",
+   "labels": [
+    "area:ins",
+    "portal:ins"
+   ],
+   "parent": "I-003",
+   "blocked_by": [
+    "I-025"
+   ],
+   "gap_ids": [
+    "G-Q085-1"
+   ],
+   "qids": [
+    "Q085"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-058",
+   "title": "Cached file reads skip the uncached resource_show, and the parse cache key includes portal and version",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "read_tabular, query_rows, get_resource_schema and the PDF reader call resource_show uncached before the cache lookup, so every page costs a rate-limited portal round trip and a cache hit is impossible while that call fails; the key tabular-{resource_id} carries no portal, URL or modification component, so a re-pointed resource serves an old parse as fresh. Cache the resource record under the decided freshness rule (amending the policy that CKAN metadata is never cached), key the parsed file on portal and file version, and test both with a counting fake portal.",
+   "labels": [
+    "area:ckan",
+    "area:tabular"
+   ],
+   "parent": "I-011",
+   "blocked_by": [
+    "I-041"
+   ],
+   "gap_ids": [
+    "G-Q180-3",
+    "G-Q206-3",
+    "G-Q208-1",
+    "G-Q214-1",
+    "G-Q027-1"
+   ],
+   "qids": [
+    "Q180",
+    "Q206",
+    "Q208",
+    "Q214",
+    "Q027"
+   ],
+   "finding_ids": [
+    "X2-F01"
+   ],
+   "debt_ids": [
+    "X1-D03"
+   ],
+   "risk_ids": [
+    "R-13",
+    "R-20"
+   ],
+   "adr_ids": []
+  },
+  {
+   "key": "I-059",
+   "title": "Paged tools apply one rule for an offset past the end and the Environment fetch reports truncation",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Apply one decided rule for an offset at or past the end on every paged tool (search_interior_datasets, read_environment_inventory, query_tabular_dataset, read_tabular_resource and the check_offset tools), and make the Environment fetch state truncation, total rows and how to continue instead of silently returning the first 50 rows; offline tests cover each tool. Correct the single-portal 'portal' argument text that claims a data-gov-tn default.",
+   "labels": [
+    "area:crawl",
+    "area:tabular",
+    "portal:environnement",
+    "portal:interieur"
+   ],
+   "parent": "I-003",
+   "blocked_by": [
+    "I-025"
+   ],
+   "gap_ids": [
+    "G-Q020-2",
+    "G-Q080-1",
+    "G-Q229-1"
+   ],
+   "qids": [
+    "Q020",
+    "Q080",
+    "Q229"
+   ],
+   "finding_ids": [
+    "U07-F04"
+   ],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-060",
+   "title": "Tool errors carry machine-readable recovery fields and truncated error messages end with a marker",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Add optional machine-readable recovery fields (alternative portal, retry-after) in the error _meta for portal_unavailable and similar kinds, and mark failure messages cut at the 4,000-character budget; update golden schemas and tests.",
+   "parent": "I-003",
+   "blocked_by": [
+    "I-025"
+   ],
+   "gap_ids": [
+    "G-Q084-1"
+   ],
+   "qids": [
+    "Q084"
+   ],
+   "labels": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-061",
+   "title": "Failure-semantics policy written in COMPATIBILITY.md and sibling-portal fallback claims corrected",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Write the decided policy for returning partial results, retrying, falling back or failing into COMPATIBILITY.md, and correct README and ARCHITECTURE statements that the bundle answers from a sibling portal when the code only suggests one in the error (or link the decision that approves a labelled fallback).",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-003",
+   "blocked_by": [
+    "I-025"
+   ],
+   "gap_ids": [
+    "G-Q086-1",
+    "G-Q031-2"
+   ],
+   "qids": [
+    "Q086",
+    "Q031"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-062",
+   "title": "Paging through find_* listings and PDF pages reads the portal once per freshness window, not once per page",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Following next_offset through a find_* listing or next_page through a PDF repeats the whole upstream read and parse on every page, and places tools re-read every pinned resource sequentially on every call. Hold the built listing and extracted PDF text in a short-lived cache keyed without offset and limit, state the rule in state-and-cache-policy.md, and assert with a counting fake portal that paging issues one set of upstream reads. Related existing issue: #93 (each page re-reads the portal).",
+   "labels": [
+    "area:ckan",
+    "area:tabular"
+   ],
+   "parent": "I-011",
+   "blocked_by": [
+    "I-041"
+   ],
+   "gap_ids": [
+    "G-Q206-4",
+    "G-Q208-2",
+    "G-Q190-1",
+    "G-Q191-1"
+   ],
+   "qids": [
+    "Q206",
+    "Q208",
+    "Q190",
+    "Q191"
+   ],
+   "finding_ids": [
+    "U03-F08"
+   ],
+   "debt_ids": [
+    "U06-D06"
+   ],
+   "risk_ids": [
+    "R-13"
+   ],
+   "adr_ids": []
+  },
+  {
+   "key": "I-063",
+   "title": "Rows dropped by validation are counted and explained in the tool result, not only in logs",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Places, harvest and crawl paths that skip rows during validation (for example coordinates outside the Tunisia bounding box) must report the number of dropped rows and the reason in the response, following the climate tools' existing pattern, and the tool descriptions must say so; fixture tests cover each path.",
+   "labels": [
+    "area:ckan",
+    "area:crawl"
+   ],
+   "parent": "I-003",
+   "gap_ids": [
+    "G-Q045-2",
+    "G-Q048-2"
+   ],
+   "qids": [
+    "Q045",
+    "Q048"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-064",
+   "title": "Place results keep unmapped source columns or point to the tool that returns the full row",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "When a resource map projects source rows onto Place, keep a bounded verbatim copy of the unmapped columns, or state in the tool description which tabular tool returns the full row; covered by a unit test.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-003",
+   "gap_ids": [
+    "G-Q035-2"
+   ],
+   "qids": [
+    "Q035"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-065",
+   "title": "Cache hits report the original retrieval time or a cache-age caveat instead of stamping the call time",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Make ResultEnvelope report the time a cached value was actually fetched (or a cache-age caveat) for fresh-window hits on the interior, environment, INS and CKAN file read paths, and replace the lexical cache_freshness ledger with a behavioural conformance test using a controlled clock.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-004",
+   "gap_ids": [
+    "G-Q026-1",
+    "G-Q029-2",
+    "G-Q044-2",
+    "G-Q049-1",
+    "G-Q082-1"
+   ],
+   "qids": [
+    "Q026",
+    "Q029",
+    "Q044",
+    "Q049",
+    "Q082"
+   ],
+   "finding_ids": [
+    "X3-F01"
+   ],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-066",
+   "title": "Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "list_climate_stations, the agridata schema inspection and the taxi lines tool issue one uncached request per item through unbounded join_all, outside the cache's single-flight and with errors discarded, so identical concurrent calls multiply upstream load. Route the fan-out through a cached, single-flighted result with an explicit concurrency cap, and show with a counting fake portal that ten identical concurrent calls make one set of upstream requests.",
+   "labels": [
+    "area:ckan",
+    "portal:agridata",
+    "portal:transport"
+   ],
+   "parent": "I-011",
+   "blocked_by": [
+    "I-049"
+   ],
+   "gap_ids": [
+    "G-Q208-3",
+    "G-Q212-1",
+    "G-Q216-1"
+   ],
+   "qids": [
+    "Q208",
+    "Q212",
+    "Q216"
+   ],
+   "finding_ids": [
+    "X2-F06"
+   ],
+   "debt_ids": [
+    "U03-D05"
+   ],
+   "risk_ids": [
+    "R-13"
+   ],
+   "adr_ids": []
+  },
+  {
+   "key": "I-067",
+   "title": "Admission control caps in-flight tool calls and the download bytes held while waiting for a parse slot",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Nothing limits concurrent tool calls beyond the remote edge's global request rate and connection cap, and downloaded file bytes stay resident while callers wait for one of two parse slots, so memory and queueing are bounded only indirectly. Add a configurable cap on in-flight tool calls (with a per-portal share), bound resident download bytes before a parse slot, and refuse or queue the excess with a retryable, explained error, each under test.",
+   "labels": [
+    "area:foundation",
+    "area:tabular"
+   ],
+   "parent": "I-012",
+   "blocked_by": [
+    "I-048",
+    "I-049"
+   ],
+   "gap_ids": [
+    "G-Q221-1",
+    "G-Q222-2",
+    "G-Q224-1"
+   ],
+   "qids": [
+    "Q221",
+    "Q222",
+    "Q224"
+   ],
+   "finding_ids": [
+    "X2-F02"
+   ],
+   "debt_ids": [
+    "X2-D02"
+   ],
+   "risk_ids": [
+    "R-13",
+    "R-05"
+   ],
+   "adr_ids": []
+  },
+  {
+   "key": "I-068",
+   "title": "MCP wire behaviour and client interoperability are proven by tests and dated client runs, not asserted",
+   "type": "Epic",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Outcome: the protocol behaviour the servers inherit from the SDK, their behaviour towards clients with different capabilities, and the client support claimed in COMPATIBILITY.md are each backed by a repeatable test or a dated verification record. Related existing epics: #76 (documentation) and #83 (evaluation).",
+   "labels": [
+    "area:testing"
+   ],
+   "risk_ids": [
+    "R-21"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-069",
+   "title": "Users and contributors can install, connect, learn and extend the servers without guesswork",
+   "type": "Epic",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M7",
+   "summary": "Outcome: machine-readable install descriptors, ready-made configurations for the decided clients, French and Arabic user guides, and a written, tested procedure for adding a tool or a source. Related existing epics: #80 (distribution), #81 (French and Arabic reach) and #82 (capability expansion).",
+   "labels": [
+    "area:docs"
+   ],
+   "risk_ids": [
+    "R-21"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-070",
+   "title": "Security governance documented: threat model, data-handling statement and security incident runbook",
+   "type": "Epic",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Outcome: a signed-off threat model per MCP capability, a data-handling statement saying what the servers keep, log and cache, and an incident-response runbook for credential compromise and vulnerable releases. Related open work: #57 (OAuth) and #93 (remote-edge follow-ups).",
+   "labels": [
+    "area:security"
+   ],
+   "risk_ids": [
+    "R-08"
+   ],
+   "qids": [],
+   "gap_ids": [],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": [],
+   "parent": null
+  },
+  {
+   "key": "I-071",
+   "title": "Row-returning results state the covered period, declared update cadence and the source's own update indicator",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Using the decided date vocabulary, add to file-backed and CKAN-backed row results the period covered, the declared update frequency and the portal's own update indicator (Last-Modified, ETag, metadata_modified or an explicit null with reason), plus an overdue-cadence caveat; fixture tests per source family.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-004",
+   "blocked_by": [
+    "I-022"
+   ],
+   "gap_ids": [
+    "G-Q056-1",
+    "G-Q049-2"
+   ],
+   "qids": [
+    "Q056",
+    "Q049"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-072",
+   "title": "Search hits identify their portal and retrieval time and carry caveat fields like other tool results",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Give each hit of the per-server search tools its portal and retrieval time and give SearchHits a caveat field (including partial coverage), so discovery results carry the same provenance as other tools; related to work item MCP-18 in #80, which proposes a new federated search but does not cover these tools.",
+   "labels": [
+    "area:ckan",
+    "area:crawl"
+   ],
+   "parent": "I-004",
+   "blocked_by": [
+    "I-055"
+   ],
+   "gap_ids": [
+    "G-Q049-3",
+    "G-Q052-1"
+   ],
+   "qids": [
+    "Q049",
+    "Q052"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-073",
+   "title": "Oversize, too-slow and unsupported file failures are remembered briefly instead of retried per call",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "A file read that fails with ResponseTooLarge, a parse timeout or UnsupportedResource is shared only with callers already waiting on the same refresh, so the next call re-downloads up to 32 MiB and re-parses it and can take another of the two parse slots. Add a short negative-cache window for these classified failures and test that a second call within it makes no download or parse and returns the same failure.",
+   "labels": [
+    "area:tabular",
+    "area:foundation"
+   ],
+   "parent": "I-011",
+   "gap_ids": [
+    "G-Q221-2"
+   ],
+   "qids": [
+    "Q221"
+   ],
+   "finding_ids": [
+    "X2-F05"
+   ],
+   "risk_ids": [
+    "R-13",
+    "R-05"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-074",
+   "title": "A machine-readable reuse-conditions register covers every served source and allowlisted resource host",
+   "type": "Engineering",
+   "priority": "P1",
+   "owner_role": "Data Steward",
+   "milestone": "M3",
+   "summary": "Commit a versioned register with one entry per served source (licence id and URL as published, attribution text in French and Arabic, restrictions, review status unreviewed, cleared or blocked, reviewer and date) and a conformance test that fails when a served source or allowlisted resource host has no entry. The register records what publishers state and what Legal Counsel concludes in the linked legal-review decision; it does not itself decide reuse rights.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-004",
+   "gap_ids": [
+    "G-Q057-2",
+    "G-Q058-2",
+    "G-Q059-2",
+    "G-Q249-1"
+   ],
+   "qids": [
+    "Q057",
+    "Q058",
+    "Q059",
+    "Q249"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-075",
+   "title": "Written reuse terms requested from publishers whose terms are missing, placeholder or ambiguous",
+   "type": "Investigation",
+   "priority": "P1",
+   "owner_role": "Data Steward",
+   "milestone": "M3",
+   "summary": "Send and record a request for written reuse terms to the environment ministry, the transport and openculture portal operators, the INS (for dataportal.ins.tn) and the municipal and procurement hosts on the resource allowlist; store each answer or recorded non-answer with its register entry, leaving unanswered sources marked unreviewed. The findings feed the legal review in I-023.",
+   "labels": [
+    "portal:environnement",
+    "portal:transport",
+    "portal:openculture",
+    "portal:ins"
+   ],
+   "parent": "I-004",
+   "gap_ids": [
+    "G-Q057-5",
+    "G-Q247-5"
+   ],
+   "qids": [
+    "Q057",
+    "Q247"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-076",
+   "title": "Tool calls emit per-stage spans and metrics for response bytes, in-flight calls and latency percentiles",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Observability stops at one span per tool call and seven fixed latency buckets per tool, so time cannot be attributed to validation, upstream fetch, parse, sanitise or serialise. Emit child spans for at least those stages in the structured log, add per-tool response-byte and in-flight-call metrics, and document how P50, P95 and P99 are derived from the recorded data.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-012",
+   "gap_ids": [
+    "G-Q231-1",
+    "G-Q232-1",
+    "G-Q233-1"
+   ],
+   "qids": [
+    "Q231",
+    "Q232",
+    "Q233"
+   ],
+   "risk_ids": [
+    "R-13"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-077",
+   "title": "Curated Tunisian benchmark corpus and Arabic, French and English query suite with expected answers",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Data Steward",
+   "milestone": "M6",
+   "summary": "Select representative datasets and queries and publish a versioned corpus manifest naming each dataset (portal, resource id, retrieval date, licence status), the Arabic, French and English query set with expected answers, administrative-geography cases and freshness expectations, plus an offline runner over recorded fixtures. Related existing issue: #83 (evaluation).",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-012",
+   "blocked_by": [
+    "I-048"
+   ],
+   "gap_ids": [
+    "G-Q234-1",
+    "G-Q252-1"
+   ],
+   "qids": [
+    "Q234",
+    "Q252"
+   ],
+   "risk_ids": [
+    "R-13",
+    "R-12"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-078",
+   "title": "Raw-HTTP conformance tests pin the MCP wire behaviour inherited from the SDK, including stateless sessions",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Add a conformance suite that drives the real HTTP edge with a raw client and asserts header validation, the unsupported-version error, HTTP status mapping (including 405 for GET and DELETE on /mcp), absence of Mcp-Session-Id, resultType, serverInfo metadata and cancellation on a dropped connection, so an SDK upgrade cannot change them unnoticed.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "gap_ids": [
+    "G-Q088-1",
+    "G-Q122-1"
+   ],
+   "qids": [
+    "Q088",
+    "Q122"
+   ],
+   "risk_ids": [
+    "R-21"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-079",
+   "title": "A non-rmcp MCP client exercises every server, and protocol suites cover the single-portal binaries",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Script an interoperability run with a non-rmcp client (for example the TypeScript SDK or the MCP Inspector CLI) over stdio and HTTP, and extend the protocol, portability and annotation suites to iterate the four single-portal binaries.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "gap_ids": [
+    "G-Q090-3"
+   ],
+   "qids": [
+    "Q090"
+   ],
+   "finding_ids": [
+    "U11-F11"
+   ],
+   "risk_ids": [
+    "R-21",
+    "R-18"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-080",
+   "title": "COMPATIBILITY.md documents protocol-feature support and client-capability behaviour, checked by a test",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Add a table of every MCP server and client feature with its status and what a client observes (including -32601 for unadvertised methods), a section on behaviour for clients with different capabilities, and a conformance test that connects a client declaring every capability and fails if a declared capability is missing from the table. Related: the optional-feature decision I-045.",
+   "labels": [
+    "area:docs",
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "gap_ids": [
+    "G-Q089-2",
+    "G-Q091-2"
+   ],
+   "qids": [
+    "Q089",
+    "Q091"
+   ],
+   "risk_ids": [
+    "R-21",
+    "R-16"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-081",
+   "title": "Client support claims in COMPATIBILITY.md are backed by a dated client-verification log and a guard",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M7",
+   "summary": "Downgrade the undated 'Tested' cells now, create docs/07-reference/CLIENT-VERIFICATION.md with dated rows (client, version, OS, transport, server commit, transcript) for the clients decided in I-015, and add a test that fails when a 'Tested' claim has no link into that log. Same work as prior-audit items MCP-13 and DOC-18 in epic #76 and item 29 of #68.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-068",
+   "blocked_by": [
+    "I-015"
+   ],
+   "gap_ids": [
+    "G-Q090-1"
+   ],
+   "qids": [
+    "Q090"
+   ],
+   "debt_ids": [
+    "U13-D10"
+   ],
+   "risk_ids": [
+    "R-21",
+    "R-16"
+   ],
+   "finding_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-082",
+   "title": "Opt-in model evaluation records calls, tool-result tokens and wall-clock time per task, model and client",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "No evaluation runs a model against the tools, so multi-step workflows, repeated calls and client differences are unmeasured. Build the opt-in evaluation harness so that, per model, client and commit, it records tool calls per task, total tool-result tokens per task and wall-clock time per task in a dated results file, over the representative workflows and the benchmark corpus. Related existing issue: #83 (evaluation epic, TOOL-27).",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-012",
+   "blocked_by": [
+    "I-048",
+    "I-077"
+   ],
+   "gap_ids": [
+    "G-Q228-2",
+    "G-Q237-1",
+    "G-Q252-2"
+   ],
+   "qids": [
+    "Q228",
+    "Q237",
+    "Q252"
+   ],
+   "risk_ids": [
+    "R-13",
+    "R-21"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-083",
+   "title": "CI fails when a golden tool response exceeds its byte ceiling and reports benchmark changes on pull requests",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Add a CI job that fails when any golden tool's fixture response exceeds its committed per-tool byte ceiling (taken from the decided response-size budget) and an informational benchmark comparison on pull requests against the committed baseline.",
+   "labels": [
+    "area:ci",
+    "area:testing"
+   ],
+   "parent": "I-012",
+   "blocked_by": [
+    "I-026",
+    "I-052",
+    "I-053"
+   ],
+   "gap_ids": [
+    "G-Q235-1"
+   ],
+   "qids": [
+    "Q235"
+   ],
+   "risk_ids": [
+    "R-13"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-084",
+   "title": "Data-bearing results carry the producer, the licence as published and the source's last-update date",
+   "type": "Engineering",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Every tool that returns portal data (row tools, search and fetch, INS, Interior and Environment servers) includes in structured output the producer, the licence id, title and URL as the source states it (or an explicit no-licence-stated marker) and the source's last-update date when available, read from the reuse-conditions register; a conformance test fails if a data-bearing schema lacks these fields. Related prior-audit item DOC-14 proposes only a README citation template.",
+   "labels": [
+    "area:foundation",
+    "area:ins",
+    "area:crawl",
+    "area:ckan"
+   ],
+   "parent": "I-004",
+   "blocked_by": [
+    "I-074"
+   ],
+   "gap_ids": [
+    "G-Q057-3",
+    "G-Q059-3",
+    "G-Q249-2",
+    "G-Q250-2"
+   ],
+   "qids": [
+    "Q057",
+    "Q059",
+    "Q249",
+    "Q250"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-085",
+   "title": "Joined, cached and reshaped results list every contributing source-terms reference and a derived flag",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Once the reuse-conditions register exists, make combined or reshaped outputs (administrative-division join, INS series) and cached values list the register ids of all contributing sources and set a derived flag; the schema golden covers the new fields.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-004",
+   "blocked_by": [
+    "I-074",
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q249-3"
+   ],
+   "qids": [
+    "Q249"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-086",
+   "title": "A client that stops reading progress notifications cannot hold a tool call past its deadline",
+   "type": "Bug",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Bound or move off the select loop the progress-heartbeat write in tool dispatch, so the call future, the per-call deadline and cancellation keep being polled while a transport write blocks; prove it with a conformance test whose client requests progress and then stops draining. Once the offline performance harness exists, it also reports time to first progress notification and peak memory for a slow-file fixture.",
+   "parent": "I-068",
+   "gap_ids": [
+    "G-Q091-1",
+    "G-Q186-1"
+   ],
+   "qids": [
+    "Q091",
+    "Q186"
+   ],
+   "finding_ids": [
+    "U09-F05"
+   ],
+   "risk_ids": [
+    "R-13"
+   ],
+   "labels": [
+    "area:testing"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-087",
+   "title": "fetch resolves or correctly refuses every resource id a fetched dataset advertises, including PDFs",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Make fetch route PDF and other non-tabular resource ids to the reader that handles them, or stop advertising ids it refuses and name the reachable alternative; correct the refusal text that says PDFs cannot be parsed, with a test over PDF, CSV and XLSX fixtures.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-068",
+   "gap_ids": [
+    "G-Q092-1"
+   ],
+   "qids": [
+    "Q092"
+   ],
+   "finding_ids": [
+    "U01-F05"
+   ],
+   "risk_ids": [
+    "R-21"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-088",
+   "title": "Opt-in evaluation harness measures tool selection, identifier copying and caveat reading by AI models",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M7",
+   "summary": "Build an opt-in evaluation suite that runs the README example questions in French, Arabic and English against configured models and writes a dated pass-rate table per model and commit; the Product Owner chooses the models and budget. Same work as prior-audit item TOOL-27 in epic #83.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-068",
+   "blocked_by": [
+    "I-015"
+   ],
+   "gap_ids": [
+    "G-Q092-2",
+    "G-Q095-2"
+   ],
+   "qids": [
+    "Q092",
+    "Q095"
+   ],
+   "risk_ids": [
+    "R-21"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-089",
+   "title": "README licence section names the licences actually observed per source instead of 'Licence Ouverte'",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M3",
+   "summary": "Replace the unsupported README statement that data is most commonly under Licence Ouverte with the licences actually observed per source, with dates and links to each source's terms page, and state that INS, Interior and Environment licences are not returned by the tools; the wording of any not-legal-advice note is left to Legal Counsel in the linked documentation issue.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-004",
+   "gap_ids": [
+    "G-Q057-4",
+    "G-Q247-4"
+   ],
+   "qids": [
+    "Q057",
+    "Q247"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-090",
+   "title": "Documentation carries a reviewed table of governing instruments and a not-legal-advice notice",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Legal Counsel",
+   "milestone": "M3",
+   "summary": "After the legal review, commit a dated table of the instruments that govern each source (what each says, which source it concerns, reviewer) and a short notice, linked from the README.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-004",
+   "blocked_by": [
+    "I-023"
+   ],
+   "gap_ids": [
+    "G-Q247-2"
+   ],
+   "qids": [
+    "Q247"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-091",
+   "title": "Results declare which returned fields are source, normalised, calculated or inferred values",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Add a machine-readable value-class annotation to the shared result envelope and populate it in the places, INS and administrative-division tools for every derived field (distance, merged hierarchy, stratified series, inferred type), with a conformance test that fails when a documented derived field lacks it.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-004",
+   "blocked_by": [
+    "I-014",
+    "I-021"
+   ],
+   "gap_ids": [
+    "G-Q007-2"
+   ],
+   "qids": [
+    "Q007"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-092",
+   "title": "Per-tool inventory of the transformations applied between source and result",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Publish a reference page listing every transformation each tool applies to source data, with code citations, and record whether the envelope carries a transformations list as decided in the quality-signals decision.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-004",
+   "blocked_by": [
+    "I-021"
+   ],
+   "gap_ids": [
+    "G-Q050-1"
+   ],
+   "qids": [
+    "Q050"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-093",
+   "title": "TESTING-STRATEGY describes the remote edge's single global request limiter instead of per-client rate caps",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "docs/01-program/TESTING-STRATEGY.md lists per-client RPS and burst caps in remote mode as an enforced bound, but the edge builds one global limiter for the whole listener that counts HTTP requests. Correct the sentence (or point to a keyed limiter with a test, if one lands) and confirm no other document claims per-client caps. Per-client limits themselves are discussed in #57.",
+   "labels": [
+    "area:docs",
+    "area:security"
+   ],
+   "parent": "X-76",
+   "gap_ids": [
+    "G-Q181-3",
+    "G-Q224-3",
+    "G-Q111-2",
+    "G-Q126-1"
+   ],
+   "qids": [
+    "Q181",
+    "Q224",
+    "Q111",
+    "Q126"
+   ],
+   "finding_ids": [
+    "X2-F08"
+   ],
+   "risk_ids": [
+    "R-08",
+    "R-16"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-094",
+   "title": "state-and-cache-policy.md matches the code: TTL-only refresh triggers and a stated per-key single-flight rule",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "The cache policy and cache-refresh documents promise an operator refresh command and drift-triggered refresh, but Cache::invalidate has no production caller and drift signals do not touch caches; the per-key single-flight rule exists only in code comments. Either implement the triggers with a test or state TTL-plus-failed-refresh fallback as the actual behaviour, and add a section making single-flight a rule for every new cache site and fan-out tool; scripts/check-docs.sh passes.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-011",
+   "gap_ids": [
+    "G-Q215-1",
+    "G-Q216-2"
+   ],
+   "qids": [
+    "Q215",
+    "Q216"
+   ],
+   "risk_ids": [
+    "R-16",
+    "R-20"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-095",
+   "title": "Climate date windows older than the latest 2,000 rows return rows or state the oldest date read",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "get_climate_observations applies from/to after fetching only the most recent 2,000 rows, because DataStore range filters are unavailable and SQL search is refused by decision, so an older window returns fewer or no rows with only a caveat. Without using SQL, either page backward within a documented request ceiling or return a structured field giving the oldest date read, covered by an offline test with a fixture longer than 2,000 rows.",
+   "labels": [
+    "area:ckan",
+    "portal:agridata"
+   ],
+   "parent": "I-003",
+   "blocked_by": [
+    "I-025"
+   ],
+   "gap_ids": [
+    "G-Q195-1"
+   ],
+   "qids": [
+    "Q195"
+   ],
+   "risk_ids": [
+    "R-02"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-097",
+   "title": "Release produces validated MCP Registry server.json and MCPB bundles so the servers can be found and installed",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M7",
+   "summary": "Add a server.json validated in CI and per-platform .mcpb bundles built by the release workflow, publishing to the MCP Registry after the first release (#55); the Product Owner confirms the registry namespace. Same work as prior-audit items MCP-15 and DOC-15 in epic #80.",
+   "labels": [
+    "area:release"
+   ],
+   "parent": "I-069",
+   "blocked_by": [
+    "I-015"
+   ],
+   "gap_ids": [
+    "G-Q093-1",
+    "G-Q094-1"
+   ],
+   "qids": [
+    "Q093",
+    "Q094"
+   ],
+   "risk_ids": [
+    "R-21",
+    "R-14"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-098",
+   "title": "Ready-made, test-parsed client configurations exist for every client named as a v1 target",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M7",
+   "summary": "For each client decided in I-015, add examples/<client>/ with a configuration and a one-line install command, parsed by a test, with a dated entry in the client-verification log. Same work as prior-audit item MCP-14 in epic #80.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-069",
+   "blocked_by": [
+    "I-015"
+   ],
+   "gap_ids": [
+    "G-Q094-2"
+   ],
+   "qids": [
+    "Q094"
+   ],
+   "risk_ids": [
+    "R-21"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-099",
+   "title": "French and Arabic user guides, a FR/AR/EN glossary and a scripted, dated prompt-to-answer gallery",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Product Owner",
+   "milestone": "M7",
+   "summary": "Write French and Arabic guides and a trilingual glossary linked from the README's opening lines, and a gallery of recorded, dated transcripts produced by a script, once the primary audience and language order are decided. Same work as prior-audit items DOC-13 and DOC-14 in epic #81.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-069",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q094-4"
+   ],
+   "qids": [
+    "Q094"
+   ],
+   "risk_ids": [
+    "R-12"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-100",
+   "title": "CONTRIBUTING.md has an 'Adding or renaming a tool' checklist with naming and schema authoring rules",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Write the checklist of every artefact a tool change touches (code, golden surface and schema files, README row, compatibility ledger, instructions, changelog) with the test that guards each, plus the authoring rules for names, descriptions, ranges and examples; assert mechanically what can be asserted. Same work as prior-audit item DOC-17 in epic #76.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-069",
+   "gap_ids": [
+    "G-Q094-3",
+    "G-Q095-1"
+   ],
+   "qids": [
+    "Q094",
+    "Q095"
+   ],
+   "risk_ids": [
+    "R-16"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-101",
+   "title": "Adding a portal, tool or source follows one documented path, with portal lists derived from one place",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Write and rehearse the procedure for adding a CKAN portal and a non-CKAN source, and derive the hard-coded portal tokens, pinned-tool table and counts from one list so a fake-portal rehearsal touches only the documented places. Related: epic #82, item 26 of #68 and the contributor checklist issue.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-069",
+   "blocked_by": [
+    "I-014"
+   ],
+   "gap_ids": [
+    "G-Q100-1"
+   ],
+   "qids": [
+    "Q100"
+   ],
+   "risk_ids": [
+    "R-09"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-102",
+   "title": "Workbook reading flags merged label cells, hidden or unreadable sheets and year-label header rows",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "In tn-tabular, expand or flag merged label cells, stop choosing a hidden sheet as the default, report a sheet that fails to open instead of silently moving to the next, and recognise header rows made of year labels; each case gets a fixture test showing corrected output or an uncertain_header or partial_coverage caveat, and TSV, XLSM and hidden-sheet inputs gain test and fuzz coverage.",
+   "labels": [
+    "area:tabular"
+   ],
+   "parent": "I-005",
+   "gap_ids": [
+    "G-Q045-1",
+    "G-Q048-1",
+    "G-Q155-2"
+   ],
+   "qids": [
+    "Q045",
+    "Q048",
+    "Q155"
+   ],
+   "finding_ids": [
+    "X3-F02",
+    "X3-F03",
+    "U06-F08",
+    "U06-F09",
+    "U06-F12"
+   ],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-103",
+   "title": "CSV reading detects Arabic encodings and decimal-comma files and flags cells cut at the size limit",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Detect or flag Windows-1256 and DOS-codepage CSVs instead of decoding them as Windows-1252 mojibake, handle semicolon-delimited files with decimal commas, and mark cells cut at the 32 KiB limit (and the rows lost after an unbalanced quote) as truncated; header confidence is lowered or a caveat is added whenever the reader is unsure, with a fixture test per case.",
+   "labels": [
+    "area:tabular"
+   ],
+   "parent": "I-005",
+   "finding_ids": [
+    "U06-F03",
+    "U06-F04",
+    "U06-F05",
+    "X3-F05"
+   ],
+   "qids": [
+    "Q045",
+    "Q048"
+   ],
+   "gap_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-104",
+   "title": "Numbers and dates in spreadsheets are never silently misread: digit grouping, date serials, integer floats",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Stop Cell::as_f64 and type inference from reading '1,234' as 1.234, parse space-grouped thousands, return integer-valued numbers as integers, and refuse or flag impossible Excel date serials; ambiguous values are returned as text with a caveat. Document the observed date patterns, the Africa/Tunis time assumption and that units and currency are returned as published; unit tests cover each case.",
+   "labels": [
+    "area:tabular"
+   ],
+   "parent": "I-005",
+   "gap_ids": [
+    "G-Q246-1"
+   ],
+   "qids": [
+    "Q246"
+   ],
+   "finding_ids": [
+    "X3-F04",
+    "U06-F13",
+    "U06-F10"
+   ],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-105",
+   "title": "Machine-checked source register: owner, access method, format, cadence, limits, last verification",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Data Steward",
+   "milestone": "M3",
+   "summary": "Commit a register with one row per built or parked source (owner, access method, format, update cadence or 'not established', limitations, dated last verification) and an onboarding checklist, with a conformance test that fails when an allowlisted host or built server has no complete row. Related to TOOL-28 in #82, which covers new candidate sources only.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-006",
+   "gap_ids": [
+    "G-Q022-1"
+   ],
+   "qids": [
+    "Q022"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-106",
+   "title": "Measure INS indicator search and key lookup time on the largest dimension and decide on an index",
+   "type": "Investigation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Indicator search folds every element name per query and by_key walks the whole dimension tree per requested key, with no measurement of the cost on the largest dimension. Record search and by_key time on the largest INS dimension fixture with the harness and write a change-or-leave conclusion with the numbers attached.",
+   "labels": [
+    "area:ins",
+    "portal:ins"
+   ],
+   "parent": "I-012",
+   "blocked_by": [
+    "I-052"
+   ],
+   "gap_ids": [
+    "G-Q197-1"
+   ],
+   "qids": [
+    "Q197"
+   ],
+   "risk_ids": [
+    "R-13"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-107",
+   "title": "Parsed coordinates and folded names are computed once per cache fill, not on every call and page",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "find_* tools parse coordinates and fold names for up to 20,000 rows on every call and page, and INS search folds every element name per query. Store the normalised forms when the cache entry is created, if the harness measurements justify it, and show with a counting test that a repeat call or next page does no re-normalisation while behaviour and caveats are unchanged.",
+   "labels": [
+    "area:ckan",
+    "area:ins"
+   ],
+   "parent": "I-011",
+   "blocked_by": [
+    "I-062",
+    "I-052",
+    "I-106"
+   ],
+   "gap_ids": [
+    "G-Q198-1"
+   ],
+   "qids": [
+    "Q198"
+   ],
+   "risk_ids": [
+    "R-13"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-108",
+   "title": "Survey per source the validators, range and modified-since support and observed update cadence",
+   "type": "Investigation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "No conditional-request code exists, cadence is recorded for almost no source, and the one observation (Environment workbooks sharing one Last-Modified) suggests validators may be meaningless. From a network that can reach the .tn hosts (see #68), record per source and file host the validator headers, range support, modified-since parameters, DCAT paging behaviour and observed update cadence, each marked verified or not reachable with the probe commands, as the evidence the retrieval-mode and refresh-window decisions need.",
+   "labels": [
+    "area:ckan",
+    "area:tabular"
+   ],
+   "parent": "I-011",
+   "gap_ids": [
+    "G-Q207-1",
+    "G-Q024-1",
+    "G-Q029-1"
+   ],
+   "qids": [
+    "Q207",
+    "Q024",
+    "Q029"
+   ],
+   "risk_ids": [
+    "R-09"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-109",
+   "title": "Golden contract record pins tool objects, schemas and server instructions of all eight binaries",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Extend the golden files to the tool objects and schemas of every shipped binary, including the four single-portal ones, pin each server's instructions string, and add at least one recorded-answer golden per tool family, so editing any of them fails a named conformance test.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-013",
+   "gap_ids": [
+    "G-Q159-1",
+    "G-Q099-1"
+   ],
+   "qids": [
+    "Q159",
+    "Q099"
+   ],
+   "debt_ids": [
+    "X4-D07"
+   ],
+   "risk_ids": [
+    "R-18",
+    "R-21"
+   ],
+   "finding_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-110",
+   "title": "Deprecation convention written; CI fails when contract changes since the last release lack a migration note",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Write the deprecation convention decided in I-044 and add a CI step that compares the golden contract record with the previous release tag and fails without a matching CHANGELOG migration note, demonstrated on a rehearsal release (#55, #77).",
+   "labels": [
+    "area:release",
+    "area:testing"
+   ],
+   "parent": "I-013",
+   "blocked_by": [
+    "I-044"
+   ],
+   "gap_ids": [
+    "G-Q097-1"
+   ],
+   "qids": [
+    "Q097"
+   ],
+   "risk_ids": [
+    "R-14",
+    "R-21"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-111",
+   "title": "Each tool's documentation separates interface-owned output fields from pass-through source fields",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Data Steward",
+   "milestone": "M7",
+   "summary": "Publish, per tool, which output fields are part of the stable interface and which are passed through from the source, and add a fixture test showing that a renamed upstream column does not change interface fields.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-013",
+   "blocked_by": [
+    "I-044"
+   ],
+   "gap_ids": [
+    "G-Q098-1"
+   ],
+   "qids": [
+    "Q098"
+   ],
+   "risk_ids": [
+    "R-21",
+    "R-16"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-112",
+   "title": "Evaluate resource ids in search summaries and sample rows in schema output against call counts",
+   "type": "Investigation",
+   "priority": "P3",
+   "owner_role": "Product Owner",
+   "milestone": "M7",
+   "summary": "Search summaries omit resource ids and schema results omit sample rows, so common workflows need extra calls, but the trade-off against larger responses is unmeasured. Using the performance harness, compare workflow call counts and response sizes with and without each candidate field and record the Product Owner's conclusion.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-013",
+   "blocked_by": [
+    "I-052"
+   ],
+   "gap_ids": [
+    "G-Q192-1"
+   ],
+   "qids": [
+    "Q192"
+   ],
+   "risk_ids": [
+    "R-13"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-113",
+   "title": "Per-source acquisition lifecycle and failure behaviour documented as a table backed by tests",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Add to ARCHITECTURE.md or the source register a table per source covering discovery, fetch, parse, validate, normalise, publish and refresh, with the code location and failure behaviour of each stage, every failure behaviour citing a passing test.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-006",
+   "gap_ids": [
+    "G-Q025-1"
+   ],
+   "qids": [
+    "Q025"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-114",
+   "title": "Uniform drift detection: the interior server emits drift signals and every signal kind has an emitter",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Make the interior server emit a drift signal and incomplete-refresh record when its markup changes, give MappedResourceMissing and DatastoreDeactivated a production emitter or remove them, make CKAN models tolerate nulls in fields that are optional in practice, and recognise a WAF block page as its own error; a test per adapter mutates a fixture and asserts a typed error and a drift signal in the health report.",
+   "labels": [
+    "area:crawl",
+    "area:ckan",
+    "portal:interieur"
+   ],
+   "parent": "I-006",
+   "gap_ids": [
+    "G-Q028-1"
+   ],
+   "qids": [
+    "Q028"
+   ],
+   "finding_ids": [
+    "U07-F06",
+    "U04-F01"
+   ],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-115",
+   "title": "Written source-adapter contract with a typed capability and limitation descriptor per server family",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Write the contract separating adapter responsibilities from common-layer behaviour, have each server family (CKAN, INS, interior, environment) publish a descriptor of filters, paging, maximum window, response caps, update metadata and limitations, and check both with conformance tests; correct the layering claims in ARCHITECTURE.md.",
+   "labels": [
+    "area:docs",
+    "area:foundation"
+   ],
+   "parent": "I-006",
+   "gap_ids": [
+    "G-Q030-1",
+    "G-Q032-1"
+   ],
+   "qids": [
+    "Q030",
+    "Q032"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-116",
+   "title": "ARCHITECTURE.md lists every place a new portal must be added and its stated counts are reproducible",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Correct the 'what varies by portal' and layering sections of ARCHITECTURE.md to match the per-portal tool routing, host maps and tool modules, and replace the stated rmcp reference count with a grep recipe that reproduces it.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "X-76",
+   "gap_ids": [
+    "G-Q012-1"
+   ],
+   "qids": [
+    "Q012"
+   ],
+   "finding_ids": [
+    "X4-F02"
+   ],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-118",
+   "title": "Hostile spreadsheet and PDF files stay within the documented memory and time bounds before and during parsing",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Fix the confirmed bound violations independently of the isolation decision: legacy XLS shared strings copied per cell at open, quadratic /Length resolution in the PDF guard and super-quadratic page-count cost in PDF reading; recorded hostile fixtures must complete within the documented limits in a test, and SECURITY-MODEL.md states the measured bound. Related: #70 and the parser-isolation decision I-036.",
+   "labels": [
+    "area:tabular",
+    "area:security"
+   ],
+   "parent": "I-009",
+   "gap_ids": [
+    "G-Q155-1"
+   ],
+   "qids": [
+    "Q155"
+   ],
+   "finding_ids": [
+    "U06-F02",
+    "U06-F06",
+    "U06-F07"
+   ],
+   "risk_ids": [
+    "R-05"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-119",
+   "title": "Dead and third-party-controlled hosts removed from the HTTPS resource-download allowlist",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Remove openbaladiati.tn (now an unrelated site) and app.openbaladiati.tn (no longer resolves) from the resource-host allowlist, and add a test that every allowlisted resource host is either backed by a recorded government-controlled fixture or absent, keeping the orphaned-host hint. Closed issue #59 discussed these hosts.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-009",
+   "gap_ids": [
+    "G-Q142-1",
+    "G-Q143-1"
+   ],
+   "qids": [
+    "Q142",
+    "Q143"
+   ],
+   "finding_ids": [
+    "X1-F01"
+   ],
+   "risk_ids": [
+    "R-19"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-120",
+   "title": "A redirect-hop limit or an unfollowed 3xx response is returned as an error, never as a resource body",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Make the HTTP client treat a redirect chain stopped at the hop cap and a 3xx response without a usable Location as errors, with tests for a six-hop chain and a bare 302.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-009",
+   "gap_ids": [
+    "G-Q143-2"
+   ],
+   "qids": [
+    "Q143"
+   ],
+   "finding_ids": [
+    "U05-F01"
+   ],
+   "risk_ids": [
+    "R-19"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-121",
+   "title": "Untrusted-content gaps closed: metadata caveats scrubbed, scraped URLs checked, sanitisation tests strict",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Scrub caveats rendered into search and fetch metadata, check the host of workbook links scraped from the environment portal before returning them, carry an untrusted-source marker in the fetch text clients read, make the per-tool sanitisation ledger fail when a tool's own module skips the sanitiser, and extend the hostile-portal sweep to optional arguments and URL fields.",
+   "labels": [
+    "area:security",
+    "area:testing"
+   ],
+   "parent": "I-009",
+   "gap_ids": [
+    "G-Q158-1",
+    "G-Q161-1"
+   ],
+   "qids": [
+    "Q158",
+    "Q161"
+   ],
+   "finding_ids": [
+    "U09-F01",
+    "U07-F07",
+    "U11-F01",
+    "U11-F02"
+   ],
+   "risk_ids": [
+    "R-07"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-122",
+   "title": "Read-only behaviour enforced at the HTTP client and verified by a recording fake portal across every tool",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Make the shared HTTP client refuse any POST other than the INS query endpoints, and add a conformance test that records the method and path of every outbound request made by every tool on every server against fake portals and fails on anything else.",
+   "labels": [
+    "area:security",
+    "area:testing"
+   ],
+   "parent": "I-009",
+   "gap_ids": [
+    "G-Q145-1"
+   ],
+   "qids": [
+    "Q145"
+   ],
+   "risk_ids": [
+    "R-07"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-123",
+   "title": "Every tool argument has a declared size limit, and identifiers are validated before any portal request",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Declare and enforce maxLength or maxItems on every string and list argument (limits per the outbound-argument decision I-039), validate identifiers such as the Interior dataset slug inside the client itself, and refuse malformed ids immediately instead of after the portal lookup.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-009",
+   "blocked_by": [
+    "I-039"
+   ],
+   "gap_ids": [
+    "G-Q140-1",
+    "G-Q137-1"
+   ],
+   "qids": [
+    "Q140",
+    "Q137"
+   ],
+   "finding_ids": [
+    "U01-F02"
+   ],
+   "debt_ids": [
+    "U07-D06"
+   ],
+   "risk_ids": [
+    "R-07"
+   ],
+   "adr_ids": []
+  },
+  {
+   "key": "I-124",
+   "title": "DataStore sort and field arguments are checked against a grammar and known columns before reaching CKAN",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Validate the model-supplied sort expression and fields list against a column-and-direction grammar and the resource's known fields, and centralise validation of CKAN search query strings, refusing bad values before any network request with unit tests.",
+   "labels": [
+    "area:ckan",
+    "area:security"
+   ],
+   "parent": "I-009",
+   "gap_ids": [
+    "G-Q141-1",
+    "G-Q142-2"
+   ],
+   "qids": [
+    "Q141",
+    "Q142"
+   ],
+   "debt_ids": [
+    "U04-D01"
+   ],
+   "risk_ids": [
+    "R-07"
+   ],
+   "finding_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-125",
+   "title": "Normative tool-contract reference: paging, limit, units, null rules and every per-tool exception",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Choose and publish one conventions page, generated and checked against the tool schemas, stating for every tool the input constraints, output fields with units and null-versus-omitted rules, ordering, what limit counts, date-range argument names and the search and fetch exceptions; link it from CONTRIBUTING.md and COMPATIBILITY.md and correct the README claim that every tool returns the envelope.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-013",
+   "blocked_by": [
+    "I-025"
+   ],
+   "gap_ids": [
+    "G-Q018-1",
+    "G-Q020-1"
+   ],
+   "qids": [
+    "Q018",
+    "Q020"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-126",
+   "title": "Query-capability matrix lists each tool's filters, sort, projection, range, paging, execution site and cap",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Publish a table of every data-returning tool with its filter, sort, projection, range, paging and search support, whether each runs at the portal or in-process, and the cap that applies, with a conformance test that compares the table with the tool schemas.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-013",
+   "gap_ids": [
+    "G-Q064-2",
+    "G-Q065-2",
+    "G-Q071-3"
+   ],
+   "qids": [
+    "Q064",
+    "Q065",
+    "Q071"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-127",
+   "title": "New-tool overlap review and a test that search and fetch return the same facts as the typed tools",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Add a new-tool checklist step to CONTRIBUTING.md that checks for capability overlap under the decided capability-surface principle, and a conformance test that fails when search or fetch return different facts from the typed tool for the same fixture (including the per-portal window and the French-only interior search).",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-013",
+   "blocked_by": [
+    "I-044"
+   ],
+   "gap_ids": [
+    "G-Q013-1"
+   ],
+   "qids": [
+    "Q013"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-128",
+   "title": "DatastoreQuery documentation states the injection surface, not a stale HTTP 500, as the reason SQL is refused",
+   "type": "Documentation",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Correct the doc comment in the CKAN client's DatastoreQuery that says the SQL endpoint returns HTTP 500 on data.gov.tn, so it matches lib.rs, COMPATIBILITY.md and the read-only conformance test; prior audit item TOOL-03 fixed the same sentence elsewhere.",
+   "labels": [
+    "area:docs",
+    "area:ckan"
+   ],
+   "parent": "X-76",
+   "gap_ids": [
+    "G-Q071-2"
+   ],
+   "qids": [
+    "Q071"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-129",
+   "title": "Remote edge reloads its token file without restart, so a removed or rotated bearer token is refused at once",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Add a reload action (signal or file watch) that re-reads the token file so a removed token gets 401 on its next request without a restart, give each token a label used in logs instead of its value, and document the compromise procedure in DEPLOYMENT.md; expiry and the invalidation-time target follow the authorization decision I-033. Same work as the SEC-24 remainder listed in #93.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-008",
+   "blocked_by": [
+    "I-033"
+   ],
+   "gap_ids": [
+    "G-Q121-1",
+    "G-Q128-1"
+   ],
+   "qids": [
+    "Q121",
+    "Q128"
+   ],
+   "debt_ids": [
+    "U10-D04"
+   ],
+   "risk_ids": [
+    "R-08"
+   ],
+   "finding_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-130",
+   "title": "Remote edge throttles failed authentication and counts auth failures and rate-limit refusals per peer",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Add a per-peer throttle on failed authentication that does not consume the authenticated quota, expose auth_failures and rate_limited counters in the metrics snapshot, and carry the peer address on those log lines, with edge tests for each. Part of the SEC-24 remainder in #93.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-008",
+   "blocked_by": [
+    "I-034",
+    "I-035"
+   ],
+   "gap_ids": [
+    "G-Q163-2",
+    "G-Q171-1",
+    "G-Q172-2"
+   ],
+   "qids": [
+    "Q163",
+    "Q171",
+    "Q172"
+   ],
+   "risk_ids": [
+    "R-08"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-131",
+   "title": "Protocol-abuse tests prove the HTTP edge answers malformed requests safely and without internal detail",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Over a real socket, send invalid JSON, a JSON-RPC batch, an unknown method, a mismatched protocol-version header, an unsupported HTTP method and an oversize header block, and assert each gets a 4xx or JSON-RPC error with no source path, type name or stack text, and that the server keeps answering valid calls.",
+   "labels": [
+    "area:security",
+    "area:testing"
+   ],
+   "parent": "I-008",
+   "gap_ids": [
+    "G-Q134-1",
+    "G-Q139-1"
+   ],
+   "qids": [
+    "Q134",
+    "Q139"
+   ],
+   "risk_ids": [
+    "R-08",
+    "R-21"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-132",
+   "title": "Client-supplied tool and argument names cannot forge or corrupt log lines in the human log format",
+   "type": "Investigation",
+   "priority": "P3",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Test whether a tool name or argument name containing a newline or ANSI escape reaches human-format logs unescaped, neutralise it if so, and record in SECURITY-MODEL.md that client metadata is untrusted.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-008",
+   "gap_ids": [
+    "G-Q135-1"
+   ],
+   "qids": [
+    "Q135"
+   ],
+   "risk_ids": [
+    "R-08"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-133",
+   "title": "Dated inventory of Tunisian reference registries with authority, licence, format and update status",
+   "type": "Investigation",
+   "priority": "P2",
+   "owner_role": "Data Steward",
+   "milestone": "M1",
+   "summary": "Produce a dated register of candidate reference registries (administrative geography, institutions, legal entities, procurement, budget and statistical classifications, postal codes) with source URL, legal basis, licence, format, last-update signal and an adopt or skip recommendation, as the input the geography and reference-registry decision requires; related to item 26 of #68 and #82.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-007",
+   "gap_ids": [
+    "G-Q244-1"
+   ],
+   "qids": [
+    "Q244"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-134",
+   "title": "Versioned gazetteer of governorates and delegations with INS and ISO 3166-2 codes used in results",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M5",
+   "summary": "From the decided authoritative source, commit a gazetteer of the 24 governorates (and delegations and sectors where sourced) with INS code, ISO 3166-2:TN code, French, Arabic and Latin variants, source, retrieval date and validity period; expose the code in administrative-division, taxi, places, climate and INS region outputs and correct the governorates.rs comment that mixes numbering schemes. This is work item TOOL-24 of the open epic #82.",
+   "labels": [
+    "area:foundation",
+    "area:ins",
+    "area:ckan",
+    "area:crawl"
+   ],
+   "parent": "I-007",
+   "blocked_by": [
+    "I-030"
+   ],
+   "gap_ids": [
+    "G-Q034-2",
+    "G-Q040-1",
+    "G-Q043-1",
+    "G-Q243-2"
+   ],
+   "qids": [
+    "Q034",
+    "Q040",
+    "Q043",
+    "Q243"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-135",
+   "title": "Signed-off threat model lists assets, threat actors, trust boundaries and abuse cases for each MCP capability",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Write a threat model document covering assets, actors, the trust boundaries between client, model, server and portals, and abuse cases per tool, resource and prompt capability with the control and test for each, guarded by a check that fails when a published capability type is missing from it. Related: #57 and #93.",
+   "labels": [
+    "area:security",
+    "area:docs"
+   ],
+   "parent": "I-070",
+   "gap_ids": [
+    "G-Q112-1",
+    "G-Q113-1",
+    "G-Q114-1",
+    "G-Q115-1",
+    "G-Q116-1"
+   ],
+   "qids": [
+    "Q112",
+    "Q113",
+    "Q114",
+    "Q115",
+    "Q116"
+   ],
+   "risk_ids": [
+    "R-07",
+    "R-08"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-136",
+   "title": "Data-handling statement says what the servers keep, log and cache, and which controls operators must provide",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Publish one page stating, per data class (tool arguments, results, error reasons, logs, caches, bearer tokens), whether it is kept, where and for how long, and which controls are application-level versus assumed from the deployment, kept in step with the log fields by a check.",
+   "labels": [
+    "area:security",
+    "area:docs"
+   ],
+   "parent": "I-070",
+   "gap_ids": [
+    "G-Q151-1",
+    "G-Q152-1",
+    "G-Q153-1"
+   ],
+   "qids": [
+    "Q151",
+    "Q152",
+    "Q153"
+   ],
+   "debt_ids": [],
+   "risk_ids": [
+    "R-22",
+    "R-08"
+   ],
+   "finding_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-137",
+   "title": "Security incident runbook covers credential compromise, public-mode abuse and vulnerable releases",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Security Owner",
+   "milestone": "M4",
+   "summary": "Extend the incident-response runbook with token compromise and containment, public-mode abuse, response to a vulnerable release, advisory publication and who is told what and when, and record the outcome of a tabletop exercise.",
+   "labels": [
+    "area:security",
+    "area:docs"
+   ],
+   "parent": "I-070",
+   "gap_ids": [
+    "G-Q172-1",
+    "G-Q173-1"
+   ],
+   "qids": [
+    "Q172",
+    "Q173"
+   ],
+   "risk_ids": [
+    "R-08",
+    "R-04"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-138",
+   "title": "Place resolution returns typed match, ambiguous or none results and knows superseded identities",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M5",
+   "summary": "Replace the ad hoc None, refusal and disagreement paths with one typed resolution result (match, ambiguous with candidates, none) and give gazetteer records validity and replaced_by fields; unit tests cover each case.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-007",
+   "blocked_by": [
+    "I-134"
+   ],
+   "gap_ids": [
+    "G-Q043-2"
+   ],
+   "qids": [
+    "Q043"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-139",
+   "title": "Place filters resolve by code, never merge distinct places, and label each hit identity or containment",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M5",
+   "summary": "Replace the silent folded-substring fallback in same_place (which matches Tunisie to Tunis and Ben Arous to Arous) with code-based resolution, an explicit opt-in fuzzy mode or a caveat, and a match-kind label on each result; a table-driven test asserts the must-not-match pairs, delegation and commune aliases carry a recorded source, and the MCP-03 spec line on transliteration-tolerant matching is corrected or implemented.",
+   "labels": [
+    "area:foundation",
+    "area:ckan"
+   ],
+   "parent": "I-007",
+   "blocked_by": [
+    "I-134",
+    "I-028"
+   ],
+   "gap_ids": [
+    "G-Q241-1",
+    "G-Q039-2"
+   ],
+   "qids": [
+    "Q241",
+    "Q039"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-140",
+   "title": "Shared fold function handles Unicode normalisation, NBSP, full-width and Arabic presentation forms",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M5",
+   "summary": "Extend fold with Unicode normalisation and the NBSP, full-width, presentation-form, U+02BC and gaf cases so governorate and name matching no longer fail on them, document the normalisation rules and their lossy choices, and add tests that these inputs fold to the same key as their canonical forms and that fold stays idempotent. Prior audit item TOOL-17 added the Arabic letter rules only.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-007",
+   "gap_ids": [
+    "G-Q240-1",
+    "G-Q040-2"
+   ],
+   "qids": [
+    "Q240",
+    "Q040"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-141",
+   "title": "Dated register of portal datasets and columns that may hold person-level data, with method and coverage",
+   "type": "Investigation",
+   "priority": "P2",
+   "owner_role": "Data Steward",
+   "milestone": "M4",
+   "summary": "Survey the datasets the generic tools can read (the four CKAN portals, the Interior catalogue and the environment workbooks) and record, per portal, datasets, columns and dataset-level contact fields with suspected person-level content, the method used, coverage achieved and what was not examined; an input to the posture decision I-051.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-010",
+   "gap_ids": [
+    "G-Q147-2",
+    "G-Q148-2",
+    "G-Q248-2"
+   ],
+   "qids": [
+    "Q147",
+    "Q148",
+    "Q248"
+   ],
+   "risk_ids": [
+    "R-22"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-142",
+   "title": "One register-driven hook omits or masks designated person-level columns in every row-returning tool",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M4",
+   "summary": "Once the posture is decided and the register exists, add a single enforcement point that omits or masks designated columns in DataStore queries, tabular and PDF reads and HTML tables and adds a caveat naming the redaction, with a conformance test enumerating every row-returning tool.",
+   "labels": [
+    "area:security"
+   ],
+   "parent": "I-010",
+   "blocked_by": [
+    "I-051",
+    "I-141"
+   ],
+   "gap_ids": [
+    "G-Q149-2"
+   ],
+   "qids": [
+    "Q149"
+   ],
+   "risk_ids": [
+    "R-22"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-143",
+   "title": "Localized Arabic and French fixture corpus with table-driven tests for names, places, numbers and dates",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M5",
+   "summary": "Commit a categorised, provenance-labelled corpus covering NFD text, NBSP in names, the gaf, delegation and commune names, thousands-separated and decimal-comma numbers, timezone, currency and units, with table-driven tests run in CI and a report of per-category pass counts and cross-language recall and precision on bilingual column pairs.",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-007",
+   "gap_ids": [
+    "G-Q251-1"
+   ],
+   "qids": [
+    "Q251"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-144",
+   "title": "Periods, units, currency and language tags returned as normalised companions beside verbatim source values",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M5",
+   "summary": "Following the decided canonical-model strategy and terminology vocabulary, add normalised representations of periods, units, currency and language tags that always accompany the verbatim source value, with fixture tests for INS DD/MM/YYYY timestamps, space thousands, comma decimals and Dt, DT and millime; the climate 'unknown' unit default and year-as-float output are removed.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-007",
+   "blocked_by": [
+    "I-027",
+    "I-028"
+   ],
+   "gap_ids": [
+    "G-Q034-1"
+   ],
+   "qids": [
+    "Q034"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-145",
+   "title": "Data-semantics reference: types, null rules, numeric handling, precision, dates and units per source",
+   "type": "Documentation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M5",
+   "summary": "Write one reference document stating, for CKAN, spreadsheet, INS, climate and crawl results, the type model, null and empty rules, decimal and thousands handling, precision and rounding, date and period formats and unit policy, each statement linked to code and a passing test, with a conformance test that fails when a new tool has no row.",
+   "labels": [
+    "area:docs"
+   ],
+   "parent": "I-007",
+   "gap_ids": [
+    "G-Q063-1",
+    "G-Q068-1",
+    "G-Q073-1"
+   ],
+   "qids": [
+    "Q063",
+    "Q068",
+    "Q073"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-146",
+   "title": "Schema tools return portal field labels and units, and reference lists are readable as MCP resources",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Make get_resource_schema return the portal's DataStore field labels and notes verbatim where present, and, if the optional-features decision adopts resources, expose the governorate list and climate vocabularies as MCP resources; covered by tests and the golden surface. Related to work items MCP-10 and TOOL-30 of #82.",
+   "labels": [
+    "area:ckan"
+   ],
+   "parent": "I-007",
+   "blocked_by": [
+    "I-045"
+   ],
+   "gap_ids": [
+    "G-Q038-1"
+   ],
+   "qids": [
+    "Q038"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "risk_ids": [],
+   "adr_ids": []
+  },
+  {
+   "key": "I-147",
+   "title": "Dependency scan is green and gates every release: yanked serde replaced, audit and deny run before publish",
+   "type": "Bug",
+   "priority": "P1",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Bump the yanked serde 1.0.229 crates so cargo-deny and cargo-audit pass, run both in the release workflow before any publish job, run release tests with --locked, and cover fuzz/Cargo.lock by a scan or remove it; a conformance test fails if either gate is removed. Prior-audit items SEC-13 and CI-10 under #77.",
+   "labels": [
+    "area:ci",
+    "area:release",
+    "area:security"
+   ],
+   "parent": "I-002",
+   "gap_ids": [
+    "G-Q157-1"
+   ],
+   "qids": [
+    "Q157"
+   ],
+   "finding_ids": [
+    "U12-F01",
+    "U12-F03",
+    "U12-F10"
+   ],
+   "risk_ids": [
+    "R-04"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-148",
+   "title": "Every GitHub Action is pinned to a full commit SHA, enforced by a workflow-hygiene test",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Replace every mutable action tag or branch with a 40-hex commit and a version comment, including the cargo-deny action, and add a conformance test that fails on any unpinned uses entry. Listed as open in #93 (CI-21, SEC-15).",
+   "labels": [
+    "area:ci",
+    "area:security"
+   ],
+   "parent": "I-002",
+   "gap_ids": [
+    "G-Q157-2"
+   ],
+   "qids": [
+    "Q157"
+   ],
+   "finding_ids": [
+    "U12-F07"
+   ],
+   "risk_ids": [
+    "R-04"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-149",
+   "title": "Dependabot pull requests pass the commit-reference check and never bump the MSRV toolchain pin",
+   "type": "Engineering",
+   "priority": "P3",
+   "owner_role": "Technical Lead",
+   "milestone": "M2",
+   "summary": "Let the commit-reference job accept Dependabot commit messages and exclude the MSRV toolchain action from Dependabot updates, so the open dependency pull requests (#84-#91) can go green.",
+   "labels": [
+    "area:ci"
+   ],
+   "parent": "I-002",
+   "gap_ids": [
+    "G-Q157-3"
+   ],
+   "qids": [
+    "Q157"
+   ],
+   "finding_ids": [
+    "U12-F08",
+    "U12-F09"
+   ],
+   "debt_ids": [
+    "U12-D03"
+   ],
+   "risk_ids": [
+    "R-04"
+   ],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-150",
+   "title": "README tool-reference argument tables are generated from or checked against the advertised tool schemas",
+   "type": "Engineering",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M7",
+   "summary": "Bind argument names, bounds and defaults in the README tool reference to the golden tool-schema files, through a generated region or a conformance check that fails when they differ. Same work as prior-audit item DOC-12 in epic #81.",
+   "labels": [
+    "area:docs",
+    "area:testing"
+   ],
+   "parent": "X-76",
+   "gap_ids": [
+    "G-Q093-2"
+   ],
+   "qids": [
+    "Q093"
+   ],
+   "risk_ids": [
+    "R-16"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-151",
+   "title": "Drift baseline writes are race-free across processes and a reported drift is not silently absorbed",
+   "type": "Bug",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M3",
+   "summary": "Give each binary its own baseline path or lock the shared one, use a unique staging file that is removed on failure, and stop a drift signal being absorbed into the baseline after a single log line; prove with two concurrent writers leaving valid JSON and no staging file.",
+   "labels": [
+    "area:foundation"
+   ],
+   "parent": "I-006",
+   "gap_ids": [
+    "G-Q146-2"
+   ],
+   "qids": [
+    "Q146"
+   ],
+   "finding_ids": [
+    "U10-F02",
+    "U10-F03"
+   ],
+   "risk_ids": [
+    "R-09"
+   ],
+   "debt_ids": [],
+   "adr_ids": [],
+   "blocked_by": []
+  },
+  {
+   "key": "I-152",
+   "title": "Worst-case CPU time and peak memory of the heaviest legal call per tool are measured and budgeted",
+   "type": "Validation",
+   "priority": "P2",
+   "owner_role": "Technical Lead",
+   "milestone": "M6",
+   "summary": "Commit a reproducible measurement of CPU time and peak memory for the most expensive legal call of each tool at the edge limits, record a per-tool budget consistent with the deadline decision I-049, and add a test that fails when a budget is exceeded. Parser isolation itself is the decision I-036 (#70).",
+   "labels": [
+    "area:testing"
+   ],
+   "parent": "I-012",
+   "blocked_by": [
+    "I-049",
+    "I-052"
+   ],
+   "gap_ids": [
+    "G-Q165-1"
+   ],
+   "qids": [
+    "Q165"
+   ],
+   "risk_ids": [
+    "R-13",
+    "R-05"
+   ],
+   "finding_ids": [],
+   "debt_ids": [],
+   "adr_ids": []
   },
   {
    "key": "X-76",

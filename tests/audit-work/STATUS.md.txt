@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 02:34 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 02:41 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -315,3 +315,20 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
   identifier row in the code review and debt register, (d) reports any unpublishable label as a problem.
   `create_issues.py` converts the same ids in issue text; the issue-text validator rejects gap ids, group ids and planned keys.
   Trial render: 37 files, Markdown lint clean, 7 Mermaid blocks parse, no internal label in any rendered file.
+
+- 2026-12-13 02:35 UTC — Planning step P1 done: 7 milestones, 13 new Epics (I-001..I-013), 38 Decision issues (13 primary
+  carrying ADR-0001..0013 and 25 supporting ones for other owners), reused existing epics #76 and #77 as parents; #57 and
+  #68 are named in summaries, not reused. `plan.py` now takes a file lock, so planning steps can run at the same time.
+  The workflow gained two completion steps: PX (after the gap steps: leftovers, risk coverage, duplicates, missing
+  blockers) and PZ (after findings and debt: repository-health items, duplicates, oversized issues, final validator).
+  Running in parallel: P2 (`wwj4pqiuu`), P3 (`wsevrsk0f`), P4 (`wstmhso5i`) — gaps of categories 1-7, 8-11, 12.
+  Then: PX → P5-P9 in parallel → PZ → V1-V4 (sequential) → narrate → `w4b-details.js`.
+
+### 2026-12-13T02:41:49Z — gap placement complete; publishable-text clean-up
+- P2, P3, P4 finished: every one of the 348 gaps is in an issue. Plan now: 7 milestones, 151 new issues, 2 reused (`plan.py check` OK; warnings only for findings/debt not yet placed and X-77 without children).
+- PX (gap completion: risk coverage, orphans, duplicates, missing blockers) launched on the larger tier, run `wf_e02d4ed8-348`.
+- New `tools/scrub_review.py`: paths of throwaway reproduction programs in `synth/review_all.json` became plain descriptions (48 fields; `--check` reports none left). `consolidate_review.py` now applies it on every rebuild.
+- `render_docs.py`: Cargo table names (`[[bench]]` etc.) and POSIX classes (`[[:space:]]`) are no longer taken for reference tokens; scratch paths are reported as not publishable.
+- Method document: model-tier paragraph corrected to what actually ran; note added that reproduction programs are not published.
+- Trial render (`--out scratch/render_test/audit-2026-12`): 37 files, markdownlint 0 issues, Mermaid 7 blocks 0 failed. Remaining render problems are all "no GitHub number yet" and missing later inputs (roadmap narrative, final checks, issue map, verify report).
+- NEXT: when PX reports, run P5, P6, P7, P8, P9 (findings and debt, smaller tier) as parallel runs; then PZ; then V1-V4; then narrate; then issue text (`w4b-details.js`).

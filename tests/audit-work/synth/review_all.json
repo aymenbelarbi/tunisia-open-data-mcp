@@ -90,7 +90,7 @@
    "severity": "high",
    "description": "`search` fans out to every configured portal with `each_within`, logs each portal that failed or timed out (`tracing::info!(... \"search went on without a portal\")`, server.rs:1167-1175) and then builds `SearchHits` from whatever answered (server.rs:1177-1202). There is no branch for the case where nothing answered, and `SearchHits` has no field for a caveat (crates/tn-mcp-common/src/discovery.rs:76-80). So when all portals are down, still connecting, refused, or reject the query, the tool answers `{\"results\": []}` with `isError: false` - indistinguishable from 'no dataset matches'. Every per-portal error kind is swallowed the same way (`Missed::Failed(e.to_string())`, server.rs:1518), including `invalid_arguments` and a CKAN/Solr query-syntax error for a query that `catalog::split_accented` sends verbatim (crates/tn-ckan-server/src/catalog.rs:242-251). Partial misses (some portals answered) are also invisible to the model, which the prior audit's TOOL-09 'done when' asked to be said in a caveat.",
    "failure_scenario": "A search-and-fetch-only client calls `search {\"query\":\"eau\"}` on `tn-opendata-mcp` while no portal can be reached (network outage, or the first ten seconds to five minutes after launch behind a dropping network; on `tn-transport-mcp` this was the steady state for the nine weeks the transport portal was dark). The call returns `{\"results\": []}`, isError=false, and the model reports that Tunisia publishes no open data about water.",
-   "evidence": "Reproduced with the audit-commit binary behind a loopback blackhole proxy (the technique of servers/tn-opendata-mcp/tests/first_response.rs; script scratch/U01/repro_search_empty.py): `{\"tool\": \"search\", \"args\": {\"query\": \"eau\"}, \"seconds\": 10.7, \"isError\": false, \"structuredContent\": {\"results\": []}}`. Code: server.rs:1161 `let (answered, missed) = each_within(jobs, self.search_budget).await;` ... server.rs:1202 `Ok(Json(tn_mcp_common::SearchHits { results }))` with no check of `answered.is_empty()`.",
+   "evidence": "Reproduced with the audit-commit binary behind a loopback blackhole proxy (the technique of servers/tn-opendata-mcp/tests/first_response.rs; driven by a script written for this audit): `{\"tool\": \"search\", \"args\": {\"query\": \"eau\"}, \"seconds\": 10.7, \"isError\": false, \"structuredContent\": {\"results\": []}}`. Code: server.rs:1161 `let (answered, missed) = each_within(jobs, self.search_budget).await;` ... server.rs:1202 `Ok(Json(tn_mcp_common::SearchHits { results }))` with no check of `answered.is_empty()`.",
    "suggested_fix": "When `answered` is empty and `missed` is not, return a `ToolFailure`: `PortalUnavailable` (retryable) naming each portal and its reason, or the first non-availability error (e.g. `InvalidArguments`) when every portal returned the same argument error. For partial misses, say so in the one place the contract leaves free: append a synthetic final hit or, better, add an optional `metadata`/`_meta` caveat list to `SearchHits` (tool results may carry `_meta`), and add a test for 'all portals down' and 'one portal down'.",
    "already_tracked": "TOOL-09 (AUDIT-2026-11-27.md:552-559) asked for a PartialCoverage caveat naming a portal that timed out; concurrency and the budget were delivered, the caveat was not, and the all-portals-failed case is not mentioned there. Still present.",
    "unit": "U01",
@@ -110,14 +110,14 @@
    "severity": "high",
    "description": "parse_dimension_elements builds the tree with an explicit stack (elements.rs:360-441) so parsing survives any depth, but every consumer of the tree is recursive: Element::walk_into (elements.rs:116-123) is used by search, len and by_key, and dropping a deeply nested Vec<Element> recurses too. Nothing limits depth or node count; the only bound is the 32 MiB response cap. A stack overflow is a process abort, not a catchable panic, so spawn_blocking/off_the_workers containment (blocking.rs:130-143) cannot help. The traffic is plaintext HTTP (BASE_URL is http://), so an on-path attacker or a compromised portal can send it. In remote mode this kills every session of the server.",
    "failure_scenario": "A MITM answers GetDimensionElements with <Dimension Status=\"Success\" Id=\"D\"><Elements> followed by 20,000 nested <Element KEY=\"1\" NAME=\"a\"> (about 720 KB) and the matching closers. The parse returns Ok, the dimension is cached, and the next search_ins_indicators call (or the drop of the cache entry) overflows the 2 MiB worker stack: 'fatal runtime error: stack overflow, aborting'. The server process ends.",
-   "evidence": "Scratch reproduction (parse then DimensionElements::search inside a 2 MiB thread): depth 5000 -> 'searched 5000 / done'; depth 20000 -> \"thread '<unknown>' has overflowed its stack / fatal runtime error: stack overflow, aborting\"; depth 100000 -> same. Source: /tmp/claude-0/s/915362962993/scratchpad/audit/scratch/U08/repro/src/main.rs.",
+   "evidence": "Scratch reproduction (parse then DimensionElements::search inside a 2 MiB thread): depth 5000 -> 'searched 5000 / done'; depth 20000 -> \"thread '<unknown>' has overflowed its stack / fatal runtime error: stack overflow, aborting\"; depth 100000 -> same.",
    "suggested_fix": "Reject nesting deeper than a small constant (the real tree is 7 deep; 64 is generous) and a maximum node count in parse_dimension_elements, returning InsError::Malformed. Make walk/search/by_key iterative (explicit stack) and give Element a non-recursive Drop, or flatten the tree into a Vec with parent indexes. Add a hostile-depth unit test and add parse_series/parse_borders to the fuzz target.",
    "already_tracked": null,
    "unit": "U08",
    "verdict": "CONFIRMED",
    "reviewer_severity": "high",
    "verifier_reasoning": "Recursive Element::walk_into (elements.rs:116-123) and recursive Drop with no depth cap; BASE_URL is plaintext http (client.rs:18). Release build did not overflow at depth 20000 (the report's figure is for its build) but aborts at 50000 and 100000 (1.8 MB body, far below the 32 MiB cap). Real, though needs an on-path attacker or hostile portal.",
-   "how_checked": "Rebuilt the author's scratch repro under scratch/U08-verify (own target dir), plus read the cited code. Ran release binary 'u08repro N' in a 2 MiB thread: 20000 -> 'searched 20000 / done'; 50000 and 100000 -> 'has overflowed its stack / fatal runtime error: stack overflow, aborting'.",
+   "how_checked": "Rebuilt the author's reproduction program in a separate build directory, plus read the cited code. Ran release binary 'u08repro N' in a 2 MiB thread: 20000 -> 'searched 20000 / done'; 50000 and 100000 -> 'has overflowed its stack / fatal runtime error: stack overflow, aborting'.",
    "n": 6
   },
   {
@@ -130,14 +130,14 @@
    "severity": "high",
    "description": "For XLS only max_cells is passed to calamine (parse.rs:268-269). calamine 0.40 clones the shared string into every LabelSst cell while it reads the sheet (calamine xls.rs:796, 1287-1304) and checks the cell limit only afterwards, on the bounding box (xls.rs:887-897). worksheet_range then deep-clones the range (xls.rs:566) and read_first_sheet copies each cell again, cut to 32 KiB, with no running byte budget (parse.rs:358-376): TextTooLarge exists only on the XLSX path (parse.rs:448-488). The parse succeeds and the multi-gigabyte table is handed to the cache. Known and documented as open (KNOWN-LIMITATIONS.md:281-284, SECURITY-MODEL.md:30, issue #70 'Still open', owner decision #68 item 14), but the two copies this crate adds, and returning the result as a success, are local and fixable.",
    "failure_scenario": "A 1,182,208-byte .xls written by xlwt (one 32,767-character string referenced by 80,000 cells in an 800x100 grid, well under max_cells) is read with IngestLimits::default(): the call returns Ok with a table of approximate_bytes 2.6 GB after peaking at 7.7 GB resident. A 3 MB file exceeds 16 GB and the process is killed; the input cap allows 64 MiB.",
-   "evidence": "scratch/U06/gen_xls.py + probe: `u06-probe xls in/sst_large.xls` -> `OK rows=800 cols=100 ... approximate_bytes=2623303892 / elapsed=5.289s input_bytes=1182208 VmHWM: 7696984 kB`; `in/sst_medium.xls` (323,072 bytes, 20,000 cells) -> `VmHWM: 1927348 kB`; control with 3-character strings, same grid: `VmHWM: 20672 kB`.",
+   "evidence": "Generator script and probe program written for this audit: `u06-probe xls in/sst_large.xls` -> `OK rows=800 cols=100 ... approximate_bytes=2623303892 / elapsed=5.289s input_bytes=1182208 VmHWM: 7696984 kB`; `in/sst_medium.xls` (323,072 bytes, 20,000 cells) -> `VmHWM: 1927348 kB`; control with 3-character strings, same grid: `VmHWM: 20672 kB`.",
    "suggested_fix": "Until XLS is dropped or isolated (#68 items 13-14): (1) pre-scan the BIFF workbook stream before calamine opens it, as StyleScan does for styles.xml, and refuse when LabelSst records x longest SST string exceeds max_uncompressed_bytes; (2) charge text_len per kept cell in read_first_sheet and return TextTooLarge past the budget instead of a table; (3) use worksheet_range_ref or take the range out of the workbook to avoid the second clone.",
    "already_tracked": "Issue #70 'Still open' (XLS per-cell copying) and #68 item 14; docs/04-ops-reference/KNOWN-LIMITATIONS.md:281-284. Still present at the audit commit; measured here.",
    "unit": "U06",
    "verdict": "CONFIRMED",
    "reviewer_severity": "high",
    "verifier_reasoning": "Reproduced: a 1.18 MB XLS gives OK with approximate_bytes 2.6 GB and 7.7 GB RSS. The open-ended cell/text budget is absent on the XLS path. It is documented as a known-open item, but the result is real.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xls in/sst_large.xls` -> approximate_bytes=2623303892, VmHWM 7696560 kB, input_bytes=1182208; sst_medium.xls also runs OK.",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `u06-probe xls in/sst_large.xls` -> approximate_bytes=2623303892, VmHWM 7696560 kB, input_bytes=1182208; sst_medium.xls also runs OK.",
    "n": 7
   },
   {
@@ -149,7 +149,7 @@
    "line_end": 600,
    "severity": "high",
    "description": "The workbook readers (calamine data / streaming reader) return a merged range's value only in its top-left cell; all other cells of the range are empty. grep for merge handling in crates/tn-tabular finds none, and header_confidence is still High. Merged row labels (governorate over several years/indicators) are the dominant layout of Tunisian ministry and INS workbooks, and the environment ministry inventories and CKAN XLSX resources all go through this parser. The interior HTML crawl has the identical class of bug (U07-F02 rowspan), so this is a family-wide gap rather than one site.",
-   "failure_scenario": "Scratch run (scratch/X3/merged.xlsx: Gouvernorat/Annee/Valeur, 'Tunis' merged over 3 rows, 'Sfax' over 2) parsed with tn_tabular::parse: header_confidence=High, rows = [Tunis,2020,10] [Null,2021,11] [Null,2022,12] [Sfax,2020,5] [Null,2021,6]. A query_tabular_dataset filter Gouvernorat=Tunis returns 1 of 3 Tunis rows and reports a complete, high-confidence answer; the other rows are unattributed.",
+   "failure_scenario": "Run on a workbook generated for this audit (Gouvernorat/Annee/Valeur, 'Tunis' merged over 3 rows, 'Sfax' over 2) parsed with tn_tabular::parse: header_confidence=High, rows = [Tunis,2020,10] [Null,2021,11] [Null,2022,12] [Sfax,2020,5] [Null,2021,6]. A query_tabular_dataset filter Gouvernorat=Tunis returns 1 of 3 Tunis rows and reports a complete, high-confidence answer; the other rows are unattributed.",
    "evidence": "Output of the scratch program: `[Text(\"Tunis\"), Float(2020.0), Float(10.0)]` `[Null, Float(2021.0), Float(11.0)]` `[Null, Float(2022.0), Float(12.0)]` ... `conf=High`.",
    "suggested_fix": "Read merged_regions (calamine worksheet_merge_cells) and copy the top-left value into the covered cells (or at least add a caveat 'merged cells present, labels not propagated' and downgrade header_confidence). Add a fixture test with a merged range.",
    "already_tracked": null,
@@ -157,7 +157,7 @@
    "verdict": "CONFIRMED",
    "reviewer_severity": "high",
    "verifier_reasoning": "No merge handling exists in tn-tabular (grep 'merge' empty). I regenerated nothing: ran the existing scratch workbook (xlsx contains mergeCell A2:A4 and A5:A6, verified by unzip) through tn_tabular::parse: header_confidence=High, rows [Tunis,2020,10],[Null,2021,11],[Null,2022,12],[Sfax,2020,5],[Null,2021,6]. Labels under merged ranges are lost silently. The claim that merged labels are the 'dominant' layout of Tunisian workbooks is not evidenced, but the defect itself is real.",
-   "how_checked": "grep merge crates/tn-tabular/src; unzip -p merged.xlsx sheet xml; cargo run of scratch program parse() in scratch/X3 (output reproduced).",
+   "how_checked": "grep merge crates/tn-tabular/src; unzip -p merged.xlsx sheet xml; ran the test program written for this audit (output reproduced).",
    "n": 8
   },
   {
@@ -170,14 +170,14 @@
    "severity": "high",
    "description": "parse_delimited always splits CSV on ',' (parse.rs:665; format.rs:76-82 returns b',' for Csv). There is no delimiter detection anywhere in the workspace. French-locale spreadsheet exports use ';' as the field separator and ',' as the decimal mark, so each line is split at its decimal commas instead of its separators. detect_header then sees a one-cell textual first row and numeric fragments below it and reports High (parse.rs:915-924), so mcp::caveats emits nothing (mcp.rs:138-150). Whether portal CSVs use ';' was not established (the portals are unreachable from the audit container); the only CSV fixture is comma-delimited.",
    "failure_scenario": "Input `Gouvernorat;Population;Taux de chômage\\nTunis;1056247;12,5\\nSfax;955421;8,25\\n` parsed as TabularFormat::Csv returns columns [`Gouvernorat;Population;Taux de chômage` (text), `column_2` (integer)] and rows [`Tunis;1056247;12`, `5`], [`Sfax;955421;8`, `25`], with header_confidence High, truncated false, needs_caveat false. A model answering 'unemployment rate in Sfax' reads 25 or 8 instead of 8,25, with nothing flagging the table as suspect.",
-   "evidence": "scratch/U06/gen_csv.py + probe: `u06-probe csv in/semicolon.csv` -> `OK rows=3 cols=2 truncated=false dropped_columns=false header=High ... needs_caveat=false / col \"Gouvernorat;Population;Taux de chômage\" Text / col \"column_2\" Integer / row Text(\"Tunis;1056247;12\") | Text(\"5\")`. `grep -rn -i 'semicolon\\|sniff\\|delimiter' crates/tn-tabular` finds only format.rs:74-82 and parse.rs:665-668.",
+   "evidence": "Generator script and probe program written for this audit: `u06-probe csv in/semicolon.csv` -> `OK rows=3 cols=2 truncated=false dropped_columns=false header=High ... needs_caveat=false / col \"Gouvernorat;Population;Taux de chômage\" Text / col \"column_2\" Integer / row Text(\"Tunis;1056247;12\") | Text(\"5\")`. `grep -rn -i 'semicolon\\|sniff\\|delimiter' crates/tn-tabular` finds only format.rs:74-82 and parse.rs:665-668.",
    "suggested_fix": "Sniff the delimiter on the first lines outside quotes (',', ';', tab, '|'): choose the one giving a consistent field count greater than one; when ',' yields one column on most lines and ';' yields several, use ';'. Record the delimiter used on TabularTable and add a caveat when it was inferred. Add fixtures for a semicolon export with decimal commas.",
    "already_tracked": null,
    "unit": "U06",
    "verdict": "CONFIRMED",
    "reviewer_severity": "high",
    "verifier_reasoning": "Delimiter is hard-coded to ',' for CSV (parse.rs:665) and the garbled table comes back with header High and needs_caveat false. Whether real portals use ';' is unproven, as the finding says, but the behaviour is real.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe csv in/semicolon.csv` -> cols [`Gouvernorat;Population;Taux de chômage`, column_2 Integer], rows `Tunis;1056247;12`|`5`, header=High needs_caveat=false.",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `u06-probe csv in/semicolon.csv` -> cols [`Gouvernorat;Population;Taux de chômage`, column_2 Integer], rows `Tunis;1056247;12`|`5`, header=High needs_caveat=false.",
    "n": 9
   },
   {
@@ -190,14 +190,14 @@
    "severity": "high",
    "description": "read_pages collects every page's text into an unbounded String (pdf.rs:286-294) and the 32 KiB per-page cut is applied only afterwards (pdf.rs:228-233). pdf_guard charges a page for its decoded content, the operations lopdf builds and a fixed per-token cost for font programs (pdf_guard.rs:2170-2205, 2602-2605), but nothing for what pdf-extract writes out. pdf-extract 0.12.1 turns each ToUnicode bfchar destination into a String of any length (lib.rs:920-950) and show_text appends that whole String for every character code drawn (lib.rs:1287-1314). Output size is therefore (codes drawn) x (destination length), and both factors are a few bytes in a Flate-compressed file. The module documentation says memory stays within the budget (pdf_guard.rs:83-85) and lists what is not bounded (pdf_guard.rs:81-94); this is not on the list, nor in issue #70's 'Still open' section or KNOWN-LIMITATIONS.md.",
    "failure_scenario": "A portal (or an on-path attacker on one of the plaintext-HTTP portals) serves a 1,151-byte PDF: one Helvetica font whose /ToUnicode maps <41> to 20,000 UTF-16 'A's, and a content stream `(AAAA... x100,000) Tj`. read_pdf_resource -> extract_pdf_pages accepts it and the process peaks at 1.96 GB resident; the call returns Ok with one 32 KiB page. Scaling the two numbers (e.g. 60,000 x 1,000,000) keeps the file near 2 KB and asks for tens of GB, which ends in an allocation failure: an abort that neither catch_unwind (pdf.rs:201) nor off_the_workers can contain, taking every session of a remote server down.",
-   "evidence": "Scratch reproduction (release build against the audit commit, calamine 0.40.0/lopdf 0.42.0/pdf-extract 0.12.1 from the repo's Cargo.lock): scratch/U06/gen_pdf.py + scratch/U06/probe. `u06-probe pdf in/tounicode_amp_medium.pdf` (1,160 bytes; 2,000-char destination x 200,000 glyphs) -> `OK total_pages=1 ... VmHWM: 396052 kB`; `in/tounicode_amp_large.pdf` (1,151 bytes; 20,000 x 100,000) -> `OK total_pages=1 pages=1 truncated=false skipped=[] ... elapsed=2.609s VmHWM: 1958308 kB`; control with a 1-char destination: `VmHWM: 4968 kB`. Code: pdf.rs:286-294 `let mut text = String::new(); ... pdf_extract::output_doc_page(&doc, &mut output, page_num)`.",
+   "evidence": "Scratch reproduction (release build against the audit commit, calamine 0.40.0/lopdf 0.42.0/pdf-extract 0.12.1 from the repo's Cargo.lock): a generator script and a probe program written for this audit. `u06-probe pdf in/tounicode_amp_medium.pdf` (1,160 bytes; 2,000-char destination x 200,000 glyphs) -> `OK total_pages=1 ... VmHWM: 396052 kB`; `in/tounicode_amp_large.pdf` (1,151 bytes; 20,000 x 100,000) -> `OK total_pages=1 pages=1 truncated=false skipped=[] ... elapsed=2.609s VmHWM: 1958308 kB`; control with a 1-char destination: `VmHWM: 4968 kB`. Code: pdf.rs:286-294 `let mut text = String::new(); ... pdf_extract::output_doc_page(&doc, &mut output, page_num)`.",
    "suggested_fix": "Bound the output, not only the input: give pdf_extract::PlainTextOutput a writer that returns fmt::Error once a per-page cap (max_cell_bytes) and a per-document cap are reached, and treat that as a truncated page; and in check_program charge each bfchar/array destination its decoded length and refuse a destination longer than a few hundred UTF-16 units (real maps use 1-4). Add a pdf_hostile.rs test asserting bounded VmHWM for this file, proved by removing the cap.",
    "already_tracked": null,
    "unit": "U06",
    "verdict": "CONFIRMED",
    "reviewer_severity": "high",
    "verifier_reasoning": "pdf.rs:278-297 collects text into an unbounded String and the 32 KiB cut is applied later (pdf.rs:228-233). Reproduced: a 1,160-byte PDF returns OK with 396 MB peak RSS. The 1.96 GB figure for the 1,151-byte file is the author's own run. The abort at larger scale is extrapolated but follows from the unbounded growth. KNOWN-LIMITATIONS has no ToUnicode entry.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe pdf in/tounicode_amp_medium.pdf` -> OK, VmHWM 395608 kB, input_bytes=1160. Read pdf.rs:220-300; grep of KNOWN-LIMITATIONS.md found no match.",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `u06-probe pdf in/tounicode_amp_medium.pdf` -> OK, VmHWM 395608 kB, input_bytes=1160. Read pdf.rs:220-300; grep of KNOWN-LIMITATIONS.md found no match.",
    "n": 10
   },
   {
@@ -493,7 +493,7 @@
    "severity": "medium",
    "description": "For a `datastore_active` resource the tool asks `datastore_search(resource_id, 1, 0)` for the field list. Any error from that call - a 5xx that outlasted its retries, a timeout, a rate-limit refusal - is logged with `tracing::warn!` and replaced by an empty field list (server.rs:1013-1018). The result is then a success with `has_schema: false` and the caveat 'this resource exposes no column schema, so its structure is unknown until the file itself is parsed' (server.rs:1041-1047), which states a property of the resource that was never established; the same payload still says `datastore_active: true` and 'Rows are queryable directly'. The answer is not retryable from the model's point of view, and nothing in it says the DataStore call failed.",
    "failure_scenario": "`get_resource_schema {portal:\"openculture\", resource_id:<a DataStore resource>}` while the portal answers `resource_show` but its DataStore answers HTTP 500 (or times out): the tool returns isError=false, `fields: []`, `has_schema: false` and the 'exposes no column schema' caveat. The model tells the user the table has no schema and falls back to downloading the file, or gives up, although the schema exists.",
-   "evidence": "Reproduced offline (scratch/U01/run_bc.py; fake portal answers datastore_search with 500 five times): `\"data\": {\"fields\": [], \"has_schema\": false, ... \"resource\": {\"access\": \"Rows are queryable directly: use `query_tabular_dataset` with this resource_id.\", \"datastore_active\": true ...` with caveat `\"this resource exposes no column schema, so its structure is unknown until the file itself is parsed\"`; the control run with a working datastore_search returns `fields: [_id:int, a:text]`, `has_schema: true`. Code: server.rs:1013-1018 `Err(e) => { tracing::warn!(resource = resource_id, error = %e, \"datastore_search failed\"); Vec::new() }`.",
+   "evidence": "Reproduced offline with a script written for this audit (fake portal answers datastore_search with 500 five times): `\"data\": {\"fields\": [], \"has_schema\": false, ... \"resource\": {\"access\": \"Rows are queryable directly: use `query_tabular_dataset` with this resource_id.\", \"datastore_active\": true ...` with caveat `\"this resource exposes no column schema, so its structure is unknown until the file itself is parsed\"`; the control run with a working datastore_search returns `fields: [_id:int, a:text]`, `has_schema: true`. Code: server.rs:1013-1018 `Err(e) => { tracing::warn!(resource = resource_id, error = %e, \"datastore_search failed\"); Vec::new() }`.",
    "suggested_fix": "Distinguish 'no DataStore table' from 'the DataStore call failed': on `Err`, either propagate retryable kinds (`PortalUnavailable`, `RateLimited`, upstream 5xx) as the tool error, or keep the partial answer but attach a distinct caveat naming the failure ('the DataStore did not answer; the schema is unknown, try again') and do not set the 'exposes no column schema' sentence. Add a test with a routing portal whose `datastore_search` fails.",
    "already_tracked": null,
    "unit": "U01",
@@ -533,14 +533,14 @@
    "severity": "medium",
    "description": "`search` gives each portal job `SEARCH_BUDGET` = 20 s (server.rs:1477) and reports every job still running at the budget to `PortalRegistry::went_unanswered` (server.rs:1172-1174), which counts it exactly like a request the portal failed to answer (registry.rs:814-827 -> `Silence::unanswered`, :268-303). But the job's 20 s also covers time spent waiting in tn-http's process-wide per-host token bucket (`until_ready_with_jitter`, crates/tn-http/src/client.rs:432-433; 5 rps / burst 10 for agridata, transport and openculture, 10 rps / burst 20 for data.gov.tn, crates/tn-http/src/rate.rs:147-149 and :189-191). A job that never left this process is therefore blamed on the portal. Three such jobs expiring with no answer between them - which is what happens when a batch started together expires together - flip the portal to `Unavailable(\"stopped answering ...\")`, drop its client (registry.rs:289-293), and every tool of every session is refused for at least `RECHECK_EVERY` = 5 minutes. The starved jobs themselves come back as empty successes (see U01-F01). `STOPPED_AFTER` 'in a row' gives no protection against concurrent expiry.",
    "failure_scenario": "More `search` calls arrive than a sector portal's 5 rps bucket passes in 20 s (about 110): e.g. 200 concurrent calls on stdio, or in remote mode a client simply using the default edge allowance (TN_MCP_RPS 10 / burst 20, crates/tn-mcp-remote/src/config.rs:253-254) for ~25 s, since each `search` costs one request per portal and three portals are limited to 5 rps. The portal answers every request it receives, yet 90 of 200 calls return `{\"results\": []}` and the portal is marked unavailable; the next `search_tunisian_open_data` on it fails with `portal_unavailable` for five minutes. Repeatable after every re-check.",
-   "evidence": "Reproduced offline with the audit-commit binary and a loopback fake portal that answers every request with HTTP 200 (scratch/U01/harness.py, run_i.py): `200 concurrent `search` calls finished in 20.0s: 110 with hits, 90 EMPTY successes, 0 errors` / `fake portal answered package_search 110 times (every request it received, HTTP 200)` / `after: {\"id\": \"openculture\", \"reachability\": \"unavailable\", \"available\": false, \"unavailable_reason\": \"stopped answering: 3 requests in a row got no answer, the last was abandoned after 20 s without an answer\"}` / next call: `portal_unavailable ... It is checked again every five minutes.`",
+   "evidence": "Reproduced offline with the audit-commit binary and a loopback fake portal that answers every request with HTTP 200 (a harness script written for this audit): `200 concurrent `search` calls finished in 20.0s: 110 with hits, 90 EMPTY successes, 0 errors` / `fake portal answered package_search 110 times (every request it received, HTTP 200)` / `after: {\"id\": \"openculture\", \"reachability\": \"unavailable\", \"available\": false, \"unavailable_reason\": \"stopped answering: 3 requests in a row got no answer, the last was abandoned after 20 s without an answer\"}` / next call: `portal_unavailable ... It is checked again every five minutes.`",
    "suggested_fix": "Only count a job as unanswered if a request was actually on the wire for the budget: have tn-http tell the observer when a request is sent (or expose 'time spent waiting for the limiter'), and call `went_unanswered` only when the job was past the limiter; alternatively start the budget after the permit is acquired. Also require the abandoned requests to be distinct in time (e.g. count at most one `went_unanswered` per budget window) so one expiring batch cannot be 'three in a row', and return a retryable `rate_limited`/`portal_unavailable` error instead of an empty result for jobs that were never sent.",
    "already_tracked": null,
    "unit": "U01",
    "verdict": "CONFIRMED",
    "reviewer_severity": "high",
    "verifier_reasoning": "Mechanism is real: the 20 s timeout wraps the job including limiter wait, and went_unanswered feeds Silence::unanswered which flips the portal after STOPPED_AFTER. Reproduced. Severity high is generous: needs ~200 concurrent searches or sustained saturation; realistic trigger is narrower, so medium.",
-   "how_checked": "Read server.rs 1161-1175, registry.rs 255-310 and 805-827, tn-http client.rs 420-440. Re-ran scratch/U01/run_i.py: '200 concurrent search calls finished in 20.0s: 110 with hits, 90 EMPTY successes', portal then 'stopped answering: 3 requests in a row...' and next call portal_unavailable.",
+   "how_checked": "Read server.rs 1161-1175, registry.rs 255-310 and 805-827, tn-http client.rs 420-440. Re-ran the harness script written for this audit: '200 concurrent search calls finished in 20.0s: 110 with hits, 90 EMPTY successes', portal then 'stopped answering: 3 requests in a row...' and next call portal_unavailable.",
    "n": 27
   },
   {
@@ -553,7 +553,7 @@
    "severity": "medium",
    "description": "`fetch_dataset` renders every resource of a dataset as `- <name> (<FORMAT>) — fetch `<portal>:resource:<uuid>`` regardless of format (server.rs:1321-1343). `fetch_resource` sends every resource id to `rows::read_tabular` (server.rs:1362-1370), which refuses anything that is not XLSX/XLS/CSV/TSV before downloading (crates/tn-ckan-server/src/rows.rs:407 -> crates/tn-tabular/src/format.rs:55-65). The refusal's suggestion (crates/tn-tabular/src/mcp.rs:63-67) says 'PDF and GeoJSON resources cannot be parsed by this server', which is false for PDF - `read_pdf_resource` exists (server.rs:405-431) - and useless to a search-and-fetch-only client, the audience `fetch` exists for. The PDF reader is never reachable through `fetch`, so on that path the 419 PDF resources the profile itself counts on the national catalog (profile.rs:229) are dead ends that the document invited the model to follow.",
    "failure_scenario": "A deep-research client fetches a dataset; the returned text contains `- Rapport annuel (PDF) — fetch `openculture:resource:11111111-...``; it fetches that id and receives `unsupported_resource: format `PDF` is not supported; allowed: XLSX, XLS, CSV, TSV` with the suggestion that PDFs cannot be parsed by this server. The report's text is never read although the server can extract it.",
-   "evidence": "Reproduced offline (scratch/U01/run_bc.py): fetch of the dataset returns text ending `- Rapport annuel (PDF) — fetch `openculture:resource:11111111-2222-4333-8444-555555555555``; fetching that id returns `{\"error\":\"unsupported_resource\",\"message\":\"format `PDF` is not supported; allowed: XLSX, XLS, CSV, TSV\",\"retryable\":false,\"suggestion\":\"Only XLSX, XLS, CSV and TSV can be read here. Check the dataset for another resource in one of those formats — PDF and GeoJSON resources cannot be parsed by this server.\"}`.",
+   "evidence": "Reproduced offline with a script written for this audit: fetch of the dataset returns text ending `- Rapport annuel (PDF) — fetch `openculture:resource:11111111-2222-4333-8444-555555555555``; fetching that id returns `{\"error\":\"unsupported_resource\",\"message\":\"format `PDF` is not supported; allowed: XLSX, XLS, CSV, TSV\",\"retryable\":false,\"suggestion\":\"Only XLSX, XLS, CSV and TSV can be read here. Check the dataset for another resource in one of those formats — PDF and GeoJSON resources cannot be parsed by this server.\"}`.",
    "suggested_fix": "In `fetch_resource`, look at the resource's format first: route PDF to `rows::read_pdf` and render its pages as the document text; for formats neither reader handles, either omit the 'fetch' invitation in `fetch_dataset` (print the download URL instead) or return a refusal whose remedy a fetch-only client can follow. Correct the tn-tabular suggestion so it names `read_pdf_resource` instead of saying PDFs cannot be parsed.",
    "already_tracked": "Related to TOOL-03 (AUDIT-2026-11-27.md:942-949), which fixed the same stale 'PDFs cannot be read' claim in catalog.rs's access hint; this site (fetch routing and the tn-tabular suggestion) was not listed there and is still present.",
    "unit": "U01",
@@ -760,7 +760,7 @@
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "parse_structure handles only Event::Text for Description (catalogue.rs:271-278); entity refs vanish. Reproduced on the real fixture and on a synthetic string.",
-   "how_checked": "Rebuilt the author's scratch repro under scratch/U08-verify (own target dir), plus read the cited code. u08repro refs: OBJ6943049 => '...et sexe.brDe 2016 ...'; 'A &amp; B &#233;t&#233; &lt;br&gt; fin' => 'A  B t br fin'.",
+   "how_checked": "Rebuilt the author's reproduction program in a separate build directory, plus read the cited code. u08repro refs: OBJ6943049 => '...et sexe.brDe 2016 ...'; 'A &amp; B &#233;t&#233; &lt;br&gt; fin' => 'A  B t br fin'.",
    "n": 38
   },
   {
@@ -793,14 +793,14 @@
    "severity": "medium",
    "description": "For every observation and every non-indicator dimension, the code calls DimensionElements::by_key (server.rs:957-962), which is flat_map(Element::walk).find (elements.rs:245-251). walk() eagerly materialises a Vec of (path clone, element) for the whole tree before find sees the first item (elements.rs:110-123), so each lookup allocates O(nodes x depth). The loop is synchronous inside the async tool handler, so it blocks a Tokio worker. The same walk is used by len() on every search_ins_indicators call.",
    "failure_scenario": "A cube answering 9,774 observations (the OBJ6943049 example in the code comments) with the 2,374-node region dimension costs 9,774 full-tree walks; a hostile or accidental 32 MiB answer (about 250k observations, the 29 MB whole-cube case) costs 25x that on one worker thread with no yield, stalling other sessions of a remote server.",
-   "evidence": "Measured in release with the repo's region fixture: 9774 by_key lookups: 632.728217ms (nodes 2374), for ONE dimension. A cube with three label dimensions multiplies it. Scratch: audit/scratch/U08/repro/src/main.rs mode `bykey`.",
+   "evidence": "Measured in release with the repo's region fixture: 9774 by_key lookups: 632.728217ms (nodes 2374), for ONE dimension. A cube with three label dimensions multiplies it. Measured with a reproduction program written for this audit, mode `bykey`.",
    "suggested_fix": "Build a HashMap<&str,&Element> (or BTreeMap) once per dimension (cache it beside the DimensionElements), look up each distinct key once, not each observation; make walk lazy (iterator) so by_key/len do not allocate paths. Consider moving the whole post-processing into off_the_workers.",
    "already_tracked": null,
    "unit": "U08",
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "by_key is flat_map(Element::walk).find (elements.rs:245-251), and walk materialises path-cloning Vecs for the whole tree; called per observation per dimension inside the async handler (server.rs:955-962).",
-   "how_checked": "Rebuilt the author's scratch repro under scratch/U08-verify (own target dir), plus read the cited code. u08repro bykey on dimension_regions.xml: nodes 2374, 9774 lookups in 638.8 ms (author reported 632.7 ms).",
+   "how_checked": "Rebuilt the author's reproduction program in a separate build directory, plus read the cited code. u08repro bykey on dimension_regions.xml: nodes 2374, 9774 lookups in 638.8 ms (author reported 632.7 ms).",
    "n": 40
   },
   {
@@ -813,14 +813,14 @@
    "severity": "medium",
    "description": "fold maps precomposed letters only. A base letter followed by U+0300-U+036F stays as two characters, so the 'unaccented query reaches accented data' guarantee fails when either side is in NFD form (common for text pasted from macOS/PDF sources). The CP850 repair also covers only two bytes (0x82, 0x8A).",
    "failure_scenario": "Query 'precipitation' vs portal title 'Pre\\u0301cipitation' (e + combining acute): fold gives 'pre\\u0301cipitation' != 'precipitation', so the match fails with no error and the dataset is reported as not found.",
-   "evidence": "Scratch run (scratch/U09/nfd.rs, fold copied verbatim): fold(\"Pre\\u{301}cipitation\") -> \"pre\\u{301}cipitation\"; fold(\"Précipitation\") -> \"precipitation\".",
+   "evidence": "Run of a test program written for this audit (the `fold` function copied verbatim): fold(\"Pre\\u{301}cipitation\") -> \"pre\\u{301}cipitation\"; fold(\"Précipitation\") -> \"precipitation\".",
    "suggested_fix": "Drop U+0300-U+036F in fold (and optionally NFKC-fold Arabic presentation forms U+FB50-FDFF/FE70-FEFF); add a proptest/idempotence case with decomposed input.",
    "already_tracked": null,
    "unit": "U09",
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "fold() (text.rs:138-176) maps only precomposed letters and skips only Arabic marks U+064B-065F; U+0300-036F pass through. No NFC/NFD normalisation exists anywhere in tn-mcp-common, tn-mcp-security or tn-ckan-server (grep returned nothing). Scenario depends on portal data in NFD, which is plausible but not shown present in a portal.",
-   "how_checked": "Read text.rs:120-176; grep -rniE nfc|nfkc|normaliz over the three crates; ran scratch binary scratch/U09/nfd: output pre\\u{301}cipitation vs precipitation.",
+   "how_checked": "Read text.rs:120-176; grep -rniE nfc|nfkc|normaliz over the three crates; ran the test program written for this audit: output pre\\u{301}cipitation vs precipitation.",
    "n": 41
   },
   {
@@ -913,14 +913,14 @@
    "severity": "medium",
    "description": "With no sheet named, the first sheet in workbook order that has rows is read. Sheet visibility is never consulted, although calamine exposes it (sheets_metadata, calamine lib.rs:498; SheetVisible lib.rs:404). Ministry workbooks routinely keep calculation, draft or lookup sheets hidden. The mcp::other_sheets caveat (mcp.rs:185-203) lists the other sheets but calls the one read 'the first with rows' and does not say it is hidden.",
    "failure_scenario": "A workbook whose first sheet 'Calc' is state=\"hidden\" and whose published table is 'Public': read_tabular_resource without `sheet` returns Calc's cells, header_confidence High, needs_caveat false for the table itself; the model reports internal working data as the dataset.",
-   "evidence": "scratch/U06/gen_xlsx.py hidden_first.xlsx: `u06-probe xlsx in/hidden_first.xlsx` -> `OK rows=1 cols=1 truncated=false ... header=High sheet=Some(\"Hidden\") sheets=[\"Hidden\", \"Public\"] needs_caveat=false / col \"secret\" Float`.",
+   "evidence": "Generated workbook `hidden_first.xlsx` (script written for this audit): `u06-probe xlsx in/hidden_first.xlsx` -> `OK rows=1 cols=1 truncated=false ... header=High sheet=Some(\"Hidden\") sheets=[\"Hidden\", \"Public\"] needs_caveat=false / col \"secret\" Float`.",
    "suggested_fix": "Skip non-visible sheets when choosing the default (still list them), or at least set a caveat when the sheet read is hidden; expose visibility in TabularTable.",
    "already_tracked": null,
    "unit": "U06",
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "Hidden sheet state is never consulted; the hidden sheet is returned with needs_caveat false.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. workbook.xml of in/hidden_first.xlsx has state=\"hidden\" on 'Hidden'; `u06-probe xlsx in/hidden_first.xlsx` -> sheet=Some(\"Hidden\"), header=High, needs_caveat=false.",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. workbook.xml of in/hidden_first.xlsx has state=\"hidden\" on 'Hidden'; `u06-probe xlsx in/hidden_first.xlsx` -> sheet=Some(\"Hidden\"), header=High, needs_caveat=false.",
    "n": 46
   },
   {
@@ -933,14 +933,14 @@
    "severity": "medium",
    "description": "render_excel_datetime defers to calamine's to_ymd_hms_milli, which is documented as valid only up to 9999-12-31 and silently clamps outside. A numeric cell carrying a date number format whose value is not a real serial (a typed 20230315, a 1e15, a negative) becomes a well-formed ISO string indistinguishable from a real date, and the column is typed Text. The original number is lost.",
    "failure_scenario": "A ministry sheet where a clerk typed 20230315 into a date-formatted cell: the tool returns '9999-12-31' for it; a negative value returns '1899-12-31'. A model answering 'when was this collected' states a fabricated date.",
-   "evidence": "scratch/U06/gen_xlsx.py date_huge.xlsx (style numFmtId 14): cells 1e15, -5, 45000.99999999 -> rows `Text(\"9999-12-31\")`, `Text(\"1899-12-31\")`, `Text(\"2023-03-15T23:59:59.999\")`.",
+   "evidence": "Generated workbook `date_huge.xlsx` (script written for this audit) (style numFmtId 14): cells 1e15, -5, 45000.99999999 -> rows `Text(\"9999-12-31\")`, `Text(\"1899-12-31\")`, `Text(\"2023-03-15T23:59:59.999\")`.",
    "suggested_fix": "Validate the serial before rendering (finite, within calamine's supported range, 1900 and 1904 bounds); outside it emit the raw number as a Float or a '#DATE?:<value>' text, and count the cells so a caveat can be raised.",
    "already_tracked": null,
    "unit": "U06",
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "Out-of-range serials are rendered as clamped dates.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xlsx in/date_huge.xlsx` -> rows Text(\"9999-12-31\"), Text(\"1899-12-31\"), Text(\"2023-03-15T23:59:59.999\").",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `u06-probe xlsx in/date_huge.xlsx` -> rows Text(\"9999-12-31\"), Text(\"1899-12-31\"), Text(\"2023-03-15T23:59:59.999\").",
    "n": 47
   },
   {
@@ -953,14 +953,14 @@
    "severity": "medium",
    "description": "truncate() silently shortens any cell to max_cell_bytes (parse.rs:573-575, 590-593, 690) and TabularTable has no field recording it (table.rs:122-155); mcp::caveats therefore cannot report it (mcp.rs:110-153). The PDF path marks the same cut in-band with '[… page truncated]' (pdf.rs:320-321); the tabular path marks nothing. With the csv crate's default quoting, a field that opens a quote and never closes it absorbs the rest of the file into one field, which is then cut to 32 KiB, so the loss of thousands of rows is invisible too.",
    "failure_scenario": "A 5,000-row CSV whose row 50 is `Sfax,\"Sakiet Ezzit,50` (stray opening quote) parses to 50 rows; the last row's second cell holds 32,768 bytes of the following lines; truncated=false, header_confidence=High, needs_caveat()=false. read_tabular_resource reports total_rows 50 for a 5,000-row file. Separately, a 40,000-byte cell in a normal file is returned as its first 32,768 bytes with no marker.",
-   "evidence": "scratch/U06 probe: `u06-probe csv in/unbalanced_quote.csv` -> `OK rows=50 cols=3 truncated=false dropped_columns=false header=High ... needs_caveat=false ... last-row cell byte lengths: [4, 32768, 0]` (input 122,817 bytes, 5,000 data lines). `in/long_cell.csv` (one 40,000-byte cell) -> same flags, cell kept at 32,768 bytes.",
+   "evidence": "Probe program written for this audit: `u06-probe csv in/unbalanced_quote.csv` -> `OK rows=50 cols=3 truncated=false dropped_columns=false header=High ... needs_caveat=false ... last-row cell byte lengths: [4, 32768, 0]` (input 122,817 bytes, 5,000 data lines). `in/long_cell.csv` (one 40,000-byte cell) -> same flags, cell kept at 32,768 bytes.",
    "suggested_fix": "Add `truncated_cells: usize` (or a bool) to TabularTable, set it in truncate(), and emit a PartialCoverage caveat. For CSV, treat a quoted field that reaches end of input or exceeds max_cell_bytes as Malformed, or re-read with quoting disabled and say so.",
    "already_tracked": null,
    "unit": "U06",
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "Silent 32 KiB cell cut and loss of the rest of the file after an unbalanced quote both reproduced.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe csv in/unbalanced_quote.csv` -> rows=50, last-row cell byte lengths [4,32768,0], truncated=false, header High. TabularTable has no field for cell truncation (table.rs).",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `u06-probe csv in/unbalanced_quote.csv` -> rows=50, last-row cell byte lengths [4,32768,0], truncated=false, header High. TabularTable has no field for cell truncation (table.rs).",
    "n": 48
   },
   {
@@ -973,14 +973,14 @@
    "severity": "medium",
    "description": "decode_text has exactly two outcomes: UTF-8 (possibly with U+FFFD) or Windows-1252 (parse.rs:751-772). Legacy Arabic exports (Windows-1256, ISO-8859-6) and the CP850 bytes the recon found in portal headers (docs/07-reference/RECON-2026-08.md:519-521) are decoded as Windows-1252 too, producing plausible-looking Latin text. The table carries no record of the encoding chosen or that a fallback was used, so no caveat is possible.",
    "failure_scenario": "The bytes of `الولاية,عدد السكان\\nتونس,1056247\\n` encoded as Windows-1256 parse to columns [`ÇáæáÇíÉ`, `ÚÏÏ ÇáÓßÇä`] and row [`ÊæäÓ`, `1056247`], header_confidence High, needs_caveat false. The governorate names a caller would match on are unrecognisable and nothing says the encoding was guessed.",
-   "evidence": "scratch/U06 probe: `u06-probe csv in/cp1256.csv` -> `OK rows=2 cols=2 ... header=High ... needs_caveat=false / col \"ÇáæáÇíÉ\" Text / col \"ÚÏÏ ÇáÓßÇä\" Integer / row Text(\"ÊæäÓ\") | Text(\"1056247\")`. `grep -rn 1256 crates/` returns nothing.",
+   "evidence": "Probe program written for this audit: `u06-probe csv in/cp1256.csv` -> `OK rows=2 cols=2 ... header=High ... needs_caveat=false / col \"ÇáæáÇíÉ\" Text / col \"ÚÏÏ ÇáÓßÇä\" Integer / row Text(\"ÊæäÓ\") | Text(\"1056247\")`. `grep -rn 1256 crates/` returns nothing.",
    "suggested_fix": "When the fallback is taken, score Windows-1256 against Windows-1252 (share of bytes in 0xC0-0xFF that map to Arabic letters; Arabic text is almost all high bytes, French almost all ASCII) and pick accordingly; record `encoding` and `encoding_guessed` on TabularTable and emit a caveat whenever the file was not valid UTF-8.",
    "already_tracked": null,
    "unit": "U06",
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "Windows-1256 bytes are decoded as Windows-1252 with no flag.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe csv in/cp1256.csv` -> columns `ÇáæáÇíÉ`, `ÚÏÏ ÇáÓßÇä`, header=High, needs_caveat=false.",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `u06-probe csv in/cp1256.csv` -> columns `ÇáæáÇíÉ`, `ÚÏÏ ÇáÓßÇä`, header=High, needs_caveat=false.",
    "n": 49
   },
   {
@@ -1000,7 +1000,7 @@
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "detect_header (parse.rs:874-890) returns None when any first-row cell has as_f64 Some, and Text '2019' parses. Reproduced with CSV 'Gouvernorat,2019,2020\\nTunis,10,12\\nSfax,5,6': conf=None, columns column_1/column_2/column_3 typed Text/Integer/Integer, first row is the header as data. The NBSP-thousands Low downgrade follows from as_f64/trim not handling NBSP by code reading (not separately run). Caller does see conf=None (needs_caveat), so it is flagged, but names are lost.",
-   "how_checked": "Read parse.rs detect_header and table.rs Cell::as_f64; ran scratch program in scratch/X3-verify with the CSV.",
+   "how_checked": "Read parse.rs detect_header and table.rs Cell::as_f64; ran a test program written for this audit with the CSV.",
    "n": 50
   },
   {
@@ -1013,14 +1013,14 @@
    "severity": "medium",
    "description": "read_pages calls pdf_extract::output_doc_page for every page from 1 until one fails, whatever window was asked for (the window is applied afterwards, pdf.rs:225-233). pdf-extract's output_doc_page calls doc.get_pages() on every call (pdf-extract 0.12.1 lib.rs:2394), which walks the whole page tree, so the loop costs O(pages^2) (measured worse than quadratic). pdf_guard::check_pages also walks every page. Nothing bounds the number of pages; max_input_bytes (64 MiB) allows hundreds of thousands of tiny pages.",
    "failure_scenario": "A structurally valid 1.2 MB PDF with a flat /Kids of 8,000 pages, each one tiny text stream, is passed to read_pdf_resource with pages=10. All 8,000 pages are processed: 28.3 s of CPU. At about 8,500 pages the 30 s PARSE_DEADLINE fires; the blocking thread keeps running and keeps its parse slot (2 slots per server process, tn-mcp-common blocking.rs:47,130-134), so two such requests starve every spreadsheet and PDF parse for the rest of the run. Genuine large compilations (official gazettes) are legitimate inputs of this shape.",
-   "evidence": "scratch/U06/gen_pages.py N + `u06-probe pdf`: N=2000 (314,293 bytes) -> `OK total_pages=2000 ... elapsed=844ms VmHWM 11020 kB`; N=8000 (1,262,294 bytes) -> `OK total_pages=8000 pages=8000 truncated=false elapsed=28.326887471s VmHWM 32040 kB`. pdf-extract lib.rs:2394: `let pages = doc.get_pages();` inside output_doc_page.",
+   "evidence": "Generated N-page files with a script written for this audit and ran the probe program (`u06-probe pdf`): N=2000 (314,293 bytes) -> `OK total_pages=2000 ... elapsed=844ms VmHWM 11020 kB`; N=8000 (1,262,294 bytes) -> `OK total_pages=8000 pages=8000 truncated=false elapsed=28.326887471s VmHWM 32040 kB`. pdf-extract lib.rs:2394: `let pages = doc.get_pages();` inside output_doc_page.",
    "suggested_fix": "Refuse (or window) documents above a page-count ceiling before reading: take doc.get_pages() once in read_pages, and call pdf-extract's per-page entry only for first_page..first_page+cap (still judging scan-ness on a bounded sample), or process pages through output_doc with a page filter. Add a page-count term to the pdf_guard work allowance.",
    "already_tracked": "Partly: CPU time unbounded for the process is listed as open (issue #70 'Still open', #68 item 13; pdf_guard.rs:83-87). The page-count amplification and the ignored window are not mentioned.",
    "unit": "U06",
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "read_pages loops every page regardless of window (pdf.rs:278-297); the window is applied after (pdf.rs:225-233). 8,000-page 1.26 MB PDF took 29.5 s here (concurrent run), consistent with the claimed 28 s. The slot-retention claim matches blocking.rs (PARSE_SLOTS=2, deadline 30 s, abandoned parse keeps its slot).",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe pdf in/pages_8000.pdf` -> elapsed=29.5 s; pages_2000.pdf 0.79 s; read pdf.rs and tn-mcp-common/src/blocking.rs:19-72.",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `u06-probe pdf in/pages_8000.pdf` -> elapsed=29.5 s; pages_2000.pdf 0.79 s; read pdf.rs and tn-mcp-common/src/blocking.rs:19-72.",
    "n": 51
   },
   {
@@ -1033,14 +1033,14 @@
    "severity": "medium",
    "description": "charge_loaded_objects calls resolve(target) for every stream whose /Length is a reference; resolve walks every cross-reference candidate of the target object (pdf_guard.rs:1541-1556). A classic xref table may list one object number any number of times with distinct offsets (read_xref_table, pdf_guard.rs:1222-1256), so K candidates for object 12 and M streams with `/Length 12 0 R` cost K x M hash lookups. None of it is charged to `work`, although the module documentation says the total work of the scan is capped (pdf_guard.rs:31-32). off_the_workers abandons the caller after 30 s but cannot stop the thread, which keeps one of the two parse slots (KNOWN-LIMITATIONS.md:240-246).",
    "failure_scenario": "A hand-written PDF with 40,000 one-byte streams `<< /Length 12 0 R >>` and a classic xref table holding 40,000 subsections `12 1` (4,151,360 bytes) takes 41.6 s inside extract_pdf_text before it is refused; halving both counts takes 6.7 s, so time grows with the product. At the 32 MiB download cap the same shape runs for roughly an hour; two such files hold both parse slots and every other spreadsheet or PDF read is refused for that long.",
-   "evidence": "scratch/U06/gen_quad.py + probe: K=M=5,000 -> 0.26 s; 10,000 -> 1.18 s; 20,000 -> 6.69 s; 40,000 -> `elapsed=41.626637323s input_bytes=4151360`. Controls: K=1, M=40,000 -> 82 ms; K=40,000, M=1 -> 15 ms.",
+   "evidence": "Generator script and probe program written for this audit: K=M=5,000 -> 0.26 s; 10,000 -> 1.18 s; 20,000 -> 6.69 s; 40,000 -> `elapsed=41.626637323s input_bytes=4151360`. Controls: K=1, M=40,000 -> 82 ms; K=40,000, M=1 -> 15 ms.",
    "suggested_fix": "Resolve each target once: memoise `resolve` in a HashMap<u32, Option<i64>> (or precompute the maximum integer per object number while building at_offset), which makes the pass linear. Add a pdf_hostile.rs test with a time bound, and charge candidate iterations to `work` so the documented cap is true.",
    "already_tracked": "Partly: CPU time in general is listed as unbounded (issue #70 'Still open', #68 item 13), but this loop is in the guard itself, which claims its own work is capped.",
    "unit": "U06",
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "Quadratic time before any parser runs is real. 1 MB takes 1.1 s, 2 MB takes 5.4 s and the 4.15 MB file takes 47 s here (run concurrently with another probe, so some contention; the author measured 41.6 s). It exceeds the 30 s deadline. The unaccounted resolve() candidate walk is visible at pdf_guard.rs:1541-1556.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe pdf in/quad_10k.pdf` 1.06 s, quad_20k 5.36 s, quad_40k (4,151,360 bytes) 46.96 s; read pdf_guard.rs:1540-1575.",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `u06-probe pdf in/quad_10k.pdf` 1.06 s, quad_20k 5.36 s, quad_40k (4,151,360 bytes) 46.96 s; read pdf_guard.rs:1540-1575.",
    "n": 52
   },
   {
@@ -1060,7 +1060,7 @@
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "as_f64 does replace(',','.') then f64::parse; infer_column_type does the same plus i64 parse. Reproduced via parse(): '1,234' column -> Float (as_f64 gives 1.234); '1E3','2E5' -> Float; 'NaN','inf' -> Float; '01','02' -> Integer. Values stay as Text, so no data is destroyed, but the declared type is wrong. Grouping with NBSP/space yields Text by code reading (not run).",
-   "how_checked": "table.rs 47-262 read; scratch/X3-verify program output: Pop Float, Code Float, Val Float, Code Integer.",
+   "how_checked": "table.rs 47-262 read; test program output: Pop Float, Code Float, Val Float, Code Integer.",
    "n": 53
   },
   {
@@ -1553,14 +1553,14 @@
    "severity": "low",
    "description": "Package.id/name/title (String), Package.num_resources (u32), Resource.id/url (String), Resource.datastore_active (bool) and Tag.name (String) carry #[serde(default)], which covers a missing key but not an explicit JSON null. The module's own rule is 'tolerate variance', and the real portals emit nulls widely (fixtures show last_modified, size, cache_url, version null). A single dataset with a null in one of these fields makes serde reject the entire envelope, so the model gets a MalformedJson transport-style error for the whole page of up to rows datasets, and cannot see the other 99.",
    "failure_scenario": "package_search rows=100 where dataset #57 has \"title\": null (title is nullable in CKAN) or a resource with \"url\": null: serde_json::from_slice fails in tn_http::get_json, the call returns an error and zero datasets, as if the portal were broken. Reproduced with a scratch crate against the real types: title null, resource url null, datastore_active null, num_resources null, tag name null each gave 'invalid type: null, expected a string/bool/u32'.",
-   "evidence": "scratch run (audit/scratch/U04/nulltest): 'title null: ERR invalid type: null, expected a string at line 1 column 80' (same for res url, datastore_active, num_resources, tags name). models.rs:112-113 `#[serde(default)] pub title: String`, models.rs:233-234 `pub url: String`, models.rs:239-240 `pub datastore_active: bool`.",
+   "evidence": "Run of a test crate written for this audit, built against the real types: 'title null: ERR invalid type: null, expected a string at line 1 column 80' (same for res url, datastore_active, num_resources, tags name). models.rs:112-113 `#[serde(default)] pub title: String`, models.rs:233-234 `pub url: String`, models.rs:239-240 `pub datastore_active: bool`.",
    "suggested_fix": "Use a deserialize_with helper (null -> Default) for String/bool/u32 fields, or make them Option; add a fixture test with nulls in each field and one bad dataset among several.",
    "already_tracked": null,
    "unit": "U04",
    "verdict": "CONFIRMED",
    "reviewer_severity": "medium",
    "verifier_reasoning": "Mechanism is real: #[serde(default)] does not cover explicit null for String/bool/u32. I re-ran the scratch program against the real types and every case failed. No fixture or measured portal is shown to emit null in these particular fields (only Package.url, an Option, is null in fixtures), so the trigger is unmeasured. That lowers severity from medium to low. Side observation: an empty-array search_facets also fails (the field is a Map), also unmeasured.",
-   "how_checked": "Read models.rs:103-125, 205-240, 328-334. Ran cargo run in scratch/U04/nulltest (depends on tn-ckan-client by path): 'title null: ERR invalid type: null, expected a string', same for res url, datastore_active, num_resources, tags name. Scanned fixtures/ckan/*/*.json for null in title/url/id/name/datastore_active/num_resources: only package.url null.",
+   "how_checked": "Read models.rs:103-125, 205-240, 328-334. Ran a test crate written for this audit (depends on tn-ckan-client by path): 'title null: ERR invalid type: null, expected a string', same for res url, datastore_active, num_resources, tags name. Scanned fixtures/ckan/*/*.json for null in title/url/id/name/datastore_active/num_resources: only package.url null.",
    "n": 78
   },
   {
@@ -1873,7 +1873,7 @@
    "severity": "low",
    "description": "`PortalReport::build` maps `PortalStatus::Refused` to `Reachability::Unavailable` (server.rs:124-126) and leaves `checked_at` as `None`, because a refused portal is never checked (registry.rs:716-730). The output schema documents `reachability: unavailable` as 'A portal that is unavailable is checked again every five minutes, and by the first call that needs it after that' (server.rs:57-60) and `checked_at` as 'Absent while the first check is running' (server.rs:61-62). The same closure feeds `/readyz` (runtime.rs:74-87), whose `PortalHealth.checked_at` is documented the same way (crates/tn-mcp-remote/src/health.rs:43-46). So for a refused portal the structured fields say 'still on its first check / will come back', while only the free-text reason and one caveat say it never will. `report_when_settled` likewise logs 'checking again every five minutes' when every configured portal is refused (registry.rs:558-562).",
    "failure_scenario": "Deployment with TN_REFUSE_PLAINTEXT=1: `list_portals` returns for openculture `available:false, reachability:\"unavailable\"`, no `checked_at`. A client or dashboard that follows the schema treats it as a portal still connecting or due a re-check and keeps polling; `tn-openculture-mcp` started this way logs 'no portal answered its first check; ... checking again every five minutes' although nothing will ever be checked.",
-   "evidence": "Reproduced (scratch/U01/run_refused.py): `{\"id\": \"openculture\", \"available\": false, \"reachability\": \"unavailable\", \"checked_at\": \"<absent>\", \"unavailable_reason\": \"this portal serves no HTTPS, and this deployment refuses plaintext HTTP (TN_REFUSE_PLAINTEXT=1)\"}`. Schema text: server.rs:57-62.",
+   "evidence": "Reproduced offline with a script written for this audit: `{\"id\": \"openculture\", \"available\": false, \"reachability\": \"unavailable\", \"checked_at\": \"<absent>\", \"unavailable_reason\": \"this portal serves no HTTPS, and this deployment refuses plaintext HTTP (TN_REFUSE_PLAINTEXT=1)\"}`. Schema text: server.rs:57-62.",
    "suggested_fix": "Add a `refused` variant to `Reachability` (and a matching state in `PortalHealth`), or at least amend both field descriptions; make `report_when_settled` count refused portals separately.",
    "already_tracked": null,
    "unit": "U01",
@@ -1913,7 +1913,7 @@
    "severity": "low",
    "description": "`get_dataset_metadata` and `get_resource_schema` call `self.portal(id).await?` (which may wait `WAIT_FOR_CHECK` = 10 s, registry.rs:82 and :881-890) before `catalog::checked_dataset_id` / `checked_resource_id` (server.rs:893-896 and 988-991). A call whose identifier can never be valid is therefore answered with a retryable `portal_unavailable` after a wait, and the model is told to try again in a minute with the same bad argument. `get_climate_observations` does it the other way round on purpose (server.rs:631-633: 'Before the portal: a malformed date is the model's to fix, now and offline').",
    "failure_scenario": "`get_dataset_metadata {\"dataset\": \"NOT A VALID ID !!\"}` while `data-gov-tn` is still on its first check or is down: the answer after 10.0 s is `portal_unavailable ... Try again in a minute`, `retryable: true`. The model retries the same invalid call instead of fixing the argument.",
-   "evidence": "Reproduced (scratch/U01/repro_search_empty.py): `{\"tool\": \"get_dataset_metadata\", \"args\": {\"dataset\": \"NOT A VALID ID !!\"}, \"seconds\": 10.0, \"isError\": true ... \"error\":\"portal_unavailable\" ... \"retryable\":true}`. Code: server.rs:894 `let (client, profile) = self.portal(id).await?;` precedes :896 `let dataset_id = catalog::checked_dataset_id(&args.dataset)?;`.",
+   "evidence": "Reproduced offline with a script written for this audit: `{\"tool\": \"get_dataset_metadata\", \"args\": {\"dataset\": \"NOT A VALID ID !!\"}, \"seconds\": 10.0, \"isError\": true ... \"error\":\"portal_unavailable\" ... \"retryable\":true}`. Code: server.rs:894 `let (client, profile) = self.portal(id).await?;` precedes :896 `let dataset_id = catalog::checked_dataset_id(&args.dataset)?;`.",
    "suggested_fix": "Validate the identifier first in both tools (move the `checked_*` call above `self.portal(id)`), as `get_climate_observations` already does, and add a test that an invalid id on a down portal is `invalid_arguments`.",
    "already_tracked": null,
    "unit": "U01",
@@ -2560,7 +2560,7 @@
    "verdict": "CONFIRMED",
    "reviewer_severity": "low",
    "verifier_reasoning": "reject_dtd scans only max(prolog_end,256) bytes (xml.rs:33-42); a DOCTYPE after >256 bytes of comment is accepted. No current exposure, as the finding states, so low is right.",
-   "how_checked": "Rebuilt the author's scratch repro under scratch/U08-verify (own target dir), plus read the cited code. u08repro dtd: padded doc => Ok(... coordinates {\"D\": \"&e;\"}); unpadded => Err(DtdRefused).",
+   "how_checked": "Rebuilt the author's reproduction program in a separate build directory, plus read the cited code. u08repro dtd: padded doc => Ok(... coordinates {\"D\": \"&e;\"}); unpadded => Err(DtdRefused).",
    "n": 128
   },
   {
@@ -2593,14 +2593,14 @@
    "severity": "low",
    "description": "page is public and takes a raw usize limit. With limit 0 every item is truncated away and next_offset(offset, 0, total) equals offset, so a caller that follows next_offset loops forever. Unreachable through Window (minimum 1) today.",
    "failure_scenario": "A future tool calls page(&mut items, 0, 0) with 10 items: returns empty page and next_offset Some(0); the client re-requests offset 0 indefinitely.",
-   "evidence": "Scratch run: next_offset(0, 0, 10) -> Some(0) (scratch/U09/nfd.rs). envelope.rs:240 `crate::next_offset(offset, items.len(), total)`.",
+   "evidence": "Scratch run: next_offset(0, 0, 10) -> Some(0) (test program written for this audit). envelope.rs:240 `crate::next_offset(offset, items.len(), total)`.",
    "suggested_fix": "Reject limit 0 in page (invalid_arguments) or take a Window.",
    "already_tracked": null,
    "unit": "U09",
    "verdict": "CONFIRMED",
    "reviewer_severity": "low",
    "verifier_reasoning": "envelope.rs:231-241 page() is public with raw usize limit; with limit 0 truncate empties items and next_offset(offset,0,total) = Some(offset) (window.rs:183-186). Reproduced in scratch (limit0 -> Some(0)). Three callers (climate.rs:807, places.rs:621, taxi.rs:340) pass a Window-derived limit (min 1), so latent only.",
-   "how_checked": "Read envelope.rs:210-241, window.rs:183-186; ran scratch/U09/nfd -> 'limit0 -> Some(0)'; grep callers.",
+   "how_checked": "Read envelope.rs:210-241, window.rs:183-186; ran the test program -> 'limit0 -> Some(0)'; grep callers.",
    "n": 130
   },
   {
@@ -2920,7 +2920,7 @@
    "verdict": "CONFIRMED",
    "reviewer_severity": "low",
    "verifier_reasoning": "No TSV references in tests; fuzz targets are only ins_xml, interieur_html, pdf_text, tabular_csv, tabular_xls, tabular_xlsx.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `grep -rniE tsv crates/tn-tabular/tests` -> empty; ls fuzz/fuzz_targets.",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `grep -rniE tsv crates/tn-tabular/tests` -> empty; ls fuzz/fuzz_targets.",
    "n": 146
   },
   {
@@ -2940,7 +2940,7 @@
    "verdict": "CONFIRMED",
    "reviewer_severity": "low",
    "verifier_reasoning": "mcp.rs:63-67 says PDF resources cannot be parsed by this server; lib.rs:16, error.rs:11-12 and format.rs:43-45 repeat it, while the crate exports PDF extraction. Severity low is fair, since the mismatch is only for the tabular tool.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. Read mcp.rs:55-68, lib.rs:12-18, error.rs, format.rs:43-46.",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. Read mcp.rs:55-68, lib.rs:12-18, error.rs, format.rs:43-46.",
    "n": 147
   },
   {
@@ -2953,14 +2953,14 @@
    "severity": "low",
    "description": "Both workbook readers do `let Ok(..) = workbook.worksheet_range(&name) else { continue }` / `worksheet_cells_reader(&name) else { continue }` (parse.rs:355-357, 438-440). The open error is discarded. Errors raised while reading cells propagate (so the behaviour is inconsistent), but a missing or unreadable worksheet part is treated as 'no rows'.",
    "failure_scenario": "An XLSX whose first sheet's part is absent from the zip (workbook.xml still lists it): without `sheet`, the second sheet is returned with header High and needs_caveat false, and the other-sheets caveat says 'this is `S2`, the first with rows'. With sheet=S1 the error says 'sheet `S1` holds no rows', blaming the data rather than the corrupt file.",
-   "evidence": "scratch/U06/in/missing_first.xlsx: `u06-probe xlsx ... ` -> `OK rows=1 ... sheet=Some(\"S2\")`; with sheet S1 -> `ERR could not read XLSX input: sheet `S1` holds no rows`.",
+   "evidence": "Generated workbook `missing_first.xlsx`: `u06-probe xlsx ... ` -> `OK rows=1 ... sheet=Some(\"S2\")`; with sheet S1 -> `ERR could not read XLSX input: sheet `S1` holds no rows`.",
    "suggested_fix": "Keep the open error: return Malformed with it for a named sheet, and for the default read record the skipped sheet so a caveat can say it could not be read.",
    "already_tracked": null,
    "unit": "U06",
    "verdict": "CONFIRMED",
    "reviewer_severity": "low",
    "verifier_reasoning": "Open errors are swallowed with `continue` and the next sheet is presented as the default.",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xlsx in/missing_first.xlsx` -> OK sheet=Some(\"S2\"), needs_caveat=false (S1 part absent from the zip). The sheet=S1 error text was not re-run.",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `u06-probe xlsx in/missing_first.xlsx` -> OK sheet=Some(\"S2\"), needs_caveat=false (S1 part absent from the zip). The sheet=S1 error text was not re-run.",
    "n": 148
   },
   {
@@ -2980,7 +2980,7 @@
    "verdict": "CONFIRMED",
    "reviewer_severity": "low",
    "verifier_reasoning": "convert_ref/convert_cell map Float straight to Cell::Float (parse.rs:570,588), so whole numbers stay floats; the real fixture shows Float(2005.0).",
-   "how_checked": "Re-ran the existing scratch probe (scratch/U06/probe/target/release/u06-probe, built against the audit commit) and read the cited code. `u06-probe xlsx fixtures/xlsx/inventaire_ANGED.xlsx` -> `col \"Année de la première collecte...\" Float`, cell Float(2005.0).",
+   "how_checked": "Re-ran the probe program written for this audit (built against the audit commit) and read the cited code. `u06-probe xlsx fixtures/xlsx/inventaire_ANGED.xlsx` -> `col \"Année de la première collecte...\" Float`, cell Float(2005.0).",
    "n": 149
   },
   {
@@ -3000,7 +3000,7 @@
    "verdict": "CONFIRMED",
    "reviewer_severity": "low",
    "verifier_reasoning": "decode_text falls back to encoding_rs WINDOWS_1252 only; 0x82 -> U+201A, 0x8A -> U+0160. fold() maps U+0082/U+008A which are never produced by this decoder. Reproduced: CSV bytes 'Pr\\x82cipitation,Gab\\x8as' -> header 'Pr‚cipitation' / 'GabŠs' (CP850 is also guessed with no caveat), fold gives 'pr‚cipitation'. Low severity is right; the exact input (DOS-codepage CSV) is hypothetical for the portals.",
-   "how_checked": "parse.rs 717-776, text.rs 148-152, scratch/X3-verify run output.",
+   "how_checked": "parse.rs 717-776, text.rs 148-152, test program output.",
    "n": 150
   },
   {
@@ -3305,7 +3305,8 @@
     "U02-F11",
     "U13-F08"
    ],
-   "n": 165
+   "n": 165,
+   "merged_residual": "A merged report also noted a separate small defect: the `MapError::UnknownField` message (`crates/tn-ckan-server/src/resource_map.rs:124-127`) lists five known fields (name, latitude, longitude, venue, category) while the `Field` enum (`crates/tn-ckan-server/src/columns.rs:46-81`) has eight variants, so the message under-reports what a resource map may name. It needs its own small fix."
   },
   {
    "id": "U13-F11",
@@ -4025,7 +4026,8 @@
    "also_reported_as": [
     "U07-D01"
    ],
-   "n": 22
+   "n": 22,
+   "merged_residual": "A merged report also noted that the interior server reaches the shared `text_caveats` helper through another server's module (`crate::environnement_server::text_caveats` at `crates/tn-html-crawl/src/interieur_server.rs:877`, `:1132` and `:1347`; the name is re-exported at `crates/tn-html-crawl/src/environnement_server.rs:671`), which couples two unrelated servers through one file."
   },
   {
    "id": "X4-D07",
@@ -4215,7 +4217,7 @@
     "crates/tn-tabular/src/table.rs:249-255",
     "crates/tn-tabular/src/parse.rs:880-885"
    ],
-   "description": "(a) A header of years (Gouvernorat,2018,2019,2020) is treated as data: header_confidence None, columns column_1.. and the real labels returned as a row (caveat is honest, usability poor). (b) '1,056' (English thousands) is typed Float and as_f64 returns 1.056; '1 056' with a space or NBSP is Text. (c) Rust's f64 parser accepts 'nan', 'inf', 'infinity' and '1e5' as numbers. Probes: scratch/U06/in/years_header.csv, thousands.csv.",
+   "description": "(a) A header of years (Gouvernorat,2018,2019,2020) is treated as data: header_confidence None, columns column_1.. and the real labels returned as a row (caveat is honest, usability poor). (b) '1,056' (English thousands) is typed Float and as_f64 returns 1.056; '1 056' with a space or NBSP is Text. (c) Rust's f64 parser accepts 'nan', 'inf', 'infinity' and '1e5' as numbers. Probed with generated files `years_header.csv` and `thousands.csv`.",
    "impact": 3,
    "risk": 2,
    "effort": 2,

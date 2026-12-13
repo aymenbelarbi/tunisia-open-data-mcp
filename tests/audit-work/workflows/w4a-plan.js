@@ -70,9 +70,19 @@ YOUR STEP (gaps of ${name}). Milestones, Decision issues and Epics already exist
 List your work:  ${T} unassigned gaps --not-type Decision --category ${cats} --full   (Decision gaps are already placed; if that command with --type Decision still lists any for your categories, place them under rule 2).
 Go group by group. For each: read the gap records (and  python3 ${A}/tools/show.py q <qid>  when you need the evidence), then either create an issue (type Engineering, Bug, Investigation, Validation or Documentation — a missing test is Validation, an unknown that must be measured or researched first is Investigation), or add the gap to an existing planned issue that already delivers it, or reuse an existing open GitHub issue under rule 4, or mark it not-tracked with a precise reason (rare). Give every new issue a milestone, an Epic parent where one fits (create a further Epic only if a theme has at least three children and none fits), the right owner role, existing labels, and blocked-by links to the Decision issues it depends on (an implementation whose question is UNDECIDED or CONFLICTING must be blocked by the Decision issue that settles it) and to engineering foundations it builds on.
 Where a verified review finding or debt item is plainly the same work as a gap you are placing, add it to that issue now (--findings / --debt); the rest are placed in later steps.
-${id === 'P4' ? `When your gaps are done, also finish the cross-cutting checks for the whole plan:  ${T} unassigned gaps  must print 0 for every category (place anything left over);  ${T} unassigned risks  must print nothing — add each remaining risk to the issue or issues that treat it (--risks);  ${T} list --orphans  shows non-Epic issues without a parent: give each an Epic where one truly fits.
-` : ''}Finish when  ${T} unassigned gaps --category ${cats}  prints 0 and  ${T} check  shows no problem lines.
+Other agents are placing the gaps of other categories at the same moment, through the same tool: before creating an issue, run  ${T} list  again to see whether one that delivers the same thing has just been created, and extend that one instead.
+Finish when  ${T} unassigned gaps --category ${cats}  prints 0 and  ${T} check  shows no problem lines.
 Return the structured result (summary: gaps placed, issues created, gaps added to existing planned issues, reused, not tracked; complete = true only when both conditions hold).` })),
+
+  { id: 'PX', label: 'plan:gaps-completion', opt: OPT, prompt: `${PRE}
+
+YOUR STEP (completing the placement of gaps). Other agents have placed the gaps category by category. Finish the cross-cutting checks for the whole plan:
+(a)  ${T} unassigned gaps  must print 0: place anything left over under the planning rules.
+(b)  ${T} unassigned risks  must print nothing: add each remaining risk to the issue or issues that treat it (--risks), reading the risk with  python3 ${A}/tools/show.py risk R-0x .
+(c)  ${T} list --orphans  shows non-Epic issues without a parent: give each an Epic where one truly fits.
+(d) Read the whole list once for duplicates created by agents working at the same time: where two issues deliver the same thing for the same owner, merge them ( ${T} delete <higher key> --move-to <lower key> ) and repair the summary.
+(e) Every implementation issue whose question is UNDECIDED or CONFLICTING is blocked by the Decision issue that settles it: spot-check with  ${T} show <key>  and add missing links (--add-blocked-by).
+Finish when (a) and (b) hold and  ${T} check  shows no problem lines. Return the structured result (summary: what you placed, linked and merged; complete = true only when (a) and (b) hold and check shows no problems).` },
 
   ...[['P5', 'findings', 'U01 U02 U03 U04 U05 U06', 'F'], ['P6', 'findings', 'U07 U08 U09 U10 U11', 'F'], ['P7', 'findings', 'U12 U13 X1 X2 X3 X4 X5', 'F'], ['P8', 'debt', 'U01 U02 U03 U04 U05 U06 U07 U08', 'D'], ['P9', 'debt', 'U09 U10 U11 U12 U13 X1 X2 X3 X4 X5', 'D']].map(([id, what, units, k]) => ({ id, label: `plan:${what}-${id}`, opt: POPT, prompt: `${PRE}
 
@@ -80,10 +90,17 @@ YOUR STEP (placing verified ${what === 'findings' ? 'code-review findings' : 'te
 List your work:  ${T} unassigned ${what} --unit ${units}   (add --full for descriptions;  python3 ${A}/tools/show.py finding <id>  prints the whole record, for debt items too). The "unit" names are internal groupings of the review; never write them in a title or summary.
 For each item choose one: (a) add it to an existing planned issue whose deliverable already covers it — same root cause and same fix ( ${T} issue I-0xx --${what} <id> ); (b) create a new issue — type Bug for a defect, Engineering for debt or an improvement, Validation for a missing test, Documentation for a documentation defect — with an Epic parent where one fits, the right milestone, owner role and labels, the questions it bears on (--qids, from the record or the matching category), and blocked-by links where a decision must come first; (c) reuse an existing open GitHub issue under rule 4 — items marked "already tracked" name an earlier audit id or an issue number: look the issue up in ${A}/existing_issues_index.md and ${A}/existing_issues_open.md and reuse it only if it is open and genuinely the same work; (d) not-tracked with a precise reason (sparingly: an informational note with no action).
 Grouping: a High finding gets its own issue unless several share one root cause and one fix. Medium and lower items may be grouped by subsystem and theme when one person would fix them together — at most about eight per issue, and the title must say what gets fixed, never "miscellaneous". An item whose verdict is PLAUSIBLE or UNVERIFIED is planned as an Investigation or Validation issue, or joined to one, not asserted as a Bug.
-${id === 'P9' ? `Also make sure the two repository-health facts in ${A}/logs/SUMMARY.txt are planned: the dependency licence-and-advisory check fails on three yanked serde releases, and GitHub Actions starts no job because of the account's billing block (the second is an owner action — check issues #68 and #93 before creating anything).
-When your items are done run the FINAL check for the whole plan:  python3 ${A}/tools/validate_plan.py  must print OK. Fix what it reports (anything still unassigned, an Epic without children, a risk linked to no issue).
-` : ''}Finish when  ${T} unassigned ${what} --unit ${units}  prints 0 and  ${T} check  shows no problem lines${id === 'P9' ? ', and the final validator prints OK' : ''}.
+Other agents are placing other items at the same moment, through the same tool: before creating an issue, run  ${T} list  again to see whether one that delivers the same thing has just been created, and extend that one instead.
+Finish when  ${T} unassigned ${what} --unit ${units}  prints 0 and  ${T} check  shows no problem lines.
 Return the structured result (summary: items placed by route a/b/c/d and issues created; complete = true only when those conditions hold).` })),
+  { id: 'PZ', label: 'plan:final-completion', opt: OPT, prompt: `${PRE}
+
+YOUR STEP (completing the plan). Other agents have placed every gap, review finding and debt item. Finish the plan as a whole:
+(a) Make sure the two repository-health facts in ${A}/logs/SUMMARY.txt are planned: the dependency licence-and-advisory check fails on three yanked serde releases, and GitHub Actions starts no job because of the account's billing block (the second is an owner action — check issues #68 and #93 in ${A}/existing_issues_open.md before creating anything).
+(b)  ${T} unassigned findings  and  ${T} unassigned debt  must each print 0; place anything left over.
+(c) Read the whole list once ( ${T} list ) for duplicates created by agents working at the same time, for issues that grew beyond one piece of work (more than about eight items: split by deliverable), and for Epics with fewer than three children (attach children that fit, or turn the Epic's children loose and delete it).
+(d) Run the FINAL check:  python3 ${A}/tools/validate_plan.py  must print OK. Fix what it reports.
+Return the structured result (summary: what you added, merged and split, and the final counts; complete = true only when the final validator prints OK).` },
 ]
 
 const VPRE = `${PRE}

@@ -1,7 +1,42 @@
-{"merge":[
-{"keep":"U01-F08","drop":["U02-F11","U13-F08"],"reason":"same defect at the same place: docs/06-runbooks/startup.md line 24 claims resource maps are validated at startup; the code validates per call. One documentation fix closes all three."},
-{"keep":"X3-F01","drop":["U02-F01"],"reason":"same root cause and same fix: a fresh cache hit is stamped as retrieved now because Freshness::Fresh carries no age; the CKAN file-read case is one of the callers named in the broader finding."},
-{"keep":"X5-D03","drop":["U07-D02"],"reason":"same debt item: tn-html-crawl depends on tn-tabular unconditionally so the interior binary links the file parsers; same remediation (feature-gate tn-tabular and tn-html-crawl)."},
-{"keep":"X4-D02","drop":["U07-D01"],"reason":"the later item states it extends the earlier one: the same copied ServerHandler boilerplate, now measured in all four server families; same remediation (shared trait or macro in tn-mcp-common)."},
-{"keep":"X4-D09","drop":["U11-D07"],"reason":"the later item states it quantifies the earlier one: the cost of prose-policing conformance guards; same remediation (limit guards to data-derived claims)."}
-]}
+{
+ "merge": [
+  {
+   "keep": "U01-F08",
+   "drop": [
+    "U02-F11",
+    "U13-F08"
+   ],
+   "reason": "same defect at the same place: docs/06-runbooks/startup.md:24 (check 5) says resource maps are validated at startup; the code validates them per call. The documentation fix closes all three. Residual point not carried by the kept finding: U02-F11 also noted that the MapError::UnknownField message (crates/tn-ckan-server/src/resource_map.rs:124-127) lists 5 known fields while the Field enum (crates/tn-ckan-server/src/columns.rs:46-81) has 8 variants; that sub-point needs its own small fix.",
+   "residual": "A merged report also noted a separate small defect: the `MapError::UnknownField` message (`crates/tn-ckan-server/src/resource_map.rs:124-127`) lists five known fields (name, latitude, longitude, venue, category) while the `Field` enum (`crates/tn-ckan-server/src/columns.rs:46-81`) has eight variants, so the message under-reports what a resource map may name. It needs its own small fix."
+  },
+  {
+   "keep": "X3-F01",
+   "drop": [
+    "U02-F01"
+   ],
+   "reason": "same root cause and same fix for the freshness part: a fresh cache hit is stamped as retrieved now because Freshness::Fresh carries no age; the CKAN file-read case is one of the callers named in the broader finding. U02-F01's second point, that the cache key ignores the resource URL and last_modified, is carried by the debt item X1-D03 (cache key has no portal, URL or format component), not by X3-F01."
+  },
+  {
+   "keep": "X5-D03",
+   "drop": [
+    "U07-D02"
+   ],
+   "reason": "same debt item: tn-html-crawl depends on tn-tabular unconditionally so the interior binary links the file parsers; same remediation (feature-gate tn-tabular and tn-html-crawl). The two items quote different package counts for the interior binary (269 and 342), measured by different commands; the kept item's count and command are the ones published."
+  },
+  {
+   "keep": "X4-D02",
+   "drop": [
+    "U07-D01"
+   ],
+   "reason": "the later item states it extends the earlier one: the same copied ServerHandler boilerplate, now measured in all four server families; same remediation (shared trait or macro in tn-mcp-common). Residual point not carried by the kept item: U07-D01 also noted that the interior server imports text_caveats from environnement_server, coupling two unrelated servers through one file.",
+   "residual": "A merged report also noted that the interior server reaches the shared `text_caveats` helper through another server's module (`crate::environnement_server::text_caveats` at `crates/tn-html-crawl/src/interieur_server.rs:877`, `:1132` and `:1347`; the name is re-exported at `crates/tn-html-crawl/src/environnement_server.rs:671`), which couples two unrelated servers through one file."
+  },
+  {
+   "keep": "X4-D09",
+   "drop": [
+    "U11-D07"
+   ],
+   "reason": "the later item states it quantifies the earlier one: the cost of prose-policing conformance guards; same remediation (limit guards to data-derived claims). U11-D07's extra suggestion, one page documenting the guard set, is a natural part of that remediation."
+  }
+ ]
+}

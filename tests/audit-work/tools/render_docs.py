@@ -160,7 +160,7 @@ def issues_for_question(q):
     for k in QID_TO_ISSUES.get(q, []):
         if k not in keys: keys.append(k)
     return keys
-TOKEN = re.compile(r'\[\[([^\[\]]+)\]\]')
+TOKEN = re.compile(r'\[\[(?!(?:bench|bin|test|example)\]\]|:)([^\[\]]+)\]\]')
 def resolve(text, here, adr=False):
     """Replace [[...]] tokens. `here` is the output file name; ADR files live one directory away."""
     to_audit = '../audit-2026-12/' if adr else ''
@@ -256,7 +256,7 @@ def plain_tokens(text):
         if t in ISSUES: return f'#{issue_number(t)}' if issue_number(t) is not None else ISSUES[t].get('title', t)
         return t
     return publish_ids(TOKEN.sub(rep, text), plain=True, where='question-register.csv')
-NOT_PUBLISHABLE = re.compile(r'research note R[1-4]|scratchpad|/tmp/claude|tests/audit-work|(?<![\w-])C(?:0[1-9]|1[0-2])[a-f](?![\w-])|\[\[[^\]]*\]\]|\b(?:the digest|answers digest|review digest)\b')
+NOT_PUBLISHABLE = re.compile(r'research note R[1-4]|scratchpad|/tmp/claude|tests/audit-work|(?<![\w-])C(?:0[1-9]|1[0-2])[a-f](?![\w-])|\[\[(?!(?:bench|bin|test|example)\]\]|:)[^\]]*\]\]|(?<![\w/.-])(?:audit/)?scratch/[A-Za-z0-9_.-]+|\b(?:the digest|answers digest|review digest)\b')
 def check_publishable(name, text):
     for m in NOT_PUBLISHABLE.finditer(text):
         problem(f'{name}: internal label or unresolved token in published text: ...{text[max(0, m.start() - 40):m.end() + 30]!r}')
@@ -599,7 +599,7 @@ def render_code_review():
               f'**What is wrong.** {f["description"].strip()}', '',
               f'**How it fails.** {f["failure_scenario"].strip()}', '',
               f'**Evidence.** {f["evidence"].strip()}', '',
-              f'**Suggested fix.** {f["suggested_fix"].strip()}', '']
+              f'**Suggested fix.** {f["suggested_fix"].strip()}', ''] + ([f'**Also noted.** {f["merged_residual"].strip()}', ''] if f.get('merged_residual') else [])
         if f.get('verifier_reasoning'): p += [f'**Second reviewer.** {f["verifier_reasoning"].strip()}', '']
         p += ['---', '']
     write(here, '\n'.join(p))
@@ -637,7 +637,7 @@ def render_tech_debt():
               f'| GitHub issue | {tracked(DEBT_TO_ISSUE.get(d["id"], []))} |', '',
               f'**What it is.** {d["description"].strip()}', '',
               f'**Why it matters.** {d["business_justification"].strip()}', '',
-              f'**Remediation.** {d["remediation"].strip()}', '', '---', '']
+              f'**Remediation.** {d["remediation"].strip()}', ''] + ([f'**Also noted.** {d["merged_residual"].strip()}', ''] if d.get('merged_residual') else []) + ['---', '']
     write(here, '\n'.join(p))
 
 # ---------------------------------------------------------------- roadmap

@@ -280,4 +280,9 @@ def main():
         new = [i for i in issues.values() if not i.get('reuse')]
         print(f'OK: {len(ms)} milestones, {len(new)} new issues, {len(issues) - len(new)} reused issues'); return
     die(f'unknown command {cmd}; run  plan.py help')
-main()
+# Several planning agents may run at once: one command at a time holds the lock from load to save.
+import fcntl
+os.makedirs(os.path.dirname(P), exist_ok=True)
+with open(os.path.join(os.path.dirname(P), '.plan.lock'), 'w') as _lock:
+    fcntl.flock(_lock, fcntl.LOCK_EX)
+    main()

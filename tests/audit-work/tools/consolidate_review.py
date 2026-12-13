@@ -59,6 +59,8 @@ def apply(items):
     for x in items:
         if x['id'] in drop and drop[x['id']] in keep:
             keep[drop[x['id']]].setdefault('also_reported_as', []).append(x['id'])
+    for m in dd.get('merge', []):
+        if m.get('residual') and m['keep'] in keep: keep[m['keep']]['merged_residual'] = m['residual']   # a point the dropped report made that the kept one does not
     return list(keep.values())
 n0 = (len(findings), len(debt))
 findings, debt = apply(findings), apply(debt)
@@ -69,6 +71,9 @@ for i, f in enumerate(findings, 1): f['n'] = i
 for i, t in enumerate(debt, 1): t['n'] = i
 stats['findings_kept'] = len(findings); stats['debt_kept'] = len(debt)
 for s in SEV_ORDER: stats['severity_' + s] = sum(1 for f in findings if f['severity'] == s)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scrub_review import scrub_item  # paths of throwaway reproduction programs become plain descriptions
+for x in findings + debt: scrub_item(x)
 out = {'findings': findings, 'debt': debt, 'what_looks_good': good, 'stats': dict(stats), 'sources': sources}
 os.makedirs(os.path.join(A, 'synth'), exist_ok=True)
 json.dump(out, open(os.path.join(A, 'synth', 'review_all.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
