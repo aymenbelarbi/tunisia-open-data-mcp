@@ -90,7 +90,7 @@ def validate_plan(plan, w, final=True):
         state[k] = 2
     for k in issues: visit(k, [])
     for k, i in issues.items():
-        if i.get('type') == 'Epic' and not any(c.get('parent') == k for c in issues.values()): errs.append(f'{k}: an Epic with no child issue is a vague umbrella; give it children or change its type')
+        if i.get('type') == 'Epic' and not any(c.get('parent') == k for c in issues.values()): (errs if final else warns).append(f'{k}: an Epic with no child issue is a vague umbrella; give it children or change its type')
     nt = {x.get('id'): x for x in plan.get('not_tracked', []) or []}
     for x, v in nt.items():
         if len(str(v.get('reason', ''))) < 30: errs.append(f'not_tracked {x}: reason must be at least 30 chars')

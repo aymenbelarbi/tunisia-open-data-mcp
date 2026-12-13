@@ -718,7 +718,14 @@ def verification_section():
         try:
             for v in json.load(open(f, encoding='utf-8')).get('items', []): c[v.get('verdict')] += 1
         except Exception: pass
-    pv = load_json('gh/plan_verification.json', None); vr = load_json('gh/verify_report.json', None)
+    vr = load_json('gh/verify_report.json', None); pv = None
+    pvp = os.path.join(A, 'gh', 'plan_verification.jsonl')
+    if os.path.isfile(pvp):
+        keys = set()
+        for ln in open(pvp, encoding='utf-8'):
+            try: keys.add(json.loads(ln).get('key'))
+            except Exception: pass
+        pv = {'changes': sorted(k for k in keys if k)}
     if c or pv or vr:
         t = f"- **Backlog.** Issue text: {c.get('UPHELD', 0)} upheld, {c.get('CORRECTED', 0)} corrected, {c.get('NEEDS_HUMAN', 0)} needing a person's judgement."
         if pv: t += f" The grouping check changed {len(pv.get('changes', []))} planned issues."

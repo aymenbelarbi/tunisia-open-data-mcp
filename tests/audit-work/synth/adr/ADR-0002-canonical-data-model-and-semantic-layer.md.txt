@@ -14,7 +14,7 @@ There is no canonical cross-source data model. A search of the Rust sources for 
 
 Values are passed as published: dates, units and currencies are not converted ([[Q034]]), and numeric coercion replaces every comma with a dot before parsing (`crates/tn-tabular/src/table.rs:43-49`), so a thousands-separated value such as "1,234" is read as 1.234 ([[Q068]], [[CR:X3-F04]]). Nulls are represented in three ways across families, and missing, suppressed and not-applicable values share no vocabulary ([[Q047]], [[Q073]]). The only cross-dataset join is the Interior ministry's administrative-division hierarchy, assembled at call time from four datasets and reporting disagreements rather than resolving them (`crates/tn-html-crawl/src/divisions.rs:288-300`). The compatibility policy says portal changes to result contents are drift, not version changes (`docs/01-program/COMPATIBILITY.md:274-285`), and it is not stated per tool which output fields are owned by the interface and which are source columns ([[Q098]]).
 
-All twenty answer records in this area are undecided as decisions. The problem: without a recorded strategy, source-specific shapes keep accumulating, and consumers must interpret each source's numbers, dates and missing values themselves.
+All twenty questions in the audit's canonical-data-model category, which this record and [[ADR-0003]] share, are recorded as undecided. The problem: without a recorded strategy, source-specific shapes keep accumulating, and consumers must interpret each source's numbers, dates and missing values themselves.
 
 ## Decision drivers
 
@@ -88,7 +88,7 @@ Negative:
 - Compatibility: new optional fields and caveat tags are minor changes under `docs/01-program/COMPATIBILITY.md:149-185`; changing a field's type from text to number would be major, so parsed values go beside raw ones rather than replacing them.
 - Migration: none for stored data, because nothing is stored.
 - Performance: parsing once per cache fill rather than per call is proposed in the performance records ([[Q198]]); no figures are claimed.
-- Tunisia-specific: real portal files contain comma decimals, space thousands separators, French and Arabic month names and the currency written as `Dt`, `DT` or millimes (research note on Tunisian reference data, section 4.4); the contract must name each form.
+- Tunisia-specific: the portal captures kept as test fixtures contain comma decimals and space thousands separators (for example `"47,5"` and `"4 069 681"` in `fixtures/ckan/agridata_datastore_schemas.json`), French and Arabic month names, and the currency written as `Dt` or `DT` (`fixtures/ins/dimension_indicators_sample.xml`) or in millimes; the contract must name each form.
 
 ## Validation
 

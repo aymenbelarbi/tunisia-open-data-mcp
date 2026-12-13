@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 02:18 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 02:26 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -193,7 +193,7 @@ _Derived from the files on 2026-12-13 02:18 UTC by `tools/status.py`._
 | C12d.json | valid: OK: 13 records, 19 gaps; verified |
 | C12e.json | valid: OK: 15 records, 20 gaps; verified |
 
-Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, quality.json, quality_part1.json, quality_part2.json, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, target-architecture.md, verification
+Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, quality.json, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, target-architecture.md, verification
 <!-- progress:end -->
 
 ## Session log
@@ -293,3 +293,15 @@ Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category,
   (`synth/verification/VCAT*.json`). One answer record fixed after VCAT3 flagged it (Q088 dispatch range 126-198 → 126-325).
   Running: `w5drvpkyy` = CAT04 + RISKS, then VCAT2 (04-06). Renderer now shows bare hosts and addresses as code; trial
   render is lint-clean and its 4 Mermaid blocks parse.
+
+- 2026-12-13 02:22 UTC — Synthesis state: 12 category narratives written AND verified (VCAT1-4); `synth/risks.json`
+  (23 risks: 4 High, 14 Medium, 2 Low, 3 Unknown after VRISK) and `synth/quality.json` (13 qualities) verified;
+  13 PROPOSED decision records in `synth/adr/` (+ README.md, index.json) written on the stronger tier, checkpoint `f460590`.
+  Running: `w1hr1e9gs` = TARGET (writer) then VADR (verifies the decision records and the target). Still to run in
+  w3-synth: README then VMISC (`{only:['README','VMISC'], model:'sonnet', verifyModel:'opus'}`).
+  PLANNING REWORKED: `tools/plan.py` is a command-line editor for `gh/issue_plan.json` (atomic save per command; refuses
+  double assignment; `plan.py help`). `workflows/w4a-plan.js` now runs resumable steps, each selectable with
+  `{only:[...]}`: P1 decisions+milestones+epics; P2-P4 non-decision gaps (categories 1-7, 8-11, 12); P5-P7 findings by
+  review unit; P8-P9 debt (P9 ends with the final validator); V1-V4 adversarial verification in parts (log:
+  `gh/plan_verification.jsonl`); narrate. Args used: `{model:'opus', placeModel:'sonnet', verifyModel:'opus',
+  narrateModel:'sonnet'}`. A step that was cut off is simply run again: it starts from `plan.py list` / `unassigned`.
