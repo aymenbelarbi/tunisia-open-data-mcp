@@ -356,6 +356,71 @@ fn thousands_separators_with_spaces_read_as_numbers() {
     assert_eq!(table.header_confidence, HeaderConfidence::None);
 }
 
+#[test]
+fn the_year_label_range_has_its_edges_at_1900_and_2100() {
+    for (years, header) in [
+        ("1900,2100", true),
+        ("1899,2020", false),
+        ("2020,2101", false),
+        ("12345,2020", false),
+        ("2020,Total", true),
+    ] {
+        let csv = format!("Gouvernorat,{years}\nTunis,10,11\nSfax,7,8\n");
+        let table = parse(csv.as_bytes(), TabularFormat::Csv, &IngestLimits::default()).unwrap();
+        assert_eq!(
+            table.header_confidence != HeaderConfidence::None,
+            header,
+            "{years}: {:?}",
+            table.header_confidence
+        );
+    }
+}
+
+#[test]
+fn a_label_row_with_a_plain_number_among_the_years_is_data() {
+    let csv = b"Gouvernorat,2019,15\nTunis,10,11\n";
+    let table = parse(csv, TabularFormat::Csv, &IngestLimits::default()).unwrap();
+    assert_eq!(table.header_confidence, HeaderConfidence::None);
+}
+
+#[test]
+fn thousands_groups_must_be_exactly_three_digits() {
+    for text in [
+        "2020 2021",
+        "1 23",
+        "1  234",
+        "1234 567",
+        " 1 2345",
+        "1 234 5",
+    ] {
+        assert!(Cell::Text(text.into()).as_f64().is_none(), "{text:?}");
+    }
+    for (text, want) in [
+        ("-1 234", -1234.0),
+        ("12 345 678", 12_345_678.0),
+        (" 1 234,5 ", 1234.5),
+    ] {
+        assert_eq!(Cell::Text(text.into()).as_f64(), Some(want), "{text:?}");
+    }
+}
+
+#[test]
+fn a_very_hidden_first_sheet_is_not_the_default_either() {
+    let mut working = sheet(
+        "Calcul",
+        vec![vec![V::T("x"), V::T("y")], vec![V::T("a"), V::N(1.0)]],
+    );
+    working.state = "veryHidden";
+    let shown = sheet(
+        "Public",
+        vec![vec![V::T("n"), V::T("v")], vec![V::T("b"), V::N(2.0)]],
+    );
+    let table = read(&workbook(&[working, shown], false)).unwrap();
+    assert_eq!(table.sheet_name.as_deref(), Some("Public"));
+    assert_eq!(table.hidden_sheets, ["Calcul"]);
+    assert!(!table.sheet_hidden);
+}
+
 // ----------------------------------------------------------------- TSV and XLSM
 
 #[test]

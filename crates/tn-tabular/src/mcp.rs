@@ -240,7 +240,7 @@ pub fn other_sheets(read: Option<&str>, sheets: &[String], asked: bool) -> Optio
         .collect();
     Some(Caveat::PartialCoverage {
         detail: format!(
-            "this workbook has {} sheets; this is `{}`, the first visible sheet with rows. The others are \
+            "this workbook has {} sheets; this is `{}`, the first visible sheet with rows (the first hidden one when no visible sheet has rows). The others are \
              {}. Pass `sheet` to read one.",
             sheets.len(),
             read.unwrap_or_default(),
