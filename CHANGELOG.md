@@ -15,7 +15,7 @@
   technical-debt register (123 items, scored and ranked).
 - **Thirteen decision records, every one `PROPOSED`.** None is accepted: each names the role
   that decides and the issue that asks for the decision.
-- **The backlog is on GitHub:** 248 new issues (#96 to #343) and three existing ones reused
+- **The backlog is on GitHub:** 249 new issues (#96 to #344) and three existing ones reused
   (#55, #76, #77), in seven outcome-based milestones, linked parent to child and blocker to
   blocked. `docs/05-architecture/audit-2026-12/github-roadmap.md` mirrors them.
 - **What the audit did not do:** test a live portal, measure performance, or give legal

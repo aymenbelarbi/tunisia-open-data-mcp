@@ -96,7 +96,7 @@ Questions Q239 to Q252 are the Tunisia-specific supplement; each is assigned to 
 
 ## Commands and results
 
-Run on the audit commit on 11 December 2026, in a checkout of that commit.
+Run on the audit commit on 11 December 2026, in a checkout of that commit, except the two rows marked as final validation, which were run on 13 December on the same source files.
 
 | Check | Command | Result |
 |---|---|---|
@@ -105,12 +105,14 @@ Run on the audit commit on 11 December 2026, in a checkout of that commit.
 | Formatting | `cargo fmt --all --check` | clean |
 | Lints | `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` | clean |
 | Documentation guard | `./scripts/check-docs.sh` | passes |
+| API documentation build (final validation) | `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked` | fails: the public doc comment of `reads_as_text` in `crates/tn-tabular/src/pdf.rs` links to a private constant, which the flag turns into an error. The first-day baseline did not include this command |
+| Local CI script (final validation) | `./scripts/ci-local.sh` | every step passes except the API documentation build above |
 | Advisories | `cargo audit` | no known vulnerability; three warnings for yanked releases |
 | Dependency policy | `cargo deny check` | fails: `serde`, `serde_core` and `serde_derive` 1.0.229 are yanked, and `deny.toml` denies yanked releases |
 | Pending updates | `cargo update --dry-run` | 21 packages behind |
 | Continuous integration | GitHub Actions on the audit commit and on the pull request | no job started: GitHub reports that the account's payments have failed or its spending limit needs raising |
 
-Because continuous integration did not run, every result above is a local run. The dependency-policy failure and the continuous-integration block are tracked in the backlog; see `github-roadmap.md`.
+Because continuous integration did not run, every result above is a local run. The dependency-policy failure, the API documentation build failure and the continuous-integration block are tracked in the backlog; see `github-roadmap.md`. The API documentation failure was found after the code review was closed, so it appears in the backlog and in this table and not in `code-review.md`.
 
 ## External sources
 

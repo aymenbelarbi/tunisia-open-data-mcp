@@ -27,7 +27,7 @@ Diagrams of the system context, crate dependencies and request path are in `curr
 - Portal text is sanitised per tool, with no uniform success-path backstop, and no injected-instruction detection exists ([Q158](11-security-architecture.md#q158), [Q161](11-security-architecture.md#q161)).
 - Remote mode offers only shared bearer tokens that identify no caller, one global rate bucket, no security audit trail, and revocation only by restarting the server ([Q121](11-security-architecture.md#q121), [Q128](11-security-architecture.md#q128), [Q168](11-security-architecture.md#q168)).
 - Reuse, attribution and commercial terms of the data are not established; one tool returns the portal's free-text licence string, and rows and derived results carry no terms ([Q057](05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q057), [Q249](05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q249)).
-- The dependency scan fails and continuous integration gives no verdict; no performance measurement exists ([Q157](11-security-architecture.md#q157), [Q176](12-performance-architecture.md#q176)).
+- The dependency scan fails, the API documentation build fails under the flags CI uses ([#344](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/344)), and continuous integration gives no verdict; no performance measurement exists ([Q157](11-security-architecture.md#q157), [Q176](12-performance-architecture.md#q176)).
 
 ## Proposed target-state themes
 
@@ -61,7 +61,7 @@ No risk is rated Critical. [R-03](architecture-risk-register.md#r-03), [R-22](ar
 ## Limitations and matters needing human confirmation
 
 - No live portal test was run and no portal's data was queried. The repository forbids live calls by default, and most portal hosts could not be reached from the audit environment. A small number of public licence and terms pages, and the licence lists of two catalogues, were read for the usage-rights questions; they are listed in the method document. Nothing here is evidence about how the portals behave today.
-- GitHub Actions ran no job because of the account's billing block. The continuous-integration results quoted are local runs at the audit commit: 1,289 tests passed, the documentation tests passed with two ignored, formatting and lints were clean, and the `cargo deny` dependency scan was the one failing step.
+- GitHub Actions ran no job because of the account's billing block. The continuous-integration results quoted are local runs at the audit commit: 1,289 tests passed, the documentation tests passed with two ignored, formatting and lints were clean, and the `cargo deny` dependency scan failed. The repository's local CI script, run during final validation, also showed the API documentation build failing on one doc comment ([#344](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/344)); the first-day baseline had not run that command.
 - The audit was carried out by an AI coding agent directing sub-agents, over several interrupted sessions. Each answer, finding and issue text had one independent second reading, which reduces error and does not remove it; the external research notes had none. The method document gives the detail.
 - Legal and licence questions are flagged for qualified legal review. No legal conclusion is drawn.
 - Performance has no measurements because no benchmark exists.
