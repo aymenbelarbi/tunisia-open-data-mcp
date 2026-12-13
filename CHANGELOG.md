@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Security — the dependency scan passes again, covers the fuzz lockfile, and gates a release (#236)
+
+- **The scan was red.** `serde`, `serde_core` and `serde_derive` 1.0.229 were yanked, so
+  `cargo audit --deny warnings` and `cargo deny check` both failed. Both lockfiles now hold
+  1.0.230. Run locally on 2026-12-13: both commands pass on `Cargo.lock`, and the advisory
+  and source checks pass on `fuzz/Cargo.lock`.
+- **A release waits for the scan.** `release.yml` gains a `scan` job (the same two commands
+  as the weekly scan); `publish` and `image` both need it. Its test, lint and doc-test steps
+  now build with `--locked`, like CI.
+- **The fuzz workspace is no longer a blind spot.** It has its own lockfile, which nothing
+  scanned or updated. `security-scan.yml` now audits it and checks its advisories and
+  sources, and Dependabot watches `/fuzz`.
+- **Every cargo command in a workflow builds from the lockfile.** Three live-test commands
+  in the two portal workflows gained `--locked`. The test that enforces this now reads
+  through line continuations and quotes, which is how it found them.
+
+### Fixed — an INS dimension nested too deep is refused instead of ending the process (#258)
+
+- **The defect.** `parse_dimension_elements` accepted any nesting depth. A body nested deeply
+  enough parsed fine, and then the recursive walk, or the recursive drop of the tree,
+  overflowed the stack. A stack overflow ends the process; no panic containment catches it.
+- **A dimension is now refused past 32 levels or 100,000 elements**, with a typed
+  `Malformed` error that names the limit. The recorded dimensions are far below both: the
+  indicator dictionary nests seven levels and has 7,361 elements, the region dimension five
+  levels and 2,374.
+- **Walking, looking up and dropping a tree use a stack, not recursion**, so depth can no
+  longer exhaust ours even below the cap.
+- **The fuzz target does what a tool does.** `ins_xml` now walks and searches the parsed
+  dimension as well as parsing it, and also covers `parse_series` and `parse_borders`. Its
+  seed corpus gains a dimension nested 2,000 deep.
+
 ### Added — an architecture audit of the whole repository, and the backlog built from it (#94)
 
 - **Documents only: no code, test or workflow changed.** The audit is in

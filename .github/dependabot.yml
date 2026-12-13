@@ -28,6 +28,20 @@ updates:
         update-types: [minor, patch]
     labels: [dependencies, "area:security"]
 
+  # The fuzz workspace has its own lockfile, which the entry above never reads
+  # (#236). Its updates come here so the parsers are not fuzzed against
+  # versions the shipped lockfile has already moved past.
+  - package-ecosystem: cargo
+    directory: "/fuzz"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies, "area:security"]
+
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

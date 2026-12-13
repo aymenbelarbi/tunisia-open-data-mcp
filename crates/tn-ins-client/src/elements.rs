@@ -32,6 +32,21 @@ use crate::xml;
 
 const OP: &str = "GetDimensionElements";
 
+/// How deeply elements may nest in one dimension before the response is refused.
+///
+/// Measured, not guessed: the deepest recorded INS dimension is the indicator dictionary,
+/// seven levels (`fixtures/ins/dimension_indicators_sample.xml`, and the live tree it was
+/// sampled from); the region dimension is five. Thirty-two is more than four times that.
+/// The cap is what keeps the per-node paths [`Element::walk`] builds small (#258).
+const MAX_ELEMENT_DEPTH: usize = 32;
+
+/// How many elements one dimension may hold before the response is refused.
+///
+/// The largest recorded INS dimension is the indicator dictionary, 7,361 elements; the
+/// region dimension is 2,374. A hundred thousand is more than thirteen times the largest,
+/// and still far below the half-million or more that fit inside the 32 MiB response cap.
+const MAX_ELEMENTS: usize = 100_000;
+
 /// Where a number came from.
 ///
 /// Constructed only from a real element's metadata, so an observation carrying
@@ -107,19 +122,55 @@ impl Element {
     }
 
     /// Every node in this subtree, with its path from the root.
+    ///
+    /// Depth first, a parent before its children and siblings in document order — the
+    /// order search ties are broken in. Walked with a stack rather than recursion, so a deep
+    /// tree cannot exhaust ours (#258); each node carries its own copy of its path, so the
+    /// cost grows with depth times size, which the parser's depth cap keeps small.
     pub fn walk(&self) -> Vec<(Vec<&str>, &Self)> {
         let mut out = Vec::new();
-        self.walk_into(&mut Vec::new(), &mut out);
+        let mut path: Vec<&str> = Vec::new();
+        let mut pending: Vec<(usize, &Self)> = vec![(0, self)];
+        while let Some((depth, element)) = pending.pop() {
+            path.truncate(depth);
+            path.push(&element.name);
+            out.push((path.clone(), element));
+            pending.extend(
+                element
+                    .children
+                    .iter()
+                    .rev()
+                    .map(|child| (depth + 1, child)),
+            );
+        }
         out
     }
 
-    fn walk_into<'a>(&'a self, path: &mut Vec<&'a str>, out: &mut Vec<(Vec<&'a str>, &'a Self)>) {
-        path.push(&self.name);
-        out.push((path.clone(), self));
-        for child in &self.children {
-            child.walk_into(path, out);
+    /// Every node in this subtree, in the order [`Element::walk`] gives, without paths.
+    ///
+    /// For the lookups that need no path: linear in the tree's size whatever its depth.
+    fn nodes(&self) -> Vec<&Self> {
+        let mut out = Vec::new();
+        let mut pending: Vec<&Self> = vec![self];
+        while let Some(element) = pending.pop() {
+            out.push(element);
+            pending.extend(element.children.iter().rev());
         }
-        path.pop();
+        out
+    }
+}
+
+/// Dropped with a stack rather than recursion.
+///
+/// The derived drop would recurse once per level, so a tree nested deeply enough ends the
+/// process with a stack overflow, which no panic containment can catch (#258). This takes
+/// every descendant out before it is dropped, so each one drops with no children.
+impl Drop for Element {
+    fn drop(&mut self) {
+        let mut pending = std::mem::take(&mut self.children);
+        while let Some(mut element) = pending.pop() {
+            pending.append(&mut element.children);
+        }
     }
 }
 
@@ -231,7 +282,7 @@ impl DimensionElements {
     /// Total nodes, including groupings.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.roots.iter().map(|r| r.walk().len()).sum()
+        self.roots.iter().map(|r| r.nodes().len()).sum()
     }
 
     /// Whether the dimension is empty.
@@ -245,9 +296,8 @@ impl DimensionElements {
     pub fn by_key(&self, key: &str) -> Option<&Element> {
         self.roots
             .iter()
-            .flat_map(Element::walk)
-            .find(|(_, e)| e.key == key)
-            .map(|(_, e)| e)
+            .flat_map(Element::nodes)
+            .find(|e| e.key == key)
     }
 
     /// Search names and full names, case- and accent-insensitively.
@@ -356,7 +406,10 @@ use tn_mcp_common::fold;
 /// # Errors
 ///
 /// [`InsError::DtdRefused`], [`InsError::PortalStatus`] or
-/// [`InsError::Malformed`].
+/// [`InsError::Malformed`] — the last also when elements nest more than
+/// 32 levels deep or number more than 100,000, which no real dimension comes near
+/// and a hostile one would use to exhaust the stack or the memory of whatever walks it
+/// (#258).
 pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsError> {
     xml::reject_dtd(body, OP)?;
 
@@ -369,7 +422,32 @@ pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsErro
     let mut id = None;
     let mut name = None;
     let mut root_seen = false;
+    let mut count: usize = 0;
     let mut buf = Vec::new();
+
+    // Counts one more element, nested `depth` levels down, and refuses past either cap.
+    let mut admit = |depth: usize| -> Result<(), InsError> {
+        count += 1;
+        if depth > MAX_ELEMENT_DEPTH {
+            return Err(InsError::Malformed {
+                operation: OP,
+                detail: format!(
+                    "elements nest more than {MAX_ELEMENT_DEPTH} levels deep; \
+                     no recorded INS dimension nests more than seven"
+                ),
+            });
+        }
+        if count > MAX_ELEMENTS {
+            return Err(InsError::Malformed {
+                operation: OP,
+                detail: format!(
+                    "more than {MAX_ELEMENTS} elements in one dimension; \
+                     the largest recorded INS dimension has 7,361"
+                ),
+            });
+        }
+        Ok(())
+    };
 
     loop {
         let event = reader
@@ -385,6 +463,7 @@ pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsErro
             // for one that never arrives.
             Event::Empty(e) => {
                 if e.name().as_ref() == b"Element" {
+                    admit(stack.len() + 1)?;
                     let leaf = element_from(&e);
                     match stack.last_mut() {
                         Some(parent) => parent.children.push(leaf),
@@ -413,7 +492,10 @@ pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsErro
                         attributes.push(a);
                     }
                 }
-                b"Element" => stack.push(element_from(&e)),
+                b"Element" => {
+                    admit(stack.len() + 1)?;
+                    stack.push(element_from(&e));
+                }
                 _ => {}
             },
             Event::End(e) if e.name().as_ref() == b"Element" => {
@@ -556,6 +638,192 @@ mod tests {
                 "{body} gave {err:?}"
             );
         }
+    }
+
+    /// A body of `depth` elements, each nested in the one before.
+    fn nested_body(depth: usize) -> String {
+        let mut body = String::with_capacity(depth * 40 + 64);
+        body.push_str(r#"<Dimension Id="X" Status="Success">"#);
+        for _ in 0..depth {
+            body.push_str(r#"<Element KEY="1" NAME="n">"#);
+        }
+        for _ in 0..depth {
+            body.push_str("</Element>");
+        }
+        body.push_str("</Dimension>");
+        body
+    }
+
+    /// Runs `work` on a thread with a stack far smaller than a server worker's, so that
+    /// recursion per level shows up as an abort at a depth a test can afford.
+    fn on_a_small_stack<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+        std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(work)
+            .expect("spawn")
+            .join()
+            .expect("the work did not panic")
+    }
+
+    /// #258: a hundred thousand levels of nesting, about 3.5 MB and far inside the
+    /// response cap, is refused with a typed error rather than parsed into a tree whose
+    /// search or drop ends the process with a stack overflow.
+    #[test]
+    fn a_hundred_thousand_levels_of_nesting_are_refused_not_a_process_abort() {
+        let detail = on_a_small_stack(|| {
+            let body = nested_body(100_000);
+            match parse_dimension_elements(&body) {
+                Err(InsError::Malformed { detail, .. }) => detail,
+                Err(other) => panic!("expected Malformed, got {other:?}"),
+                Ok(parsed) => {
+                    // Leak rather than drop: on the code this guards against, the drop
+                    // itself would abort the test binary before the failure is reported.
+                    let roots = parsed.roots.len();
+                    std::mem::forget(parsed);
+                    panic!("a 100,000-level dimension was accepted ({roots} root)");
+                }
+            }
+        });
+        assert!(
+            detail.contains(&MAX_ELEMENT_DEPTH.to_string()),
+            "the error should name the limit: {detail}"
+        );
+    }
+
+    /// The depth cap is inclusive, and a tree at the cap is walked with its full path.
+    #[test]
+    fn a_dimension_nested_exactly_to_the_cap_parses_and_walks() {
+        let parsed = parse_dimension_elements(&nested_body(MAX_ELEMENT_DEPTH)).unwrap();
+        assert_eq!(parsed.len(), MAX_ELEMENT_DEPTH);
+        let deepest = parsed
+            .roots
+            .first()
+            .expect("one root")
+            .walk()
+            .into_iter()
+            .map(|(path, _)| path.len())
+            .max();
+        assert_eq!(deepest, Some(MAX_ELEMENT_DEPTH));
+
+        // One leaf below the cap is one level too many, written as an empty element.
+        let mut too_deep = nested_body(MAX_ELEMENT_DEPTH);
+        too_deep = too_deep.replacen(
+            "</Element>",
+            r#"<Element KEY="2" NAME="leaf"/></Element>"#,
+            1,
+        );
+        assert!(matches!(
+            parse_dimension_elements(&too_deep),
+            Err(InsError::Malformed { .. })
+        ));
+    }
+
+    /// A flat dimension wider than any real one is refused too: the walk's output and the
+    /// cache's memory grow with the node count, and nothing else bounds it below 32 MiB.
+    #[test]
+    fn a_dimension_with_more_elements_than_the_cap_is_refused() {
+        let mut body = String::from(r#"<Dimension Id="X" Status="Success">"#);
+        for _ in 0..=MAX_ELEMENTS {
+            body.push_str(r#"<Element KEY="1" NAME="n"/>"#);
+        }
+        body.push_str("</Dimension>");
+        let err = parse_dimension_elements(&body).expect_err("accepted past the node cap");
+        let InsError::Malformed { detail, .. } = &err else {
+            panic!("expected Malformed, got {err:?}");
+        };
+        assert!(detail.contains(&MAX_ELEMENTS.to_string()), "{detail}");
+
+        let at_cap = body.replacen(r#"<Element KEY="1" NAME="n"/>"#, "", 1);
+        assert_eq!(
+            parse_dimension_elements(&at_cap).unwrap().len(),
+            MAX_ELEMENTS
+        );
+    }
+
+    /// #258, the second half: whatever the parser lets through, nothing that reads or
+    /// drops a tree recurses per level. A tree built directly, past any cap, is measured,
+    /// searched by key and dropped on a small stack.
+    #[test]
+    fn a_deep_tree_is_counted_looked_up_and_dropped_without_recursion() {
+        fn node(key: String, children: Vec<Element>) -> Element {
+            Element {
+                key,
+                name: "n".to_owned(),
+                full_name: None,
+                iso: None,
+                attribution: Attribution {
+                    sources: None,
+                    unit: None,
+                    methodology: None,
+                    comment: None,
+                    timestamp: None,
+                },
+                children,
+            }
+        }
+        on_a_small_stack(|| {
+            let depth = 100_000;
+            let mut tree = node(depth.to_string(), Vec::new());
+            for level in (1..depth).rev() {
+                tree = node(level.to_string(), vec![tree]);
+            }
+            let dimension = DimensionElements {
+                id: None,
+                name: None,
+                attributes: Vec::new(),
+                roots: vec![tree],
+            };
+            assert_eq!(dimension.len(), depth);
+            assert!(dimension.by_key(&depth.to_string()).is_some());
+            assert!(dimension.approximate_bytes() > depth);
+            drop(dimension);
+        });
+
+        // `walk` builds a path per node, so it is exercised at a depth whose paths fit in
+        // memory but whose recursion would not fit on this stack.
+        on_a_small_stack(|| {
+            let depth = 3_000;
+            let mut tree = node(depth.to_string(), Vec::new());
+            for level in (1..depth).rev() {
+                tree = node(level.to_string(), vec![tree]);
+            }
+            let walked = tree.walk();
+            assert_eq!(walked.len(), depth);
+            assert_eq!(walked.last().map(|(path, _)| path.len()), Some(depth));
+        });
+    }
+
+    /// The iterative walk keeps the recursive one's order — parent first, siblings in
+    /// document order — because search breaks ties by it.
+    #[test]
+    fn the_walk_visits_a_parent_before_its_children_and_siblings_in_order() {
+        let body = r#"<Dimension Id="X" Status="Success">
+            <Element KEY="1" NAME="a">
+              <Element KEY="2" NAME="b"><Element KEY="3" NAME="c"/></Element>
+              <Element KEY="4" NAME="d"/>
+            </Element>
+            <Element KEY="5" NAME="e"/>
+        </Dimension>"#;
+        let parsed = parse_dimension_elements(body).unwrap();
+        let walked: Vec<(String, String)> = parsed
+            .roots
+            .iter()
+            .flat_map(Element::walk)
+            .map(|(path, e)| (e.key.clone(), path.join("/")))
+            .collect();
+        assert_eq!(
+            walked,
+            [
+                ("1", "a"),
+                ("2", "a/b"),
+                ("3", "a/b/c"),
+                ("4", "a/d"),
+                ("5", "e"),
+            ]
+            .map(|(k, p)| (k.to_owned(), p.to_owned()))
+        );
+        assert_eq!(parsed.len(), 5);
+        assert_eq!(parsed.by_key("4").map(|e| e.name.as_str()), Some("d"));
     }
 
     const UNITS: &str = include_str!("../../../fixtures/ins/dimension_units.xml");

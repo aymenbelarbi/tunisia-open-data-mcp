@@ -92,7 +92,7 @@ jobs:
           echo resource_map_live > drift-suites.txt
           started=$SECONDS
           set +e
-          cargo test -p tn-ckan-server --features live-tests \
+          cargo test --locked -p tn-ckan-server --features live-tests \
             --test resource_map_live -- --ignored --nocapture 2>&1 | tee drift.log
           status=${PIPESTATUS[0]}
           set -e
@@ -144,7 +144,7 @@ jobs:
             # exactly the one command whose failure is expected and recorded.
             set +e
             timeout --signal=INT --kill-after=60s 20m \
-              cargo test -p "$1" --features live-tests \
+              cargo test --locked -p "$1" --features live-tests \
               --test "$2" -- --ignored --nocapture 2>&1 | tee -a drift.log
             local status=${PIPESTATUS[0]}
             set -e
