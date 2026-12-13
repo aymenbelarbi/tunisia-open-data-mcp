@@ -843,7 +843,7 @@ pub const ORPHANED_HOSTS: &[(&str, &str)] = &[
 /// `tn_http::HostAllowlist` does the same before permitting one — and a check
 /// that normalises less than the allowlist it guards is a check a
 /// `openbaladiati.tn.` slips straight past.
-fn orphaned_host(url: &str) -> Option<(&'static str, &'static str)> {
+pub(crate) fn orphaned_host(url: &str) -> Option<(&'static str, &'static str)> {
     let host = url::Url::parse(url)
         .ok()?
         .host_str()?

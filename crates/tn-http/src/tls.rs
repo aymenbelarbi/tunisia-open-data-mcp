@@ -705,20 +705,6 @@ mod tests {
             "suffix of transport.tn",
         ),
         (
-            "openbaladiati.tn",
-            TlsProfile::Standard,
-            "ordinary chain, not yet exercised",
-        ),
-        (
-            "app.openbaladiati.tn",
-            TlsProfile::Standard,
-            // NXDOMAIN from the zone's own authoritative nameservers as of 2026-08-17,
-            // so this entry can never be exercised. Kept rather than deleted: the
-            // allowlist is also the record of what was once reachable, and #59 decides
-            // whether both openbaladiati hosts come out together.
-            "ordinary chain; host no longer resolves (2026-08-17)",
-        ),
-        (
             "www.commune-metouia.gov.tn",
             TlsProfile::Standard,
             "ordinary chain, not yet exercised",
