@@ -86,6 +86,24 @@ Both halves are properties of the API rather than conventions:
 `Freshness::Stale` becomes `tn_mcp_common::Caveat::Stale`, which becomes a sentence in the
 tool result. A stale answer is never presented as a current one.
 
+**Both states carry the age.** `Freshness::Fresh` holds how long ago the value was written, as
+`Stale` does, and `tn_mcp_common::CacheAge` carries that age and the stale flag to
+`ResultEnvelope::from_cache`. The answer's `source.retrieved_at` is the time of the call
+minus that age, so a value served from inside its window is dated when it was fetched, not
+when it was read (#159). Only a stale value also carries the caveat; a fresh hit adds no
+caveat, because the true time says it. `fetch` documents inherit the same time from the
+tool they call. Two edge cases have a stated rule:
+
+- A clock that moved backwards makes an entry look newer than it is. The subtraction
+  saturates, the age is zero, and the answer is dated at the call, never in the future.
+- An entry reloaded from the persistent INS cache after a restart keeps the time it was
+  written, because the disk stores that time. It is dated from it, not from the restart.
+
+The INS observation tools fetch their series for every call, so a fresh catalogue or
+dimension read does not date them; a stale one still does, with its caveat.
+`tests/conformance/tests/cache_freshness.rs` ages an entry with a controlled clock on the
+interior, environment, INS and CKAN file read paths and checks the reported time.
+
 ## 4. TTLs
 
 Two durations with different meanings:

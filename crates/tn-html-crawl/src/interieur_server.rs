@@ -337,6 +337,12 @@ pub struct DeepFetchArgs {
     pub id: String,
 }
 
+/// How old a cached read is, for [`ResultEnvelope::from_cache`]: the age, and whether it is
+/// past the freshness window.
+fn cache_age(freshness: &tn_cache::Freshness) -> tn_mcp_common::CacheAge {
+    tn_mcp_common::CacheAge::new(freshness.age(), freshness.is_stale())
+}
+
 /// The interior-ministry MCP server.
 #[derive(Clone)]
 pub struct InterieurMcpServer {
@@ -368,7 +374,7 @@ impl InterieurMcpServer {
             observer: Some(observer),
             ..tn_http::PortalClientConfig::default()
         })?;
-        Ok(Self::assemble(client, metrics))
+        Ok(Self::assemble(client, metrics, Arc::new(SystemClock)))
     }
 
     /// Build over a client the caller configured itself, such as one for pages served
@@ -376,20 +382,39 @@ impl InterieurMcpServer {
     /// caches but not that client's retries.
     #[must_use]
     pub fn over(client: InterieurClient) -> Self {
-        Self::assemble(client, Arc::new(tn_observability::Metrics::new()))
+        Self::assemble(
+            client,
+            Arc::new(tn_observability::Metrics::new()),
+            Arc::new(SystemClock),
+        )
     }
 
-    fn assemble(client: InterieurClient, metrics: Arc<tn_observability::Metrics>) -> Self {
+    /// As [`over`](Self::over), with the caches aging on `clock`, so a test can age an
+    /// entry without waiting twelve hours. The answers are still dated from the system
+    /// clock, so a test compares them with the time of the first call.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn over_with_clock(client: InterieurClient, clock: Arc<dyn tn_cache::Clock>) -> Self {
+        Self::assemble(client, Arc::new(tn_observability::Metrics::new()), clock)
+    }
+
+    fn assemble(
+        client: InterieurClient,
+        metrics: Arc<tn_observability::Metrics>,
+        clock: Arc<dyn tn_cache::Clock>,
+    ) -> Self {
         Self {
             client: Arc::new(client),
             index: Arc::new(
-                Cache::in_memory(presets::crawl_index()).counted_in(Arc::clone(&metrics)),
+                Cache::in_memory_with_clock(presets::crawl_index(), Arc::clone(&clock))
+                    .counted_in(Arc::clone(&metrics)),
             ),
             // Keyed on a dataset's slug, so bounded in bytes as well as in count.
             pages: Arc::new(
-                Cache::in_memory_within(
+                Cache::in_memory_within_with_clock(
                     presets::parsed_files(),
                     ByteBudget::new(presets::PARSED_FILES_BYTES, String::capacity),
+                    clock,
                 )
                 .counted_in(Arc::clone(&metrics)),
             ),
@@ -457,7 +482,7 @@ impl InterieurMcpServer {
         // repeated.
         let (rows, _cannot_report_staleness) = {
             let cached = self.catalogue().await?;
-            let age = cached.freshness.stale_age();
+            let age = cache_age(&cached.freshness);
             (cached.value, age)
         };
         let mut clean = Sanitiser::new(Budget::preview());
@@ -711,7 +736,7 @@ impl InterieurMcpServer {
     async fn detail(
         &self,
         slug: &str,
-    ) -> Result<(crate::interieur::DatasetDetail, Option<std::time::Duration>), ToolFailure> {
+    ) -> Result<(crate::interieur::DatasetDetail, tn_mcp_common::CacheAge), ToolFailure> {
         self.detail_in(Locale::French, slug).await
     }
 
@@ -724,7 +749,7 @@ impl InterieurMcpServer {
         &self,
         locale: Locale,
         slug: &str,
-    ) -> Result<(crate::interieur::DatasetDetail, Option<std::time::Duration>), ToolFailure> {
+    ) -> Result<(crate::interieur::DatasetDetail, tn_mcp_common::CacheAge), ToolFailure> {
         // The locale is in the cache key. Without it the Arabic page would
         // overwrite the French one for the same slug, and the next caller would
         // be served Arabic columns with no caveat saying so.
@@ -748,7 +773,7 @@ impl InterieurMcpServer {
             parse_detail_in(&page, &slug_owned, &base, locale).map_err(to_failure)
         })
         .await?;
-        Ok((parsed, cached.freshness.stale_age()))
+        Ok((parsed, cache_age(&cached.freshness)))
     }
 
     // ------------------------------------------------------------------ the tools
@@ -775,7 +800,7 @@ impl InterieurMcpServer {
         Parameters(args): Parameters<SearchArgs>,
     ) -> Result<Json<ResultEnvelope<DatasetSearch>>, ToolFailure> {
         let cached = self.catalogue().await?;
-        let mut stale_age = cached.freshness.stale_age();
+        let mut stale_age = cache_age(&cached.freshness);
         let rows = cached.value;
         let total_in_catalogue = rows.len();
 
@@ -786,7 +811,7 @@ impl InterieurMcpServer {
             match args.query.as_deref() {
                 Some(query) if is_arabic(query) => {
                     let arabic = self.catalogue_in(Locale::Arabic).await?;
-                    stale_age = stale_age.max(arabic.freshness.stale_age());
+                    stale_age = stale_age.older(cache_age(&arabic.freshness));
                     Some(
                         arabic
                             .value
@@ -932,8 +957,8 @@ impl InterieurMcpServer {
         // figure reconciled across four sources cannot be dated from the newest one.
         let stale_age = [&listed, &counted, &imadas, &capitals]
             .into_iter()
-            .filter_map(|r| r.as_ref().ok().and_then(|(_, age)| *age))
-            .max();
+            .filter_map(|r| r.as_ref().ok().map(|(_, age)| *age))
+            .fold(tn_mcp_common::CacheAge::NOW, tn_mcp_common::CacheAge::older);
 
         let listed = listed.map(|(detail, _)| detail);
         let counted = counted.map(|(detail, _)| detail);

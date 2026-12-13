@@ -37,9 +37,20 @@
 //! that matters, because absent from the list is precisely what all five defects looked
 //! like.
 
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex};
+
+use rmcp::handler::server::wrapper::Parameters;
+use tn_cache::{Clock as _, ManualClock};
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use tokio::net::TcpListener;
 
 /// One `get_or_refresh` call site.
 struct CacheSite {
@@ -49,10 +60,10 @@ struct CacheSite {
     caches: &'static str,
     /// The needle proving this file **reads** the freshness off the `Cached`.
     ///
-    /// `freshness.stale_age()` at every site. There were two forms while `rows.rs` still
-    /// matched on `Freshness::Stale` directly — which was the shape that attached the
-    /// caveat and left `retrieved_at` alone, so once that was fixed the second form had
-    /// no remaining use. One needle, because there is now one way to do it.
+    /// `cache_age(&…freshness)` at the three crawl and INS servers, `freshness.age()` in
+    /// `rows.rs`, which builds the `CacheAge` inline. This ledger is the cheap half of the
+    /// guard and only proves the read exists; the tests below it prove the answer is dated
+    /// from it (#159).
     ///
     /// The receiver is part of the needle on purpose. The first version of this looked
     /// for `stale_age` alone — which also matches the *parameter* of every
@@ -68,7 +79,7 @@ const CACHE_SITES: &[CacheSite] = &[
     CacheSite {
         file: "crates/tn-ckan-server/src/rows.rs",
         caches: "parsed tabular files",
-        surfaces: "freshness.stale_age()",
+        surfaces: "freshness.age()",
         reaches_the_caller: "ResultEnvelope::from_cache via rows::finish. This site \
                              attached Caveat::Stale from the day it was written and still \
                              dated the answer `now`, so the caveat and the timestamp \
@@ -77,7 +88,7 @@ const CACHE_SITES: &[CacheSite] = &[
     CacheSite {
         file: "crates/tn-html-crawl/src/environnement_server.rs",
         caches: "the workbook discovery, and each parsed inventory table",
-        surfaces: "freshness.stale_age()",
+        surfaces: "cache_age(&",
         reaches_the_caller: "ResultEnvelope::from_cache on both tools; the two ages are \
                              combined with max(), because an answer is only as fresh as \
                              its oldest part",
@@ -85,7 +96,7 @@ const CACHE_SITES: &[CacheSite] = &[
     CacheSite {
         file: "crates/tn-html-crawl/src/interieur_server.rs",
         caches: "the 21-page catalogue crawl, and each dataset detail page",
-        surfaces: "freshness.stale_age()",
+        surfaces: "cache_age(&",
         reaches_the_caller: "ResultEnvelope::from_cache on three tools, and \
                              DocumentMetadata on fetch. `search` cannot: SearchHits is \
                              `{ results }` by contract",
@@ -93,13 +104,16 @@ const CACHE_SITES: &[CacheSite] = &[
     CacheSite {
         file: "crates/tn-ins-client/src/server.rs",
         caches: "the cube catalogue, and each dimension's elements",
-        surfaces: "freshness.stale_age()",
+        surfaces: "cache_age(&",
         reaches_the_caller: "ResultEnvelope::from_cache via InsMcpServer::envelope; the \
                              catalogue and dimension ages are combined with max()",
     },
 ];
 
 /// Every site that caches an answer must say when it was fetched.
+///
+/// The source-text half. `a_value_served_from_inside_its_window_is_dated_when_it_was_fetched`
+/// below is the behavioural half: it seeds, ages and reads.
 #[test]
 fn every_cache_site_surfaces_staleness() {
     for site in CACHE_SITES {
@@ -197,4 +211,388 @@ fn walk(root: &std::path::Path) -> Vec<std::path::PathBuf> {
         }
     }
     out
+}
+
+// ---------------------------------------------------------------------- behaviour (#159)
+
+/// How far each test ages a cached value: inside the shortest freshness window of any of
+/// the four paths (twelve hours for a crawl index), so the value is **fresh**, not stale.
+const AGED: u64 = 11 * 60 * 60;
+
+/// The unix time now, from the system clock the envelopes use.
+fn system_now() -> u64 {
+    tn_cache::SystemClock.now_unix()
+}
+
+/// A cache clock that starts at the system time and can be moved forward.
+fn manual_clock() -> Arc<ManualClock> {
+    Arc::new(ManualClock::new(system_now()))
+}
+
+/// `retrieved_at` as the envelope renders it for `unix`.
+fn rendered(unix: u64) -> String {
+    tn_mcp_common::Provenance::new("any", unix).retrieved_at
+}
+
+/// A value read from the cache `AGED` seconds after it was written must say it was fetched
+/// then, not now. The system clock stamps the answer and the controlled clock ages the
+/// entry, so the right answer is `now - AGED` and the wrong one is `now`; the window
+/// between them is wide enough that a slow machine cannot blur the two.
+fn assert_dated_from_the_fetch(path: &str, retrieved_at: &str) {
+    let now = system_now();
+    let (earliest, latest) = (rendered(now - AGED - 300), rendered(now - AGED + 300));
+    assert!(
+        retrieved_at >= earliest.as_str() && retrieved_at <= latest.as_str(),
+        "{path}: a value served from inside its freshness window, fetched {AGED} s ago, was \
+         reported as retrieved at {retrieved_at}; the fetch was at about {latest} and the \
+         call is at {}. The answer states a fetch time at which nothing was fetched.",
+        rendered(now)
+    );
+}
+
+type Answer = (&'static str, &'static str, Vec<u8>);
+
+/// A loopback upstream answering every request with `answer`; returns its base URL and how
+/// many requests it has seen, which is how a test knows the second call came from the
+/// cache.
+async fn upstream(
+    answer: impl Fn(&str, &str) -> Answer + Send + Sync + 'static,
+) -> (String, Arc<Mutex<usize>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let base = format!("http://{}", listener.local_addr().expect("address"));
+    let count = Arc::new(Mutex::new(0_usize));
+    let seen = Arc::clone(&count);
+    let answer = Arc::new(answer);
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let seen = Arc::clone(&seen);
+            let answer = Arc::clone(&answer);
+            tokio::spawn(async move {
+                let mut request = Vec::new();
+                let mut buffer = [0_u8; 8192];
+                let text = loop {
+                    let Ok(read) = socket.read(&mut buffer).await else {
+                        return;
+                    };
+                    if read == 0 {
+                        return;
+                    }
+                    request.extend_from_slice(&buffer[..read]);
+                    let text = String::from_utf8_lossy(&request).into_owned();
+                    if let Some(end) = text.find("\r\n\r\n") {
+                        let length = text
+                            .lines()
+                            .find_map(|line| {
+                                line.to_ascii_lowercase()
+                                    .strip_prefix("content-length:")
+                                    .map(|n| n.trim().parse::<usize>().unwrap_or(0))
+                            })
+                            .unwrap_or(0);
+                        if request.len() >= end + 4 + length {
+                            break text;
+                        }
+                    }
+                };
+                *seen.lock().unwrap() += 1;
+                let mut words = text.split_whitespace();
+                let _method = words.next();
+                let path = words.next().unwrap_or_default().to_owned();
+                let (status, content_type, body) = answer(&path, &text);
+                let head = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\n\
+                     Content-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = socket.write_all(head.as_bytes()).await;
+                let _ = socket.write_all(&body).await;
+                let _ = socket.shutdown().await;
+            });
+        }
+    });
+    (base, count)
+}
+
+fn loopback_http(base: &str) -> tn_http::PortalClient {
+    tn_http::PortalClient::with_profile(
+        tn_http::TlsProfile::PlaintextHttp,
+        tn_http::HostAllowlist::from_hosts([base.trim_start_matches("http://")]),
+        tn_http::PortalClientConfig {
+            request_timeout: std::time::Duration::from_secs(20),
+            retry: tn_http::RetryPolicy::none(),
+            refuse_plaintext: false,
+            ..tn_http::PortalClientConfig::default()
+        },
+    )
+    .expect("client builds")
+}
+
+fn fixture(path: &str) -> Vec<u8> {
+    std::fs::read(repo_path(path)).unwrap_or_else(|e| panic!("fixture {path}: {e}"))
+}
+
+/// **The guard.** Each of the four read paths is called twice with a controlled clock:
+/// the second call comes from the cache, `AGED` seconds after the first, and must report
+/// the time the value was fetched.
+///
+/// It fails when the age is dropped at a call site: replace `cache_age(&…freshness)` with
+/// `CacheAge::NOW` (or `Fresh` loses its age) and every assertion below names the path
+/// that dated a day-old value `now`. The upstream is asked nothing on the second call, so
+/// the test cannot pass by refetching.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_value_served_from_inside_its_window_is_dated_when_it_was_fetched() {
+    // ------------------------------------------------------------------- INS catalogue
+    {
+        let (base, asked) = upstream(|_, _| {
+            (
+                "200 OK",
+                "text/xml; charset=utf-8",
+                fixture("fixtures/ins/get_structure.xml"),
+            )
+        })
+        .await;
+        let clock = manual_clock();
+        let catalogue = tn_cache::Cache::in_memory_with_clock(
+            tn_cache::policy::presets::ins_catalogue(),
+            clock.clone(),
+        );
+        let client = tn_ins_client::InsClient::over(
+            loopback_http(&base),
+            url::Url::parse(&base).expect("base"),
+        );
+        let server = tn_ins_client::InsMcpServer::over(client, catalogue);
+
+        let first = server.list_ins_cubes().await.expect("first call").0;
+        let requests = *asked.lock().unwrap();
+        assert!(requests > 0, "the first call did not reach the upstream");
+        assert!(first.source.retrieved_at >= rendered(system_now() - 300));
+
+        clock.advance_secs(AGED);
+        let second = server.list_ins_cubes().await.expect("second call").0;
+        assert_eq!(
+            *asked.lock().unwrap(),
+            requests,
+            "ins: the second call refetched"
+        );
+        assert_dated_from_the_fetch("ins list_ins_cubes", &second.source.retrieved_at);
+        assert!(
+            second
+                .caveats
+                .iter()
+                .all(|c| !matches!(c, tn_mcp_common::Caveat::Stale { .. })),
+            "a value inside its window is not stale"
+        );
+
+        let cube = first.data.cubes.first().expect("a cube").id.clone();
+        let fetched = server
+            .fetch(Parameters(tn_ins_client::InsFetchArgs {
+                id: format!("ins:cube:{cube}"),
+            }))
+            .await
+            .expect("fetch")
+            .0;
+        assert_dated_from_the_fetch(
+            "ins fetch",
+            &fetched.metadata.expect("metadata").retrieved_at,
+        );
+    }
+
+    // -------------------------------------------------------------- interior, crawl
+    {
+        let (base, asked) = upstream(|path, _| {
+            let file = if path.starts_with("/fr/catalog/") {
+                "crates/tn-html-crawl/fixtures/interieur-totals-table-2026-08-17.html"
+            } else {
+                "crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html"
+            };
+            ("200 OK", "text/html; charset=utf-8", fixture(file))
+        })
+        .await;
+        let clock = manual_clock();
+        let client = tn_html_crawl::InterieurClient::over(
+            loopback_http(&base),
+            url::Url::parse(&format!("{base}/")).expect("root"),
+        );
+        let server = tn_html_crawl::InterieurMcpServer::over_with_clock(client, clock.clone());
+        let search =
+            || server.search_interior_datasets(Parameters(tn_html_crawl::SearchArgs::default()));
+        let fetch = || {
+            server.fetch(Parameters(tn_html_crawl::InteriorFetchArgs {
+                id: "interieur:dataset:recorded".to_owned(),
+            }))
+        };
+
+        search().await.expect("first search");
+        fetch().await.expect("first fetch");
+        let requests = *asked.lock().unwrap();
+
+        clock.advance_secs(AGED);
+        let second = search().await.expect("second search").0;
+        let fetched = fetch().await.expect("second fetch").0;
+        assert_eq!(
+            *asked.lock().unwrap(),
+            requests,
+            "interior: a call refetched"
+        );
+        assert_dated_from_the_fetch(
+            "interior search_interior_datasets",
+            &second.source.retrieved_at,
+        );
+        assert_dated_from_the_fetch(
+            "interior fetch",
+            &fetched.metadata.expect("metadata").retrieved_at,
+        );
+    }
+
+    // ----------------------------------------------------------------- environment
+    {
+        let page = fixture("fixtures/html/environnement_open_data.html");
+        let workbook = fixture("fixtures/xlsx/inventaire_ANGED.xlsx");
+        let (base, asked) = upstream(move |path, _| {
+            if path.ends_with(".xlsx") {
+                (
+                    "200 OK",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    workbook.clone(),
+                )
+            } else {
+                ("200 OK", "text/html; charset=utf-8", page.clone())
+            }
+        })
+        .await;
+        let clock = manual_clock();
+        let client = tn_html_crawl::EnvironnementClient::over(
+            loopback_http(&base),
+            url::Url::parse(&format!("{base}/open-data")).expect("page"),
+        );
+        let server = tn_html_crawl::EnvironnementMcpServer::over_with_clock(client, clock.clone());
+        let list = || server.list_environment_inventories();
+        let fetch = || {
+            server.fetch(Parameters(tn_html_crawl::EnvironnementFetchArgs {
+                id: "environnement:sheet:ANGED".to_owned(),
+            }))
+        };
+
+        list().await.expect("first list");
+        fetch().await.expect("first fetch");
+        let requests = *asked.lock().unwrap();
+
+        clock.advance_secs(AGED);
+        let second = list().await.expect("second list").0;
+        let fetched = fetch().await.expect("second fetch").0;
+        assert_eq!(
+            *asked.lock().unwrap(),
+            requests,
+            "environment: a call refetched"
+        );
+        assert_dated_from_the_fetch(
+            "environment list_environment_inventories",
+            &second.source.retrieved_at,
+        );
+        assert_dated_from_the_fetch(
+            "environment fetch",
+            &fetched.metadata.expect("metadata").retrieved_at,
+        );
+    }
+
+    // ------------------------------------------------------------ CKAN file reads
+    {
+        use tn_ckan_server::{Downloads, PortalId, PortalProfile, ReadArgs};
+
+        const RESOURCE: &str = "0b9d2b1c-6c63-4a3a-8d0c-5f7a1c1e9a11";
+        let (base, _) = upstream(|_, _| {
+            (
+                "200 OK",
+                "application/json",
+                format!(
+                    r#"{{"success":true,"result":{{"id":"{RESOURCE}","url":"https://data.gov.tn/files/x.csv","format":"CSV","datastore_active":false}}}}"#
+                )
+                .into_bytes(),
+            )
+        })
+        .await;
+        let allowlist = tn_http::HostAllowlist::from_hosts([base.trim_start_matches("http://")]);
+        let mut config = tn_ckan_client::CkanClientConfig::new(&base).expect("base URL");
+        config.allowlist = allowlist;
+        let client = tn_ckan_client::CkanClient::over(
+            loopback_http(&base),
+            config,
+            tn_ckan_client::Capabilities::default(),
+        );
+
+        let clock = manual_clock();
+        let cache = tn_cache::Cache::in_memory_with_clock(
+            tn_cache::policy::presets::parsed_files(),
+            clock.clone(),
+        );
+        // Written at the controlled clock's time, as the first call's download would be.
+        let table = tn_tabular::parse_sheet(
+            b"a,b\n1,2\n3,4\n",
+            tn_tabular::TabularFormat::Csv,
+            &tn_tabular::IngestLimits::default(),
+            None,
+        )
+        .expect("a table");
+        let key = tn_mcp_common::cache_key(&format!("tabular-{RESOURCE}")).expect("key");
+        cache
+            .insert_complete(&key, Arc::new(table))
+            .await
+            .expect("seeded");
+        clock.advance_secs(AGED);
+
+        let args = ReadArgs {
+            portal: None,
+            resource_id: RESOURCE.to_owned(),
+            limit: None,
+            offset: None,
+            sheet: None,
+        };
+        let read = tn_ckan_server::read_tabular(
+            &client,
+            &PortalProfile::of(PortalId::DataGovTn),
+            &cache,
+            &Arc::new(Downloads::new(None)),
+            &args,
+        )
+        .await
+        .expect("a cached read");
+        assert_dated_from_the_fetch("ckan read_tabular_resource", &read.source.retrieved_at);
+    }
+}
+
+/// A clock that moved backwards and an entry written by an earlier process are reported by
+/// a stated rule (#159): the first is dated at the call (age zero, never a fetch time in
+/// the future), the second keeps the time it was written, because the write time is what
+/// the disk holds.
+#[tokio::test]
+async fn a_clock_that_moved_backwards_dates_the_answer_at_the_call() {
+    let clock = Arc::new(ManualClock::new(system_now() + 3 * 60 * 60));
+    let catalogue = tn_cache::Cache::in_memory_with_clock(
+        tn_cache::policy::presets::ins_catalogue(),
+        clock.clone(),
+    );
+    let key = tn_mcp_common::cache_key("ins-catalogue").expect("key");
+    let structure = tn_ins_client::parse_structure(
+        &String::from_utf8(fixture("fixtures/ins/get_structure.xml")).expect("utf-8"),
+    )
+    .expect("catalogue");
+    catalogue
+        .insert_complete(&key, Arc::new(structure))
+        .await
+        .expect("seeded");
+    // Back to the present: the entry now claims to have been written in the future.
+    clock.set(system_now());
+
+    let (base, asked) =
+        upstream(|_, _| ("500 Internal Server Error", "text/plain", Vec::new())).await;
+    let client =
+        tn_ins_client::InsClient::over(loopback_http(&base), url::Url::parse(&base).expect("base"));
+    let server = tn_ins_client::InsMcpServer::over(client, catalogue);
+    let answer = server.list_ins_cubes().await.expect("served from cache").0;
+    assert_eq!(*asked.lock().unwrap(), 0, "the cache was not used");
+    assert!(
+        answer.source.retrieved_at <= rendered(system_now() + 5)
+            && answer.source.retrieved_at >= rendered(system_now() - 300),
+        "dated {}",
+        answer.source.retrieved_at
+    );
 }

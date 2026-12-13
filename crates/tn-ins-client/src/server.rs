@@ -346,6 +346,12 @@ pub struct DeepFetchArgs {
     pub id: String,
 }
 
+/// How old a cached read is, for [`ResultEnvelope::from_cache`]: the age, and whether it is
+/// past the freshness window.
+fn cache_age(freshness: &tn_cache::Freshness) -> tn_mcp_common::CacheAge {
+    tn_mcp_common::CacheAge::new(freshness.age(), freshness.is_stale())
+}
+
 /// The INS MCP server.
 #[derive(Clone)]
 pub struct InsMcpServer {
@@ -655,7 +661,7 @@ impl InsMcpServer {
 
         // Oldest of the two, as in `get_ins_observations`: this answer rests on the
         // catalogue for the cube and on the dimension for every match in it.
-        let stale_age = [stale_age, elements_age].into_iter().flatten().max();
+        let stale_age = stale_age.older(elements_age);
         let mut envelope = note_cleaning(
             self.envelope(
                 IndicatorSearch {
@@ -937,7 +943,7 @@ impl InsMcpServer {
         // reads `search_ins_indicators` uses. A dimension that cannot be read leaves its
         // keys unnamed rather than failing an answer that has its numbers (TOOL-15).
         let mut labels = crate::observations::CoordinateLabels::new();
-        let mut labels_age = None;
+        let mut labels_age = tn_mcp_common::CacheAge::NOW;
         // Only dimensions the cube declares. The attribute names in GetData are the
         // portal's, over plaintext, and one label request went out per distinct name: a
         // response could choose how many requests a single call made (review SEC-03). The
@@ -953,7 +959,7 @@ impl InsMcpServer {
             let Ok((dimension_elements, age)) = self.dimension(&cube.id, dimension).await else {
                 continue;
             };
-            labels_age = [labels_age, age].into_iter().flatten().max();
+            labels_age = labels_age.older(age);
             for observation in &series.observations {
                 if let Some(key) = observation.coordinates.get(dimension)
                     && let Some(element) = dimension_elements.by_key(key)
@@ -1028,10 +1034,15 @@ impl InsMcpServer {
         // cube's shape and the dimension elements give the attribution printed beside every
         // figure; an answer built from a fresh catalogue and a day-old dimension is a
         // day-old answer, and citing the newer half would be the same misdating this fixes.
+        //
+        // Only a *stale* part dates the answer here. The observations themselves are never
+        // cached (MCP-03): they were fetched for this call, so a catalogue or dimension read
+        // from inside its window must not push `retrieved_at` back to when that metadata was
+        // fetched (#159). A stale one still does, as before, with its caveat.
         let stale_age = [stale_age, elements_age, labels_age]
             .into_iter()
-            .flatten()
-            .max();
+            .filter(|age| age.is_stale())
+            .fold(tn_mcp_common::CacheAge::NOW, tn_mcp_common::CacheAge::older);
         let mut envelope = note_cleaning(self.envelope(result, stale_age), &clean);
         match &outcome {
             crate::observations::Outcome::Data => {}
@@ -1213,11 +1224,17 @@ impl InsMcpServer {
             title: detail.data.name.clone(),
             text,
             url: None,
-            metadata: Some(tn_mcp_common::DocumentMetadata::new(
-                PORTAL,
-                tn_cache::Clock::now_unix(&tn_cache::SystemClock),
-                &detail.caveats,
-            )),
+            // Inherited from the envelope: `describe_ins_cube` has already dated this answer
+            // from when the catalogue was fetched (#159).
+            metadata: Some(tn_mcp_common::DocumentMetadata {
+                portal: PORTAL.to_owned(),
+                retrieved_at: detail.source.retrieved_at.clone(),
+                caveats: detail
+                    .caveats
+                    .iter()
+                    .map(tn_mcp_common::Caveat::describe)
+                    .collect(),
+            }),
         }))
     }
 
@@ -1229,9 +1246,7 @@ impl InsMcpServer {
     /// every INS answer stamped itself with *now* and said nothing.
     ///
     /// Shared with the cache rather than copied out of it: 78 cubes, on every call.
-    async fn catalogue(
-        &self,
-    ) -> Result<(Arc<Catalogue>, Option<std::time::Duration>), ToolFailure> {
+    async fn catalogue(&self) -> Result<(Arc<Catalogue>, tn_mcp_common::CacheAge), ToolFailure> {
         let key = tn_mcp_common::cache_key("ins-catalogue")?;
         let client = Arc::clone(&self.client);
         tn_mcp_common::progress::phase("fetching the INS catalogue");
@@ -1243,7 +1258,7 @@ impl InsMcpServer {
                 client.structure().await.map_err(to_failure)
             })
             .await?;
-        Ok((hit.value, hit.freshness.stale_age()))
+        Ok((hit.value, cache_age(&hit.freshness)))
     }
 
     /// One dimension's elements, fetched once and cached.
@@ -1251,7 +1266,7 @@ impl InsMcpServer {
         &self,
         cube_id: &str,
         dimension_id: &str,
-    ) -> Result<(Arc<DimensionElements>, Option<std::time::Duration>), ToolFailure> {
+    ) -> Result<(Arc<DimensionElements>, tn_mcp_common::CacheAge), ToolFailure> {
         // Ids come from the catalogue, but they become a cache filename, so
         // they are validated rather than trusted.
         let key = tn_mcp_common::cache_key(&format!("ins-dim-{cube_id}-{dimension_id}"))?;
@@ -1283,7 +1298,7 @@ impl InsMcpServer {
             )
             .suggesting("Call `describe_ins_cube` for this cube's real dimension ids."));
         }
-        let age = hit.freshness.stale_age();
+        let age = cache_age(&hit.freshness);
         Ok((hit.value, age))
     }
 
@@ -1292,7 +1307,7 @@ impl InsMcpServer {
     /// Both are unconditional. The portal serves no HTTPS at all, and every one
     /// of these four tools returns cube names, indicator names or attribution
     /// lines — free text out of the portal's XML in all three cases.
-    fn envelope<T>(&self, data: T, stale_age: Option<std::time::Duration>) -> ResultEnvelope<T> {
+    fn envelope<T>(&self, data: T, stale_age: tn_mcp_common::CacheAge) -> ResultEnvelope<T> {
         ResultEnvelope::from_cache(data, "ins", BASE_URL, SystemClock.now_unix(), stale_age)
             .with_caveat(Caveat::PlaintextTransport {
                 host: "dataportal.ins.tn".to_owned(),

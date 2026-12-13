@@ -14,8 +14,14 @@ use crate::policy::CachePolicy;
 /// described to one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Freshness {
-    /// Within the TTL.
-    Fresh,
+    /// Within the TTL. Still carries how long ago the value was written: a value served
+    /// from inside its window was not fetched for this call, and the answer built from it
+    /// must say when it was (#159).
+    Fresh {
+        /// How long ago the value was written; zero for one fetched for this call, and
+        /// for an entry whose write time is ahead of a clock that moved backwards.
+        age: Duration,
+    },
     /// Past the TTL but inside the grace period, and served only because a
     /// refresh failed.
     Stale {
@@ -31,31 +37,16 @@ impl Freshness {
         matches!(self, Self::Stale { .. })
     }
 
-    /// The age, when this value is stale; `None` when it is fresh.
+    /// How long ago the value was written, fresh or stale.
     ///
-    /// The shape a caller actually needs. [`Self::age`] returns `Duration::ZERO` for a
-    /// fresh value, so `if age > ZERO` is the sort of test that reads as a guard and is
-    /// a coin flip on a clock — and [`Self::is_stale`] answers the question without
-    /// carrying the number the answer needs. Both existed; five of the seven
-    /// `get_or_refresh` callers used neither, and returned the value alone.
-    ///
-    /// Feeds `tn_mcp_common::ResultEnvelope::from_cache`, which is the other half: this
-    /// says how old, that one says it out loud and stops the provenance claiming a fetch
-    /// that did not happen.
-    #[must_use]
-    pub const fn stale_age(&self) -> Option<Duration> {
-        match self {
-            Self::Fresh => None,
-            Self::Stale { age } => Some(*age),
-        }
-    }
-
-    /// Age of the value, zero when fresh.
+    /// Feeds `tn_mcp_common::CacheAge` and `ResultEnvelope::from_cache`, which date the
+    /// answer from it: a value served from inside its window was not fetched for this
+    /// call, and the answer must not say it was (#159). With [`Self::is_stale`] it is
+    /// everything a caller needs.
     #[must_use]
     pub const fn age(&self) -> Duration {
         match self {
-            Self::Fresh => Duration::ZERO,
-            Self::Stale { age } => *age,
+            Self::Fresh { age } | Self::Stale { age } => *age,
         }
     }
 }
@@ -123,7 +114,7 @@ impl<T> StoredEntry<T> {
         let age = Duration::from_secs(now_unix.saturating_sub(self.cached_at_unix));
 
         if age <= policy.ttl() {
-            Some(Freshness::Fresh)
+            Some(Freshness::Fresh { age })
         } else if age <= policy.max_age() {
             Some(Freshness::Stale { age })
         } else {
@@ -155,11 +146,16 @@ mod tests {
     fn inside_the_ttl_is_fresh() {
         assert_eq!(
             entry(1_000).freshness(1_000, &policy()),
-            Some(Freshness::Fresh)
+            Some(Freshness::Fresh {
+                age: Duration::ZERO
+            })
         );
+        // A fresh value still says how old it is (#159).
         assert_eq!(
             entry(1_000).freshness(1_060, &policy()),
-            Some(Freshness::Fresh)
+            Some(Freshness::Fresh {
+                age: Duration::from_secs(60)
+            })
         );
     }
 
@@ -185,7 +181,9 @@ mod tests {
         // wrapping to an age of half a billion years.
         assert_eq!(
             entry(2_000).freshness(1_000, &policy()),
-            Some(Freshness::Fresh)
+            Some(Freshness::Fresh {
+                age: Duration::ZERO
+            })
         );
     }
 
@@ -194,7 +192,9 @@ mod tests {
         let never = CachePolicy::never();
         assert_eq!(
             entry(1_000).freshness(1_000, &never),
-            Some(Freshness::Fresh)
+            Some(Freshness::Fresh {
+                age: Duration::ZERO
+            })
         );
         // Zero TTL means anything at all past the same second is gone; the
         // cache itself short-circuits before reaching here.

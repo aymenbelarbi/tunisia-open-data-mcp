@@ -310,7 +310,7 @@ pub(crate) async fn query_rows(
         profile,
         Source::DataStore(resource_id),
         caveats,
-        None,
+        tn_mcp_common::CacheAge::NOW,
     ))
 }
 
@@ -375,7 +375,13 @@ fn not_queryable(
     // Cites the call that answered: `resource_show`, which said the resource holds no
     // DataStore table. Not `datastore_search`, which was never sent and which CKAN
     // answers with Not Found for such a resource (review CORR-01).
-    finish(result, profile, Source::Record(resource_id), caveats, None)
+    finish(
+        result,
+        profile,
+        Source::Record(resource_id),
+        caveats,
+        tn_mcp_common::CacheAge::NOW,
+    )
 }
 
 /// Download and parse a resource file.
@@ -471,7 +477,7 @@ pub async fn read_tabular(
 
     // Handed to `finish` rather than pushed here, so the caveat and the timestamp come
     // from the one fact and cannot disagree.
-    let stale_age = table.freshness.stale_age();
+    let stale_age = tn_mcp_common::CacheAge::new(table.freshness.age(), table.freshness.is_stale());
     let mut caveats = Vec::new();
     let table = table.value;
 
@@ -789,7 +795,7 @@ pub async fn read_pdf(
         profile,
         Source::Download(&url),
         caveats,
-        None,
+        tn_mcp_common::CacheAge::NOW,
     ))
 }
 
@@ -992,7 +998,7 @@ fn finish<T>(
     profile: &PortalProfile,
     source: Source<'_>,
     mut caveats: Vec<Caveat>,
-    stale_age: Option<std::time::Duration>,
+    stale_age: tn_mcp_common::CacheAge,
 ) -> ResultEnvelope<T> {
     let fetched = match source {
         Source::Download(url) => Some(url),
@@ -1406,7 +1412,7 @@ mod tests {
             &PortalProfile::of(PortalId::DataGovTn),
             Source::Download(&url),
             Vec::new(),
-            None,
+            tn_mcp_common::CacheAge::NOW,
         );
 
         assert!(
@@ -1436,7 +1442,7 @@ mod tests {
             &PortalProfile::of(PortalId::DataGovTn),
             Source::Download(&url),
             Vec::new(),
-            None,
+            tn_mcp_common::CacheAge::NOW,
         );
         assert!(envelope.caveats.is_empty(), "{:?}", envelope.caveats);
     }
@@ -1453,7 +1459,7 @@ mod tests {
             &PortalProfile::of(PortalId::Openculture),
             Source::Download(&url),
             Vec::new(),
-            None,
+            tn_mcp_common::CacheAge::NOW,
         );
 
         let plaintext = envelope
@@ -1682,14 +1688,14 @@ mod tests {
             &PortalProfile::of(PortalId::DataGovTn),
             Source::Download(&url),
             Vec::new(),
-            Some(age),
+            tn_mcp_common::CacheAge::stale(age),
         );
         let fresh = finish(
             (),
             &PortalProfile::of(PortalId::DataGovTn),
             Source::Download(&url),
             Vec::new(),
-            None,
+            tn_mcp_common::CacheAge::NOW,
         );
 
         assert!(

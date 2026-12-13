@@ -203,7 +203,7 @@ impl EnvironnementMcpServer {
             observer: Some(observer),
             ..tn_http::PortalClientConfig::default()
         })?;
-        Ok(Self::assemble(client, metrics))
+        Ok(Self::assemble(client, metrics, Arc::new(SystemClock)))
     }
 
     /// Build over a client the caller configured itself, such as one for a page served
@@ -211,21 +211,40 @@ impl EnvironnementMcpServer {
     /// caches but not that client's retries.
     #[must_use]
     pub fn over(client: EnvironnementClient) -> Self {
-        Self::assemble(client, Arc::new(tn_observability::Metrics::new()))
+        Self::assemble(
+            client,
+            Arc::new(tn_observability::Metrics::new()),
+            Arc::new(SystemClock),
+        )
     }
 
-    fn assemble(client: EnvironnementClient, metrics: Arc<tn_observability::Metrics>) -> Self {
+    /// As [`over`](Self::over), with the caches aging on `clock`, so a test can age an
+    /// entry without waiting twenty-four hours. The answers are still dated from the
+    /// system clock, so a test compares them with the time of the first call.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn over_with_clock(client: EnvironnementClient, clock: Arc<dyn tn_cache::Clock>) -> Self {
+        Self::assemble(client, Arc::new(tn_observability::Metrics::new()), clock)
+    }
+
+    fn assemble(
+        client: EnvironnementClient,
+        metrics: Arc<tn_observability::Metrics>,
+        clock: Arc<dyn tn_cache::Clock>,
+    ) -> Self {
         Self {
             client: Arc::new(client),
             workbooks: Arc::new(
-                Cache::in_memory(presets::crawl_index()).counted_in(Arc::clone(&metrics)),
+                Cache::in_memory_with_clock(presets::crawl_index(), Arc::clone(&clock))
+                    .counted_in(Arc::clone(&metrics)),
             ),
             // Bounded in bytes as well as in count: a workbook parses to a table that can
             // hold five million cells (CODE-15).
             parsed: Arc::new(
-                Cache::in_memory_within(
+                Cache::in_memory_within_with_clock(
                     presets::parsed_files(),
                     ByteBudget::new(presets::PARSED_FILES_BYTES, TabularTable::approximate_bytes),
+                    clock,
                 )
                 .counted_in(Arc::clone(&metrics)),
             ),
@@ -393,10 +412,7 @@ impl EnvironnementMcpServer {
         // The **oldest** of the two: this answer rests on the discovery that found the
         // workbook and on the parse of the workbook itself, and a fresh table read out of
         // a day-old inventory is a day-old answer about what the ministry publishes.
-        let stale_age = [discovery_age, table.freshness.stale_age()]
-            .into_iter()
-            .flatten()
-            .max();
+        let stale_age = discovery_age.older(cache_age(&table.freshness));
         let mut caveats = Vec::new();
         let table = table.value;
 
@@ -574,11 +590,18 @@ impl EnvironnementMcpServer {
             title: format!("{} data inventory", table.data.agency),
             text,
             url: table.source.url.clone(),
-            metadata: Some(tn_mcp_common::DocumentMetadata::new(
-                PORTAL,
-                tn_cache::Clock::now_unix(&tn_cache::SystemClock),
-                &table.caveats,
-            )),
+            // Inherited from the envelope rather than stamped again: `read_environment_inventory`
+            // has already dated this answer from when the workbook was fetched, and the
+            // current clock here said "now" for a table up to a day old (#159).
+            metadata: Some(tn_mcp_common::DocumentMetadata {
+                portal: PORTAL.to_owned(),
+                retrieved_at: table.source.retrieved_at.clone(),
+                caveats: table
+                    .caveats
+                    .iter()
+                    .map(tn_mcp_common::Caveat::describe)
+                    .collect(),
+            }),
         }))
     }
 
@@ -591,7 +614,7 @@ impl EnvironnementMcpServer {
     /// is published needs to know.
     async fn workbooks(
         &self,
-    ) -> Result<(Arc<Vec<Workbook>>, Option<std::time::Duration>), ToolFailure> {
+    ) -> Result<(Arc<Vec<Workbook>>, tn_mcp_common::CacheAge), ToolFailure> {
         let key = tn_mcp_common::cache_key("env-workbooks")?;
         let client = Arc::clone(&self.client);
         let metrics = Arc::clone(&self.metrics);
@@ -640,11 +663,11 @@ impl EnvironnementMcpServer {
             })
             .await
             .map_err(|e: Arc<CrawlError>| crate::mcp::to_failure(&e, FINDING_A_SLUG))?;
-        let age = hit.freshness.stale_age();
+        let age = cache_age(&hit.freshness);
         Ok((hit.value, age))
     }
 
-    fn envelope<T>(&self, data: T, stale_age: Option<std::time::Duration>) -> ResultEnvelope<T> {
+    fn envelope<T>(&self, data: T, stale_age: tn_mcp_common::CacheAge) -> ResultEnvelope<T> {
         ResultEnvelope::from_cache(
             data,
             "environnement",
@@ -653,6 +676,12 @@ impl EnvironnementMcpServer {
             stale_age,
         )
     }
+}
+
+/// How old a cached read is, for [`ResultEnvelope::from_cache`]: the age, and whether it is
+/// past the freshness window.
+fn cache_age(freshness: &tn_cache::Freshness) -> tn_mcp_common::CacheAge {
+    tn_mcp_common::CacheAge::new(freshness.age(), freshness.is_stale())
 }
 
 /// Convert a parsed cell to JSON, sanitising the one arm that needs it.

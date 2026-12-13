@@ -615,7 +615,9 @@ where
         match result {
             Ok(value) => Ok(Cached {
                 value,
-                freshness: crate::Freshness::Fresh,
+                freshness: crate::Freshness::Fresh {
+                    age: std::time::Duration::ZERO,
+                },
             }),
             Err(e) => self.fall_back(key, e).await,
         }
