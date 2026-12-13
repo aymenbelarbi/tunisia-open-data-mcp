@@ -34,10 +34,15 @@ if '--out' in sys.argv: OUT = sys.argv[sys.argv.index('--out') + 1]
 ADR_OUT = os.path.join(os.path.dirname(OUT), 'decisions')
 AUDIT_COMMIT = 'ce34489844a60e6f81ae974727da98f8d1a5994b'
 AUDIT_DATE = '2026-12-11'
-MARKERS = ('<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on '
-           f'{AUDIT_DATE} at commit {AUDIT_COMMIT[:7]}, so checking them against a later tree would report the record, not a defect. -->\n'
-           '<!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in '
-           'check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->')
+# The repository's count guards (tests/conformance/tests/documented_counts.rs) allow very few documents to
+# opt out, so the audit documents carry no historical-count marker: every count they state has to be a real one.
+# A file named in COUNT_OPT_OUT (normally none) gets the marker; use it only as a last resort.
+COUNT_OPT_OUT = set(a for a in (os.environ.get('AUDIT_COUNT_OPT_OUT') or '').split(',') if a)
+HIST_MARKER = ('<!-- historical-count: a dated audit record. Its counts are quoted as they were measured on '
+               f'{AUDIT_DATE} at commit {AUDIT_COMMIT[:7]}, so checking them against a later tree would report the record, not a defect. -->\n')
+REFUTED_MARKER = ('<!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in '
+                  'check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->')
+MARKERS = REFUTED_MARKER
 CAT_FILES = {
     1: '01-product-boundary-and-value-proposition.md',
     2: '02-capability-architecture-and-mcp-surface.md',

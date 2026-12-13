@@ -1,6 +1,6 @@
 ## How to read this roadmap
 
-Issues and milestones live in GitHub. This file mirrors them, so if the two disagree, GitHub is the record. A milestone here groups issues that together deliver one outcome. Milestones carry no dates or estimates. Every issue names an owner role (Product Owner, Technical Lead, Data Steward, Security Owner, Commercial Owner or Legal Counsel), never a person. A Decision issue asks an accountable role to choose, and every recommendation stays a proposal until that role approves it. Planned issues are written as [[I-014]]; existing GitHub issues are written as [[#67]].
+Issues and milestones live in GitHub. This file mirrors them, so if the two disagree, GitHub is the record. A milestone here groups issues that together deliver one outcome. Milestones carry no dates or estimates. Every issue names an owner role (Product Owner, Technical Lead, Data Steward, Security Owner, Commercial Owner or Legal Counsel), never a person. A Decision issue asks an accountable role to choose, and every recommendation stays a proposal until that role approves it. Planned issues are written as [[I-014]]; existing GitHub issues are written as [[#67]]. The plan has 7 milestones, 248 new issues and 3 reused existing issues.
 
 ## Sequence
 
@@ -9,11 +9,11 @@ The order follows blocking relations, not the calendar.
 1. Architecture baseline and owner decisions (M1) starts at once. Its decisions frame most other milestones.
 2. Verified build, supply chain and first release (M2) also starts at once and needs no decision, so later changes land on a verified baseline.
 3. Truthful results (M3) and security (M4) begin with fixes that wait for nothing: silent omissions, silent alteration of spreadsheet content, parser bounds and the download allowlist. The general vocabularies and the remote-edge design follow their decisions.
-4. Shared semantics and reference data (M5) follows the model and reference-authority decisions in M1.
+4. Shared semantics and reference data (M5) follows the canonical-model and reference-authority decisions in M1 ([[I-027]] and [[I-030]]). Some normalisation fixes in M5 wait for nothing and can start earlier.
 5. Measured performance (M6) decides workload classes and the per-call deadline first, then builds the measurement harness, then optimises.
 6. Stable contracts and developer readiness (M7) runs alongside the rest. Optional MCP features wait for the product and security decisions.
 
-The transition plan in the proposed target architecture orders the work the same way.
+The transition plan in the proposed target architecture follows a similar order: fixes that wait for nothing come first, the owner decisions follow, and work that depends on them comes after. It is ordered by steps, not by these milestones, so the two do not match one to one.
 
 ## Decision prerequisites
 
@@ -23,22 +23,23 @@ The transition plan in the proposed target architecture orders the work the same
 - [[I-023]], Legal Counsel: qualified legal review of reuse and attribution terms for every source. It unblocks the commercial-model and source-combination decisions. This audit gives no legal conclusion.
 - [[I-051]], Legal Counsel: the posture for person-level data in relayed rows. It waits for the dated register in [[I-141]] and then unblocks any filtering hook.
 - [[I-032]], Product Owner: identity classes and whether OAuth-only clients are v1 targets. It unblocks the tenancy and remote-authorisation decisions.
-- [[I-048]] and [[I-049]], Product Owner and Technical Lead: workload classes and the per-call deadline. They unblock the harness and the latency bounds in M6.
+- [[I-048]], Product Owner: workload classes and performance objectives. It unblocks the measurement harness, admission control and model evaluation.
+- [[I-049]], Technical Lead: the per-call deadline and the retry, fan-out and partial-result budgets. It unblocks the shared retry deadline, the cache-refresh deadline, fan-out limits, admission control and the worst-case time and memory check in M6.
 
 ## Blockers outside the backlog
 
-GitHub Actions starts no job, because the account's billing block refuses every run. Only the repository owner can clear it. Until then no issue can be shown green by continuous integration, and the local script `scripts/ci-local.sh` is the only verdict, with no macOS leg. [[I-217]] confirms jobs run again once it is cleared, and the first release depends on it.
+GitHub Actions starts no job, because a billing condition on the account refuses every run; [[#93]] records the billing annotation. Only the owner of the GitHub account can clear it, and whether it has been cleared since the audit is not established. Until then no issue can be shown green by continuous integration, and the local script `scripts/ci-local.sh` is the only verdict, with the macOS and Windows legs unverified. [[I-217]] confirms jobs run again once it is cleared, and the first release depends on it.
 
-Portal reachability limits live evidence. The transport portal has not answered since 2026-10-12, and the INS portal answered 403 to every request from the audit network (see [[#93]]). That is a property of the network used, not proof about the portals.
+Portal reachability limits live evidence. The transport portal is recorded as not answering since 2026-10-12 (see [[#66]]). The Tunisian government hosts were not reachable from the audit environment and the live suites were not run. That is a property of the network used, not proof about the portals.
 
-Repository visibility, the release tag route, enabling Dependabot alerts and the first version number stay with the repository owner, as listed in [[#68]].
+Decisions and actions that only the repository owner can take are consolidated in [[#68]]. [[#55]] names the release tag route and repository visibility for attestations among the first-release prerequisites.
 
 ## Relation to the existing roadmap
 
-The repository's own roadmap is [[#67]], with epics [[#76]] to [[#83]], owner decisions in [[#68]] and open items in [[#93]]. This backlog adds issues beneath them and does not replace them.
+The repository's own roadmap is [[#67]], with epics [[#76]] to [[#83]] (of which [[#78]] is closed), owner decisions in [[#68]] and open items in [[#93]]. This backlog adds issues beneath them and does not replace them.
 
-Three existing issues were reused because their goal and root cause match audit findings: [[#55]] (the first-release tracker), [[#76]] (documentation that is true on first run) and [[#77]] (the first public release). Others, such as [[#57]] and [[#79]] to [[#83]], are cited as related.
+Three existing issues were reused because their goal and root cause match audit findings: [[#55]] (the first-release publish and image jobs), [[#76]] (documentation that is true on first run) and [[#77]] (the first public release). Others, such as [[#57]] and [[#79]] to [[#83]], are cited as related.
 
-The repository's milestone labels and its M7 to M21 epic names are an older convention. The milestones M1 to M7 here are a separate grouping by outcome, and the numbers do not correspond.
+The repository's M7 to M21 epic names are an older convention. The milestones M1 to M7 here are a separate grouping by outcome, and the numbers do not correspond.
 
 <!-- ROADMAP-COMPLETE -->
