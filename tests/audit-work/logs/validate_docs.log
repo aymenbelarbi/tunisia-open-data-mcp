@@ -1,0 +1,49 @@
+== question register parses as CSV with 252 unique rows and no blank status: python3 -
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/home/user/tn-gov-data-mcp/docs/05-architecture/audit-2026-12/question-register.csv'
+== Mermaid blocks parse: bash -c cd /tmp/claude-0/s/915362962993/scratchpad/node-tools && node /tmp/claude-0/s/915362962993/scratchpad/audit/tools/validate_mermaid.js /home/user/tn-gov-data-mcp/docs/05-architecture/audit-2026-12/*.md /home/user/tn-gov-data-mcp/docs/05-architecture/decisions/*.md
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '/home/user/tn-gov-data-mcp/docs/05-architecture/audit-2026-12/*.md'
+    at Object.readFileSync (node:fs:440:20)
+    at /tmp/claude-0/s/915362962993/scratchpad/audit/tools/validate_mermaid.js:9:22
+    at Object.<anonymous> (/tmp/claude-0/s/915362962993/scratchpad/audit/tools/validate_mermaid.js:28:3)
+    at Module.<anonymous> (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/home/user/tn-gov-data-mcp/docs/05-architecture/audit-2026-12/*.md'
+}
+
+Node.js v22.23.5
+== Markdown lint (default rules; line length, inline HTML, first-line heading and table style off): bash -c cd /tmp/claude-0/s/915362962993/scratchpad/node-tools && ./node_modules/.bin/markdownlint-cli2 '/home/user/tn-gov-data-mcp/docs/05-architecture/audit-2026-12/*.md' '/home/user/tn-gov-data-mcp/docs/05-architecture/decisions/*.md'
+markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)
+Finding: /home/user/tn-gov-data-mcp/docs/05-architecture/audit-2026-12/*.md /home/user/tn-gov-data-mcp/docs/05-architecture/decisions/*.md
+Linting: 0 files
+Summary: 0 issues in 0 files
+== repository docs check (index, links, refuted endpoints): bash -c cd /home/user/tn-gov-data-mcp && ./scripts/check-docs.sh
+==> Canonical spec files
+==> Empty stubs
+==> Evidence document
+==> Refuted endpoints
+==> Index integrity
+==> Index completeness
+==> Internal links
+==> Derived inventories
+Derived inventories are current.
+Doc tree OK.
+== no hand-written working labels or scratch paths in published docs: bash -c ! grep -rnE 'tests/audit-work|/tmp/claude|scratchpad|\[\[[A-Z#]' /home/user/tn-gov-data-mcp/docs/05-architecture/audit-2026-12 /home/user/tn-gov-data-mcp/docs/05-architecture/decisions
+grep: /home/user/tn-gov-data-mcp/docs/05-architecture/audit-2026-12: No such file or directory
+grep: /home/user/tn-gov-data-mcp/docs/05-architecture/decisions: No such file or directory
+== every decision record is PROPOSED: bash -c for f in /home/user/tn-gov-data-mcp/docs/05-architecture/decisions/ADR-*.md; do grep -qE '\| *Status *\| *`?PROPOSED' $f || { echo $f; exit 1; }; done
+grep: /home/user/tn-gov-data-mcp/docs/05-architecture/decisions/ADR-*.md: No such file or directory
+/home/user/tn-gov-data-mcp/docs/05-architecture/decisions/ADR-*.md

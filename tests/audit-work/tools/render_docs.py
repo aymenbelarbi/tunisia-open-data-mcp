@@ -383,7 +383,7 @@ def render_csv():
     buf = io.StringIO(newline='')
     w = csv.writer(buf, quoting=csv.QUOTE_ALL, lineterminator='\n')
     w.writerow(cols)
-    for q in QIDS:
+    for q in sorted(QIDS):   # the register is in question-id order; the category documents keep the bank's order
         Q = QMAP[q]; r = RECORDS.get(q)
         if not r: continue
         keys = issues_for_question(q)
