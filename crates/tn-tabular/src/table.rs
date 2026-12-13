@@ -44,7 +44,16 @@ impl Cell {
         match self {
             Self::Integer(i) => Some(*i as f64),
             Self::Float(f) => Some(*f),
-            Self::Text(s) => s.trim().replace(',', ".").parse().ok(),
+            Self::Text(s) => {
+                let t = s.trim();
+                let grouped = strip_thousands(t);
+                grouped
+                    .as_deref()
+                    .unwrap_or(t)
+                    .replace(',', ".")
+                    .parse()
+                    .ok()
+            }
             Self::Null | Self::Boolean(_) => None,
         }
     }
@@ -54,6 +63,38 @@ impl Cell {
     pub fn is_null(&self) -> bool {
         matches!(self, Self::Null) || matches!(self, Self::Text(s) if s.trim().is_empty())
     }
+}
+
+/// A number written with spaces between its thousands: `1 234`, `12 345,5`.
+///
+/// Space, no-break space (U+00A0) and narrow no-break space (U+202F) all occur in French
+/// and Arabic-locale exports. The groups must be the shape of thousands, one to three
+/// digits and then groups of exactly three, so `2020 2021` is not read as one number.
+/// `None` when the text has no such separator or is not shaped like that.
+fn strip_thousands(text: &str) -> Option<String> {
+    const SEPARATORS: [char; 3] = [' ', '\u{a0}', '\u{202f}'];
+    if !text.contains(SEPARATORS) {
+        return None;
+    }
+    let (integer, rest) = match text.find([',', '.']) {
+        Some(at) => text.split_at(at),
+        None => (text, ""),
+    };
+    let unsigned = integer.strip_prefix(['-', '+']).unwrap_or(integer);
+    let mut groups = unsigned.split(SEPARATORS);
+    let first = groups.next()?;
+    if first.is_empty() || first.len() > 3 || !first.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let mut digits = first.to_owned();
+    for group in groups {
+        if group.len() != 3 || !group.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        digits.push_str(group);
+    }
+    let sign = &integer[..integer.len() - unsigned.len()];
+    Some(format!("{sign}{digits}{rest}"))
 }
 
 /// Inferred column type, from sampling the values actually present.
@@ -152,6 +193,22 @@ pub struct TabularTable {
     /// said there were others (TOOL-05).
     #[serde(default)]
     pub sheet_names: Vec<String>,
+    /// Sheets the workbook marks hidden or very hidden, in order. They are listed in
+    /// [`Self::sheet_names`] too. A default read passes over them for a visible sheet.
+    #[serde(default)]
+    pub hidden_sheets: Vec<String>,
+    /// The sheet read is one the workbook hides: it was named, or it holds the only data.
+    #[serde(default)]
+    pub sheet_hidden: bool,
+    /// Sheets a default read tried first and could not open, so passed over. A sheet named
+    /// by the caller that cannot be opened is an error instead.
+    #[serde(default)]
+    pub unreadable_sheets: Vec<String>,
+    /// Merged regions of more than one cell in the sheet read. The value of a merged region
+    /// sits in its top-left cell only: the cells it covers read empty here, and are not
+    /// filled in, so a label merged over three rows labels one of them.
+    #[serde(default)]
+    pub merged_regions: usize,
 }
 
 impl TabularTable {
@@ -209,7 +266,11 @@ impl TabularTable {
     /// not a faithful representation of the file.
     #[must_use]
     pub fn needs_caveat(&self) -> bool {
-        self.truncated || self.header_confidence != HeaderConfidence::High
+        self.truncated
+            || self.header_confidence != HeaderConfidence::High
+            || self.sheet_hidden
+            || !self.unreadable_sheets.is_empty()
+            || self.merged_regions > 0
     }
 }
 
@@ -294,6 +355,10 @@ mod tests {
             header_confidence: HeaderConfidence::High,
             sheet_name: None,
             sheet_names: Vec::new(),
+            hidden_sheets: Vec::new(),
+            sheet_hidden: false,
+            unreadable_sheets: Vec::new(),
+            merged_regions: 0,
         }
     }
 
@@ -355,6 +420,10 @@ mod tests {
             header_confidence: HeaderConfidence::High,
             sheet_name: None,
             sheet_names: Vec::new(),
+            hidden_sheets: Vec::new(),
+            sheet_hidden: false,
+            unreadable_sheets: Vec::new(),
+            merged_regions: 0,
         };
         assert!(!t.needs_caveat());
 

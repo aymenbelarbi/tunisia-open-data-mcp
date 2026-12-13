@@ -131,6 +131,53 @@ pub fn caveats(table: &TabularTable, limits: &IngestLimits) -> Vec<Caveat> {
         });
     }
 
+    // What the reader passed over or could not make whole of a workbook (#194). Sheet names
+    // are the file's text, so they are cleaned like any cell before they reach a caveat.
+    let mut clean = Sanitiser::new(Budget::default());
+    let mut quoted = |names: &[String]| {
+        names
+            .iter()
+            .map(|n| format!("`{}`", clean.text(n)))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    if table.sheet_hidden {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "the sheet read, {}, is hidden in the workbook: it may be working data, not \
+                 a published table",
+                quoted(table.sheet_name.as_slice())
+            ),
+        });
+    } else if !table.hidden_sheets.is_empty() {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "the workbook has hidden sheets, {}, which a read without `sheet` does not \
+                 choose. Pass `sheet` to read one.",
+                quoted(&table.hidden_sheets)
+            ),
+        });
+    }
+    if !table.unreadable_sheets.is_empty() {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{} could not be opened and was passed over, so this is not the first sheet of \
+                 the workbook that holds data; the file may be damaged",
+                quoted(&table.unreadable_sheets)
+            ),
+        });
+    }
+    if table.merged_regions > 0 {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "the sheet has {} merged cell region(s); a merged value sits in its top-left \
+                 cell only and was not copied into the cells it covers, so some rows show \
+                 an empty label or value that the spreadsheet displays as filled",
+                table.merged_regions
+            ),
+        });
+    }
+
     // Exhaustive on purpose. `HeaderConfidence` is not `#[non_exhaustive]`, so a
     // new variant fails here — once — rather than being absorbed by an `!= High`
     // that keeps saying something plausible about a state nobody has thought
@@ -193,7 +240,7 @@ pub fn other_sheets(read: Option<&str>, sheets: &[String], asked: bool) -> Optio
         .collect();
     Some(Caveat::PartialCoverage {
         detail: format!(
-            "this workbook has {} sheets; this is `{}`, the first with rows. The others are \
+            "this workbook has {} sheets; this is `{}`, the first visible sheet with rows. The others are \
              {}. Pass `sheet` to read one.",
             sheets.len(),
             read.unwrap_or_default(),
@@ -207,6 +254,63 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    fn bare() -> TabularTable {
+        TabularTable {
+            columns: Vec::new(),
+            rows: vec![Vec::new(); 3],
+            truncated: false,
+            dropped_columns: false,
+            header_confidence: HeaderConfidence::High,
+            sheet_name: Some("S".to_owned()),
+            sheet_names: vec!["S".to_owned()],
+            hidden_sheets: Vec::new(),
+            sheet_hidden: false,
+            unreadable_sheets: Vec::new(),
+            merged_regions: 0,
+        }
+    }
+
+    fn details(table: &TabularTable) -> Vec<String> {
+        caveats(table, &IngestLimits::default())
+            .into_iter()
+            .filter_map(|c| match c {
+                Caveat::PartialCoverage { detail } => Some(detail),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn what_the_reader_passed_over_is_said() {
+        assert!(details(&bare()).is_empty());
+
+        let mut hidden_elsewhere = bare();
+        hidden_elsewhere.hidden_sheets = vec!["Calcul".to_owned()];
+        let said = details(&hidden_elsewhere);
+        assert!(said.iter().any(|d| d.contains("`Calcul`")), "{said:?}");
+
+        let mut hidden_read = bare();
+        hidden_read.sheet_hidden = true;
+        let said = details(&hidden_read);
+        assert!(
+            said.iter().any(|d| d.contains("`S`, is hidden")),
+            "{said:?}"
+        );
+
+        let mut unreadable = bare();
+        unreadable.unreadable_sheets = vec!["S1".to_owned()];
+        let said = details(&unreadable);
+        assert!(
+            said.iter().any(|d| d.contains("`S1` could not be opened")),
+            "{said:?}"
+        );
+
+        let mut merged = bare();
+        merged.merged_regions = 2;
+        let said = details(&merged);
+        assert!(said.iter().any(|d| d.contains("2 merged")), "{said:?}");
+    }
 
     #[test]
     fn a_workbook_read_without_a_sheet_names_its_other_sheets() {
@@ -286,6 +390,10 @@ mod tests {
             header_confidence: HeaderConfidence::High,
             sheet_name: None,
             sheet_names: Vec::new(),
+            hidden_sheets: Vec::new(),
+            sheet_hidden: false,
+            unreadable_sheets: Vec::new(),
+            merged_regions: 0,
         };
 
         let preview = IngestLimits::preview();

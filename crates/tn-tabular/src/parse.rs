@@ -231,25 +231,67 @@ impl StyleScan {
     }
 }
 
-/// The sheets to try, in order: all of them, or the one asked for.
-fn candidates(names: &[String], wanted: Option<&str>) -> Result<Vec<String>, TabularError> {
+/// The sheets to try, in order, and each one's visibility.
+///
+/// With a sheet named, only that one, whatever its visibility: asking for a hidden sheet by
+/// name is a decision, and the table says it was hidden. With none named, the visible
+/// sheets in workbook order, then the hidden ones, so a hidden sheet is never chosen over
+/// a visible one and is still read when it holds the only data (#194).
+fn candidates(
+    sheets: &[calamine::Sheet],
+    wanted: Option<&str>,
+) -> Result<Vec<(String, bool)>, TabularError> {
+    let hidden = |sheet: &calamine::Sheet| sheet.visible != calamine::SheetVisible::Visible;
     let Some(wanted) = wanted else {
-        return Ok(names.to_vec());
+        let (shown, concealed): (Vec<_>, Vec<_>) = sheets.iter().partition(|s| !hidden(s));
+        return Ok(shown
+            .into_iter()
+            .chain(concealed)
+            .map(|s| (s.name.clone(), hidden(s)))
+            .collect());
     };
     let folded = wanted.trim().to_lowercase();
-    names
+    sheets
         .iter()
-        .find(|name| name.as_str() == wanted)
+        .find(|sheet| sheet.name == wanted)
         .or_else(|| {
-            names
+            sheets
                 .iter()
-                .find(|name| name.trim().to_lowercase() == folded)
+                .find(|sheet| sheet.name.trim().to_lowercase() == folded)
         })
-        .map(|name| vec![name.clone()])
+        .map(|sheet| vec![(sheet.name.clone(), hidden(sheet))])
         .ok_or_else(|| TabularError::NoSuchSheet {
             requested: Some(wanted.to_owned()),
-            available: names.to_vec(),
+            available: sheets.iter().map(|s| s.name.clone()).collect(),
         })
+}
+
+/// The names of the sheets that are not visible.
+fn hidden_names(sheets: &[calamine::Sheet]) -> Vec<String> {
+    sheets
+        .iter()
+        .filter(|s| s.visible != calamine::SheetVisible::Visible)
+        .map(|s| s.name.clone())
+        .collect()
+}
+
+/// A sheet that would not open. Named, the whole read fails as a malformed file; unnamed,
+/// the sheet is recorded so the table can say the read passed over it (#194).
+fn open_failure(
+    format: TabularFormat,
+    name: &str,
+    wanted: Option<&str>,
+    error: &dyn std::fmt::Display,
+    skipped: &mut Vec<(String, String)>,
+) -> Result<(), TabularError> {
+    if wanted.is_some() {
+        return Err(TabularError::Malformed {
+            format,
+            detail: format!("sheet `{name}` could not be opened: {error}"),
+        });
+    }
+    skipped.push((name.to_owned(), error.to_string()));
+    Ok(())
 }
 
 fn parse_workbook(
@@ -260,7 +302,7 @@ fn parse_workbook(
 ) -> Result<TabularTable, TabularError> {
     let cursor = Cursor::new(data.to_vec());
 
-    let (sheet_name, rows, dropped_columns, sheet_names) = match format {
+    let (read, sheet_names, hidden_sheets, merged_regions) = match format {
         TabularFormat::Xls => {
             // `Xls` expands every sheet when it opens, before a row cap here can apply, and
             // calamine's own ceiling is 100 million cells. Passing `max_cells` down is the
@@ -280,8 +322,15 @@ fn parse_workbook(
                 },
             })?;
             let names = wb.sheet_names().to_vec();
-            let (name, rows, dropped) = read_first_sheet(&mut wb, format, limits, wanted)?;
-            (name, rows, dropped, names)
+            let meta = wb.sheets_metadata().to_vec();
+            let read = read_first_sheet(&mut wb, &meta, format, limits, wanted)?;
+            let merged =
+                wb.merge_cells_by_sheet_name(&read.name)
+                    .map_err(|e| TabularError::Malformed {
+                        format,
+                        detail: format!("merged cells of sheet `{}`: {e}", read.name),
+                    })?;
+            (read, names, hidden_names(&meta), count_merged(&merged))
         }
         _ => {
             let mut wb = calamine::Xlsx::new(cursor).map_err(|e| TabularError::Malformed {
@@ -289,22 +338,42 @@ fn parse_workbook(
                 detail: e.to_string(),
             })?;
             let names = wb.sheet_names().to_vec();
-            let sheet = read_first_xlsx_sheet(&mut wb, format, limits, wanted)?;
-            let mut table = build_table(
-                sheet.rows,
-                Some(sheet.name),
-                limits,
-                sheet.dropped_columns,
-                sheet.rows_cut,
-            )?;
-            table.sheet_names = names;
-            return Ok(table);
+            let meta = wb.sheets_metadata().to_vec();
+            let read = read_first_xlsx_sheet(&mut wb, &meta, format, limits, wanted)?;
+            let merged =
+                wb.merge_cells_by_sheet_name(&read.name)
+                    .map_err(|e| TabularError::Malformed {
+                        format,
+                        detail: format!("merged cells of sheet `{}`: {e}", read.name),
+                    })?;
+            (read, names, hidden_names(&meta), count_merged(&merged))
         }
     };
 
-    let mut table = build_table(rows, Some(sheet_name), limits, dropped_columns, false)?;
+    let mut table = build_table(
+        read.rows,
+        Some(read.name),
+        limits,
+        read.dropped_columns,
+        read.rows_cut,
+    )?;
     table.sheet_names = sheet_names;
+    table.hidden_sheets = hidden_sheets;
+    table.sheet_hidden = read.hidden;
+    table.unreadable_sheets = read.unreadable;
+    table.merged_regions = merged_regions;
+    // Merged label cells keep their value in the top-left cell only, so the rows they cover
+    // carry nothing in that column. The values are not copied across: they stay as the file
+    // holds them, and the table says so, and is not trusted as a clean one (#194).
+    if merged_regions > 0 && table.header_confidence == HeaderConfidence::High {
+        table.header_confidence = HeaderConfidence::Low;
+    }
     Ok(table)
+}
+
+/// How many merged regions span more than one cell.
+fn count_merged(regions: &[calamine::Dimensions]) -> usize {
+    regions.iter().filter(|r| r.start != r.end).count()
 }
 
 /// Read the first sheet that actually contains rows.
@@ -336,24 +405,30 @@ fn row_budget(limits: &IngestLimits) -> usize {
 
 fn read_first_sheet<R>(
     workbook: &mut R,
+    meta: &[calamine::Sheet],
     format: TabularFormat,
     limits: &IngestLimits,
     wanted: Option<&str>,
-) -> Result<(String, Vec<Vec<Cell>>, bool), TabularError>
+) -> Result<SheetRead, TabularError>
 where
     R: Reader<Cursor<Vec<u8>>>,
+    R::Error: std::fmt::Display,
 {
-    let names: Vec<String> = workbook.sheet_names().to_vec();
-    if names.is_empty() {
+    if meta.is_empty() {
         return Err(TabularError::NoSuchSheet {
             requested: wanted.map(str::to_owned),
             available: Vec::new(),
         });
     }
 
-    for name in candidates(&names, wanted)? {
-        let Ok(range) = workbook.worksheet_range(&name) else {
-            continue;
+    let mut skipped: Vec<(String, String)> = Vec::new();
+    for (name, hidden) in candidates(meta, wanted)? {
+        let range = match workbook.worksheet_range(&name) {
+            Ok(range) => range,
+            Err(e) => {
+                open_failure(format, &name, wanted, &e, &mut skipped)?;
+                continue;
+            }
         };
         let mut rows: Vec<Vec<Cell>> = Vec::new();
         let mut dropped_columns = false;
@@ -375,15 +450,39 @@ where
             rows.push(cells);
         }
         if !rows.is_empty() {
-            return Ok((name, rows, dropped_columns));
+            return Ok(SheetRead {
+                name,
+                rows,
+                dropped_columns,
+                rows_cut: false,
+                hidden,
+                unreadable: skipped.into_iter().map(|(name, _)| name).collect(),
+            });
         }
     }
 
-    Err(no_rows(format, wanted))
+    Err(no_rows(format, wanted, &skipped))
 }
 
 /// The failure when nothing read had rows: the one sheet asked for, or all of them.
-fn no_rows(format: TabularFormat, wanted: Option<&str>) -> TabularError {
+///
+/// When sheets were passed over because they would not open, that is the failure, not an
+/// empty workbook: the data may be in the sheets that could not be read.
+fn no_rows(
+    format: TabularFormat,
+    wanted: Option<&str>,
+    skipped: &[(String, String)],
+) -> TabularError {
+    if let Some((_, first)) = skipped.first() {
+        let names: Vec<String> = skipped.iter().map(|(n, _)| format!("`{n}`")).collect();
+        return TabularError::Malformed {
+            format,
+            detail: format!(
+                "no sheet could be read; {} could not be opened: {first}",
+                names.join(", ")
+            ),
+        };
+    }
     TabularError::Malformed {
         format,
         detail: match wanted {
@@ -401,6 +500,10 @@ struct SheetRead {
     dropped_columns: bool,
     /// Rows past the row budget exist and were not kept.
     rows_cut: bool,
+    /// The sheet is hidden in the workbook.
+    hidden: bool,
+    /// Sheets tried first that would not open, and so were passed over.
+    unreadable: Vec<String>,
 }
 
 /// Read the first XLSX sheet that has rows, cell by cell.
@@ -420,12 +523,12 @@ struct SheetRead {
 /// span a vast grid is refused as [`TabularError::SheetTooSparse`] instead of allocated.
 fn read_first_xlsx_sheet(
     workbook: &mut calamine::Xlsx<Cursor<Vec<u8>>>,
+    meta: &[calamine::Sheet],
     format: TabularFormat,
     limits: &IngestLimits,
     wanted: Option<&str>,
 ) -> Result<SheetRead, TabularError> {
-    let names: Vec<String> = workbook.sheet_names().to_vec();
-    if names.is_empty() {
+    if meta.is_empty() {
         return Err(TabularError::NoSuchSheet {
             requested: wanted.map(str::to_owned),
             available: Vec::new(),
@@ -434,9 +537,14 @@ fn read_first_xlsx_sheet(
     let max_columns = u32::try_from(limits.max_columns).unwrap_or(u32::MAX);
     let budget = u32::try_from(row_budget(limits)).unwrap_or(u32::MAX);
 
-    for name in candidates(&names, wanted)? {
-        let Ok(mut reader) = workbook.worksheet_cells_reader(&name) else {
-            continue;
+    let mut skipped: Vec<(String, String)> = Vec::new();
+    for (name, hidden) in candidates(meta, wanted)? {
+        let mut reader = match workbook.worksheet_cells_reader(&name) {
+            Ok(reader) => reader,
+            Err(e) => {
+                open_failure(format, &name, wanted, &e, &mut skipped)?;
+                continue;
+            }
         };
         // row -> column -> cell, only for cells that hold something. Keyed by position, so a
         // file that repeats an address keeps one cell, not every occurrence.
@@ -546,10 +654,12 @@ fn read_first_xlsx_sheet(
             rows,
             dropped_columns,
             rows_cut: truncated_rows,
+            hidden,
+            unreadable: skipped.into_iter().map(|(name, _)| name).collect(),
         });
     }
 
-    Err(no_rows(format, wanted))
+    Err(no_rows(format, wanted, &skipped))
 }
 
 /// The bytes of text a cell keeps.
@@ -860,6 +970,10 @@ fn build_table(
         sheet_name,
         // Filled in by the workbook path, which is the only one that has sheets.
         sheet_names: Vec::new(),
+        hidden_sheets: Vec::new(),
+        sheet_hidden: false,
+        unreadable_sheets: Vec::new(),
+        merged_regions: 0,
     })
 }
 
@@ -870,17 +984,70 @@ fn build_table(
 /// strong evidence the header is not really a header.
 const MAX_PLAUSIBLE_HEADER_LEN: usize = 80;
 
+/// A row that opens with a text label and whose other filled cells are text or four-digit
+/// year labels, with at least one year.
+fn is_label_then_years(first: &[Cell]) -> bool {
+    let Some(Cell::Text(label)) = first.first() else {
+        return false;
+    };
+    if label.trim().is_empty() || Cell::Text(label.clone()).as_f64().is_some() {
+        return false;
+    }
+    let mut years = 0;
+    for cell in first.iter().skip(1) {
+        if cell.is_null() {
+            continue;
+        }
+        if is_year_label(cell) {
+            years += 1;
+        } else if matches!(cell, Cell::Text(_)) && cell.as_f64().is_none() {
+            // Another text label, as in `Gouvernorat,2019,Total`.
+        } else {
+            return false;
+        }
+    }
+    years > 0
+}
+
+/// A cell that reads as a year between 1900 and 2100, whatever type the file gave it.
+fn is_year_label(cell: &Cell) -> bool {
+    let year = match cell {
+        Cell::Integer(i) => *i,
+        Cell::Float(f) if f.fract() == 0.0 && (1900.0..=2100.0).contains(f) => {
+            // Checked integral and in range just above.
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "integral and within 1900..=2100"
+            )]
+            let year = *f as i64;
+            year
+        }
+        Cell::Text(t) => {
+            let t = t.trim();
+            if t.len() != 4 || !t.bytes().all(|b| b.is_ascii_digit()) {
+                return false;
+            }
+            t.parse().unwrap_or(0)
+        }
+        _ => return false,
+    };
+    (1900..=2100).contains(&year)
+}
+
 /// Decide how much to trust the first row as a header.
 fn detect_header(first: &[Cell], rest: &[Vec<Cell>]) -> HeaderConfidence {
     if first.is_empty() {
         return HeaderConfidence::None;
     }
 
-    // Anything numeric in row one means it is data, not labels.
+    // Anything numeric in row one means it is data, not labels. The one exception is a
+    // row that opens with a text label and whose other cells are year labels
+    // (`Gouvernorat,2019,2020`): a year in a header is a name, and reading the row as data
+    // threw the names away and returned the header as a row (#194).
     let all_textual = first
         .iter()
         .all(|c| matches!(c, Cell::Text(_) | Cell::Null) && c.as_f64().is_none());
-    if !all_textual {
+    if !all_textual && !is_label_then_years(first) {
         return HeaderConfidence::None;
     }
 

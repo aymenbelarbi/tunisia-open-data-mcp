@@ -11,6 +11,8 @@ These targets look for the next ones.
 | `tabular_xlsx` | `tn_tabular::parse` as XLSX | `fixtures/xlsx/`, and the audit's two XLSX reproductions in `fuzz/seeds/tabular_xlsx/` |
 | `tabular_xls` | `tn_tabular::parse` as XLS | `crates/tn-tabular/fixtures/far-cell.xls` |
 | `tabular_csv` | `tn_tabular::parse` as CSV | `fixtures/csv/` |
+| `tabular_tsv` | `tn_tabular::parse` as TSV | `fixtures/tsv/` |
+| `tabular_sheet` | `tn_tabular::parse_sheet` on an XLSX, asking for a named sheet (the first byte picks the name) | `fixtures/xlsx/` |
 | `pdf_text` | `tn_tabular::extract_pdf_text`: the `pdf_guard` scan, lopdf and pdf-extract | `fuzz/seeds/pdf_text/`: a French and Arabic text PDF, the panic, a 16 MiB flate bomb, a form that draws itself |
 | `ins_xml` | the INS portal's `parse_structure`, `parse_dimension_elements` (then walked and searched), `parse_series` and `parse_borders` | `fixtures/ins/`, and a dimension nested 2,000 deep in `fuzz/seeds/ins_xml/` (#258) |
 | `interieur_html` | the interior ministry's `parse_listing` and `parse_detail` | `crates/tn-html-crawl/fixtures/` |
