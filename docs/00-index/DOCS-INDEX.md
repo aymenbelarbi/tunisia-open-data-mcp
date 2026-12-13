@@ -91,6 +91,56 @@ Repo-wide technical decisions too large for `ARCHITECTURE.md`.
 - 05-architecture/dependency-matrix.md — who may depend on whom, and the `mcp` feature
 - 05-architecture/state-and-cache-policy.md — where state lives, and what callers are told about its age
 
+## Architecture audit, December 2026
+
+A dated record of an architecture audit of the whole repository: 252 questions answered
+against one commit, with the evidence for each answer. It describes the repository as it
+was on that date and is not kept current; the documents above are.
+
+- 05-architecture/audit-2026-12/README.md — where to start: summary, document map and how to read the status fields
+- 05-architecture/audit-2026-12/00-audit-method-and-scope.md — what was inspected, how answers were checked, and what was not assessed
+- 05-architecture/audit-2026-12/01-product-boundary-and-value-proposition.md — category 1: product boundary and value proposition
+- 05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md — category 2: capability architecture and MCP surface design
+- 05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md — category 3: source integration and data acquisition
+- 05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md — category 4: canonical data model and semantic interoperability
+- 05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md — category 5: data quality, provenance, temporal meaning, and usage rights
+- 05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md — category 6: data representation, query model, and analytical execution
+- 05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md — category 7: workflow orchestration, results, and failure semantics
+- 05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md — category 8: MCP protocol, client interoperability, and developer experience
+- 05-architecture/audit-2026-12/09-evolution-versioning-and-extensibility.md — category 9: evolution, versioning, and extensibility
+- 05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md — category 10: commercial access, entitlements, and usage accounting
+- 05-architecture/audit-2026-12/11-security-architecture.md — category 11: security architecture
+- 05-architecture/audit-2026-12/12-performance-architecture.md — category 12: performance architecture
+- 05-architecture/audit-2026-12/architecture-risk-register.md — architecture risks with likelihood, impact and the issue tracking each
+- 05-architecture/audit-2026-12/code-review.md — repository-wide code review: confirmed findings by severity
+- 05-architecture/audit-2026-12/coverage-traceability.md — every question mapped to its category document, issues and the earlier audit
+- 05-architecture/audit-2026-12/current-state-architecture.md — the system as built at the audited commit, with diagrams
+- 05-architecture/audit-2026-12/github-roadmap.md — the milestones and issues the audit opened or reused, in sequence
+- 05-architecture/audit-2026-12/quality-assessment.md — thirteen quality attributes rated from the evidence
+- 05-architecture/audit-2026-12/question-register.csv — one row per question, for filtering and sorting
+- 05-architecture/audit-2026-12/target-architecture.md — the recommended direction, and the decisions it depends on
+- 05-architecture/audit-2026-12/tech-debt-register.md — technical debt scored by impact, risk and effort, with a phased plan
+
+## Architecture decision records
+
+Decisions the audit proposes. Each record stays proposed until the owner named in it
+accepts or rejects it in the linked issue.
+
+- 05-architecture/decisions/README.md — how decision records work here, and the list of records with their status
+- 05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md — Product boundary and supported operating modes
+- 05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md — Canonical data model and semantic layer
+- 05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md — Multilingual text and Tunisian reference data
+- 05-architecture/decisions/ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md — Provenance, quality, freshness and usage-rights metadata in the response envelope
+- 05-architecture/decisions/ADR-0005-query-and-analytical-execution-model.md — Query and analytical execution model
+- 05-architecture/decisions/ADR-0006-result-paging-completeness-and-failure-semantics.md — Result paging, continuation, completeness and failure semantics
+- 05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md — Identity and authorisation for the remote edge
+- 05-architecture/decisions/ADR-0008-tenancy-entitlements-and-metering.md — Tenancy, entitlements and metering
+- 05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md — Handling of untrusted portal content
+- 05-architecture/decisions/ADR-0010-caching-persistence-and-history.md — Caching, persistence and history
+- 05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md — Contract versioning, capability surface and MCP feature adoption
+- 05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md — Performance objectives and benchmarking
+- 05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md — Personal data in relayed portal rows
+
 ## Runbooks
 
 - 06-runbooks/startup.md

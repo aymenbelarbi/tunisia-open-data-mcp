@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Added — an architecture audit of the whole repository, and the backlog built from it (#94)
+
+- **Documents only: no code, test or workflow changed.** The audit is in
+  `docs/05-architecture/audit-2026-12/`, its proposed decision records are in
+  `docs/05-architecture/decisions/`, and `docs/00-index/DOCS-INDEX.md` lists both.
+- **252 architecture questions answered at commit `ce34489`**, in twelve category documents.
+  Each answer carries a decision status, an implementation status and an evidence status,
+  the evidence itself, an assessment and a target. A CSV register holds one row per question.
+- **Current-state and target architecture**, a quality assessment, an architecture risk
+  register, a repository-wide code review (177 findings: none critical, 10 high) and a
+  technical-debt register (123 items, scored and ranked).
+- **Thirteen decision records, every one `PROPOSED`.** None is accepted: each names the role
+  that decides and the issue that asks for the decision.
+- **The backlog is on GitHub:** 249 new issues (#96 to #344) and three existing ones reused
+  (#55, #76, #77), in seven outcome-based milestones, linked parent to child and blocker to
+  blocked. `docs/05-architecture/audit-2026-12/github-roadmap.md` mirrors them.
+- **What the audit did not do:** test a live portal, measure performance, or give legal
+  advice. Licence and data-protection questions are flagged for qualified review. GitHub
+  Actions started no job during the audit (#93), so every check it quotes was run locally.
+
 ### Fixed — the rest of the second M12 batch's review: series pages, label requests, portals named, and docs that match (#74)
 
 - **A statistics page also stops at 40 series.** The 500-value default was sized for long
