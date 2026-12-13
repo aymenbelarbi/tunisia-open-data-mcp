@@ -1,0 +1,62 @@
+# Target architecture (proposed)
+
+**Status: proposal only.** Everything in this document is a proposal written by the architecture audit of the repository at commit `ce34489844a60e6f81ae974727da98f8d1a5994b` (audit date 2026-12-11). Nothing here is approved. No component, rule, option or ordering described below should be read as a decision. Each proposal names the decision record (for example [[ADR-0006]]) or the GitHub issue or gap (for example [[#57]] or [[G-Q026-1]]) that tracks its approval; a proposal becomes a decision only when the owner named in that record approves it there, with a date. The current state that this target starts from is described, as observed fact, in the current-state architecture document of the same audit; where this document states a fact about today's code, it cites the code.
+
+Terms used throughout:
+
+- MCP (Model Context Protocol) is the protocol AI clients use to list and call a server's tools.
+- A portal is one of the Tunisian government sources the servers read (four CKAN catalogues, the statistics institute's portal, the Interior ministry site and the Environment ministry workbook page).
+- The envelope is the shared result shape `ResultEnvelope` with `data`, `source`, `caveats` and `warnings` (`crates/tn-mcp-common/src/envelope.rs:302-318`).
+- The remote edge is the HTTP front of a server in remote mode, implemented by the `tn-mcp-remote` crate.
+- A gap token such as [[G-Q026-1]] names a piece of work or a decision recorded by the audit against one question; each becomes a GitHub issue.
+
+Hosting, deployment topology, networks and infrastructure are out of scope. Where the target depends on them, this document states the application-level requirement and the assumption only.
+
+## Goals and principles
+
+The goals below are inferred from the audit's evidence and the repository's own stated rules. They are proposed for the Product Owner to confirm in [[ADR-0001]]; none is an approved product goal.
+
+Proposed goals:
+
+1. Honest answers before more answers. A caller should be able to tell, from the result alone, whether it is complete, how old it is, where it came from and what was altered. Today several paths are silent: the deep-research `search` drops failed portals and returns an empty success when all fail ([[CR:U01-F01]], `crates/tn-ckan-server/src/server.rs:1163-1175`); cache hits inside their freshness window are stamped as retrieved now ([[CR:X3-F01]]); some spreadsheet defects alter values with no caveat ([[R-01]]). Closing these is the first goal ([[R-02]], [[R-06]]).
+2. Keep the product a read-only, provenance-first access and lookup layer unless the Product Owner widens it ([[ADR-0001]], option A). The target adds no store, index, query engine or plan executor by default ([[ADR-0005]], [[ADR-0010]]).
+3. Contain hostile portal content within stated bounds, and make the bounds true. Confirmed bound violations in the parsers come before any new capability ([[R-05]], [[ADR-0009]]).
+4. Make every published number come from a run. Performance objectives, response budgets and client compatibility claims are set by measurement, not stated in advance ([[ADR-0012]], [[R-13]], [[R-21]]).
+5. Decide before building where the choice belongs to people. Identity, commercial access, personal data, usage rights and reference-data authority each wait for their owner ([[ADR-0007]], [[ADR-0008]], [[ADR-0013]], [[ADR-0004]], [[ADR-0003]]).
+
+Proposed design principles, each grounded in behaviour the code already has:
+
+- Verbatim by default, labelled when derived. Source values pass through unchanged; any calculation, merge or repair is named and marked ([[G-Q002-1]], [[G-Q007-2]]). The code already keeps raw text beside parsed values in places, for example INS values keep their raw text (`crates/tn-ins-client/src/observations.rs:109-161`).
+- Complete or caveated, never silently partial. The cache already refuses to store a partial value (`crates/tn-cache/src/cache.rs:21-34`); the target extends that rule to every result ([[ADR-0006]]).
+- One enforcement point per concern. Outbound policy already lives only in `tn-http`, and argument policing, deadline and response budget only in `dispatch` (`crates/tn-mcp-common/src/instrument.rs:139`, `:688-738`). The target places new cross-cutting rules (a success-path sanitisation backstop, admission control, any future entitlement check) at those same points rather than inside individual tools.
+- Reviewed code change for every new source or host. Portal hosts stay compiled-in constants (`crates/tn-http/src/allowlist.rs:65-95`); runtime-configured portals remain refused because the host list is a security control.
+- Additive contract evolution under the existing compatibility policy. New fields and caveat tags are additive; renames and meaning changes are major ([[ADR-0011]]).
+- Composition at the MCP layer, not in-process plugins, if extension is ever offered ([[G-Q101-1]]).
+
+Questions: [[Q001]], [[Q002]], [[Q005]], [[Q006]], [[Q007]], [[Q016]], [[Q100]], [[Q101]]
+
+## What is kept from the current architecture
+
+The target is an evolution of the current code, not a replacement. The following parts already work, are guarded by tests or code, and the audit found no evidence that replacing them would help. Keeping them is itself proposed, under the records named.
+
+| Kept | Why it is kept (evidence) | Change proposed around it | Tracked by |
+|---|---|---|---|
+| Read-only by construction: every tool annotated read-only, no write request built, the CKAN SQL endpoint never called | Guarded by `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` and `::no_code_in_this_family_calls_datastore_search_sql`; it removes a whole class of harm | Keep as an invariant; any write tool would first need its own decision record and an extended guard | [[ADR-0001]] |
+| On-demand reads with bounded, complete-only caches; no ingestion, no local store | Fits public, keyless portals and a stateless server; the cache API has no method that stores a partial value (`crates/tn-cache/src/cache.rs:21-34`); single-flight refresh is tested (`crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh`) | Record the retrieval mode per source, make cache age truthful, fix the cache key | [[ADR-0010]], [[G-Q023-1]], [[G-Q026-1]], [[G-Q027-1]] |
+| One outbound HTTP client (`tn-http`) holding the host and port allowlist, public-address check, TLS profiles, per-host rate limits, retry and the body cap | All outbound policy in one crate (`crates/tn-http/src/allowlist.rs:65-95`, `crates/tn-http/src/client.rs:395-478`); redirect and address policy tested (`crates/tn-http/tests/redirect_allowlist.rs`) | Remove dead hosts, treat a redirect cap as a failure, add an overall retry budget | [[ADR-0009]], [[G-Q142-1]], [[G-Q143-2]], [[G-Q178-3]] |
+| Compiled-in portal profiles and host lists, not configurable at run time | Hostnames are a security control; the refusal is already a recorded decision in `docs/01-program/COMPATIBILITY.md` | Derive the portal token list and pin table from one declaration so a new source is cheaper to add | [[G-Q100-1]] |
+| A single dispatch layer for every tool: undeclared-argument refusal, numeric clamping, 600 s deadline, cancellation, panic containment, 1 MiB response refusal | One place to enforce cross-cutting rules (`crates/tn-mcp-common/src/instrument.rs:139`, `:196-215`, `:688-738`); behaviour tested in `tests/conformance/tests/instrumentation.rs` | Becomes the home of the sanitisation backstop, admission control and, only if approved, an entitlement check | [[ADR-0009]], [[G-Q221-1]], [[ADR-0008]] |
+| The shared result envelope with typed caveats and a sentence copy for models | Enforced across structured tools; the duplication into `warnings` is deliberate (`crates/tn-mcp-common/src/envelope.rs:302-318`) | Extend additively: completeness state, cache age, source dates, value class, terms reference; give `search` hits provenance | [[ADR-0004]], [[ADR-0006]] |
+| A small error taxonomy returned as tool results with `isError`, retryability and a suggestion | Documented and conservative about retry (`crates/tn-mcp-common/src/error.rs:66-98`) | Consider a distinct deadline kind and machine-readable recovery fields | [[G-Q083-1]], [[G-Q084-1]] |
+| Portal text sanitiser and the `portal_sourced_text` caveat; no claim to detect injected instructions | Tested by the hostile-portal sweep `tests/conformance/tests/sanitisation_behaviour.rs` | Add a success-path backstop at dispatch and close the known gaps | [[ADR-0009]], [[G-Q158-1]], [[R-07]] |
+| Tools-only MCP surface, stateless Streamable HTTP and stdio, preferred protocol revision with older revisions answered at their own revision | Low variance across clients; tested in `tests/conformance/tests/client_simulation.rs` and `tests/conformance/tests/protocol.rs` | Write the feature boundary down; any new MCP feature passes a security rule first | [[ADR-0011]], [[G-Q089-1]], [[G-Q136-1]] |
+| Stdio as the default transport and remote mode as an option, with fail-closed shared bearer tokens, Host and Origin checks, body cap, connection cap and slow-client timeouts | Tested over real sockets in `crates/tn-mcp-remote/tests/edge.rs`, for example `an_unauthenticated_request_never_reaches_the_tool_surface` | Harden the bearer model; external OAuth validation only when the conditions in [[#57]] hold | [[ADR-0007]] |
+| Upstream traffic is anonymous and the edge token is never forwarded | The authenticator returns only pass or a failure reason and the request handed on carries no caller value (`crates/tn-mcp-remote/src/serve.rs:455-482`) | Keep as a standing rule: no token passthrough to portals under any identity option | [[G-Q126-2]] |
+| The report-not-resolve stance for conflicting sources | The division join refuses to merge rows that key alike (`crates/tn-html-crawl/src/divisions.rs::two_rows_that_key_alike_are_refused_rather_than_merged`) and reports disagreements between datasets | Generalise to a no-false-merge rule for every place match | [[ADR-0003]], [[G-Q241-1]] |
+| Mandatory attribution on statistics series | A series cannot leave the INS server without attribution; pinned by `crates/tn-ins-client/src/server.rs::no_tool_can_emit_an_observation_without_attribution` | Use it as the model for licence and producer fields on other families, once terms are reviewed | [[G-Q057-3]] |
+| The versioning policy and golden tool-surface files | Written in `docs/01-program/COMPATIBILITY.md` and enforced by `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record` | Extend to identifier grammar, query meaning and all binaries | [[ADR-0011]], [[G-Q096-1]], [[G-Q099-1]] |
+| Separate binaries per source family and per CKAN portal, one implementation behind them | Single-portal binaries filter one router (`crates/tn-ckan-server/src/server.rs:236-246`); guarded by `tests/conformance/tests/one_implementation.rs` | Whether an aggregated default server replaces them stays with the owner (item 18 of [[#68]]) | [[ADR-0001]] |
+
+What is deliberately not kept as it is: the copied server-handler, dispatch-wiring and `search`/`fetch` argument code across four server families ([[TD:X4-D02]]), because every contract change in this target would otherwise be made four times; and the documents that promise behaviour the code lacks (portal fallback, per-client rate caps, "Tested" client cells), which are corrected rather than implemented by default ([[G-Q031-2]], [[G-Q111-2]], [[G-Q090-1]], [[R-16]]).
+
+Questions: [[Q016]], [[Q017]], [[Q027]], [[Q030]], [[Q079]], [[Q083]], [[Q096]], [[Q102]], [[Q144]]

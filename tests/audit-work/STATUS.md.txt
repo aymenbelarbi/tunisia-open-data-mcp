@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 02:16 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 02:18 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -193,7 +193,7 @@ _Derived from the files on 2026-12-13 02:16 UTC by `tools/status.py`._
 | C12d.json | valid: OK: 13 records, 19 gaps; verified |
 | C12e.json | valid: OK: 15 records, 20 gaps; verified |
 
-Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, quality.json, quality_part1.json, quality_part2.json, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, verification
+Synthesis files: 00-audit-method-and-scope.md, adr, answers_digest.md, category, current-state-architecture.md, current-state-architecture.verification.json, gaps.json, prior-audit-crosswalk.md, quality.json, quality_part1.json, quality_part2.json, review_all.json, review_dedupe.json, review_digest.md, review_narrative.json, risks.json, target-architecture.md, verification
 <!-- progress:end -->
 
 ## Session log
