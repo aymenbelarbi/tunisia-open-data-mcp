@@ -74,13 +74,13 @@ release notes will list it:
 
 ## What is next
 
-- Five priority 1 fixes are in progress: cache hits that report their real age (#159), CSV
-  reading that says when it guessed or cut something (#195), hostile files held to the
-  documented bounds (#208), dead hosts removed from the download allowlist (#209), and
-  Arabic titles in the Interior search (#291).
-- Then the remaining priority 1 work: failures named in multi-portal answers (#150, #152,
-  #256), the release workflow defects (#242, #243, #244), the local gate running the
-  security scan too (#346), and the reuse-conditions register (#168, #178).
-- The decisions created 22 follow-up issues (#356 to #377). They are scheduled with the
-  priority 2 work of their milestone, except removing public mode from the remote edge
-  (#366), which must land before the release.
+- Priority 1 work still open: hostile files held to the documented bounds (#208), Arabic
+  titles in the Interior search (#291), failures named in multi-portal answers (#150, #152,
+  #256), the local gate and the local release route (#346, #378), the release workflow
+  defects (#242, #243, #244), the reuse-conditions register (#168, #178) and the register of
+  columns that may hold person-level data (#230).
+- Then priority 2 and priority 3 work, in bundles of related issues. The open issues of each
+  milestone are the list; the decisions added 22 of them (#356 to #377).
+- The release is the last step (#55). It is built by the local route (#378): version 1.0.0,
+  with pre-built archives for the platforms that build on a Linux host and a source install
+  for the others.
