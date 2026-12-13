@@ -137,7 +137,7 @@ validation method, and the gaps that become GitHub issues.
 ## Progress
 
 <!-- progress:start -->
-_Derived from the files on 2026-12-13 07:54 UTC by `tools/status.py`._
+_Derived from the files on 2026-12-13 08:02 UTC by `tools/status.py`._
 
 | Item | Map | Review | Verification |
 |---|---|---|---|
@@ -408,3 +408,10 @@ Synthesis files: 00-audit-method-and-scope.md, _parts, adr, answers_digest.md, c
 - Local checks on that tree (logs/final_local_checks.log): cargo test --workspace --no-fail-fast 1,312 passed / 0 failed / 2 ignored; fmt exit 0; clippy -D warnings exit 0; check-docs.sh "Doc tree OK."; validate_docs.sh 6/6 PASS.
 - Commit sha1 = 3f6d46e3ab9c5aa01a5384f9ae4adf2a49082992 (pushed; saved in gh/doc_ref_sha1.txt).
 - NEXT (step 3): `python3 tools/create_issues.py --finalise --doc-ref 3f6d46e3ab9c5aa01a5384f9ae4adf2a49082992` (background; log gh/finalise_run.log), then `--verify` (log gh/verify_run.log). Then step 4: stop autocheckpoint (touch <scratchpad>/.stop-autocheckpoint), git rm -r tests/audit-work, final_checks.py, re-render --strict, checks, commit, push (sha2); then finalise again with --doc-ref sha2 so issue links point at the final documents; verify again; update #94 and PR #95; final report.
+
+### 2026-12-13T07:59:35Z — END-GAME step 3 DONE (confirmed by read-back from GitHub)
+- `create_issues.py --finalise --doc-ref 3f6d46e3ab9c5aa01a5384f9ae4adf2a49082992`: "pass 2 done" (bodies carry issue numbers and permanent document links; I-229 = #312 retitled; reuse comments posted on #55, #76, #77).
+- `create_issues.py --verify`: "verified 251 issues, 7 milestones; 0 problem(s)" at 2026-12-13T07:53:52Z (gh/verify_report.json). Milestone issue counts: M1 18, M2 18, M3 58, M4 45, M5 14, M6 32, M7 66 (sum 251). 231 issues have a parent; 80 issues carry 116 blocked-by edges.
+- CI on 3f6d46e: all 13 checks "failed" in 3 s with 0 steps = billing block (already commented once on PR #95; no second comment).
+- NEXT (step 4): stop autocheckpoint; LAST working-records checkpoint; git rm -r tests/audit-work; final_checks.py; render --strict; update_index; guard_scan; validate_docs.sh; ./scripts/ci-local.sh; commit (Refs #94); push = sha2; then `--finalise --doc-ref sha2` + `--verify`; update #94 and PR #95 body; final report.
+- TO RESUME AFTER tests/audit-work IS REMOVED: the working records are in branch history; the last commit that contains them is recorded in issue #94. `git show <that sha>:tests/audit-work/STATUS.md.txt`.
