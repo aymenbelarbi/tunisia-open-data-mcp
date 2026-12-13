@@ -66,13 +66,17 @@ release notes will list it:
 | 2026-12-13 | Two doc comments stopped linking to private items, so the rustdoc build passes | #344 | 11 of 11 steps; 1,313 tests passed |
 | 2026-12-13 | The dependency scan passes again, covers the fuzz lockfile and gates a release; an INS dimension nested too deep is refused instead of ending the process | #236, #258 | 11 of 11 steps; 1,321 tests passed |
 | 2026-12-13 | The thirteen decision records are decided; this roadmap is added | #109 to #112, #114 to #117, #119, #120, #122 to #145, #267 | 11 of 11 steps; 1,321 tests passed |
+| 2026-12-13 | The workbook reader flags merged labels, hidden sheets and sheets that will not open, and reads a label followed by year columns as a header | #194 | 11 of 11 steps; the test count is in the pull request |
 
 ## What is next
 
-- Six priority 1 fixes are in progress: cache hits that report their real age (#159),
-  workbook and CSV reading that flags what it could not read faithfully (#194, #195),
-  hostile files held to the documented bounds (#208), dead hosts removed from the download
-  allowlist (#209), and Arabic titles in the Interior search (#291).
+- Five priority 1 fixes are in progress: cache hits that report their real age (#159), CSV
+  reading that says when it guessed or cut something (#195), hostile files held to the
+  documented bounds (#208), dead hosts removed from the download allowlist (#209), and
+  Arabic titles in the Interior search (#291).
 - Then the remaining priority 1 work: failures named in multi-portal answers (#150, #152,
   #256), the release workflow defects (#242, #243, #244), the local gate running the
   security scan too (#346), and the reuse-conditions register (#168, #178).
+- The decisions created 22 follow-up issues (#356 to #377). They are scheduled with the
+  priority 2 work of their milestone, except removing public mode from the remote edge
+  (#366), which must land before the release.
