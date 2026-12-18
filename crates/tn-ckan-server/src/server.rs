@@ -2341,6 +2341,61 @@ pub(crate) mod tests {
         CkanMcpServer::new("test", Arc::new(registry))
     }
 
+    /// #154: `query_tabular_dataset` follows the one past-the-end rule when DataStore
+    /// reports a total: an offset at the last row works, one at or beyond the total is
+    /// refused rather than answered with an empty page.
+    #[tokio::test]
+    async fn query_tabular_dataset_refuses_an_offset_past_the_total() {
+        let resource_id = "c7b11fad-3da8-4f67-a8da-c7ef33cd1233";
+        let resource = serde_json::json!({
+            "id": resource_id,
+            "package_id": "0b0e1b7a-0000-4000-8000-000000000001",
+            "name": "r",
+            "url": "https://catalog.data.gov.tn/r.csv",
+            "format": "CSV",
+            "datastore_active": true,
+        });
+        let rows = serde_json::json!({
+            "success": true,
+            "result": {
+                "resource_id": resource_id,
+                "fields": [{ "id": "_id", "type": "int" }, { "id": "a", "type": "text" }],
+                "records": [{ "_id": 5, "a": "x" }],
+                "total": 5,
+            },
+        });
+        let server = server_routing(vec![
+            (
+                "resource_show",
+                serde_json::json!({ "success": true, "result": resource }).to_string(),
+            ),
+            ("datastore_search", rows.to_string()),
+        ])
+        .await;
+        let ask = |offset: u32| {
+            let args = serde_json::from_value(
+                serde_json::json!({ "resource_id": resource_id, "offset": offset }),
+            )
+            .expect("args");
+            let server = &server;
+            async move { server.query_tabular_dataset(Parameters(args)).await }
+        };
+        assert!(ask(4).await.is_ok(), "the last row starts a page");
+        for offset in [5, 6, 1000] {
+            let refused = ask(offset).await.err().expect("past the end is refused");
+            assert_eq!(
+                refused.kind(),
+                tn_mcp_common::ToolErrorKind::InvalidArguments,
+                "{offset}"
+            );
+            assert!(
+                refused.message().contains("offset"),
+                "{}",
+                refused.message()
+            );
+        }
+    }
+
     /// A server over one portal, data.gov.tn, answering each action with its own body:
     /// the body whose action the request path names, or the last one.
     async fn server_routing(bodies: Vec<(&'static str, String)>) -> CkanMcpServer {

@@ -93,7 +93,7 @@ pub use instrument::{Pacing, TOOL_DEADLINE, dispatch, dispatch_paced, dispatch_w
 pub use portable::portable;
 pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};
 pub use text::{CATALOGUE_SPELLINGS, accent_variants, catalogue_spellings, fold, text_caveats};
-pub use window::{PastTheEnd, Window, check_offset, documented, next_offset};
+pub use window::{PastTheEnd, Window, check_offset, documented, next_offset, slice_page};
 
 /// Shorthand for a tool body that may fail.
 pub type ToolResult<T> = Result<T, ToolFailure>;

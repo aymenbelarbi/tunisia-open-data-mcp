@@ -171,6 +171,55 @@ fn render_row(row: &[serde_json::Value]) -> String {
         .join(" | ")
 }
 
+/// The document `fetch` returns for the window `read_environment_inventory` read.
+///
+/// The window is the tool's default, 50 rows, and a workbook is often longer. Before #154
+/// the rest was dropped without a word, so a 400-row sheet read as a 50-row document and a
+/// count or a lookup made from it was wrong with nothing to say so. The metadata now says
+/// how many rows this text holds of how many, and how to read the rest.
+fn fetched_document(
+    id: &tn_mcp_common::DocumentId,
+    table: &ResultEnvelope<InventoryTable>,
+) -> tn_mcp_common::FetchedDocument {
+    let mut text = table.data.columns.join(" | ");
+    for row in &table.data.rows {
+        text.push('\n');
+        text.push_str(&render_row(row));
+    }
+
+    let mut caveats: Vec<String> = table
+        .caveats
+        .iter()
+        .map(tn_mcp_common::Caveat::describe)
+        .collect();
+    if let Some(next) = table.data.next_offset {
+        caveats.push(format!(
+            "truncated: this document holds {} of {} rows of the sheet; read the rest with \
+             `read_environment_inventory` (agency `{}`, offset {next}, limit up to {})",
+            table.data.returned,
+            table.data.total_rows,
+            table.data.agency,
+            READ_ROWS.max_size()
+        ));
+    }
+
+    tn_mcp_common::FetchedDocument {
+        id: id.to_string(),
+        title: format!("{} data inventory", table.data.agency),
+        text,
+        url: table.source.url.clone(),
+        // Inherited from the envelope rather than stamped again: `read_environment_inventory`
+        // has already dated this answer from when the workbook was fetched, and the
+        // current clock here said "now" for a table up to a day old (#159).
+        metadata: Some(tn_mcp_common::DocumentMetadata {
+            portal: PORTAL.to_owned(),
+            retrieved_at: table.source.retrieved_at.clone(),
+            terms: table.source.terms.clone(),
+            caveats,
+        }),
+    }
+}
+
 /// The environment MCP server.
 #[derive(Clone)]
 pub struct EnvironnementMcpServer {
@@ -432,13 +481,11 @@ impl EnvironnementMcpServer {
         // and column names. This is the widest untrusted surface the crawl
         // server has and it had no cleaning at all until 2026-08-04.
         let mut clean = Sanitiser::new(Budget::default());
-        let rows: Vec<Vec<serde_json::Value>> = table
-            .rows
-            .iter()
-            .skip(offset)
-            .take(limit)
-            .map(|r| r.iter().map(|c| cell_to_json(c, &mut clean)).collect())
-            .collect();
+        let rows: Vec<Vec<serde_json::Value>> =
+            tn_mcp_common::slice_page(&table.rows, offset, limit)?
+                .iter()
+                .map(|r| r.iter().map(|c| cell_to_json(c, &mut clean)).collect())
+                .collect();
         let returned = rows.len();
 
         let columns: Vec<String> = table.columns.iter().map(|c| clean.text(&c.name)).collect();
@@ -580,31 +627,7 @@ impl EnvironnementMcpServer {
             .await?
             .0;
 
-        let mut text = table.data.columns.join(" | ");
-        for row in &table.data.rows {
-            text.push('\n');
-            text.push_str(&render_row(row));
-        }
-
-        Ok(Json(tn_mcp_common::FetchedDocument {
-            id: id.to_string(),
-            title: format!("{} data inventory", table.data.agency),
-            text,
-            url: table.source.url.clone(),
-            // Inherited from the envelope rather than stamped again: `read_environment_inventory`
-            // has already dated this answer from when the workbook was fetched, and the
-            // current clock here said "now" for a table up to a day old (#159).
-            metadata: Some(tn_mcp_common::DocumentMetadata {
-                portal: PORTAL.to_owned(),
-                retrieved_at: table.source.retrieved_at.clone(),
-                terms: table.source.terms.clone(),
-                caveats: table
-                    .caveats
-                    .iter()
-                    .map(tn_mcp_common::Caveat::describe)
-                    .collect(),
-            }),
-        }))
+        Ok(Json(fetched_document(&id, &table)))
     }
 
     /// The discovered workbooks, cached, with the age when the discovery is stale.
@@ -889,6 +912,60 @@ mod tests {
         server.parsed.insert_complete(&key, table).await.unwrap();
         assert!(weight > 0);
         assert_eq!(server.parsed.held_bytes().await, weight);
+    }
+
+    fn inventory_of(total: usize, offset: usize, limit: usize) -> ResultEnvelope<InventoryTable> {
+        let rows: Vec<Vec<serde_json::Value>> = (offset..total.min(offset + limit))
+            .map(|n| vec![serde_json::json!(format!("row {n}"))])
+            .collect();
+        let returned = rows.len();
+        ResultEnvelope::from_cache(
+            InventoryTable {
+                agency: "ANGED".to_owned(),
+                sheet: None,
+                sheets: Vec::new(),
+                columns: vec!["name".to_owned()],
+                column_types: vec!["text".to_owned()],
+                rows,
+                returned,
+                total_rows: total,
+                next_offset: tn_mcp_common::next_offset(offset, returned, total),
+            },
+            "environnement",
+            OPEN_DATA_PAGE,
+            0,
+            tn_mcp_common::CacheAge::fresh(std::time::Duration::ZERO),
+        )
+    }
+
+    fn sheet_id() -> tn_mcp_common::DocumentId {
+        tn_mcp_common::DocumentId::new(PORTAL, tn_mcp_common::DocumentKind::Sheet, "ANGED")
+            .expect("an id")
+    }
+
+    /// #154: a sheet longer than the fetch window says so, with both counts and the way on.
+    #[test]
+    fn fetch_of_a_sheet_longer_than_its_window_states_the_truncation() {
+        let document = fetched_document(&sheet_id(), &inventory_of(400, 0, 50));
+        let caveats = document.metadata.expect("metadata").caveats;
+        let note = caveats
+            .iter()
+            .find(|c| c.contains("truncated"))
+            .expect("a truncation caveat");
+        assert!(note.contains("50 of 400"), "{note}");
+        assert!(note.contains("read_environment_inventory"), "{note}");
+        assert!(note.contains("offset 50"), "{note}");
+    }
+
+    /// A sheet that fits its window is not called truncated.
+    #[test]
+    fn fetch_of_a_sheet_that_fits_says_nothing_of_truncation() {
+        let document = fetched_document(&sheet_id(), &inventory_of(12, 0, 50));
+        let caveats = document.metadata.expect("metadata").caveats;
+        assert!(
+            !caveats.iter().any(|c| c.contains("truncated")),
+            "{caveats:?}"
+        );
     }
 
     #[test]

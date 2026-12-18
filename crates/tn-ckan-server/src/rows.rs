@@ -297,6 +297,17 @@ pub(crate) async fn query_rows(
 
     let page = client.datastore_query(resource_id, &query).await?;
 
+    // The same rule as every paged tool (#154), when the portal says how many rows match:
+    // an offset at or past them is refused, not answered with an empty page. DataStore
+    // without a total cannot be checked, and an empty page without `next_offset` is the
+    // answer there.
+    if let Some(total) = page.total {
+        tn_mcp_common::check_offset(
+            offset as usize,
+            usize::try_from(total).unwrap_or(usize::MAX),
+        )?;
+    }
+
     let returned = page.records.len();
     // Not `tn_mcp_common::next_offset`: DataStore does not always report a
     // total, and `None` there has to mean "no next page is offered" rather than
@@ -600,13 +611,11 @@ pub async fn read_tabular(
     // Every text cell in a file downloaded from a government portal, plus the
     // sheet and column names the file declares.
     let mut clean = Sanitiser::new(Budget::default());
-    let window: Vec<Vec<serde_json::Value>> = table
-        .rows
-        .iter()
-        .skip(offset)
-        .take(limit)
-        .map(|row| row.iter().map(|c| cell_to_json(c, &mut clean)).collect())
-        .collect();
+    let window: Vec<Vec<serde_json::Value>> =
+        tn_mcp_common::slice_page(&table.rows, offset, limit)?
+            .iter()
+            .map(|row| row.iter().map(|c| cell_to_json(c, &mut clean)).collect())
+            .collect();
     let returned = window.len();
     let next_offset = tn_mcp_common::next_offset(offset, returned, total);
 

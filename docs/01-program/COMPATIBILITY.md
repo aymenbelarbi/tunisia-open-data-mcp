@@ -92,6 +92,33 @@ conformance test that fails when the line that sets it is removed:
   per-variant fields. No release carried the old schema, so this is recorded here rather
   than under the table below.
 
+## Paging
+
+Paging is offset-based and stateless: the answer is rebuilt on every call and `next_offset`
+says where the next window starts ([ADR-0006](../05-architecture/decisions/ADR-0006-result-paging-completeness-and-failure-semantics.md)).
+Every paged tool follows one rule for an `offset` that starts no page, written once in
+[`check_offset`](../../crates/tn-mcp-common/src/window.rs) and reached by the tools that
+hold their answer in memory through `slice_page`:
+
+- **When the total is known**, an `offset` at or past it is refused with `invalid_arguments`
+  that names the offset and the total. Offset 0 always starts a page, even of an empty
+  answer. This covers `search_interior_datasets`, `read_environment_inventory`,
+  `read_tabular_resource`, the agriculture and INS observation windows, and
+  `query_tabular_dataset` when the portal's DataStore reports a total.
+- **When the total is not known** (DataStore that reports none), the answer is an empty page
+  with no `next_offset`.
+- A client that remembered a `next_offset` and gets this refusal starts again from offset 0:
+  the data may have shrunk between the calls.
+
+The Environment `fetch` returns the tool's default window of the sheet. When the sheet is
+longer, the document metadata carries a caveat starting `truncated:` that names the rows the
+text holds, the rows in the sheet, and the `read_environment_inventory` call (agency and
+`offset`) that reads the rest.
+
+Before this rule those tools answered an offset past the end with `rows: []` and success;
+a client that treated an empty page as the end of the data now sees an error for a stale
+offset instead.
+
 ## Errors
 
 A failure the model can act on — a portal down, a dataset not found, a file that cannot
