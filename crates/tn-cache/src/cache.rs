@@ -18,6 +18,19 @@ use crate::entry::{Cached, StoredEntry};
 use crate::error::CacheError;
 use crate::policy::CachePolicy;
 
+/// How long a caller that holds an expired-but-usable value waits for its refresh before it
+/// is handed that value, labelled with its age: 20 seconds (ADR-0010, ADR-0012).
+///
+/// The refresh is not stopped: it goes on under its own budget (one upstream request is
+/// bounded at 270 seconds by `tn_http::TOTAL_BUDGET`) and fills the cache. A caller with
+/// no value to fall back on has no deadline of its own; the refresh's budget bounds it.
+pub const STALE_REFRESH_DEADLINE: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// How long a refresh that every caller has abandoned (cancelled, not timed out) is left
+/// running before it is stopped: 20 seconds, so a refresh about to finish still fills the
+/// cache for the next caller, and one nobody waits for stops holding the key's lock.
+pub const ABANDONED_REFRESH_BOUND: std::time::Duration = std::time::Duration::from_secs(20);
+
 /// A cache of one value type, optionally persisted.
 ///
 /// # Complete values only
@@ -393,6 +406,24 @@ where
             return Ok(());
         }
         let value = value.into();
+        let Some(persisted) = self.publish(key, value, terms_refs).await else {
+            return Ok(());
+        };
+        self.persist(key, persisted).await;
+        Ok(())
+    }
+
+    /// Put a complete value in memory, where callers see it at once, and return what is
+    /// still to be written to disk (`None` when the cache is not persisted).
+    ///
+    /// Memory first and disk after (#151): a refresh's waiters used to be answered only
+    /// once the entry had been serialised, written, synced and renamed.
+    async fn publish(
+        &self,
+        key: &SafeKey,
+        value: Arc<T>,
+        terms_refs: Vec<String>,
+    ) -> Option<StoredEntry<T>> {
         // Weighed before anything else is read: weighing a large table takes long enough
         // for another insert to start and finish meanwhile.
         let weight = self.weigh(&value).await;
@@ -404,24 +435,35 @@ where
             terms_refs,
             order: 0,
         };
-
-        if let Some(disk) = &self.inner.disk
-            && let Err(e) = disk.write(key, &entry).await
-        {
-            tracing::warn!(%key, error = %e, "cache entry not persisted; serving from memory");
-        }
+        let persisted = self.inner.disk.as_ref().map(|_| StoredEntry {
+            cached_at_unix: entry.cached_at_unix,
+            weight: 0,
+            value: Arc::clone(&entry.value),
+            terms_refs: entry.terms_refs.clone(),
+            order: 0,
+        });
 
         let evicted = {
             let mut memory = self.inner.memory.write().await;
             // Numbered under the lock, so the order is the order entries reached the map:
             // the entry inserted here is the newest when eviction runs, whatever other
-            // inserts did while this one was weighing or writing to disk.
+            // inserts did while this one was weighing.
             entry.order = self.next_order();
             memory.insert(key.clone(), entry);
             self.evict(&mut memory)
         };
         self.forget_on_disk(&evicted).await;
-        Ok(())
+        persisted
+    }
+
+    /// Write a published entry to disk. A failure is logged and swallowed: the value is
+    /// already served from memory.
+    async fn persist(&self, key: &SafeKey, entry: StoredEntry<T>) {
+        if let Some(disk) = &self.inner.disk
+            && let Err(e) = disk.write(key, entry).await
+        {
+            tracing::warn!(%key, error = %e, "cache entry not persisted; serving from memory");
+        }
     }
 
     /// What `value` weighs against the budget, or zero without one.
@@ -583,26 +625,45 @@ where
         Fut: Future<Output = Result<T, E>> + Send + 'static,
         E: fmt::Display + Clone + Send + Sync + 'static,
     {
-        if let Some(hit) = self.get(key).await
-            && !hit.freshness.is_stale()
-        {
-            // A hit is an answer that did not wait on the portal. Everything below
-            // waited on a refresh — its own or another caller's — and is a miss,
-            // whether the refresh succeeded or not.
-            if let Some(metrics) = self.metrics() {
-                metrics.record_cache_hit();
+        let first = match self.get(key).await {
+            Some(hit) if !hit.freshness.is_stale() => {
+                // A hit is an answer that did not wait on the portal. Everything below
+                // waited on a refresh — its own or another caller's — and is a miss,
+                // whether the refresh succeeded or not.
+                if let Some(metrics) = self.metrics() {
+                    metrics.record_cache_hit();
+                }
+                return Ok(hit);
             }
-            return Ok(hit);
-        }
+            stale => stale,
+        };
         if let Some(metrics) = self.metrics() {
             metrics.record_cache_miss();
         }
 
+        // A caller holding an expired-but-usable value waits for the refresh only until
+        // this deadline, then takes that value, labelled stale. One with nothing to fall
+        // back on waits for the refresh itself, which the HTTP client's time budget bounds.
+        let patience =
+            first.map(|stale| (tokio::time::Instant::now() + STALE_REFRESH_DEADLINE, stale));
+
         // Serialise refreshes per key. The hold releases the key's gate on every path,
         // a dropped future included.
         let hold = GateHold::new(&self.inner, key);
+        // This caller's interest in the refresh: when the last one is cancelled, the
+        // refresh is stopped after `ABANDONED_REFRESH_BOUND`.
+        let interest = Interest::new(&hold.gate);
         let seen = hold.gate.ended();
-        let guard = Arc::clone(&hold.gate.lock).lock_owned().await;
+        let lock = Arc::clone(&hold.gate.lock).lock_owned();
+        let guard = match patience {
+            Some((deadline, ref stale)) => match tokio::time::timeout_at(deadline, lock).await {
+                Ok(guard) => guard,
+                Err(_) => {
+                    return Ok(self.serve_stale_at_deadline(key, &interest, stale).await);
+                }
+            },
+            None => lock.await,
+        };
 
         // Whoever was ahead of us may have just filled it.
         if let Some(hit) = self.get(key).await.filter(|hit| !hit.freshness.is_stale()) {
@@ -620,26 +681,64 @@ where
         let task_key = key.clone();
         let task_hold = hold.another();
         let pending = refresh();
-        let task = tokio::spawn(async move {
+        let mut task = tokio::spawn(async move {
             // Dropped in reverse: the lock first, then the hold, which may then release
             // the key's gate.
             let _hold = task_hold;
             let _guard = guard;
-            let result = pending.await.map(Arc::new);
+            let abandoned = _hold.gate.abandoned(ABANDONED_REFRESH_BOUND);
+            tokio::pin!(pending, abandoned);
+            let result = tokio::select! {
+                result = &mut pending => result.map(Arc::new),
+                () = &mut abandoned => {
+                    tracing::warn!(key = %task_key, "every caller gave up on this refresh; stopping it");
+                    _hold.gate.end(None);
+                    return None;
+                }
+            };
             match &result {
                 // The same `Arc` goes into the cache and back to the caller: no copy.
                 Ok(value) => {
-                    let _ = cache.insert_complete(&task_key, Arc::clone(value)).await;
+                    // In memory first: the callers waiting on this refresh are answered
+                    // as soon as the value is published, and the disk write follows
+                    // without them (#151).
+                    let persisted = if cache.inner.policy.is_enabled() {
+                        cache
+                            .publish(&task_key, Arc::clone(value), cache.default_terms_refs())
+                            .await
+                    } else {
+                        None
+                    };
                     _hold.gate.end(None);
+                    if let Some(persisted) = persisted {
+                        tokio::spawn(async move { cache.persist(&task_key, persisted).await });
+                    }
                 }
                 // Recorded before the lock is released, so every caller queued behind
                 // this refresh finds it.
                 Err(e) => _hold.gate.end(Some(Arc::new(e.clone()))),
             }
-            result
+            Some(result)
         });
-        let result = match task.await {
-            Ok(result) => result,
+        let joined = match patience {
+            // Dropping the join handle at the deadline detaches the refresh: it goes on
+            // and fills the cache for the next caller.
+            Some((deadline, ref stale)) => {
+                match tokio::time::timeout_at(deadline, &mut task).await {
+                    Ok(joined) => joined,
+                    Err(_) => {
+                        return Ok(self.serve_stale_at_deadline(key, &interest, stale).await);
+                    }
+                }
+            }
+            None => task.await,
+        };
+        let result = match joined {
+            Ok(Some(result)) => result,
+            // Not reachable while this caller waits: its interest keeps the refresh alive.
+            Ok(None) => std::panic::resume_unwind(Box::new(
+                "the cache refresh was stopped while a caller was still waiting",
+            )),
             Err(join) => std::panic::resume_unwind(if join.is_panic() {
                 join.into_panic()
             } else {
@@ -658,6 +757,41 @@ where
             }),
             Err(e) => self.fall_back(key, e).await,
         }
+    }
+
+    /// The caller's deadline passed with a refresh still running: hand it the value it
+    /// holds, labelled stale, and leave the refresh to finish and fill the cache.
+    async fn serve_stale_at_deadline(
+        &self,
+        key: &SafeKey,
+        interest: &Interest,
+        held: &Cached<Arc<T>>,
+    ) -> Cached<Arc<T>> {
+        // The refresh was started for this caller or for one before it; either way it is
+        // not abandoned, because a caller got its answer and the cache will be filled.
+        interest.keep_refresh_running();
+        // Read again: the refresh may have published in the instant since, and an entry
+        // that aged out meanwhile cannot be served. The value read at the start is the
+        // fallback, which the policy allowed when it was read.
+        let stale = self.get(key).await.unwrap_or_else(|| held.clone());
+        if stale.freshness.is_stale() {
+            self.inner.stale_served.fetch_add(1, Ordering::Relaxed);
+            if let Some(metrics) = self.metrics() {
+                metrics.record_cache_stale_served();
+            }
+            tracing::warn!(
+                %key,
+                age_secs = stale.freshness.age().as_secs(),
+                deadline_secs = STALE_REFRESH_DEADLINE.as_secs(),
+                "refresh still running at its deadline; serving the last complete value"
+            );
+        }
+        stale
+    }
+
+    /// The register ids a refreshed value is stored with unless it names its own.
+    fn default_terms_refs(&self) -> Vec<String> {
+        self.inner.terms_refs.get().cloned().unwrap_or_default()
     }
 
     /// After a failed refresh: the last complete value inside its grace period, marked
@@ -685,6 +819,10 @@ where
 /// A key's refresh gate: the lock that serialises refreshes, and how the last one ended.
 struct Flight {
     lock: Arc<Mutex<()>>,
+    /// Who is waiting on the refresh, and whether it must outlive them. See [`Interest`].
+    interest: std::sync::Mutex<Wanted>,
+    /// Woken when `interest` changes.
+    changed: tokio::sync::Notify,
     /// How many refreshes under this gate have ended, and the error of the last, if it
     /// failed. Type-erased because the map is shared by every caller's error type; a
     /// caller only takes a failure of its own type.
@@ -695,6 +833,8 @@ impl Flight {
     fn new() -> Self {
         Self {
             lock: Arc::new(Mutex::new(())),
+            interest: std::sync::Mutex::new(Wanted::default()),
+            changed: tokio::sync::Notify::new(),
             ended: std::sync::Mutex::new((0, None)),
         }
     }
@@ -714,9 +854,42 @@ impl Flight {
 
     /// Record that a refresh ended, with its error if it failed.
     fn end(&self, failure: Option<Arc<dyn std::any::Any + Send + Sync>>) {
-        let mut state = self.state();
-        state.0 += 1;
-        state.1 = failure;
+        {
+            let mut state = self.state();
+            state.0 += 1;
+            state.1 = failure;
+        }
+        // The next refresh starts from what its own callers want.
+        self.wanted().keep = false;
+    }
+
+    fn wanted(&self) -> std::sync::MutexGuard<'_, Wanted> {
+        self.interest
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Resolves once nobody has wanted the refresh for `bound`: every caller that waited
+    /// for it was cancelled, none was answered from a stale value at its deadline, and no
+    /// new one arrived meanwhile.
+    async fn abandoned(&self, bound: std::time::Duration) {
+        loop {
+            // Created before the check, so a change between the two is not missed.
+            let changed = self.changed.notified();
+            if !self.wanted().is_wanted() {
+                let again = self.changed.notified();
+                tokio::select! {
+                    () = tokio::time::sleep(bound) => {
+                        if !self.wanted().is_wanted() {
+                            return;
+                        }
+                    }
+                    () = again => {}
+                }
+            } else {
+                changed.await;
+            }
+        }
     }
 
     /// The failure of a refresh that ended after `seen`, if the last one failed with an
@@ -727,6 +900,58 @@ impl Flight {
             return None;
         }
         state.1.as_ref()?.downcast_ref::<E>().cloned()
+    }
+}
+
+/// The callers waiting on a key's refresh.
+#[derive(Default)]
+struct Wanted {
+    /// Callers that have not yet been answered or cancelled.
+    callers: usize,
+    /// A caller was answered from its stale value at the deadline and left the refresh to
+    /// fill the cache: it is wanted until it ends.
+    keep: bool,
+}
+
+impl Wanted {
+    fn is_wanted(&self) -> bool {
+        self.callers > 0 || self.keep
+    }
+}
+
+/// One caller's interest in the refresh of its key.
+///
+/// Counted from the caller's arrival to its return, and given back in `Drop`, which runs
+/// when the caller is cancelled too. When the count reaches zero with nobody asking for
+/// the refresh to go on, the refresh is stopped after [`ABANDONED_REFRESH_BOUND`]
+/// (#151). A caller answered at its deadline with a stale value marks the refresh as
+/// wanted instead, so that it fills the cache.
+struct Interest {
+    gate: Arc<Flight>,
+}
+
+impl Interest {
+    fn new(gate: &Arc<Flight>) -> Self {
+        gate.wanted().callers += 1;
+        gate.changed.notify_waiters();
+        Self {
+            gate: Arc::clone(gate),
+        }
+    }
+
+    fn keep_refresh_running(&self) {
+        self.gate.wanted().keep = true;
+        self.gate.changed.notify_waiters();
+    }
+}
+
+impl Drop for Interest {
+    fn drop(&mut self) {
+        {
+            let mut wanted = self.gate.wanted();
+            wanted.callers = wanted.callers.saturating_sub(1);
+        }
+        self.gate.changed.notify_waiters();
     }
 }
 
@@ -803,10 +1028,13 @@ fn lock_gates(gates: &std::sync::Mutex<Gates>) -> std::sync::MutexGuard<'_, Gate
 type Gates = HashMap<SafeKey, (Arc<Flight>, usize)>;
 
 #[cfg(test)]
+#[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {
     use std::sync::Arc;
+    use std::time::Duration;
 
-    use super::Flight;
+    use super::{Cache, Flight};
+    use crate::CachePolicy;
 
     /// The rule `failed_since` exists for, checked directly. The integration tests cannot
     /// reach the case that needs the `seen` comparison — a caller arriving after a
@@ -842,5 +1070,47 @@ mod tests {
             None,
             "an error of another caller's type is not this caller's answer"
         );
+    }
+
+    /// A refresh publishes to memory before the disk write finishes (#151): the callers
+    /// waiting on it are answered while the write is still going.
+    #[tokio::test(start_paused = true)]
+    async fn a_refresh_is_visible_in_memory_before_the_disk_write_completes() {
+        let dir = std::env::temp_dir().join(format!("tn-cache-publish-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cache: Cache<u32> = Cache::open(
+            CachePolicy::new(Duration::from_secs(60), Duration::from_secs(600)),
+            &dir,
+        )
+        .await
+        .expect("open");
+        let key = tn_mcp_security::validate::cache_key("publish-first").expect("key");
+        // Keeps the disk write from finishing.
+        let pause = Arc::clone(&cache.inner.disk.as_ref().expect("disk").pause);
+        let held = pause.acquire().await.expect("permit");
+
+        let answered = cache
+            .get_or_refresh(&key, || async { Ok::<u32, String>(5) })
+            .await
+            .expect("answered");
+
+        assert_eq!(*answered.value, 5);
+        assert_eq!(*cache.get(&key).await.expect("in memory").value, 5);
+        assert!(
+            !dir.join(format!("{key}.json")).exists(),
+            "the write was still held back"
+        );
+
+        drop(held);
+        for _ in 0..50 {
+            if dir.join(format!("{key}.json")).exists() {
+                break;
+            }
+            tokio::task::yield_now().await;
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(dir.join(format!("{key}.json")).exists(), "persisted after");
+        drop(cache);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

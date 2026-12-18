@@ -280,3 +280,20 @@ parsing. A portal that never answers therefore ends a refresh with a retryable
 portal-unavailable error in at most 270 seconds, not after every attempt at its full
 timeout. The budget is the same for every host, the one with its own attempt count
 included.
+
+On top of that budget `Cache::get_or_refresh` has three bounds (#151, ADR-0010, ADR-0012):
+
+| Situation | Behaviour | Value |
+|---|---|---|
+| The caller holds an expired value still inside its grace period | It waits for the one refresh at most `STALE_REFRESH_DEADLINE`, then is handed the value labelled stale with its age (`Freshness::Stale`, counted by `stale_served`). The refresh is **not** stopped: it continues under the 270-second budget and fills the cache for the next caller. A caller that finds a refresh already running waits for the key's lock under the same deadline, so one refresh serves them all and no second one starts. | 20 seconds |
+| The caller has no usable value | It waits for the refresh itself, which the 270-second budget bounds. | none of its own |
+| Every caller was cancelled (a client went away, a dispatch deadline passed) | The refresh is stopped after `ABANDONED_REFRESH_BOUND`, so it stops holding the key's lock; a caller that arrives within the bound keeps it alive and is answered by it. A caller answered at its deadline is not a cancellation: that refresh finishes. | 20 seconds |
+
+The maximum ages in the staleness table are unchanged: a value past `ttl + max_stale` is
+never served. What changed is that grace is also served while a refresh is still running, not
+only after one has failed.
+
+A refreshed value is published to memory first and written to disk afterwards, off the
+callers' path: the entry is serialised on the blocking pool and the write runs as a task of
+its own, so a slow disk does not delay the answer. A crash before the write finishes loses
+that last write, which the cache already tolerates because it reloads what it finds.

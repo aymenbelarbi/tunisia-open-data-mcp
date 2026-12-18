@@ -8,6 +8,12 @@ How each cached surface is refreshed, and what may be served while a refresh is 
 sharing a cache directory is a configuration error. A **stale but complete** cache may be
 served during refresh; a **partial** cache must never be presented as complete.
 
+While an expired value is still inside its grace period, a caller waits for the refresh at
+most 20 seconds and is then handed that value labelled stale with its age; the refresh goes
+on and fills the cache. A refresh that every caller has cancelled is stopped after 20
+seconds. One upstream request is bounded at 270 seconds. Details and the reasons are in
+section 10 of [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md).
+
 ## What is cached, and for how long
 
 The code guarantees, and [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md)
