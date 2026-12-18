@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Fixed — one upstream request has an overall time budget (#149)
+
+- **Why.** The HTTP client bounded the number of attempts and the length of each, never the whole. A portal that accepted a connection and never answered cost five attempts at the full timeout: about five minutes for the CKAN portals and fifteen for the statistics portal, past the 600-second tool deadline.
+- **What a caller sees.** One upstream request, retries, backoff and rate-limit waits included, now stops after 270 seconds (twice that, with 60 seconds to spare, fits the tool deadline). The failure is a retryable `portal_unavailable` error that says the time budget, not the attempt limit, ended the request. A `Retry-After` longer than the time left is answered at once instead of waited for. A portal that answers within the budget behaves as before. The value is provisional until the measurement in #241.
+
+### Changed — a cache refresh has a deadline, serves the stale value meanwhile and stops when nobody waits (#151)
+
+- **Why.** After a cached entry expired and a portal degraded, every caller waited behind one shared refresh for its whole retry window although a complete value was in memory, and was told it was stale only afterwards. A refresh whose callers had all gone kept running and kept the key locked.
+- **What a caller sees.** A caller holding an expired value that is still inside its grace period now waits at most 20 seconds for the refresh and then gets that value, labelled stale with its age; the single refresh continues and fills the cache for the next caller. A refresh that every caller has cancelled is stopped after 20 seconds. A refreshed value is published to memory before it is written to disk, so a slow disk no longer delays answers. The maximum ages are unchanged.
+
+### Changed — a file that fails in a way that repeats is remembered for a minute (#167)
+
+- **Why.** A spreadsheet or PDF over the size limit, over its parse budget or in an unsupported format failed the same way on every call, and each call downloaded the file again (up to the size cap) and could start another parse that holds one of the two parsing slots, so a client that kept retrying a bad file could starve parsing for every portal in the process.
+- **What a caller sees.** The same call within 60 seconds of such a failure now returns the same error at once, with no download and no parse; after the minute the file is tried again. Failures that may come right on their own (a portal that did not answer, no free parsing slot) are never remembered. The window is provisional, and a file the portal has just fixed can stay hidden until it ends.
+
+### Results state the covered period and the declared update frequency (#165)
+
+`source.terms` (and `terms` on each search hit, `metadata.terms` on `fetch`) gains three optional fields: `period_start` and `period_end`, the period a dataset covers, and `update_frequency`, the cadence its record declares. Each is the portal's own text, or `null` when the record states nothing; nothing is inferred and the frequency is not interpreted. The row tools read them from the resource's parent dataset. INS, Interior and Environment state none and carry `null`. There is no overdue caveat and no capture of HTTP `Last-Modified` or `ETag`: frequency is free text and CKAN has no data update date. Tool list sizes grow by about 160 bytes per tool.
+
+### Results declare which fields were calculated or merged here (#184)
+
+The result envelope has a new optional `field_classes` list, absent when empty: each entry gives a path inside `data` (`[]` for each array element) and a class, one of `source`, `transformed`, `calculated` or `merged`. A field that is not listed is the source's own value. `find_cultural_sites`, `find_cultural_events` and `find_transport_stops` list `places[]` as merged and, when a point was given, `places[].distance_km` as calculated; `get_administrative_divisions` lists `governorates[]` as merged. There is no inferred class, and the server emits no AI-generated text. Grouped INS series and the climate decimal-comma value are not yet declared. Tool list sizes grow by about 100 bytes per tool.
+
+### Climate units are never "unknown", and periods and dinar units gain normalised companions (#233)
+
+`get_climate_observations` returns `unit: null` for a reading whose row states no unit, where it wrote the word `unknown`; `list_climate_stations` stops listing that placeholder and says `unit_not_stated: true` instead. Each reading now carries `raw_value`, the text the portal wrote, beside `value`, and `value` is read with the same number grammar as the tabular tools: `47,5` and `4 069 681` read, and an ambiguous `1,234` is no reading and is counted as unparseable instead of becoming 1.234. `get_ins_observations` adds `period_start` and `period_end` (ISO dates) beside each period label for the `yyyy` and `m.yyyy` forms, and `unit_currency: "TND"` beside a `Dt`, `DT` or `millime` unit, with `unit_is_subunit: true` for the millime. Nothing is converted and the text as sent is always kept. Language tags are not added yet. Tool list sizes grow slightly.
+
 ### Changed — every living document read against the code after the 1.0.0 release (#406)
 
 - **Why.** The documents were last read as a whole during the audit of 2026-12-11 to 2026-12-13. Since then 1.0.0 was cut and more than a hundred issues merged, and each change fixed only the sentence it touched. Statements elsewhere still described the old behaviour, the pre-release state or work that had already merged.
