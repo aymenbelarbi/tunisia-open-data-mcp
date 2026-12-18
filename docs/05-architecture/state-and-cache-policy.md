@@ -127,7 +127,7 @@ caller; a preset with none is deleted rather than kept for later (CODE-17):
 
 | Surface | TTL | Grace | Why |
 |---|---|---|---|
-| Parsed tabular files | 24 h | 24 h | Parsing is the expensive step; the environment ministry publishes seven workbooks. |
+| Parsed tabular files | 24 h | 24 h | Parsing is the expensive step; the environment ministry publishes seven workbooks. A CKAN entry also holds the resource record's download URL and format, and ages with the file (ADR-0010). |
 | INS catalogue (78 cubes) | 24 h | 12 h | Metadata only. |
 | HTML crawl indices | 12 h | 12 h | The interior catalogue (210 datasets, 21 pages in each language). The host is flaky. |
 | **INS observations** | **never** | — | MCP-03 requires downtime to fail clearly rather than serve old statistics. No cache exists for them. |
@@ -234,7 +234,14 @@ ever collide with it, without a runtime check.
 - **INS observations.** See above.
 - **CKAN catalogue metadata and DataStore rows.** Every `search_tunisian_open_data`,
   `get_dataset_metadata` and `query_tabular_dataset` call reaches the portal. A file a
-  CKAN resource points at is cached once parsed (the parsed-files row above).
+  CKAN resource points at is cached once parsed (the parsed-files row above), together with
+  the resource record that located it: `read_tabular_resource` asks the cache first, so a
+  fresh entry needs no `resource_show` and paging a file costs no metadata call. The entry
+  is keyed on the portal id, the resource id and the sheet (`tabular-<portal>-<resource>`),
+  and ages with the file: a re-pointed file can be served for up to the 24 h plus 24 h
+  stated maximum age, and the answer says how old it is. A refresh calls `resource_show`
+  again and downloads from the record's current URL; if that fails inside the grace the
+  cached file is served labelled stale. Discovery tools keep reading the portal live.
 - **Anything partial.** Not a policy — there is no API for it.
 - **Resource maps** (`resources.toml`). Committed to git and validated at startup, not
   fetched.

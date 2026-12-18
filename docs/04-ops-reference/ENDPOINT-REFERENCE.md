@@ -78,7 +78,7 @@ and is answered at once.
 | `get_dataset_metadata` | `package_show` | 1 |
 | `get_resource_schema` | `resource_show`, then `datastore_search` with `limit=1` | 1–2 |
 | `query_tabular_dataset` | `resource_show`, then `datastore_search` | 1–2 |
-| `read_tabular_resource` | `resource_show`, then a **file download** from the resource's own host | 2 |
+| `read_tabular_resource` | on a cache miss or refresh: `resource_show`, then a **file download** from the resource's own host; on a fresh cached file: none | 0–2 |
 | `read_pdf_resource` | `resource_show`, then a **file download** | 2 |
 | `find_cultural_sites` | `datastore_search` × 5 pinned resources | 5 |
 | `find_cultural_events` | `datastore_search` × 4 pinned resources | 4 |
