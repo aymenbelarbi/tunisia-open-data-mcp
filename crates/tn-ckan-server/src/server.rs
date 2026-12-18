@@ -514,7 +514,8 @@ impl CkanMcpServer {
         description = "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each \
             line comes back as the portal's own free-text description, verbatim — mostly Arabic \
             script, French on some governorates — so search `query` in the language the file uses. \
-            `governorate` takes French or Arabic, e.g. `Sfax` or `صفاقس`. There are \
+            `governorate` takes French or Arabic, e.g. `Sfax` or `صفاقس`; resources whose title \
+            names no governorate (Djerba, Ben Guerdane) are still read and named in a caveat. There are \
             no origin, destination or line-id fields to filter on: every resource in the dataset \
             consumed its header row into its column name, so one free-text blob per row is all that \
             exists, and splitting it would invent structure that cannot be checked against the \

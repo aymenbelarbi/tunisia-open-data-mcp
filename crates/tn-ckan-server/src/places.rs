@@ -140,7 +140,7 @@ pub struct FindArgs {
     #[serde(default)]
     #[schemars(range(min = -180.0, max = 180.0))]
     pub near_longitude: Option<f64>,
-    /// How far from that point to look, in kilometres. Defaults to 25.
+    /// How far from that point to look, in kilometres. Defaults to 25. Needs a point.
     #[serde(default)]
     #[schemars(range(min = 0.0))]
     pub within_km: Option<f64>,
@@ -265,46 +265,65 @@ fn coordinate(value: Option<&serde_json::Value>) -> Option<f64> {
 
 /// Parse `36°55'3.90"N` into decimal degrees.
 ///
-/// Tolerant of the spacing this portal uses — `10° 9'27.93"E` has a space after
-/// the degree sign — and of a missing seconds or minutes part. The hemisphere
-/// letter is honoured when present: `S` and `W` negate. Tunisia is north and
-/// east, so a `S` here would be an error rather than a place, but negating
-/// correctly means such a row fails the bounds check instead of landing at a
-/// mirrored position.
+/// Tolerant of the spacing this portal uses (`10° 9'27.93"E` has a space after the
+/// degree sign) and of minutes or seconds left off at the end (`36°`, `36°30'`). It is
+/// strict about everything else, because a lenient reading is a wrong place that still
+/// falls inside the Tunisia box (#284): every component present must be a number, in
+/// the order degrees, minutes, seconds, each closed by its own symbol, so `36°'3.9"N`
+/// (minutes omitted) is refused instead of reading the seconds as minutes. Minutes and
+/// seconds must be below 60. At most one hemisphere letter is accepted, at the end; `S`
+/// and `W` negate, so such a row fails the bounds check instead of landing at a mirrored
+/// position. Returns `None` for anything else, and the row is then counted as dropped.
 fn parse_dms(text: &str) -> Option<f64> {
-    // Split on the symbols rather than a regex: the parts are always in the
-    // order degrees, minutes, seconds, and a stray symbol yields an empty
-    // field which parses as zero rather than corrupting the result.
-    let negative = text
-        .chars()
-        .last()
-        .is_some_and(|c| matches!(c, 'S' | 's' | 'W' | 'w' | 'O' | 'o'));
+    const HEMISPHERES: [char; 8] = ['N', 'n', 'S', 's', 'E', 'e', 'W', 'w'];
+    let text = text.trim();
+    let (body, hemisphere) = match text.chars().last() {
+        Some(last) if last.is_ascii_alphabetic() => {
+            // `O` is the French "Ouest".
+            if !HEMISPHERES.contains(&last) && !matches!(last, 'O' | 'o') {
+                return None;
+            }
+            (text.get(..text.len() - last.len_utf8())?, Some(last))
+        }
+        _ => (text, None),
+    };
+    let negative_hemisphere =
+        hemisphere.is_some_and(|c| matches!(c, 'S' | 's' | 'W' | 'w' | 'O' | 'o'));
 
-    let digits: Vec<f64> = text
-        .split(['°', '\'', '"', '\u{2032}', '\u{2033}'])
-        .map(str::trim)
-        .map(|part| {
-            part.trim_end_matches(|c: char| c.is_ascii_alphabetic())
-                .trim()
-                .replace(',', ".")
-        })
-        .filter(|part| !part.is_empty())
-        .filter_map(|part| part.parse::<f64>().ok())
-        .collect();
-
-    let degrees = *digits.first()?;
-    let minutes = digits.get(1).copied().unwrap_or(0.0);
-    let seconds = digits.get(2).copied().unwrap_or(0.0);
-
-    // A DMS string with no degree symbol would already have parsed as decimal
-    // above, so reaching here with one part means the symbols were present.
+    // The symbol closing each component, in order.
+    let closers: [&[char]; 3] = [&['°'], &['\'', '\u{2032}'], &['"', '\u{2033}']];
+    let mut values = [0.0_f64; 3];
+    let mut seen = 0;
+    for segment in body.split_inclusive(['°', '\'', '"', '\u{2032}', '\u{2033}']) {
+        let slot = closers.get(seen)?;
+        let number = match segment.chars().last() {
+            Some(last) if slot.contains(&last) => &segment[..segment.len() - last.len_utf8()],
+            // The last segment may carry no closing symbol: `36°55'3.9`.
+            Some(last) if !closers.iter().any(|c| c.contains(&last)) => segment,
+            _ => return None,
+        };
+        let number = number.trim().replace(',', ".");
+        let allowed = |c: char| c.is_ascii_digit() || c == '.' || (seen == 0 && c == '-');
+        if number.is_empty() || !number.chars().all(allowed) {
+            return None;
+        }
+        let value = number.parse::<f64>().ok().filter(|v| v.is_finite())?;
+        *values.get_mut(seen)? = value;
+        seen += 1;
+    }
+    if seen == 0 {
+        return None;
+    }
+    let [degrees, minutes, seconds] = values;
+    if minutes >= 60.0 || seconds >= 60.0 {
+        return None;
+    }
     let decimal = degrees.abs() + minutes / 60.0 + seconds / 3600.0;
-    let signed = if negative || degrees < 0.0 {
+    Some(if negative_hemisphere || degrees < 0.0 {
         -decimal
     } else {
         decimal
-    };
-    Some(signed)
+    })
 }
 
 /// Where a place may be: roughly Tunisia. A point outside is a transposed pair or a
@@ -476,17 +495,51 @@ fn place_from_row(
 ///
 /// # Errors
 ///
-/// [`ToolErrorKind::InvalidArguments`] when exactly one of the pair is present.
-/// Ignoring the stray half would silently widen a radius search to the whole
-/// country, which looks like a working answer.
+/// [`ToolErrorKind::InvalidArguments`] when exactly one of the pair is present, when a
+/// coordinate is not finite or outside the valid range (latitude -90 to 90, longitude
+/// -180 to 180), when the radius is negative or not finite, or when a radius is given
+/// without a point. Ignoring the stray half or the radius would silently widen the
+/// answer to the whole country, which looks like a working answer; the ranges were
+/// schema attributes only, which a client is free to ignore (#284).
 fn origin(args: &FindArgs) -> Result<Option<(f64, f64)>, ToolFailure> {
+    let invalid = |message: String, suggestion: &str| {
+        ToolFailure::new(ToolErrorKind::InvalidArguments, message).suggesting(suggestion)
+    };
+    if let Some(km) = args.within_km
+        && (!km.is_finite() || km < 0.0)
+    {
+        return Err(invalid(
+            format!("within_km must be a finite number of kilometres, 0 or more; got {km}"),
+            "Give a radius such as 25, or omit it for the default of 25 km around a point.",
+        ));
+    }
     match (args.near_latitude, args.near_longitude) {
-        (Some(latitude), Some(longitude)) => Ok(Some((latitude, longitude))),
-        (Some(_), None) | (None, Some(_)) => Err(ToolFailure::new(
-            ToolErrorKind::InvalidArguments,
-            "near_latitude and near_longitude must be given together",
-        )
-        .suggesting("Supply both, or neither to search the whole country.")),
+        (Some(latitude), Some(longitude)) => {
+            if !latitude.is_finite() || !(-90.0..=90.0).contains(&latitude) {
+                return Err(invalid(
+                    format!("near_latitude must be between -90 and 90 degrees; got {latitude}"),
+                    "Give the latitude in decimal degrees; Tunisia lies between about 30 and 38.",
+                ));
+            }
+            if !longitude.is_finite() || !(-180.0..=180.0).contains(&longitude) {
+                return Err(invalid(
+                    format!("near_longitude must be between -180 and 180 degrees; got {longitude}"),
+                    "Give the longitude in decimal degrees; Tunisia lies between about 7 and 12.",
+                ));
+            }
+            Ok(Some((latitude, longitude)))
+        }
+        (Some(_), None) | (None, Some(_)) => Err(invalid(
+            "near_latitude and near_longitude must be given together".to_owned(),
+            "Supply both, or neither to search the whole country.",
+        )),
+        (None, None) if args.within_km.is_some() => Err(invalid(
+            "within_km needs a point to measure from, and no near_latitude and near_longitude \
+             were given"
+                .to_owned(),
+            "Supply near_latitude and near_longitude with within_km, or drop within_km to \
+             search the whole country.",
+        )),
         (None, None) => Ok(None),
     }
 }
@@ -745,7 +798,7 @@ pub(crate) async fn find_in_on(
     let profile = crate::profile::PortalProfile::of(portal);
 
     let near = origin(args)?;
-    let within_km = args.within_km.unwrap_or(25.0).max(0.0);
+    let within_km = args.within_km.unwrap_or(25.0);
     let limit = FOUND.resolve_usize(args.limit);
     let needle = args.query.as_deref().map(fold);
 
@@ -1333,6 +1386,76 @@ mod tests {
         assert!(origin(&only_longitude).is_err());
     }
 
+    fn args_near(lat: Option<f64>, lon: Option<f64>, km: Option<f64>) -> FindArgs {
+        FindArgs {
+            query: None,
+            near_latitude: lat,
+            near_longitude: lon,
+            within_km: km,
+            limit: None,
+            offset: None,
+        }
+    }
+
+    /// #284: the ranges were schema attributes a client may ignore; they are enforced.
+    #[test]
+    fn out_of_range_coordinates_and_radius_are_invalid_arguments() {
+        for (args, said) in [
+            (args_near(Some(100.0), Some(10.0), None), "near_latitude"),
+            (args_near(Some(-91.0), Some(10.0), None), "near_latitude"),
+            (args_near(Some(36.8), Some(181.0), None), "near_longitude"),
+            (args_near(Some(f64::NAN), Some(10.0), None), "near_latitude"),
+            (args_near(Some(36.8), Some(10.0), Some(-1.0)), "within_km"),
+            (
+                args_near(Some(36.8), Some(10.0), Some(f64::INFINITY)),
+                "within_km",
+            ),
+        ] {
+            let failure = origin(&args).expect_err("refused");
+            assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments);
+            assert!(failure.to_string().contains(said), "{said}: {failure}");
+        }
+        assert_eq!(
+            origin(&args_near(Some(36.8), Some(10.2), Some(0.0))).unwrap(),
+            Some((36.8, 10.2))
+        );
+    }
+
+    #[test]
+    fn a_radius_without_a_point_is_refused_not_ignored() {
+        let failure = origin(&args_near(None, None, Some(10.0))).expect_err("refused");
+        assert_eq!(failure.kind(), ToolErrorKind::InvalidArguments);
+        assert!(failure.to_string().contains("within_km"), "{failure}");
+    }
+
+    /// #284: a component left out is refused, never shifted into its neighbour's place.
+    #[test]
+    fn a_garbled_dms_component_is_refused_rather_than_shifted() {
+        // Minutes omitted: the seconds used to be read as minutes (10.4655 for 10.0077).
+        assert_eq!(parse_dms("36°'3.9\"N"), None);
+        assert_eq!(parse_dms("10°'27.93\"E"), None);
+        // Unparseable, empty or out-of-range components.
+        assert_eq!(parse_dms("36°x'3.9\"N"), None);
+        assert_eq!(parse_dms("36°55'\"N"), None);
+        assert_eq!(parse_dms("36°75'3.9\"N"), None);
+        assert_eq!(parse_dms("36°55'61\"N"), None);
+        // Symbols out of order, a prefixed letter, two letters, a foreign letter.
+        assert_eq!(parse_dms("36'55°3\""), None);
+        assert_eq!(parse_dms("N36°55'3.9\""), None);
+        assert_eq!(parse_dms("36°55'3.9\"NE"), None);
+        assert_eq!(parse_dms("36°55'3.9\"X"), None);
+        assert_eq!(parse_dms("36°55'3.9\"1°"), None);
+        assert_eq!(parse_dms("36°55'3.9\"'"), None);
+        // Valid cells parse to the same values as before.
+        assert!((parse_dms("36°55'3.90\"N").unwrap() - 36.9183).abs() < 0.001);
+        assert!((parse_dms("10° 9'27.93\"E").unwrap() - 10.1577).abs() < 0.001);
+        assert!((parse_dms("36°55'3.9").unwrap() - 36.9177).abs() < 0.001);
+        assert!(parse_dms("36°55'3.90\"S").unwrap() < 0.0);
+        assert!(parse_dms("10°17'7.12\"O").unwrap() < 0.0);
+        // Through the cell reader, a refused cell has no coordinate.
+        assert_eq!(coordinate(Some(&serde_json::json!("36°'3.9\"N"))), None);
+    }
+
     #[test]
     fn both_halves_or_neither_are_accepted() {
         let neither = FindArgs {
@@ -1907,7 +2030,8 @@ mod tests {
                 query: None,
                 near_latitude: near.map(|(lat, _)| lat),
                 near_longitude: near.map(|(_, lon)| lon),
-                within_km: Some(50.0),
+                // A radius without a point is refused (#284), so only with one.
+                within_km: near.map(|_| 50.0),
                 limit: Some(100),
                 offset: None,
             };

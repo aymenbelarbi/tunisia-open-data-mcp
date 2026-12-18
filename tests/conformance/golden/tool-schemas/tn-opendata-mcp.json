@@ -845,7 +845,7 @@
           ]
         },
         "within_km": {
-          "description": "How far from that point to look, in kilometres. Defaults to 25.",
+          "description": "How far from that point to look, in kilometres. Defaults to 25. Needs a point.",
           "minimum": 0.0,
           "type": [
             "number",
@@ -1165,7 +1165,7 @@
           ]
         },
         "within_km": {
-          "description": "How far from that point to look, in kilometres. Defaults to 25.",
+          "description": "How far from that point to look, in kilometres. Defaults to 25. Needs a point.",
           "minimum": 0.0,
           "type": [
             "number",
@@ -1435,7 +1435,7 @@
       "readOnlyHint": true,
       "title": "Find shared-taxi lines"
     },
-    "description": "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each line comes back as the portal's own free-text description, verbatim — mostly Arabic script, French on some governorates — so search `query` in the language the file uses. `governorate` takes French or Arabic, e.g. `Sfax` or `صفاقس`. There are no origin, destination or line-id fields to filter on: every resource in the dataset consumed its header row into its column name, so one free-text blob per row is all that exists, and splitting it would invent structure that cannot be checked against the source. Resources that did not answer or have no column to read, and rows with no text, are counted in caveats; `resources_read` counts only the resources that contributed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each line comes back as the portal's own free-text description, verbatim — mostly Arabic script, French on some governorates — so search `query` in the language the file uses. `governorate` takes French or Arabic, e.g. `Sfax` or `صفاقس`; resources whose title names no governorate (Djerba, Ben Guerdane) are still read and named in a caveat. There are no origin, destination or line-id fields to filter on: every resource in the dataset consumed its header row into its column name, so one free-text blob per row is all that exists, and splitting it would invent structure that cannot be checked against the source. Resources that did not answer or have no column to read, and rows with no text, are counted in caveats; `resources_read` counts only the resources that contributed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1756,7 +1756,7 @@
           ]
         },
         "within_km": {
-          "description": "How far from that point to look, in kilometres. Defaults to 25.",
+          "description": "How far from that point to look, in kilometres. Defaults to 25. Needs a point.",
           "minimum": 0.0,
           "type": [
             "number",
