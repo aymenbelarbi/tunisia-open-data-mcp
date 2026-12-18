@@ -128,6 +128,7 @@ release notes list it:
 | 2026-12-18 | Get_resource_schema dropped everything a portal said about a column except its name and type, so models had to guess what columns meant. DatastoreField now read | #235 | every step passed; the counts are in the pull request |
 | 2026-12-18 | Several texts that steer a model's next call were stale. query_tabular_dataset sent a file on a dead host to the tabular reader; every unsupported-feature error | #255 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-18 | The taxi governorate filter silently dropped resources whose title names no governorate (the Djerba and Ben Guerdane lines of Medenine), the coordinate parser c | #284 | every step passed; the counts are in the pull request |
+| 2026-12-18 | Every living document read against the code after the 1.0.0 release | #406 | every step passed; the counts are in the pull request |
 
 ## What is next
 
