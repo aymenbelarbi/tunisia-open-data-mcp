@@ -88,12 +88,22 @@ pub fn violation(request: &Recorded) -> Option<String> {
             ));
         }
     }
-    let lower = path.to_ascii_lowercase();
-    // Segments, not substrings of a whole path: a dataset slug may contain any word.
-    let segments = lower.rsplit('/').next().unwrap_or_default();
+    // Words of the last segment, not substrings of a whole path: a dataset slug may contain
+    // any word. Split on punctuation and on a lower-to-upper case change, so `ajaxRating`
+    // is read as `ajax`, `rating`.
+    let last = path.rsplit('/').next().unwrap_or_default();
+    let mut spaced = String::new();
+    let mut previous_lower = false;
+    for c in last.chars() {
+        if c.is_uppercase() && previous_lower {
+            spaced.push('_');
+        }
+        previous_lower = c.is_lowercase();
+        spaced.push(c.to_ascii_lowercase());
+    }
     WRITE_LOOKING
         .iter()
-        .find(|word| segments.split(['_', '-', '.']).any(|part| part == **word))
+        .find(|word| spaced.split(['_', '-', '.']).any(|part| part == **word))
         .map(|word| {
             format!(
                 "{} {}: last path segment looks like a write (`{word}`)",
@@ -157,6 +167,10 @@ mod tests {
         );
         assert!(violation(&request("GET", "/api/3/action/package_create")).is_some());
         assert!(violation(&request("GET", "/api/3/action/datastore_upsert")).is_some());
+        assert!(violation(&request("GET", "/fr/datas/ajaxRating?id=1")).is_some());
+        assert!(violation(&request("GET", "/api/3/action/resourceCreate")).is_some());
+        // A slug that merely contains a word is not a write.
+        assert!(violation(&request("GET", "/fr/datas/ratings-of-schools")).is_none());
     }
 
     #[test]
