@@ -478,3 +478,27 @@ async fn without_from_one_page_is_read_and_the_old_caveat_stays() {
     assert_eq!(result.data.window_start_reached, None);
     assert!(result.warnings.join(" ").contains("only the most recent"));
 }
+
+/// A `from` older than the station's first row stops when the station runs out of rows,
+/// not at the ceiling, and counts as reached: nothing older exists to be missed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_window_older_than_the_whole_station_ends_at_the_stations_first_row() {
+    let n = 4_500;
+    let (catalogue, _) = stations(1);
+    let (client, seen) = portal(catalogue, station_rows(n), Duration::ZERO).await;
+    let result =
+        tn_ckan_server::climate_observations(&Arc::new(client), &window(Some("1990"), None))
+            .await
+            .expect("observations");
+    assert_eq!(
+        seen.reads(),
+        3,
+        "2,000 + 2,000 + 500 rows, then the station is exhausted"
+    );
+    assert_eq!(result.data.window_start_reached, Some(true));
+    assert_eq!(
+        result.data.oldest_observation_read.as_deref(),
+        Some(date_of(n, n - 1).as_str())
+    );
+    assert!(!result.warnings.join(" ").contains("window_not_reached"));
+}
