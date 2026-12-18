@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### The release SBOM is generated from the tag being released (#242)
+
+The `sbom` job of `release.yml` now checks out the ref that the `verify` job resolved, like every other release job. Before, a publishing dispatch run after the default branch had moved on attested an SBOM of the branch head against archives built from the tag. A conformance test now fails if any checkout in `release.yml` outside `verify` lacks the resolved ref, and names the job.
+
+### The tag workflow says plainly that the release workflow is started by hand (#243)
+
+`tag.yml` pushes the tag with the job's token, and GitHub does not start `release.yml` for such a push, although the runbook and the workflow header said it would. Both now say that a maintainer dispatches `release.yml` next (`gh workflow run release.yml -f version=<version> -f publish=true`), and the tag workflow prints that command at the end. A conformance test fails if the runbook claims an automatic hand-off that the workflow does not perform.
+
+### The release container image carries a CA trust store (#244)
+
+The image was built `FROM scratch` with only the binaries, so the platform certificate verifier had no trust anchors and no portal certificate chain could be verified inside it. The image now includes a certificate bundle (Mozilla's roots from a pinned Alpine `ca-certificates` build stage) at `/etc/ssl/certs/ca-certificates.crt`, with `SSL_CERT_FILE` set. The release workflow checks the built image for the bundle before it pushes. Certificate verification is unchanged and stays on.
+
 ### CKAN results state the true cause of a failure (#256)
 
 A deep `search` no longer counts a portal job that only waited in this server's own per-host request limit as the portal staying silent: such a source is reported as `failed`, saying it waited for this server's request limit, and a burst of searches can no longer mark a healthy portal unavailable. `get_resource_schema` no longer says a resource "exposes no column schema" when the portal's DataStore call failed; it keeps the answer and adds a caveat naming the failed call. `list_portals` reports a portal refused by `TN_REFUSE_PLAINTEXT=1` with the new `reachability` value `refused` instead of `unavailable`, and the start-up log counts refused portals separately.
