@@ -1871,8 +1871,8 @@ mod tests {
         );
     }
 
-    /// #209, #384: the two `openbaladiati` names and `www.cmam.tn` (no recorded owner) are off the allowlist, and a resource on either
-    /// is answered with the orphaned-host explanation, not `HostNotAllowed`, and without a
+    /// #209, #384: the two `openbaladiati` names and `www.cmam.tn` (no recorded owner) are
+    /// off the allowlist, and a resource on any of them is answered with the orphaned-host explanation, not `HostNotAllowed`, and without a
     /// client being built (so without a request).
     #[tokio::test]
     async fn a_resource_on_a_removed_orphaned_host_gets_the_explanation_without_a_request() {
@@ -1887,6 +1887,11 @@ mod tests {
             assert!(text.contains("not retrievable"), "{host}: {text}");
             assert!(text.contains(host), "{host}: {text}");
             assert!(text.contains("No request was made"), "{host}: {text}");
+            if host == "www.cmam.tn" {
+                // Withheld for want of an owner on record, not reported as a dead host.
+                assert!(text.contains("no recorded URL or fixture"), "{text}");
+                assert!(text.contains("not known to be down"), "{text}");
+            }
             assert!(
                 downloads
                     .clients
