@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### The release page notes of a local release fit a release page (#394)
+
+`scripts/release-local.sh` wrote the whole changelog section as `release-notes.md`, which for 1.0.0 was 210,266 bytes; a GitHub release page takes at most 125,000 characters and `gh release create` refuses more. The new `scripts/write-release-notes.sh` keeps `release-notes.md` within the limit: when the section is too long it writes a short file (what the release is, the files, how it was checked, where the full changes are) and keeps the whole section in `release-notes-full.md`, to be attached as a file. The release manifest now has a `release page notes:` line, the runbook names the file to pass to `gh release create`, and a conformance test fails if the page file is over the limit.
+
+### The runbook says plainly that the Linux ARM archive is built on an ARM machine (#395)
+
+The local release route has no tested way to build the Linux ARM archive on an x86_64 machine: the distribution's cross compiler targets glibc and the link fails. `docs/06-runbooks/release-local.md` now records that attempt and says the ARM archive is built on an ARM machine, and the README says that v1.0.0 carries no ARM archive.
+
 ### A dated register of portal datasets and columns that may hold person-level data (#230)
 
 `docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md` lists, from the recorded fixtures only, the datasets and columns of the agridata, openculture and transport portals, and the catalogue contact fields, that may hold names or contact details of people. Each is classed as organisational contact, possible natural person or unknown, by identifier only and with no value. The register states its method, its coverage, and what it did not examine (the Interior catalogue has no column inventory; the other environment workbooks and the INS cubes were not looked at). It draws no legal conclusion, and the Data Steward's review is recorded as not yet done. No tool output changes.
