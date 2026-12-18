@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Changed — every living document read against the code after the 1.0.0 release (#406)
+
+- **Why.** The documents were last read as a whole during the audit of 2026-12-11 to 2026-12-13. Since then 1.0.0 was cut and more than a hundred issues merged, and each change fixed only the sentence it touched. Statements elsewhere still described the old behaviour, the pre-release state or work that had already merged.
+- **What was read.** The root documents (`CONTRIBUTING.md`, `SECURITY.md`, `Claude.md`), `docs/00-index`, `docs/01-program`, the playbook pages, the ten server specifications in `docs/02-server-specs`, `docs/04-ops-reference`, `docs/05-architecture` (crate boundaries, dependency matrix, cache policy, decision index), the runbooks in `docs/06-runbooks` and the pages in `docs/07-reference`. About 50 documents were changed, with 221 statements corrected. A reviewer then re-checked the changes against the code and fixed four corrections that were themselves wrong.
+- **Kinds of correction.** Status and surface: the server specs now describe the tools that exist (MCP-01 has 11, MCP-02 has 16, MCP-03 has six, not four) and no longer call built servers planned. Release facts: `SECURITY.md`, `docs/01-program/COMPATIBILITY.md` and `docs/04-ops-reference/RELEASE.md` say 1.0.0 shipped with checksums and no attestations, and that it was built locally. Numbers and routes: the nonexistent `/livez` route was removed, and the rate defaults, cache lifetimes and tool-list budget were corrected. The runbooks now treat the local gate as the verdict, not a workflow run.
+- **Left as they were.** Dated records: the audit set, decision record bodies, `docs/09-archive/`, released changelog sections, and the reverification and recon records in `docs/07-reference`.
+
 ### Fixed — a redirect loop or an unfollowed 3xx is an error, not data (#210)
 
 - **Why.** The HTTP client stopped a redirect chain at its hop cap by returning the last 3xx response, and treated a 300, a 304 or a 301/302 without `Location` as a success. A portal that redirects every URL to itself (the parked-portal case on record) could therefore hand its redirect page to the tabular and PDF readers as if it were the resource.

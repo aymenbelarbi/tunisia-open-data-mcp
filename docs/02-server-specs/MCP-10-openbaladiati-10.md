@@ -65,15 +65,18 @@ transport hiccup, which is how § 6 recorded it. No retry will change it.
 > **This access path does not work, measured 2026-08-17.** The metadata is reachable; the
 > resources are not. A full census — not a sample — found **1,194** resources in the
 > national catalog pointing at these hosts (900 + 294), including **689 CSV and 37 XLSX**.
-> A random sample of twelve returned **HTTP 404, twelve out of twelve**. The allowlist
-> entries described below therefore protect access to nothing. See
-> `docs/07-reference/REVERIFY-2026-08-17.md` § 1.2 and issue #59.
+> A random sample of twelve returned **HTTP 404, twelve out of twelve**. Both hosts were
+> therefore taken off the resource allowlist and the transport-security table in #209, and a
+> resource on either is answered as an unsupported resource that names the dead host, with no
+> request made. See `docs/07-reference/REVERIFY-2026-08-17.md` § 1.2 and issue #59.
 
 Use MCP-01 (`tn-datagovtn-mcp`). The harvested copies in `catalog.data.gov.tn` carry
 normal CKAN metadata; only the resource download URLs point back at
-`openbaladiati.tn`. This matters for the **host allowlist**: the shared HTTP client must
-permit `openbaladiati.tn` and `app.openbaladiati.tn` as resource-download hosts, or
-`read_tabular_resource` will refuse a large slice of legitimate municipal data.
+`openbaladiati.tn`. Those downloads are not attempted: since #209 neither host is on the
+allowlist, because `openbaladiati.tn` now serves an unrelated blog and an allowlisted name
+is the only control on a portal-supplied resource URL. The `access` hint on such a resource
+says it cannot be retrieved. `www.commune-metouia.gov.tn` and `www.commune-jendouba.gov.tn`,
+the related municipal hosts in § 2, stay on the allowlist (`crates/tn-http/src/allowlist.rs`).
 
 ## 5. Re-check trigger
 

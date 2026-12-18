@@ -19,8 +19,8 @@ endpoint facts; the specs derive from it.
 
 ## The three constraints that shape everything
 
-**Only 3.7% of the national catalog is row-queryable.** 192 of 5,157 resources on
-`catalog.data.gov.tn` are DataStore-active; the catalog is 1,212 XLSX, 1,203 CSV and 492
+**Only 3.7% of the national catalog is row-queryable.** On 2026-08-17, 192 of 5,157 resources
+on `catalog.data.gov.tn` were DataStore-active; the catalog is 1,212 XLSX, 1,203 CSV and 492
 XLS files. This is why tabular file reading is a core shared crate rather than a Tier-3
 concern, and why "this resource is not queryable" is a normal result carrying a download
 link rather than an error.

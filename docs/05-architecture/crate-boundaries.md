@@ -4,139 +4,68 @@
 This repository should be a durable monorepo for the Tunisia open-data MCP family, with a clean separation between source code, documentation, fixtures, test assets, and release automation.
 
 ## 2. Top-level tree
-```text
-tn-gov-data-mcp/
-├── Cargo.toml
-├── Cargo.lock
-├── rust-toolchain.toml
-├── deny.toml
-├── Dockerfile
-├── README.md
-├── LICENSE
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-├── CODE_OF_CONDUCT.md
-├── SECURITY.md
-├── CODEOWNERS
-├── Claude.md
-├── .gitignore
-├── .editorconfig
-├── docs/
-├── crates/
-├── servers/
-├── tests/
-├── fixtures/
-├── scripts/
-├── examples/
-└── .github/
-```
 
-Build output goes to `target/` and release archives to `dist/`; neither is committed and
-neither is a project directory.
+**The top-level layout is [`repo-architecture.md`](./repo-architecture.md) § 2**,
+regenerated from the tree; a hand-drawn copy here had already lost `fuzz/` and `.cargo/`.
+Build output goes to `target/` and release archives to
+`dist/`; neither is committed and neither is a project directory.
 
-## 3. Where every previously created doc goes
-### Root-level docs
-These are the highest-visibility files and should stay in the repository root.
-- `README.md`
-- `LICENSE`
-- `CHANGELOG.md`
-- `CONTRIBUTING.md`
-- `SECURITY.md`
-- `CODEOWNERS`
-
-### Docs directory
-All design, spec, build, ops, and reference docs should live under `docs/`.
+## 3. Root files
+These are the highest-visibility files and stay in the repository root: `README.md`,
+`LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`,
+`CODEOWNERS`, `Claude.md`, `.gitignore`, `.editorconfig`. Everything else that is design,
+specification, build, operations or reference material lives under `docs/`.
 
 ## 4. Docs substructure
 
-This section used to hand-draw the whole `docs/` tree. It is gone, for the reason § 5
-gives about the list below it and § 8 gives about the crate inventory: a second copy of
-something the tree already states is how it goes stale. It had, three ways — it never
-gained `07-reference/REVERIFY-2026-08-17.md`, it never gained the engineering handbook,
-and it still described `09-archive/` as created when first needed while that directory
-held two documents and now holds six.
-
-**The directory layout is [`repo-architecture.md`](./repo-architecture.md) § 2**,
+**The directory layout is [`repo-architecture.md`](./repo-architecture.md) § 2 and § 11**,
 regenerated from the tree. **The file list is
 [`DOCS-INDEX.md`](../00-index/DOCS-INDEX.md)**, enforced in both directions by
-`scripts/check-docs.sh`. What this document owns is the *rules* — which are below.
+`scripts/check-docs.sh`. A hand-drawn copy of either goes stale: the one that used to be
+here never gained several documents. What this document owns is the *rules*, below.
 
 ## 5. Which document goes where
 
-Not repeated here. [`docs/00-index/DOCS-INDEX.md`](../00-index/DOCS-INDEX.md) is the
-single list, and `scripts/check-docs.sh` enforces it in both directions — an index entry
-with no file, and a file with no index entry. A second copy of that list in this file is
-how the tree above went stale the first time.
+[`docs/00-index/DOCS-INDEX.md`](../00-index/DOCS-INDEX.md) is the single list, and
+`scripts/check-docs.sh` enforces it in both directions: an index entry with no file, and a
+file with no index entry.
 
-## 6. What to keep at repo root
-These should remain root-visible because they are high-trust, high-traffic files.
-- `README.md`
-- `LICENSE`
-- `CHANGELOG.md`
-- `CONTRIBUTING.md`
-- `SECURITY.md`
-- `CODEOWNERS`
-- `.gitignore`
-- `.editorconfig`
+## 6. Source code folders
 
-## 7. Source code folders
-### `crates/`
-Shared, reusable Rust libraries only.
-
-### `servers/`
-One binary crate per MCP server, plus optional bundled entrypoints.
-
-### `tests/`
-Repository-wide test harnesses, protocol tests, and end-to-end suites.
-
-### `fixtures/`
-Recorded responses, schemas, sample rows, HTML snapshots, and file fixtures.
-
-### `scripts/`
-Maintenance and release helpers.
-
-### `examples/`
-Sample client configs, prompts, and local usage examples.
-
-## 8. The actual subfolders
-
-This section used to propose a layout. The layout now exists, and where the two disagreed
-the proposal was wrong — nine crate names that were renamed, three binaries never built,
-a `fixtures/sql/` for an endpoint this family refuses to open, and a `validate-doc-tree.sh`
-whose real name is `check-docs.sh`.
-
-**The inventory lives in one place: [`repo-architecture.md`](./repo-architecture.md),
-regenerated from the tree.** Duplicating it here is what produced the drift, so this
-section states the *rules* and points at the list rather than repeating it.
+The inventory of what is in each folder is [`repo-architecture.md`](./repo-architecture.md),
+regenerated from the tree. This section states the *rules* and does not repeat the list.
 
 | Directory | Rule |
 |---|---|
-| `crates/` | Every crate is prefixed `tn-`. A crate exists when two consumers need the same thing, or when a boundary must be enforceable (`tn-mcp-security`, `tn-http`). Not for symmetry. |
-| `servers/` | One directory per binary, each a thin `main.rs` that initialises logging, picks a transport and picks portals. Nothing depends on `servers/`. |
-| `tests/` | Only cross-cutting suites that compare servers *against each other*. Per-crate tests live in `crates/*/tests/`. |
+| `crates/` | Every crate is prefixed `tn-`. A crate exists when two consumers need the same thing, or when a boundary must be enforceable (`tn-mcp-security`, `tn-http`). Not for symmetry. Which crate may depend on which is [`dependency-matrix.md`](./dependency-matrix.md). |
+| `servers/` | One directory per binary, each a thin `main.rs` that initialises logging, builds one server and hands it to the shared runner, which picks the transport (stdio by default, Streamable HTTP when `TN_MCP_TRANSPORT=http`). Nothing depends on `servers/`. |
+| `tests/` | Cross-cutting suites: `tests/conformance` holds the protocol, tool-surface and documentation guards and the release-script tests. Per-crate tests live in `crates/*/tests/`. |
 | `fixtures/` | One directory per upstream format actually recorded. A fixture directory with no fixtures is a claim that something was tested. |
-| `scripts/` | Only what a human runs by hand. Work that must *assert* belongs in a test; work that runs in CI belongs in a workflow step. |
-| `examples/` | One directory per client, plus `prompts/`. Configuration a reader can copy, not prose about configuration. |
+| `fuzz/` | `cargo-fuzz` targets for the parsers of portal files, with seed inputs. Its own workspace, outside the root `Cargo.toml`. |
+| `scripts/` | Single-purpose shell scripts for maintenance, checks and release; CI and the local gate call some of them. Work that must *assert* behaviour belongs in a test. |
+| `examples/` | Client configuration and prompts a reader can copy: one directory per way of connecting, plus `prompts/`. |
 
-## 9. Docs folders
+## 7. Docs folders
 
 | Folder | For |
 |---|---|
 | `00-index/` | The index and the family manifest |
-| `01-program/` | Cross-family policy: architecture, security model, compatibility, testing strategy |
+| `01-program/` | Cross-family policy: architecture, security model, compatibility, transports, testing strategy |
 | `02-server-specs/` | One spec per portal, `MCP-01` … `MCP-10` |
 | `03-build-playbook/` | Implementation guidance that applies across more than one MCP. Not procedures — those are `06-runbooks/` — and not rules a contributor must follow, which are `CONTRIBUTING.md` |
 | `04-ops-reference/` | Deployment, observability, release, known limitations |
-| `05-architecture/` | Repo-wide technical decisions too large for `ARCHITECTURE.md` |
+| `05-architecture/` | Repo-wide technical decisions too large for `ARCHITECTURE.md`: the layout, crate boundaries, dependency rules, cache policy, decision records and the dated audit |
 | `06-runbooks/` | Procedures a human executes |
 | `07-reference/` | Measured evidence and the compact lookups derived from it |
 | `09-archive/` | Superseded material, kept discoverable and clearly inactive |
 
-There is no `08-generated/`. Nothing is generated into the doc tree: diagrams are mermaid
+`docs/MCP-Server-Engineering-Handbook.md` sits at the top of `docs/`, outside these folders.
+There is no `08-generated/`: derived inventories are marked regions inside the documents
+that need them, rewritten by `scripts/regenerate-inventories.sh`, and diagrams are mermaid
 blocks inside the document that needs them, so a diagram cannot drift from its prose or
 outlive it.
 
-## 10. Rules for file placement
+## 8. Rules for file placement
 - Stable human-facing docs go under `docs/`, and every one of them must be named in
   `docs/00-index/DOCS-INDEX.md` — `scripts/check-docs.sh` fails both an index entry with
   no file and a file with no index entry.
@@ -145,16 +74,3 @@ outlive it.
 - Build output goes to `target/` and `dist/`, neither committed.
 - Root should stay minimal and high-trust.
 - Per-MCP specs should never be buried inside portal code folders.
-
-## 11. Practical recommendation
-If you want maximum clarity for Claude and humans, use these committed docs folders first:
-- `docs/00-index/`
-- `docs/01-program/`
-- `docs/02-server-specs/`
-- `docs/03-build-playbook/`
-- `docs/04-ops-reference/`
-- `docs/05-architecture/`
-- `docs/06-runbooks/`
-- `docs/07-reference/`
-
-`09-archive/` is created when something is first superseded, rather than kept empty.

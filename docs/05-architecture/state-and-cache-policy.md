@@ -3,8 +3,6 @@
 ## Purpose
 
 Where state is allowed to live, who owns it, and what a caller is told about its age.
-`crate-boundaries.md` has promised this file since the repository was documentation-only;
-it is written now because M2 decided the questions rather than speculating about them.
 
 The operational counterpart is `docs/06-runbooks/cache-refresh.md`, which says *how* to
 refresh each surface. This document says what the code guarantees.
@@ -35,7 +33,7 @@ Caches are the exception, and they are exceptions with owners.
 
 Two processes sharing a cache directory is a configuration error, not a deployment mode.
 It is enforced, not documented: `tn_cache::Cache::open` takes an operating-system lock on
-`.owner.lock` (`File::try_lock`), and a second opener gets `CacheError::AlreadyOwned`.
+`.owner.lock` (`File::try_lock`), and a second opener gets `CacheError::AlreadyOwned` after retrying for about a second.
 On Linux and macOS the error names the process that holds the lock, read from the file. On
 Windows it says only "another process": the holder's lock covers the file's bytes, and
 Windows refuses other handles' reads of a locked range.
@@ -204,7 +202,7 @@ A disk write that fails is logged and swallowed; the in-memory value is still pu
 The value was fetched successfully, and turning a degraded cache into a failed request is
 the wrong trade.
 
-Writes are atomic: staged to `<key>.json.tmp` and renamed. A reader sees the old complete
+Writes are atomic: staged to a numbered file, `<key>.<n>.json.tmp`, and renamed. A reader sees the old complete
 entry or the new one, never a half-written index.
 
 Entries that no longer decode are skipped with a warning at load rather than failing the

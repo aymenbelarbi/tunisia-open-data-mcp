@@ -70,10 +70,12 @@ release notes list it:
 ## Order of work
 
 1. **Decisions.** Done on 2026-12-13: they close or unblock the most work.
-2. **The priority 1 fixes already written**, reviewed and merged one by one.
-3. **The 1.0.0 cut**: version, changelog, README, archives built by the local route.
-4. **The remaining priority 1 work** (#256, #242 to #244, #168, #178, #230), then priority
-   2, then priority 3, each as its own increment.
+2. **The priority 1 fixes already written**, reviewed and merged one by one. Done.
+3. **The 1.0.0 cut**: version, changelog, README, archives built by the local route. Done
+   on 2026-12-18; the owner publishes the release page.
+4. **The remaining priority 1 work** (#256, #242 to #244, #168, #178, #230). Done and
+   merged after the cut; the checkpoint table lists each.
+5. **Priority 2, then priority 3**, each bundle of related issues as its own increment.
 
 ## Checkpoints
 
@@ -126,6 +128,7 @@ release notes list it:
 | 2026-12-18 | Get_resource_schema dropped everything a portal said about a column except its name and type, so models had to guess what columns meant. DatastoreField now read | #235 | every step passed; the counts are in the pull request |
 | 2026-12-18 | Several texts that steer a model's next call were stale. query_tabular_dataset sent a file on a dead host to the tabular reader; every unsupported-feature error | #255 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-18 | The taxi governorate filter silently dropped resources whose title names no governorate (the Djerba and Ben Guerdane lines of Medenine), the coordinate parser c | #284 | every step passed; the counts are in the pull request |
+| 2026-12-18 | Every living document read against the code after the 1.0.0 release | #406 | every step passed; the counts are in the pull request |
 
 ## What is next
 

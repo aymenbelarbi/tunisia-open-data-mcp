@@ -8,19 +8,21 @@
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
 - **Scale:** 328 datasets
 - **Target language:** Rust
-- **Dependency model:** Reuses `tn-ckan-client`, but with configurable prefix support.
+- **Dependency model:** Reuses `tn-ckan-client`, whose `CkanClientConfig` carries the action-path prefix (`/api/3/action/` here, as everywhere).
 
 
-## 0.1 Implementation status — 2026-08-03
+## 0.1 Implementation status — 2026-08-03, corrected through 2026-12-18
 
 Built and merged, as `tn-openculture-mcp` and as one of the four portals in the bundled
 `tn-opendata-mcp`. The generic CKAN tools are shared with MCP-01 (see its § 0.1); the two
-domain tools are specific to this portal.
+domain tools are specific to this portal and take no `portal` argument. `tn-openculture-mcp`
+serves MCP-01's eleven tools plus these two, 13 in all
+([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)).
 
 | Spec name | Implemented as | Notes |
 |---|---|---|
 | `findculturalinstitutions` | **`find_cultural_sites`** | Renamed. "Institutions" excludes monuments and archaeological sites, which are most of what the tool returns. |
-| `findculturalevents` | `find_cultural_events` | |
+| `findculturalevents` | `find_cultural_events` | Four of the nine resources: Nabeul, Sousse, Tozeur and a national list; each row names its dataset because the years and regions differ |
 
 Both read a **pinned resource map** rather than searching:
 [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml), nine
@@ -45,6 +47,13 @@ by reading a dataset title:
 
 `resource_map_live` revalidates the file against the portal and names the column that
 changed when one drifts.
+
+Since the first build: a row with no usable name, no usable coordinates or coordinates outside
+Tunisia (latitude 29 to 38.5, longitude 6 to 12.5) is left out and counted, per dataset, in a
+partial-coverage caveat (#158); the merged listing is held for 5 minutes so that following
+`next_offset` reads each resource once, and the answer carries the time of that read (#157). A DataStore
+field name with a control character (this portal has `Nombres d'activit\u{82}s 2023`) is shown and
+accepted by `query_tabular_dataset` written `\u{82}` (#285).
 
 ## 1. Domain and use cases
 This portal publishes cultural institutions, events, heritage, and statistics.
@@ -76,15 +85,17 @@ This portal publishes cultural institutions, events, heritage, and statistics.
 earlier "verified base URL" in this spec was almost certainly a typo for `/api/3/action/`.
 This portal uses the standard CKAN prefix like every other portal in the family.
 
-The client should still support a configurable action-path prefix — the `/fr/` locale
-variants make it useful — but this portal is no longer the justification for it.
+The client keeps the prefix as `CkanClientConfig::action_path_prefix`, set to `/api/3/action/`
+for every portal; it is not a setting an operator can change.
 
 ### No HTTPS — plaintext only
 `https://www.openculture.gov.tn/` fails with `Recv failure: Connection reset by peer`.
 Port 443 is not served. All traffic to this portal, including any query parameters,
-travels in the clear. This is a real security constraint: it must be explicit in
-configuration and logs, surfaced to operators, and recorded in `KNOWN-LIMITATIONS.md` —
-never silently downgraded.
+travels in the clear. This is a real security constraint, and it is never silently downgraded: the
+portal's profile declares it, each host is logged once at start-up, every result carries a
+`plaintext_transport` caveat, `list_portals` reports it, and `TN_REFUSE_PLAINTEXT=1` refuses the
+requests (`list_portals` then reports `reachability` as `refused`). It is recorded in
+[`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md).
 
 ### CKAN 2.5.3 compatibility
 
@@ -105,7 +116,6 @@ capabilities at runtime rather than assuming parity with the 2.9/2.10 portals.
 - `group_list`
 - `group_show`
 - `datastore_search`
-- `datastore_search_sql`
 
 ### Denylisted endpoints
 - Every CKAN write action, and any write or delete operation. The enumerated list is
@@ -124,13 +134,13 @@ Use CKAN generic structs.
 - `CulturalInstitutionType`
 
 ### Mapping rule
-The actual DataStore columns must be confirmed from live schema discovery before the normalization layer is finalized.
+The actual DataStore columns were confirmed from live schema discovery and are pinned in `openculture.toml` (§ 0.1). The place rows the tools return are `name`, coordinates, venue or category where the portal records them, and the dataset each row came from.
 
 ## 4. Query patterns
 ### Reconnaissance status (2026-08-01)
 
 Steps 1 and 2 are **done**: the prefix is `/api/3/action/` and the portal holds 328
-datasets. Steps 3 and 4 remain.
+datasets. The column survey (steps 3 and 4) is done: see § 0.1.
 
 Verified content — `q=festival` 52, `q=patrimoine` 45, `q=bibliotheque` 30, `q=musee` 18,
 `q=theatre` 8. Real dataset names include `liste-et-localisation-de-musees-nationaux`,
@@ -161,22 +171,22 @@ reconstructed.
 ## 6. Security and rate limiting
 - Public read-only source.
 - No API key for reads.
-- Default rate limit: 5 req/s, burst 10.
-- Restrict outbound host to www.openculture.gov.tn.
+- Rate limit: 5 req/s, burst 10. The portal tolerated concurrency 24 in the 2026-08-06 measurement, has returned 503 in earlier work, and was left at the conservative rate (`crates/tn-http/src/rate.rs`).
+- Outbound hosts are the shared allowlist in `crates/tn-http/src/allowlist.rs`; this portal's API host is `www.openculture.gov.tn` (the apex `openculture.gov.tn` is listed too).
 - Reject any request that attempts to hit write paths.
 
 ## 7. Error handling
-- Wrong prefix should fail fast with a clear diagnostic.
-- Unmapped filters should degrade gracefully.
-- Missing schema fields should be reported clearly.
+- A pinned column that disappeared is reported by name, with what it probably became, and says which collection loses what.
+- A row the tool cannot place is left out and counted in a caveat, never guessed.
+- A resource that did not answer is named in the partial-coverage caveat, and the listing is not held.
 
 ## 8. Rust crate architecture
 > **This section is the M0 plan, not the tree.** None of the four CKAN portals got a crate
 > of its own. They differ only by profile, so **one `tn-ckan-server` serves all four**;
 > `resourcemap.rs` shipped as `resource_map.rs` and `domain.rs` as the per-subject modules
 > `places.rs`. `tools/*` was never a directory — the tools are `#[tool]` methods on one
-> server type. The path prefix this spec wanted configurable became a field on
-> `PortalProfile` rather than a setting. The inventory that *is* current is
+> server type. The path prefix this spec wanted configurable stayed a field of
+> `CkanClientConfig` rather than a setting. The inventory that *is* current is
 > [`repo-architecture.md`](../05-architecture/repo-architecture.md) § 4, regenerated from
 > `Cargo.toml`. Kept because the plan is part of the record.
 
@@ -195,19 +205,19 @@ variable, is in
 [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer)
 — a portal hostname is a security control rather than configuration, and a rate or TTL knob
 added before anyone reports a problem is a knob tuned by guessing. The variables this family
-*does* read are the fourteen in [README § 10](../../README.md#10-configuration), and a
-conformance guard fails the build if the code reads one that is not documented there.
+*does* read are listed in [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment), and a
+conformance guard fails the build if the code reads one that is not documented.
 
 ## 9. Testing plan
-- Prefix smoke test.
-- Denylist tests.
-- CKAN contract tests with the correct prefix.
-- Live integration tests behind a flag.
+- Denylist tests (`tests/conformance/tests/read_only.rs`).
+- Resource-map parsing and validation tests, and `resource_map_live` against the portal.
+- Place-listing tests: DMS coordinates, drop counting, paging and the listing hold.
+- Live integration tests behind the `live-tests` feature (`culture_live.rs`).
 
 ## 10. Deployment notes
 - Static binary.
 - stdio default.
-- Prefix validation at startup.
+- Each portal is checked for availability and CKAN capabilities at start; a portal that does not answer does not stop the server.
 
 <!-- refuted-endpoint-documented: this file references endpoints that live probing
      proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

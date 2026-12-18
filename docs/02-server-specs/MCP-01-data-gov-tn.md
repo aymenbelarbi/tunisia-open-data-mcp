@@ -6,29 +6,38 @@
 - **Source portal:** https://catalog.data.gov.tn
 - **Underlying platform:** CKAN 2.9.7 with DataStore extension (verified via `status_show`; the `3` in `/api/3/` is the API version, not the software version)
 - **Target language:** Rust
-- **Spec status:** Ready for implementation
+- **Spec status:** Built. `tn-datagovtn-mcp` ships in v1.0.0; § 0.1 names the tools it serves.
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
 - **Scale:** 2,946 datasets, 220 organizations (2026-12-11; 2,897 on 2026-08-17)
 - **Dependency model:** Base CKAN adapter crate reused by other CKAN-backed MCPs.
 
 
-## 0.1 Implementation status — 2026-08-03, corrected through 2026-08-16
+## 0.1 Implementation status — 2026-08-03, corrected through 2026-12-18
 
 Built and merged, as `tn-datagovtn-mcp` and as one of the four portals in the bundled
 `tn-opendata-mcp`. The spec's § 5 names are the design intent; these are what `tools/list`
-returns.
+returns. `tn-datagovtn-mcp` serves eleven tools: the rows above that are built, and those in the second table below; the golden list is
+[`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt).
 
 | Spec name | Implemented as | Notes |
 |---|---|---|
-| `searchdatasets` | `search_tunisian_open_data` | Free text over French and Arabic, plus theme, format, spatial and temporal filters |
+| `searchdatasets` | `search_tunisian_open_data` | Free text over French and Arabic, plus portal, organization, theme, tags, format, spatial and temporal filters; a search that finds nothing names the other language to try |
 | `getdatasetdetails` | `get_dataset_metadata` | Each resource carries an `access` sentence naming the tool to use next |
 | `getresourceschema` | `get_resource_schema` | Reports "no schema" as a normal outcome, not an error; carries the portal's own column `label` and `notes` when it supplies them |
 | `queryresourcerows` | `query_tabular_dataset` | DataStore; reaches 3.7% of resources |
-| `readtabularresource` | `read_tabular_resource` | XLSX/XLS/CSV; reaches most of the rest |
+| `readtabularresource` | `read_tabular_resource` | XLSX/XLS/CSV; reaches most of the rest; says when it guessed a separator or character set, cut cells, or found a number or date it cannot read one way |
 | `listthemes` | `list_themes` | Backed by `group_list`, never `national_theme` |
 | — | `list_portals` | Not in the spec. Added because a model needs to know which portals answered before it chooses one. |
 | `listorganizations` | `list_organizations` | Refused once on the grounds that search covered it; it does not — search matches dataset text, not publisher, and there was no way to learn a slug. Measured: 220 bodies nationally, 55 on agriculture. Built 2026-08-15; this row said *not built* until 2026-08-16 |
 | `getdownloadlink` | *not built* | The URL is already on every resource in `get_dataset_metadata`; a tool returning one field of another tool's output is a round trip for nothing |
+
+Tools the spec did not name, served by `tn-datagovtn-mcp` as well:
+
+| Tool | What it does |
+|---|---|
+| `read_pdf_resource` | Text of a PDF resource, ten pages unasked, page by page; a scanned PDF is refused with the reason |
+| `search` | One-argument search for clients that can call only `search` and `fetch`; a failed or timed-out portal is named in `source_status` and `caveats`, and an answer from no portal is a retryable error |
+| `fetch` | Reads one document by an `id` from `search`: a dataset, or a resource as rows or PDF pages |
 
 Renaming to `snake_case` was deliberate and applies family-wide: the conformance suite
 asserts it, so the catalogue reads as one surface rather than three.
@@ -53,7 +62,7 @@ The national data portal is the central Tunisian open-data catalog. It aggregate
 
 ### Explicit exclusions
 - No write operations.
-- No file parsing.
+- No file parsing outside `tn-tabular`, under the host allowlist, size caps and format allowlist named in § 4.
 - No hidden mutation.
 - No proxying arbitrary external URLs.
 
@@ -86,7 +95,7 @@ extra trust anchor.
 - `organization_show`
 - `group_list`
 - `group_show`
-- `tag_list`
+- `status_show` (capability detection)
 - `datastore_search`
 
 ### Catalog export (DCAT)
@@ -206,14 +215,15 @@ Each tool must expose JSON Schema input/output definitions, stable names, and de
 ## 6. Security and rate limiting
 - Public read-only source.
 - No API key required for reads.
-- Default rate limit: 5 req/s, burst 10.
+- Rate limit: 10 req/s, burst 20 for `catalog.data.gov.tn`, which was measured on 2026-08-06; 5 req/s, burst 10 for a host that was not measured (`RateProfile::for_host` in `crates/tn-http/src/rate.rs`).
 - Backoff on 429/5xx.
-- Cache metadata longer than table rows.
-- Restrict outbound hosts to catalog.data.gov.tn plus the harvested resource hosts
-  (catalog.agridata.tn, www.openculture.gov.tn, data.transport.tn),
-  since resource download URLs legitimately point at other portals. Anything outside the
-  known family must be refused. `openbaladiati.tn` and `app.openbaladiati.tn` were taken off
-  the list in #209: one now serves an unrelated blog and the other does not resolve.
+- Catalogue metadata and DataStore rows are not cached: every discovery call and row query goes to the portal. Parsed files and downloaded PDFs are held for 24 hours (see [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) § 4).
+- Restrict outbound hosts to the compiled allowlist in `crates/tn-http/src/allowlist.rs`:
+  the nine portal API hosts (`catalog.data.gov.tn` among them) plus the resource hosts the
+  national catalog harvests (`data.transport.tn`, `s3-data.transport.tn` and three municipal
+  or ministry hosts), since resource download URLs legitimately point at other portals.
+  Anything outside the list is refused. `openbaladiati.tn` and `app.openbaladiati.tn` were
+  taken off the list in #209: one now serves an unrelated blog and the other does not resolve.
 - Pin the correct Sectigo intermediate; never disable certificate verification.
 
 ## 7. Error handling
@@ -253,18 +263,18 @@ variable, is in
 [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer)
 — a portal hostname is a security control rather than configuration, and a rate or TTL knob
 added before anyone reports a problem is a knob tuned by guessing. The variables this family
-*does* read are the fourteen in [README § 10](../../README.md#10-configuration), and a
-conformance guard fails the build if the code reads one that is not documented there.
+*does* read are listed in [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment), and a
+conformance guard fails the build if the code reads one that is not documented.
 
 ## 9. Testing plan
 - Unit tests for client serialization and schema models.
 - Fixture tests for known CKAN envelopes.
-- SQL guard negative tests.
+- A conformance test that fails if any code names `datastore_search_sql` or a CKAN write action (`tests/conformance/tests/read_only.rs`).
 - Mocked HTTP tests.
-- Live integration tests behind a feature flag.
+- Live integration tests behind the `live-tests` feature, which no default command enables.
 
 ## 10. Deployment notes
 - Ship as a static binary.
 - Default to stdio.
 - No external database.
-- Example Claude Desktop config should be documented in the README.
+- Example client configurations are in the README.

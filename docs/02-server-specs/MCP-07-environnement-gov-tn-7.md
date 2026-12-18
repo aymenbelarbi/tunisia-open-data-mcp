@@ -6,12 +6,12 @@
 - **Source portal:** https://www.environnement.gov.tn/open-data
 - **Underlying platform:** TYPO3 CMS publishing static .xlsx inventory files
 - **Target language:** Rust
-- **Dependency model:** Shared `tabular` + `html-crawl` crates, not a CKAN client.
+- **Dependency model:** Shared `tn-tabular` + `tn-html-crawl` crates, not a CKAN client.
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
 - **Scale:** 7 files
 
 
-## 0.1 Implementation status — 2026-08-03, corrected through 2026-08-17
+## 0.1 Implementation status — 2026-08-03, corrected through 2026-12-18
 
 Built and merged as `tn-environnement-mcp`. Four tools: the two below, plus the generic
 `search`/`fetch` pair a deep-research client requires — none of them the four in § 5.
@@ -19,9 +19,14 @@ Built and merged as `tn-environnement-mcp`. Four tools: the two below, plus the 
 | Spec name | Implemented as | Notes |
 |---|---|---|
 | `listenvironmentfiles` | `list_environment_inventories` | Seven agencies: ANGED, ANPE, APAL, BNG, CITET, ME, ONAS |
-| `queryenvironmentrecords` | `read_environment_inventory` | Parses one agency's workbook into typed rows |
+| `queryenvironmentrecords` | `read_environment_inventory` | Parses one agency's workbook into typed rows: 50 unasked, 500 at most, `sheet` to choose one. An `offset` at or past the end is refused as `invalid_arguments` (#154). Hidden sheets are never the default, merged label cells, unreadable sheets, cut cells and ambiguous numbers and dates are named in `partial_coverage` caveats (#194, #382, #196) |
 | `getfilemetadata` | *not built* | The reason first given here — that the file list already carries the metadata — was an assertion. The HTTP responses carry two things the list does not, `Content-Length` and `Last-Modified`, but all seven workbooks report the same `Last-Modified` to the second: a deploy stamp, not a revision date, and a caller would read it as one. Measured 2026-08-17. Revisit when the seven values stop being identical; `the_ministry_publishes_no_per_file_revision_date` in `environnement_live.rs` fails on exactly that |
 | `refreshenvironmentcatalogue` | *not a tool* | Caching is internal. A refresh tool would expose an operational lever to a model, which is the same reason MCP-03 dropped its own. |
+
+`fetch` reads one inventory by an id from `search` and returns the same 50-row window; when the sheet is
+longer, the document metadata carries a `truncated:` caveat giving the rows returned, the rows in the sheet
+and the `read_environment_inventory` call that reads the rest (#154). `search` matches an agency acronym or a
+word of a file name or label; an English topic matches nothing.
 
 `list_environment_inventories` returns an **error** rather than an empty list if the
 ministry's page changes shape: zero workbooks means the markup changed, not that seven
@@ -94,10 +99,9 @@ keep this server thin.
 Because this portal is file-centric, the schema is defined by the downloaded file and must be normalized after ingestion.
 
 ## 4. Query patterns
-- Discover files from the portal pages.
-- Download and parse only curated file types.
-- Cache parsed outputs locally.
-- Serve data from the local cache rather than re-downloading on every query.
+- Discover files from the portal pages (the crawled index is held 12 hours with 12 hours of grace).
+- Download and parse only the allowlisted format (XLSX).
+- Hold parsed workbooks in memory, 24 hours fresh and 24 hours of grace, up to 256 entries within a 256 MiB budget, so paging a workbook downloads it once ([`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) § 4). Nothing is written to disk.
 
 ## 5. Tool definitions
 - `listenvironmentfiles`
@@ -106,16 +110,17 @@ Because this portal is file-centric, the schema is defined by the downloaded fil
 - `refreshenvironmentcatalogue`
 
 ## 6. Security and rate limiting
-- Strict file-size caps.
+- File-size and parse caps from `IngestLimits::default()` in `crates/tn-tabular/src/limits.rs`: 64 MiB of input, 256 MiB decompressed, a compression ratio of 200, 100,000 rows, 512 columns, 32 KiB per cell and 5,000,000 cells; the same caps apply to XLSX, XLS and CSV ([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md)).
 - Format allowlist.
-- Parser isolation strongly recommended.
-- Conservative request rates.
-- Restrict outbound host to the portal domain.
+- The parser runs in the server process, bounded by those caps. It runs on a worker the call abandons at its deadline; a thread cannot be killed, which [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md) records.
+- Rate limit 5 req/s, burst 10: the portal was measured on 2026-08-06, the two runs disagreed about a latency knee, and it was left at the conservative rate (`crates/tn-http/src/rate.rs`).
+- Outbound host: `www.environnement.gov.tn`, in the compiled allowlist.
 
 ## 7. Error handling
-- Unsupported file type should be rejected.
-- Partial ingest should not appear as complete.
-- Bad spreadsheet content should return structured ingest errors.
+- Unsupported file type is rejected.
+- A partial read is never presented as complete: cut rows, cells and columns, merged regions and guessed headers are named in caveats.
+- Bad spreadsheet content returns a structured error (for example `budget_exceeded`, or a sheet refused as too large).
+- A page with no workbook links is an error, never an empty list.
 
 ## 8. Rust crate architecture
 > **This section is the M0 plan, not the tree.** `tn-environnement-mcp` exists as a binary,
@@ -136,15 +141,15 @@ Because this portal is file-centric, the schema is defined by the downloaded fil
 - optional sandboxed parser module
 
 ## 9. Testing plan
-- File discovery tests.
-- Spreadsheet parser tests.
-- Corrupted file tests.
-- Stale-cache behavior tests.
+- File discovery tests over `fixtures/html/environnement_open_data.html`.
+- Spreadsheet parser tests, a differential test across XLSX, XLS and CSV, and fuzz targets (`tabular_*` in `fuzz/`).
+- Corrupted-file, decompression-bomb and hostile-XLS tests (#208).
+- Cache-freshness tests that age a parsed workbook with a controlled clock (`tests/conformance/tests/cache_freshness.rs`).
 
 ## 10. Deployment notes
 - Static binary.
 - stdio default.
-- Local cache directory required.
+- No cache directory: the server holds nothing on disk.
 
 <!-- refuted-endpoint-documented: this file references endpoints that live probing
      proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

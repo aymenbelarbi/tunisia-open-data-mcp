@@ -8,14 +8,14 @@
 - **Target language:** Rust
 - **Dependency model:** `html-crawl` — there is no API to adapt to.
 - **Scale:** 210 datasets
-- **Spec status:** **BUILT** — `servers/tn-interieur-mcp`, shipped in M5 (issue #33).
+- **Spec status:** **BUILT** — `servers/tn-interieur-mcp`, shipped in M5 (issue #33) and in v1.0.0. Five tools: the four below and the generic `search` and `fetch` ([`tool-surface.txt`](../../tests/conformance/golden/tool-surface.txt)).
 
-### 0.1 Implementation status
+### 0.1 Implementation status — corrected through 2026-12-18
 
 | Prescribed | Shipped as | Note |
 |---|---|---|
-| Dataset discovery | `search_interior_datasets` | By title, type, category or producing directorate. Returns every filter value the catalogue actually uses. |
-| Dataset detail | `get_interior_dataset` | Metadata plus data tables, column names verbatim. |
+| Dataset discovery | `search_interior_datasets` | By title (French or Arabic; an Arabic query is matched against the Arabic titles, returned as `title_ar`), type, category or producing directorate; 25 per page unasked, 200 at most. An `offset` at or past the end is refused as `invalid_arguments` (#154). Returns every filter value the catalogue actually uses. |
+| Dataset detail | `get_interior_dataset` | Metadata plus data tables, column names verbatim. For the datasets whose French page is a placeholder it reads the Arabic page; if that read fails it says so and that a repeated call retries, rather than saying both pages were read (#291). |
 | Administrative division reference data | `get_administrative_divisions` | Added 2026-08-17. All 24 governorates with delegation counts, imada counts, delegation names and capital coordinates, joined from four datasets; the result is marked `source.terms.derived` and lists the register ids of the datasets it was joined from. |
 | Road accident or safety statistics | **not built** | Re-measured 2026-08-17 across all 210 catalogue titles, matching `{accident, securite routiere, police/garde de la circulation, infractions routieres, accidents routiers}` accent-folded: **41 datasets, 29 of them naming 2013 or earlier, and 2015 is the newest year any title names.** A nationally-named, present-tense tool would answer from a decade-old fragment. Guarded weekly by `the_road_safety_subset_is_still_an_archive_rather_than_a_feed` in `decisions_live.rs`; **re-check trigger:** the newest year moving past 2016. |
 
@@ -52,6 +52,10 @@ the certificate: the leaf `CN=*.interieur.gov.tn` is issued by the Sectigo inter
 already vendored for `*.data.gov.tn`, and only the mapping in `TlsProfile::for_host` was
 missing. Measured 2026-08-15 — on `Standard` the client gets `UnknownIssuer`, on `Pinned`
 the listing page returns 51,946 bytes.
+
+The generic `search` matches French titles, categories and producers and, for an Arabic-script query,
+the Arabic titles (#291); `fetch` reads one dataset by an id from `search`, refuses an id that was guessed,
+and dates its answer from the cached crawl (#159).
 
 Two behaviours of this portal are load-bearing and documented where they are handled: it
 resets HEAD requests, so probing uses GET throughout (`crates/tn-http/src/client.rs`), and
@@ -107,10 +111,11 @@ DNS round-robins three IPs (196.203.196.30, 196.203.66.252, 193.95.69.66) with
 intermittent TCP resets. **HEAD requests are reset — use GET.** Retry with backoff is
 mandatory, not optional.
 
-### Still UNKNOWN
-The dataset detail-page URL pattern. Row links did not match the guessed
-`/fr/datas/view/…`; extract a real row link from the listing before building the detail
-fetcher.
+### Dataset detail pages
+`/fr/catalog/<slug>` and `/ar/catalog/<slug>` are the same dataset; the slug is the key. An unknown slug
+answers HTTP 200 with the home page, so the route is checked on every response and a slug the portal does
+not know is refused (`crates/tn-html-crawl/src/interieur.rs`). The guessed `/fr/datas/view/…` pattern did
+not exist.
 
 ## 3. Data model
 CKAN models do not apply. Use a conservative, source-specific model derived from the
@@ -129,29 +134,28 @@ administrative divisions, municipal and regional data.
 
 ## 6. Security and rate limiting
 - Public read use only.
-- Conservative rate limits.
-- Outbound host allowlist fixed to the portal domain if direct integration is used.
-- If the backend proves unstable, prefer fail-closed behavior over guesswork.
+- Rate limit 5 req/s, burst 10, the conservative default for a host that was not measured (`crates/tn-http/src/rate.rs`).
+- Outbound host: `opendata.interieur.gov.tn`, in the compiled allowlist (`crates/tn-http/src/allowlist.rs`); the certificate needs the pinned Sectigo intermediate.
+- Unstable backend: fail closed. A slug it does not know, or a page that is the home page, is an error, never an empty answer.
 
 ## 7. Error handling
-- No silently invented schemas.
-- If verification fails, return a clearly disabled or limited-capability mode.
-- Surface backend uncertainty explicitly.
+- No silently invented schemas: tables come back with the portal's own column names.
+- A source dataset that does not answer is named (`sources_unavailable` on `get_administrative_divisions`) and its totals are absent, not zero.
+- Surface backend uncertainty explicitly: coverage dates are returned with every result.
 
 ## 8. Rust crate architecture
 - `tn-interieur-mcp`
-- `html-crawl` (shared) — the only access path
-- `cache` (shared) — cache the crawled index; refresh on a schedule
-- `tools/*`
+- `tn-html-crawl` (shared) — the only access path; the tools are `#[tool]` methods in `crates/tn-html-crawl/src/interieur_server.rs`
+- `tn-cache` (shared) — the crawled index is held 12 hours with 12 hours of grace, and dataset pages up to 256 entries within a 256 MiB budget ([`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) § 4); it is read when first needed, not on a schedule
 
 There is no CKAN adapter for this portal.
 
 ## 9. Testing plan
-- Backend verification tests.
-- Smoke tests for discovery pages.
-- Conditional live tests if an API is confirmed.
+- Parser tests over the recorded listing, detail, soft-404 and placeholder pages (`crates/tn-html-crawl/fixtures/`).
+- A conformance test that fails if the crawler can reach the rating route (`read_only.rs`), and the weekly road-safety check in `decisions_live.rs`.
+- Live tests behind the `live-tests` feature.
 
 ## 10. Deployment notes
 - Static binary.
 - stdio default.
-- Explicit feature flag for any fallback adapter.
+- No fallback adapter exists.

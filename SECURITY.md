@@ -74,8 +74,11 @@ allowlist and why responses are validated by content type and payload shape, not
   logs whole tool results at `debug`, is held at `info` unless an operator sets
   `TN_LOG_UNTRUSTED=1`)
 - No write operations anywhere in the codebase
-- Dependency scanning, SBOM generation and signed release artifacts
+- Dependency scanning and SBOM generation. Release archives carry SHA-256 checksums;
+  build-provenance attestations exist only for a release built by GitHub Actions, and the
+  1.0.0 release was built locally without them
+  ([`docs/04-ops-reference/RELEASE.md`](docs/04-ops-reference/RELEASE.md))
 
 ## Supported versions
 
-Pre-1.0: only the latest release receives security fixes.
+Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18).

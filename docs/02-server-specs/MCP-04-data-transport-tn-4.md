@@ -18,17 +18,22 @@
 - **Dependency model:** Reuses `tn-ckan-client`.
 
 
-## 0.1 Implementation status — 2026-08-03
+## 0.1 Implementation status — 2026-08-03, corrected through 2026-12-18
 
 Built and merged, as `tn-transport-mcp` and as one of the four portals in the bundled
-`tn-opendata-mcp`. Shares `tn-ckan-server`; tool surface identical to MCP-01's, see
-[`MCP-01-data-gov-tn.md`](./MCP-01-data-gov-tn.md) § 0.1.
+`tn-opendata-mcp`. Shares `tn-ckan-server`. `tn-transport-mcp` serves MCP-01's eleven tools (see
+[`MCP-01-data-gov-tn.md`](./MCP-01-data-gov-tn.md) § 0.1) plus `find_transport_stops` and
+`find_taxi_lines`, 13 in all
+([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)).
 
 **`findneareststops` and `liststopsbyarea` ship as one tool, `find_transport_stops`**,
 whose radius argument is optional — two tools would have been one tool twice. It reads a
 pinned map of five resources — 10,902 stops — covering the national reference (8,148),
 TRANSTU's Tunis network (2,617), the metro, and two GTFS station files, and shares its geo
-implementation with the culture tools.
+implementation with the culture tools. The merged listing is held for 5 minutes, so following
+`next_offset` reads each resource once (#157). Rows with no usable name, no usable coordinates or
+coordinates outside Tunisia (latitude 29 to 38.5, longitude 6 to 12.5) are left out and counted, per
+dataset, in a partial-coverage caveat (#158).
 
 Three things the survey changed, all of which a guess would have got wrong:
 
@@ -47,7 +52,10 @@ resource of `taxis-collectifs` consumed its header row into its single column na
 upstream, so there is no origin, destination or line-id field to filter on. The tool
 searches the line descriptions as text, scoped by the governorate the resource title
 names, and returns the portal's text verbatim; the consumed header is returned as a line
-too, flagged, since reading only the rows would drop one line per governorate.
+too, flagged, since reading only the rows would drop one line per governorate. `resources_read`
+counts only the resources that answered and contributed a line; resources with no column to read and
+rows with no text are named in caveats (#158). The per-resource reads share the 10-minute fan-out cache,
+are capped at 4 in flight and have a 20-second budget (#160).
 A resource whose title names no governorate (the Djerba and Ben Guerdane lines, both
 Medenine) is still read when a governorate is given, its lines carry no governorate, and a
 partial-coverage caveat names it; no title-to-governorate override is kept, because a
@@ -104,7 +112,8 @@ The wider estate, revealed by the front-end's CSP `frame-ancestors`:
 - `group_list`
 - `group_show`
 - `datastore_search`
-- `datastore_search_sql`
+
+`datastore_search_sql` is never called; see [MCP-01](./MCP-01-data-gov-tn.md) § 2.
 
 ### Verified datasets (2026-08-01)
 Stops and taxi lines exist and are DataStore-active:
@@ -124,11 +133,9 @@ Formats: CSV 116, XLSX 98, ZIP 8, GeoJSON 1.
 ### Known-bad upstream data
 The `taxis-collectifs` table consumed its header row as a column name — the field id is
 the literal string `"LIGNE:ARIANA- X20 -CITE ELBASATIN BELM'NIHLA-CENTRE COMMERCIAL"`,
-so it is a single-column dump rather than tidy data. Header detection must be heuristic
-and must report low confidence rather than emitting garbage silently.
-
-Column names for the remaining datasets still need confirmation before the normalization
-layer is finalized.
+so it is a single-column dump rather than tidy data. `find_taxi_lines` returns that header as a flagged line and the rows as free text
+(§ 0.1); it does not detect headers heuristically. The columns of the five stop resources are pinned
+in `crates/tn-ckan-server/resources/transport.toml` and checked against the portal by a live test.
 
 ## 3. Data model
 ### Shared types
@@ -140,16 +147,16 @@ Reuse the generic CKAN structures.
 - `StopType`
 
 ### Spatial handling
-Build a local nearest-neighbor index over the stop dataset rather than relying on portal-side geospatial queries.
+No portal-side geospatial query and no index: `find_transport_stops` bounds-checks the merged, validated listing against the radius, in `places.rs`.
 
 ## 4. Query patterns
 ### Nearest-stop lookup
-1. Fetch and cache the stop dataset.
-2. Build or refresh the local spatial index.
-3. Answer nearest-stop queries from the index.
+1. Read the five pinned stop resources (the merged listing is held for 5 minutes).
+2. Drop and count rows with no usable name or coordinates.
+3. Answer from the listing by name substring or by distance from the point (`within_km`, 25 unasked).
 
 ### Taxi line lookup
-Use filters and fuzzy matching for origin/destination text.
+Substring match on the line description, and a governorate taken from the resource title; there are no origin or destination fields (§ 0.1).
 
 ## 5. Tool definitions
 - `findneareststops`
@@ -159,18 +166,20 @@ Use filters and fuzzy matching for origin/destination text.
 
 ## 6. Security and rate limiting
 - Public read-only source.
-- Default rate limit: 5 req/s, burst 10.
-- Cache metadata 1 hour.
-- Cache the stop index for longer, because stops change slowly.
-- Restrict outbound host to catalogue-data.transport.tn (plus s3-data.transport.tn if
-  resource downloads resolve there).
+- Rate limit: 5 req/s, burst 10, the conservative default; the portal was measured on 2026-08-15 and
+  left there (`crates/tn-http/src/rate.rs`).
+- No metadata cache. The merged stop listing is held for 5 minutes and never served stale
+  ([`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) § 4).
+- Outbound hosts are the shared allowlist in `crates/tn-http/src/allowlist.rs`: `catalogue-data.transport.tn`
+  for the API, and `data.transport.tn` and `s3-data.transport.tn` among the resource hosts.
 - Only anonymous reads were tested. Whether any non-public action requires Keycloak
   authentication is UNKNOWN — assume it may, and fail closed.
 
 ## 7. Error handling
 - Invalid latitude/longitude should fail validation.
-- Partial stop index should not be served as complete.
-- Use stale complete cache if refresh is in progress.
+- A listing built from resources that did not all answer is not held and says so in a caveat; the next call reads again.
+- A place listing is never served stale.
+- A portal that does not answer fails the call with `portal_unavailable`.
 
 ## 8. Rust crate architecture
 > **This section is the M0 plan, not the tree.** None of the four CKAN portals got a crate
@@ -197,19 +206,18 @@ variable, is in
 [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#fourteen-variables-the-specs-asked-for-and-this-family-does-not-offer)
 — a portal hostname is a security control rather than configuration, and a rate or TTL knob
 added before anyone reports a problem is a knob tuned by guessing. The variables this family
-*does* read are the fourteen in [README § 10](../../README.md#10-configuration), and a
-conformance guard fails the build if the code reads one that is not documented there.
+*does* read are listed in [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment), and a
+conformance guard fails the build if the code reads one that is not documented.
 
 ## 9. Testing plan
-- Spatial correctness tests.
-- Bounding box validation tests.
-- Fuzzy matching tests.
-- Live portal smoke tests.
+- Distance and bounding-box tests in `places.rs`.
+- Coordinate validation tests (rows with no usable coordinates are counted, not returned).
+- Live portal tests behind the `live-tests` feature (`transport_live.rs`, `transport_caveat_live.rs`).
 
 ## 10. Deployment notes
 - Static binary.
 - stdio default.
-- Pre-flight CKAN validation on startup.
+- Each portal is checked for availability and CKAN capabilities at start; a portal that does not answer does not stop the server, and `list_portals` reports it.
 
 <!-- refuted-endpoint-documented: this file references endpoints that live probing
      proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->
