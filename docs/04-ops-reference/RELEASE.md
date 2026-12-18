@@ -210,6 +210,20 @@ whatever Linux the user has; a glibc build made on the runner refuses to start
 on anything older than the runner, which defeats the point of shipping a binary
 at all. It is also what lets the container image be `FROM scratch`.
 
+**The image carries a trust store.** `FROM scratch` has no certificates, and the HTTP
+client verifies portal chains with the platform verifier, which reads the system
+locations. The `Dockerfile` therefore copies `/etc/ssl/certs/ca-certificates.crt` from a
+build stage (`alpine:3.22` with `ca-certificates`, Mozilla's roots) and sets
+`SSL_CERT_FILE` to it. Provenance: the bundle is whatever that Alpine minor release
+packaged on the build day, so it is part of the attested image and ages with it; it is
+refreshed by cutting a new release (or bumping the Alpine tag). Certificate verification
+is never relaxed. Before the push, the `image` job builds the image for the runner,
+loads it and runs `scripts/smoke-image-trust.sh`, which checks that the bundle exists
+at that path, holds a real number of certificates and is named by `SSL_CERT_FILE`. It
+does not perform a TLS handshake: the image has no client to run one, and no portal is
+contacted. `release_image_has_a_trust_store_and_is_smoked_before_push` fails if the
+`Dockerfile` has no certificate source or the smoke step is missing or after the push.
+
 Each archive carries the binaries plus `LICENSE`, `DEPLOYMENT.md`, the whole of
 `examples/`, and a `README.md` that `scripts/readme-for-archive.sh` generates from the
 repository copy rather than copies: the sections that only make sense with a checkout

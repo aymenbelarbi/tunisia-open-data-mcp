@@ -289,4 +289,10 @@ refresh rule.
 
 - Native binary is the primary artifact.
 - OCI image is optional, and mainly useful for remote servers.
+- The image is `FROM scratch` plus one file of trust anchors: Mozilla's roots as
+  packaged by the pinned Alpine `ca-certificates`, at `/etc/ssl/certs/ca-certificates.crt`
+  (`SSL_CERT_FILE` points at it). That is all the portal clients trust through the
+  platform verifier; the TunTrust profile keeps its own single anchor. The bundle is
+  refreshed by publishing a new image, never at run time. Mount your own bundle over
+  that path to trust a corporate proxy's root.
 - Release signing is recommended for all distribution channels.

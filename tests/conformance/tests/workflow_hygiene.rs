@@ -699,3 +699,48 @@ fn release_runbook_matches_the_tag_workflow() {
         );
     }
 }
+
+/// The release image carries trust anchors and proves it before the push (#244).
+///
+/// The platform verifier the HTTP client uses reads the system certificate locations. A
+/// `FROM scratch` image with only binaries has none, so every portal handshake would fail
+/// while the image starts and the release job reports success.
+#[test]
+fn release_image_has_a_trust_store_and_is_smoked_before_push() {
+    let dockerfile = std::fs::read_to_string(root().join("Dockerfile")).expect("Dockerfile");
+    let code: Vec<&str> = dockerfile
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.starts_with('#'))
+        .collect();
+    assert!(
+        code.iter().any(|l| {
+            l.starts_with("COPY --from=") && l.contains("/etc/ssl/certs/ca-certificates.crt")
+        }),
+        "Dockerfile has no source for /etc/ssl/certs/ca-certificates.crt: the image would have \
+         no trust anchors for the platform verifier"
+    );
+    for forbidden in ["insecure", "SSL_NO_VERIFY", "VERIFY=0", "--no-check-certificate"] {
+        assert!(
+            !code.iter().any(|l| l.contains(forbidden)),
+            "Dockerfile mentions `{forbidden}`: certificate verification must stay on"
+        );
+    }
+
+    let release = std::fs::read_to_string(root().join(".github/workflows/release.yml"))
+        .expect("release.yml");
+    let image = jobs(&release)
+        .into_iter()
+        .find(|(id, _)| id == "image")
+        .expect("image job")
+        .1;
+    let smoke = image
+        .iter()
+        .position(|l| l.contains("scripts/smoke-image-trust.sh"))
+        .expect("the image job has no smoke step running scripts/smoke-image-trust.sh");
+    let push = image
+        .iter()
+        .position(|l| l.trim() == "- id: push")
+        .expect("image job push step");
+    assert!(smoke < push, "the smoke step must run before the push step");
+}

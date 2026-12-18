@@ -6,9 +6,25 @@
 # than compiling here. Building twice would mean the image and the archive could
 # differ, and only one of them would carry provenance.
 
+# Trust anchors. The HTTP client verifies portal certificates with the platform
+# verifier (`crates/tn-http/src/tls.rs`), which on Linux reads the system
+# certificate locations; a bare `scratch` image has none, so every handshake
+# would fail while the container started normally. This stage only exists to
+# supply that one file: Alpine's `ca-certificates` bundle (Mozilla's roots),
+# taken at build time from the pinned minor release below. Nothing else from
+# this stage reaches the image, and verification is never relaxed — the fix is
+# to supply anchors. The bundle ages with the image: it is refreshed by
+# releasing a new image, and by bumping the tag here to pick up a newer base.
+FROM alpine:3.22 AS certs
+RUN apk add --no-cache ca-certificates
+
 FROM scratch
 
 ARG TARGETARCH
+
+# The only non-binary content besides LICENSE. Path chosen because it is the first
+# location rustls-native-certs / openssl-probe look at on Linux.
+COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
 # Statically linked musl binaries: no libc, no shell, nothing to attach to.
 # `scratch` is possible precisely because the build target is musl.
@@ -35,7 +51,8 @@ USER 65532:65532
 # HTTP, because a container serving stdio has nothing to talk to. The token is
 # still required — the entrypoint will refuse to start without TN_MCP_TOKEN, and
 # there is no flag to disable that.
-ENV TN_MCP_TRANSPORT=http \
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    TN_MCP_TRANSPORT=http \
     TN_MCP_BIND=0.0.0.0:8080 \
     TN_LOG_FORMAT=json
 
