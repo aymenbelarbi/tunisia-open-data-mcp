@@ -55,10 +55,18 @@ compared with the capability baseline then, as it would have been at startup.
 
 **A portal that stops answering is noticed.** Three requests in a row that get no answer —
 failed after their retries on timeouts, refused connections or 5xx answers, or cut off by
-`search` at its twenty-second budget for each portal — mark an available portal unavailable,
+`search` at its twenty-second budget for each portal while its request was on the wire — mark an available portal unavailable,
 with the last failure and its cause as the reason, and it is checked again five minutes
 later like any other. Any answer in between starts the count again, a 404 included: it came
 from a portal that answered. Downloads of resource files do not count either way.
+
+A search whose request only waited in this server's own per-host request limit, and was
+never sent before its budget ended, is not counted: it is reported in `source_status` as
+`failed`, saying it waited for this server's request limit.
+
+**A refused portal is not checked.** With `TN_REFUSE_PLAINTEXT=1` a portal that serves no
+HTTPS is reported by `list_portals` as `reachability: refused`, with the reason, and is
+never contacted or re-checked. The start-up log line counts refused portals separately.
 
 ## Expected startup failures and what they mean
 

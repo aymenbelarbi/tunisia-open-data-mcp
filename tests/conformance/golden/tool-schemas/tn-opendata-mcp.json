@@ -2655,7 +2655,8 @@
                 "enum": [
                   "connecting",
                   "available",
-                  "unavailable"
+                  "unavailable",
+                  "refused"
                 ],
                 "type": "string"
               },

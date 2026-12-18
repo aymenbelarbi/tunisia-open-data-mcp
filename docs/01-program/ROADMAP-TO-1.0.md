@@ -95,12 +95,15 @@ release notes list it:
 | 2026-12-18 | The local run is the gate of record, and it runs the security scan too | #346 | 21 of 21 steps; 1,402 tests passed |
 | 2026-12-18 | A local release route that builds, checks and packages a release without GitHub Actions | #378 | 21 of 21 steps; 1,402 tests passed |
 | 2026-12-18 | **Version 1.0.0 is cut**: the workspace version, the changelog section and the README say 1.0.0 | #55 (stays open until the release page is published) | every step passed; the counts are in the pull request |
+| 2026-12-18 | A deep CKAN search counted a job that only waited in this server's own per-host request limit as the portal staying silent, so a burst of searches could mark a  | #256 | every step passed; the counts are in the pull request |
 
 ## What is next
 
 - The owner publishes the 1.0.0 release page with the commands in
   [`release-local.md`](../06-runbooks/release-local.md); #55 records the commit and the
   files.
+- Two defects the 1.0.0 release run showed: the generated release notes are too long for a
+  release page (#394), and no Linux ARM archive is built on an x86_64 machine (#395).
 - The remaining priority 1 work, each as its own increment: the true cause in CKAN status
   and schema errors (#256), the release workflow defects (#242, #243, #244), the
   reuse-conditions register (#168, #178) and the register of columns that may hold
