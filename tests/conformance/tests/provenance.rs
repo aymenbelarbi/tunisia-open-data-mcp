@@ -140,6 +140,10 @@ fn uses_a_named_constructor(source: &str) -> bool {
         // must still fail, and these tests are the only thing that would
         // notice.
         || source.contains(".envelope(")
+        // `PortalId::envelope_aged` is the same constructor for an answer made of cached
+        // reads (#160): `envelope` calls it with age zero, and it delegates to
+        // `from_cache`, so it cannot omit the URL either.
+        || source.contains(".envelope_aged(")
 }
 
 #[test]

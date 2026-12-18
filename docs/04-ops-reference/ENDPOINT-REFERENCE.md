@@ -84,7 +84,7 @@ and is answered at once.
 | `find_cultural_events` | `datastore_search` × 4 pinned resources | 4 |
 | `find_transport_stops` | `datastore_search` × 5 pinned resources | 5 |
 | `list_climate_stations` | `package_search`, then one `datastore_search` **per station** | 1 + n |
-| `get_climate_observations` | `package_search`, `datastore_search` for the vocabulary when a `measurement` is named, then `datastore_search` for the rows | 2–3 |
+| `get_climate_observations` | `package_search`, `datastore_search` for the vocabulary when a `measurement` is named, then `datastore_search` for the rows (up to 5 pages when `from` reaches past the newest 2,000) | 2–7 |
 | `find_crop_production_data` | `package_search`, then one `datastore_search` per candidate resource | 1 + up to 25 |
 | `find_water_resource_data` | as above | 1 + up to 25 |
 | `find_taxi_lines` | `package_show`, then `datastore_search` × 20 resources | 21 |
@@ -102,8 +102,12 @@ them would understate the portal and returning `[]` silently would misdescribe t
 The agridata discovery tools fetch a schema per candidate because 309 of 360 resources
 have a schema shared with nothing else.
 
-Both are bounded by the portal client's rate limiter rather than by hope, and both report
-what they did not reach rather than truncating silently.
+The per-item reads of the climate, agridata and taxi tools are cached for 10 minutes and
+single-flighted, so ten identical concurrent calls make one set of requests; each call has
+at most 4 in flight and a 20-second budget, and names every read that failed or ran out of
+budget with its failure kind. The agridata inspection stops reading schemas once `limit`
+tables are collected. All of them are also bounded by the portal client's rate limiter, and
+report what they did not reach rather than truncating silently.
 
 **The limiter is per portal, and as of 2026-08-06 four of the six were measured.** It is
 one bucket per host for the whole process: the API calls and the file downloads to a portal
@@ -138,7 +142,15 @@ The three CKAN calls the client makes but no tool depends on — `organization_s
 
 Filters are **equality and full text only**. There are no comparisons — date ranges are
 filtered in this process, not upstream, because the SQL endpoint that would provide them
-is the one this family refuses to open.
+is the one this family refuses to open. For `get_climate_observations` a `from` older than
+the newest 2,000 rows is reached by `offset` paging of the newest-first listing: up to 5
+pages (10,000 rows) in one call, read one after another, stopping once a row older than
+`from` has been read. The ceiling is provisional (ADR-0006 sets none; it needs a portal-cost
+measurement and the Data Steward's agreement). When the ceiling stops the read the result
+carries `oldest_observation_read`, `window_start_reached: false` and a `window_not_reached`
+caveat, which also names the failure kind when an older page did not answer: the rows already
+read are kept. Rows are ordered by `Date` then `_id` so pages do not overlap. Without `from` one
+page is read.
 
 ## DCAT export (data.gov.tn, agridata, openculture — **not** transport)
 

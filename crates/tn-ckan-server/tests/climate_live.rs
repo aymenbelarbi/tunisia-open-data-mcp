@@ -68,9 +68,13 @@ async fn every_measurement_the_portal_reports_is_one_the_tool_accepts() {
         return;
     };
 
-    let envelope = tn_ckan_server::list_climate_stations(&client, &StationArgs::default())
-        .await
-        .expect("list stations");
+    let envelope = tn_ckan_server::list_climate_stations(
+        &client,
+        &tn_ckan_server::fan_out_cache(),
+        &StationArgs::default(),
+    )
+    .await
+    .expect("list stations");
     let stations = &envelope.data.stations;
 
     println!("{} stations listed\n", envelope.data.matched);
@@ -186,9 +190,13 @@ async fn both_temperature_families_return_their_own_data() {
         return;
     };
 
-    let envelope = tn_ckan_server::list_climate_stations(&client, &StationArgs::default())
-        .await
-        .expect("list stations");
+    let envelope = tn_ckan_server::list_climate_stations(
+        &client,
+        &tn_ckan_server::fan_out_cache(),
+        &StationArgs::default(),
+    )
+    .await
+    .expect("list stations");
 
     for wanted in ["Température", "HC Air temperature"] {
         let Some(station) = envelope
@@ -239,9 +247,13 @@ async fn an_unaccented_spelling_reaches_an_accented_measurement() {
         return;
     };
 
-    let envelope = tn_ckan_server::list_climate_stations(&client, &StationArgs::default())
-        .await
-        .expect("list stations");
+    let envelope = tn_ckan_server::list_climate_stations(
+        &client,
+        &tn_ckan_server::fan_out_cache(),
+        &StationArgs::default(),
+    )
+    .await
+    .expect("list stations");
 
     // Any measurement carrying an accent, whichever the portal happens to hold.
     let accented = envelope.data.stations.iter().find_map(|s| {
@@ -290,9 +302,13 @@ async fn an_unknown_measurement_is_an_empty_answer_not_a_refusal() {
         return;
     };
 
-    let envelope = tn_ckan_server::list_climate_stations(&client, &StationArgs::default())
-        .await
-        .expect("list stations");
+    let envelope = tn_ckan_server::list_climate_stations(
+        &client,
+        &tn_ckan_server::fan_out_cache(),
+        &StationArgs::default(),
+    )
+    .await
+    .expect("list stations");
     let Some(station) = envelope.data.stations.first() else {
         println!("no stations listed; skipping");
         return;
@@ -324,9 +340,13 @@ async fn readings_come_back_typed_and_within_their_station() {
         return;
     };
 
-    let envelope = tn_ckan_server::list_climate_stations(&client, &StationArgs::default())
-        .await
-        .expect("list stations");
+    let envelope = tn_ckan_server::list_climate_stations(
+        &client,
+        &tn_ckan_server::fan_out_cache(),
+        &StationArgs::default(),
+    )
+    .await
+    .expect("list stations");
     let Some(station) = envelope
         .data
         .stations

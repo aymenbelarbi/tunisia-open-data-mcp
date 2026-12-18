@@ -50,6 +50,7 @@
 
 use std::sync::Arc;
 
+use futures::StreamExt as _;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
@@ -290,11 +291,6 @@ pub struct DataTables {
     pub next_step: String,
 }
 
-/// Provenance shared by both tools.
-fn envelope<T>(data: T) -> ResultEnvelope<T> {
-    PortalId::Agridata.envelope(data)
-}
-
 /// Case- and accent-insensitive substring test, for the `query` argument.
 ///
 /// Titles on this portal are shouted as often as not — `PÉRIMÈTRES IRRIGUÉS` —
@@ -342,6 +338,7 @@ pub(crate) fn is_queryable(
 /// resource whose schema cannot be read is skipped and counted, not fatal.
 pub async fn find_tables(
     client: &Arc<CkanClient>,
+    cache: &crate::fanout::FanOutCache,
     subject: Subject,
     args: &DataArgs,
 ) -> Result<ResultEnvelope<DataTables>, ToolFailure> {
@@ -420,34 +417,57 @@ pub async fn find_tables(
         .take(INSPECT_LIMIT)
         .collect();
 
-    // One request per candidate, concurrently, bounded by the portal client's
-    // rate limiter — the same shape `list_climate_stations` uses. `limit=0`
+    // One cached, single-flighted schema read per candidate, at most `FAN_OUT_CONCURRENCY`
+    // at a time and within `FAN_OUT_BUDGET` (#160). The reads are consumed in order and
+    // lazily: once `limit` tables are collected the loop stops, and the candidates after
+    // them are never read (at most the reads already in flight are wasted). `limit=0`
     // asks for the schema and the row count without a single row.
     let schema_query = DatastoreQuery::new(0);
-    let schemas = futures::future::join_all(
-        window
-            .iter()
-            .map(|(_, _, _, id)| client.datastore_query(id, &schema_query)),
-    )
-    .await;
+    let ids: Vec<String> = window
+        .iter()
+        .map(|(_, _, _, id)| (*id).to_owned())
+        .collect();
+    let deadline = tokio::time::Instant::now() + crate::fanout::FAN_OUT_BUDGET;
+    let schemas = crate::fanout::read_each(
+        client,
+        cache,
+        crate::fanout::Kind {
+            portal: "agridata",
+            name: "schema",
+        },
+        &schema_query,
+        &ids,
+        deadline,
+    );
+    let mut schemas = std::pin::pin!(schemas);
 
     let mut tables = Vec::new();
-    let mut unreadable = 0_usize;
+    let mut unreadable_reads: Vec<crate::fanout::LegFailure> = Vec::new();
+    let mut age = tn_mcp_common::CacheAge::NOW;
     let mut not_queryable = 0_usize;
     // Candidates accounted for. Stops short of the window when `limit` tables are found:
     // the next call starts at the first candidate this one did not report on, so none is
-    // skipped, though its schema was fetched here too.
+    // skipped, though its schema may have been fetched here too.
     let mut accounted = 0_usize;
     let mut filled = false;
-    for ((dataset, title, organization, resource_id), schema) in window.into_iter().zip(schemas) {
+    for (dataset, title, organization, resource_id) in window {
         if tables.len() == limit {
             filled = true;
             break;
         }
+        let Some(schema) = schemas.next().await else {
+            break;
+        };
         accounted += 1;
-        let Ok(page) = schema else {
-            unreadable += 1;
-            continue;
+        let page = match schema {
+            Ok(leg) => {
+                age = age.older(leg.age);
+                leg.page
+            }
+            Err(failure) => {
+                unreadable_reads.push(failure);
+                continue;
+            }
         };
         // Cleaned before `classify`, not after, so the year and place columns
         // this tool names are the same strings it returns in `columns`.
@@ -507,18 +527,23 @@ pub async fn find_tables(
     });
     let returned = tables.len();
 
-    let mut result = envelope(DataTables {
-        portal: PortalId::Agridata.as_str(),
-        tables,
-        datasets_matched: matched_in_catalogue,
-        datasets_considered: considered,
-        inspected,
-        returned,
-        next_offset,
-        next_step: "Pass a resource_id to query_tabular_dataset with `portal: agridata`, using \
+    let unreadable = unreadable_reads.len();
+    let mut result = PortalId::Agridata.envelope_aged(
+        DataTables {
+            portal: PortalId::Agridata.as_str(),
+            tables,
+            datasets_matched: matched_in_catalogue,
+            datasets_considered: considered,
+            inspected,
+            returned,
+            next_offset,
+            next_step:
+                "Pass a resource_id to query_tabular_dataset with `portal: agridata`, using \
                     the column spellings exactly as returned here."
-            .to_owned(),
-    });
+                    .to_owned(),
+        },
+        age,
+    );
 
     // Column names, titles and organisation names are all written by whoever
     // published the resource, and this tool exists to hand them to a model.
@@ -599,7 +624,8 @@ pub async fn find_tables(
     if unreadable > 0 {
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
-                "{unreadable} of the {inspected} resources did not answer a schema query"
+                "{unreadable} of the {inspected} resources did not answer a schema query: {}",
+                crate::fanout::omitted_sentence(&unreadable_reads)
             ),
         });
     }
@@ -699,7 +725,7 @@ mod tests {
                     limit: Some(limit),
                     offset,
                 };
-                let found = find_tables(&client, CROP_PRODUCTION, &args)
+                let found = find_tables(&client, &crate::fanout::cache(), CROP_PRODUCTION, &args)
                     .await
                     .expect("the tables");
                 calls += 1;
@@ -726,6 +752,7 @@ mod tests {
         // A position past the last resource is the caller's mistake, said as one.
         let past = find_tables(
             &client,
+            &crate::fanout::cache(),
             CROP_PRODUCTION,
             &DataArgs {
                 query: None,

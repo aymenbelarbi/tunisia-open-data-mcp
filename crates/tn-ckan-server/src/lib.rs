@@ -46,6 +46,7 @@ mod agri;
 mod catalog;
 mod climate;
 mod columns;
+mod fanout;
 mod places;
 mod profile;
 mod registry;
@@ -68,6 +69,7 @@ pub use climate::{
     list_stations as list_climate_stations, observations as climate_observations,
 };
 pub use columns::{Field, has_coordinates, resolve, resolve_all};
+pub use fanout::{FanOutCache, cache as fan_out_cache};
 pub use places::{
     FindArgs, Place, Places, find as find_cultural, find_in as find_places,
     find_transport as find_transport_stops,

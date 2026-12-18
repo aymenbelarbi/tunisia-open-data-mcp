@@ -186,6 +186,19 @@ pub mod presets {
     // rather than serve old statistics. The INS server holds no observation cache at all,
     // so no preset stands for one (CODE-17).
 
+    /// The per-item DataStore reads of the climate, agridata and taxi fan-outs — 10
+    /// minutes, no grace.
+    ///
+    /// One cached read per station vocabulary, agridata table schema and taxi line
+    /// resource, so that identical concurrent calls make one set of requests (#160).
+    /// DataStore rows are live by the staleness decision (ADR-0010), so this window is
+    /// the shortest that still collapses a burst, and there is no grace: a failed read is
+    /// reported with its kind, never answered from an old value.
+    #[must_use]
+    pub const fn fan_out_reads() -> CachePolicy {
+        CachePolicy::new(Duration::from_secs(10 * 60), Duration::ZERO)
+    }
+
     /// HTML crawl indices — 12 hours.
     ///
     /// Covers the interior portal (210 datasets over 21 pages) and the register

@@ -210,6 +210,8 @@ pub struct CkanMcpServer {
     registry: Arc<PortalRegistry>,
     /// Parsed spreadsheets, so re-reading a file within a session is free.
     parsed_files: Arc<tn_cache::Cache<rows::ParsedFile>>,
+    /// The per-item reads of the climate, agridata and taxi fan-outs (#160).
+    fan_out: Arc<crate::fanout::FanOutCache>,
     name: String,
     /// Per-tool counters, shared so a bundled process reports one set of
     /// numbers rather than one per portal.
@@ -302,6 +304,7 @@ impl CkanMcpServer {
         let registry_ids = registry.ids();
         Self {
             parsed_files: Arc::new(rows::parsed_files().counted_in(Arc::clone(&metrics))),
+            fan_out: Arc::new(crate::fanout::cache().counted_in(Arc::clone(&metrics))),
             downloads: Arc::new(rows::Downloads::new(Some(
                 Arc::clone(&metrics) as Arc<dyn tn_http::TransportObserver>
             ))),
@@ -484,7 +487,7 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::climate::StationArgs>,
     ) -> Result<Json<ResultEnvelope<crate::climate::Stations>>, ToolFailure> {
         let client = self.registry.pinned(PortalId::Agridata).await?;
-        crate::climate::list_stations(&client, &args)
+        crate::climate::list_stations(&client, &self.fan_out, &args)
             .await
             .map(Json)
     }
@@ -514,7 +517,9 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::taxi::TaxiArgs>,
     ) -> Result<Json<ResultEnvelope<crate::taxi::TaxiLines>>, ToolFailure> {
         let client = self.registry.pinned(PortalId::Transport).await?;
-        crate::taxi::find_lines(&client, &args).await.map(Json)
+        crate::taxi::find_lines(&client, &self.fan_out, &args)
+            .await
+            .map(Json)
     }
 
     /// Find agridata's crop, livestock and fisheries tables.
@@ -540,7 +545,7 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
         let client = self.registry.pinned(PortalId::Agridata).await?;
-        crate::agri::find_tables(&client, crate::agri::CROP_PRODUCTION, &args)
+        crate::agri::find_tables(&client, &self.fan_out, crate::agri::CROP_PRODUCTION, &args)
             .await
             .map(Json)
     }
@@ -568,7 +573,7 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
         let client = self.registry.pinned(PortalId::Agridata).await?;
-        crate::agri::find_tables(&client, crate::agri::WATER_RESOURCES, &args)
+        crate::agri::find_tables(&client, &self.fan_out, crate::agri::WATER_RESOURCES, &args)
             .await
             .map(Json)
     }
@@ -604,7 +609,7 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::agri::DataArgs>,
     ) -> Result<Json<ResultEnvelope<crate::agri::DataTables>>, ToolFailure> {
         let client = self.registry.pinned(PortalId::Agridata).await?;
-        crate::agri::find_tables(&client, crate::agri::COOPERATIVES, &args)
+        crate::agri::find_tables(&client, &self.fan_out, crate::agri::COOPERATIVES, &args)
             .await
             .map(Json)
     }
@@ -626,7 +631,10 @@ impl CkanMcpServer {
             than coerced. Take the measurement name from list_climate_stations: stations do not \
             share a vocabulary, and a name matching more than one of theirs is an error listing the \
             candidates rather than a silent choice between them. A name the station does not use \
-            returns no observations and says what it does record."
+            returns no observations and says what it does record. Without `from` one page of at \
+            most 2,000 rows, the newest, is read; with `from` the tool reads back at most 5 pages \
+            and reports `oldest_observation_read` and `window_start_reached`, so a window that \
+            starts earlier is stated as not reached rather than answered as complete."
     )]
     pub async fn get_climate_observations(
         &self,
