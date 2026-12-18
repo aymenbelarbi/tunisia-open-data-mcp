@@ -307,6 +307,90 @@ fn parse_dms(text: &str) -> Option<f64> {
     Some(signed)
 }
 
+/// Where a place may be: roughly Tunisia. A point outside is a transposed pair or a
+/// data-entry error.
+const LATITUDES: std::ops::RangeInclusive<f64> = 29.0..=38.5;
+const LONGITUDES: std::ops::RangeInclusive<f64> = 6.0..=12.5;
+
+/// Why a row was left out of a listing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Dropped {
+    /// No name in the mapped column or its fallback, or one that cleans to nothing.
+    NoName,
+    /// A coordinate that is missing, null or not a number or a degrees-minutes-seconds text.
+    NoCoordinates,
+    /// A coordinate outside [`LATITUDES`] and [`LONGITUDES`].
+    OutsideTunisia,
+}
+
+/// How many rows of one resource were left out, and for which reason (#158).
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct DropTally {
+    no_name: usize,
+    no_coordinates: usize,
+    outside_tunisia: usize,
+}
+
+impl DropTally {
+    fn add(&mut self, reason: Dropped) {
+        match reason {
+            Dropped::NoName => self.no_name += 1,
+            Dropped::NoCoordinates => self.no_coordinates += 1,
+            Dropped::OutsideTunisia => self.outside_tunisia += 1,
+        }
+    }
+
+    const fn total(&self) -> usize {
+        self.no_name + self.no_coordinates + self.outside_tunisia
+    }
+
+    /// The reasons with a count, in words.
+    fn describe(&self) -> String {
+        let mut parts = Vec::new();
+        if self.no_name > 0 {
+            parts.push(format!("{} with no usable name", self.no_name));
+        }
+        if self.no_coordinates > 0 {
+            parts.push(format!(
+                "{} with no usable coordinates",
+                self.no_coordinates
+            ));
+        }
+        if self.outside_tunisia > 0 {
+            parts.push(format!(
+                "{} with coordinates outside Tunisia (latitude {} to {}, longitude {} to {})",
+                self.outside_tunisia,
+                LATITUDES.start(),
+                LATITUDES.end(),
+                LONGITUDES.start(),
+                LONGITUDES.end()
+            ));
+        }
+        parts.join(", ")
+    }
+}
+
+/// The caveat for the rows left out of a listing: how many, from which dataset, and why.
+/// `None` when nothing was left out.
+fn dropped_caveat(tallies: &std::collections::BTreeMap<String, DropTally>) -> Option<Caveat> {
+    let total: usize = tallies.values().map(DropTally::total).sum();
+    if total == 0 {
+        return None;
+    }
+    let per_dataset: Vec<String> = tallies
+        .iter()
+        .filter(|(_, tally)| tally.total() > 0)
+        .map(|(dataset, tally)| format!("`{dataset}`: {}", tally.describe()))
+        .collect();
+    Some(Caveat::PartialCoverage {
+        detail: format!(
+            "{total} row(s) of the pinned resources were left out of this result because they \
+             could not be placed, so a count of places is short by that many: {}",
+            per_dataset.join("; ")
+        ),
+    })
+}
+
 /// Turn one DataStore row into a place, or skip it.
 ///
 /// A row with no name or no coordinates is skipped rather than returned with
@@ -321,7 +405,7 @@ fn place_from_row(
     row: &serde_json::Map<String, serde_json::Value>,
     resource: &MappedResource,
     clean: &mut Sanitiser,
-) -> Option<Place> {
+) -> Result<Place, Dropped> {
     // The mapped name first, then the fallback the map may declare. On
     // `liste-et-localisation-de-musees-nationaux`, 239 of 302 rows have an
     // empty French name and a populated Arabic one — taking only the French
@@ -336,35 +420,42 @@ fn place_from_row(
     };
 
     let raw_name = text_at(resource.column(Field::Name))
-        .or_else(|| text_at(resource.column(Field::NameFallback)))?;
+        .or_else(|| text_at(resource.column(Field::NameFallback)))
+        .ok_or(Dropped::NoName)?;
 
     // Cleaned before the emptiness check rather than after: a "name" made
     // entirely of bidi overrides sanitises to nothing, and a blank name is a
     // skipped row, not a returned one.
     let name = clean.text(&raw_name);
     if name.trim().is_empty() {
-        return None;
+        return Err(Dropped::NoName);
     }
 
-    let latitude = coordinate(row.get(resource.column(Field::Latitude)?))?;
-    let longitude = coordinate(row.get(resource.column(Field::Longitude)?))?;
+    let coordinate_of = |field: Field| {
+        resource
+            .column(field)
+            .and_then(|column| coordinate(row.get(column)))
+            .ok_or(Dropped::NoCoordinates)
+    };
+    let latitude = coordinate_of(Field::Latitude)?;
+    let longitude = coordinate_of(Field::Longitude)?;
 
     // Tunisia is roughly 30–38 N, 7–12 E. A coordinate outside that is a
     // transposed pair or a data-entry error, and plotting it would put a
     // Tunisian museum in the Indian Ocean.
-    if !(29.0..=38.5).contains(&latitude) || !(6.0..=12.5).contains(&longitude) {
+    if !LATITUDES.contains(&latitude) || !LONGITUDES.contains(&longitude) {
         tracing::debug!(
             resource = %resource.resource_id,
             latitude,
             longitude,
             "skipping a row whose coordinates fall outside Tunisia"
         );
-        return None;
+        return Err(Dropped::OutsideTunisia);
     }
 
     let text = |field: Field| text_at(resource.column(field));
 
-    Some(Place {
+    Ok(Place {
         name,
         latitude,
         longitude,
@@ -442,6 +533,8 @@ pub struct Listing {
     short: Vec<String>,
     /// Whether any text had to be altered on its way in.
     sanitised: bool,
+    /// Rows left out for want of a name or a usable coordinate, by dataset.
+    dropped: std::collections::BTreeMap<String, DropTally>,
 }
 
 impl Listing {
@@ -465,6 +558,7 @@ impl Listing {
             + text(&self.read)
             + text(&self.unavailable)
             + text(&self.short)
+            + self.dropped.keys().map(String::len).sum::<usize>()
     }
 }
 
@@ -496,6 +590,8 @@ async fn read_listing(client: Arc<CkanClient>, resources: Vec<MappedResource>) -
     let mut unavailable = Vec::new();
 
     let mut short = Vec::new();
+    let mut dropped: std::collections::BTreeMap<String, DropTally> =
+        std::collections::BTreeMap::new();
 
     'resources: for resource in &resources {
         let mut offset: u32 = 0;
@@ -561,11 +657,15 @@ async fn read_listing(client: Arc<CkanClient>, resources: Vec<MappedResource>) -
 
             let returned = u32::try_from(page.records.len()).unwrap_or(u32::MAX);
             for row in &page.records {
-                let Some(place) = place_from_row(row, resource, &mut clean) else {
-                    continue;
-                };
-
-                places.push(place);
+                match place_from_row(row, resource, &mut clean) {
+                    Ok(place) => places.push(place),
+                    // Counted, not skipped: a caller counting places is short by exactly
+                    // these, and the result says how many and why (#158).
+                    Err(reason) => dropped
+                        .entry(resource.dataset.clone())
+                        .or_default()
+                        .add(reason),
+                }
             }
 
             offset = offset.saturating_add(returned);
@@ -601,6 +701,7 @@ async fn read_listing(client: Arc<CkanClient>, resources: Vec<MappedResource>) -
         unavailable,
         short,
         sanitised: clean.changed(),
+        dropped,
     }
 }
 
@@ -779,6 +880,12 @@ pub(crate) async fn find_in_on(
         envelope = envelope.with_caveat(Caveat::PartialCoverage { detail: reason });
     }
 
+    // Rows the read dropped for want of a name or a point: counted per dataset, with the
+    // reason, so that a count of places is not silently short (#158).
+    if let Some(caveat) = dropped_caveat(&listing.dropped) {
+        envelope = envelope.with_caveat(caveat);
+    }
+
     // The same fact as `resources_unavailable`, said again where a model that
     // reads only caveats will see it.
     for reason in unavailable {
@@ -864,7 +971,7 @@ mod tests {
         row: &serde_json::Map<String, serde_json::Value>,
         resource: &MappedResource,
     ) -> Option<Place> {
-        super::place_from_row(row, resource, &mut Sanitiser::default())
+        super::place_from_row(row, resource, &mut Sanitiser::default()).ok()
     }
 
     fn row(pairs: &[(&str, serde_json::Value)]) -> serde_json::Map<String, serde_json::Value> {
@@ -1135,7 +1242,7 @@ mod tests {
             &nabeul(),
             &mut clean,
         );
-        assert!(mapped.is_none());
+        assert_eq!(mapped.unwrap_err(), Dropped::NoName);
     }
 
     #[test]
@@ -1478,6 +1585,89 @@ mod tests {
             2,
             "a read with an unavailable resource must be repeated, not held"
         );
+    }
+
+    /// #158: rows the read drops are counted, by reason, in the result.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn dropped_rows_are_counted_with_their_reasons() {
+        let row = |id: u32, name: serde_json::Value, lat: serde_json::Value, lon: f64| serde_json::json!({ "_id": id, "nom": name, "lat": lat, "lon": lon });
+        let records = vec![
+            row(1, "Arrêt un".into(), 36.8.into(), 10.18),
+            row(2, "Arrêt deux".into(), 36.81.into(), 10.18),
+            row(3, "".into(), 36.8.into(), 10.18),
+            row(4, serde_json::Value::Null, 36.8.into(), 10.18),
+            row(5, "Arrêt cinq".into(), "pas un nombre".into(), 10.18),
+            row(6, "Arrêt six".into(), serde_json::Value::Null, 10.18),
+            row(7, "Arrêt sept".into(), 36.8.into(), 110.18),
+            row(8, "Arrêt huit".into(), 0.0.into(), 0.0),
+            row(9, "Arrêt neuf".into(), 0.0.into(), 0.0),
+        ];
+        let (client, map) = stops_portal_holding(records, "2999-01-01").await;
+        let args = FindArgs {
+            query: None,
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: Some(50),
+            offset: None,
+        };
+        let found = find_in(
+            &client,
+            &map,
+            crate::PortalId::Transport,
+            "stops",
+            &args,
+            &listing_cache(),
+        )
+        .await
+        .expect("an answer");
+        assert_eq!(found.data.matched, 2);
+        let note = found
+            .caveats
+            .iter()
+            .find_map(|c| match c {
+                Caveat::PartialCoverage { detail } if detail.contains("left out") => {
+                    Some(detail.clone())
+                }
+                _ => None,
+            })
+            .expect("a caveat naming the dropped rows");
+        assert!(note.contains("7 row(s)"), "{note}");
+        assert!(note.contains("2 with no usable name"), "{note}");
+        assert!(note.contains("2 with no usable coordinates"), "{note}");
+        assert!(
+            note.contains("3 with coordinates outside Tunisia"),
+            "{note}"
+        );
+        assert!(note.contains("`stops`"), "{note}");
+    }
+
+    /// A listing with nothing dropped says nothing of dropped rows.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_listing_that_drops_nothing_says_nothing_of_it() {
+        let (client, map) = stops_portal(3, "2999-01-01").await;
+        let args = FindArgs {
+            query: None,
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: Some(50),
+            offset: None,
+        };
+        let found = find_in(
+            &client,
+            &map,
+            crate::PortalId::Transport,
+            "stops",
+            &args,
+            &listing_cache(),
+        )
+        .await
+        .expect("an answer");
+        assert!(!found.caveats.iter().any(|c| matches!(
+            c,
+            Caveat::PartialCoverage { detail } if detail.contains("left out")
+        )));
     }
 
     /// Every answer says when its map was last checked, and an answer from a map a month

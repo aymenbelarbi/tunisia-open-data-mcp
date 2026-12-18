@@ -377,7 +377,7 @@ impl CkanMcpServer {
         description = "Find Tunisian museums, classified monuments, archaeological sites and \
             regional libraries by name or near a point, with coordinates. Reads five pinned \
             resources on the culture portal — 1,452 rows on 2026-08-03 — rather than returning \
-            datasets to search yourself. Use find_cultural_events for festivals, which are dated rather than permanent."
+            datasets to search yourself. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent."
     )]
     pub async fn find_cultural_sites(
         &self,
@@ -403,7 +403,7 @@ impl CkanMcpServer {
         description = "Find Tunisian festivals by name or near a point, with coordinates, venue and \
             category where the portal records them. Reads four pinned resources covering Nabeul, \
             Sousse, Tozeur and a national list. Each row names the dataset it came from, because \
-            these cover different years and regions. Use find_cultural_sites for museums and \
+            these cover different years and regions. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_sites for museums and \
             monuments."
     )]
     pub async fn find_cultural_events(
@@ -460,7 +460,7 @@ impl CkanMcpServer {
             coordinates. Reads five pinned resources on the transport portal — 10,902 stops on \
             2026-08-03 — covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station \
             files. Each row names the dataset it came from, because the resources overlap and \
-            disagree."
+            disagree. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat."
     )]
     pub async fn find_transport_stops(
         &self,
@@ -518,7 +518,8 @@ impl CkanMcpServer {
             no origin, destination or line-id fields to filter on: every resource in the dataset \
             consumed its header row into its column name, so one free-text blob per row is all that \
             exists, and splitting it would invent structure that cannot be checked against the \
-            source."
+            source. Resources that did not answer or have no column to read, and rows with no text, are \
+            counted in caveats; `resources_read` counts only the resources that contributed."
     )]
     pub async fn find_taxi_lines(
         &self,
@@ -2433,6 +2434,37 @@ pub(crate) mod tests {
     /// the request path names, or the last one. Returns its base URL.
     pub(crate) async fn routing_portal(bodies: Vec<(&'static str, String)>) -> String {
         routing_portal_counted(bodies).await.0
+    }
+
+    /// A loopback portal answering each request with `body_for(request line)`.
+    pub(crate) async fn answering_portal(
+        body_for: impl Fn(&str) -> String + Send + 'static,
+    ) -> String {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let base = format!("http://{}", listener.local_addr().expect("address"));
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut request = vec![0_u8; 8192];
+                let read = socket.read(&mut request).await.unwrap_or(0);
+                let line = String::from_utf8_lossy(request.get(..read).unwrap_or_default())
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned();
+                let body = body_for(&line);
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\
+                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+                let _ = socket.shutdown().await;
+            }
+        });
+        base
     }
 
     /// [`routing_portal`], and the number of requests it has answered so far.

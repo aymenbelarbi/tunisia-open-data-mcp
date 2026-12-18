@@ -134,7 +134,9 @@ pub struct TaxiLines {
     /// Offset for the next page, absent at the end.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next_offset: Option<u32>,
-    /// Resources read.
+    /// Resources that answered and contributed at least their header line. Not the number
+    /// attempted: a resource that did not answer, or that has no column to read a line
+    /// from, is left out of it and is named in a caveat (#158).
     pub resources_read: usize,
     /// Governorates represented in the result.
     pub governorates: Vec<String>,
@@ -278,6 +280,9 @@ pub async fn find_lines(
     let mut empty = Vec::new();
     let mut unreadable_reads: Vec<crate::fanout::LegFailure> = Vec::new();
     let mut age = tn_mcp_common::CacheAge::NOW;
+    let mut no_column: Vec<String> = Vec::new();
+    let mut blank_rows = 0_usize;
+    let mut read = 0_usize;
     let mut truncated = false;
 
     for ((_, title, governorate), page) in wanted.iter().zip(pages) {
@@ -297,8 +302,11 @@ pub async fn find_lines(
             .map(|f| f.id.as_str())
             .find(|id| *id != "_id")
         else {
+            // Named in a caveat, so cleaned like every other copy of the title (SEC-10).
+            no_column.push(clean.text(title));
             continue;
         };
+        read += 1;
 
         // The consumed header row, recovered. Without this, one real line per
         // governorate exists only as a column name and is never returned.
@@ -321,13 +329,16 @@ pub async fn find_lines(
             truncated = true;
         }
         for record in &page.records {
-            let Some(text) = record.get(column).and_then(serde_json::Value::as_str) else {
+            let text = record
+                .get(column)
+                .and_then(serde_json::Value::as_str)
+                .map(str::trim)
+                .filter(|text| !text.is_empty());
+            let Some(text) = text else {
+                // Counted, not skipped: a row with no text in the line column is not a line.
+                blank_rows += 1;
                 continue;
             };
-            let text = text.trim();
-            if text.is_empty() {
-                continue;
-            }
             let line = TaxiLine {
                 description: clean.text(text),
                 governorate: clean.optional(governorate.as_deref()),
@@ -341,7 +352,8 @@ pub async fn find_lines(
     }
 
     let unreadable = unreadable_reads.len();
-    let resources_read = wanted.len();
+    let attempted = wanted.len();
+    let resources_read = read;
     let matched = lines.len();
     // A total order, so `next_offset` names the same line on every call. Lines arrived in
     // the order of the resources' concurrent answers and of the portal's rows, neither of
@@ -402,7 +414,7 @@ pub async fn find_lines(
     if !empty.is_empty() {
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
-                "{} of the {resources_read} resources read hold no rows at all and \
+                "{} of the {attempted} resources attempted hold no rows at all and \
                  contributed only their header line: {}",
                 empty.len(),
                 empty.join("; ")
@@ -412,8 +424,26 @@ pub async fn find_lines(
     if unreadable > 0 {
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
-                "{unreadable} of the {resources_read} resources did not answer: {}",
+                "{unreadable} of the {attempted} resources did not answer: {}",
                 crate::fanout::omitted_sentence(&unreadable_reads)
+            ),
+        });
+    }
+    if !no_column.is_empty() {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{} of the {attempted} resources attempted answered with no column to read a \
+                 line from, so they contributed nothing and are not counted in \
+                 `resources_read`: {}",
+                no_column.len(),
+                no_column.join("; ")
+            ),
+        });
+    }
+    if blank_rows > 0 {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{blank_rows} row(s) held no text in their line column and were left out"
             ),
         });
     }
@@ -556,6 +586,94 @@ mod tests {
             .await
             .expect_err("past the end");
         assert_eq!(past.kind(), tn_mcp_common::ToolErrorKind::InvalidArguments);
+    }
+
+    /// #158: a resource with no column to read a line from is named in a caveat and is
+    /// not counted in `resources_read`; rows with no text are counted.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_column_less_resource_is_reported_and_not_counted_as_read() {
+        let ids: Vec<String> = (0..3)
+            .map(|i| format!("00000000-0000-4000-8000-0000000000{i:02}"))
+            .collect();
+        let listed: Vec<serde_json::Value> = ids
+            .iter()
+            .zip(["Taxis Sfax", "Taxis Ariana", "Taxis Gabès"])
+            .map(|(id, title)| {
+                serde_json::json!({
+                    "id": id, "name": title,
+                    "url": "http://example.invalid/r.csv", "datastore_active": true,
+                })
+            })
+            .collect();
+        let package = serde_json::json!({
+            "success": true,
+            "result": { "name": DATASET, "title": "Taxis collectifs", "resources": listed },
+        });
+        let with_column = serde_json::json!({
+            "success": true,
+            "result": {
+                "fields": [{ "id": "_id", "type": "int" }, { "id": "Ligne A", "type": "text" }],
+                "records": [
+                    { "_id": 1, "Ligne A": "Ligne B" },
+                    { "_id": 2, "Ligne A": "   " },
+                    { "_id": 3, "Ligne A": null },
+                ],
+                "total": 3,
+            },
+        });
+        let without_column = serde_json::json!({
+            "success": true,
+            "result": { "fields": [{ "id": "_id", "type": "int" }], "records": [], "total": 0 },
+        });
+        let bare = ids.get(1).cloned().expect("an id");
+        let base = crate::server::tests::answering_portal(move |line| {
+            if line.contains("package_show") {
+                package.to_string()
+            } else if line.contains(&bare) {
+                without_column.to_string()
+            } else {
+                with_column.to_string()
+            }
+        })
+        .await;
+        let client = Arc::new(crate::server::tests::loopback_client_with(
+            &base,
+            tn_ckan_client::Capabilities {
+                datastore: true,
+                ..tn_ckan_client::Capabilities::default()
+            },
+        ));
+        let args = TaxiArgs {
+            query: None,
+            governorate: None,
+            limit: Some(50),
+            offset: None,
+        };
+        let found = find_lines(&client, &crate::fanout::cache(), &args)
+            .await
+            .expect("an answer");
+        assert_eq!(
+            found.data.resources_read, 2,
+            "one of the three has no column"
+        );
+        let notes: Vec<&str> = found
+            .caveats
+            .iter()
+            .filter_map(|c| match c {
+                Caveat::PartialCoverage { detail } => Some(detail.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            notes
+                .iter()
+                .any(|d| d.contains("no column") && d.contains("Taxis Ariana")),
+            "{notes:?}"
+        );
+        assert!(
+            notes.iter().any(|d| d.starts_with("4 row(s) held no text")),
+            "two blank and two null rows over the two readable resources: {notes:?}"
+        );
     }
 
     fn line(description: &str, governorate: Option<&str>) -> TaxiLine {
