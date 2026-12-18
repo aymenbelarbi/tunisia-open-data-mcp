@@ -1,33 +1,51 @@
 # Startup Runbook
 
 ## Purpose
-What every server must verify when it starts, and what an operator should check when a
+What each server does when it starts, and what an operator should check when a
 server will not come up.
 
-## Startup checks (in order)
+## What a server does when it starts
 
-1. **Config parses.** Base URL, action path prefix, rate limit, cache directory, log level.
-2. **Cache directory exists and is writable** — only when one is configured. `tn-ins-mcp`
-   uses `TN_INS_CACHE_DIR`; the other servers cache in memory. A stateful cache must have
-   exactly one owner, and `DiskStore::open` holds an operating-system lock on
-   `.owner.lock`, so a second process gets `CacheError::AlreadyOwned` rather than silently
-   corrupting the first one's state. The kernel releases the lock when its process ends,
-   however it ends, so a crash leaves nothing to delete by hand.
-3. **Upstream reachable.** One cheap call per portal:
-   - CKAN portals → `status_show`
-   - INS → `GET /WebApi/GetStructure` (expect `Method not allowed` — no POST needed)
-   - environnement → `HEAD` the open-data page
-   - interieur / registre → `GET` the listing page (never `HEAD`; interieur resets it)
-4. **Capabilities detected and recorded.** For CKAN portals, read the `extensions` list and
-   store which of `datastore`, `dcat`, `scheming`, `spatial` are present. Two portals do not
-   report `ckan_version`, so behaviour must key off capabilities, not a version number.
-5. **Resource maps validated.** Every `resource_id` in `resources.toml` must still resolve.
-   A missing mapped resource is a loud failure, not a silent skip.
-6. **Local smoke query.** One `tools/list` and one trivial tool call.
+In order, for the five servers that serve CKAN portals (`tn-opendata-mcp` and the four
+single-portal binaries):
+
+1. **Configuration is read.** Only the environment variables in the table below; there is no
+   configuration file. In remote mode (`TN_MCP_TRANSPORT=http`) the token, bind address and
+   limits are checked first, before any network access, and a bad value stops the process with
+   a message that names it ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md)).
+2. **The pinned certificate is checked.** The vendored Sectigo intermediate that
+   `*.data.gov.tn` needs is checked for expiry; a near or past expiry is logged and counted as a
+   drift signal.
+3. **Each portal is checked in the background**, one cheap call per portal: `status_show`.
+   The server does not wait for it (next section).
+4. **Capabilities are detected and recorded.** From the `extensions` list that `status_show`
+   returns: `datastore`, `dcat_json_interface`, `scheming_datasets`, and `spatial_query` or
+   `spatial_metadata` (`crates/tn-ckan-client/src/capabilities.rs`). Two portals do not report
+   `ckan_version`, so behaviour keys off capabilities, not a version number. Each answer is
+   compared with the baseline in `TN_DRIFT_BASELINE` and a difference is a drift signal.
+
+The three servers that are not CKAN (`tn-ins-mcp`, `tn-environnement-mcp`,
+`tn-interieur-mcp`) make **no request at startup**: they discover lazily, because a ministry
+website should not be asked for something a client may never use. INS fetches its catalogue
+(and the 2.3 MB indicator dictionary) on first use; environnement scrapes its open-data page
+on first use; interieur crawls its index (21 pages per language) on first use. `tn-ins-mcp`
+opens its disk cache at startup when `TN_INS_CACHE_DIR` is set: it takes an operating-system
+lock on `.owner.lock` (`DiskStore::open`), so a second process on the same directory gets
+`CacheError::AlreadyOwned`, logs a warning and runs from memory rather than corrupting the
+first one's state. The kernel releases the lock when its process ends, however it ends, so a
+crash leaves nothing to delete by hand. The other servers cache in memory.
+
+**Resource maps are not checked at startup.** The openculture and transport maps
+(`crates/tn-ckan-server/resources/*.toml`) are compiled in and validated against the live
+schema when a `find_*` place tool runs; a mapped resource that has disappeared is reported by
+name in that tool's answer, not skipped.
+
+**To confirm a server is up**, send one `tools/list` and one trivial tool call; the commands
+are in [`smoke-tests.md`](smoke-tests.md).
 
 ## Degrade, do not crash, and do not wait
 
-A CKAN portal that fails check 3 is marked **unavailable with a reason**, which
+A CKAN portal whose check fails is marked **unavailable with a reason**, which
 `list_portals` reports, and the server serves anyway. Failing the whole process because
 one of the four CKAN portals is down would make the common case (openculture 503s,
 transport timeouts) look like a total outage. The conformance suite builds the bundled
@@ -78,7 +96,7 @@ never contacted or re-checked. The start-up log line counts refused portals sepa
 | Connection reset on 443 | openculture and INS serve **HTTP only** | Expected: their profiles declare plaintext, and the first client for each logs it. `TN_REFUSE_PLAINTEXT=1` refuses them instead |
 | `plaintext HTTP to … is refused by this deployment` | `TN_REFUSE_PLAINTEXT=1` is set, and the portal serves no HTTPS | Expected under that setting; unset it to reach openculture and INS in plaintext |
 | HTTP 503, 798-byte maintenance page, industrie | Portal is down; cause not observable from outside | Expected as of 2026-08-17. Portal is parked; use MCP-01 |
-| 502 from registre | Known flakiness — recovered after ~10 attempts during recon | Retry with backoff |
+| 502 from registre | Known flakiness — recovered after ~10 attempts during recon | No server is built for registre; this appears only in a manual probe. Retry with backoff |
 
 ## Environment variables
 
@@ -93,14 +111,14 @@ What an operator actually sets:
 | Variable | Default | Effect |
 |---|---|---|
 | `TN_MCP_TRANSPORT` | `stdio` | `http` for Streamable HTTP. Anything unrecognised falls back to `stdio`. |
-| `TN_LOG_FORMAT` | human-readable | `json` for structured logs. Always stderr. |
+| `TN_LOG_FORMAT` | `human` on a terminal, `json` otherwise | `json` for structured logs, `human` for readable lines. Always stderr. |
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal-shape baselines are recorded |
 | `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only. Persists the catalogue and indicator dictionary. |
 | `RUST_LOG` | `info` | Standard `tracing` filter. The MCP library stays at `info` whatever it says |
 | `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request; the openculture and INS portals then cannot be reached |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included. For a protocol diagnosis only |
 
-Remote mode adds `TN_MCP_TOKEN` (required), `TN_MCP_BIND`, `TN_MCP_RPS`, `TN_MCP_BURST`,
+Remote mode adds `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` (one is required), `TN_MCP_READYZ_DETAIL`, `TN_MCP_BIND`, `TN_MCP_RPS`, `TN_MCP_BURST`,
 `TN_MCP_MAX_BODY_BYTES`, `TN_MCP_ALLOWED_HOSTS`, `TN_MCP_ALLOWED_ORIGINS` and
 `TN_MCP_DRAIN_SECONDS`. Defaults and effects are in
 [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md); the rule that constrains any future
