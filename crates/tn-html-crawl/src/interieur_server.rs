@@ -564,7 +564,9 @@ impl InterieurMcpServer {
             })
             .collect();
 
-        Ok(Json(tn_mcp_common::SearchHits::of(results)))
+        Ok(Json(
+            tn_mcp_common::SearchHits::of(results).hinting_for(&args.query),
+        ))
     }
 
     /// Read one dataset named by a `search` id.
@@ -941,6 +943,14 @@ impl InterieurMcpServer {
         );
 
         envelope = envelope.with_caveats(crate::environnement_server::text_caveats(&clean));
+        if matched == 0
+            && let Some(hint) = args
+                .query
+                .as_deref()
+                .and_then(tn_mcp_common::no_match_caveat)
+        {
+            envelope = envelope.with_caveat(hint);
+        }
         if total_in_catalogue < EXPECTED_DATASETS {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: format!(

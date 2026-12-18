@@ -851,6 +851,15 @@ pub(crate) async fn find_in_on(
     if let Some(caveat) = truncated {
         envelope = envelope.with_caveat(caveat);
     }
+    // Free text that found nothing: say which language to try next (ADR-0003, #360).
+    if matched == 0
+        && let Some(hint) = args
+            .query
+            .as_deref()
+            .and_then(tn_mcp_common::no_match_caveat)
+    {
+        envelope = envelope.with_caveat(hint);
+    }
     if offset > 0 && !(unavailable.is_empty() && short.is_empty()) {
         envelope = envelope.with_caveat(tn_mcp_common::unsteady_listing());
     }

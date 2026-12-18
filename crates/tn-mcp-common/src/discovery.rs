@@ -106,7 +106,7 @@ pub struct SearchHits {
     /// Per portal, present only when one failed, timed out, refused or held more.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub source_status: Vec<SourceStatus>,
-    /// `partial_coverage` (reason `source_failed` or `source_timed_out`) or
+    /// `partial_coverage` (reason `source_failed`, `source_timed_out` or `no_match`) or
     /// `truncated` (reason `capped`); absent when the answer is complete.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub caveats: Vec<SearchCaveat>,
@@ -121,6 +121,23 @@ impl SearchHits {
             source_status: Vec::new(),
             caveats: Vec::new(),
         }
+    }
+}
+
+impl SearchHits {
+    /// Adds the zero-result language hint (#360) when there are no hits and `query` is text.
+    #[must_use]
+    pub fn hinting_for(mut self, query: &str) -> Self {
+        if self.results.is_empty()
+            && let Some(detail) = crate::no_match_hint(query)
+        {
+            self.caveats.push(SearchCaveat {
+                tag: "partial_coverage".to_owned(),
+                reason: "no_match".to_owned(),
+                detail,
+            });
+        }
+        self
     }
 }
 
@@ -157,7 +174,7 @@ pub enum SourceState {
 pub struct SearchCaveat {
     /// `partial_coverage` or `truncated`.
     pub tag: String,
-    /// `source_failed`, `source_timed_out` or `capped`.
+    /// `source_failed`, `source_timed_out`, `no_match` or `capped`.
     pub reason: String,
     /// What was missed, in words.
     pub detail: String,

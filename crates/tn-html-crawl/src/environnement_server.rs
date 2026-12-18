@@ -595,7 +595,9 @@ impl EnvironnementMcpServer {
             })
             .collect();
 
-        Ok(Json(tn_mcp_common::SearchHits::of(results)))
+        Ok(Json(
+            tn_mcp_common::SearchHits::of(results).hinting_for(&args.query),
+        ))
     }
 
     /// Read one inventory named by a `search` id.

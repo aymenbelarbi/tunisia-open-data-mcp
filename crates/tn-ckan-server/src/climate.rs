@@ -610,6 +610,15 @@ pub async fn list_stations(
         .envelope_aged(Stations { stations, matched }, age)
         .derived();
     result = with_text_caveats(result, &clean);
+    // Free text that found nothing: say which language to try next (ADR-0003, #360).
+    if matched == 0
+        && let Some(hint) = args
+            .query
+            .as_deref()
+            .and_then(tn_mcp_common::no_match_caveat)
+    {
+        result = result.with_caveat(hint);
+    }
     if !unreadable.is_empty() {
         let named: Vec<String> = unreadable
             .iter()

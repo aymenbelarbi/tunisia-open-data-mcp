@@ -720,6 +720,16 @@ pub async fn search(
     // of a portal title whether or not it needed cleaning; attaching it only
     // when something was stripped said the opposite of what it means.
     caveats.push(Caveat::PortalSourcedText);
+    // Free text that found nothing: the catalogues are French and Arabic, and the other
+    // language may hold the answer (ADR-0003, #360).
+    if returned == 0
+        && let Some(hint) = args
+            .query
+            .as_deref()
+            .and_then(tn_mcp_common::no_match_caveat)
+    {
+        caveats.push(hint);
+    }
     if clean.changed() {
         caveats.push(Caveat::PartialCoverage {
             detail: Sanitiser::REMOVED.to_owned(),

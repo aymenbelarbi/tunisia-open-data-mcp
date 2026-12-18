@@ -1268,11 +1268,14 @@ impl CkanMcpServer {
         }
 
         let (source_status, caveats) = search_coverage(&answered, &refused, &missed);
-        Ok(Json(tn_mcp_common::SearchHits {
-            results,
-            source_status,
-            caveats,
-        }))
+        Ok(Json(
+            tn_mcp_common::SearchHits {
+                results,
+                source_status,
+                caveats,
+            }
+            .hinting_for(query),
+        ))
     }
 
     /// Read one document named by a `search` id.
@@ -1557,7 +1560,8 @@ impl CkanMcpServer {
             pages: None,
             from_page: None,
         };
-        let envelope = rows::read_pdf(client, profile, &self.downloads, &args).await?;
+        let envelope =
+            rows::read_pdf(client, profile, &self.pdf_files, &self.downloads, &args).await?;
         let pdf = &envelope.data;
 
         let mut text = String::new();
@@ -2846,6 +2850,58 @@ pub(crate) mod tests {
                 .suggestion()
                 .is_some_and(|s| s.contains("carte.geojson")),
             "{refusal:?}"
+        );
+    }
+
+    /// #360: a free-text search that returns nothing names the other language to try, in the
+    /// named tool and in the generic `search`.
+    #[tokio::test]
+    async fn an_empty_free_text_search_names_the_other_language() {
+        let empty = serde_json::json!({
+            "success": true, "result": { "count": 0, "results": [] }
+        })
+        .to_string();
+        let server = server_routing(vec![("package_search", empty)]).await;
+        let hint_of = |caveats: &[Caveat]| {
+            caveats
+                .iter()
+                .find_map(|c| match c {
+                    Caveat::PartialCoverage { detail } if detail.contains("French and Arabic") => {
+                        Some(detail.clone())
+                    }
+                    _ => None,
+                })
+                .expect("the empty answer names the other language")
+        };
+
+        for (query, expected, absent) in [
+            ("water", "translated first", ""),
+            ("مياه", "try the French wording", "English"),
+        ] {
+            let Json(found) = server
+                .search_tunisian_open_data(Parameters(
+                    serde_json::from_value(serde_json::json!({ "query": query })).expect("args"),
+                ))
+                .await
+                .expect("an empty answer");
+            let hint = hint_of(&found.caveats);
+            assert!(hint.contains(expected), "{hint}");
+            assert!(absent.is_empty() || !hint.contains(absent), "{hint}");
+        }
+
+        let Json(hits) = server
+            .search(Parameters(DeepSearchArgs {
+                query: "water".to_owned(),
+            }))
+            .await
+            .expect("an empty answer");
+        assert!(hits.results.is_empty());
+        assert!(
+            hits.caveats
+                .iter()
+                .any(|c| c.reason == "no_match" && c.detail.contains("translated first")),
+            "{:?}",
+            hits.caveats
         );
     }
 

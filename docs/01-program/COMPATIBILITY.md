@@ -226,6 +226,12 @@ against any client, because that needs the client. If one does, the fallback is 
 portal and time in `text`. `client_simulation.rs` and `protocol.rs` check the fields on every
 server.
 
+### Zero-result language caveat (#360)
+
+A free-text search with no rows now carries one more `partial_coverage` caveat naming the
+other language to try (ADR-0003): on `search` a `caveats` entry with reason `no_match`, on the
+enveloped search tools a `caveats` entry. Additive; no schema or tool name changes.
+
 ### `fetch` of a resource id (#181)
 
 A resource id advertised by a fetched dataset is now read when its format is a PDF (as page

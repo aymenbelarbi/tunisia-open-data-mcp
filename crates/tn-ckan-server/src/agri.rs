@@ -577,6 +577,15 @@ pub async fn find_tables(
     if let Some(caveat) = truncation {
         result = result.with_caveat(caveat);
     }
+    // Free text that found nothing: say which language to try next (ADR-0003, #360).
+    if returned == 0
+        && let Some(hint) = args
+            .query
+            .as_deref()
+            .and_then(tn_mcp_common::no_match_caveat)
+    {
+        result = result.with_caveat(hint);
+    }
 
     // Everything this call did not look at, said out loud, with the argument that reaches
     // it. The subject search is broad and the corpus is 309 schemas deep; a caller who

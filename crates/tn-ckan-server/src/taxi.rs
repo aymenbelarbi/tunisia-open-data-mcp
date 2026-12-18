@@ -387,6 +387,16 @@ pub async fn find_lines(
         )
         .derived();
 
+    // Free text that found nothing: say which language to try next (ADR-0003, #360).
+    if matched == 0
+        && let Some(hint) = args
+            .query
+            .as_deref()
+            .and_then(tn_mcp_common::no_match_caveat)
+    {
+        result = result.with_caveat(hint);
+    }
+
     // On every result, always. The column names on this dataset are not column
     // names — they are data that lost its row — and a caller comparing these
     // against a well-formed table needs to know that.

@@ -756,6 +756,9 @@ impl InsMcpServer {
                     args.query
                 ),
             });
+            if let Some(hint) = tn_mcp_common::no_match_caveat(&args.query) {
+                envelope = envelope.with_caveat(hint);
+            }
         } else if dropped.is_some() {
             // The opposite silence to the one above, and the more misleading of the two.
             // An empty result announces itself; a truncated one is shaped exactly like a
@@ -1242,7 +1245,9 @@ impl InsMcpServer {
             })
             .collect();
 
-        Ok(Json(tn_mcp_common::SearchHits::of(results)))
+        Ok(Json(
+            tn_mcp_common::SearchHits::of(results).hinting_for(&args.query),
+        ))
     }
 
     /// Read one cube named by a `search` id.

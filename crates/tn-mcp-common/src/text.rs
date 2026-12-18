@@ -69,6 +69,44 @@ pub fn text_caveats(clean: &tn_mcp_security::Sanitiser) -> Vec<crate::Caveat> {
     caveats
 }
 
+/// Whether `text` contains a letter of the Arabic script.
+#[must_use]
+pub fn has_arabic_letters(text: &str) -> bool {
+    text.chars()
+        .any(|c| ('\u{600}'..='\u{6FF}').contains(&c) || ('\u{750}'..='\u{77F}').contains(&c))
+}
+
+/// The sentence a free-text search that matched nothing carries, naming the other language
+/// to try (ADR-0003, #360); `None` for a blank query, which is not a free-text search.
+///
+/// The catalogues are in French and Arabic and match words, not meanings, and the calling
+/// model translates: a query with Arabic letters is told to try French, any other query
+/// French and Arabic, with the note that English must be translated first. There is no
+/// dictionary behind it. The query itself is not echoed.
+#[must_use]
+pub fn no_match_hint(query: &str) -> Option<String> {
+    if query.trim().is_empty() {
+        return None;
+    }
+    let advice = if has_arabic_letters(query) {
+        "This query is in Arabic; try the French wording."
+    } else {
+        "Try the French wording and the Arabic wording. An English query matches almost \
+         nothing here and must be translated first."
+    };
+    Some(format!(
+        "No rows matched the text. The catalogues are written in French and Arabic and a \
+         query matches words, not meanings, so an empty answer may only mean the other \
+         language. {advice}"
+    ))
+}
+
+/// [`no_match_hint`] as a caveat, for an enveloped answer.
+#[must_use]
+pub fn no_match_caveat(query: &str) -> Option<crate::Caveat> {
+    no_match_hint(query).map(|detail| crate::Caveat::PartialCoverage { detail })
+}
+
 /// Lowercase, strip accents, repair CP850 mojibake, unify Arabic spelling, and trim.
 ///
 /// For comparison only — never for display. The result is not the text the
@@ -189,7 +227,31 @@ fn digit(c: char, zero: char) -> char {
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
-    use super::{fold, text_caveats};
+    use super::{fold, no_match_caveat, no_match_hint, text_caveats};
+
+    /// #360: an Arabic query is sent to French; anything else to French and Arabic, with the
+    /// note that English is translated first; a blank query gets no hint.
+    #[test]
+    fn the_zero_result_hint_names_the_other_language() {
+        let arabic = no_match_hint("مياه").expect("a hint");
+        assert!(arabic.contains("try the French wording"), "{arabic}");
+        assert!(!arabic.contains("English"), "{arabic}");
+
+        let english = no_match_hint("water").expect("a hint");
+        assert!(
+            english.contains("French wording and the Arabic wording"),
+            "{english}"
+        );
+        assert!(english.contains("translated first"), "{english}");
+        assert!(
+            no_match_hint("eau")
+                .expect("a hint")
+                .contains("translated first")
+        );
+
+        assert!(no_match_hint("   ").is_none());
+        assert!(no_match_caveat("eau").is_some());
+    }
     use crate::Caveat;
     use tn_mcp_security::{Budget, Sanitiser};
 
