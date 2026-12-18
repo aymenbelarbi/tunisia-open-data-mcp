@@ -75,9 +75,9 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >   2026): 252 architecture questions answered against the code, thirteen decision records
 >   taken on 2026-12-13, and the work that follows filed as issues in seven milestones.
 >
-> **Progress to 1.0, refreshed with each merge.** 44 of the 278 issues in the seven 1.0
-> milestones are closed as of 2026-12-13. Latest change: public mode is gone from the remote
-> edge.
+> **Progress to 1.0, refreshed with each merge.** 45 of the 279 issues in the seven 1.0
+> milestones are closed as of 2026-12-13. Latest change: the Interior `search` tool finds
+> Arabic titles, and a failed Arabic read is no longer "both read".
 >
 > **Next is version 1.0, the first release.** The plan, the order of work and every
 > checkpoint reached are in [`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md), which

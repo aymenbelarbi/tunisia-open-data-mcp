@@ -464,8 +464,8 @@ impl InterieurMcpServer {
             open_world_hint = true
         ),
         description = "Search the Tunisian interior ministry's open-data catalogue by free text over \
-            dataset titles, categories and producers. Returns documents with ids that `fetch` reads. \
-            Generic entry point, for clients that can only call `search` and `fetch`. Prefer \
+            dataset titles, categories and producers; an Arabic query is matched against the Arabic titles. \
+            Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer \
             `search_interior_datasets`, which filters and returns more."
     )]
     pub async fn search(
@@ -487,11 +487,24 @@ impl InterieurMcpServer {
         };
         let mut clean = Sanitiser::new(Budget::preview());
 
+        // An Arabic query is matched against the Arabic listing's titles, joined to the
+        // French rows by slug, exactly as `search_interior_datasets` does (TOOL-18, #291).
+        // The French listing alone cannot match it: it holds no Arabic title.
+        let arabic_titles = if is_arabic(&args.query) {
+            Some(self.arabic_titles().await?.0)
+        } else {
+            None
+        };
+
         let results = rows
             .iter()
             .filter(|row| {
                 needle.is_empty()
                     || tn_mcp_common::fold(&row.title).contains(&needle)
+                    || arabic_titles
+                        .as_ref()
+                        .and_then(|titles| titles.get(&row.slug))
+                        .is_some_and(|title| tn_mcp_common::fold(title).contains(&needle))
                     || row
                         .category
                         .as_deref()
@@ -509,6 +522,13 @@ impl InterieurMcpServer {
                 )
                 .ok()?;
                 let mut parts = Vec::new();
+                if let Some(title_ar) = arabic_titles
+                    .as_ref()
+                    .and_then(|titles| titles.get(&row.slug))
+                    .and_then(|title| clean.optional(Some(title.as_str())))
+                {
+                    parts.push(format!("Arabic title: {title_ar}."));
+                }
                 if let Some(category) = clean.optional(row.category.as_deref()) {
                     parts.push(category);
                 }
@@ -653,6 +673,27 @@ impl InterieurMcpServer {
     /// it had just been read.
     async fn catalogue(&self) -> Result<tn_cache::Cached<Arc<Vec<DatasetSummary>>>, ToolFailure> {
         self.catalogue_in(Locale::French).await
+    }
+
+    /// The Arabic listing's titles by slug, and how stale they are: what an Arabic query is
+    /// matched against, in `search_interior_datasets` and in `search` alike.
+    async fn arabic_titles(
+        &self,
+    ) -> Result<
+        (
+            std::collections::HashMap<String, String>,
+            tn_mcp_common::CacheAge,
+        ),
+        ToolFailure,
+    > {
+        let arabic = self.catalogue_in(Locale::Arabic).await?;
+        let age = cache_age(&arabic.freshness);
+        let titles = arabic
+            .value
+            .iter()
+            .map(|row| (row.slug.clone(), row.title.clone()))
+            .collect();
+        Ok((titles, age))
     }
 
     /// [`Self::catalogue`] in one locale: the Arabic listing holds the same datasets
@@ -810,15 +851,9 @@ impl InterieurMcpServer {
         let arabic_titles: Option<std::collections::HashMap<String, String>> =
             match args.query.as_deref() {
                 Some(query) if is_arabic(query) => {
-                    let arabic = self.catalogue_in(Locale::Arabic).await?;
-                    stale_age = stale_age.older(cache_age(&arabic.freshness));
-                    Some(
-                        arabic
-                            .value
-                            .iter()
-                            .map(|row| (row.slug.clone(), row.title.clone()))
-                            .collect(),
-                    )
+                    let (titles, age) = self.arabic_titles().await?;
+                    stale_age = stale_age.older(age);
+                    Some(titles)
                 }
                 _ => None,
             };
@@ -1236,6 +1271,10 @@ impl InterieurMcpServer {
         // The age travels with the page that is actually returned: if the Arabic page
         // replaces the French one, its staleness is the one the answer must state.
         let mut stale_age = french_age;
+        // Why the Arabic page could not be read, when it was asked for and failed (#291). A
+        // failed read says nothing about what the page holds, so it must not be reported
+        // as an empty one.
+        let mut arabic_failure: Option<String> = None;
         if parsed.french_only_placeholder && parsed.tables.is_empty() && parsed.files.is_empty() {
             match self.detail_in(Locale::Arabic, slug).await {
                 // Only if it actually carries something. An Arabic page that is
@@ -1249,9 +1288,10 @@ impl InterieurMcpServer {
                 }
                 Ok(_) => {}
                 // A portal that will not serve the Arabic page is not a reason
-                // to fail the call: the French metadata is real and the caveat
-                // still names where the data lives.
-                Err(_) => {}
+                // to fail the call: the French metadata is real, and the caveat
+                // below says the Arabic read failed and why. Nothing is cached for a
+                // failed read, so a repeated call asks the portal again.
+                Err(failure) => arabic_failure = Some(failure.message().to_owned()),
             }
         }
         let parsed = parsed;
@@ -1337,21 +1377,34 @@ impl InterieurMcpServer {
             // remaining 5 were being reported as data the ministry does not
             // publish. Telling a model that is the failure this crate exists to
             // avoid, so the two cases are now distinguished.
-            caveats.push(if parsed.french_only_placeholder {
-                Caveat::PartialCoverage {
-                    detail: format!(
-                        "the portal's French page for this dataset is a placeholder, and its \
+            caveats.push(
+                if let (true, Some(failure)) =
+                    (parsed.french_only_placeholder, arabic_failure.as_deref())
+                {
+                    Caveat::PartialCoverage {
+                        detail: format!(
+                            "the portal's French page for this dataset is a placeholder, and its \
+                       Arabic page at https://{HOST}/ar/catalog/{slug} could not be read \
+                       ({failure}). The Arabic page may hold the data, so this is not evidence \
+                       that none exists; call again to retry."
+                        ),
+                    }
+                } else if parsed.french_only_placeholder {
+                    Caveat::PartialCoverage {
+                        detail: format!(
+                            "the portal's French page for this dataset is a placeholder, and its \
                        Arabic page at https://{HOST}/ar/catalog/{slug} carries nothing either. \
                        Both were read."
-                    ),
-                }
-            } else {
-                Caveat::PartialCoverage {
-                    detail: "this dataset's page publishes neither a table nor a file; the \
+                        ),
+                    }
+                } else {
+                    Caveat::PartialCoverage {
+                        detail: "this dataset's page publishes neither a table nor a file; the \
                        portal holds only its metadata"
-                        .to_owned(),
-                }
-            });
+                            .to_owned(),
+                    }
+                },
+            );
         }
         // Read in Arabic because the French page said it was not written yet.
         // The column names below are the portal's own and are therefore Arabic;
