@@ -75,9 +75,9 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >   2026): 252 architecture questions answered against the code, thirteen decision records
 >   taken on 2026-12-13, and the work that follows filed as issues in seven milestones.
 >
-> **Progress to 1.0, refreshed with each merge.** 46 of the 279 issues in the seven 1.0
-> milestones are closed as of 2026-12-13. Latest change: hostile spreadsheet and PDF files
-> stay within their memory and time bounds.
+> **Progress to 1.0, refreshed with each merge.** 50 of the 279 issues in the seven 1.0
+> milestones are closed as of 2026-12-13. Latest change: A local release route that builds,
+> checks and packages a release without GitHub Actions.
 >
 > **Next is version 1.0, the first release.** The plan, the order of work and every
 > checkpoint reached are in [`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md), which

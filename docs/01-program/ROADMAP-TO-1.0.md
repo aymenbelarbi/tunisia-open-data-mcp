@@ -63,7 +63,8 @@ release notes list it:
 - Anything that needs the owner's GitHub account: billing for Actions, repository
   visibility, signed attestations, and **publishing the release page**. The agent's session
   is refused when it tries to create a release, so the release is prepared in full here and
-  the owner publishes it with the commands in the release runbook that #378 adds.
+  the owner publishes it with the commands in
+  [`release-local.md`](../06-runbooks/release-local.md).
 - Measurements that need a live portal, from a network that can reach it.
 
 ## Order of work
@@ -89,11 +90,15 @@ release notes list it:
 | 2026-12-13 | Public mode is gone from the remote edge | #366 | 11 of 11 steps; the test count is in the pull request |
 | 2026-12-13 | The Interior `search` tool finds Arabic titles, and a failed Arabic read is no longer "both read" | #291 | 11 of 11 steps; the test count is in the pull request |
 | 2026-12-13 | Hostile spreadsheet and PDF files stay within their memory and time bounds | #208 | 11 of 11 steps; the test count is in the pull request |
+| 2026-12-13 | The generic `search` names portals that failed or timed out, and errors when none answered | #150 | 11 of 11 steps; the test count is in the pull request |
+| 2026-12-13 | A multi-indicator INS answer names each requested indicator that returned no series | #152 | 11 of 11 steps; the test count is in the pull request |
+| 2026-12-13 | The local run is the gate of record, and it runs the security scan too | #346 | 11 of 11 steps; the test count is in the pull request |
+| 2026-12-13 | A local release route that builds, checks and packages a release without GitHub Actions | #378 | 11 of 11 steps; the test count is in the pull request |
 
 ## What is next
 
-- In review, then merged one by one: #208, #346 and #378, #150 and #152.
-- Then the 1.0.0 cut.
+- The 1.0.0 cut: version, changelog, README, and the archives built by
+  `scripts/release-local.sh`.
 - Then the remaining priority 1 work: the true cause in CKAN status and schema errors
   (#256), the release workflow defects (#242, #243, #244), the reuse-conditions register
   (#168, #178) and the register of columns that may hold person-level data (#230).
