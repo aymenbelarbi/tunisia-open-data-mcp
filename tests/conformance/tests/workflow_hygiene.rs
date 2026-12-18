@@ -610,3 +610,50 @@ fn codeowners_names_only_owners_that_exist() {
     }
     assert!(rules > 0, "CODEOWNERS has no rule");
 }
+
+/// Every checkout in `release.yml` outside the resolving job names the resolved ref (#242).
+///
+/// The `verify` job resolves the version and the ref; every other job must build or describe
+/// that same ref. A checkout without `ref:` takes the default branch, so on a publishing
+/// dispatch after the branch moved on, an SBOM would describe the branch head while being
+/// attested against archives built from the tag.
+#[test]
+fn every_release_checkout_uses_the_resolved_ref() {
+    let text =
+        std::fs::read_to_string(root().join(".github/workflows/release.yml")).expect("release.yml");
+    let mut checkouts = 0;
+    let mut missing = Vec::new();
+    for (id, lines) in jobs(&text) {
+        if id == "verify" {
+            continue;
+        }
+        for (i, line) in lines.iter().enumerate() {
+            if !line.contains("uses: actions/checkout@") {
+                continue;
+            }
+            checkouts += 1;
+            // The step's own lines: up to the next `- ` step at the same indent.
+            let indent = line.len() - line.trim_start().len();
+            let step: Vec<&str> = lines
+                .iter()
+                .skip(i + 1)
+                .take_while(|l| l.trim().is_empty() || l.len() - l.trim_start().len() > indent)
+                .copied()
+                .collect();
+            if !step
+                .iter()
+                .any(|l| l.trim() == "ref: ${{ needs.verify.outputs.ref }}")
+            {
+                missing.push(id.clone());
+            }
+        }
+    }
+    assert!(
+        checkouts >= 4,
+        "only {checkouts} checkouts found outside verify"
+    );
+    assert!(
+        missing.is_empty(),
+        "release.yml jobs whose checkout lacks `ref: ${{{{ needs.verify.outputs.ref }}}}`: {missing:?}"
+    );
+}

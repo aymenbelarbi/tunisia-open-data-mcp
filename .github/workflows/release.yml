@@ -254,6 +254,9 @@ jobs:
         with:
           # Nothing here pushes; a token left in .git/config is one a step could misuse.
           persist-credentials: false
+          # The tag's tree on a publish, the default branch on a dry run. The SBOM
+          # is attested against the archives, so it must describe the same tree.
+          ref: ${{ needs.verify.outputs.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       # Pinned, because `--locked` pins this tool's *dependencies* and not the

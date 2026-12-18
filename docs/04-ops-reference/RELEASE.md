@@ -218,6 +218,12 @@ intact*. Neither substitutes for the other.
 The SBOM is attested against the archives too, so "what is in this binary" is
 answerable without trusting a separate download.
 
+Every job after `verify` checks out the ref that `verify` resolved (the tag on a
+publishing run, the default branch on a dry run), the `sbom` job included, so the
+SBOM describes the tree the archives were built from. A conformance test
+(`every_release_checkout_uses_the_resolved_ref`) fails if a checkout in
+`release.yml` omits it.
+
 ## Versioning
 
 Semantic, with **the tool surface treated as the public API** — a rename or a
