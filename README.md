@@ -35,15 +35,16 @@ government datasets list it under two spellings — each result names the datase
 came from, so you can see that rather than having it quietly deduplicated away.)*
 
 <!-- release-status:start -->
-> **Alpha, and no release has been published yet** — so the
-> [Releases page](../../releases) is empty and
-> [Option B: build from source](#option-b--build-from-source) is how you install this
-> today. It takes one `rustup` command and a few minutes of compiling.
+> **Version 1.0.0 is the first release**, cut on 2026-12-18. Look at the
+> [Releases page](../../releases): if it lists v1.0.0, download the Linux archive
+> ([Option A](#option-a--download-a-pre-built-binary)). If the page is still empty, the
+> release has been built and checked but its page is not published yet, and
+> [Option B: build from source](#option-b--build-from-source) installs the same code with
+> one `rustup` command and a few minutes of compiling. Publishing the page is a step the
+> repository owner performs; [`release-local.md`](docs/06-runbooks/release-local.md) says how
+> a release is built and published without GitHub Actions.
 >
-> **What stands between this and a first release** is tracked in the open rather than in
-> this banner: the release prerequisites in [#55](../../issues/55), and the plan in the
-> [roadmap](../../issues/67). Done so far, each milestone but for items only the owner can
-> act on:
+> **What 1.0.0 contains**, by milestone:
 >
 > - **CI green on Linux, macOS and Windows**, security advisories cleared
 >   ([M7](../../issues/69), reached at `9185209`).
@@ -75,16 +76,13 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >   2026): 252 architecture questions answered against the code, thirteen decision records
 >   taken on 2026-12-13, and the work that follows filed as issues in seven milestones.
 >
-> **Progress to 1.0, refreshed with each merge.** 50 of the 279 issues in the seven 1.0
-> milestones are closed as of 2026-12-13. Latest change: A local release route that builds,
-> checks and packages a release without GitHub Actions.
+> **After 1.0.0, work ships in small increments.** The open issues, the order they are
+> taken in and every checkpoint reached are in
+> [`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md), which is updated with each
+> merged change. GitHub Actions is not counted on: the gate every change passes before it
+> merges is `./scripts/ci-local.sh`, run on the exact commit.
 >
-> **Next is version 1.0, the first release.** The plan, the order of work and every
-> checkpoint reached are in [`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md), which
-> is updated with each merged change. GitHub Actions is not counted on for it: the gate
-> every change passes before it merges is `./scripts/ci-local.sh`, run on the exact commit.
-> Whether Actions
-> runners are available is not written here: it changed four times in three months, and every
+> Whether Actions runners are available is not written here: it changed four times in three months, and every
 > dated sentence about it went false. The Actions tab is the record, and
 > [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is how to read it.
 >
@@ -94,8 +92,7 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 > read for two weeks. Both kinds of red are in this repository's history;
 > [`after-pushing.md`](docs/06-runbooks/after-pushing.md) is the check that tells them apart.
 >
-> Alpha describes the *distribution*, not the code. The tool surface is treated as public
-> API and versioned as one — [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md) sets
+> The tool surface is treated as public API and versioned as one — [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md) sets
 > out what a rename or a changed argument costs — and every tool here is exercised against
 > the live portals it reads.
 >
@@ -302,19 +299,18 @@ used to be here too and the two copies disagreed by one dataset until 2026-08-20
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-**Nothing is published yet, so this path is not open today** — skip to
-[Option B](#option-b--build-from-source). This section describes what a release contains,
-so you know what to expect from one and what to check when it arrives. Each archive holds
+**Check the [Releases page](../../releases) first.** If it lists v1.0.0, download the
+archive for your machine from it. If the page is still empty, the release page has not been
+published yet: skip to [Option B](#option-b--build-from-source). Each archive holds
 **all eight programs** and needs nothing else installed.
 
-The table below names the files a release will carry, so the shape is reviewable before one
-exists.
+The table below names the files a release carries.
 <!-- release-option-a:end -->
 
 | Your computer | Archive to download |
 |---|---|
-| Linux, Intel/AMD | `tn-gov-data-mcp-0.6.0-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.6.0-aarch64-unknown-linux-musl.tar.gz`, only when the release page lists it |
+| Linux, Intel/AMD | `tn-gov-data-mcp-1.0.0-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-1.0.0-aarch64-unknown-linux-musl.tar.gz`, only when the release page lists it |
 | Mac (Apple Silicon or Intel) and Windows | no pre-built archive: [build from source](#option-b--build-from-source) |
 
 A release is built and checked on a maintainer's Linux x86_64 machine
@@ -335,10 +331,10 @@ without matching a system C library.
 
 ```sh
 # 1. Unpack (adjust the filename to what you downloaded)
-tar -xzf tn-gov-data-mcp-0.6.0-x86_64-unknown-linux-musl.tar.gz
+tar -xzf tn-gov-data-mcp-1.0.0-x86_64-unknown-linux-musl.tar.gz
 
 # 2. Move the bundled server somewhere your system can find it
-sudo install -m 755 tn-gov-data-mcp-0.6.0-x86_64-unknown-linux-musl/tn-opendata-mcp /usr/local/bin/
+sudo install -m 755 tn-gov-data-mcp-1.0.0-x86_64-unknown-linux-musl/tn-opendata-mcp /usr/local/bin/
 
 # 3. Check it runs — this asks it for its tool list and prints the count
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
@@ -446,7 +442,7 @@ Paste this, replacing nothing if you installed to `/usr/local/bin`:
 {
   "mcpServers": {
     "tn-opendata": {
-      "command": "C:\\Users\\you\\Downloads\\tn-gov-data-mcp-0.6.0-x86_64-pc-windows-msvc\\tn-opendata-mcp.exe"
+      "command": "C:\\Users\\you\\tn-gov-data-mcp\\target\\release\\tn-opendata-mcp.exe"
     }
   }
 }

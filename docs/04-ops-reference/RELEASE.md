@@ -132,8 +132,9 @@ design has not been exercised. Check billing before assuming otherwise.
 
 **Still untested on 2026-12-07.** Runners were allocated between 2026-09-03 and
 2026-09-07, and every week since 2026-10-05, and nobody has dispatched this workflow, so the
-gap is not attributable to a shortage. The first release is planned in #77 (M15), with a
-pre-release rehearsal before the real tag.
+gap is not attributable to a shortage. The first release, 1.0.0, was cut on 2026-12-18 by
+the local route in [`release-local.md`](../06-runbooks/release-local.md) and not by this
+workflow, which stays unexercised.
 
 **Dry run first if the workflow itself changed.** `workflow_dispatch` with
 `publish` left off takes a version and runs `verify`, `build` and `sbom` while

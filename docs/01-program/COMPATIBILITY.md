@@ -351,9 +351,9 @@ Step 3 is the one that costs something and the one worth keeping. A rename that
 lands and removes in the same release gives users no version where both work,
 which makes an unattended upgrade a breakage.
 
-**Before the first release.** No version of this project has been published, so no
-user has a version to upgrade from, and steps 1–3 begin with the first release.
-Until then a breaking change lands in one step, but step 4's migration note is still
+**Before the first release.** Until version 1.0.0, cut on 2026-12-18, no version of this
+project had been published, so no user had a version to upgrade from. Steps 1–3 apply from
+1.0.0 onward. Before it, a breaking change landed in one step, but step 4's migration note is still
 written in `CHANGELOG.md`, naming each old field and its new form, so a reader of the
 history can follow it. TOOL-15's change to `get_ins_observations` is the first case
 (review API-02).
@@ -575,8 +575,8 @@ high-severity (7.5) denial of service in calamine's XLS, XLSB and ODS record par
 crafted files cause panics and unbounded allocations. Those parsers read spreadsheets that
 government portals serve, which is the untrusted input this project exists to read. The fix is
 calamine 0.39, and calamine 0.39 requires Rust 1.89. The alternative was an advisory ignore,
-which this repository does not use for vulnerabilities, and no release has been published, so
-no user was building with 1.88.
+which this repository does not use for vulnerabilities, and no release had been published at
+the time, so no user was building with 1.88.
 
 **How the MSRV moves.** It is raised when a security fix needs it, as here, and otherwise held:
 the resolver is MSRV-aware, so `cargo update` picks versions that build on it. A raise is

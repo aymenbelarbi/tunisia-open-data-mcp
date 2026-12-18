@@ -4,7 +4,7 @@
 #
 #   ./scripts/release-local.sh <version> [outdir]
 #   ./scripts/release-local.sh 1.0.0 dist/release-1.0.0
-#   ./scripts/release-local.sh 0.6.0 /tmp/try --skip-gate --targets x86_64-unknown-linux-gnu
+#   ./scripts/release-local.sh 1.0.0 /tmp/try --skip-gate --targets x86_64-unknown-linux-gnu
 #
 # Why it exists: GitHub Actions is not counted on (owner decision of 2026-12-13, #345), so
 # `release.yml` is not the route of record. This is. The steps, in order, each stopping the
