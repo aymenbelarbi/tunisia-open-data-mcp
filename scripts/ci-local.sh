@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run, on this machine, the steps CI runs: every `run:` step of
-# .github/workflows/ci.yml and .github/workflows/docs-check.yml, job by job,
-# under the workflow's own `env:`.
+# .github/workflows/ci.yml, docs-check.yml and security-scan.yml, job by job,
+# under the workflow's own `env:`. This run is the gate of record: a change merges
+# only when every step passes on the exact commit (docs/06-runbooks/local-gate.md).
 #
 # Why it reads the workflows instead of listing commands: a list here would be
 # a third copy beside ci.yml and CONTRIBUTING.md, and the failure this exists
@@ -9,6 +10,9 @@
 # gauntlet weaker than CI reported green on twelve commits that CI failed on
 # three platforms; on 2026-11-27 a safety-guard step failed CI on a file that no
 # local check had run it against. What runs here is what CI runs.
+#
+# The security scan's pinned installs become checks (an absent tool fails the step and
+# prints the install command), and its cargo-deny action runs as `cargo deny`.
 #
 # What it cannot do: run the other two operating systems. The test job is a
 # three-OS matrix and runs once here. `--bsd-tools` puts the BSD userland that
@@ -39,7 +43,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-WORKFLOWS=(".github/workflows/ci.yml" ".github/workflows/docs-check.yml")
+WORKFLOWS=(".github/workflows/ci.yml" ".github/workflows/docs-check.yml" ".github/workflows/security-scan.yml")
 
 die() { printf 'ci-local: %s\n' "$*" >&2; exit 2; }
 
@@ -77,6 +81,7 @@ for wf in "${WORKFLOWS[@]}"; do
   [ -f "$ROOT/$wf" ] || die "missing $wf"
   WF="$wf" WFI="$wfi" OUT="$WORK" Q="'" awk '
     function flush_step() {
+      end_deny()
       if (cmd != "") {
         n++
         file = sprintf("%s/%d-%03d.sh", ENVIRON["OUT"], ENVIRON["WFI"], n)
@@ -89,6 +94,15 @@ for wf in "${WORKFLOWS[@]}"; do
       }
       cmd = ""; name = ""
     }
+    # A step that is the cargo-deny action has no `run:`: its `with:` carries the
+    # arguments. It becomes the command the action runs, so the verdict is the same.
+    function end_deny() {
+      if (deny && dcmd != "") {
+        cmd = "command -v cargo-deny >/dev/null 2>&1 || { echo \"cargo-deny is not installed: cargo install cargo-deny --locked\" >&2; exit 1; }\ncargo deny " (mpath != "" ? "--manifest-path " mpath " " : "") dcmd
+        name = "cargo deny " (mpath != "" ? "(" mpath ") " : "") dcmd
+      }
+      deny = 0; mpath = ""; dcmd = ""
+    }
     function first_line(s,   i) { i = index(s, "\n"); return i ? substr(s, 1, i - 1) : s }
     function indent_of(s) { match(s, /^ */); return RLENGTH }
     function unquote(s,   q) {
@@ -97,7 +111,7 @@ for wf in "${WORKFLOWS[@]}"; do
       if ((substr(s, 1, 1) == "\"" || substr(s, 1, 1) == q) && substr(s, length(s), 1) == substr(s, 1, 1)) s = substr(s, 2, length(s) - 2)
       return s
     }
-    BEGIN { n = 0; section = ""; envs = ""; job = ""; cmd = ""; name = ""; block = 0 }
+    BEGIN { n = 0; deny = 0; mpath = ""; dcmd = ""; section = ""; envs = ""; job = ""; cmd = ""; name = ""; block = 0 }
     {
       line = $0
       if (block) {
@@ -128,6 +142,9 @@ for wf in "${WORKFLOWS[@]}"; do
       if (line ~ /^      - /) { flush_step(); sub(/^      - /, "      ", line) }
       t = line; sub(/^ +/, "", t)
       if (t ~ /^name:/ && (indent_of(line) == 6 || indent_of(line) == 8)) { name = t; sub(/^name:[ \t]*/, "", name); next }
+      if (t ~ /^uses:.*cargo-deny-action/) { deny = 1; next }
+      if (deny && t ~ /^manifest-path:/) { mpath = t; sub(/^manifest-path:[ \t]*/, "", mpath); next }
+      if (deny && t ~ /^command:/) { dcmd = t; sub(/^command:[ \t]*/, "", dcmd); next }
       if (t ~ /^run:[ \t]*\|[ \t]*$/) { block = 1; block_indent = indent_of(line); strip = -1; cmd = ""; next }
       if (t ~ /^run:/) { cmd = t; sub(/^run:[ \t]*/, "", cmd); next }
     }
@@ -182,12 +199,45 @@ if [ $BWK -eq 1 ]; then
 fi
 
 cd "$ROOT" || die "cannot enter $ROOT"
+
+# A workflow step that installs a pinned tool (`cargo install <crate> --version <v>`)
+# is a check here, not an install: this machine is the setup, and a gate that compiles
+# its scanners on every run is one nobody runs. An absent tool fails the step and says
+# what to type. A tool at another version than the pin passes and says so, because the
+# pin protects an unreproducible green run on a runner, and the version that ran is
+# printed below for the pull request to record.
+preflight_install() {
+  local crate version sub found
+  crate="$(sed -n 's/.*cargo install \([a-z0-9_-]*\) --version \([0-9.]*\).*/\1/p' "$1" | head -n 1)"
+  version="$(sed -n 's/.*cargo install \([a-z0-9_-]*\) --version \([0-9.]*\).*/\2/p' "$1" | head -n 1)"
+  [ -n "$crate" ] || { echo "ci-local: cannot read the tool this install step names" >&2; return 1; }
+  sub="${crate#cargo-}"
+  if ! found="$(cargo "$sub" --version 2>/dev/null | head -n 1)" || [ -z "$found" ]; then
+    echo "$crate is not installed. Install it with: cargo install $crate --version $version --locked" >&2
+    return 1
+  fi
+  echo "$crate: $found (the workflow pins $version)"
+  case "$found" in
+    *"$version"*) ;;
+    *) echo "note: a different version than the pin; record it in the pull request" ;;
+  esac
+}
+
+run_step() {
+  # The workflows' own output files, kept out of the way of a real runner's.
+  export GITHUB_OUTPUT="$WORK/github-output" GITHUB_STEP_SUMMARY="$WORK/github-summary"
+  case "$(field step "$1")" in
+    "Install "*) preflight_install "$1" ;;
+    *) bash -e "$1" ;;
+  esac
+}
+
 failed=()
 for step in "${selected[@]}"; do
   label="$(field job "$step") / $(field step "$step")"
   printf '\n==> %s\n' "$label"
   start=$(date +%s)
-  if bash -e "$step"; then
+  if run_step "$step"; then
     printf '<== PASS  %s (%ss)\n' "$label" "$(( $(date +%s) - start ))"
   else
     printf '<== FAIL  %s (%ss)\n' "$label" "$(( $(date +%s) - start ))"

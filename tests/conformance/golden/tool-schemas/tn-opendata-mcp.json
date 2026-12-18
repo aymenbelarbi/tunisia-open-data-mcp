@@ -3517,7 +3517,7 @@
       "readOnlyHint": true,
       "title": "Search open-data datasets"
     },
-    "description": "Search Tunisian government open data by free text, across every portal this server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic titles, descriptions and tags. Generic entry point, for clients that can only call `search` and `fetch`. Every other tool on this server returns more: typed fields, coverage caveats and portal provenance. Prefer them when you can call them.",
+    "description": "Search Tunisian government open data by free text, across every portal this server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic titles, descriptions and tags. Generic entry point, for clients that can only call `search` and `fetch`. Portals that failed or timed out, or held more matches than returned, are named in `source_status` and `caveats`; if none answers it is a retryable error. Every other tool returns more: typed fields, coverage caveats and portal provenance. Prefer them when you can call them.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -3536,6 +3536,28 @@
     "outputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "detail": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "tag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tag",
+              "reason",
+              "detail"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "results": {
           "items": {
             "properties": {
@@ -3559,6 +3581,37 @@
               "id",
               "title",
               "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source_status": {
+          "items": {
+            "properties": {
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "answered",
+                  "no_data",
+                  "failed",
+                  "timed_out",
+                  "refused"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "status"
             ],
             "type": "object"
           },

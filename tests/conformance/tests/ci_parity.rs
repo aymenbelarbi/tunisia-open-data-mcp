@@ -411,3 +411,91 @@ fn updates_the_msrv_holds_back_are_reported() {
         );
     }
 }
+
+/// The local run covers the Security scan, and says so where a contributor reads it (#346).
+///
+/// The owner decided on 2026-12-13 that GitHub Actions is not counted on, so the local run
+/// is the only verdict. Until then `ci-local.sh` read two of the workflows, and a yanked
+/// or vulnerable dependency stopped nothing. Every `run:` step of `security-scan.yml` and
+/// both `cargo-deny` action steps must be in `--list`, and the documents and the
+/// pull-request template must name the run as the gate.
+#[test]
+fn the_local_run_covers_the_security_scan_and_is_named_as_the_gate() {
+    let root = root();
+    let workflow = std::fs::read_to_string(root.join(".github/workflows/security-scan.yml"))
+        .expect("security-scan.yml");
+    let out = bash()
+        .arg(posix_path(&root.join("scripts/ci-local.sh")))
+        .arg("--list")
+        .output()
+        .expect("ci-local.sh runs");
+    assert!(out.status.success(), "ci-local.sh --list failed");
+    let listed = collapse_whitespace(&String::from_utf8_lossy(&out.stdout));
+
+    let mut expected: Vec<String> = Vec::new();
+    for line in workflow.lines() {
+        let trimmed = line.trim_start().trim_start_matches("- ").trim_start();
+        if let Some(command) = trimmed.strip_prefix("run:") {
+            let command = command.trim();
+            if command != "|" {
+                expected.push(command.to_owned());
+            }
+        } else if let Some(name) = trimmed.strip_prefix("name:") {
+            // Block steps are found by their name; a step name that is not a run step
+            // (the job names, the artifact) is filtered by what the list holds below.
+            if line.trim_start().starts_with("- name:") {
+                expected.push(name.trim().to_owned());
+            }
+        } else if let Some(args) = trimmed.strip_prefix("command: check ") {
+            expected.push(format!("check {}", args.trim()));
+        }
+    }
+    let required = [
+        "Install cargo-audit",
+        "cargo audit --deny warnings",
+        "Install cargo-cyclonedx",
+        "Generate SBOM",
+        "./scripts/check-pinned-intermediate.sh",
+        "Updates that need a newer Rust",
+        "check advisories bans licenses sources",
+        "check advisories sources",
+    ];
+    for step in required {
+        assert!(
+            expected
+                .iter()
+                .any(|e| e.contains(step) || step.contains(e.as_str())),
+            "this test's list is stale: security-scan.yml has no step `{step}`"
+        );
+        assert!(
+            listed.contains(&collapse_whitespace(step)),
+            "scripts/ci-local.sh --list does not find the Security scan step `{step}`, so the \
+             gate would report green without it"
+        );
+    }
+
+    for document in [
+        "CONTRIBUTING.md",
+        "Claude.md",
+        ".github/pull_request_template.md",
+    ] {
+        let text = collapse_whitespace(
+            &std::fs::read_to_string(root.join(document)).expect("document is readable"),
+        );
+        assert!(
+            text.contains("ci-local.sh") && text.contains("security-scan.yml"),
+            "{document} must name `./scripts/ci-local.sh` as the gate and say it runs \
+             `security-scan.yml` as well"
+        );
+    }
+    let template =
+        std::fs::read_to_string(root.join(".github/pull_request_template.md")).expect("template");
+    let first_check = template
+        .lines()
+        .find(|l| l.starts_with("- ["))
+        .expect("the template has checks");
+    assert!(
+        first_check.contains("local gate"),
+        "the template's first check must ask for the local result: {first_check}"
+    );
+}

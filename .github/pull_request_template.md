@@ -12,9 +12,11 @@
 
 ## Checks
 
-- [ ] `./scripts/ci-local.sh` — every step `ci.yml` and `docs-check.yml` run, read from the
-      workflows, each reported. Or the same commands one by one, under
-      `RUSTFLAGS="-D warnings"`, as CI spells them:
+- [ ] **The local gate passed on this exact commit.** Paste the summary of
+      `./scripts/ci-local.sh` (and of `--bsd-tools` and `--windows` where the tools are installed):
+      every step of `ci.yml`, `docs-check.yml` and `security-scan.yml`, each reported. A merge
+      needs every step PASS (`docs/06-runbooks/local-gate.md`). The same commands one by one,
+      under `RUSTFLAGS="-D warnings"`, as CI spells them:
   - `cargo fmt --all --check`
   - `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`
   - `cargo test --workspace --all-targets --no-fail-fast --locked`

@@ -557,7 +557,7 @@ impl InterieurMcpServer {
             })
             .collect();
 
-        Ok(Json(tn_mcp_common::SearchHits { results }))
+        Ok(Json(tn_mcp_common::SearchHits::of(results)))
     }
 
     /// Read one dataset named by a `search` id.

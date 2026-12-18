@@ -197,6 +197,35 @@ async fn every_tool_is_annotated_read_only_and_titled() {
 
 // ------------------------------------------------------------------ schemas
 
+/// Tools that combine sources and say which one is missing, by name (#150, #152).
+///
+/// `search` on the bundled server and `get_ins_observations` carry a `source_status`
+/// list. The other combining tools (`list_portals`, `get_administrative_divisions`, the
+/// climate-station listing) name missing sources in their own fields and are not yet on
+/// the shared shape; adding one here is the step that moves it.
+const COMBINING_WITH_SOURCE_STATUS: &[(&str, &str)] = &[
+    ("tn-opendata-mcp", "search"),
+    ("tn-ins-mcp", "get_ins_observations"),
+];
+
+#[tokio::test]
+async fn combining_tools_declare_a_source_status_in_their_output() {
+    let surfaces = surfaces().await;
+    for (server, name) in COMBINING_WITH_SOURCE_STATUS {
+        let tool = surfaces
+            .iter()
+            .filter(|s| s.server == *server)
+            .flat_map(|s| s.tools.iter())
+            .find(|t| t.name == *name)
+            .unwrap_or_else(|| panic!("{server} has no `{name}`"));
+        let output = serde_json::to_string(&tool.output_schema).expect("output schema");
+        assert!(
+            output.contains("\"source_status\""),
+            "{server} `{name}` combines sources but its output has no `source_status`"
+        );
+    }
+}
+
 #[tokio::test]
 async fn every_tool_declares_both_schemas() {
     for surface in surfaces().await {
@@ -577,9 +606,11 @@ fn differences(
 ///
 /// `tn-opendata-mcp` was raised from 60,000 on 2026-12-11, for TOOL-25's `portal` on
 /// every dataset and resource (60,313 bytes). TOOL-19 and TOOL-20 had been cut to fit
-/// under the old figure first.
+/// under the old figure first. Raised again to 62,000 for #150: `search` names the portals
+/// it left out and says when a window was cut (61,378 bytes, the two optional keys of
+/// its output schema).
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 61_000),
+    ("tn-opendata-mcp", 62_000),
     ("tn-ins-mcp", 15_000),
     ("tn-environnement-mcp", 7_000),
     ("tn-interieur-mcp", 13_000),

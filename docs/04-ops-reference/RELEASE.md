@@ -5,7 +5,18 @@ How a release is cut, what it produces, and how someone verifies it.
 Implemented in [`.github/workflows/release.yml`](../../.github/workflows/release.yml)
 and [`scripts/package-release.sh`](../../scripts/package-release.sh).
 
-## Cutting a release
+## The route of record: building a release locally
+
+GitHub Actions is not counted on (owner decision of 2026-12-13), so a release is built, checked and
+packaged on a maintainer's machine by `scripts/release-local.sh <version>`, which publishes nothing.
+The runbook is [`../06-runbooks/release-local.md`](../06-runbooks/release-local.md): prerequisites,
+the command, what to check in its output, the publishing step and how to withdraw a release. The
+workflow route below stays in the repository for a day when runners are available; where the two
+disagree, the runbook decides. What the local route does not produce, because it needs Actions, is
+build-provenance attestations (the `gh attestation verify` lines in this guide apply only to a
+release built by `release.yml`) and a container image.
+
+## Cutting a release (the workflow route)
 
 ```sh
 # 1. Version and changelog, in one commit.

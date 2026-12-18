@@ -151,3 +151,5 @@ accepts or rejects it in the linked issue.
 - 06-runbooks/incident-response.md
 - 06-runbooks/after-pushing.md — reading the workflow result, and telling a failing job from
   one that never ran
+- 06-runbooks/local-gate.md — the local run that decides a merge, and what replaces each workflow
+- 06-runbooks/release-local.md — building, checking and packaging a release without GitHub Actions

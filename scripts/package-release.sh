@@ -71,7 +71,7 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE"
 
 for binary in "${BINARIES[@]}"; do
-  from="target/${TARGET}/release/${binary}${EXT}"
+  from="${CARGO_TARGET_DIR:-target}/${TARGET}/release/${binary}${EXT}"
   if [[ ! -f "$from" ]]; then
     # Fail loudly. A missing binary that produced a smaller archive would ship
     # and only be noticed by whoever tried to run the one that vanished.

@@ -119,6 +119,9 @@ correction; and the README's `release-status` and `release-option-a` fences are 
 banned phrase rather than quoting it: a changelog entry that quotes the wrong count is,
 to the guard, the wrong count.
 
+## The merge gate
+A change merges only when `./scripts/ci-local.sh` passes every step on the exact commit, and the pull request records the result. It reads `ci.yml`, `docs-check.yml` and `security-scan.yml` and runs each `run:` step. GitHub Actions is not counted on. `docs/06-runbooks/local-gate.md` lists what replaces each workflow locally and what no local run covers; `CONTRIBUTING.md` has the commands.
+
 ## Update workflow
 When adding or revising a spec:
 1. Verify the repo location against this file.

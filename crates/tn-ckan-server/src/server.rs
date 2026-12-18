@@ -1120,8 +1120,10 @@ impl CkanMcpServer {
         description = "Search Tunisian government open data by free text, across every portal this \
             server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic \
             titles, descriptions and tags. Generic entry point, for clients that can only call \
-            `search` and `fetch`. Every other tool on this server returns more: typed fields, \
-            coverage caveats and portal provenance. Prefer them when you can call them."
+            `search` and `fetch`. Portals that failed or timed out, or held more matches than \
+            returned, are named in `source_status` and `caveats`; if none answers it is a \
+            retryable error. Every other tool returns more: typed fields, coverage caveats and \
+            portal provenance. Prefer them when you can call them."
     )]
     pub async fn search(
         &self,
@@ -1153,7 +1155,18 @@ impl CkanMcpServer {
                 let args = &args;
                 let job = async move {
                     let client = self.registry.client(profile.id).await?;
-                    catalog::search(&client, &profile, args).await
+                    // A refusal of the arguments is an answer, not an outage: it is
+                    // kept apart so that "every portal refused the same thing" can
+                    // be told from "every portal was down".
+                    match catalog::search(&client, &profile, args).await {
+                        Ok(found) => Ok(Ok(found)),
+                        Err(refusal)
+                            if refusal.kind() == tn_mcp_common::ToolErrorKind::InvalidArguments =>
+                        {
+                            Ok(Err(refusal))
+                        }
+                        Err(failure) => Err(failure),
+                    }
                 };
                 (profile, job)
             })
@@ -1161,9 +1174,8 @@ impl CkanMcpServer {
         let (answered, missed) = each_within(jobs, self.search_budget).await;
 
         // One portal being down must not empty the whole answer. The remaining
-        // portals still answer, which is this family's rule everywhere else.
-        // The contract leaves no field to say which portal was left out, so it
-        // is said in the log.
+        // portals still answer, and the ones that did not are named in the
+        // result (`source_status`, `caveats`) as well as in the log.
         for (profile, why) in &missed {
             tracing::info!(portal = %profile.id, reason = %why, "search went on without a portal");
             // Cut off before its client could give up, so its client will never say it
@@ -1172,6 +1184,22 @@ impl CkanMcpServer {
             if let Missed::OutOfTime(waited) = why {
                 self.registry.went_unanswered(profile.id, *waited);
             }
+        }
+
+        let mut refused = Vec::new();
+        let mut found = Vec::new();
+        for (profile, outcome) in answered {
+            match outcome {
+                Ok(envelope) => found.push((profile, envelope)),
+                Err(refusal) => refused.push((profile, refusal)),
+            }
+        }
+        let answered = found;
+
+        // Nothing answered: an empty list would read as "Tunisia publishes nothing
+        // on this", so it is an error that names every portal and why.
+        if answered.is_empty() {
+            return Err(nothing_answered(&refused, &missed));
         }
 
         let mut results = Vec::new();
@@ -1199,7 +1227,12 @@ impl CkanMcpServer {
             }
         }
 
-        Ok(Json(tn_mcp_common::SearchHits { results }))
+        let (source_status, caveats) = search_coverage(&answered, &refused, &missed);
+        Ok(Json(tn_mcp_common::SearchHits {
+            results,
+            source_status,
+            caveats,
+        }))
     }
 
     /// Read one document named by a `search` id.
@@ -1520,6 +1553,116 @@ where
         }
     }
     (answered, missed)
+}
+
+/// The error for a `search` to which no portal gave an answer.
+///
+/// When every portal refused the arguments with the same words, that refusal is
+/// returned as it is, because the caller can correct it. Otherwise the portals were
+/// unreachable or slow, which is retryable, and each is named with its reason.
+fn nothing_answered(
+    refused: &[(PortalProfile, ToolFailure)],
+    missed: &[(PortalProfile, Missed)],
+) -> ToolFailure {
+    if missed.is_empty()
+        && let Some((_, first)) = refused.first()
+        && refused.iter().all(|(_, r)| r.message() == first.message())
+    {
+        return first.clone();
+    }
+    if refused.is_empty() && missed.is_empty() {
+        return ToolFailure::portal_unavailable(
+            "No portal is available to this server, so nothing can be said about whether a \
+             dataset matches.",
+        )
+        .suggesting("Call `list_portals` to see why each portal is unavailable.");
+    }
+    let mut named: Vec<String> = refused
+        .iter()
+        .map(|(profile, r)| format!("{} refused the search: {}", profile.id, r.message()))
+        .collect();
+    named.extend(
+        missed
+            .iter()
+            .map(|(profile, why)| format!("{}: {why}", profile.id)),
+    );
+    ToolFailure::portal_unavailable(format!(
+        "No portal answered the search, so nothing can be said about whether a dataset matches. {}",
+        named.join("; ")
+    ))
+    .suggesting("Try again in a moment, or call `list_portals` to see which portals are reachable.")
+}
+
+/// What `search` says about each portal, and the caveats the answer carries.
+///
+/// Empty on both counts when every portal answered and none held more than it
+/// returned, so a complete answer looks as it always did.
+fn search_coverage(
+    answered: &[(PortalProfile, ResultEnvelope<catalog::SearchResults>)],
+    refused: &[(PortalProfile, ToolFailure)],
+    missed: &[(PortalProfile, Missed)],
+) -> (
+    Vec<tn_mcp_common::SourceStatus>,
+    Vec<tn_mcp_common::SearchCaveat>,
+) {
+    use tn_mcp_common::{SearchCaveat, SourceState, SourceStatus};
+
+    let mut status = Vec::new();
+    let mut caveats = Vec::new();
+    for (profile, envelope) in answered {
+        let data = &envelope.data;
+        status.push(SourceStatus {
+            source: profile.id.to_string(),
+            status: if data.datasets.is_empty() {
+                SourceState::NoData
+            } else {
+                SourceState::Answered
+            },
+            reason: None,
+        });
+        if data.next_offset.is_some() {
+            caveats.push(SearchCaveat {
+                tag: "truncated".to_owned(),
+                reason: "capped".to_owned(),
+                detail: format!(
+                    "{} holds {} matching datasets and {} are returned; there are more than \
+                     these. Use `search_tunisian_open_data` with `portal` and `offset` to read \
+                     the rest.",
+                    profile.id, data.total_matched, data.returned
+                ),
+            });
+        }
+    }
+    let mut problem = !caveats.is_empty();
+    for (profile, refusal) in refused {
+        problem = true;
+        status.push(SourceStatus {
+            source: profile.id.to_string(),
+            status: SourceState::Refused,
+            reason: Some(refusal.message().to_owned()),
+        });
+    }
+    for (profile, why) in missed {
+        problem = true;
+        let (state, reason) = match why {
+            Missed::Failed(_) => (SourceState::Failed, "source_failed"),
+            Missed::OutOfTime(_) => (SourceState::TimedOut, "source_timed_out"),
+        };
+        status.push(SourceStatus {
+            source: profile.id.to_string(),
+            status: state,
+            reason: Some(why.to_string()),
+        });
+        caveats.push(SearchCaveat {
+            tag: "partial_coverage".to_owned(),
+            reason: reason.to_owned(),
+            detail: format!("{} was left out of this search: {why}.", profile.id),
+        });
+    }
+    if !problem {
+        status.clear();
+    }
+    (status, caveats)
 }
 
 /// Label portal-authored text, and say when it had to be altered.
@@ -2746,6 +2889,188 @@ pub(crate) mod tests {
             "a portal marked unavailable still held the search: {:?}",
             asked.elapsed()
         );
+    }
+
+    /// A portal on a local socket that nothing listens on: every request is refused.
+    async fn dead_portal() -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let address = listener.local_addr().expect("address");
+        drop(listener);
+        format!("http://{address}")
+    }
+
+    fn search_server(
+        clients: Vec<(PortalId, tn_ckan_client::CkanClient)>,
+        budget: std::time::Duration,
+    ) -> CkanMcpServer {
+        let registry = PortalRegistry::from_clients(clients.into_iter().collect());
+        let mut server = CkanMcpServer::new("test", Arc::new(registry));
+        server.search_budget = budget;
+        server
+    }
+
+    fn eau() -> Parameters<DeepSearchArgs> {
+        Parameters(DeepSearchArgs {
+            query: "eau".to_owned(),
+        })
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn search_is_a_retryable_error_naming_every_portal_when_none_answered() {
+        // #150: with every portal down, `search` returned `{"results": []}` as a
+        // success, which a client reads as "Tunisia publishes nothing on this".
+        let dead = dead_portal().await;
+        let server = search_server(
+            vec![
+                (PortalId::DataGovTn, loopback_client(&dead)),
+                (PortalId::Agridata, loopback_client(&dead)),
+            ],
+            std::time::Duration::from_secs(5),
+        );
+
+        let failure = server
+            .search(eau())
+            .await
+            .err()
+            .expect("an error, not an empty success");
+
+        assert_eq!(
+            failure.kind(),
+            tn_mcp_common::ToolErrorKind::PortalUnavailable
+        );
+        assert!(failure.is_retryable(), "{failure}");
+        for portal in ["data-gov-tn", "agridata"] {
+            assert!(failure.message().contains(portal), "{failure}");
+        }
+    }
+
+    #[test]
+    fn the_same_refusal_from_every_portal_is_returned_as_it_is() {
+        let refusal = || ToolFailure::invalid_arguments("`query` must not be empty");
+        let portals = [PortalId::DataGovTn, PortalId::Agridata].map(PortalProfile::of);
+
+        let same: Vec<_> = portals.iter().map(|p| (*p, refusal())).collect();
+        let error = nothing_answered(&same, &[]);
+        assert_eq!(error.kind(), tn_mcp_common::ToolErrorKind::InvalidArguments);
+
+        // One of them was merely down: that is not an argument error.
+        let mixed = [(portals[0], refusal())];
+        let down = [(portals[1], Missed::Failed("connection refused".to_owned()))];
+        let error = nothing_answered(&mixed, &down);
+        assert_eq!(
+            error.kind(),
+            tn_mcp_common::ToolErrorKind::PortalUnavailable
+        );
+        assert!(error.is_retryable());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn search_names_the_portal_that_timed_out_beside_the_one_that_answered() {
+        let silent = fake_portal(None).await;
+        let answering = fake_portal(Some(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"
+        )))
+        .await;
+        let server = search_server(
+            vec![
+                (PortalId::DataGovTn, loopback_client(&answering)),
+                (PortalId::Agridata, loopback_client(&silent)),
+            ],
+            std::time::Duration::from_millis(300),
+        );
+
+        let Json(hits) = server.search(eau()).await.expect("one portal answered");
+
+        assert!(!hits.results.is_empty());
+        let timed_out = hits
+            .source_status
+            .iter()
+            .find(|s| s.source == "agridata")
+            .expect("the omitted portal is named");
+        assert_eq!(timed_out.status, tn_mcp_common::SourceState::TimedOut);
+        assert!(
+            hits.caveats.iter().any(|c| c.tag == "partial_coverage"
+                && c.reason == "source_timed_out"
+                && c.detail.contains("agridata")),
+            "{:?}",
+            hits.caveats
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn search_names_the_portal_that_failed_beside_the_one_that_answered() {
+        let dead = dead_portal().await;
+        let answering = fake_portal(Some(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"
+        )))
+        .await;
+        let server = search_server(
+            vec![
+                (PortalId::DataGovTn, loopback_client(&answering)),
+                (PortalId::Agridata, loopback_client(&dead)),
+            ],
+            std::time::Duration::from_secs(5),
+        );
+
+        let Json(hits) = server.search(eau()).await.expect("one portal answered");
+
+        assert!(
+            hits.caveats
+                .iter()
+                .any(|c| c.reason == "source_failed" && c.detail.contains("agridata")),
+            "{:?}",
+            hits.caveats
+        );
+        assert!(hits.source_status.iter().any(|s| s.source == "agridata"
+            && s.status == tn_mcp_common::SourceState::Failed
+            && s.reason.is_some()));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn search_says_when_a_portal_holds_more_matches_than_it_returned() {
+        // The fixture reports 2,897 matches and carries one dataset.
+        let answering = fake_portal(Some(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"
+        )))
+        .await;
+        let server = search_server(
+            vec![(PortalId::DataGovTn, loopback_client(&answering))],
+            std::time::Duration::from_secs(5),
+        );
+
+        let Json(hits) = server.search(eau()).await.expect("answers");
+
+        let truncated = hits
+            .caveats
+            .iter()
+            .find(|c| c.tag == "truncated")
+            .expect("more matches exist than were returned");
+        assert_eq!(truncated.reason, "capped");
+        assert!(truncated.detail.contains("2897"), "{}", truncated.detail);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_complete_search_carries_no_status_and_no_caveat() {
+        let body: &'static str = Box::leak(
+            include_str!("../../../fixtures/ckan/data-gov-tn/package_search_rows1.json")
+                .replace("\"count\": 2897", "\"count\": 1")
+                .into_boxed_str(),
+        );
+        let answering = fake_portal(Some(body)).await;
+        let server = search_server(
+            vec![(PortalId::DataGovTn, loopback_client(&answering))],
+            std::time::Duration::from_secs(5),
+        );
+
+        let Json(hits) = server.search(eau()).await.expect("answers");
+
+        assert!(hits.caveats.is_empty(), "{:?}", hits.caveats);
+        assert!(hits.source_status.is_empty(), "{:?}", hits.source_status);
+        let json = serde_json::to_value(&hits).expect("serialises");
+        assert!(json.get("results").is_some(), "the contract's key: {json}");
+        assert!(json.get("caveats").is_none() && json.get("source_status").is_none());
     }
 
     #[tokio::test(start_paused = true)]

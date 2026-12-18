@@ -75,9 +75,9 @@ came from, so you can see that rather than having it quietly deduplicated away.)
 >   2026): 252 architecture questions answered against the code, thirteen decision records
 >   taken on 2026-12-13, and the work that follows filed as issues in seven milestones.
 >
-> **Progress to 1.0, refreshed with each merge.** 46 of the 279 issues in the seven 1.0
-> milestones are closed as of 2026-12-13. Latest change: hostile spreadsheet and PDF files
-> stay within their memory and time bounds.
+> **Progress to 1.0, refreshed with each merge.** 50 of the 279 issues in the seven 1.0
+> milestones are closed as of 2026-12-13. Latest change: A local release route that builds,
+> checks and packages a release without GitHub Actions.
 >
 > **Next is version 1.0, the first release.** The plan, the order of work and every
 > checkpoint reached are in [`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md), which
@@ -313,26 +313,32 @@ exists.
 
 | Your computer | Archive to download |
 |---|---|
-| Mac, Apple Silicon (M1/M2/M3/M4) | `tn-gov-data-mcp-0.6.0-aarch64-apple-darwin.tar.gz` |
-| Mac, Intel | `tn-gov-data-mcp-0.6.0-x86_64-apple-darwin.tar.gz` |
-| Windows | `tn-gov-data-mcp-0.6.0-x86_64-pc-windows-msvc.zip` |
 | Linux, Intel/AMD | `tn-gov-data-mcp-0.6.0-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.6.0-aarch64-unknown-linux-musl.tar.gz` |
+| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-0.6.0-aarch64-unknown-linux-musl.tar.gz`, only when the release page lists it |
+| Mac (Apple Silicon or Intel) and Windows | no pre-built archive: [build from source](#option-b--build-from-source) |
+
+A release is built and checked on a maintainer's Linux x86_64 machine
+(`scripts/release-local.sh`, described in
+[`docs/06-runbooks/release-local.md`](docs/06-runbooks/release-local.md)), because GitHub
+Actions is not counted on. Only an archive that was built there **and** whose servers were
+started, answered `initialize` and `tools/list` and exited cleanly is attached to a release.
+The Intel/AMD Linux archive is attached when the release machine has a musl C compiler
+(the dry run for this change could not build it without one). The ARM Linux archive is attached
+only if the release machine can run ARM binaries, which a plain x86_64 machine cannot, so
+look for it on the release page rather than assuming it. Every other platform builds from
+source. The release's `release-manifest.txt` lists what was built and what was not.
 
 **Linux archives are statically linked (musl)**, so they run on any Linux distribution
 without matching a system C library.
 
-Not sure which Mac you have? Apple menu → *About This Mac*. If it says "Apple M…", take
-the Apple Silicon one.
-
-**macOS / Linux:**
+**Linux:**
 
 ```sh
 # 1. Unpack (adjust the filename to what you downloaded)
-tar -xzf tn-gov-data-mcp-0.6.0-aarch64-apple-darwin.tar.gz
+tar -xzf tn-gov-data-mcp-0.6.0-x86_64-unknown-linux-musl.tar.gz
 
 # 2. Move the bundled server somewhere your system can find it
-sudo install -m 755 tn-gov-data-mcp-0.6.0-aarch64-apple-darwin/tn-opendata-mcp /usr/local/bin/
+sudo install -m 755 tn-gov-data-mcp-0.6.0-x86_64-unknown-linux-musl/tn-opendata-mcp /usr/local/bin/
 
 # 3. Check it runs — this asks it for its tool list and prints the count
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
@@ -352,9 +358,10 @@ It answers at once, even when a portal is down. The portals are connected to in 
 background, after the server is already answering; until December 2026 it said nothing
 until every portal had answered or timed out, which with one portal down took about 53 s.
 
-**Windows (PowerShell):** unzip the archive, then note the full path to
-`tn-opendata-mcp.exe` — you will paste that path into your AI app's config in
-[section 5](#5-connect-it-to-your-ai-assistant). There is no installer.
+**macOS and Windows:** there is no pre-built archive. Build from source (Option B below);
+on Windows, note the full path to the `tn-opendata-mcp.exe` you built, which you will paste
+into your AI app's config in [section 5](#5-connect-it-to-your-ai-assistant). There is no
+installer.
 
 **Verify what you downloaded** (recommended, and easy):
 
@@ -363,11 +370,13 @@ until every portal had answered or timed out, which with one portal down took ab
 sha256sum -c --ignore-missing SHA256SUMS
 ```
 
-`--ignore-missing` because `SHA256SUMS` covers all five archives and you downloaded one;
-without it, the four you did not download are reported as failures.
+`--ignore-missing` because `SHA256SUMS` can cover more than one archive and you downloaded
+one; without it, the others are reported as failures.
 
-Releases also carry [SLSA build provenance](https://slsa.dev/) and a CycloneDX SBOM, so
-you can prove an archive came from this repository's CI and see every dependency in it.
+Releases also carry a CycloneDX SBOM (`workspace.cdx.json`) that lists every dependency in the
+archives. They carry **no build-provenance attestation and no container image**: those need
+GitHub Actions, which this project does not count on, so the checksum is the only proof
+that an archive arrived intact.
 
 ### Option B — build from source
 
@@ -818,6 +827,14 @@ entirely. So every server here offers them.
 | `search` | **`query`** — one string, nothing else | `{"results": [...]}`, each with an `id`, a title, a snippet and a URL |
 | `fetch` | **`id`** — one string, copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time and any caveats |
 
+**`search` on `tn-opendata-mcp` says when its answer is not the whole answer.** It asks every
+portal at once. A portal that failed or did not answer in time is named in `source_status`
+(status `failed` or `timed_out`) and in a `partial_coverage` entry of `caveats` with the
+reason `source_failed` or `source_timed_out`; a portal that holds more matches than the ten
+it returned is named in a `truncated` entry (reason `capped`) that gives its total. Both keys
+are absent when the answer is complete. When no portal answered, `search` returns a
+retryable `portal_unavailable` error naming each portal and why, never an empty list.
+
 **Prefer the named tools when your client can call them.** `search` knows a query string;
 `search_tunisian_open_data` knows DataStore coverage, format filters and portal fallback,
 and says which hits are actually queryable. The generic pair is an adapter, not a
@@ -923,7 +940,7 @@ is refused, like any argument a tool does not declare.
 | `list_ins_cubes` | The 78 statistical cubes and what each covers. **Start here.** | *(none)* |
 | `describe_ins_cube` | One cube's dimensions and what can be retrieved from it. An unknown id returns suggestions, not an arbitrary near match. | **`cube`** (e.g. `C_NSO`) |
 | `search_ins_indicators` | Searches a cube's indicator dictionary, ignoring accents (`irriguee` matches `irriguée`). Returns each hit's **numeric key**, its full path through the indicator tree, and the source attribution the portal states. | **`query`**, `cube` (default `C_NSO`), `dimension`, `limit` (1–50, default 10) |
-| `get_ins_observations` | The actual numbers, for one or more indicators, optionally by region and year range, as series: one per indicator and region (or other coordinate), with its source, name and unit stated once, the coordinates named, and the values as period and number. An empty result is never ambiguous: it says either "data exists but not in those years — here are the years that do exist" or "this selection has no data". | **`indicators`** (array of keys), `cube`, `region`, `from_year`, `to_year` (`yyyy`; one alone runs to the first or last year INS has figures for, or to the year the cube declares when that cannot be measured — the answer says which year it used and where it came from), `limit` (values, 1–1000, default 500), `offset` (pass the `next_offset` a result gives) |
+| `get_ins_observations` | The actual numbers, for one or more indicators, optionally by region and year range, as series: one per indicator and region (or other coordinate), with its source, name and unit stated once, the coordinates named, and the values as period and number. An empty result is never ambiguous: it says either "data exists but not in those years — here are the years that do exist" or "this selection has no data". When several indicators are asked for and some return no series while others do, each of those is named in `source_status` (`no_data`, reason `source_absent`) and in a `partial_coverage` caveat worded as "no series in this selection", since the server cannot tell a grouping node from a key with no data for that region or years without another request. | **`indicators`** (array of keys), `cube`, `region`, `from_year`, `to_year` (`yyyy`; one alone runs to the first or last year INS has figures for, or to the year the cube declares when that cannot be measured — the answer says which year it used and where it came from), `limit` (values, 1–1000, default 500), `offset` (pass the `next_offset` a result gives) |
 
 **Why keys, not names:** the indicator tree is seven levels deep and names repeat across
 branches. A name does not identify an indicator; the key does. Always
@@ -1230,13 +1247,17 @@ likely to affect you:
 
 ```sh
 ./scripts/ci-local.sh              # what CI runs, read from the workflows: guards, fmt, clippy,
-                                   # tests, rustdoc, the MSRV check and the doc-tree check
+                                   # tests, rustdoc, the MSRV check, the doc-tree check and the
+                                   # security scan (audit, deny, SBOM, pinned intermediates)
 ./scripts/ci-local.sh --job test   # one job
 ./scripts/ci-local.sh --bsd-tools  # under macOS's awk and wc (needs `original-awk` on Linux)
 ./scripts/ci-local.sh --windows    # fail if the Windows compile cannot run here
 ```
 
-It runs every `run:` step of `ci.yml` and `docs-check.yml` under the workflows' own settings
+It is the gate of record: a change merges only when every step passes on the exact commit,
+and the pull request records the result ([`local-gate.md`](docs/06-runbooks/local-gate.md)
+lists what replaces each workflow locally). It runs every `run:` step of `ci.yml`,
+`docs-check.yml` and `security-scan.yml` under the workflows' own settings
 (`RUSTFLAGS="-D warnings"` included), reports each, and does not stop at the first failure.
 With the `x86_64-pc-windows-gnu` target and a MinGW C compiler installed it also compiles
 every target for Windows, which catches what platform-gated code breaks there.
@@ -1339,7 +1360,7 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 | Link | What it is |
 |---|---|
 | [Issues](../../issues) | Report a bug, or ask for a portal or tool |
-| [Releases](../../releases) | Binaries, checksums, SBOM, build provenance |
+| [Releases](../../releases) | Linux binaries, checksums, SBOM (no build provenance: it needs GitHub Actions) |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed, when |
 | [`SECURITY.md`](SECURITY.md) | Reporting a vulnerability |
 

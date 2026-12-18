@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+### Fixed — the generic `search` names portals that failed or timed out, and errors when none answered (#150)
+
+- **An outage is no longer an empty answer.** When every portal failed or ran out of time,
+  `search` on `tn-opendata-mcp` returned `{"results": []}` as a success, which a client reads
+  as "Tunisia publishes nothing on this". It now returns a retryable `portal_unavailable`
+  error that names each portal and why. If every portal refused the same argument, that
+  refusal is returned instead. This changes behaviour for a client that relied on the empty
+  list.
+- **Missed portals are named.** When some portals answered and others did not, the result
+  keeps its `results` and adds `source_status` (per portal: `answered`, `no_data`, `failed`,
+  `timed_out` or `refused`, with the reason) and a `partial_coverage` entry in `caveats` with
+  the reason `source_failed` or `source_timed_out`.
+- **A cut window is said.** A portal that holds more matches than the ten it returned is
+  flagged by a `truncated` entry (reason `capped`) that gives its total and points to
+  `search_tunisian_open_data` with `offset`. Both new keys are absent when the answer is
+  complete, so a complete answer looks as before. The window itself is unchanged.
+
+### Fixed — a multi-indicator INS answer names each requested indicator that returned no series (#152)
+
+- **A silent gap is now named.** When `get_ins_observations` is asked for several indicators and
+  some come back with no series while others do, the answer used to hold only the series that
+  existed and said nothing about the rest. It now adds `source_status`, with one entry per
+  requested indicator (`answered`, or `no_data` with the reason `source_absent`), and a
+  `partial_coverage` caveat naming the keys.
+- **Worded as "no series in this selection".** The key may be a grouping node, or may have no
+  data for the chosen region, filters or years; the server does not spend an extra request to
+  tell which. Ask for the key alone to find out. A single-indicator call, a call where every
+  indicator has a series, and a call where none has are unchanged. The new key is additive.
+
+### Changed — the local run is the gate of record, and it runs the security scan too (#346)
+
+`./scripts/ci-local.sh` now reads `security-scan.yml` as well as `ci.yml` and `docs-check.yml`. It runs cargo-audit on both lockfiles, cargo-deny on both, the software bill of materials, the pinned-intermediate revocation check and the list of updates the minimum Rust version holds back, and prints PASS or FAIL for each step. A scanner that is not installed fails its step and prints the install command; it is never skipped. `CONTRIBUTING.md`, `Claude.md` and the pull-request template now say that a change merges only when this run passes every step on the exact commit, and the template asks for the result first. `docs/06-runbooks/local-gate.md` lists each workflow, what replaces it locally and what no local run covers (the macOS and Windows test runs, the fuzzers, the live portal checks).
+
+### Added — a local release route that builds, checks and packages a release without GitHub Actions (#378)
+
+`scripts/release-local.sh <version>` builds a release on a maintainer's machine and publishes nothing. In order it refuses a dirty tree, checks the version against the workspace and `CHANGELOG.md`, runs `./scripts/ci-local.sh`, builds each target with `--locked`, starts every server binary with no network and requires it to answer `initialize` and `tools/list` and exit, writes `SHA256SUMS`, a merged software bill of materials and the release notes, and records in `release-manifest.txt` what was built and what was not. `docs/06-runbooks/release-local.md` is the runbook, including the publishing step and how to withdraw a release. Pre-built archives are Linux only, and only for targets that were built and smoke-tested; macOS and Windows build from source, and the README says so. Releases from this route carry no build-provenance attestation and no container image. A dry run on the development machine built and tested the glibc rehearsal target but could not build the musl targets for lack of a C compiler, so no musl archive has been produced yet.
+
 ### Security — hostile spreadsheet and PDF files stay within their memory and time bounds (#208)
 
 - **A legacy XLS that names one long string from many cells is refused before it is

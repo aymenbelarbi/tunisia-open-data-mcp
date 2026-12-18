@@ -55,6 +55,15 @@ not — and that is the failure this domain invites. Concretely:
 - Low-confidence header detection must be reported, not smoothed over. One upstream table
   really did consume its header row as a column name.
 
+## The gate
+
+**`./scripts/ci-local.sh` is the gate.** A change merges only when it passes every step on
+the exact commit that merges, and the pull request records the result (the summary lines it
+prints, and the output of `--bsd-tools` and `--windows` where those tools are installed).
+GitHub Actions is not counted on; a green run there adds a signal and replaces nothing. What
+each workflow is replaced by locally, and what no local run covers, is in
+[`docs/06-runbooks/local-gate.md`](docs/06-runbooks/local-gate.md).
+
 ## Workflow
 
 Seven commands, and all seven run on every commit. The first six are the six
@@ -77,15 +86,18 @@ cargo +1.89 check --workspace --all-features --locked   # the MSRV, pinned in Ca
 **Or run them all with one command, read from the workflows themselves:**
 
 ```sh
-./scripts/ci-local.sh              # every run: step of ci.yml and docs-check.yml, each reported
+./scripts/ci-local.sh              # every run: step of ci.yml, docs-check.yml and security-scan.yml, each reported
 ./scripts/ci-local.sh --job test   # one job
 ./scripts/ci-local.sh --bsd-tools  # under macOS's awk and wc (needs `original-awk` on Linux)
 ./scripts/ci-local.sh --windows    # fail if the Windows compile cannot run here
 ```
 
-`ci-local.sh` keeps no list of its own: it parses the two workflows and runs each step under
+`ci-local.sh` keeps no list of its own: it parses the three workflows and runs each step under
 the workflow's `env:`, carrying on past a failure so one cannot hide the next. It runs the
-three *Safety guards* greps too, which no command above does. What it cannot run is the
+three *Safety guards* greps too, which no command above does, and the security scan:
+cargo-audit, cargo-deny, the SBOM, the pinned-intermediate revocation check and the list of
+updates the MSRV holds back. A scanner that is not installed fails its step and prints the
+install command; it is never skipped. What it cannot run is the
 macOS and Windows test legs; `--bsd-tools` covers the two macOS differences that have bitten
 this repository so far (BWK awk, and the padding BSD `wc` adds). `ci_parity.rs` fails if it stops finding a step `ci.yml` runs.
 

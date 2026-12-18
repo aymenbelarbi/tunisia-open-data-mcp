@@ -1,0 +1,71 @@
+# The local gate
+
+A change merges only when `./scripts/ci-local.sh` passes every step on the exact commit that
+merges, and the pull request records the result. That run is the gate of record. The
+workflows under `.github/workflows/` are unchanged and can run beside it, but nothing in
+this repository waits for them.
+
+## The command
+
+```sh
+./scripts/ci-local.sh                 # every run: step of ci.yml, docs-check.yml and security-scan.yml
+./scripts/ci-local.sh --bsd-tools     # the same, under macOS's awk and wc (needs original-awk)
+./scripts/ci-local.sh --windows       # the same, and fail if the Windows compile cannot run here
+./scripts/ci-local.sh --job audit     # one job, for example while fixing one failing step
+```
+
+It prints `==> job / step`, then `<== PASS` or `<== FAIL` for each step, carries on past a
+failure, and exits 1 if any step failed. The last lines count the steps and list the failures.
+Paste that summary into the pull request.
+
+Where the tools are installed, run it three times for a change that touches platform-gated
+code: plain, with `--bsd-tools`, and with `--windows`. A tool that is missing is reported, not
+skipped: `--bsd-tools` and `--windows` stop with a message naming what to install.
+
+## What the security steps need
+
+`security-scan.yml` installs `cargo-audit` and `cargo-cyclonedx` at pinned versions. The local
+run does not compile them on every run: the install step becomes a check. A missing tool fails
+the step and prints the command to type (`cargo install cargo-audit --version <pin> --locked`).
+A tool at another version than the pin passes with a note, and the version is printed so the
+pull request can record it. `cargo-deny` is the action in the workflow; locally it is
+`cargo deny` with the same arguments, read from the workflow's `with:` block, and an absent
+`cargo-deny` fails the step the same way.
+
+The pinned-intermediate check and the MSRV held-back list run on the schedule on GitHub. They
+run here too, because every `run:` step does. The first fetches two certificate revocation
+lists and the second asks the crates index, so both need a network. Without one they fail,
+and the failure names what could not be fetched. The two steps that file or close GitHub
+issues (`report` and the `github-script` step) have nothing to run locally and are not run.
+
+## Every workflow and what replaces it
+
+| Workflow | What it does | Local equivalent | What stays unverified |
+| --- | --- | --- | --- |
+| `ci.yml` | guards, fmt, clippy, tests, doc tests, rustdoc, MSRV check | `ci-local.sh`, every step | the macOS and Windows test runs; `--bsd-tools` covers two macOS differences, `--windows` the Windows compile |
+| `docs-check.yml` | the documentation tree check | `ci-local.sh` (job `structure`), or `./scripts/check-docs.sh` | nothing |
+| `security-scan.yml` | cargo-audit (root and `fuzz/`), cargo-deny (root and `fuzz/`), SBOM, pinned intermediates, MSRV held back | `ci-local.sh`, every `run:` step and both cargo-deny checks | the weekly schedule: nothing local runs on a timer, so advisories published after a merge appear only when someone runs it; the issue the `report` job files |
+| `fuzz.yml` | each parser fuzzed for ten minutes a week | none in the gate. By hand, with a nightly toolchain and `cargo-fuzz`, as `fuzz/README.md` says | the fuzz targets are not run by any gate. They are not run unless someone runs them |
+| `portal-drift.yml` | live portal checks, weekly, reporting only | none in the gate. The `*_live.rs` suites run by hand behind the `live-tests` feature, which no default command enables | whether the portals still match the committed maps. The repository never runs live portal tests by default |
+| `portal-characterisation.yml` | concurrency ladder against portals, by hand only | none. Run it deliberately with `cargo test -p tn-http --features live-tests --test portal_characterisation` | the latency and concurrency figures; they are measured on request |
+| `release.yml` | verify, build, sign and publish a release from a tag | `./scripts/release-local.sh <version>` builds, checks and packages, and publishes nothing (`release-local.md`) | build-provenance attestations and a published container image; neither is produced locally |
+| `tag.yml` | push a tag with the workflow's token | `git tag` and `git push` by a maintainer, as `release-local.md` describes | nothing that a person pushing the tag does not do |
+
+## What no local run covers
+
+- The test runs on macOS and on Windows. The risk is reduced, not removed: `--bsd-tools` runs
+  the two macOS differences that have failed this repository (BWK awk, a `wc` that pads), and
+  `--windows` compiles every target for Windows under `-D warnings`, which is what the Windows
+  leg most often fails on. Both need tools that are not on every machine, and the run says
+  which tools it lacked.
+- A scheduled scan. A run is a point in time.
+- Anything that needs a runner's secrets.
+
+## The pull request
+
+The first check in `.github/pull_request_template.md` asks for the result of this run. A
+review that finds no result asks for it. The result is the only proof the gate ran, because
+nothing else records it.
+
+If GitHub Actions runs again, its verdict is an additional signal. It does not replace this
+one, and a red local step is not overruled by a green run there.
