@@ -134,7 +134,8 @@ pub mod presets {
     use super::CachePolicy;
 
     // CKAN catalogue metadata and DataStore rows are not cached: every discovery call and
-    // row query goes to the portal. Presets for both stood here with no caller, beside
+    // row query goes to the portal. The merged place listings built from DataStore rows are
+    // the exception, `place_listings` below. Presets for both stood here with no caller, beside
     // documents that described a cache built on them, until CODE-17 removed them. Add one
     // back with its caller, not before.
 
@@ -199,6 +200,19 @@ pub mod presets {
         CachePolicy::new(Duration::from_secs(10 * 60), Duration::ZERO)
     }
 
+    /// Merged place listings, built from every pinned resource of a collection — five
+    /// minutes, and **no grace**.
+    ///
+    /// Held so that following `next_offset` through a listing does not repeat the whole
+    /// upstream read on every page (#157). The five minutes is a chosen default, not a
+    /// measured one (ADR-0010). There is no stale serving: DataStore rows are live by the
+    /// recorded staleness decision, so after the window the portal is read again and a
+    /// failed read is an error or a partial answer, never an old listing.
+    #[must_use]
+    pub const fn place_listings() -> CachePolicy {
+        CachePolicy::new(Duration::from_secs(5 * 60), Duration::ZERO)
+    }
+
     /// HTML crawl indices — 12 hours.
     ///
     /// Covers the interior portal (210 datasets over 21 pages) and the register
@@ -229,6 +243,14 @@ mod tests {
     fn max_age_is_ttl_plus_grace_not_either_alone() {
         let policy = CachePolicy::new(Duration::from_secs(60), Duration::from_secs(30));
         assert_eq!(policy.max_age(), Duration::from_secs(90));
+    }
+
+    #[test]
+    fn place_listings_are_held_five_minutes_and_never_served_stale() {
+        let policy = presets::place_listings();
+        assert!(policy.is_enabled());
+        assert_eq!(policy.ttl(), Duration::from_secs(300));
+        assert_eq!(policy.max_stale(), Duration::ZERO);
     }
 
     #[test]

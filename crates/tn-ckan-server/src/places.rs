@@ -159,7 +159,7 @@ pub struct FindArgs {
 /// a name, a point, an optional venue and category, and the dataset it came
 /// from. The geo handling underneath (DMS parsing, Tunisia bounds, haversine
 /// ordering) is worth having once rather than twice.
-#[derive(Debug, Clone, Serialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct Place {
     /// What it is called, in the portal's own wording.
     pub name: String,
@@ -307,6 +307,90 @@ fn parse_dms(text: &str) -> Option<f64> {
     Some(signed)
 }
 
+/// Where a place may be: roughly Tunisia. A point outside is a transposed pair or a
+/// data-entry error.
+const LATITUDES: std::ops::RangeInclusive<f64> = 29.0..=38.5;
+const LONGITUDES: std::ops::RangeInclusive<f64> = 6.0..=12.5;
+
+/// Why a row was left out of a listing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Dropped {
+    /// No name in the mapped column or its fallback, or one that cleans to nothing.
+    NoName,
+    /// A coordinate that is missing, null or not a number or a degrees-minutes-seconds text.
+    NoCoordinates,
+    /// A coordinate outside [`LATITUDES`] and [`LONGITUDES`].
+    OutsideTunisia,
+}
+
+/// How many rows of one resource were left out, and for which reason (#158).
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct DropTally {
+    no_name: usize,
+    no_coordinates: usize,
+    outside_tunisia: usize,
+}
+
+impl DropTally {
+    fn add(&mut self, reason: Dropped) {
+        match reason {
+            Dropped::NoName => self.no_name += 1,
+            Dropped::NoCoordinates => self.no_coordinates += 1,
+            Dropped::OutsideTunisia => self.outside_tunisia += 1,
+        }
+    }
+
+    const fn total(&self) -> usize {
+        self.no_name + self.no_coordinates + self.outside_tunisia
+    }
+
+    /// The reasons with a count, in words.
+    fn describe(&self) -> String {
+        let mut parts = Vec::new();
+        if self.no_name > 0 {
+            parts.push(format!("{} with no usable name", self.no_name));
+        }
+        if self.no_coordinates > 0 {
+            parts.push(format!(
+                "{} with no usable coordinates",
+                self.no_coordinates
+            ));
+        }
+        if self.outside_tunisia > 0 {
+            parts.push(format!(
+                "{} with coordinates outside Tunisia (latitude {} to {}, longitude {} to {})",
+                self.outside_tunisia,
+                LATITUDES.start(),
+                LATITUDES.end(),
+                LONGITUDES.start(),
+                LONGITUDES.end()
+            ));
+        }
+        parts.join(", ")
+    }
+}
+
+/// The caveat for the rows left out of a listing: how many, from which dataset, and why.
+/// `None` when nothing was left out.
+fn dropped_caveat(tallies: &std::collections::BTreeMap<String, DropTally>) -> Option<Caveat> {
+    let total: usize = tallies.values().map(DropTally::total).sum();
+    if total == 0 {
+        return None;
+    }
+    let per_dataset: Vec<String> = tallies
+        .iter()
+        .filter(|(_, tally)| tally.total() > 0)
+        .map(|(dataset, tally)| format!("`{dataset}`: {}", tally.describe()))
+        .collect();
+    Some(Caveat::PartialCoverage {
+        detail: format!(
+            "{total} row(s) of the pinned resources were left out of this result because they \
+             could not be placed, so a count of places is short by that many: {}",
+            per_dataset.join("; ")
+        ),
+    })
+}
+
 /// Turn one DataStore row into a place, or skip it.
 ///
 /// A row with no name or no coordinates is skipped rather than returned with
@@ -321,7 +405,7 @@ fn place_from_row(
     row: &serde_json::Map<String, serde_json::Value>,
     resource: &MappedResource,
     clean: &mut Sanitiser,
-) -> Option<Place> {
+) -> Result<Place, Dropped> {
     // The mapped name first, then the fallback the map may declare. On
     // `liste-et-localisation-de-musees-nationaux`, 239 of 302 rows have an
     // empty French name and a populated Arabic one — taking only the French
@@ -336,35 +420,42 @@ fn place_from_row(
     };
 
     let raw_name = text_at(resource.column(Field::Name))
-        .or_else(|| text_at(resource.column(Field::NameFallback)))?;
+        .or_else(|| text_at(resource.column(Field::NameFallback)))
+        .ok_or(Dropped::NoName)?;
 
     // Cleaned before the emptiness check rather than after: a "name" made
     // entirely of bidi overrides sanitises to nothing, and a blank name is a
     // skipped row, not a returned one.
     let name = clean.text(&raw_name);
     if name.trim().is_empty() {
-        return None;
+        return Err(Dropped::NoName);
     }
 
-    let latitude = coordinate(row.get(resource.column(Field::Latitude)?))?;
-    let longitude = coordinate(row.get(resource.column(Field::Longitude)?))?;
+    let coordinate_of = |field: Field| {
+        resource
+            .column(field)
+            .and_then(|column| coordinate(row.get(column)))
+            .ok_or(Dropped::NoCoordinates)
+    };
+    let latitude = coordinate_of(Field::Latitude)?;
+    let longitude = coordinate_of(Field::Longitude)?;
 
     // Tunisia is roughly 30–38 N, 7–12 E. A coordinate outside that is a
     // transposed pair or a data-entry error, and plotting it would put a
     // Tunisian museum in the Indian Ocean.
-    if !(29.0..=38.5).contains(&latitude) || !(6.0..=12.5).contains(&longitude) {
+    if !LATITUDES.contains(&latitude) || !LONGITUDES.contains(&longitude) {
         tracing::debug!(
             resource = %resource.resource_id,
             latitude,
             longitude,
             "skipping a row whose coordinates fall outside Tunisia"
         );
-        return None;
+        return Err(Dropped::OutsideTunisia);
     }
 
     let text = |field: Field| text_at(resource.column(field));
 
-    Some(Place {
+    Ok(Place {
         name,
         latitude,
         longitude,
@@ -425,50 +516,72 @@ fn map_age_caveat(map: &ResourceMap, today: u64) -> Option<Caveat> {
     }
 }
 
-/// Read one collection and return the places matching `args`, measuring the resource
-/// map's age from today.
+/// The merged, validated rows of one collection, before any filter of a call is applied.
 ///
-/// # Errors
-///
-/// Only when the resource map itself cannot load, which is a build-time fault.
-pub async fn find_in(
-    client: &Arc<CkanClient>,
-    map: &ResourceMap,
-    portal: crate::PortalId,
-    collection: &str,
-    args: &FindArgs,
-) -> Result<ResultEnvelope<Places>, ToolFailure> {
-    let today = tn_cache::Clock::now_unix(&tn_cache::SystemClock) / 86_400;
-    find_in_on(client, map, portal, collection, args, today).await
+/// What the portal read produced, held so that a call following `next_offset` is served
+/// from it instead of reading every pinned resource again (#157). Keyed on portal and
+/// collection, never on the query, the point, the offset or the limit: those are applied to
+/// the rows after, per call.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Listing {
+    places: Vec<Place>,
+    /// Datasets read and validated.
+    read: Vec<String>,
+    /// Resources that did not answer or whose columns drifted, described.
+    unavailable: Vec<String>,
+    /// Resources read only in part, described.
+    short: Vec<String>,
+    /// Whether any text had to be altered on its way in.
+    sanitised: bool,
+    /// Rows left out for want of a name or a usable coordinate, by dataset.
+    dropped: std::collections::BTreeMap<String, DropTally>,
 }
 
-/// Read one collection and return the places matching `args`, on `today` (days since
-/// 1970-01-01): the day the map's age is measured from, passed in so a test can stand on
-/// day 30 and day 31.
-///
-/// # Errors
-///
-/// Only when the resource map itself cannot load, which is a build-time fault.
-/// A portal that will not answer for one resource is reported in
-/// [`Places::resources_unavailable`], not raised — the other resources
-/// still have answers.
-pub(crate) async fn find_in_on(
-    client: &Arc<CkanClient>,
-    map: &ResourceMap,
-    portal: crate::PortalId,
-    collection: &str,
-    args: &FindArgs,
-    today: u64,
-) -> Result<ResultEnvelope<Places>, ToolFailure> {
-    let profile = crate::profile::PortalProfile::of(portal);
+impl Listing {
+    /// Whether the read reached the end of every resource. Only a complete one is kept.
+    fn is_complete(&self) -> bool {
+        self.unavailable.is_empty() && self.short.is_empty()
+    }
 
-    let near = origin(args)?;
-    let within_km = args.within_km.unwrap_or(25.0).max(0.0);
-    let limit = FOUND.resolve_usize(args.limit);
-    let needle = args.query.as_deref().map(fold);
+    /// A rough weight for the cache's byte budget: the strings and the inline sizes.
+    fn approximate_bytes(&self) -> usize {
+        let place = |p: &Place| {
+            std::mem::size_of::<Place>()
+                + p.name.len()
+                + p.venue.as_ref().map_or(0, String::len)
+                + p.category.as_ref().map_or(0, String::len)
+                + p.source_dataset.len()
+        };
+        let text = |v: &Vec<String>| v.iter().map(String::len).sum::<usize>();
+        std::mem::size_of::<Self>()
+            + self.places.iter().map(place).sum::<usize>()
+            + text(&self.read)
+            + text(&self.unavailable)
+            + text(&self.short)
+            + self.dropped.keys().map(String::len).sum::<usize>()
+    }
+}
 
+/// Cached listings: one per portal and collection, a handful in all.
+pub type ListingCache = tn_cache::Cache<Listing>;
+
+/// The most the held listings may weigh together: the transport stops, 10,902 rows, are the
+/// largest and weigh about a megabyte, so this holds every collection with room to spare.
+const LISTINGS_BYTES: usize = 32 * 1024 * 1024;
+
+/// A cache for [`find_in`]: five minutes, and nothing served after a failed refresh.
+#[must_use]
+pub fn listing_cache() -> ListingCache {
+    tn_cache::Cache::in_memory_within(
+        tn_cache::policy::presets::place_listings().with_max_entries(16),
+        tn_cache::ByteBudget::new(LISTINGS_BYTES, Listing::approximate_bytes),
+    )
+}
+
+/// Read every pinned resource of a collection, page by page, into one listing.
+async fn read_listing(client: Arc<CkanClient>, resources: Vec<MappedResource>) -> Listing {
     // Names, venues and categories are typed by whoever published the resource.
-    // One sanitiser for the whole call, so a single dirty field anywhere in the
+    // One sanitiser for the whole read, so a single dirty field anywhere in the
     // merged result is enough to raise the caveat at the end.
     let mut clean = Sanitiser::new(Budget::default());
 
@@ -477,8 +590,10 @@ pub(crate) async fn find_in_on(
     let mut unavailable = Vec::new();
 
     let mut short = Vec::new();
+    let mut dropped: std::collections::BTreeMap<String, DropTally> =
+        std::collections::BTreeMap::new();
 
-    'resources: for resource in map.collection(collection) {
+    'resources: for resource in &resources {
         let mut offset: u32 = 0;
         let mut validated = false;
 
@@ -542,25 +657,15 @@ pub(crate) async fn find_in_on(
 
             let returned = u32::try_from(page.records.len()).unwrap_or(u32::MAX);
             for row in &page.records {
-                let Some(mut place) = place_from_row(row, resource, &mut clean) else {
-                    continue;
-                };
-
-                if let Some(needle) = &needle
-                    && !fold(&place.name).contains(needle)
-                {
-                    continue;
+                match place_from_row(row, resource, &mut clean) {
+                    Ok(place) => places.push(place),
+                    // Counted, not skipped: a caller counting places is short by exactly
+                    // these, and the result says how many and why (#158).
+                    Err(reason) => dropped
+                        .entry(resource.dataset.clone())
+                        .or_default()
+                        .add(reason),
                 }
-
-                if let Some(origin) = near {
-                    let distance = distance_km(origin, (place.latitude, place.longitude));
-                    if distance > within_km {
-                        continue;
-                    }
-                    place.distance_km = Some((distance * 100.0).round() / 100.0);
-                }
-
-                places.push(place);
             }
 
             offset = offset.saturating_add(returned);
@@ -589,6 +694,99 @@ pub(crate) async fn find_in_on(
             }
         }
     }
+
+    Listing {
+        places,
+        read,
+        unavailable,
+        short,
+        sanitised: clean.changed(),
+        dropped,
+    }
+}
+
+/// Read one collection and return the places matching `args`, measuring the resource
+/// map's age from today.
+///
+/// # Errors
+///
+/// Only when the resource map itself cannot load, which is a build-time fault.
+pub async fn find_in(
+    client: &Arc<CkanClient>,
+    map: &ResourceMap,
+    portal: crate::PortalId,
+    collection: &str,
+    args: &FindArgs,
+    cache: &ListingCache,
+) -> Result<ResultEnvelope<Places>, ToolFailure> {
+    let today = tn_cache::Clock::now_unix(&tn_cache::SystemClock) / 86_400;
+    find_in_on(client, map, portal, collection, args, cache, today).await
+}
+
+/// Read one collection and return the places matching `args`, on `today` (days since
+/// 1970-01-01): the day the map's age is measured from, passed in so a test can stand on
+/// day 30 and day 31.
+///
+/// # Errors
+///
+/// Only when the resource map itself cannot load, which is a build-time fault.
+/// A portal that will not answer for one resource is reported in
+/// [`Places::resources_unavailable`], not raised — the other resources
+/// still have answers.
+pub(crate) async fn find_in_on(
+    client: &Arc<CkanClient>,
+    map: &ResourceMap,
+    portal: crate::PortalId,
+    collection: &str,
+    args: &FindArgs,
+    cache: &ListingCache,
+    today: u64,
+) -> Result<ResultEnvelope<Places>, ToolFailure> {
+    let profile = crate::profile::PortalProfile::of(portal);
+
+    let near = origin(args)?;
+    let within_km = args.within_km.unwrap_or(25.0).max(0.0);
+    let limit = FOUND.resolve_usize(args.limit);
+    let needle = args.query.as_deref().map(fold);
+
+    // The listing, not the answer: the read is the same whatever is asked of it, and the
+    // portal is read again only when the held one is older than the window or a resource
+    // did not answer. Concurrent callers share one read (single-flight).
+    let key = tn_mcp_common::cache_key(&format!("places-{}-{collection}", portal.as_str()))?;
+    let resources: Vec<MappedResource> = map.collection(collection).into_iter().cloned().collect();
+    let reading = Arc::clone(client);
+    let cached = cache
+        .get_or_refresh(&key, || async move {
+            Ok::<_, ToolFailure>(read_listing(reading, resources).await)
+        })
+        .await?;
+    let age = tn_mcp_common::CacheAge::new(cached.freshness.age(), cached.freshness.is_stale());
+    let listing = cached.value;
+    if !listing.is_complete() {
+        // An answer that was short is not held: the next call reads again.
+        let _ = cache.invalidate(&key).await;
+    }
+
+    let mut places = Vec::new();
+    for found in &listing.places {
+        let mut place = found.clone();
+        if let Some(needle) = &needle
+            && !fold(&place.name).contains(needle)
+        {
+            continue;
+        }
+        if let Some(origin) = near {
+            let distance = distance_km(origin, (place.latitude, place.longitude));
+            if distance > within_km {
+                continue;
+            }
+            place.distance_km = Some((distance * 100.0).round() / 100.0);
+        }
+        places.push(place);
+    }
+    let read = listing.read.clone();
+    let unavailable = listing.unavailable.clone();
+    let short = listing.short.clone();
 
     // Nearest first when a point was given, otherwise by name, and ties broken down to
     // every field a place has: a total order, so the same rows sort the same way on every
@@ -621,7 +819,7 @@ pub(crate) async fn find_in_on(
     let offset = args.offset.unwrap_or(0) as usize;
     let (truncated, next_offset) = tn_mcp_common::page(&mut places, offset, limit)?;
 
-    let mut envelope = ResultEnvelope::for_portal(
+    let mut envelope = ResultEnvelope::from_cache(
         Places {
             portal: portal.as_str(),
             collection: collection.to_owned(),
@@ -635,6 +833,7 @@ pub(crate) async fn find_in_on(
         portal.as_str(),
         profile.base_url,
         tn_cache::Clock::now_unix(&tn_cache::SystemClock),
+        age,
     )
     // Rows merged from several resources, and a distance calculated here: derived (#179,
     // ADR-0001).
@@ -667,7 +866,7 @@ pub(crate) async fn find_in_on(
     // Said always, because untrusted is the resting state of this data.
     envelope = envelope.with_caveat(Caveat::PortalSourcedText);
     // And this says the rarer, stronger thing: text actually had to be altered.
-    if clean.changed() {
+    if listing.sanitised {
         envelope = envelope.with_caveat(Caveat::PartialCoverage {
             detail: Sanitiser::REMOVED.to_owned(),
         });
@@ -679,6 +878,12 @@ pub(crate) async fn find_in_on(
     // cannot tell the difference from the result alone.
     for reason in short {
         envelope = envelope.with_caveat(Caveat::PartialCoverage { detail: reason });
+    }
+
+    // Rows the read dropped for want of a name or a point: counted per dataset, with the
+    // reason, so that a count of places is not silently short (#158).
+    if let Some(caveat) = dropped_caveat(&listing.dropped) {
+        envelope = envelope.with_caveat(caveat);
     }
 
     // The same fact as `resources_unavailable`, said again where a model that
@@ -699,10 +904,19 @@ pub async fn find(
     client: &Arc<CkanClient>,
     collection: &str,
     args: &FindArgs,
+    cache: &ListingCache,
 ) -> Result<ResultEnvelope<Places>, ToolFailure> {
     let map = ResourceMap::openculture()
         .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
-    find_in(client, &map, crate::PortalId::Openculture, collection, args).await
+    find_in(
+        client,
+        &map,
+        crate::PortalId::Openculture,
+        collection,
+        args,
+        cache,
+    )
+    .await
 }
 
 /// Search the transport portal's pinned stop resources.
@@ -713,10 +927,19 @@ pub async fn find(
 pub async fn find_transport(
     client: &Arc<CkanClient>,
     args: &FindArgs,
+    cache: &ListingCache,
 ) -> Result<ResultEnvelope<Places>, ToolFailure> {
     let map = ResourceMap::transport()
         .map_err(|e| ToolFailure::new(ToolErrorKind::Internal, e.to_string()))?;
-    find_in(client, &map, crate::PortalId::Transport, "stops", args).await
+    find_in(
+        client,
+        &map,
+        crate::PortalId::Transport,
+        "stops",
+        args,
+        cache,
+    )
+    .await
 }
 
 #[cfg(test)]
@@ -748,7 +971,7 @@ mod tests {
         row: &serde_json::Map<String, serde_json::Value>,
         resource: &MappedResource,
     ) -> Option<Place> {
-        super::place_from_row(row, resource, &mut Sanitiser::default())
+        super::place_from_row(row, resource, &mut Sanitiser::default()).ok()
     }
 
     fn row(pairs: &[(&str, serde_json::Value)]) -> serde_json::Map<String, serde_json::Value> {
@@ -1019,7 +1242,7 @@ mod tests {
             &nabeul(),
             &mut clean,
         );
-        assert!(mapped.is_none());
+        assert_eq!(mapped.unwrap_err(), Dropped::NoName);
     }
 
     #[test]
@@ -1190,6 +1413,19 @@ mod tests {
         records: Vec<serde_json::Value>,
         validated: &str,
     ) -> (Arc<CkanClient>, ResourceMap) {
+        let (client, map, _) = counted_stops_portal(records, validated).await;
+        (client, map)
+    }
+
+    /// The same, and the count of requests the portal has answered.
+    async fn counted_stops_portal(
+        records: Vec<serde_json::Value>,
+        validated: &str,
+    ) -> (
+        Arc<CkanClient>,
+        ResourceMap,
+        Arc<std::sync::atomic::AtomicUsize>,
+    ) {
         let count = records.len() as u32;
         let body = serde_json::json!({
             "success": true,
@@ -1204,9 +1440,11 @@ mod tests {
                 "total": count,
             },
         });
-        let base =
-            crate::server::tests::routing_portal(vec![("datastore_search", body.to_string())])
-                .await;
+        let (base, requests) = crate::server::tests::routing_portal_counted(vec![(
+            "datastore_search",
+            body.to_string(),
+        )])
+        .await;
         let client = Arc::new(crate::server::tests::loopback_client_with(
             &base,
             tn_ckan_client::Capabilities {
@@ -1231,7 +1469,261 @@ mod tests {
                 map_file: "test.toml".to_owned(),
             }],
         };
-        (client, map)
+        (client, map, requests)
+    }
+
+    /// #157: following `next_offset` through a three-page listing reads the portal once.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_listing_paged_three_times_is_read_from_the_portal_once() {
+        let records: Vec<serde_json::Value> = (0..250)
+            .map(|i| {
+                serde_json::json!({
+                    "_id": i + 1,
+                    "nom": format!("Arrêt {i:03}"),
+                    "lat": 36.8 + f64::from(i) * 0.0001,
+                    "lon": 10.18,
+                })
+            })
+            .collect();
+        let (client, map, requests) = counted_stops_portal(records, "2999-01-01").await;
+        let cache = listing_cache();
+        let mut args = FindArgs {
+            query: None,
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: Some(100),
+            offset: None,
+        };
+        let mut seen = 0;
+        let mut pages = 0;
+        loop {
+            let found = find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &args,
+                &cache,
+            )
+            .await
+            .expect("a page");
+            seen += found.data.places.len();
+            pages += 1;
+            match found.data.next_offset {
+                Some(next) => args.offset = Some(next),
+                None => break,
+            }
+        }
+        assert_eq!((pages, seen), (3, 250));
+        // One resource of 250 rows is one request. Three pages read it once, not three times.
+        assert_eq!(requests.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    /// Callers that arrive together share one read (single-flight), whatever they ask.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn simultaneous_callers_share_one_read_of_the_listing() {
+        let (client, map, requests) = counted_stops_portal(
+            (0..5)
+                .map(|i| {
+                    serde_json::json!({
+                        "_id": i + 1, "nom": format!("Arrêt {i}"), "lat": 36.8, "lon": 10.18,
+                    })
+                })
+                .collect(),
+            "2999-01-01",
+        )
+        .await;
+        let cache = listing_cache();
+        let ask = |query: &str| FindArgs {
+            query: Some(query.to_owned()),
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: Some(10),
+            offset: None,
+        };
+        let (a, b, c) = (ask("Arrêt 1"), ask("Arrêt 2"), ask("Arrêt 3"));
+        let (a, b, c) = tokio::join!(
+            find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &a,
+                &cache
+            ),
+            find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &b,
+                &cache
+            ),
+            find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &c,
+                &cache
+            ),
+        );
+        for answer in [a, b, c] {
+            assert_eq!(answer.expect("an answer").data.matched, 1);
+        }
+        assert_eq!(requests.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    /// A different query is a different page of the same held listing, not a new read,
+    /// and a listing that was read only in part is not held.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_filter_changes_the_page_not_the_read_and_a_short_read_is_not_held() {
+        let (client, map, requests) = counted_stops_portal(
+            (0..5)
+                .map(|i| {
+                    serde_json::json!({
+                        "_id": i + 1, "nom": format!("Arrêt {i}"), "lat": 36.8, "lon": 10.18,
+                    })
+                })
+                .collect(),
+            "2999-01-01",
+        )
+        .await;
+        let cache = listing_cache();
+        let ask = |query: Option<&str>| FindArgs {
+            query: query.map(str::to_owned),
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: Some(10),
+            offset: None,
+        };
+        for query in [None, Some("Arrêt 3"), Some("arret 4")] {
+            find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &ask(query),
+                &cache,
+            )
+            .await
+            .expect("an answer");
+        }
+        assert_eq!(requests.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+        // A map that names a column the portal does not serve reads nothing, and says so
+        // every time: nothing is held for it.
+        let mut drifted = map.clone();
+        if let Some(resource) = drifted.resources.first_mut() {
+            resource
+                .columns
+                .insert("name".to_owned(), "absent".to_owned());
+        }
+        let cache = listing_cache();
+        let before = requests.load(std::sync::atomic::Ordering::SeqCst);
+        for _ in 0..2 {
+            find_in(
+                &client,
+                &drifted,
+                crate::PortalId::Transport,
+                "stops",
+                &ask(None),
+                &cache,
+            )
+            .await
+            .expect("an answer");
+        }
+        assert_eq!(
+            requests.load(std::sync::atomic::Ordering::SeqCst) - before,
+            2,
+            "a read with an unavailable resource must be repeated, not held"
+        );
+    }
+
+    /// #158: rows the read drops are counted, by reason, in the result.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn dropped_rows_are_counted_with_their_reasons() {
+        let row = |id: u32, name: serde_json::Value, lat: serde_json::Value, lon: f64| serde_json::json!({ "_id": id, "nom": name, "lat": lat, "lon": lon });
+        let records = vec![
+            row(1, "Arrêt un".into(), 36.8.into(), 10.18),
+            row(2, "Arrêt deux".into(), 36.81.into(), 10.18),
+            row(3, "".into(), 36.8.into(), 10.18),
+            row(4, serde_json::Value::Null, 36.8.into(), 10.18),
+            row(5, "Arrêt cinq".into(), "pas un nombre".into(), 10.18),
+            row(6, "Arrêt six".into(), serde_json::Value::Null, 10.18),
+            row(7, "Arrêt sept".into(), 36.8.into(), 110.18),
+            row(8, "Arrêt huit".into(), 0.0.into(), 0.0),
+            row(9, "Arrêt neuf".into(), 0.0.into(), 0.0),
+        ];
+        let (client, map) = stops_portal_holding(records, "2999-01-01").await;
+        let args = FindArgs {
+            query: None,
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: Some(50),
+            offset: None,
+        };
+        let found = find_in(
+            &client,
+            &map,
+            crate::PortalId::Transport,
+            "stops",
+            &args,
+            &listing_cache(),
+        )
+        .await
+        .expect("an answer");
+        assert_eq!(found.data.matched, 2);
+        let note = found
+            .caveats
+            .iter()
+            .find_map(|c| match c {
+                Caveat::PartialCoverage { detail } if detail.contains("left out") => {
+                    Some(detail.clone())
+                }
+                _ => None,
+            })
+            .expect("a caveat naming the dropped rows");
+        assert!(note.contains("7 row(s)"), "{note}");
+        assert!(note.contains("2 with no usable name"), "{note}");
+        assert!(note.contains("2 with no usable coordinates"), "{note}");
+        assert!(
+            note.contains("3 with coordinates outside Tunisia"),
+            "{note}"
+        );
+        assert!(note.contains("`stops`"), "{note}");
+    }
+
+    /// A listing with nothing dropped says nothing of dropped rows.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_listing_that_drops_nothing_says_nothing_of_it() {
+        let (client, map) = stops_portal(3, "2999-01-01").await;
+        let args = FindArgs {
+            query: None,
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: Some(50),
+            offset: None,
+        };
+        let found = find_in(
+            &client,
+            &map,
+            crate::PortalId::Transport,
+            "stops",
+            &args,
+            &listing_cache(),
+        )
+        .await
+        .expect("an answer");
+        assert!(!found.caveats.iter().any(|c| matches!(
+            c,
+            Caveat::PartialCoverage { detail } if detail.contains("left out")
+        )));
     }
 
     /// Every answer says when its map was last checked, and an answer from a map a month
@@ -1266,6 +1758,7 @@ mod tests {
         let (client, map) = stops_portal(3, "2026-10-05").await;
         let on = |day: u64| {
             let (client, map, args) = (client.clone(), map.clone(), &args);
+            let cache = listing_cache();
             async move {
                 find_in_on(
                     &client,
@@ -1273,6 +1766,7 @@ mod tests {
                     crate::PortalId::Transport,
                     "stops",
                     args,
+                    &cache,
                     day,
                 )
                 .await
@@ -1316,9 +1810,16 @@ mod tests {
                 limit: Some(100),
                 offset,
             };
-            let found = find_in(&client, &map, crate::PortalId::Transport, "stops", &args)
-                .await
-                .expect("the stops answer");
+            let found = find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &args,
+                &listing_cache(),
+            )
+            .await
+            .expect("the stops answer");
             calls += 1;
             assert_eq!(found.data.matched, 250, "matched counts the whole listing");
             // Named, so a `source_dataset` is not read against the national catalog (review
@@ -1345,9 +1846,16 @@ mod tests {
             limit: Some(100),
             offset: Some(250),
         };
-        let past = find_in(&client, &map, crate::PortalId::Transport, "stops", &args)
-            .await
-            .expect_err("an offset past the end");
+        let past = find_in(
+            &client,
+            &map,
+            crate::PortalId::Transport,
+            "stops",
+            &args,
+            &listing_cache(),
+        )
+        .await
+        .expect_err("an offset past the end");
         assert_eq!(past.kind(), tn_mcp_common::ToolErrorKind::InvalidArguments);
     }
 
@@ -1394,9 +1902,16 @@ mod tests {
                 limit: Some(100),
                 offset: None,
             };
-            let found = find_in(&client, &map, crate::PortalId::Transport, "stops", &args)
-                .await
-                .expect("the stops answer");
+            let found = find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &args,
+                &listing_cache(),
+            )
+            .await
+            .expect("the stops answer");
             answers.push(order(found));
         }
         let [by_name, by_name_reversed, by_distance, by_distance_reversed] = answers.as_slice()

@@ -103,3 +103,54 @@ async fn every_exception_is_a_tool_that_exists() {
         );
     }
 }
+
+/// A paged tool that cuts its window out of its answer with `.skip(offset)` answers an
+/// offset past the end with an empty success, where the shared rule refuses it (#154).
+/// Every source file that skips by an `offset` must reach the rule: through
+/// `slice_page`, `page`, or `check_offset`.
+#[test]
+fn every_tool_that_skips_by_offset_goes_through_the_shared_rule() {
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates");
+    let mut offenders = Vec::new();
+    let mut scanned = 0;
+    let mut stack = vec![crates];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir)
+            .expect("a readable directory")
+            .flatten()
+        {
+            let path = entry.path();
+            if path.is_dir() {
+                if path
+                    .file_name()
+                    .is_some_and(|n| n == "target" || n == "tests")
+                {
+                    continue;
+                }
+                stack.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs")
+                && path.components().any(|c| c.as_os_str() == "src")
+            {
+                let text = std::fs::read_to_string(&path).expect("a readable source file");
+                scanned += 1;
+                // Test modules in the file may skip freely; what matters is non-test code,
+                // which comes before the test module by this repository's layout.
+                let code = text.split("#[cfg(test)]").next().unwrap_or_default();
+                let skips = code.contains(".skip(offset") || code.contains(".skip(start");
+                let rule = code.contains("slice_page(")
+                    || code.contains("check_offset(")
+                    || code.contains("::page(");
+                if skips && !rule {
+                    offenders.push(path.display().to_string());
+                }
+            }
+        }
+    }
+    assert!(scanned > 50, "only {scanned} source files were scanned");
+    assert!(
+        offenders.is_empty(),
+        "these skip rows by offset without the shared past-the-end rule \
+         (`tn_mcp_common::slice_page`):\n{}",
+        offenders.join("\n")
+    );
+}

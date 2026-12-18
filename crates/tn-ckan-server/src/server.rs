@@ -212,6 +212,10 @@ pub struct CkanMcpServer {
     parsed_files: Arc<tn_cache::Cache<rows::ParsedFile>>,
     /// The per-item reads of the climate, agridata and taxi fan-outs (#160).
     fan_out: Arc<crate::fanout::FanOutCache>,
+    /// Built place listings, so following `next_offset` does not read the portal again.
+    listings: Arc<crate::places::ListingCache>,
+    /// Downloaded PDF files with their source terms, so paging a document downloads it once.
+    pdf_files: Arc<tn_cache::Cache<rows::HeldPdf>>,
     name: String,
     /// Per-tool counters, shared so a bundled process reports one set of
     /// numbers rather than one per portal.
@@ -305,6 +309,8 @@ impl CkanMcpServer {
         Self {
             parsed_files: Arc::new(rows::parsed_files().counted_in(Arc::clone(&metrics))),
             fan_out: Arc::new(crate::fanout::cache().counted_in(Arc::clone(&metrics))),
+            listings: Arc::new(crate::places::listing_cache().counted_in(Arc::clone(&metrics))),
+            pdf_files: Arc::new(rows::pdf_files().counted_in(Arc::clone(&metrics))),
             downloads: Arc::new(rows::Downloads::new(Some(
                 Arc::clone(&metrics) as Arc<dyn tn_http::TransportObserver>
             ))),
@@ -371,14 +377,16 @@ impl CkanMcpServer {
         description = "Find Tunisian museums, classified monuments, archaeological sites and \
             regional libraries by name or near a point, with coordinates. Reads five pinned \
             resources on the culture portal — 1,452 rows on 2026-08-03 — rather than returning \
-            datasets to search yourself. Use find_cultural_events for festivals, which are dated rather than permanent."
+            datasets to search yourself. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent."
     )]
     pub async fn find_cultural_sites(
         &self,
         Parameters(args): Parameters<crate::places::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
         let client = self.registry.pinned(PortalId::Openculture).await?;
-        crate::places::find(&client, "sites", &args).await.map(Json)
+        crate::places::find(&client, "sites", &args, &self.listings)
+            .await
+            .map(Json)
     }
 
     /// Find dated cultural events.
@@ -395,7 +403,7 @@ impl CkanMcpServer {
         description = "Find Tunisian festivals by name or near a point, with coordinates, venue and \
             category where the portal records them. Reads four pinned resources covering Nabeul, \
             Sousse, Tozeur and a national list. Each row names the dataset it came from, because \
-            these cover different years and regions. Use find_cultural_sites for museums and \
+            these cover different years and regions. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_sites for museums and \
             monuments."
     )]
     pub async fn find_cultural_events(
@@ -403,7 +411,7 @@ impl CkanMcpServer {
         Parameters(args): Parameters<crate::places::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
         let client = self.registry.pinned(PortalId::Openculture).await?;
-        crate::places::find(&client, "events", &args)
+        crate::places::find(&client, "events", &args, &self.listings)
             .await
             .map(Json)
     }
@@ -433,7 +441,7 @@ impl CkanMcpServer {
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
         Ok(Json(
-            rows::read_pdf(client, profile, &self.downloads, &args).await?,
+            rows::read_pdf(client, profile, &self.pdf_files, &self.downloads, &args).await?,
         ))
     }
 
@@ -452,14 +460,14 @@ impl CkanMcpServer {
             coordinates. Reads five pinned resources on the transport portal — 10,902 stops on \
             2026-08-03 — covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station \
             files. Each row names the dataset it came from, because the resources overlap and \
-            disagree."
+            disagree. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat."
     )]
     pub async fn find_transport_stops(
         &self,
         Parameters(args): Parameters<crate::places::FindArgs>,
     ) -> Result<Json<ResultEnvelope<crate::places::Places>>, ToolFailure> {
         let client = self.registry.pinned(PortalId::Transport).await?;
-        crate::places::find_transport(&client, &args)
+        crate::places::find_transport(&client, &args, &self.listings)
             .await
             .map(Json)
     }
@@ -510,7 +518,8 @@ impl CkanMcpServer {
             no origin, destination or line-id fields to filter on: every resource in the dataset \
             consumed its header row into its column name, so one free-text blob per row is all that \
             exists, and splitting it would invent structure that cannot be checked against the \
-            source."
+            source. Resources that did not answer or have no column to read, and rows with no text, are \
+            counted in caveats; `resources_read` counts only the resources that contributed."
     )]
     pub async fn find_taxi_lines(
         &self,
@@ -2341,6 +2350,61 @@ pub(crate) mod tests {
         CkanMcpServer::new("test", Arc::new(registry))
     }
 
+    /// #154: `query_tabular_dataset` follows the one past-the-end rule when DataStore
+    /// reports a total: an offset at the last row works, one at or beyond the total is
+    /// refused rather than answered with an empty page.
+    #[tokio::test]
+    async fn query_tabular_dataset_refuses_an_offset_past_the_total() {
+        let resource_id = "c7b11fad-3da8-4f67-a8da-c7ef33cd1233";
+        let resource = serde_json::json!({
+            "id": resource_id,
+            "package_id": "0b0e1b7a-0000-4000-8000-000000000001",
+            "name": "r",
+            "url": "https://catalog.data.gov.tn/r.csv",
+            "format": "CSV",
+            "datastore_active": true,
+        });
+        let rows = serde_json::json!({
+            "success": true,
+            "result": {
+                "resource_id": resource_id,
+                "fields": [{ "id": "_id", "type": "int" }, { "id": "a", "type": "text" }],
+                "records": [{ "_id": 5, "a": "x" }],
+                "total": 5,
+            },
+        });
+        let server = server_routing(vec![
+            (
+                "resource_show",
+                serde_json::json!({ "success": true, "result": resource }).to_string(),
+            ),
+            ("datastore_search", rows.to_string()),
+        ])
+        .await;
+        let ask = |offset: u32| {
+            let args = serde_json::from_value(
+                serde_json::json!({ "resource_id": resource_id, "offset": offset }),
+            )
+            .expect("args");
+            let server = &server;
+            async move { server.query_tabular_dataset(Parameters(args)).await }
+        };
+        assert!(ask(4).await.is_ok(), "the last row starts a page");
+        for offset in [5, 6, 1000] {
+            let refused = ask(offset).await.err().expect("past the end is refused");
+            assert_eq!(
+                refused.kind(),
+                tn_mcp_common::ToolErrorKind::InvalidArguments,
+                "{offset}"
+            );
+            assert!(
+                refused.message().contains("offset"),
+                "{}",
+                refused.message()
+            );
+        }
+    }
+
     /// A server over one portal, data.gov.tn, answering each action with its own body:
     /// the body whose action the request path names, or the last one.
     async fn server_routing(bodies: Vec<(&'static str, String)>) -> CkanMcpServer {
@@ -2369,6 +2433,13 @@ pub(crate) mod tests {
     /// A loopback portal answering each action with its own body: the body whose action
     /// the request path names, or the last one. Returns its base URL.
     pub(crate) async fn routing_portal(bodies: Vec<(&'static str, String)>) -> String {
+        routing_portal_counted(bodies).await.0
+    }
+
+    /// A loopback portal answering each request with `body_for(request line)`.
+    pub(crate) async fn answering_portal(
+        body_for: impl Fn(&str) -> String + Send + 'static,
+    ) -> String {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
@@ -2376,6 +2447,40 @@ pub(crate) mod tests {
         let base = format!("http://{}", listener.local_addr().expect("address"));
         tokio::spawn(async move {
             while let Ok((mut socket, _)) = listener.accept().await {
+                let mut request = vec![0_u8; 8192];
+                let read = socket.read(&mut request).await.unwrap_or(0);
+                let line = String::from_utf8_lossy(request.get(..read).unwrap_or_default())
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned();
+                let body = body_for(&line);
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\
+                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+                let _ = socket.shutdown().await;
+            }
+        });
+        base
+    }
+
+    /// [`routing_portal`], and the number of requests it has answered so far.
+    pub(crate) async fn routing_portal_counted(
+        bodies: Vec<(&'static str, String)>,
+    ) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let requests = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = Arc::clone(&requests);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let base = format!("http://{}", listener.local_addr().expect("address"));
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 let mut request = vec![0_u8; 8192];
                 let read = socket.read(&mut request).await.unwrap_or(0);
                 let line = String::from_utf8_lossy(request.get(..read).unwrap_or_default())
@@ -2398,7 +2503,7 @@ pub(crate) mod tests {
                 let _ = socket.shutdown().await;
             }
         });
-        base
+        (base, requests)
     }
 
     /// A dataset the national catalogue copied says so, names the original, and every

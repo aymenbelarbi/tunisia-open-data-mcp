@@ -239,6 +239,34 @@ pub const fn check_offset(offset: usize, total: usize) -> Result<(), PastTheEnd>
     }
 }
 
+/// The page of `items` that starts at `offset` and holds at most `limit`, refusing an
+/// `offset` that starts no page (#154).
+///
+/// The one way a tool that holds its whole answer in memory cuts a window out of it, so
+/// that the past-the-end rule of [`check_offset`] is written once: a tool that wrote
+/// `.skip(offset).take(limit)` itself answered an offset past the end with an empty
+/// success, where the others refused it. A conformance test fails on that spelling.
+///
+/// # Errors
+///
+/// [`PastTheEnd`] under the rule of [`check_offset`].
+///
+/// # Examples
+///
+/// ```
+/// use tn_mcp_common::slice_page;
+///
+/// let items = [1, 2, 3, 4, 5];
+/// assert_eq!(slice_page(&items, 3, 5).unwrap(), [4, 5]);
+/// assert_eq!(slice_page(&items, 0, 2).unwrap(), [1, 2]);
+/// assert!(slice_page(&items, 5, 2).is_err());
+/// ```
+pub fn slice_page<T>(items: &[T], offset: usize, limit: usize) -> Result<&[T], PastTheEnd> {
+    check_offset(offset, items.len())?;
+    let rest = items.get(offset..).unwrap_or_default();
+    Ok(rest.get(..limit).unwrap_or(rest))
+}
+
 /// What a tool tells the model about one of its arguments.
 ///
 /// The title and description schemars derived from the doc comment on
@@ -271,6 +299,27 @@ mod tests {
     use super::*;
 
     const W: Window = Window::new(50, 200);
+
+    /// #154: the one rule for every paged tool that holds its answer in memory.
+    #[test]
+    fn slice_page_follows_the_past_the_end_rule() {
+        let items: Vec<u32> = (0..5).collect();
+        assert_eq!(
+            slice_page(&items, 4, 10).unwrap(),
+            [4],
+            "the last item starts a page"
+        );
+        assert!(slice_page(&items, 5, 10).is_err(), "at the end");
+        assert!(slice_page(&items, 500, 10).is_err(), "far beyond");
+        let none: [u32; 0] = [];
+        assert!(
+            slice_page(&none, 0, 10).unwrap().is_empty(),
+            "an empty first page is the answer"
+        );
+        assert!(slice_page(&none, 1, 10).is_err());
+        let refused = slice_page(&items, 9, 2).unwrap_err();
+        assert_eq!((refused.offset, refused.total), (9, 5));
+    }
 
     #[test]
     fn absent_yields_the_default() {

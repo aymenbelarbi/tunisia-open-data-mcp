@@ -795,7 +795,7 @@
       "readOnlyHint": true,
       "title": "Find cultural events"
     },
-    "description": "Find Tunisian festivals by name or near a point, with coordinates, venue and category where the portal records them. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names the dataset it came from, because these cover different years and regions. Use find_cultural_sites for museums and monuments. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Find Tunisian festivals by name or near a point, with coordinates, venue and category where the portal records them. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names the dataset it came from, because these cover different years and regions. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_sites for museums and monuments. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1115,7 +1115,7 @@
       "readOnlyHint": true,
       "title": "Find cultural sites"
     },
-    "description": "Find Tunisian museums, classified monuments, archaeological sites and regional libraries by name or near a point, with coordinates. Reads five pinned resources on the culture portal — 1,452 rows on 2026-08-03 — rather than returning datasets to search yourself. Use find_cultural_events for festivals, which are dated rather than permanent. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Find Tunisian museums, classified monuments, archaeological sites and regional libraries by name or near a point, with coordinates. Reads five pinned resources on the culture portal — 1,452 rows on 2026-08-03 — rather than returning datasets to search yourself. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1435,7 +1435,7 @@
       "readOnlyHint": true,
       "title": "Find shared-taxi lines"
     },
-    "description": "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each line comes back as the portal's own free-text description, verbatim — mostly Arabic script, French on some governorates — so search `query` in the language the file uses. `governorate` takes French or Arabic, e.g. `Sfax` or `صفاقس`. There are no origin, destination or line-id fields to filter on: every resource in the dataset consumed its header row into its column name, so one free-text blob per row is all that exists, and splitting it would invent structure that cannot be checked against the source. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each line comes back as the portal's own free-text description, verbatim — mostly Arabic script, French on some governorates — so search `query` in the language the file uses. `governorate` takes French or Arabic, e.g. `Sfax` or `صفاقس`. There are no origin, destination or line-id fields to filter on: every resource in the dataset consumed its header row into its column name, so one free-text blob per row is all that exists, and splitting it would invent structure that cannot be checked against the source. Resources that did not answer or have no column to read, and rows with no text, are counted in caveats; `resources_read` counts only the resources that contributed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1706,7 +1706,7 @@
       "readOnlyHint": true,
       "title": "Find transport stops"
     },
-    "description": "Find Tunisian bus, metro and rail stops by name or near a point, with coordinates. Reads five pinned resources on the transport portal — 10,902 stops on 2026-08-03 — covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station files. Each row names the dataset it came from, because the resources overlap and disagree. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Find Tunisian bus, metro and rail stops by name or near a point, with coordinates. Reads five pinned resources on the transport portal — 10,902 stops on 2026-08-03 — covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station files. Each row names the dataset it came from, because the resources overlap and disagree. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

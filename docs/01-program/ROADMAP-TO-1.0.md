@@ -109,6 +109,9 @@ release notes list it:
 | 2026-12-18 | Reading a cached file through read_tabular_resource used to call resource_show on the portal before it looked at the cache, so every page of a cached file cost  | #153 | every step passed; the counts are in the pull request |
 | 2026-12-18 | The climate station listing, the agridata table finders and the taxi lines tool each issued one DataStore read per item with nothing cached, bounded only by the | #160 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-18 | Get_climate_observations applied from and to to one page of the newest 2,000 rows, so a window older than that returned nothing and the reach was stated only in | #188 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-18 | Paged tools disagreed about an offset past the end: some refused it, while search_interior_datasets, read_environment_inventory, read_tabular_resource and query | #154 | every step passed; the counts are in the pull request |
+| 2026-12-18 | Every page of a find_* listing re-read every pinned resource and every page of a PDF downloaded the file again. The merged, validated place listing of each port | #157 | every step passed; the counts are in the pull request |
+| 2026-12-18 | The place and taxi tools dropped rows silently: rows with no name, no usable coordinate or a point outside Tunisia in find_cultural_sites, find_cultural_events  | #158 | every step passed; the counts are in the pull request |
 
 ## What is next
 

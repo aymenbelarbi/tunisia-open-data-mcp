@@ -884,10 +884,8 @@ impl InterieurMcpServer {
 
         // Every string below is written by a ministry CMS and reaches a model.
         let mut clean = Sanitiser::new(Budget::default());
-        let datasets: Vec<InteriorDataset> = matches
+        let datasets: Vec<InteriorDataset> = tn_mcp_common::slice_page(&matches, offset, limit)?
             .iter()
-            .skip(offset)
-            .take(limit)
             .map(|row| InteriorDataset {
                 // The key the caller passes back, so never cut short: only hidden and
                 // control characters go, which no real slug (`[a-z0-9-]`) has. It used to

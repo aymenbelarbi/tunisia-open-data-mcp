@@ -51,6 +51,7 @@ async fn account_for_what_each_resource_contributes() {
                 limit: Some(200),
                 ..args()
             },
+            &tn_ckan_server::listing_cache(),
         )
         .await
         .expect("find");
@@ -80,9 +81,10 @@ async fn sites_come_back_named_and_placed() {
         return;
     };
 
-    let envelope = tn_ckan_server::find_cultural(&client, "sites", &args())
-        .await
-        .expect("sites");
+    let envelope =
+        tn_ckan_server::find_cultural(&client, "sites", &args(), &tn_ckan_server::listing_cache())
+            .await
+            .expect("sites");
     let found = &envelope.data;
 
     println!(
@@ -136,9 +138,10 @@ async fn events_come_back_from_every_pinned_resource() {
         return;
     };
 
-    let envelope = tn_ckan_server::find_cultural(&client, "events", &args())
-        .await
-        .expect("events");
+    let envelope =
+        tn_ckan_server::find_cultural(&client, "events", &args(), &tn_ckan_server::listing_cache())
+            .await
+            .expect("events");
     let found = &envelope.data;
 
     println!("events: {} matched", found.matched);
@@ -191,9 +194,14 @@ async fn a_radius_search_returns_only_what_is_inside_it() {
         ..args()
     };
 
-    let envelope = tn_ckan_server::find_cultural(&client, "sites", &near_tunis)
-        .await
-        .expect("radius search");
+    let envelope = tn_ckan_server::find_cultural(
+        &client,
+        "sites",
+        &near_tunis,
+        &tn_ckan_server::listing_cache(),
+    )
+    .await
+    .expect("radius search");
     let found = &envelope.data;
 
     println!("{} sites within 30 km of Tunis", found.matched);
@@ -219,9 +227,10 @@ async fn a_radius_search_returns_only_what_is_inside_it() {
     assert!(distances.is_sorted(), "results are not ordered by distance");
 
     // And a radius returns fewer than the whole country.
-    let everywhere = tn_ckan_server::find_cultural(&client, "sites", &args())
-        .await
-        .expect("unfiltered");
+    let everywhere =
+        tn_ckan_server::find_cultural(&client, "sites", &args(), &tn_ckan_server::listing_cache())
+            .await
+            .expect("unfiltered");
     assert!(
         found.matched < everywhere.data.matched,
         "a 30 km radius returned as much as the whole country"
@@ -239,9 +248,10 @@ async fn a_name_search_narrows_the_result() {
         query: Some("musee".to_owned()),
         ..args()
     };
-    let envelope = tn_ckan_server::find_cultural(&client, "sites", &bardo)
-        .await
-        .expect("name search");
+    let envelope =
+        tn_ckan_server::find_cultural(&client, "sites", &bardo, &tn_ckan_server::listing_cache())
+            .await
+            .expect("name search");
 
     println!("{} sites matching `musee`", envelope.data.matched);
     for place in envelope.data.places.iter().take(5) {
