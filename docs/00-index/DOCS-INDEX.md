@@ -152,7 +152,7 @@ Decisions the audit proposed, all decided on 2026-12-13. Each record states its 
 - 06-runbooks/troubleshooting.md
 - 06-runbooks/cache-refresh.md
 - 06-runbooks/incident-response.md
-- 06-runbooks/after-pushing.md — reading the workflow result, and telling a failing job from
-  one that never ran
+- 06-runbooks/after-pushing.md — the local gate is the verdict on a commit: the check to make
+  before pushing, and what a local run cannot see
 - 06-runbooks/local-gate.md — the local run that decides a merge, and what replaces each workflow
 - 06-runbooks/release-local.md — building, checking and packaging a release without GitHub Actions
