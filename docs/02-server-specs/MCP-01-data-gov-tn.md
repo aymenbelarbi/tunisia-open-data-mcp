@@ -16,7 +16,7 @@
 
 Built and merged, as `tn-datagovtn-mcp` and as one of the four portals in the bundled
 `tn-opendata-mcp`. The spec's § 5 names are the design intent; these are what `tools/list`
-returns. `tn-datagovtn-mcp` serves the ten tools in the second table below; the golden list is
+returns. `tn-datagovtn-mcp` serves eleven tools: the rows above that are built, and those in the second table below; the golden list is
 [`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt).
 
 | Spec name | Implemented as | Notes |
