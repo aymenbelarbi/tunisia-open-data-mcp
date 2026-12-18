@@ -59,7 +59,7 @@ Counts are of what the fixtures hold on their recording dates, not of the portal
 |---|---|---|
 | `catalog.agridata.tn` (CKAN) | 183 DataStore resources in 149 datasets (survey of 2026-08-03) and 360 resources in 271 datasets matching production, water, dam or fishing terms (same date); 310 distinct datasets together | The portal listed 1,132 datasets on 2026-08-01 ([RECON](RECON-2026-08.md)); datasets with no DataStore resource, and files that are not in the DataStore, were not examined |
 | `www.openculture.gov.tn` (CKAN) | 87 DataStore resources in 66 datasets that matched festival, heritage, library or museum terms (2026-08-03) | 328 datasets on 2026-08-01; datasets that matched none of the four terms; files that are not in the DataStore |
-| `catalogue-data.transport.tn` (CKAN) | 177 DataStore resources in 92 datasets (2026-08-03) and the 21 taxi resources (2026-08-03) | 136 datasets on 2026-08-01; files that are not in the DataStore |
+| `catalogue-data.transport.tn` (CKAN) | 177 DataStore resources in 92 datasets (2026-08-03); the 20 DataStore-active taxi resources of `taxis-collectifs` are among them, and a second taxi survey of the same date lists one further resource of that dataset | 136 datasets on 2026-08-01; files that are not in the DataStore |
 | `catalog.data.gov.tn` (CKAN) | One recorded catalogue record for the contact fields only (below) | No DataStore schema survey exists for it. It harvests the sector portals, so most of its rows are those of the three portals above, which is expected but not shown by the survey |
 | `opendata.interieur.gov.tn` (HTML crawl) | Twelve recorded pages: listings, one dataset detail page, tables of governorates, delegations and capitals. The tables seen carry place names, counts and coordinates | **No column inventory of its 210 datasets exists** (RECON, 2026-08-01). The detail page links a page headed "Liste des cadres chargés du dossier d’accès", a list of officials; the page behind that link was not recorded and not examined |
 | `environnement.gov.tn` (XLSX) | One recorded workbook, the ANGED inventory of datasets. Its columns are direction, titles, descriptions, keywords, periodicity, collection years and geographic coverage: a catalogue of datasets, not person-level rows | The other six workbooks of the seven RECON counted were not recorded and not examined |
@@ -95,6 +95,7 @@ the tables had no column that matched or the match was set aside.
 |---|---|---|
 | `Nom du groupement` | `groupements-de-developpement-agricole-gouvernorat-de-kef` | name of a group; unclear whether any name is a person |
 | `nom` | `station-kebili-avfa` | one-row station resource; what the name designates is not shown |
+| `Client` | `evolution-du-tarif-de-vente-du-m3-d-eau-en-millime_secadenord` | customer column of a water tariff resource; may be a category, a company or a person |
 
 ### openculture
 

@@ -17,11 +17,11 @@ fn the_entry_template_asks_the_personal_data_question() {
         .split("## 7. Entry template for a new source")
         .nth(1)
         .expect("RECON has an entry template section");
-    let item = template
-        .lines()
-        .find(|line| line.starts_with("6. **Personal data.**"))
+    let start = template
+        .find("6. **Personal data.**")
         .expect("the template has a numbered personal-data question");
-    assert!(item.contains("Personal data"));
+    let item = &template[start..];
+    let item = &item[..item.find("\n7. ").expect("item 6 is followed by item 7")];
     for class in [
         "no personal data",
         "organisational contact",
@@ -29,10 +29,11 @@ fn the_entry_template_asks_the_personal_data_question() {
         "unknown",
     ] {
         assert!(
-            template.contains(class),
-            "the template names the class `{class}`"
+            item.contains(class),
+            "the personal-data question names the class `{class}`"
         );
     }
+    assert!(item.contains("PERSONAL-DATA-REGISTER-2026-12-18.md"));
     assert!(
         root.join("docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md")
             .is_file(),
