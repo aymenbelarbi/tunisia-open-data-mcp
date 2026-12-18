@@ -818,6 +818,45 @@ fn page_list(numbers: &[u32]) -> String {
         .join(", ")
 }
 
+/// A downloaded PDF with what the answer needs besides its bytes: what the cache holds.
+///
+/// The download URL and the source terms are read with the file and kept with it, so a page
+/// served from the held file asks the portal for nothing: no `resource_show`, no
+/// `package_show` (#157, as `ParsedFile` does for spreadsheets, #153).
+#[derive(Debug, Serialize, serde::Deserialize)]
+pub struct HeldPdf {
+    bytes: Vec<u8>,
+    /// Kept as text: it was parsed with `Url::parse` before it was stored.
+    url: String,
+    terms: tn_mcp_common::terms::SourceTerms,
+}
+
+impl HeldPdf {
+    /// The file's size, for the byte budget; the URL and terms are a few hundred bytes.
+    fn approximate_bytes(&self) -> usize {
+        self.bytes.len()
+    }
+}
+
+/// The PDF under `key`, downloaded (after one `resource_show`) only when it is not held
+/// within the window.
+///
+/// Concurrent callers share one download. The age is that of the held copy, so a page
+/// served from it says how old the file is.
+async fn held_download<F, Fut>(
+    files: &Cache<HeldPdf>,
+    key: &tn_mcp_security::SafeKey,
+    download: F,
+) -> Result<(Arc<HeldPdf>, tn_mcp_common::CacheAge), ToolFailure>
+where
+    F: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = Result<HeldPdf, ToolFailure>> + Send + 'static,
+{
+    let held = files.get_or_refresh(key, download).await?;
+    let age = tn_mcp_common::CacheAge::new(held.freshness.age(), held.freshness.is_stale());
+    Ok((held.value, age))
+}
+
 /// Download a PDF resource and return its text.
 ///
 /// # Errors
@@ -828,45 +867,67 @@ fn page_list(numbers: &[u32]) -> String {
 pub async fn read_pdf(
     client: &CkanClient,
     profile: &PortalProfile,
-    downloads: &Downloads,
+    files: &Cache<HeldPdf>,
+    downloads: &Arc<Downloads>,
     args: &PdfArgs,
 ) -> Result<ResultEnvelope<PdfResult>, ToolFailure> {
     let resource_id = catalog::checked_resource_id(&args.resource_id)?;
     let pages = PAGES.resolve_usize(args.pages);
     let from_page = args.from_page.unwrap_or(1).max(1) as usize;
 
-    let resource = client.resource_show(resource_id).await?;
-    let terms = resource_terms(client, profile, &resource).await;
+    // The file is held, not its text: extraction is bounded to the window asked for, and
+    // what a page of a document costs is the download. The resource record is read inside
+    // the refresh, so every page after the first, within the parsed-file window, is served
+    // from the held file with no portal call at all (#157, ADR-0010).
+    tn_mcp_common::progress::phase("downloading the PDF");
+    let key = tn_mcp_common::cache_key(&format!("pdf-{}-{resource_id}", profile.id.as_str()))?;
+    let (client, profile_for_refresh) = (client.clone(), *profile);
+    let (fetching, resource_for_refresh) = (Arc::clone(downloads), resource_id.to_owned());
+    let (file, age) = held_download(files, &key, || async move {
+        let resource = client.resource_show(&resource_for_refresh).await?;
 
-    // Decided before anything is fetched, as with the tabular path: an XLSX
-    // sent here should cost no download at all.
-    let declared = resource
-        .format
-        .as_deref()
-        .or(resource.mimetype.as_deref())
-        .unwrap_or("");
-    if !declared.to_ascii_lowercase().contains("pdf") {
-        return Err(ToolFailure::new(
-            ToolErrorKind::UnsupportedResource,
-            format!("resource {resource_id} is `{declared}`, not a PDF"),
-        )
-        .suggesting("Use read_tabular_resource for XLSX, XLS and CSV resources."));
-    }
+        // Decided before anything is fetched, as with the tabular path: an XLSX
+        // sent here should cost no download at all.
+        let declared = resource
+            .format
+            .as_deref()
+            .or(resource.mimetype.as_deref())
+            .unwrap_or("");
+        if !declared.to_ascii_lowercase().contains("pdf") {
+            return Err(ToolFailure::new(
+                ToolErrorKind::UnsupportedResource,
+                format!("resource {resource_for_refresh} is `{declared}`, not a PDF"),
+            )
+            .suggesting("Use read_tabular_resource for XLSX, XLS and CSV resources."));
+        }
 
-    let url = Url::parse(&resource.url).map_err(|e| {
+        let url = Url::parse(&resource.url).map_err(|e| {
+            ToolFailure::new(
+                ToolErrorKind::UpstreamRejected,
+                format!("the portal gave an unusable download URL for {resource_for_refresh}: {e}"),
+            )
+        })?;
+        let terms = resource_terms(&client, &profile_for_refresh, &resource).await;
+        let bytes = fetching.fetch(&url).await?;
+        Ok(HeldPdf {
+            bytes,
+            url: url.to_string(),
+            terms,
+        })
+    })
+    .await?;
+    let url = Url::parse(&file.url).map_err(|e| {
         ToolFailure::new(
-            ToolErrorKind::UpstreamRejected,
-            format!("the portal gave an unusable download URL for {resource_id}: {e}"),
+            ToolErrorKind::Internal,
+            format!("a held download URL for {resource_id} no longer parses: {e}"),
         )
     })?;
-
-    tn_mcp_common::progress::phase("downloading the PDF");
-    let bytes = downloads.fetch(&url).await?;
+    let terms = file.terms.clone();
     let limits = IngestLimits::default().with_max_rows(pages);
     let file_at = redact_url(&url);
     tn_mcp_common::progress::phase("extracting the PDF's text");
     let text = tn_mcp_common::off_the_workers("reading the PDF", move || {
-        tn_tabular::extract_pdf_pages(&bytes, &limits, from_page).map_err(|e| {
+        tn_tabular::extract_pdf_pages(&file.bytes[..], &limits, from_page).map_err(|e| {
             // Every one of these is a fact about the document, not a fault in the
             // request — including the scanned-image case, which is why it reaches
             // the model as readable text rather than an opaque protocol error. A
@@ -902,15 +963,7 @@ pub async fn read_pdf(
         source_url: redact_url(&url),
     };
 
-    // The PDF path downloads on every call and caches nothing, so there is no age.
-    Ok(finish(
-        result,
-        profile,
-        Source::Download(&url),
-        caveats,
-        tn_mcp_common::CacheAge::NOW,
-    )
-    .with_terms(terms))
+    Ok(finish(result, profile, Source::Download(&url), caveats, age).with_terms(terms))
 }
 
 /// File extensions that are not top-level domains, for [`host_is_really_a_filename`].
@@ -1238,6 +1291,21 @@ pub fn parsed_file_cache() -> Arc<Cache<ParsedFile>> {
     Arc::new(parsed_files())
 }
 
+/// A cache of downloaded PDF files for [`read_pdf`], for a caller outside the server.
+#[must_use]
+pub fn pdf_file_cache() -> Arc<Cache<HeldPdf>> {
+    Arc::new(pdf_files())
+}
+
+/// Downloaded PDF files, for `read_pdf_resource`: the parsed-file window (24 hours and 24
+/// hours of grace) and the same 256 MiB byte budget, weighed by file size.
+pub(crate) fn pdf_files() -> Cache<HeldPdf> {
+    Cache::in_memory_within(
+        presets::parsed_files().with_max_entries(16),
+        ByteBudget::new(presets::PARSED_FILES_BYTES, HeldPdf::approximate_bytes),
+    )
+}
+
 /// The parsed-files cache itself, for a server to count into its metrics before
 /// sharing it.
 pub(crate) fn parsed_files() -> Cache<ParsedFile> {
@@ -1290,6 +1358,34 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    /// #157: paging a PDF within the freshness window downloads the file once.
+    #[tokio::test]
+    async fn paging_a_pdf_downloads_the_file_once() {
+        let files = pdf_files();
+        let key = tn_mcp_common::cache_key("pdf-paging").unwrap();
+        let downloads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        for _ in 0..3 {
+            let counted = Arc::clone(&downloads);
+            let (bytes, age) = held_download(&files, &key, || async move {
+                counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Ok(HeldPdf {
+                    bytes: b"%PDF-1.4 a file".to_vec(),
+                    url: "https://example.test/a.pdf".to_owned(),
+                    terms: tn_mcp_common::terms::SourceTerms::for_portal("opendata"),
+                })
+            })
+            .await
+            .expect("the file");
+            assert_eq!(&bytes.bytes[..], b"%PDF-1.4 a file");
+            assert!(!age.is_stale());
+        }
+        assert_eq!(
+            downloads.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "every page after the first must come from the held file"
+        );
     }
 
     /// `from_page` past the last page is refused with the page count (review TEST-06).

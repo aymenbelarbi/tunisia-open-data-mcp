@@ -71,8 +71,8 @@ pub use climate::{
 pub use columns::{Field, has_coordinates, resolve, resolve_all};
 pub use fanout::{FanOutCache, cache as fan_out_cache};
 pub use places::{
-    FindArgs, Place, Places, find as find_cultural, find_in as find_places,
-    find_transport as find_transport_stops,
+    FindArgs, Listing, ListingCache, Place, Places, find as find_cultural, find_in as find_places,
+    find_transport as find_transport_stops, listing_cache,
 };
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
 pub use registry::{
@@ -83,8 +83,9 @@ pub use resource_map::{
     MapError, MappedResource, ResourceHealth, ResourceMap, Validation, validate,
 };
 pub use rows::{
-    Downloads, ParsedFile, PdfArgs, PdfResult, QueryArgs, QueryColumn, QueryOutcome, QueryResult,
-    ReadArgs, TabularColumn, TabularResult, parsed_file_cache, read_pdf, read_tabular,
+    Downloads, HeldPdf, ParsedFile, PdfArgs, PdfResult, QueryArgs, QueryColumn, QueryOutcome,
+    QueryResult, ReadArgs, TabularColumn, TabularResult, parsed_file_cache, pdf_file_cache,
+    read_pdf, read_tabular,
 };
 pub use runtime::{RunError, init_tracing, run_binary, serve};
 pub use server::{

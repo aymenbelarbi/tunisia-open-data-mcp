@@ -131,8 +131,10 @@ caller; a preset with none is deleted rather than kept for later (CODE-17):
 | Per-item reads of the climate, agridata and taxi fan-outs | 10 min | none | One cached, single-flighted DataStore read per station vocabulary, table schema and taxi line resource, so identical concurrent calls make one set of requests (#160). No grace: DataStore rows are live (ADR-0010), so a failed read is reported with its kind, never answered from an old value. |
 | INS catalogue (78 cubes) | 24 h | 12 h | Metadata only. |
 | HTML crawl indices | 12 h | 12 h | The interior catalogue (210 datasets, 21 pages in each language). The host is flaky. |
-| **INS observations** | **never** | — | MCP-03 requires downtime to fail clearly rather than serve old statistics. No cache exists for them. |
-| **CKAN catalogue metadata and DataStore rows** | **never** | — | Not implemented: every discovery call and row query goes to the portal. A cached listing would survive an outage, but none is built. |
+| Merged place listings (`find_*` tools, one per portal and collection) | 5 min | none | Following `next_offset` through a listing would otherwise repeat the whole read of every pinned resource on every page (#157). A chosen default, not measured (ADR-0010). Never served stale: a read that fails or stops short is not held, and the next call reads again. The answer carries the listing's age. |
+| Downloaded PDF files (`read_pdf_resource`, by resource id) | 24 h | 24 h | The parsed-file window. Paging a document downloads it once; the text of the requested pages is extracted from the held file on each call. |
+| **INS observations** | **never** | — | MCP-03 requires downtime to fail clearly rather than serve old statistics. No cache exists for them, and no continuation token is issued (ADR-0006 adds none in v1), so each page of a long answer is a fresh fetch and parse. Recorded as the reason in #157; a window with the age reported would hold old statistics through an outage, which MCP-03 forbids. |
+| **CKAN catalogue metadata and DataStore rows** | **never** | — | Every discovery call and row query goes to the portal. The one exception is the merged place listing above, built from DataStore rows and held for five minutes. |
 
 Until 2026-12-11 this table also gave CKAN metadata 1 h with 6 h of grace and DataStore
 rows 5 minutes, from presets nothing called. The runbook told operators to refresh a CKAN
@@ -153,6 +155,8 @@ caller chooses and holding large values has a byte budget as well.
 | CKAN servers' parsed files (resource id) | 64 | 256 MiB | Tens of thousands of resource ids, and a table can hold five million cells. |
 | Environment ministry's parsed workbooks | 256 | 256 MiB | Seven workbooks, but each parses to a full table. |
 | Interior ministry's dataset pages (slug) | 256 | 256 MiB | 210 pages of 40 to 250 KB of HTML each, 10 to 20 MB if every one is cached; the budget is a ceiling, not a constraint. |
+| CKAN servers' downloaded PDF files (resource id) | 16 | 256 MiB | A report can run to hundreds of pages and tens of megabytes. |
+| CKAN servers' place listings (portal and collection) | 16 | 32 MiB | The largest, the transport stops, is 10,902 rows and about a megabyte; there are five collections. |
 | INS dimensions (cube and dimension) | 256 | 128 MiB | 78 cubes; the indicator tree is 2.3 MB on the wire. |
 | Single-key caches: INS catalogue, crawl indices | 256 | — | One value each. |
 
@@ -242,7 +246,9 @@ ever collide with it, without a runtime check.
   and ages with the file: a re-pointed file can be served for up to the 24 h plus 24 h
   stated maximum age, and the answer says how old it is. A refresh calls `resource_show`
   again and downloads from the record's current URL; if that fails inside the grace the
-  cached file is served labelled stale. Discovery tools keep reading the portal live.
+  cached file is served labelled stale. Discovery tools keep reading the portal live. A PDF
+  is held as a file (the PDF row), and the `find_*` listings are the one built answer held,
+  for five minutes.
 - **DataStore rows, except the per-item reads of three fan-outs.** `list_climate_stations`,
   the agridata table finders and `find_taxi_lines` read one resource per item. Those reads
   (station vocabularies, table schemas, taxi line pages) are cached for 10 minutes with

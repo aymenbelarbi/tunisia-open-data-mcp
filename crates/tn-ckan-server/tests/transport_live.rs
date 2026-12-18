@@ -58,6 +58,7 @@ async fn stops_come_back_placed_and_inside_tunisia() {
             within_km: None,
             limit: Some(200),
         },
+        &tn_ckan_server::listing_cache(),
     )
     .await
     .expect("stops");
@@ -160,6 +161,7 @@ async fn a_radius_search_over_stops_is_ordered_and_bounded() {
             within_km: Some(10.0),
             limit: Some(200),
         },
+        &tn_ckan_server::listing_cache(),
     )
     .await
     .expect("radius search");
@@ -349,14 +351,9 @@ async fn a_pdf_with_a_text_layer_reads_and_a_scan_is_refused_with_a_reason() {
             resource_id: resource_id.clone(),
             pages: Some(2),
         };
-        match tn_ckan_server::read_pdf(
-            &client,
-            &profile,
-            &tn_ckan_server::Downloads::default(),
-            &args,
-        )
-        .await
-        {
+        let pdfs = tn_ckan_server::pdf_file_cache();
+        let downloads = std::sync::Arc::new(tn_ckan_server::Downloads::default());
+        match tn_ckan_server::read_pdf(&client, &profile, &pdfs, &downloads, &args).await {
             Ok(envelope) => {
                 let text = &envelope.data;
                 let chars: usize = text.pages.iter().map(String::len).sum();
@@ -381,14 +378,9 @@ async fn a_pdf_with_a_text_layer_reads_and_a_scan_is_refused_with_a_reason() {
                         from_page: text.next_page,
                         ..args
                     };
-                    let next = tn_ckan_server::read_pdf(
-                        &client,
-                        &profile,
-                        &tn_ckan_server::Downloads::default(),
-                        &on,
-                    )
-                    .await
-                    .expect("the next pages of a document just read");
+                    let next = tn_ckan_server::read_pdf(&client, &profile, &pdfs, &downloads, &on)
+                        .await
+                        .expect("the next pages of a document just read");
                     assert_eq!(next.data.from_page, 3);
                     assert!(next.data.returned >= 1);
                     println!("  READ ON     from page 3, {} pages", next.data.returned);

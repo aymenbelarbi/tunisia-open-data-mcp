@@ -94,6 +94,14 @@ const CACHE_SITES: &[CacheSite] = &[
                              grace, so a value is never served stale",
     },
     CacheSite {
+        file: "crates/tn-ckan-server/src/places.rs",
+        caches: "the merged place listing of each portal collection",
+        surfaces: "cached.freshness.age()",
+        reaches_the_caller: "ResultEnvelope::from_cache in find_in_on. The policy has no \
+                             grace, so the age is the time since the read and the answer is \
+                             never stale",
+    },
+    CacheSite {
         file: "crates/tn-html-crawl/src/environnement_server.rs",
         caches: "the workbook discovery, and each parsed inventory table",
         surfaces: "cache_age(&",

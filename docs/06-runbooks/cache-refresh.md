@@ -14,6 +14,8 @@ served during refresh; a **partial** cache must never be presented as complete.
 |---|---|---|---|
 | CKAN catalogue metadata | MCP-01/02/04/05 | **not cached** | Every discovery call goes to the portal (CODE-17) |
 | DataStore rows | MCP-01/02/04/05 | **not cached** | Every row query goes to the portal |
+| Merged place listings | MCP-04/05 | 5 minutes, no grace | Held so paging a `find_*` listing reads the portal once; never served stale |
+| Downloaded PDF files | all CKAN servers | 24 hours, 24 hours grace | Paging a PDF downloads it once |
 | Parsed tabular files | all (via `tabular`) | 24 hours, 24 hours grace | Files change rarely; parsing is expensive |
 | Resource maps (`resources/*.toml`) | MCP-02/04/05 | committed to git | Dated with `validated`; restamp with `scripts/stamp-resource-map.sh` |
 | INS catalogue (78 cubes) | MCP-03 | 24 hours, 12 hours grace | Metadata only; observations always live |
