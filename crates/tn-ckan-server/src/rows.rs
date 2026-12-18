@@ -1871,12 +1871,12 @@ mod tests {
         );
     }
 
-    /// #209: the two `openbaladiati` names are off the allowlist, and a resource on either
+    /// #209, #384: the two `openbaladiati` names and `www.cmam.tn` (no recorded owner) are off the allowlist, and a resource on either
     /// is answered with the orphaned-host explanation, not `HostNotAllowed`, and without a
     /// client being built (so without a request).
     #[tokio::test]
     async fn a_resource_on_a_removed_orphaned_host_gets_the_explanation_without_a_request() {
-        for host in ["openbaladiati.tn", "app.openbaladiati.tn"] {
+        for host in ["openbaladiati.tn", "app.openbaladiati.tn", "www.cmam.tn"] {
             assert!(!download_allowlist().permits(host));
             let url = Url::parse(&format!("https://{host}/dataset/x/download/a.csv")).unwrap();
             let downloads = Downloads::default();

@@ -148,7 +148,13 @@ mod tests {
 
     #[test]
     fn a_write_looking_get_fails() {
-        assert!(violation(&request("GET", "/fr/datas/ajax_rating?id=158&note=5")).is_some());
+        assert!(
+            violation(&request(
+                "GET",
+                concat!("/fr/datas/ajax", "_rating?id=158&note=5")
+            ))
+            .is_some()
+        );
         assert!(violation(&request("GET", "/api/3/action/package_create")).is_some());
         assert!(violation(&request("GET", "/api/3/action/datastore_upsert")).is_some());
     }

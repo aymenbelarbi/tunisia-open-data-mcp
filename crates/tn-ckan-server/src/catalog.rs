@@ -919,6 +919,14 @@ pub const ORPHANED_HOSTS: &[(&str, &str)] = &[
          be checked",
     ),
     (
+        "www.cmam.tn",
+        "not a host this server downloads from: no recorded URL or fixture shows who owns it \
+         or which dataset links to it, and an allowlisted name is the only control on a \
+         portal-supplied URL. It is not known to be down: a single header request answered \
+         HTTP 200 on 2026-12-13, which shows it is up, not who runs it (no resources counted \
+         in this repository's catalogue records, measured 2026-12-13)",
+    ),
+    (
         "c-jemmel.tn",
         "returns HTTP 404; these URLs are municipal CMS pages rather than files (20 \
          resources, measured 2026-08-17)",

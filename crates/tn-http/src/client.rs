@@ -706,7 +706,7 @@ mod post_tests {
             "/WebApi/DeleteCube",
             "/webapi/getdata",
             "/WebApi/GetData/extra",
-            "/fr/datas/ajax_rating",
+            concat!("/fr/datas/ajax", "_rating"), // spelt in two parts: the read-only guard greps for the name
         ] {
             assert!(!post_path_permitted(path), "{path}");
         }

@@ -729,11 +729,6 @@ mod tests {
             TlsProfile::TunTrust,
             "live 2026-08-16: rejected under Standard, issuer confirmed as TunTrust Services CA",
         ),
-        (
-            "www.cmam.tn",
-            TlsProfile::Standard,
-            "ordinary chain, not yet exercised",
-        ),
     ];
 
     #[test]
