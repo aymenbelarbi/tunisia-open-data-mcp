@@ -56,6 +56,7 @@ names, and what did not.
 - 07-reference/endpoint-catalog.md — every endpoint probed, with verdicts
 - 07-reference/data-model-catalog.md — the response shapes each portal returns
 - 07-reference/limitation-log.md — dated log of limitations as they were found and resolved
+- 07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md — dated register of portal datasets and columns that may hold person-level data, from recorded fixtures: method, coverage, what was not examined; no legal conclusion
 
 ## Engineering handbook
 

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A dated register of portal datasets and columns that may hold person-level data (#230)
+
+`docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md` lists, from the recorded fixtures only, the datasets and columns of the agridata, openculture and transport portals, and the catalogue contact fields, that may hold names or contact details of people. Each is classed as organisational contact, possible natural person or unknown, by identifier only and with no value. The register states its method, its coverage, and what it did not examine (the Interior catalogue has no column inventory; the other environment workbooks and the INS cubes were not looked at). It draws no legal conclusion, and the Data Steward's review is recorded as not yet done. No tool output changes.
+
+### The source reconnaissance entry template asks about personal data (#377)
+
+`docs/07-reference/RECON-2026-08.md` section 7 now holds the entry template for a new source, with a personal-data question that uses the classes of the register of 2026-12-18; `CONTRIBUTING.md` points to it. A conformance test checks the question is present.
+
 ### The release SBOM is generated from the tag being released (#242)
 
 The `sbom` job of `release.yml` now checks out the ref that the `verify` job resolved, like every other release job. Before, a publishing dispatch run after the default branch had moved on attested an SBOM of the branch head against archives built from the tag. A conformance test now fails if any checkout in `release.yml` outside `verify` lacks the resolved ref, and names the job.
