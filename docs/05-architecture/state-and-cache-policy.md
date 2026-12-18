@@ -128,6 +128,7 @@ caller; a preset with none is deleted rather than kept for later (CODE-17):
 | Surface | TTL | Grace | Why |
 |---|---|---|---|
 | Parsed tabular files | 24 h | 24 h | Parsing is the expensive step; the environment ministry publishes seven workbooks. A CKAN entry also holds the resource record's download URL and format, and ages with the file (ADR-0010). |
+| Per-item reads of the climate, agridata and taxi fan-outs | 10 min | none | One cached, single-flighted DataStore read per station vocabulary, table schema and taxi line resource, so identical concurrent calls make one set of requests (#160). No grace: DataStore rows are live (ADR-0010), so a failed read is reported with its kind, never answered from an old value. |
 | INS catalogue (78 cubes) | 24 h | 12 h | Metadata only. |
 | HTML crawl indices | 12 h | 12 h | The interior catalogue (210 datasets, 21 pages in each language). The host is flaky. |
 | **INS observations** | **never** | — | MCP-03 requires downtime to fail clearly rather than serve old statistics. No cache exists for them. |
@@ -242,6 +243,14 @@ ever collide with it, without a runtime check.
   stated maximum age, and the answer says how old it is. A refresh calls `resource_show`
   again and downloads from the record's current URL; if that fails inside the grace the
   cached file is served labelled stale. Discovery tools keep reading the portal live.
+- **DataStore rows, except the per-item reads of three fan-outs.** `list_climate_stations`,
+  the agridata table finders and `find_taxi_lines` read one resource per item. Those reads
+  (station vocabularies, table schemas, taxi line pages) are cached for 10 minutes with
+  single-flight, run at most 4 at a time per call (`FAN_OUT_CONCURRENCY`, provisional until
+  the budget decision #144 sets a measured number) and share a 20-second budget per call
+  (`FAN_OUT_BUDGET`): a call returns what answered and names every read that did not, with
+  its failure kind, in the result's caveat. The agridata inspection stops reading schemas
+  once `limit` tables are collected. Row queries and observation reads are live.
 - **Anything partial.** Not a policy — there is no API for it.
 - **Resource maps** (`resources.toml`). Committed to git and validated at startup, not
   fetched.

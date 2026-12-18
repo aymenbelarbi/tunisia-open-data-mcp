@@ -86,6 +86,14 @@ const CACHE_SITES: &[CacheSite] = &[
                              contradicted each other two fields apart",
     },
     CacheSite {
+        file: "crates/tn-ckan-server/src/fanout.rs",
+        caches: "the per-item DataStore reads of the climate, agridata and taxi fan-outs",
+        surfaces: "freshness.age()",
+        reaches_the_caller: "ResultEnvelope::from_cache via PortalId::envelope_aged; the \
+                             ages of the reads are combined with older(). The policy has no \
+                             grace, so a value is never served stale",
+    },
+    CacheSite {
         file: "crates/tn-html-crawl/src/environnement_server.rs",
         caches: "the workbook discovery, and each parsed inventory table",
         surfaces: "cache_age(&",

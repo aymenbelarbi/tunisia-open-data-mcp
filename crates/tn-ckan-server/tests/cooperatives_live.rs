@@ -58,9 +58,14 @@ async fn the_cooperative_subject_comes_back_as_tables_with_their_real_columns() 
     let Some(client) = common::client(PortalId::Agridata).await else {
         return;
     };
-    let envelope = find_agricultural_tables(&client, COOPERATIVES, &DataArgs::default())
-        .await
-        .expect("the cooperative subject should read");
+    let envelope = find_agricultural_tables(
+        &client,
+        &tn_ckan_server::fan_out_cache(),
+        COOPERATIVES,
+        &DataArgs::default(),
+    )
+    .await
+    .expect("the cooperative subject should read");
     let data = &envelope.data;
 
     println!(
@@ -142,9 +147,14 @@ async fn the_result_says_the_coverage_is_regional_rather_than_national() {
     let Some(client) = common::client(PortalId::Agridata).await else {
         return;
     };
-    let envelope = find_agricultural_tables(&client, COOPERATIVES, &DataArgs::default())
-        .await
-        .expect("the cooperative subject should read");
+    let envelope = find_agricultural_tables(
+        &client,
+        &tn_ckan_server::fan_out_cache(),
+        COOPERATIVES,
+        &DataArgs::default(),
+    )
+    .await
+    .expect("the cooperative subject should read");
 
     // Each dataset is published by its own governorate's CRDA, so the producing
     // organisations name the coverage — of the tables that came back.

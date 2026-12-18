@@ -146,6 +146,7 @@ async fn a_subject_larger_than_one_page_is_read_past_the_first_page() {
 
     let envelope = tn_ckan_server::find_agricultural_tables(
         &client,
+        &tn_ckan_server::fan_out_cache(),
         tn_ckan_server::CROP_PRODUCTION,
         &tn_ckan_server::DataArgs::default(),
     )

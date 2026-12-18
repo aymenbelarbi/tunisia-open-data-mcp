@@ -102,8 +102,12 @@ them would understate the portal and returning `[]` silently would misdescribe t
 The agridata discovery tools fetch a schema per candidate because 309 of 360 resources
 have a schema shared with nothing else.
 
-Both are bounded by the portal client's rate limiter rather than by hope, and both report
-what they did not reach rather than truncating silently.
+The per-item reads of the climate, agridata and taxi tools are cached for 10 minutes and
+single-flighted, so ten identical concurrent calls make one set of requests; each call has
+at most 4 in flight and a 20-second budget, and names every read that failed or ran out of
+budget with its failure kind. The agridata inspection stops reading schemas once `limit`
+tables are collected. All of them are also bounded by the portal client's rate limiter, and
+report what they did not reach rather than truncating silently.
 
 **The limiter is per portal, and as of 2026-08-06 four of the six were measured.** It is
 one bucket per host for the whole process: the API calls and the file downloads to a portal

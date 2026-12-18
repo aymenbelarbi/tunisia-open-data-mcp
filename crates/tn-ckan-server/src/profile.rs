@@ -92,11 +92,19 @@ impl PortalId {
     /// that resource, which `rows::finish` and `places.rs` do.
     #[must_use]
     pub fn envelope<T>(self, data: T) -> ResultEnvelope<T> {
-        ResultEnvelope::for_portal(
+        self.envelope_aged(data, tn_mcp_common::CacheAge::NOW)
+    }
+
+    /// As [`envelope`](Self::envelope), for an answer made of cached reads: dated from the
+    /// oldest of them (#160).
+    #[must_use]
+    pub fn envelope_aged<T>(self, data: T, age: tn_mcp_common::CacheAge) -> ResultEnvelope<T> {
+        ResultEnvelope::from_cache(
             data,
             self.as_str(),
             PortalProfile::of(self).base_url,
             SystemClock.now_unix(),
+            age,
         )
     }
 }

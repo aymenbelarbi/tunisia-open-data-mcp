@@ -198,6 +198,7 @@ async fn taxi_lines_recover_the_line_that_became_a_column_name() {
 
     let envelope = tn_ckan_server::find_taxi_lines(
         &client,
+        &tn_ckan_server::fan_out_cache(),
         &TaxiArgs {
             limit: Some(200),
             ..TaxiArgs::default()
@@ -276,6 +277,7 @@ async fn a_governorate_filter_reads_one_resource_not_twenty() {
 
     let envelope = tn_ckan_server::find_taxi_lines(
         &client,
+        &tn_ckan_server::fan_out_cache(),
         &TaxiArgs {
             governorate: Some("Sfax".to_owned()),
             limit: Some(200),

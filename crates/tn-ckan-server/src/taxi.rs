@@ -45,6 +45,7 @@
 
 use std::sync::Arc;
 
+use futures::StreamExt as _;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_ckan_client::{CkanClient, DatastoreQuery};
@@ -213,11 +214,6 @@ pub(crate) fn keeps(line: &TaxiLine, query: Option<&str>, governorate: Option<&s
     true
 }
 
-/// Provenance for this tool.
-fn envelope<T>(data: T) -> ResultEnvelope<T> {
-    PortalId::Transport.envelope(data)
-}
-
 /// Search the collective-taxi lines.
 ///
 /// # Errors
@@ -226,6 +222,7 @@ fn envelope<T>(data: T) -> ResultEnvelope<T> {
 /// that will not answer is counted and reported, not fatal.
 pub async fn find_lines(
     client: &Arc<CkanClient>,
+    cache: &crate::fanout::FanOutCache,
     args: &TaxiArgs,
 ) -> Result<ResultEnvelope<TaxiLines>, ToolFailure> {
     let limit = LINES.resolve_usize(args.limit);
@@ -257,23 +254,42 @@ pub async fn find_lines(
         })
         .collect();
 
+    // One cached, single-flighted read per line resource, at most `FAN_OUT_CONCURRENCY` at
+    // a time and within `FAN_OUT_BUDGET` (#160). A resource that did not answer is counted
+    // with the kind of failure.
     let query = DatastoreQuery::new(ROWS_PER_RESOURCE);
-    let pages = futures::future::join_all(
-        wanted
-            .iter()
-            .map(|(id, _, _)| client.datastore_query(id, &query)),
+    let ids: Vec<String> = wanted.iter().map(|(id, _, _)| (*id).to_owned()).collect();
+    let deadline = tokio::time::Instant::now() + crate::fanout::FAN_OUT_BUDGET;
+    let pages: Vec<_> = crate::fanout::read_each(
+        client,
+        cache,
+        crate::fanout::Kind {
+            portal: "transport",
+            name: "taxi-lines",
+        },
+        &query,
+        &ids,
+        deadline,
     )
+    .collect()
     .await;
 
     let mut lines = Vec::new();
     let mut empty = Vec::new();
-    let mut unreadable = 0_usize;
+    let mut unreadable_reads: Vec<crate::fanout::LegFailure> = Vec::new();
+    let mut age = tn_mcp_common::CacheAge::NOW;
     let mut truncated = false;
 
     for ((_, title, governorate), page) in wanted.iter().zip(pages) {
-        let Ok(page) = page else {
-            unreadable += 1;
-            continue;
+        let page = match page {
+            Ok(leg) => {
+                age = age.older(leg.age);
+                leg.page
+            }
+            Err(failure) => {
+                unreadable_reads.push(failure);
+                continue;
+            }
         };
         let Some(column) = page
             .fields
@@ -324,6 +340,7 @@ pub async fn find_lines(
         }
     }
 
+    let unreadable = unreadable_reads.len();
     let resources_read = wanted.len();
     let matched = lines.len();
     // A total order, so `next_offset` names the same line on every call. Lines arrived in
@@ -345,13 +362,16 @@ pub async fn find_lines(
     governorates.dedup();
 
     // Merged from several resources, so derived (#179).
-    let mut result = envelope(TaxiLines {
-        lines,
-        matched,
-        next_offset,
-        resources_read,
-        governorates,
-    })
+    let mut result = PortalId::Transport.envelope_aged(
+        TaxiLines {
+            lines,
+            matched,
+            next_offset,
+            resources_read,
+            governorates,
+        },
+        age,
+    )
     .derived();
 
     // On every result, always. The column names on this dataset are not column
@@ -390,7 +410,10 @@ pub async fn find_lines(
     }
     if unreadable > 0 {
         result = result.with_caveat(Caveat::PartialCoverage {
-            detail: format!("{unreadable} of the {resources_read} resources did not answer"),
+            detail: format!(
+                "{unreadable} of the {resources_read} resources did not answer: {}",
+                crate::fanout::omitted_sentence(&unreadable_reads)
+            ),
         });
     }
     if offset > 0 && unreadable > 0 {
@@ -497,11 +520,15 @@ mod tests {
             limit: Some(4),
             offset,
         };
-        let first = find_lines(&client, &call(None)).await.expect("page one");
+        let first = find_lines(&client, &crate::fanout::cache(), &call(None))
+            .await
+            .expect("page one");
         assert_eq!(first.data.matched, 12, "three headers and nine rows");
         assert_eq!(first.data.next_offset, Some(4));
-        let second = find_lines(&client, &call(Some(4))).await.expect("page two");
-        let third = find_lines(&client, &call(Some(8)))
+        let second = find_lines(&client, &crate::fanout::cache(), &call(Some(4)))
+            .await
+            .expect("page two");
+        let third = find_lines(&client, &crate::fanout::cache(), &call(Some(8)))
             .await
             .expect("page three");
         assert_eq!(third.data.next_offset, None);
@@ -524,7 +551,7 @@ mod tests {
             "lines are grouped by resource in a fixed order"
         );
 
-        let past = find_lines(&client, &call(Some(12)))
+        let past = find_lines(&client, &crate::fanout::cache(), &call(Some(12)))
             .await
             .expect_err("past the end");
         assert_eq!(past.kind(), tn_mcp_common::ToolErrorKind::InvalidArguments);

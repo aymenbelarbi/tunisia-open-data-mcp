@@ -80,6 +80,9 @@ use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
+use futures::StreamExt as _;
+
+use crate::fanout;
 use crate::profile::PortalId;
 
 /// Datasets whose name starts with this are climate stations.
@@ -490,11 +493,6 @@ async fn vocabulary(
     Ok((measurements, clean))
 }
 
-/// Provenance shared by both tools.
-fn envelope<T>(data: T) -> ResultEnvelope<T> {
-    PortalId::Agridata.envelope(data)
-}
-
 /// The two things a caller is owed about portal-authored strings.
 ///
 /// Said by both tools, from one place, so they cannot drift apart:
@@ -512,6 +510,7 @@ fn with_text_caveats<T>(envelope: ResultEnvelope<T>, clean: &Sanitiser) -> Resul
 /// [`ToolFailure`] when the portal cannot be searched at all.
 pub async fn list_stations(
     client: &Arc<CkanClient>,
+    cache: &fanout::FanOutCache,
     args: &StationArgs,
 ) -> Result<ResultEnvelope<Stations>, ToolFailure> {
     // Titles, organisation names and every measurement name below are written
@@ -529,42 +528,71 @@ pub async fn list_stations(
         })
         .collect();
 
-    // One request per station, concurrently — the portal client rate-limits
-    // them, so this is bounded by policy rather than by hope. It is the whole
-    // point of the tool: a caller who has to fetch observations to discover the
-    // vocabulary has paid for a round trip, and the constant that used to save
-    // it was wrong for sixteen stations out of seventeen.
-    let vocabularies =
-        futures::future::join_all(matches.iter().map(|(_, id)| vocabulary(client, id))).await;
+    // One cached, single-flighted read per station, at most `FAN_OUT_CONCURRENCY` at a
+    // time and within `FAN_OUT_BUDGET` (#160): ten identical calls make one set of reads,
+    // and a station that did not answer is named with the kind of failure. A caller who
+    // has to fetch observations to discover the vocabulary has paid for a round trip, and
+    // the constant that used to save it was wrong for sixteen stations out of seventeen.
+    let ids: Vec<String> = matches.iter().map(|(_, id)| id.clone()).collect();
+    let query = DatastoreQuery::new(VOCABULARY_ROWS)
+        .fields(["nom_fr".to_owned(), "unite".to_owned()])
+        .distinct();
+    let deadline = tokio::time::Instant::now() + fanout::FAN_OUT_BUDGET;
+    let legs: Vec<_> = fanout::read_each(
+        client,
+        cache,
+        fanout::Kind {
+            portal: "agridata",
+            name: "vocabulary",
+        },
+        &query,
+        &ids,
+        deadline,
+    )
+    .collect()
+    .await;
 
-    let mut unreadable: Vec<String> = Vec::new();
+    let mut unreadable: Vec<(String, fanout::LegFailure)> = Vec::new();
+    let mut age = tn_mcp_common::CacheAge::NOW;
     let mut stations: Vec<Station> = Vec::with_capacity(matches.len());
-    for ((mut station, _), vocabulary) in matches.into_iter().zip(vocabularies) {
-        match vocabulary {
-            Ok((measurements, branch)) => {
-                station.measurements = measurements;
+    for ((mut station, _), leg) in matches.into_iter().zip(legs) {
+        match leg {
+            Ok(leg) => {
+                let mut branch = Sanitiser::new(Budget::default());
+                station.measurements = measurements_from_pairs(&leg.page.records, &mut branch);
                 clean.absorb(&branch);
+                age = age.older(leg.age);
             }
             // A station whose rows will not answer is still a station; it is
             // listed with an empty vocabulary and named in a caveat, because
             // dropping it would understate the portal and silently returning
             // `[]` would misdescribe the station.
-            Err(_) => unreadable.push(station.name.clone()),
+            Err(failure) => unreadable.push((station.name.clone(), failure)),
         }
         stations.push(station);
     }
 
     let matched = stations.len();
     // Merged from several resources, so derived (#179).
-    let mut result = envelope(Stations { stations, matched }).derived();
+    let mut result = PortalId::Agridata.envelope_aged(Stations { stations, matched }, age).derived();
     result = with_text_caveats(result, &clean);
     if !unreadable.is_empty() {
+        let named: Vec<String> = unreadable
+            .iter()
+            .map(|(name, failure)| format!("{name} ({})", failure.kind))
+            .collect();
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
                 "{} of {matched} stations did not answer a vocabulary query, so their \
-                 `measurements` are empty rather than known-empty: {}",
+                 `measurements` are empty rather than known-empty: {}. Failure kinds: {}",
                 unreadable.len(),
-                unreadable.join(", ")
+                named.join(", "),
+                fanout::omitted_sentence(
+                    &unreadable
+                        .iter()
+                        .map(|(_, f)| f.clone())
+                        .collect::<Vec<_>>()
+                )
             ),
         });
     }
