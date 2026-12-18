@@ -362,17 +362,18 @@ pub async fn find_lines(
     governorates.dedup();
 
     // Merged from several resources, so derived (#179).
-    let mut result = PortalId::Transport.envelope_aged(
-        TaxiLines {
-            lines,
-            matched,
-            next_offset,
-            resources_read,
-            governorates,
-        },
-        age,
-    )
-    .derived();
+    let mut result = PortalId::Transport
+        .envelope_aged(
+            TaxiLines {
+                lines,
+                matched,
+                next_offset,
+                resources_read,
+                governorates,
+            },
+            age,
+        )
+        .derived();
 
     // On every result, always. The column names on this dataset are not column
     // names — they are data that lost its row — and a caller comparing these

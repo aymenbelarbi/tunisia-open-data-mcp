@@ -606,7 +606,9 @@ pub async fn list_stations(
 
     let matched = stations.len();
     // Merged from several resources, so derived (#179).
-    let mut result = PortalId::Agridata.envelope_aged(Stations { stations, matched }, age).derived();
+    let mut result = PortalId::Agridata
+        .envelope_aged(Stations { stations, matched }, age)
+        .derived();
     result = with_text_caveats(result, &clean);
     if !unreadable.is_empty() {
         let named: Vec<String> = unreadable
