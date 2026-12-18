@@ -96,7 +96,9 @@ impl From<&HttpError> for ToolFailure {
             HttpError::CertificateRejected { .. } => ToolErrorKind::UpstreamRejected,
 
             // These mean this server was configured or built wrong.
-            HttpError::UrlMissingHost { .. } | HttpError::ClientBuild(_) => ToolErrorKind::Internal,
+            HttpError::UrlMissingHost { .. }
+            | HttpError::PostNotPermitted { .. }
+            | HttpError::ClientBuild(_) => ToolErrorKind::Internal,
         };
 
         let failure = Self::new(kind, message);

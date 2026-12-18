@@ -70,6 +70,27 @@ unconditional: the text is untrusted whether or not it needed cleaning. A
 `partial_coverage` caveat is added only when something was actually removed or
 truncated, which is the rarer and more alarming fact.
 
+### Read-only is verified at run time (#212)
+
+Every tool declares `readOnlyHint`, and `tests/conformance/tests/read_only.rs` scans source
+text for names of write operations. Neither sees a name built at run time, another portal's
+write endpoint or an HTTP method, so two checks run code:
+
+- **At the client.** `tn_http::PortalClient::post_bytes` refuses any POST whose path is not
+  one of `tn_http::READ_ONLY_POST_PATHS`, the four INS query operations
+  (`/WebApi/GetStructure`, `GetDimensionElements`, `GetData`, `GetDataBorders`), with
+  `HttpError::PostNotPermitted`, before a request is made. Every other request is a GET.
+  A new read-only API that needs a POST is added to that list in review.
+- **At the fake portals.** The hostile-portal sweeps (`sanitisation_behaviour.rs` for CKAN,
+  `sanitisation_behaviour_others.rs` for INS, interior and environment) call every tool each
+  server lists against a loopback portal that records the method and path of each request
+  (`tn_conformance::requests`). They fail on anything other than a GET or an INS query POST,
+  and on a last path segment that looks like a write (`rating`, `create`, `update`,
+  `delete`, `upsert` and similar). The lexical test stays as a tripwire.
+
+A recording test sees only the requests the fixtures trigger, so a branch with no fixture is
+not covered; the CKAN sweep also runs with every optional argument supplied to reach more.
+
 ## Accepted advisories
 
 `cargo audit --deny warnings` and `cargo deny check advisories` both run in CI, so

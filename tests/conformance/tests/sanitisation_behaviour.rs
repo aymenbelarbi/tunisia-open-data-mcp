@@ -191,9 +191,11 @@ async fn hostile_portal(empty_datastore: bool) -> (String, Arc<Mutex<Vec<String>
     let base = format!("http://{}", listener.local_addr().expect("address"));
     let asked = Arc::new(Mutex::new(Vec::new()));
     let counter = Arc::clone(&asked);
+    let recorded_as = base.clone();
     tokio::spawn(async move {
         while let Ok((mut socket, _)) = listener.accept().await {
             let counter = Arc::clone(&counter);
+            let recorded_as = recorded_as.clone();
             tokio::spawn(async move {
                 let mut request = Vec::new();
                 let mut buffer = [0_u8; 8192];
@@ -223,6 +225,11 @@ async fn hostile_portal(empty_datastore: bool) -> (String, Arc<Mutex<Vec<String>
                 }
                 let head = String::from_utf8_lossy(&request);
                 let path = head.split_whitespace().nth(1).unwrap_or_default();
+                tn_conformance::requests::record(
+                    &recorded_as,
+                    head.split_whitespace().next().unwrap_or_default(),
+                    path,
+                );
                 let action = path
                     .split('?')
                     .next()
@@ -393,6 +400,7 @@ struct Sweep {
 /// Connect the real CKAN server to a hostile portal and call every tool it lists.
 async fn sweep(empty_datastore: bool, every_optional: bool) -> Sweep {
     let (base, asked) = hostile_portal(empty_datastore).await;
+    let portal = base.clone();
     let mut clients: BTreeMap<PortalId, tn_ckan_client::CkanClient> = BTreeMap::new();
     for id in PortalId::ALL {
         clients.insert(id, loopback_client(&base).await);
@@ -453,6 +461,9 @@ async fn sweep(empty_datastore: bool, every_optional: bool) -> Sweep {
         }
     }
     client.cancel().await.ok();
+    // Read-only at run time: every request every tool sent to this portal was a GET, and
+    // none names a write (#212).
+    tn_conformance::requests::assert_read_only(&portal, 5);
     let asked = asked.lock().unwrap().clone();
     Sweep {
         leaked,

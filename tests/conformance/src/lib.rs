@@ -40,6 +40,7 @@
 #![allow(clippy::expect_used)]
 
 pub mod drift;
+pub mod requests;
 
 use std::path::{Path, PathBuf};
 

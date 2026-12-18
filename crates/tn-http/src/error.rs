@@ -120,6 +120,17 @@ pub enum HttpError {
         status: u16,
     },
 
+    /// A POST to a path that is not one of the INS query operations.
+    ///
+    /// This family is read-only. The one portal that needs a POST for a read, the INS
+    /// statistics service, is let through at four known paths; any other POST is refused
+    /// before a request is made (#212).
+    #[error("POST to `{path}` is refused: this client posts only to the INS query operations")]
+    PostNotPermitted {
+        /// The path that was refused.
+        path: String,
+    },
+
     /// A URL that cannot be checked against the allowlist at all.
     #[error("url has no host and cannot be checked against the allowlist: {url}")]
     UrlMissingHost {
