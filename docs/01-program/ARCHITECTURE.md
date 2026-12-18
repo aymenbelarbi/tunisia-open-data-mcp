@@ -15,10 +15,12 @@ records why the rest are not.
 
 ## The shape of the problem
 
-Seven upstream data sources, three of which speak CKAN's Action API across three different
-CKAN versions, one of which is a Prognoz BI box answering plain XML over HTTP, and three of
-which have no API at all and must be read as HTML. One is dead. Two serve no HTTPS. One
-ships a broken TLS chain. Three are intermittently flaky.
+Seven upstream data sources are served. Four run CKAN's Action API (three of them answer, on
+three different CKAN versions), one is a Prognoz BI box answering plain XML over HTTP, and
+two have no API at all and are read as HTML. The transport portal has not answered since
+2026-10-12. Two portals serve no HTTPS. One ships a broken TLS chain. Three are
+intermittently flaky ([`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) has the
+dated measurements).
 
 A model asking a question should not have to know any of that. **The architecture exists to
 make seven unlike, unreliable sources answer in one shape** — and to make the ways they are
@@ -87,8 +89,8 @@ are now properties you can check rather than intentions:
   argument struct. The surface is a committed golden file, and a rename is a reviewable
   diff rather than a call-time surprise.
 - **Domain logic does not depend on the MCP SDK.** `agri.rs`, `climate.rs`, `places.rs` and
-  `taxi.rs` contain **zero** references to `rmcp`; all fifteen in `tn-ckan-server` are in
-  `server.rs`, the boundary. The `*_json` wrappers that used to blur this were removed.
+  `taxi.rs` contain **zero** references to `rmcp`; in `tn-ckan-server` they are in
+  `server.rs`, the boundary, and in one test in `registry.rs`. The `*_json` wrappers that used to blur this were removed.
 - **No transport-bound state.** A server value is built per session; nothing a tool returns
   depends on which transport carried the request.
 

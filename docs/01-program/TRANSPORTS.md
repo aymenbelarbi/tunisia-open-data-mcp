@@ -59,8 +59,8 @@ refusal to start with no token.
 
 ## Health probes do not gate on portals
 
-`/healthz` and `/livez` answer liveness; `/readyz` answers readiness. **None of them turns
-red because a portal is down.**
+`/healthz` answers liveness and `/readyz` answers readiness. **Neither turns red because a
+portal is down.**
 
 The tempting design — `/readyz` → 503 when no portal answers — is wrong here, and the
 reason is worth keeping: these portals are measurably flaky, so an orchestrator would drain
