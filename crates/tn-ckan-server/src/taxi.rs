@@ -484,7 +484,7 @@ pub async fn find_lines(
     {
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
-                "no resource title names the governorate {:?}, so none was read for it; the \
+                "no resource title names the governorate {:?}, so it was not matched by title (resources with no governorate in their title are still read); the \
                  titles name: {}",
                 clean.text(needle),
                 known.join("; ")

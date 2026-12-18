@@ -283,7 +283,11 @@ fn parse_dms(text: &str) -> Option<f64> {
             if !HEMISPHERES.contains(&last) && !matches!(last, 'O' | 'o') {
                 return None;
             }
-            (text.get(..text.len() - last.len_utf8())?, Some(last))
+            // A space before the letter (`3.90" N`) is the portal's spacing, not a component.
+            (
+                text.get(..text.len() - last.len_utf8())?.trim_end(),
+                Some(last),
+            )
         }
         _ => (text, None),
     };
@@ -1451,6 +1455,8 @@ mod tests {
         assert!((parse_dms("10° 9'27.93\"E").unwrap() - 10.1577).abs() < 0.001);
         assert!((parse_dms("36°55'3.9").unwrap() - 36.9177).abs() < 0.001);
         assert!(parse_dms("36°55'3.90\"S").unwrap() < 0.0);
+        // A space before the hemisphere letter was accepted before and still is.
+        assert!((parse_dms("36° 55' 3.90\" N").unwrap() - 36.9183).abs() < 0.001);
         assert!(parse_dms("10°17'7.12\"O").unwrap() < 0.0);
         // Through the cell reader, a refused cell has no coordinate.
         assert_eq!(coordinate(Some(&serde_json::json!("36°'3.9\"N"))), None);
