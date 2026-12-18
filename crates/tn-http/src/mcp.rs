@@ -54,6 +54,7 @@ impl From<&HttpError> for ToolFailure {
             // The model can act on these: try a sibling portal, or wait.
             HttpError::Transport { .. }
             | HttpError::UpstreamServerError { .. }
+            | HttpError::RetryBudgetExhausted { .. }
             | HttpError::RateLimited { .. } => ToolErrorKind::PortalUnavailable,
 
             HttpError::UpstreamClientError { status, .. } if *status == 404 => {
@@ -105,6 +106,7 @@ impl From<&HttpError> for ToolFailure {
         match error {
             HttpError::Transport { .. }
             | HttpError::UpstreamServerError { .. }
+            | HttpError::RetryBudgetExhausted { .. }
             | HttpError::RateLimited { .. } => failure.suggesting(
                 "This portal is intermittently unavailable. Retry, or try the national \
                  catalog at catalog.data.gov.tn, which harvests the sector portals.",

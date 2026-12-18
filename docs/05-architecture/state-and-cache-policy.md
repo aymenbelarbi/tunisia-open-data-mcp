@@ -270,3 +270,13 @@ match zero elements, or a rising count of discarded partial refreshes —
 `Cache::incomplete_records()` for one cache, and `cache_incomplete_refreshes` in the process
 counters, which `/readyz` reports. Each means the cache is describing a world that no
 longer exists.
+
+## 10. How long one refresh may take
+
+A refresh makes upstream requests through `tn-http`, and one request, retries and waits
+included, has an overall time budget of 270 seconds (`tn_http::TOTAL_BUDGET`, ADR-0012):
+twice that, 540 seconds, fits inside the 600-second tool deadline with 60 seconds left for
+parsing. A portal that never answers therefore ends a refresh with a retryable
+portal-unavailable error in at most 270 seconds, not after every attempt at its full
+timeout. The budget is the same for every host, the one with its own attempt count
+included.

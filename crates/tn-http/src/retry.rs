@@ -25,7 +25,23 @@ pub struct RetryPolicy {
     pub max_backoff: Duration,
     /// Longest `Retry-After` we are willing to honour before giving up.
     pub max_retry_after: Duration,
+    /// Overall time budget for one upstream request: every attempt, every backoff and
+    /// every rate-limit wait together. [`TOTAL_BUDGET`] by default, for every host.
+    ///
+    /// Checked before each attempt and before each sleep, and it also cuts the timeout of
+    /// the attempt in flight, so the total cannot pass it by more than scheduling noise.
+    pub total_budget: Duration,
 }
+
+/// The overall time budget of one upstream request, retries included: 270 seconds.
+///
+/// ADR-0012. Derived from the 600-second tool deadline
+/// (`tn_mcp_common::TOOL_DEADLINE`): a tool that makes two sequential requests must still
+/// fit, and 2 x 270 s = 540 s leaves 60 s for parsing and shaping the answer. It is above
+/// the INS host's 180-second per-attempt timeout, so one slow-but-answering INS attempt is
+/// never cut by it. A tool with more than two sequential requests can still reach the tool
+/// deadline; that deadline stays the backstop.
+pub const TOTAL_BUDGET: Duration = Duration::from_secs(270);
 
 impl Default for RetryPolicy {
     /// Five with backoff, without pinning a worker for minutes.
@@ -43,6 +59,7 @@ impl Default for RetryPolicy {
             initial_backoff: Duration::from_millis(250),
             max_backoff: Duration::from_secs(8),
             max_retry_after: Duration::from_secs(30),
+            total_budget: TOTAL_BUDGET,
         }
     }
 }

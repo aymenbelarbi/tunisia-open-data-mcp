@@ -207,6 +207,24 @@ pub enum HttpError {
         source: reqwest::Error,
     },
 
+    /// The overall time budget of one request was spent, so the time budget and not the
+    /// attempt limit ended it (#149).
+    ///
+    /// A portal that accepts connections and never answers would otherwise cost every
+    /// attempt at its full timeout. Transient: a later call may find the portal back.
+    #[error(
+        "the {budget_secs} s time budget for {host} was spent after {attempts} attempt(s); \
+         the time budget, not the attempt limit, ended the request"
+    )]
+    RetryBudgetExhausted {
+        /// The host being contacted.
+        host: String,
+        /// The budget, in whole seconds.
+        budget_secs: u64,
+        /// How many attempts were started.
+        attempts: u32,
+    },
+
     /// The portal answered, but with a 5xx, and retries were exhausted.
     #[error("{host} returned HTTP {status} after {attempts} attempt(s)")]
     UpstreamServerError {
@@ -296,7 +314,10 @@ impl HttpError {
         // `FirewallBlocked` is absent on purpose: the same request is blocked again.
         matches!(
             self,
-            Self::Transport { .. } | Self::UpstreamServerError { .. } | Self::RateLimited { .. }
+            Self::Transport { .. }
+                | Self::UpstreamServerError { .. }
+                | Self::RateLimited { .. }
+                | Self::RetryBudgetExhausted { .. }
         )
     }
 
@@ -316,6 +337,7 @@ impl HttpError {
             Self::Transport { .. }
                 | Self::UpstreamServerError { .. }
                 | Self::RateLimited { .. }
+                | Self::RetryBudgetExhausted { .. }
                 | Self::CertificateRejected { .. }
         )
     }

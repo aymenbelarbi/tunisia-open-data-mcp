@@ -458,7 +458,18 @@ should know them before pointing new code at these hosts.
 | opendata.interieur.gov.tn | DNS round-robins 3 IPs; intermittent TCP resets; **HEAD requests rejected** |
 | dataportal.ins.tn | Transient `503 DNS resolution failure`, succeeded on retry |
 
-Retry with backoff is a baseline requirement. **Live portal tests must not run in the local
+Retry with backoff is a baseline requirement. One upstream request, retries, backoff sleeps
+and rate-limit waits included, is bounded by an overall time budget of **270 seconds**
+(`tn_http::TOTAL_BUDGET`, `RetryPolicy::total_budget`, ADR-0012): 600 seconds of tool
+deadline minus the 60 seconds a parse may wait and run, divided by the two sequential
+requests a call may make. A portal that accepts a connection and never answers therefore
+fails the request with "the 270 s time budget ... was spent", a retryable
+portal-unavailable answer, instead of running every attempt at its full timeout (60 s for
+the CKAN hosts, 180 s for INS; five attempts of the latter once reached 15 minutes). A
+`Retry-After` longer than the time left is answered at once, not waited for. A tool that
+makes more than two sequential requests can still reach the 600-second deadline, which
+stays the backstop. The value is provisional until the measurement in #241 shows how often
+a second attempt on INS matters. **Live portal tests must not run in the local
 gate** — they would produce false failures.
 
 ## Open unknowns

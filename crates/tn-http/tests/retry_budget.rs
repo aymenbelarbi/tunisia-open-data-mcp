@@ -1,0 +1,203 @@
+//! One upstream request has an overall time budget, retries and waits included (#149).
+//!
+//! # The defect this file exists for
+//!
+//! `send_with_retry` bounded the number of attempts and the length of one attempt, never
+//! the whole. A portal that accepts a connection and never answers cost five attempts at
+//! the per-request timeout: about five minutes for a CKAN host and fifteen for the INS
+//! host, whose 180-second timeout exceeds the 600-second tool deadline over five attempts.
+//!
+//! Real sockets on `127.0.0.1`, as in `observer.rs`. The budget is shortened for the test;
+//! the per-request timeouts are the real profile values, so a budget that did not cut an
+//! attempt short would leave the call running for 60 or 180 seconds and fail the bound.
+
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+
+use std::time::{Duration, Instant};
+
+use tn_http::{
+    HostAllowlist, HttpError, PortalClient, PortalClientConfig, RateProfile, RetryPolicy,
+    TlsProfile,
+};
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use tokio::net::TcpListener;
+use url::Url;
+
+/// A portal that accepts every connection and never answers.
+async fn silent() -> Url {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let address = listener.local_addr().expect("address");
+    tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((socket, _)) = listener.accept().await {
+            held.push(socket);
+        }
+    });
+    Url::parse(&format!("http://{address}/api")).expect("url")
+}
+
+/// Answer each connection with the next response in turn.
+async fn serve(responses: Vec<&'static str>) -> Url {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let address = listener.local_addr().expect("address");
+    tokio::spawn(async move {
+        for response in responses {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                return;
+            };
+            let mut buffer = [0_u8; 2048];
+            let _ = socket.read(&mut buffer).await;
+            let _ = socket.write_all(response.as_bytes()).await;
+            let _ = socket.shutdown().await;
+        }
+    });
+    Url::parse(&format!("http://{address}/api")).expect("url")
+}
+
+const UNAVAILABLE: &str =
+    "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+const RATE_LIMITED: &str = "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 20\r\n\
+                            Content-Length: 0\r\nConnection: close\r\n\r\n";
+const OK: &str = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\
+                  Connection: close\r\n\r\n{}";
+
+fn client(portal: &Url, request_timeout: Duration, retry: RetryPolicy) -> PortalClient {
+    PortalClient::with_profile(
+        TlsProfile::PlaintextHttp,
+        HostAllowlist::from_hosts([format!(
+            "{}:{}",
+            portal.host_str().expect("host"),
+            portal.port().expect("port")
+        )]),
+        PortalClientConfig {
+            request_timeout,
+            retry,
+            ..PortalClientConfig::default()
+        },
+    )
+    .expect("client builds")
+}
+
+fn budgeted(budget: Duration) -> RetryPolicy {
+    RetryPolicy {
+        initial_backoff: Duration::from_millis(10),
+        max_backoff: Duration::from_millis(20),
+        total_budget: budget,
+        ..RetryPolicy::default()
+    }
+}
+
+#[tokio::test]
+async fn a_ckan_portal_that_never_answers_fails_within_the_budget() {
+    let portal = silent().await;
+    let timeout = RateProfile::for_host("catalog.data.gov.tn").request_timeout;
+    assert_eq!(timeout, Duration::from_secs(60));
+    let client = client(&portal, timeout, budgeted(Duration::from_millis(600)));
+
+    let started = Instant::now();
+    let error = client.get_bytes(&portal).await.expect_err("never answers");
+
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "took {:?}, the 60 s attempt was not cut at the budget",
+        started.elapsed()
+    );
+    assert!(
+        matches!(error, HttpError::RetryBudgetExhausted { .. }),
+        "{error:?}"
+    );
+}
+
+#[tokio::test]
+async fn the_ins_portal_that_never_answers_fails_within_the_budget() {
+    let portal = silent().await;
+    let timeout = RateProfile::for_host("dataportal.ins.tn").request_timeout;
+    assert_eq!(timeout, Duration::from_secs(180));
+    let client = client(&portal, timeout, budgeted(Duration::from_millis(600)));
+
+    let started = Instant::now();
+    let error = client.get_bytes(&portal).await.expect_err("never answers");
+
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "took {:?}, the 180 s attempt was not cut at the budget",
+        started.elapsed()
+    );
+    assert!(
+        matches!(error, HttpError::RetryBudgetExhausted { .. }),
+        "{error:?}"
+    );
+}
+
+#[tokio::test]
+async fn the_error_says_the_time_budget_and_not_the_attempt_limit_ended_the_request() {
+    let portal = silent().await;
+    let client = client(
+        &portal,
+        Duration::from_secs(60),
+        budgeted(Duration::from_millis(300)),
+    );
+
+    let error = client.get_bytes(&portal).await.expect_err("never answers");
+
+    let message = error.to_string();
+    assert!(message.contains("time budget"), "{message}");
+    assert!(!message.contains("attempt limit reached"), "{message}");
+    assert!(error.is_transient(), "a later call may succeed");
+    assert!(error.is_portal_failure());
+}
+
+#[tokio::test]
+async fn a_portal_that_answers_on_the_third_attempt_within_the_budget_still_succeeds() {
+    let portal = serve(vec![UNAVAILABLE, UNAVAILABLE, OK]).await;
+    let client = client(
+        &portal,
+        Duration::from_secs(5),
+        budgeted(Duration::from_secs(30)),
+    );
+
+    let body = client.get_bytes(&portal).await.expect("third attempt");
+
+    assert_eq!(body, b"{}");
+}
+
+#[tokio::test]
+async fn a_retry_delay_longer_than_the_remaining_budget_is_not_waited_for() {
+    let portal = serve(vec![RATE_LIMITED, OK]).await;
+    // The portal asks for 20 s, which the retry policy would honour (30 s ceiling), but
+    // the budget has 2 s left.
+    let client = client(
+        &portal,
+        Duration::from_secs(5),
+        budgeted(Duration::from_secs(2)),
+    );
+
+    let started = Instant::now();
+    let error = client.get_bytes(&portal).await.expect_err("not waited for");
+
+    assert!(
+        started.elapsed() < Duration::from_secs(2),
+        "{:?}",
+        started.elapsed()
+    );
+    assert!(matches!(error, HttpError::RateLimited { .. }), "{error:?}");
+}
+
+#[test]
+fn every_host_has_a_budget_that_two_sequential_requests_fit_in_the_tool_deadline() {
+    // 600 s is `tn_mcp_common::TOOL_DEADLINE`; the conformance suite pins that the two are
+    // consistent (`tests/conformance/tests/retry_budget.rs`).
+    for host in tn_http::api_hosts() {
+        let budget = RetryPolicy::for_host(host).total_budget;
+        assert_eq!(budget, Duration::from_secs(270), "{host}");
+    }
+    assert_eq!(
+        RetryPolicy::default().total_budget,
+        Duration::from_secs(270)
+    );
+}
