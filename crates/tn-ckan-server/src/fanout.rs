@@ -151,3 +151,56 @@ pub(crate) fn omitted_sentence(failures: &[LegFailure]) -> String {
         FAN_OUT_BUDGET.as_secs()
     )
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
+    use super::*;
+
+    /// A portal that accepts every connection and never answers: the call's budget is what
+    /// ends each read, and each is named `deadline` (#160, ADR-0012).
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn reads_that_outlast_the_budget_are_named_deadline_and_the_call_returns() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let base = format!("http://{}", listener.local_addr().expect("address"));
+        let held = tokio::spawn(async move {
+            let mut sockets = Vec::new();
+            while let Ok((socket, _)) = listener.accept().await {
+                sockets.push(socket);
+            }
+        });
+        let client = crate::server::tests::loopback_client_unpaced(
+            &base,
+            tn_ckan_client::Capabilities {
+                datastore: true,
+                ..tn_ckan_client::Capabilities::default()
+            },
+        );
+        let cache = cache();
+        let ids: Vec<String> = (0..6).map(|i| format!("res-{i}")).collect();
+        let query = DatastoreQuery::new(0);
+        let started = Instant::now();
+        let deadline = started + Duration::from_millis(300);
+        let kind = Kind {
+            portal: "agridata",
+            name: "schema",
+        };
+        let legs: Vec<_> = read_each(&client, &cache, kind, &query, &ids, deadline)
+            .collect()
+            .await;
+        held.abort();
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "the call outlived its budget: {:?}",
+            started.elapsed()
+        );
+        assert_eq!(legs.len(), 6, "every id is accounted for");
+        let failures: Vec<LegFailure> = legs.into_iter().filter_map(Result::err).collect();
+        assert_eq!(failures.len(), 6, "none answered");
+        assert!(failures.iter().all(|f| f.kind == "deadline"));
+        assert_eq!(kinds(&failures), "6 deadline");
+    }
+}
