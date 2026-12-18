@@ -80,8 +80,8 @@ conformance test that fails when the line that sets it is removed:
 - **Output schemas are shapes.** Each tool declares an output schema for its answers, and
   since M11 it carries structure and no prose: every `description` and `title` keyword is
   dropped, and the caveat union is the list of its six tags. The prose was written for
-  maintainers — Rust paths among it — and made the bundled server's tool list 136 KB; it
-  is 55 KB now, and `protocol.rs` holds each server to a budget and fails on any Rust path
+  maintainers — Rust paths among it — and made the bundled server's tool list 136 KB;
+  `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 83,500 bytes for the bundled server on 2026-12-18) and fails on any Rust path
   in what a client is sent. What fields mean is in tool descriptions, the server's
   instructions, the README, and each answer's `warnings`. Removing prose changes no shape.
   Collapsing the caveat union does loosen one: a caveat item is now advertised as
@@ -415,8 +415,8 @@ outbound traffic to a portal.
 | Asked for | Decision |
 |---|---|
 | `_BASE_URL` | **Will not be offered.** Portal hostnames are a security control, not configuration — `tn_http::HostAllowlist` is built from them, and an env var that repoints a portal repoints where credentials-free government data is fetched from. Changing one is a code change and a review. |
-| `_RPS` | **Not offered for now.** The default is 5 rps with burst 10, chosen conservatively so the ceiling is never discovered by hitting it. Nobody has reported it as too slow or too aggressive; a knob added before a complaint is a knob tuned by guessing. |
-| `_CACHE_TTL_SECS` | **Not offered for now.** Only `tn-ins-mcp` caches across calls, behind the opt-in `TN_INS_CACHE_DIR`. A TTL override for caches that mostly do not exist would be surface without behaviour. |
+| `_RPS` | **Not offered for now.** The default is 5 rps with burst 10 (10 rps for `catalog.data.gov.tn`, which was measured), chosen conservatively so the ceiling is never discovered by hitting it. Nobody has reported it as too slow or too aggressive; a knob added before a complaint is a knob tuned by guessing. |
+| `_CACHE_TTL_SECS` | **Not offered for now.** Each cache has a fixed lifetime in code, listed in [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md); the only cache setting is `TN_INS_CACHE_DIR`, which makes the INS catalogue persist. A TTL override would be a setting nobody has asked to tune. |
 | `_LOG_LEVEL` | **Not offered.** `RUST_LOG` already does this, per-module, and a second name for one knob is a second thing to keep in step. `TN_LOG_FORMAT` selects the *shape*, which `RUST_LOG` does not. |
 | `_RESOURCE_MAP_PATH`, `_STOP_INDEX_TTL_SECS`, `_ACTION_PATH_PREFIX` | **Not offered.** Each names an internal that turned out not to be a setting: the resource maps are committed TOML revalidated by a live test, there is no stop index, and the path prefix is a `PortalProfile` field. A variable pointing at a pinned map would let a caller repoint what the family reads, which is the `_BASE_URL` objection wearing a different name. |
 
@@ -447,16 +447,19 @@ history can follow it. TOOL-15's change to `get_ins_observations` is the first c
 
 ## Verifying a build
 
-Releases carry SLSA provenance and an SBOM attestation:
+Every release carries SHA-256 checksums:
 
 ```sh
-gh attestation verify <archive> --repo aymenbelarbi/tn-gov-data-mcp
 sha256sum -c <archive>.sha256
 ```
 
+A release built by the GitHub Actions workflow also carries SLSA provenance and an SBOM
+attestation, checked with `gh attestation verify <archive> --repo aymenbelarbi/tn-gov-data-mcp`.
+The 1.0.0 release was built on a maintainer's machine and has neither
+([`RELEASE.md`](../04-ops-reference/RELEASE.md) says what each route produces).
+
 Provenance proves *which workflow, from which commit* produced the artifact.
-The checksum proves it arrived intact. They answer different questions and are
-both published.
+The checksum proves it arrived intact. They answer different questions.
 
 ## Upstream compatibility
 
@@ -649,7 +652,7 @@ the server telling a caller that published data does not exist:
 |---|---|
 | `read_tabular_resource` | Only **192 of 5,157** national-catalog resources are row-queryable — **3.7%**, every resource enumerated 2026-08-17. Without this the other 96.3% are unreachable. Guarded by `decisions_live.rs` |
 | `read_pdf_resource` | 419 PDF resources were recorded as a permanent gap. Measuring found **96% carry a text layer** |
-| `list_portals` | Three of the six portals are measurably flaky. A caller needs to know which are answering before believing an empty result |
+| `list_portals` | Three of the seven served portals are measurably flaky. A caller needs to know which are answering before believing an empty result |
 
 ## Minimum supported Rust version
 
