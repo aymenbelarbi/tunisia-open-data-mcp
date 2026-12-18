@@ -5,26 +5,10 @@ Who may depend on whom, and why the graph has the shape it does.
 **Hand-maintained, and checked against the manifests.**
 `the_dependency_matrix_names_every_internal_edge` in
 `tests/conformance/tests/documented_tree.rs` fails the build if the second column of the
-Matrix below is not exactly the `tn-*` entries in that crate's `[dependencies]`.
-
-This banner used to read *"Derived from the tree. Regenerate rather than edit"*, above a
-`cargo metadata` one-liner. Nothing derived it and nothing regenerated it: this file has no
-generated region, is not a target of `scripts/regenerate-inventories.sh`, and had no check of
-any kind. **It was wrong when the guard was first run** — two edges into `tn-mcp-security`
-were missing, from `tn-tabular` and `tn-ckan-client`, both optional and arriving with the
-`mcp` feature. Each was the *second* mcp-feature edge on its row, and each row already named
-the first.
-
-An unenforced claim of derivation is worse than an honest statement of hand-maintenance,
-because a reader who believes it stops checking. This one had already recorded drifting once,
-in the paragraph below, and then drifted again in the direction that matters least visibly —
-edges into the crate whose whole premise is that security decisions live in one findable
-place.
-
-The per-crate tool counts below had also drifted — `tn-ins-client` was written as 4 when it
-serves 6, and `tn-html-crawl` as 4 when it hosts two servers serving 4 and 5. Both were stale
-before `find_agricultural_cooperatives` moved the third figure, and neither had anything
-checking it until the count guard was widened past the README.
+Matrix below is not exactly the `tn-*` entries in that crate's `[dependencies]`. Nothing
+regenerates this file: `scripts/regenerate-inventories.sh` does not write it. The tool
+counts in it are checked by the count guards in `tests/conformance/tests/documented_counts.rs`;
+the crate and tool inventory is [`repo-architecture.md`](./repo-architecture.md) § 4.
 
 ## Layers
 
@@ -40,7 +24,6 @@ flowchart TD
     CKS --> CKC["tn-ckan-client"]
     CKS --> TAB["tn-tabular"]
     CKS --> REM
-    INS --> TAB
     HTML --> TAB
 
     CKC --> HTTP["tn-http"]
@@ -74,7 +57,7 @@ explicitly because an unstated boundary is how the last one was missed.
 
 | Crate | Depends on (internal) | Notes |
 |---|---|---|
-| `tn-observability` | — | **The only true leaf.** Logging, metrics, drift signals. Everything may depend on it; it depends on nothing. |
+| `tn-observability` | — | A leaf, with `tn-mcp-security`. Logging, metrics, drift signals. Everything may depend on it; it depends on nothing in this repository. |
 | `tn-mcp-security` | — | Validators, redaction, output budgets. No async, no I/O. |
 | `tn-mcp-common` | `tn-observability`, `tn-mcp-security` | Owns and re-exports `rmcp`. Deliberately knows nothing about CKAN, HTTP or spreadsheets. Both dependencies are leaves, so this stays acyclic; the security edge is what lets `dispatch` enforce the response-byte budget once for the whole family. |
 | `tn-cache` | `tn-mcp-security`, `tn-observability` | Keys become filenames, so they are validated rather than trusted. The observability edge is for `Cache::counted_in`: hits, misses, stale answers and discarded refreshes reach the process counters. |
@@ -94,8 +77,11 @@ that would exist only for symmetry; each has exactly one consumer.
 
 ## Rules
 
-1. **The SDK boundary is `tn-mcp-common`.** It is the only crate that names `rmcp`, and it
-   re-exports what others need. It is *not* a leaf — it depends on `tn-observability` and
+1. **The SDK boundary is `tn-mcp-common`.** It owns and re-exports `rmcp`. The crates that
+   define tools or host the transport (`tn-ckan-server`, `tn-html-crawl`, `tn-ins-client`,
+   `tn-mcp-remote`) also name `rmcp` in their own manifests, because the `#[tool]` macros
+   and the Streamable HTTP service expand against it; the clients, `tn-http`, `tn-cache` and
+   the parsers do not. It is *not* a leaf — it depends on `tn-observability` and
    `tn-mcp-security` — but it has no **domain** dependency, and that is the property being
    protected. Giving it one would make "domain logic must not depend on `rmcp`"
    unenforceable, because the glue crate would itself be domain code. Both permitted edges
@@ -103,8 +89,11 @@ that would exist only for symmetry; each has exactly one consumer.
 2. **Only `tn-http` performs outbound network I/O.** Certificate trust, retry policy, rate
    limiting and the host allowlist are decided once. A client crate reaching for `reqwest`
    directly has bypassed all four. (`tn-mcp-remote` *listens*, which is the other
-   direction, and does not fetch.)
-3. **Only `tn-cache` writes to disk.** Release tooling writes to `dist/`, which is not
+   direction, and does not fetch. Three crates list `reqwest` as a dev-dependency for live
+   tests that need a client with none of that policy.)
+3. **Two crates write to disk: `tn-cache` and `tn-observability`.** `tn-cache` stores
+   fetched answers; `tn-observability` writes the drift baseline
+   (`crates/tn-observability/src/drift.rs`). Release tooling writes to `dist/`, which is not
    committed and is outside the crate graph.
 4. **Nothing depends on `servers/`.** Anything two binaries need moves down into a crate;
    that is how `tn-ckan-server` came to exist, and it is why five binaries are about 20
@@ -132,7 +121,8 @@ itself — is exactly the drift the shared crates exist to prevent, and it would
 invisible: a portal outage misclassified as a *protocol* error still compiles, still
 returns, and merely stops the model from ever learning the portal is down.
 
-CI checks the feature is not dead code:
+CI builds, lints and documents the workspace with `--all-features`, which turns the
+feature on. To check the two crates and the feature alone:
 
 ```sh
 cargo check -p tn-http -p tn-ckan-client --features mcp
@@ -153,7 +143,7 @@ Three choices worth recording because they look like omissions:
   year boundary.
 - **No web framework.** `tn-mcp-remote` uses hyper and hyper-util directly rather than
   axum. `StreamableHttpService` is already a tower `Service`; a framework would add a
-  router for one route.
+  router for three routes (`/mcp`, `/healthz`, `/readyz`).
 
 `rustls-pemfile` was removed in `39f6f10` after RUSTSEC-2025-0134 marked it unmaintained;
 its functionality is in `rustls-pki-types`, which was already in the tree. Removing a
