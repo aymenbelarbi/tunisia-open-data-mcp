@@ -355,6 +355,10 @@ pub struct TabularTable {
     /// returned as `#INVALID_DATE:<serial>` text, never as a plausible date.
     #[serde(default)]
     pub invalid_dates: usize,
+    /// Text cells of a workbook cut at the cell size limit. The rest of their text is not in
+    /// the result. For a CSV the same count is in [`TextRead::cells_cut`].
+    #[serde(default)]
+    pub workbook_cells_cut: usize,
 }
 
 /// The start of the text a workbook date cell with an impossible serial number is read as.
@@ -422,6 +426,7 @@ impl TabularTable {
             || self.merged_regions > 0
             || self.ambiguous_numbers > 0
             || self.invalid_dates > 0
+            || self.workbook_cells_cut > 0
             || self.text_read.as_ref().is_some_and(TextRead::needs_caveat)
     }
 }
@@ -515,6 +520,7 @@ mod tests {
             text_read: None,
             ambiguous_numbers: 0,
             invalid_dates: 0,
+            workbook_cells_cut: 0,
         }
     }
 
@@ -634,6 +640,7 @@ mod tests {
             text_read: None,
             ambiguous_numbers: 0,
             invalid_dates: 0,
+            workbook_cells_cut: 0,
         };
         assert!(!t.needs_caveat());
 

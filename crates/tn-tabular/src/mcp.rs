@@ -187,6 +187,15 @@ pub fn caveats(table: &TabularTable, limits: &IngestLimits) -> Vec<Caveat> {
             ),
         });
     }
+    if table.workbook_cells_cut > 0 {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{} cell(s) of the workbook were cut at {} bytes; the rest of their text is not \
+                 in this result",
+                table.workbook_cells_cut, limits.max_cell_bytes
+            ),
+        });
+    }
     if table.invalid_dates > 0 {
         caveats.push(Caveat::PartialCoverage {
             detail: format!(
@@ -341,6 +350,7 @@ mod tests {
             merged_regions: 0,
             ambiguous_numbers: 0,
             invalid_dates: 0,
+            workbook_cells_cut: 0,
             text_read: None,
         }
     }
@@ -470,6 +480,7 @@ mod tests {
             merged_regions: 0,
             ambiguous_numbers: 0,
             invalid_dates: 0,
+            workbook_cells_cut: 0,
             text_read: None,
         };
 

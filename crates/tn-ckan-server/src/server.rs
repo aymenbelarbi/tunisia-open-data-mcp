@@ -1125,8 +1125,11 @@ impl CkanMcpServer {
         description = "Download a resource file and return typed rows. This is how most of the \
             catalog is actually read: XLSX, CSV and XLS resources vastly outnumber DataStore-backed \
             ones. Column types are inferred from the data rather than from any declaration, and \
-            results say plainly when the header row is uncertain or when rows were truncated. For a \
-            PDF, use `read_pdf_resource`; other formats are refused rather than guessed at."
+            results say plainly when the header row is uncertain or when rows were truncated. A CSV \
+            read says when its separator or character set was guessed and when cells were cut at the \
+            text cap, and a workbook says when cells were cut, when a number written with a comma and three digits reads \
+            two ways (it stays text), and when a date cell holds no date. For a PDF, use \
+            `read_pdf_resource`; other formats are refused rather than guessed at."
     )]
     pub async fn read_tabular_resource(
         &self,

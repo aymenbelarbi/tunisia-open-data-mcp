@@ -269,8 +269,9 @@ One definition serves the three readers (`tn_tabular::IngestLimits`, default 100
 - **Rows** are counted as positions from the first row that holds anything, so a blank row
   between two rows of data costs one of the 100,000. Leading blank rows cost nothing. A CSV
   has no blank rows to count: its blank lines are not records.
-- **Text** is cut at 32768 bytes a cell and the cut cells are counted; a workbook sheet is
-  also charged against the 256 MB text budget.
+- **Text** is cut at 32768 bytes a cell and the cut cells are counted, in a workbook as in a CSV,
+  and named in a `partial_coverage` caveat; a workbook sheet is also charged against the 256 MB
+  text budget.
 - A sheet whose data lies **only** past the column cap is a cut sheet, not an empty one: it is
   returned with no columns, `dropped_columns` set and a `partial_coverage` caveat. The next
   sheet is not offered in its place.

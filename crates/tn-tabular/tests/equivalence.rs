@@ -430,3 +430,34 @@ fn the_documented_caps_are_the_ones_in_the_code() {
         "KNOWN-LIMITATIONS.md must state `{stated}`"
     );
 }
+
+#[test]
+fn a_workbook_cell_cut_at_the_text_cap_is_counted_and_named() {
+    // #382: a CSV said so through `text_read`; a workbook cell was cut silently.
+    let cells = long_cell();
+    for (format, bytes) in [
+        (TabularFormat::Xlsx, xlsx(&cells)),
+        (TabularFormat::Xls, xls(&cells)),
+    ] {
+        let table = read(&bytes, format);
+        assert_eq!(table.workbook_cells_cut, 1, "{format:?}");
+        assert!(table.needs_caveat(), "{format:?}");
+        #[cfg(feature = "mcp")]
+        {
+            let said = tn_tabular::mcp::caveats(&table, &limits());
+            assert!(
+                said.iter().any(|c| matches!(c,
+                    tn_mcp_common::Caveat::PartialCoverage { detail }
+                        if detail.contains("1 cell(s) of the workbook were cut at 8 bytes"))),
+                "{format:?}: {said:?}"
+            );
+        }
+    }
+    // A cell inside the cap is not counted.
+    let short = [t(0, 0, "a"), t(1, 0, "short"), t(2, 0, "b")];
+    assert_eq!(
+        read(&xlsx(&short), TabularFormat::Xlsx).workbook_cells_cut,
+        0
+    );
+    assert_eq!(read(&xls(&short), TabularFormat::Xls).workbook_cells_cut, 0);
+}

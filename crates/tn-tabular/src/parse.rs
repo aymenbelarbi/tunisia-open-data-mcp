@@ -367,6 +367,7 @@ fn parse_workbook(
     table.sheet_hidden = read.hidden;
     table.unreadable_sheets = read.unreadable;
     table.merged_regions = merged_regions;
+    table.workbook_cells_cut = read.cells_cut;
     // Merged label cells keep their value in the top-left cell only, so the rows they cover
     // carry nothing in that column. The values are not copied across: they stay as the file
     // holds them, and the table says so, and is not trusted as a clean one (#194).
@@ -440,6 +441,7 @@ where
         });
         let mut rows: Vec<Vec<Cell>> = Vec::new();
         let mut dropped_columns = false;
+        let mut cells_cut = 0_usize;
         // The text of the cells kept, counted as they are kept: every cell that names one
         // shared string holds its own copy, cut only at the cell cap (#208).
         let mut text_bytes: u64 = 0;
@@ -451,9 +453,19 @@ where
             // The cap counts from column A, as in XLSX: a range starts at its first used
             // column, so `first_column` of them are already behind it (#270).
             let keep = limits.max_columns.saturating_sub(first_column);
-            let converted = row.iter().map(|d| convert_cell(d, limits));
-            dropped_columns |= converted.clone().skip(keep).any(|c| !c.is_null());
-            let cells: Vec<Cell> = converted.take(keep).collect();
+            let mut converted: Vec<Cell> = row
+                .iter()
+                .enumerate()
+                .map(|(at, d)| {
+                    // Text past the cap is not kept, so its cut is not counted.
+                    let mut sink = 0;
+                    let cut = if at < keep { &mut cells_cut } else { &mut sink };
+                    convert_cell(d, limits, cut)
+                })
+                .collect();
+            dropped_columns |= converted.iter().skip(keep).any(|c| !c.is_null());
+            converted.truncate(keep);
+            let cells = converted;
             text_bytes = cells
                 .iter()
                 .fold(text_bytes, |sum, cell| sum.saturating_add(text_len(cell)));
@@ -475,6 +487,7 @@ where
                 rows,
                 dropped_columns,
                 rows_cut: false,
+                cells_cut,
                 hidden,
                 unreadable: skipped.into_iter().map(|(name, _)| name).collect(),
             });
@@ -520,6 +533,8 @@ struct SheetRead {
     dropped_columns: bool,
     /// Rows past the row budget exist and were not kept.
     rows_cut: bool,
+    /// Text cells cut at the cell cap.
+    cells_cut: usize,
     /// The sheet is hidden in the workbook.
     hidden: bool,
     /// Sheets tried first that would not open, and so were passed over.
@@ -573,6 +588,7 @@ fn read_first_xlsx_sheet(
         let mut first_row: Option<u32> = None;
         let mut dropped_columns = false;
         let mut truncated_rows = false;
+        let mut cells_cut = 0_usize;
         // What is kept, counted as it is kept: a shared string costs a few bytes in the
         // file and its whole length in every cell that names it.
         let mut stored: usize = 0;
@@ -587,7 +603,8 @@ fn read_first_xlsx_sheet(
             let (row, column) = cell.get_position();
             // From the reference, not through `Data`: converting a shared string to `Data`
             // copies all of it, for every cell, before it can be cut to the cell cap.
-            let value = convert_ref(cell.get_value(), limits);
+            let mut cut_here = 0;
+            let value = convert_ref(cell.get_value(), limits, &mut cut_here);
             if value.is_null() {
                 continue;
             }
@@ -607,6 +624,7 @@ fn read_first_xlsx_sheet(
                 Some(replaced) => text_bytes = text_bytes.saturating_sub(text_len(&replaced)),
                 None => stored += 1,
             }
+            cells_cut += cut_here;
             text_bytes = text_bytes.saturating_add(added);
             if text_bytes > text_budget {
                 return Err(TabularError::TextTooLarge {
@@ -632,6 +650,7 @@ fn read_first_xlsx_sheet(
                     rows: Vec::new(),
                     dropped_columns,
                     rows_cut: false,
+                    cells_cut,
                     hidden,
                     unreadable: skipped.into_iter().map(|(name, _)| name).collect(),
                 });
@@ -685,6 +704,7 @@ fn read_first_xlsx_sheet(
             rows,
             dropped_columns,
             rows_cut: truncated_rows,
+            cells_cut,
             hidden,
             unreadable: skipped.into_iter().map(|(name, _)| name).collect(),
         });
@@ -703,7 +723,7 @@ fn text_len(cell: &Cell) -> u64 {
 
 /// Convert a cell as the streaming XLSX reader hands it over, without copying a shared
 /// string whole: it is cut to the cell cap first.
-fn convert_ref(value: &calamine::DataRef<'_>, limits: &IngestLimits) -> Cell {
+fn convert_ref(value: &calamine::DataRef<'_>, limits: &IngestLimits, cut: &mut usize) -> Cell {
     use calamine::DataRef;
     match value {
         DataRef::Empty => Cell::Null,
@@ -711,12 +731,21 @@ fn convert_ref(value: &calamine::DataRef<'_>, limits: &IngestLimits) -> Cell {
         DataRef::Float(f) => float_cell(*f),
         DataRef::Bool(b) => Cell::Boolean(*b),
         DataRef::String(s) | DataRef::DateTimeIso(s) | DataRef::DurationIso(s) => {
-            Cell::Text(truncate(s, limits.max_cell_bytes))
+            text_cell(s, limits, cut)
         }
-        DataRef::SharedString(s) => Cell::Text(truncate(s, limits.max_cell_bytes)),
+        DataRef::SharedString(s) => text_cell(s, limits, cut),
         DataRef::DateTime(dt) => Cell::Text(render_excel_datetime(dt)),
         DataRef::Error(e) => Cell::Text(format!("#ERROR:{e:?}")),
     }
+}
+
+/// A text cell, cut at the cell cap; a cut is counted in `cut`, so the result can say that
+/// text is missing from it (#382).
+fn text_cell(s: &str, limits: &IngestLimits, cut: &mut usize) -> Cell {
+    if s.len() > limits.max_cell_bytes {
+        *cut += 1;
+    }
+    Cell::Text(truncate(s, limits.max_cell_bytes))
 }
 
 /// A spreadsheet double, as an integer when it is a whole number that survives the trip.
@@ -738,17 +767,15 @@ fn float_cell(f: f64) -> Cell {
 /// Convert a calamine cell.
 ///
 /// Formula results arrive as cached values; formulas themselves are never evaluated.
-fn convert_cell(value: &Data, limits: &IngestLimits) -> Cell {
+fn convert_cell(value: &Data, limits: &IngestLimits, cut: &mut usize) -> Cell {
     match value {
         Data::Empty => Cell::Null,
         Data::Int(i) => Cell::Integer(*i),
         Data::Float(f) => float_cell(*f),
         Data::Bool(b) => Cell::Boolean(*b),
-        Data::String(s) => Cell::Text(truncate(s, limits.max_cell_bytes)),
+        Data::String(s) => text_cell(s, limits, cut),
         Data::DateTime(dt) => Cell::Text(render_excel_datetime(dt)),
-        Data::DateTimeIso(s) | Data::DurationIso(s) => {
-            Cell::Text(truncate(s, limits.max_cell_bytes))
-        }
+        Data::DateTimeIso(s) | Data::DurationIso(s) => text_cell(s, limits, cut),
         // An error cell in the source is data about the source, not a reason to fail.
         Data::Error(e) => Cell::Text(format!("#ERROR:{e:?}")),
     }
@@ -1129,6 +1156,7 @@ fn build_table(
                 text_read: None,
                 ambiguous_numbers: 0,
                 invalid_dates: 0,
+                workbook_cells_cut: 0,
             });
         }
         return Err(TabularError::Empty);
@@ -1224,6 +1252,7 @@ fn build_table(
         text_read: None,
         ambiguous_numbers,
         invalid_dates,
+        workbook_cells_cut: 0,
     })
 }
 
