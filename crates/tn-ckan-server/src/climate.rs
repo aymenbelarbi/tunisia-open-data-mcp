@@ -196,13 +196,17 @@ pub struct Measurement {
     /// and the two station families do not use the same words for the same
     /// quantity.
     pub name: String,
-    /// The unit or units this station reports it in, verbatim from `unite`.
+    /// The unit or units this station reports it in, verbatim from `unite`. Rows that state no
+    /// unit add none (see `unit_not_stated`); no placeholder is listed.
     ///
     /// Normally one. More than one means the portal contradicts itself and the
     /// reading needs checking before it is compared — measured on three names,
     /// including `Pression atmosphérique` reported as both `hPa` and `mm/j`,
     /// which is a rainfall unit and cannot be a pressure.
     pub units: Vec<String>,
+    /// `true` when some row of this measurement states no unit.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unit_not_stated: bool,
 }
 
 /// One climate station.
@@ -236,6 +240,22 @@ pub struct Stations {
     pub matched: usize,
 }
 
+/// The fields of a climate observation answer that are not the portal's own text (#233): the
+/// reading is parsed from the text the portal wrote, which `raw_value` keeps.
+pub(crate) const OBSERVATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[(
+    "observations[].value",
+    tn_mcp_common::FieldClass::Transformed,
+)];
+
+/// The derived fields the climate tool declares, for the conformance inventory.
+#[must_use]
+pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, tn_mcp_common::FieldClass)> {
+    OBSERVATION_FIELD_CLASSES
+        .iter()
+        .map(|(path, class)| ("get_climate_observations", *path, *class))
+        .collect()
+}
+
 /// One reading.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct Observation {
@@ -243,10 +263,14 @@ pub struct Observation {
     pub observed_at: String,
     /// Measurement name, verbatim from `nom_fr`.
     pub measurement: String,
-    /// Unit, verbatim from `unite` — `°C`, `mm`, `W/m2`, `deg`.
-    pub unit: String,
-    /// The reading, parsed from text.
+    /// Unit, verbatim from `unite` — `°C`, `mm`, `W/m2`, `deg`. `null` when the row states
+    /// none: absent, not a placeholder, and not a claim that the reading is unitless.
+    pub unit: Option<String>,
+    /// The reading, parsed from text under the shared number grammar (a comma decimal and
+    /// space thousands read; an ambiguous `1,234` is no reading).
     pub value: f64,
+    /// The reading exactly as the portal wrote it, beside the parsed `value`.
+    pub raw_value: String,
 }
 
 /// What `get_climate_observations` returns.
@@ -377,13 +401,15 @@ fn observation_from_row(
 ) -> Option<Observation> {
     let observed_at = text(row, "Date", clean)?;
     let measurement = text(row, "nom_fr", clean)?;
-    // A missing unit is not fatal — the reading is still a reading — but an
-    // empty string would read as "unitless", which is a different claim.
-    let unit = text(row, "unite", clean).unwrap_or_else(|| "unknown".to_owned());
-    // `valeur` is typed `text` upstream for every station. Accept the number
-    // rendered either way rather than assuming the portal's decimal separator.
+    // A missing unit is not fatal — the reading is still a reading. It is `None`, which
+    // serialises as `null`: an empty string would read as "unitless" and a placeholder word
+    // could be read as a unit.
+    let unit = text(row, "unite", clean);
+    // `valeur` is typed `text` upstream for every station. It is read with the grammar the
+    // tabular tools use, so a comma decimal and space thousands read, and an ambiguous
+    // `1,234` is no reading rather than 1.234 (#233). The text stays beside the number.
     let raw = text(row, "valeur", clean)?;
-    let value = raw.replace(',', ".").parse::<f64>().ok()?;
+    let value = tn_tabular::Cell::Text(raw.clone()).as_f64()?;
     // NaN and infinity are not observations. They also do not survive JSON.
     if !value.is_finite() {
         return None;
@@ -394,6 +420,7 @@ fn observation_from_row(
         measurement,
         unit,
         value,
+        raw_value: raw,
     })
 }
 
@@ -483,21 +510,26 @@ fn measurements_from_pairs(
     rows: &[serde_json::Map<String, serde_json::Value>],
     clean: &mut Sanitiser,
 ) -> Vec<Measurement> {
-    let mut by_name: BTreeMap<String, std::collections::BTreeSet<String>> = BTreeMap::new();
+    // Per name: the units stated, and whether some row stated none.
+    let mut by_name: BTreeMap<String, (std::collections::BTreeSet<String>, bool)> = BTreeMap::new();
     for row in rows {
         let Some(name) = text(row, "nom_fr", clean) else {
             continue;
         };
-        by_name
-            .entry(name)
-            .or_default()
-            .insert(text(row, "unite", clean).unwrap_or_else(|| "unknown".to_owned()));
+        let entry = by_name.entry(name).or_default();
+        match text(row, "unite", clean) {
+            Some(unit) => {
+                entry.0.insert(unit);
+            }
+            None => entry.1 = true,
+        }
     }
     by_name
         .into_iter()
-        .map(|(name, units)| Measurement {
+        .map(|(name, (units, unit_not_stated))| Measurement {
             name,
             units: units.into_iter().collect(),
+            unit_not_stated,
         })
         .collect()
 }
@@ -965,7 +997,7 @@ pub async fn observations(
         ),
         tn_cache::Clock::now_unix(&tn_cache::SystemClock),
     );
-    result = with_text_caveats(result, &clean);
+    result = with_text_caveats(result, &clean).with_field_classes(OBSERVATION_FIELD_CLASSES);
 
     // An empty result for a name the station does not use is the case that used
     // to be reported as a confident success. Say both halves: nothing came
@@ -1267,9 +1299,35 @@ mod tests {
     fn a_real_row_becomes_a_typed_observation() {
         let observation = observation_from_row(&real_row()).expect("a reading");
         assert_eq!(observation.measurement, "HC Air temperature");
-        assert_eq!(observation.unit, "°C");
+        assert_eq!(observation.unit.as_deref(), Some("°C"));
         assert!((observation.value - 19.3).abs() < f64::EPSILON);
         assert_eq!(observation.observed_at, "2026-08-02 00:00:00");
+    }
+
+    /// #233: the reading is parsed with the shared grammar and the text stays beside it.
+    /// Forms from the audit's probe and the recorded French-locale exports; the readings
+    /// themselves are synthetic.
+    #[test]
+    fn a_reading_keeps_its_text_and_reads_the_shared_number_grammar() {
+        for (text, expected) in [
+            ("19.3", Some(19.3)),
+            ("47,5", Some(47.5)),
+            ("4 069 681", Some(4_069_681.0)),
+            ("4\u{a0}069\u{a0}681", Some(4_069_681.0)),
+            // Ambiguous between 1234 and 1.234: no reading, never a guess.
+            ("1,234", None),
+        ] {
+            let mut r = real_row();
+            r.insert("valeur".to_owned(), serde_json::Value::from(text));
+            match (observation_from_row(&r), expected) {
+                (Some(o), Some(v)) => {
+                    assert!((o.value - v).abs() < 1e-9, "{text}");
+                    assert_eq!(o.raw_value, text.trim(), "{text}");
+                }
+                (None, None) => {}
+                (got, want) => panic!("{text}: {got:?} vs {want:?}"),
+            }
+        }
     }
 
     #[test]
@@ -1319,14 +1377,17 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_unit_is_labelled_rather_than_left_blank() {
+    fn a_missing_unit_is_absent_rather_than_a_placeholder() {
         let mut r = real_row();
         r.remove("unite");
         let observation = observation_from_row(&r).expect("still a reading");
         assert_eq!(
-            observation.unit, "unknown",
-            "an empty unit reads as `unitless`, which is a different claim"
+            observation.unit, None,
+            "an absent unit is absent, not a placeholder that reads as a unit"
         );
+        let json = serde_json::to_value(&observation).expect("serialises");
+        assert_eq!(json.get("unit"), Some(&serde_json::Value::Null));
+        assert!(!json.to_string().contains("unknown"));
     }
 
     #[test]
@@ -1405,6 +1466,7 @@ mod tests {
             .map(|n| Measurement {
                 name: (*n).to_owned(),
                 units: vec!["°C".to_owned()],
+                unit_not_stated: false,
             })
             .collect()
     }
@@ -1422,24 +1484,27 @@ mod tests {
                 Measurement {
                     name: "Precipitation".to_owned(),
                     units: vec!["mm".to_owned()],
+                    unit_not_stated: false,
                 },
                 // Both units kept, so the portal contradicting itself is
                 // visible rather than resolved by whichever row came first.
                 Measurement {
                     name: "Température".to_owned(),
                     units: vec!["°C".to_owned(), "°c".to_owned()],
+                    unit_not_stated: false,
                 },
             ]
         );
     }
 
     #[test]
-    fn a_missing_unit_in_the_vocabulary_is_labelled_not_dropped() {
+    fn a_missing_unit_in_the_vocabulary_is_flagged_and_not_listed() {
         assert_eq!(
             measurements_from_pairs(&pairs(&[("Battery", "")])),
             vec![Measurement {
                 name: "Battery".to_owned(),
-                units: vec!["unknown".to_owned()],
+                units: Vec::new(),
+                unit_not_stated: true,
             }]
         );
     }

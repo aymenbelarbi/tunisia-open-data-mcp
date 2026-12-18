@@ -95,6 +95,7 @@ pub use observations::{
 };
 /// `fetch`'s argument, named apart from the other servers' own.
 pub use server::DeepFetchArgs as InsFetchArgs;
+pub use server::derived_field_inventory as ins_field_inventory;
 pub use server::{
     CubeDetail, CubeList, CubeSummary, IndicatorMatch, IndicatorSearch, InsMcpServer,
     ObservationArgs, ObservationResult, StratifyingDimension,

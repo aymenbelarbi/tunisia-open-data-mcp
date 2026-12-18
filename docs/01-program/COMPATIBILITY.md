@@ -310,6 +310,24 @@ declaration and the inventory differ. The boolean `source.terms.derived` is unch
 derived values (grouped INS series, the climate value read from a decimal comma, the column
 types the tabular tools report from sampling) are not yet declared.
 
+### Normalised companions beside verbatim values (#233)
+
+Four output changes, all additive except the first, which is a change of value and is noted
+here as such:
+
+- `get_climate_observations`: `unit` is `null` when the row states none, where it was the
+  literal `unknown`. `raw_value`, the reading as the portal wrote it, is new beside `value`,
+  and `value` is read with the shared number grammar, so an ambiguous `1,234` is no reading
+  (counted as unparseable) where it was 1.234. In `list_climate_stations` the placeholder is no
+  longer listed in `units`, and `unit_not_stated` (omitted when false) says a row had none.
+- `get_ins_observations`: each point may carry `period_start` and `period_end` (ISO dates)
+  beside `period`, and a series may carry `unit_currency` and `unit_is_subunit` beside `unit`.
+- All are listed in `field_classes` as `transformed`; the verbatim text is always present.
+
+No conversion is made: a millime is tagged as a sub-unit of the dinar and not divided. The
+representations are in [value-conventions](../07-reference/value-conventions.md). Spreadsheet
+years already read as integers and the number grammar was already shared (#196, #382).
+
 ### The one genuinely awkward row
 
 **Adding an enum variant is a minor bump**, but a client that exhaustively

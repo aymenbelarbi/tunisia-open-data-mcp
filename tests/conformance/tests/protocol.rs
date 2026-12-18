@@ -665,9 +665,14 @@ fn differences(
 /// four-value enum) to the envelope of every tool, about 100 bytes a tool: 92,940, 23,315,
 /// 12,189 and 19,327 bytes. `tn-opendata-mcp` 89,300 to 93,050, `tn-ins-mcp` 22,600 to
 /// 23,400, `tn-environnement-mcp` 11,900 to 12,250, `tn-interieur-mcp` 18,800 to 19,400.
+///
+/// Raised again for #233, which adds `raw_value` and an optional `unit` to climate readings,
+/// `unit_not_stated` to climate measurements and four optional companions to INS series and
+/// points (`period_start`, `period_end`, `unit_currency`, `unit_is_subunit`): 93,028 and
+/// 23,477 bytes. `tn-opendata-mcp` 93,050 to 93,150, `tn-ins-mcp` 23,400 to 23,550.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 93_050),
-    ("tn-ins-mcp", 23_400),
+    ("tn-opendata-mcp", 93_150),
+    ("tn-ins-mcp", 23_550),
     ("tn-environnement-mcp", 12_250),
     ("tn-interieur-mcp", 19_400),
 ];

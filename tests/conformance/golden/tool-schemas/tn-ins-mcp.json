@@ -744,6 +744,18 @@
                         "period": {
                           "type": "string"
                         },
+                        "period_end": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "period_start": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "raw_value": {
                           "type": [
                             "string",
@@ -771,6 +783,15 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "unit_currency": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "unit_is_subunit": {
+                    "type": "boolean"
                   }
                 },
                 "required": [

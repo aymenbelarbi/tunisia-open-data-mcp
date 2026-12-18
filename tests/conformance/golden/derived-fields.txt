@@ -8,3 +8,8 @@ find_cultural_sites places[].distance_km calculated
 find_transport_stops places[] merged
 find_transport_stops places[].distance_km calculated
 get_administrative_divisions governorates[] merged
+get_climate_observations observations[].value transformed
+get_ins_observations series[].points[].period_start transformed
+get_ins_observations series[].points[].period_end transformed
+get_ins_observations series[].unit_currency transformed
+get_ins_observations series[].unit_is_subunit transformed

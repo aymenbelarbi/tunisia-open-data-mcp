@@ -2831,8 +2831,14 @@
                   "observed_at": {
                     "type": "string"
                   },
-                  "unit": {
+                  "raw_value": {
                     "type": "string"
+                  },
+                  "unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "value": {
                     "format": "double",
@@ -2843,7 +2849,8 @@
                   "observed_at",
                   "measurement",
                   "unit",
-                  "value"
+                  "value",
+                  "raw_value"
                 ],
                 "type": "object"
               },
@@ -3918,6 +3925,9 @@
                       "properties": {
                         "name": {
                           "type": "string"
+                        },
+                        "unit_not_stated": {
+                          "type": "boolean"
                         },
                         "units": {
                           "items": {
