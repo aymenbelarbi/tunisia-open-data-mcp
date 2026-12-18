@@ -309,12 +309,83 @@ pub struct ObservationResult {
     /// notice.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub stratified_by: Vec<StratifyingDimension>,
+    /// What each requested indicator returned, present only when at least one of
+    /// several returned no series while another did: that one is `no_data` with the
+    /// reason `source_absent`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub source_status: Vec<tn_mcp_common::SourceStatus>,
     /// The values, as series: one per indicator and combination of the other
     /// coordinates, each stating its attribution, name and unit once.
     ///
     /// The type makes attribution structural: `AttributedSeries` has no constructor
     /// that skips it, so a tool cannot emit a bare number.
     pub series: crate::observations::AttributedSeries,
+}
+
+/// Which of several requested indicators returned no series, when others did.
+///
+/// The answer to a multi-indicator call is the series that exist; an indicator that is a
+/// grouping node, has no data in the window or none for the chosen region contributes
+/// nothing and used to leave no trace. Each such key is named: a `no_data` entry with the
+/// reason `source_absent`, and one caveat. Worded as "no series in this selection", never
+/// as "does not exist", because nothing here can tell those apart without another
+/// request, and none is spent: the borders request still runs only when every series is
+/// empty. Empty on both counts for one indicator, or when all or none are missing.
+fn indicator_coverage(
+    series: &crate::observations::Series,
+    indicator_dimension: &str,
+    requested: &[String],
+) -> (Vec<tn_mcp_common::SourceStatus>, Option<Caveat>) {
+    use tn_mcp_common::{SourceState, SourceStatus};
+
+    let present: std::collections::BTreeSet<&str> = series
+        .observations
+        .iter()
+        .filter_map(|o| o.coordinates.get(indicator_dimension).map(String::as_str))
+        .collect();
+    let mut keys: Vec<&str> = Vec::new();
+    for key in requested {
+        if !keys.contains(&key.as_str()) {
+            keys.push(key);
+        }
+    }
+    let absent: Vec<&str> = keys
+        .iter()
+        .copied()
+        .filter(|key| !present.contains(key))
+        .collect();
+    if keys.len() < 2 || absent.is_empty() || absent.len() == keys.len() {
+        return (Vec::new(), None);
+    }
+    let status = keys
+        .iter()
+        .map(|key| {
+            let missing = absent.contains(key);
+            SourceStatus {
+                source: Sanitiser::default().identifier(key),
+                status: if missing {
+                    SourceState::NoData
+                } else {
+                    SourceState::Answered
+                },
+                reason: missing.then(|| "source_absent".to_owned()),
+            }
+        })
+        .collect();
+    let named = absent
+        .iter()
+        .map(|key| format!("`{}`", Sanitiser::default().identifier(key)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let caveat = Caveat::PartialCoverage {
+        detail: format!(
+            "no series in this selection for {named}, which {} requested; the series \
+             returned are the other indicators'. The key may be a grouping node, or have no \
+             data for this region, filters or years. Ask for it alone to find out which.",
+            if absent.len() == 1 { "was" } else { "were" }
+        ),
+    };
+    (status, Some(caveat))
 }
 
 /// A dimension the answer is split across.
@@ -713,7 +784,8 @@ impl InsMcpServer {
             to a region and a range of years. Get the indicator key from search_ins_indicators \
             first. An empty result is never ambiguous: it reports either that data exists outside \
             the years requested — naming the years that do exist — or that the selection has no data \
-            at all."
+            at all. When several indicators are asked for and some return no series, each is named \
+            in `source_status` (`no_data`, `source_absent`) and in a caveat."
     )]
     pub async fn get_ins_observations(
         &self,
@@ -901,6 +973,11 @@ impl InsMcpServer {
                 .collect()
         };
 
+        // Which requested indicators produced no series, while others did. Taken from
+        // the raw series, before it is consumed. No extra request is spent on it.
+        let (source_status, absent_caveat) =
+            indicator_coverage(&series, &indicator_dimension, &args.indicators);
+
         // One extra request, and only when there is nothing to report. It buys
         // the difference between "widen your window" and "that indicator does
         // not exist", which the model cannot infer from an empty result.
@@ -1027,6 +1104,7 @@ impl InsMcpServer {
             count,
             next_offset,
             stratified_by,
+            source_status,
             series: attributed,
         };
 
@@ -1077,6 +1155,9 @@ impl InsMcpServer {
                     detail: named.to_owned(),
                 });
             }
+        }
+        if let Some(caveat) = absent_caveat {
+            envelope = envelope.with_caveat(caveat);
         }
         if let Some(caveat) = stratification_caveat {
             envelope = envelope.with_caveat(caveat);
@@ -1565,6 +1646,80 @@ mod tests {
         let filters = args.filters.expect("present");
         assert_eq!(filters.get("Genre").map(String::as_str), Some("1"));
         assert_eq!(filters.get("Annee").map(String::as_str), Some("2019"));
+    }
+
+    fn series_of(keys: &[&str]) -> crate::observations::Series {
+        let sets: String = keys
+            .iter()
+            .map(|key| {
+                format!(
+                    "<Set Period=\"YEARS:2014\" UNITS=\"1\" RDS_DICT_INDICATORS_NSO=\"{key}\" \
+                     RDS_DICT_REGIONS_NSO=\"0\">1.0</Set>"
+                )
+            })
+            .collect();
+        crate::observations::parse_series(&format!(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><Series State=\"Success\">{sets}</Series>"
+        ))
+        .expect("parses")
+    }
+
+    fn asked(keys: &[&str]) -> Vec<String> {
+        keys.iter().map(|k| (*k).to_owned()).collect()
+    }
+
+    /// #152: two indicators, one with a series and one without. The answer named
+    /// neither the gap nor the indicator.
+    #[test]
+    fn an_indicator_with_no_series_among_several_is_named() {
+        let (status, caveat) = indicator_coverage(
+            &series_of(&["27523489"]),
+            "RDS_DICT_INDICATORS_NSO",
+            &asked(&["27523489", "99999"]),
+        );
+
+        let empty = status.iter().find(|s| s.source == "99999").expect("named");
+        assert_eq!(empty.status, tn_mcp_common::SourceState::NoData);
+        assert_eq!(empty.reason.as_deref(), Some("source_absent"));
+        let answered = status
+            .iter()
+            .find(|s| s.source == "27523489")
+            .expect("kept");
+        assert_eq!(answered.status, tn_mcp_common::SourceState::Answered);
+        let Some(Caveat::PartialCoverage { detail }) = caveat else {
+            panic!("no partial-coverage caveat");
+        };
+        assert!(
+            detail.contains("`99999`") && detail.contains("no series"),
+            "{detail}"
+        );
+        assert!(!detail.contains("27523489"), "{detail}");
+    }
+
+    #[test]
+    fn nothing_is_said_when_every_requested_indicator_has_a_series() {
+        let (status, caveat) = indicator_coverage(
+            &series_of(&["1", "2"]),
+            "RDS_DICT_INDICATORS_NSO",
+            &asked(&["1", "2", "2"]),
+        );
+        assert!(status.is_empty() && caveat.is_none());
+    }
+
+    #[test]
+    fn a_single_indicator_or_an_all_empty_answer_is_left_to_the_outcome() {
+        // One indicator, or none with a series: the empty-result outcome already says it.
+        for requested in [asked(&["9"]), asked(&["8", "9"])] {
+            let (status, caveat) =
+                indicator_coverage(&series_of(&["1"]), "RDS_DICT_INDICATORS_NSO", &requested);
+            assert!(status.is_empty() && caveat.is_none(), "{requested:?}");
+        }
+        let (status, caveat) = indicator_coverage(
+            &series_of(&[]),
+            "RDS_DICT_INDICATORS_NSO",
+            &asked(&["8", "9"]),
+        );
+        assert!(status.is_empty() && caveat.is_none());
     }
 
     #[test]
