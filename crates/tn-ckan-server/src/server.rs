@@ -1430,23 +1430,26 @@ impl CkanMcpServer {
 
         let name = clean.identifier(&package.name);
         let terms = catalog::record_terms(profile.id.as_str(), &package, &mut clean);
-        Ok(tn_mcp_common::FetchedDocument {
-            id: id.to_string(),
-            title,
-            text,
-            url: Some(catalog::dataset_page(profile, &name)),
-            metadata: Some({
-                let mut metadata = self.provenance(profile, &clean);
-                metadata.terms = terms;
-                // Only the national catalogue harvests (see `get_dataset_metadata`).
-                if profile.id == PortalId::DataGovTn
-                    && let Some(caveat) = catalog::harvest_caveat(&package, &self.registry.ids())
-                {
-                    metadata.caveats.push(caveat.describe());
-                }
-                metadata
-            }),
-        })
+        Ok(tn_mcp_common::FetchedDocument::new(
+            tn_mcp_common::FetchedParts {
+                id: id.to_string(),
+                title,
+                text,
+                url: Some(catalog::dataset_page(profile, &name)),
+                metadata: Some({
+                    let mut metadata = self.provenance(profile, &clean);
+                    metadata.terms = terms;
+                    // Only the national catalogue harvests (see `get_dataset_metadata`).
+                    if profile.id == PortalId::DataGovTn
+                        && let Some(caveat) =
+                            catalog::harvest_caveat(&package, &self.registry.ids())
+                    {
+                        metadata.caveats.push(caveat.describe());
+                    }
+                    metadata
+                }),
+            },
+        ))
     }
 
     /// One resource file, read and rendered as a table.
@@ -1522,26 +1525,28 @@ impl CkanMcpServer {
 
         // Everything here came out of `read_tabular`, which has already cleaned the
         // cells, the column names and the sheet name, and dated and caveated the answer.
-        Ok(tn_mcp_common::FetchedDocument {
-            id: id.to_string(),
-            title,
-            text,
-            url: Some(table.source_url.clone()),
-            // Inherited from the envelope, not stamped again. `read_tabular` has already
-            // dated this answer — including subtracting the age when the file came from a
-            // cache the portal would not refresh — and it hands over its caveats here.
-            // Re-reading the clock copied a `Caveat::Stale` saying the file was hours old
-            // and put a `retrieved_at` of *now* beside it, which is the contradiction the
-            // envelope side was just fixed to stop producing. `DocumentMetadata::new`'s
-            // own doc warns about exactly this: a second caller formatting its own
-            // timestamp is how two timestamps in one answer come to disagree.
-            metadata: Some(tn_mcp_common::DocumentMetadata {
-                portal: profile.id.as_str().to_owned(),
-                retrieved_at: envelope.source.retrieved_at.clone(),
-                terms: envelope.source.terms.clone(),
-                caveats: envelope.caveats.iter().map(Caveat::describe).collect(),
-            }),
-        })
+        Ok(tn_mcp_common::FetchedDocument::new(
+            tn_mcp_common::FetchedParts {
+                id: id.to_string(),
+                title,
+                text,
+                url: Some(table.source_url.clone()),
+                // Inherited from the envelope, not stamped again. `read_tabular` has already
+                // dated this answer — including subtracting the age when the file came from a
+                // cache the portal would not refresh — and it hands over its caveats here.
+                // Re-reading the clock copied a `Caveat::Stale` saying the file was hours old
+                // and put a `retrieved_at` of *now* beside it, which is the contradiction the
+                // envelope side was just fixed to stop producing. `DocumentMetadata::new`'s
+                // own doc warns about exactly this: a second caller formatting its own
+                // timestamp is how two timestamps in one answer come to disagree.
+                metadata: Some(tn_mcp_common::DocumentMetadata {
+                    portal: profile.id.as_str().to_owned(),
+                    retrieved_at: envelope.source.retrieved_at.clone(),
+                    terms: envelope.source.terms.clone(),
+                    caveats: envelope.caveats.iter().map(Caveat::describe).collect(),
+                }),
+            },
+        ))
     }
 
     /// One PDF resource, its text page by page, with the page window `read_pdf_resource`
@@ -1579,18 +1584,20 @@ impl CkanMcpServer {
             ));
         }
 
-        Ok(tn_mcp_common::FetchedDocument {
-            id: id.to_string(),
-            title: format!("{} PDF resource", profile.id),
-            text,
-            url: Some(pdf.source_url.clone()),
-            metadata: Some(tn_mcp_common::DocumentMetadata {
-                portal: profile.id.as_str().to_owned(),
-                retrieved_at: envelope.source.retrieved_at.clone(),
-                terms: envelope.source.terms.clone(),
-                caveats: envelope.caveats.iter().map(Caveat::describe).collect(),
-            }),
-        })
+        Ok(tn_mcp_common::FetchedDocument::new(
+            tn_mcp_common::FetchedParts {
+                id: id.to_string(),
+                title: format!("{} PDF resource", profile.id),
+                text,
+                url: Some(pdf.source_url.clone()),
+                metadata: Some(tn_mcp_common::DocumentMetadata {
+                    portal: profile.id.as_str().to_owned(),
+                    retrieved_at: envelope.source.retrieved_at.clone(),
+                    terms: envelope.source.terms.clone(),
+                    caveats: envelope.caveats.iter().map(Caveat::describe).collect(),
+                }),
+            },
+        ))
     }
 
     /// Provenance for a freshly assembled document.

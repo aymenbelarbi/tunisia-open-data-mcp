@@ -203,7 +203,7 @@ fn fetched_document(
         ));
     }
 
-    tn_mcp_common::FetchedDocument {
+    tn_mcp_common::FetchedDocument::new(tn_mcp_common::FetchedParts {
         id: id.to_string(),
         title: format!("{} data inventory", table.data.agency),
         text,
@@ -217,7 +217,7 @@ fn fetched_document(
             terms: table.source.terms.clone(),
             caveats,
         }),
-    }
+    })
 }
 
 /// The environment MCP server.

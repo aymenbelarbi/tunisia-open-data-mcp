@@ -1314,24 +1314,26 @@ impl InsMcpServer {
              http://dataportal.ins.tn.",
             detail.data.id
         ));
-        Ok(Json(tn_mcp_common::FetchedDocument {
-            id: id.to_string(),
-            title: detail.data.name.clone(),
-            text,
-            url: None,
-            // Inherited from the envelope: `describe_ins_cube` has already dated this answer
-            // from when the catalogue was fetched (#159).
-            metadata: Some(tn_mcp_common::DocumentMetadata {
-                portal: PORTAL.to_owned(),
-                retrieved_at: detail.source.retrieved_at.clone(),
-                terms: detail.source.terms.clone(),
-                caveats: detail
-                    .caveats
-                    .iter()
-                    .map(tn_mcp_common::Caveat::describe)
-                    .collect(),
-            }),
-        }))
+        Ok(Json(tn_mcp_common::FetchedDocument::new(
+            tn_mcp_common::FetchedParts {
+                id: id.to_string(),
+                title: detail.data.name.clone(),
+                text,
+                url: None,
+                // Inherited from the envelope: `describe_ins_cube` has already dated this answer
+                // from when the catalogue was fetched (#159).
+                metadata: Some(tn_mcp_common::DocumentMetadata {
+                    portal: PORTAL.to_owned(),
+                    retrieved_at: detail.source.retrieved_at.clone(),
+                    terms: detail.source.terms.clone(),
+                    caveats: detail
+                        .caveats
+                        .iter()
+                        .map(tn_mcp_common::Caveat::describe)
+                        .collect(),
+                }),
+            },
+        )))
     }
 
     /// The catalogue, fetched once and cached, with its age when it is stale.

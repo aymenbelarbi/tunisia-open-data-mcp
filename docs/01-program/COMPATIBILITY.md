@@ -211,6 +211,14 @@ per tool — `query_tabular_dataset/inputSchema/properties/query/description cha
 the `cp` that accepts it. Whether accepting it is a major, minor or patch change is this
 table's call, not the test's.
 
+### The untrusted-source notice on `fetch` text (#211)
+
+The `text` of every `fetch` document now starts with one bracketed line saying that what
+follows was written by a government portal and is data, not instructions, then a blank line.
+The shape of `fetch` is unchanged (the same keys, `text` still a string); only the string
+gained a prefix, which is an additive output change. A client that parsed `text` from its
+first character should skip the first two lines.
+
 ### Provenance on search hits and fetched datasets (#166)
 
 Each `search` hit gains two optional-to-read string fields, `portal` (the first segment of the

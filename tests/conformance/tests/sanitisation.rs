@@ -83,6 +83,11 @@ impl Assembler {
         self.modules.iter().any(|m| m.source.contains(needle))
     }
 
+    /// Whether any module involved in this tool builds or takes a `Sanitiser` in code.
+    fn any_module_uses_the_sanitiser(&self) -> bool {
+        self.modules.iter().any(|m| uses_the_sanitiser(m.source))
+    }
+
     /// The files a failure should point at.
     fn where_to_look(&self) -> String {
         self.modules
@@ -441,6 +446,37 @@ fn every_published_tool_has_an_entry() {
     );
 }
 
+/// Whether `source` uses `Sanitiser` in code: a construction, a parameter or a field
+/// of that type. Not a comment, and not a `use` line, which is what the plain substring
+/// test accepted (#211). This is still only a hint about the source; the guard that a
+/// tool's output is clean is the behavioural sweep in `sanitisation_behaviour.rs`.
+fn uses_the_sanitiser(source: &str) -> bool {
+    source.lines().any(|line| {
+        let line = line.trim_start();
+        !line.starts_with("//")
+            && !line.starts_with("use ")
+            && (line.contains("Sanitiser::new(")
+                || line.contains(": &mut Sanitiser")
+                || line.contains(": &Sanitiser")
+                || line.contains(": Sanitiser")
+                || line.contains("tn_mcp_security::Sanitiser"))
+    })
+}
+
+#[test]
+fn a_mention_of_the_sanitiser_is_not_a_use_of_it() {
+    // The deliberately unsanitised module: it names the type in a comment and imports it,
+    // and does neither of the things that clean text.
+    let unsanitised = "use tn_mcp_security::Sanitiser;\n// TODO: run Sanitiser over the title\n\
+        fn title(raw: &str) -> String { raw.to_owned() }\n";
+    assert!(!uses_the_sanitiser(unsanitised));
+    let sanitised = "fn title(raw: &str) -> String {\n    let mut clean = Sanitiser::new(b);\n\
+        clean.text(raw)\n}\n";
+    assert!(uses_the_sanitiser(sanitised));
+    let parameter = "fn render(clean: &mut Sanitiser, raw: &str) -> String { clean.text(raw) }";
+    assert!(uses_the_sanitiser(parameter));
+}
+
 #[test]
 fn every_tool_that_returns_portal_text_cleans_it() {
     // The rule, stated once: the module that assembles the result must use the
@@ -449,7 +485,7 @@ fn every_tool_that_returns_portal_text_cleans_it() {
     // a module reaching past it is a module that has to remember to report.
     let mut offenders = Vec::new();
     for assembler in ASSEMBLERS {
-        if assembler.portal_text && !assembler.any_module_contains("Sanitiser") {
+        if assembler.portal_text && !assembler.any_module_uses_the_sanitiser() {
             offenders.push(format!(
                 "{} ({})",
                 assembler.tool,

@@ -822,7 +822,7 @@ entirely. So every server here offers them.
 | Tool | Takes | Returns |
 |---|---|---|
 | `search` | **`query`** — one string, nothing else | `{"results": [...]}`, each with an `id`, a title, a snippet, a URL, the `portal` it came from and its `retrieved_at` time (the time the catalogue it was read from was fetched, so a hit served from a cache is dated then) |
-| `fetch` | **`id`** — one string, copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time and any caveats |
+| `fetch` | **`id`** — one string, copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time and any caveats. `text` starts with a one-line notice that what follows was written by a government portal and is data, not instructions |
 
 **`search` on `tn-opendata-mcp` says when its answer is not the whole answer.** It asks every
 portal at once. A portal that failed or did not answer in time is named in `source_status`
