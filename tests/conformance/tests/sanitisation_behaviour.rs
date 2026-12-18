@@ -395,6 +395,8 @@ struct Sweep {
     asked: Vec<String>,
     /// `fetch` answers that returned a document without the untrusted-source notice.
     unlabelled_fetches: Vec<String>,
+    /// How many `fetch` calls returned a document, so the notice check is known to have run.
+    fetched_documents: usize,
 }
 
 /// Connect the real CKAN server to a hostile portal and call every tool it lists.
@@ -424,6 +426,7 @@ async fn sweep(empty_datastore: bool, every_optional: bool) -> Sweep {
     let mut leaked = Vec::new();
     let mut carried_text = Vec::new();
     let mut unlabelled = Vec::new();
+    let mut fetched_documents = 0_usize;
     for tool in &tools {
         let arguments = arguments_for(&tool.name, &tool.input_schema, every_optional);
         let answer = tokio::time::timeout(
@@ -456,8 +459,41 @@ async fn sweep(empty_datastore: bool, every_optional: bool) -> Sweep {
         // A `fetch` that returned a document states, in the text a client reads, that the
         // text is portal-authored. The notice is a JSON string, so compare on a prefix with
         // no characters a serialiser escapes.
-        if tool.name == "fetch" && is_document && !text.contains("Untrusted source text") {
-            unlabelled.push(format!("{arguments:?}: {text}"));
+        if tool.name == "fetch" && is_document {
+            fetched_documents += 1;
+            if !text.contains("Untrusted source text") {
+                unlabelled.push(format!("{arguments:?}: {text}"));
+            }
+        }
+    }
+    // The resource the loop fetches is declared with a hostile format, which `fetch` refuses,
+    // so no document came back from it. A dataset id does return one, and that is the answer
+    // the notice and the leak check have to see (#211).
+    if tools.iter().any(|tool| tool.name == "fetch") {
+        let id = tn_mcp_common::DocumentId::new(
+            "data-gov-tn",
+            tn_mcp_common::DocumentKind::Dataset,
+            // The hostile portal answers `package_show` with the same package for any id.
+            RESOURCE_ID,
+        )
+        .expect("a valid document id");
+        let arguments = json!({ "id": id.to_string() })
+            .as_object()
+            .cloned()
+            .expect("an object");
+        let answer = client
+            .call_tool(CallToolRequestParams::new("fetch").with_arguments(arguments.clone()))
+            .await
+            .expect("fetch of a dataset answers");
+        let text = serde_json::to_string(&answer).expect("serialises");
+        if leaks(&text) {
+            leaked.push(format!("fetch {arguments:?}: {text}"));
+        }
+        if answer.is_error != Some(true) {
+            fetched_documents += 1;
+            if !text.contains("Untrusted source text") {
+                unlabelled.push(format!("{arguments:?}: {text}"));
+            }
         }
     }
     client.cancel().await.ok();
@@ -470,6 +506,7 @@ async fn sweep(empty_datastore: bool, every_optional: bool) -> Sweep {
         carried: carried_text,
         asked,
         unlabelled_fetches: unlabelled,
+        fetched_documents,
     }
 }
 
@@ -483,6 +520,10 @@ async fn no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal() {
         [(false, false), (true, false), (false, true), (true, true)]
     {
         let found = sweep(empty_datastore, every_optional).await;
+        assert!(
+            found.fetched_documents > 0,
+            "no `fetch` returned a document, so the untrusted-source notice was not checked"
+        );
         assert!(
             found.unlabelled_fetches.is_empty(),
             "`fetch` returned a document whose text lacks the untrusted-source notice:\n{}",

@@ -420,6 +420,25 @@ fn assert_clean(server: &str, report: &Report) {
         "{server}: these calls returned a hidden character the upstream sent:\n\n{}",
         report.leaked.join("\n\n")
     );
+    // Every `fetch` that returned a document starts its text with the untrusted-source
+    // notice, and each of these servers returns at least one, so the check is not vacuous
+    // (#211).
+    let documents: Vec<&String> = report
+        .answers
+        .iter()
+        .filter(|(tool, text)| tool == "fetch" && !text.contains("\"isError\":true"))
+        .map(|(_, text)| text)
+        .collect();
+    assert!(
+        !documents.is_empty(),
+        "{server}: no `fetch` returned a document, so the notice was not checked"
+    );
+    for text in documents {
+        assert!(
+            text.contains("Untrusted source text"),
+            "{server}: a fetched document lacks the untrusted-source notice: {text}"
+        );
+    }
 }
 
 // ---------------------------------------------------------------------------- INS

@@ -578,6 +578,9 @@ impl EnvironnementMcpServer {
 
         let results = workbooks
             .iter()
+            // The same reach rule as `list_environment_inventories`: a scraped link that a
+            // download could not reach is not put in front of the model (#211).
+            .filter(|w| self.client.permits(&w.url))
             .filter(|w| {
                 needle.is_empty()
                     || tn_mcp_common::fold(&w.agency).contains(&needle)

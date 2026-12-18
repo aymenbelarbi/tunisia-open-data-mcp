@@ -77,4 +77,17 @@ async fn an_off_host_workbook_link_is_dropped_and_counted() {
         "the dropped link is not counted: {:?}",
         listed.warnings
     );
+
+    let hits = server
+        .search(rmcp::handler::server::wrapper::Parameters(
+            tn_html_crawl::EnvironnementSearchArgs {
+                query: String::new(),
+            },
+        ))
+        .await
+        .expect("searched")
+        .0;
+    let json = serde_json::to_string(&hits).expect("json");
+    assert!(!json.contains("evil.example"), "search returned it: {json}");
+    assert_eq!(hits.results.len(), 7, "{json}");
 }
