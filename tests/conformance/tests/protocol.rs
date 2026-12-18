@@ -645,8 +645,13 @@ fn differences(
 /// About 750 bytes per tool is the schema of the block, inlined because the advertised
 /// schemas carry no `$defs`. #179 adds `terms_refs`, `derived` and the reserved
 /// `conditions_text` to that block: 81,406, 20,685, 10,537 and 17,186 bytes.
+///
+/// `tn-opendata-mcp` was raised from 82,500 to 83,500 on 2026-12-18 for #166, which puts
+/// `portal` and `retrieved_at` on every search hit. The same change set added reading
+/// caveats to two descriptions (#196, #270, #285, #382), and those were cut first: 83,001
+/// bytes before the cut, 82,703 after.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 82_500),
+    ("tn-opendata-mcp", 83_500),
     ("tn-ins-mcp", 21_000),
     ("tn-environnement-mcp", 10_800),
     ("tn-interieur-mcp", 17_600),

@@ -52,13 +52,13 @@ pub struct QueryArgs {
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
     pub resource_id: String,
-    /// Exact-match column filters, as `{"column": "value"}`. Use the column names this
-    /// tool returns: a name with a control character in it is shown with each one written
-    /// `\u{82}`, and is accepted in that form here, in `fields` and in `sort`.
+    /// Exact-match column filters, as `{"column": "value"}`, by the column names this tool
+    /// returns. A control character in a name is shown, and accepted, written `\u{82}`,
+    /// here and in `fields` and `sort`.
     ///
-    /// CKAN's DataStore supports equality and full text only — there are no
-    /// comparisons. CKAN's SQL endpoint would provide them, and this server does not
-    /// use it by design: arbitrary SQL written by a model is an injection surface.
+    /// CKAN's DataStore supports equality and full text only: no comparisons. Its SQL
+    /// endpoint would add them and is not used by design: SQL written by a model is an
+    /// injection surface.
     #[serde(default, deserialize_with = "tn_mcp_common::filters::scalar_map")]
     #[schemars(transform = tn_mcp_common::filters::scalar_values)]
     pub filters: Option<std::collections::BTreeMap<String, String>>,

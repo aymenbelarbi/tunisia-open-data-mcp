@@ -28,6 +28,8 @@ A workbook (XLSX or XLS) cell cut at the 32768-byte text cap used to be cut sile
 - **A sparse-filter coverage caveat follows the portal searched.** Calling the library search
   with a profile and no `portal` argument no longer quotes the national catalogue's figures.
 
+The `read_tabular_resource` description and the `filters` argument text were shortened, with no guidance dropped, so that the tool list stays near its size budget; the budget of `tn-opendata-mcp` is raised from 82,500 to 83,500 bytes for the two new search-hit fields of #166, and the raise is recorded beside the figure in `tests/conformance/tests/protocol.rs`.
+
 ### Fixed — `fetch` reads or refuses every resource id a fetched dataset lists, PDFs included (#181)
 
 - **A PDF resource id from a fetched dataset is now read.** `fetch` returns its text page by
