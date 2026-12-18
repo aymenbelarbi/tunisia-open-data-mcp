@@ -53,7 +53,7 @@ fn archive_readme(version: &str) -> String {
 /// Matched over whitespace-collapsed, lowercased text, so a wrapped or bolded phrase is the
 /// same phrase.
 const REPOSITORY_ONLY: &[&str] = &[
-    "release has been built and checked but its page is not published yet",
+    "its release page may not be published yet",
     "publishing the page is a step the",
     "if it lists v1.0.0, download the archive for your machine from it",
     "the release page has not been published yet",

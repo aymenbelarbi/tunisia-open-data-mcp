@@ -8,9 +8,10 @@
 | Windows | `%APPDATA%\Claude\claude_desktop_config.json` |
 | Linux | `~/.config/Claude/claude_desktop_config.json` |
 
-Merge [`config.json`](config.json) into that file. If you already have `mcpServers`, add the
-entry; do not replace the object. Then **restart Claude Desktop**: the file is read once at
-startup, so an edit without a restart looks like a broken install.
+Merge [`config.json`](config.json) into that file. If the file does not exist, create it
+with the content of `config.json`. If you already have `mcpServers`, add the entry; do not
+replace the object. Then **restart Claude Desktop**: the file is read once at startup, so an
+edit without a restart looks like a broken install.
 
 On Windows use a full path with escaped backslashes:
 `"C:\\Program Files\\tn-gov-data-mcp\\tn-opendata-mcp.exe"`.

@@ -75,6 +75,15 @@ Shared by both modes:
 An unrecognised `TN_MCP_TRANSPORT` falls back to **stdio**. That direction is
 deliberate: a typo should cost a confusing startup, never an open port.
 
+A server reads two more things from the environment, in both modes:
+
+- **Proxy variables.** The HTTP client honours `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and
+  `NO_PROXY` (and their lower-case forms), so where the portals are reached only through an
+  outbound proxy, set them for the server. No setting turns this off.
+- **The state folder.** When `TN_DRIFT_BASELINE` is unset, the file is
+  `tn-gov-data-mcp/drift-baseline.json` under `XDG_STATE_HOME`, else under `LOCALAPPDATA`,
+  else under `$HOME/.local/state`.
+
 ### Refreshing the INS catalogue
 
 `TN_INS_CACHE_DIR` is opt-in for two reasons: a stdio server spawned by a

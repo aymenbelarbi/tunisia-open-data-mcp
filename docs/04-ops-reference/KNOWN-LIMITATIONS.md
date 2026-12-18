@@ -372,6 +372,10 @@ this project's development network on **2026-12-11**
   connection timeout*.
 - `www.transport.tn`, on another address in the same network, answers 200 over HTTPS.
 
+On **2026-12-18** `list_portals`, run from the same network, still reported the portal
+unavailable: *transport failure contacting catalogue-data.transport.tn after 5 attempt(s):
+… client error (Connect): operation timed out*.
+
 From outside Tunisia, a dead TLS service and a filter on foreign addresses look the same.
 Telling them apart needs a probe from a Tunisian network or a word with the portal's
 contact (`opendata-to@transport.tn`), which is #68's to do.
