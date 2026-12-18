@@ -1206,7 +1206,11 @@ impl InsMcpServer {
         // is the one INS path that cannot say its catalogue came from a cache the portal
         // would not refresh. `fetch` can, and does. Named rather than dropped, so the gap
         // is on the record.
-        let (catalogue, _cannot_report_staleness) = self.catalogue().await?;
+        let (catalogue, catalogue_age) = self.catalogue().await?;
+        let (portal, retrieved_at) = tn_mcp_common::SearchHit::provenance(
+            PORTAL,
+            catalogue_age.fetched_at(SystemClock.now_unix()),
+        );
         let mut clean = Sanitiser::new(Budget::preview());
 
         let results = catalogue
@@ -1232,6 +1236,8 @@ impl InsMcpServer {
                         .unwrap_or_else(|| format!("Statistical cube {}.", cube.id)),
                     url: None,
                     terms: tn_mcp_common::terms::SourceTerms::for_portal(PORTAL),
+                    portal: portal.clone(),
+                    retrieved_at: retrieved_at.clone(),
                 })
             })
             .collect();

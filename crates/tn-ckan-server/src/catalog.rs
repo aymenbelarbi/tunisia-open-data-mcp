@@ -266,7 +266,17 @@ fn split_accented(query: &str) -> (Option<String>, Vec<Vec<String>>) {
 }
 
 /// Build the Solr filter string, collecting caveats for sparse fields.
+#[cfg(test)]
 fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFailure> {
+    build_filters_for(args, &PortalProfile::of(portal_or_default(args.portal)))
+}
+
+/// The filters and coverage caveats for `args`, with coverage worded for `profile`'s
+/// portal rather than for whatever `args.portal` says.
+fn build_filters_for(
+    args: &SearchArgs,
+    profile: &PortalProfile,
+) -> Result<(Vec<String>, Vec<Caveat>), ToolFailure> {
     let mut filters = Vec::new();
     let mut caveats = Vec::new();
 
@@ -322,7 +332,7 @@ fn build_filters(args: &SearchArgs) -> Result<(Vec<String>, Vec<Caveat>), ToolFa
     // The sparse three. Values here are portal content — Arabic place names,
     // for instance — so they are quoted rather than character-validated, and
     // any embedded quote is dropped so the filter cannot be broken open.
-    let searching = portal_or_default(args.portal);
+    let searching = profile.id;
     let mut sparse = |field: &str, value: &Option<String>, filters: &mut Vec<String>| {
         if let Some(value) = value {
             let cleaned = value.replace(['"', '\\'], "");
@@ -628,7 +638,7 @@ pub async fn search(
     let limit = RESULTS.resolve(args.limit);
     let offset = args.offset.unwrap_or(0);
 
-    let (mut filters, mut caveats) = build_filters(args)?;
+    let (mut filters, mut caveats) = build_filters_for(args, profile)?;
 
     if let Some(requested) = args
         .format
@@ -1225,6 +1235,7 @@ pub(crate) fn harvest_caveat(package: &Package, served: &[PortalId]) -> Option<C
 }
 
 /// Resolve a portal argument, defaulting to the national catalog.
+#[cfg(test)]
 pub(crate) fn portal_or_default(portal: Option<PortalId>) -> PortalId {
     portal.unwrap_or(PortalId::DataGovTn)
 }
@@ -1482,6 +1493,34 @@ mod tests {
             let (_, caveats) = build_filters(&value).unwrap();
             assert_eq!(caveats.len(), 1, "{field} produced no coverage caveat");
         }
+    }
+
+    /// #166: the coverage wording follows the profile the search runs against, not an
+    /// `args.portal` the caller may have left unset.
+    #[test]
+    fn coverage_follows_the_profile_when_no_portal_argument_is_given() {
+        let args = SearchArgs {
+            spatial_name: Some("Sfax".to_owned()),
+            portal: None,
+            ..SearchArgs::default()
+        };
+        let (_, on_transport) =
+            build_filters_for(&args, &PortalProfile::of(PortalId::Transport)).unwrap();
+        let (_, on_national) =
+            build_filters_for(&args, &PortalProfile::of(PortalId::DataGovTn)).unwrap();
+        let text = |c: &[Caveat]| format!("{c:?}");
+        assert!(
+            text(&on_transport).contains("has not been measured"),
+            "{on_transport:?}"
+        );
+        assert!(
+            text(&on_transport).contains("transport"),
+            "{on_transport:?}"
+        );
+        assert!(
+            text(&on_national).contains("of the national catalog"),
+            "{on_national:?}"
+        );
     }
 
     #[test]

@@ -480,12 +480,16 @@ impl InterieurMcpServer {
         // because `FetchedDocument` carries `metadata`. Named rather than silently
         // dropped, so that the gap is a decision on the record and not an oversight
         // repeated.
-        let (rows, _cannot_report_staleness) = {
+        let (rows, catalogue_age) = {
             let cached = self.catalogue().await?;
             let age = cache_age(&cached.freshness);
             (cached.value, age)
         };
         let mut clean = Sanitiser::new(Budget::preview());
+        let (portal, retrieved_at) = tn_mcp_common::SearchHit::provenance(
+            PORTAL,
+            catalogue_age.fetched_at(SystemClock.now_unix()),
+        );
 
         // An Arabic query is matched against the Arabic listing's titles, joined to the
         // French rows by slug, exactly as `search_interior_datasets` does (TOOL-18, #291).
@@ -554,6 +558,8 @@ impl InterieurMcpServer {
                         row.slug
                     )),
                     terms: tn_mcp_common::terms::SourceTerms::for_portal(PORTAL),
+                    portal: portal.clone(),
+                    retrieved_at: retrieved_at.clone(),
                 })
             })
             .collect();

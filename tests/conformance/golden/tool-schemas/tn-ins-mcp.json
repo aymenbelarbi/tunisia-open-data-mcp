@@ -1175,6 +1175,14 @@
               "id": {
                 "type": "string"
               },
+              "portal": {
+                "default": "",
+                "type": "string"
+              },
+              "retrieved_at": {
+                "default": "",
+                "type": "string"
+              },
               "terms": {
                 "default": {
                   "derived": false,
@@ -1287,7 +1295,9 @@
               "id",
               "title",
               "text",
-              "terms"
+              "terms",
+              "portal",
+              "retrieved_at"
             ],
             "type": "object"
           },

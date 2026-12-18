@@ -881,12 +881,9 @@ impl CkanMcpServer {
     )]
     pub async fn search_tunisian_open_data(
         &self,
-        Parameters(mut args): Parameters<catalog::SearchArgs>,
+        Parameters(args): Parameters<catalog::SearchArgs>,
     ) -> Result<Json<ResultEnvelope<catalog::SearchResults>>, ToolFailure> {
         let id = self.default_portal(args.portal);
-        // Written back: the catalogue code reads `portal` again, to say which portal a
-        // sparse filter's coverage was measured on.
-        args.portal = Some(id);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
         Ok(Json(catalog::search(client, profile, &args).await?))
@@ -1264,6 +1261,8 @@ impl CkanMcpServer {
                     // bare `package_show`, which names no dataset.
                     url: Some(dataset.page_url.clone()),
                     terms: dataset.terms.clone(),
+                    portal: profile.id.as_str().to_owned(),
+                    retrieved_at: envelope.source.retrieved_at.clone(),
                 });
             }
         }
@@ -1404,13 +1403,25 @@ impl CkanMcpServer {
                     .unwrap_or_else(|| "unknown format".to_owned());
                 // The resource id is itself fetchable, so a reader can follow
                 // the document rather than guess at a second search.
+                // Only for a format `fetch` reads (a table or a PDF). For any other the
+                // invitation would be a dead end for a client that has no other tool, so
+                // the download link is given instead (#181).
+                let readable =
+                    rows::ReadableAs::of(resource.format.as_deref(), resource.mimetype.as_deref())
+                        != rows::ReadableAs::Neither;
                 let line = match tn_mcp_common::DocumentId::new(
                     profile.id.as_str(),
                     tn_mcp_common::DocumentKind::Resource,
                     &resource.id,
                 ) {
-                    Ok(child) => format!("\n- {name} ({format}) — fetch `{child}`"),
-                    Err(_) => format!("\n- {name} ({format})"),
+                    Ok(child) if readable => format!("\n- {name} ({format}) — fetch `{child}`"),
+                    _ => match url::Url::parse(&resource.url) {
+                        Ok(link) if !readable => format!(
+                            "\n- {name} ({format}) — not readable through `fetch`; download {}",
+                            tn_mcp_security::redact_url(&link)
+                        ),
+                        _ => format!("\n- {name} ({format})"),
+                    },
                 };
                 text.push_str(&line);
             }
@@ -1426,6 +1437,12 @@ impl CkanMcpServer {
             metadata: Some({
                 let mut metadata = self.provenance(profile, &clean);
                 metadata.terms = terms;
+                // Only the national catalogue harvests (see `get_dataset_metadata`).
+                if profile.id == PortalId::DataGovTn
+                    && let Some(caveat) = catalog::harvest_caveat(&package, &self.registry.ids())
+                {
+                    metadata.caveats.push(caveat.describe());
+                }
                 metadata
             }),
         })
@@ -1438,6 +1455,42 @@ impl CkanMcpServer {
         client: &tn_ckan_client::CkanClient,
         profile: &PortalProfile,
     ) -> Result<tn_mcp_common::FetchedDocument, ToolFailure> {
+        // Routed on the declared format before anything is downloaded, so that every
+        // resource id `fetch_dataset` advertises is read or refused with a way forward
+        // (#181).
+        let key = catalog::checked_resource_id(id.key())?;
+        let resource = client.resource_show(key).await?;
+        match rows::ReadableAs::of(resource.format.as_deref(), resource.mimetype.as_deref()) {
+            rows::ReadableAs::Pdf => return self.fetch_pdf(id, client, profile).await,
+            rows::ReadableAs::Table => {}
+            rows::ReadableAs::Neither => {
+                let declared = resource
+                    .format
+                    .as_deref()
+                    .or(resource.mimetype.as_deref())
+                    .unwrap_or("no format");
+                let mut failure = ToolFailure::new(
+                    tn_mcp_common::ToolErrorKind::UnsupportedResource,
+                    format!(
+                        "resource {key} is declared as `{}`, which `fetch` reads neither as a \
+                         table (XLSX, XLS, CSV, TSV) nor as a PDF",
+                        Sanitiser::new(Budget::default()).text(declared)
+                    ),
+                );
+                failure = match url::Url::parse(&resource.url) {
+                    Ok(link) => failure.suggesting(format!(
+                        "The file itself is at {}; give that link to the user to open it \
+                         directly.",
+                        tn_mcp_security::redact_url(&link)
+                    )),
+                    Err(_) => failure.suggesting(
+                        "The portal gave no usable download link for it; look for another \
+                         resource of the dataset in a readable format.",
+                    ),
+                };
+                return Err(failure);
+            }
+        }
         let args = rows::ReadArgs {
             portal: Some(profile.id),
             resource_id: id.key().to_owned(),
@@ -1481,6 +1534,54 @@ impl CkanMcpServer {
             // envelope side was just fixed to stop producing. `DocumentMetadata::new`'s
             // own doc warns about exactly this: a second caller formatting its own
             // timestamp is how two timestamps in one answer come to disagree.
+            metadata: Some(tn_mcp_common::DocumentMetadata {
+                portal: profile.id.as_str().to_owned(),
+                retrieved_at: envelope.source.retrieved_at.clone(),
+                terms: envelope.source.terms.clone(),
+                caveats: envelope.caveats.iter().map(Caveat::describe).collect(),
+            }),
+        })
+    }
+
+    /// One PDF resource, its text page by page, with the page window `read_pdf_resource`
+    /// applies unasked.
+    async fn fetch_pdf(
+        &self,
+        id: &tn_mcp_common::DocumentId,
+        client: &tn_ckan_client::CkanClient,
+        profile: &PortalProfile,
+    ) -> Result<tn_mcp_common::FetchedDocument, ToolFailure> {
+        let args = rows::PdfArgs {
+            portal: Some(profile.id),
+            resource_id: id.key().to_owned(),
+            pages: None,
+            from_page: None,
+        };
+        let envelope = rows::read_pdf(client, profile, &self.downloads, &args).await?;
+        let pdf = &envelope.data;
+
+        let mut text = String::new();
+        for (offset, page) in pdf.pages.iter().enumerate() {
+            if !text.is_empty() {
+                text.push_str("\n\n");
+            }
+            text.push_str(&format!("[page {}]\n{page}", pdf.from_page + offset));
+        }
+        if let Some(next) = pdf.next_page {
+            text.push_str(&format!(
+                "\n\n[pages {} to {} of {}; the rest is read with `read_pdf_resource` \
+                 (`from_page`: {next}) by a client that has it, or from the file itself]",
+                pdf.from_page,
+                pdf.from_page + pdf.returned.saturating_sub(1),
+                pdf.total_pages
+            ));
+        }
+
+        Ok(tn_mcp_common::FetchedDocument {
+            id: id.to_string(),
+            title: format!("{} PDF resource", profile.id),
+            text,
+            url: Some(pdf.source_url.clone()),
             metadata: Some(tn_mcp_common::DocumentMetadata {
                 portal: profile.id.as_str().to_owned(),
                 retrieved_at: envelope.source.retrieved_at.clone(),
@@ -2553,6 +2654,201 @@ pub(crate) mod tests {
         );
     }
 
+    /// #166: `fetch` of a harvested copy says it is a copy, as `get_dataset_metadata` does.
+    #[tokio::test]
+    async fn fetch_of_a_harvested_copy_carries_the_harvest_caveat() {
+        let recorded = include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        );
+        let server = server_routing(vec![("package_show", recorded.to_owned())]).await;
+        let id = tn_mcp_common::DocumentId::new(
+            "data-gov-tn",
+            tn_mcp_common::DocumentKind::Dataset,
+            "00000000-0000-4000-8000-000000000000",
+        )
+        .expect("an id");
+        let Json(document) = server
+            .fetch(Parameters(DeepFetchArgs { id: id.to_string() }))
+            .await
+            .expect("the dataset is fetched");
+        let caveats = document.metadata.expect("metadata").caveats;
+        assert!(
+            caveats
+                .iter()
+                .any(|c| c.contains("copy of dataset") && c.contains("on `openculture`")),
+            "a fetched copy is presented as the dataset itself: {caveats:?}"
+        );
+    }
+
+    /// A loopback portal that answers `package_show` with `package` and `resource_show`
+    /// with the resource whose id the request names.
+    async fn portal_of_resources(
+        package: serde_json::Value,
+        resources: Vec<serde_json::Value>,
+    ) -> String {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let base = format!("http://{}", listener.local_addr().expect("address"));
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut request = vec![0_u8; 8192];
+                let read = socket.read(&mut request).await.unwrap_or(0);
+                let line = String::from_utf8_lossy(request.get(..read).unwrap_or_default())
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned();
+                let result = if line.contains("/resource_show") {
+                    resources
+                        .iter()
+                        .find(|r| line.contains(r["id"].as_str().unwrap_or("?")))
+                        .cloned()
+                        .unwrap_or_default()
+                } else {
+                    package.clone()
+                };
+                let body = serde_json::json!({ "success": true, "result": result }).to_string();
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\
+                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+                let _ = socket.shutdown().await;
+            }
+        });
+        base
+    }
+
+    /// #181: every resource id a fetched dataset advertises is read (a PDF as text, CSV and
+    /// XLSX as tables) or never advertised as fetchable; a refusal names the file.
+    #[tokio::test]
+    async fn every_resource_id_a_fetched_dataset_advertises_is_read_or_refused_usefully() {
+        const DATASET: &str = "11111111-1111-4111-8111-111111111111";
+        let files: [(&str, &str, &str, Vec<u8>); 4] = [
+            (
+                "aaaaaaaa-0000-4000-8000-000000000001",
+                "PDF",
+                "https://data.example.invalid/rapport.pdf",
+                include_bytes!("../../../fixtures/pdf/rapport_minimal_2026-12-18.pdf").to_vec(),
+            ),
+            (
+                "aaaaaaaa-0000-4000-8000-000000000002",
+                "CSV",
+                "https://data.example.invalid/mesures.csv",
+                include_bytes!("../../../fixtures/csv/agridata_sample.csv").to_vec(),
+            ),
+            (
+                "aaaaaaaa-0000-4000-8000-000000000003",
+                "XLSX",
+                "https://data.example.invalid/inventaire.xlsx",
+                include_bytes!("../../../fixtures/xlsx/inventaire_ANGED.xlsx").to_vec(),
+            ),
+            (
+                "aaaaaaaa-0000-4000-8000-000000000004",
+                "GeoJSON",
+                "https://data.example.invalid/carte.geojson",
+                b"{}".to_vec(),
+            ),
+        ];
+        let resources: Vec<serde_json::Value> = files
+            .iter()
+            .map(|(id, format, url, _)| {
+                serde_json::json!({
+                    "id": id, "name": format!("resource {format}"), "format": format,
+                    "url": url, "package_id": DATASET,
+                })
+            })
+            .collect();
+        let package = serde_json::json!({
+            "id": DATASET, "name": "rapport", "title": "Rapport",
+            "resources": resources,
+        });
+        let base = portal_of_resources(package, resources).await;
+        let capabilities = tn_ckan_client::Capabilities::default();
+        let clients = [(
+            PortalId::DataGovTn,
+            loopback_client_with(&base, capabilities),
+        )]
+        .into_iter()
+        .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+        for (_, _, url, bytes) in &files {
+            server.downloads.serve_canned(url, bytes.clone());
+        }
+
+        let dataset_id = tn_mcp_common::DocumentId::new(
+            "data-gov-tn",
+            tn_mcp_common::DocumentKind::Dataset,
+            DATASET,
+        )
+        .expect("an id");
+        let Json(dataset) = server
+            .fetch(Parameters(DeepFetchArgs {
+                id: dataset_id.to_string(),
+            }))
+            .await
+            .expect("the dataset is fetched");
+
+        // Every id the text invites a client to fetch.
+        let advertised: Vec<&str> = dataset
+            .text
+            .split('`')
+            .filter(|s| s.starts_with("data-gov-tn:resource:"))
+            .collect();
+        assert_eq!(advertised.len(), 3, "PDF, CSV and XLSX: {}", dataset.text);
+        assert!(
+            dataset.text.contains("carte.geojson") && !dataset.text.contains("000000000004`"),
+            "GeoJSON is not invited, and its link is given instead: {}",
+            dataset.text
+        );
+        for id in advertised {
+            let Json(document) = server
+                .fetch(Parameters(DeepFetchArgs { id: id.to_owned() }))
+                .await
+                .map_err(|e| format!("`{id}` was advertised but refused: {}", e.message()))
+                .expect("every advertised id is read");
+            if id.ends_with("000000000001") {
+                assert!(
+                    document.text.contains("Rapport annuel de test"),
+                    "{}",
+                    document.text
+                );
+            } else {
+                assert!(document.text.contains(" | "), "a table: {}", document.text);
+            }
+        }
+
+        // The format neither reader handles is refused with the file's address.
+        let geo = tn_mcp_common::DocumentId::new(
+            "data-gov-tn",
+            tn_mcp_common::DocumentKind::Resource,
+            "aaaaaaaa-0000-4000-8000-000000000004",
+        )
+        .expect("an id");
+        let refusal = server
+            .fetch(Parameters(DeepFetchArgs {
+                id: geo.to_string(),
+            }))
+            .await
+            .err()
+            .expect("GeoJSON is refused");
+        assert_eq!(
+            refusal.kind(),
+            tn_mcp_common::ToolErrorKind::UnsupportedResource
+        );
+        assert!(
+            refusal
+                .suggestion()
+                .is_some_and(|s| s.contains("carte.geojson")),
+            "{refusal:?}"
+        );
+    }
+
     /// #178: a record whose licence is the placeholder `other-open` carries it as the portal
     /// wrote it, beside the producer, the register reference and its review status, and the
     /// licence URL it does not have is `null`, not invented.
@@ -3445,6 +3741,12 @@ pub(crate) mod tests {
         );
 
         let Json(hits) = server.search(eau()).await.expect("one portal answered");
+        // #166: every hit names its portal (the first segment of its id) and a time.
+        assert!(!hits.results.is_empty());
+        for hit in &hits.results {
+            assert!(hit.id.starts_with(&format!("{}:", hit.portal)), "{hit:?}");
+            assert!(hit.retrieved_at.ends_with('Z'), "{hit:?}");
+        }
 
         assert!(
             hits.caveats

@@ -70,6 +70,28 @@ pub struct SearchHit {
     /// Producer, licence as published, register id, source update date (#178).
     #[serde(default)]
     pub terms: crate::terms::SourceTerms,
+    /// The portal the hit came from, by the name used across this project's docs.
+    ///
+    /// The same value as the first segment of `id`, so a client need not parse the id
+    /// (#166). Additive: the contract's own keys are unchanged.
+    #[serde(default)]
+    pub portal: String,
+    /// When the hit was retrieved, RFC 3339 in UTC; the fetch time of the cached
+    /// catalogue when the hit came from one (#166).
+    #[serde(default)]
+    pub retrieved_at: String,
+}
+
+impl SearchHit {
+    /// The `portal` and `retrieved_at` of a hit from `portal`, with the fetch time given
+    /// as raw seconds so the RFC 3339 rendering stays in one place.
+    #[must_use]
+    pub fn provenance(portal: &str, unix_seconds: u64) -> (String, String) {
+        (
+            portal.to_owned(),
+            crate::Provenance::new(portal, unix_seconds).retrieved_at,
+        )
+    }
 }
 
 /// What `search` returns.
@@ -271,6 +293,8 @@ mod tests {
                 text: "snippet".to_owned(),
                 url: Some("https://example.invalid/x".to_owned()),
                 terms: crate::terms::SourceTerms::default(),
+                portal: "data-gov-tn".to_owned(),
+                retrieved_at: "2026-12-18T00:00:00Z".to_owned(),
             }],
             ..SearchHits::default()
         };
@@ -282,7 +306,7 @@ mod tests {
         );
 
         let first = &json["results"][0];
-        for key in ["id", "title", "text", "url"] {
+        for key in ["id", "title", "text", "url", "portal", "retrieved_at"] {
             assert!(
                 first.get(key).is_some(),
                 "a hit is missing `{key}`: {first}"

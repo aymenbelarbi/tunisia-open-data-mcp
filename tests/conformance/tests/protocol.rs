@@ -311,6 +311,37 @@ async fn every_result_is_wrapped_in_the_family_envelope() {
     }
 }
 
+/// #166: every server's `search` hit names its portal and the time it was retrieved, beside
+/// the contract's own keys. The behaviour is checked per server by the hit-building tests of
+/// each crate; this holds the shared schema.
+#[tokio::test]
+async fn every_search_hit_names_its_portal_and_retrieval_time() {
+    for surface in surfaces().await {
+        let search = surface
+            .tools
+            .iter()
+            .find(|t| t.name == "search")
+            .unwrap_or_else(|| panic!("{} has no `search`", surface.server));
+        let schema = serde_json::to_value(search.output_schema.as_ref().unwrap()).unwrap();
+        let hit = schema
+            .pointer("/properties/results/items")
+            .unwrap_or_else(|| panic!("{}: `search` has no hit schema", surface.server));
+        // A hit may be a `$ref` into `$defs`; the property names are what matter.
+        let text = hit.to_string()
+            + &schema
+                .get("$defs")
+                .map(ToString::to_string)
+                .unwrap_or_default();
+        for key in ["portal", "retrieved_at"] {
+            assert!(
+                text.contains(&format!("\"{key}\"")),
+                "{}: a `search` hit does not carry `{key}`",
+                surface.server
+            );
+        }
+    }
+}
+
 #[tokio::test]
 async fn the_envelope_schema_documents_the_caveat_vocabulary() {
     // Caveats are how staleness, truncation and plaintext transport reach the

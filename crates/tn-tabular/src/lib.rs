@@ -13,7 +13,8 @@
 //! These are downloaded from government portals, two of which serve no TLS at all. The
 //! defences are consequently not decorative:
 //!
-//! - **Format allowlist.** XLSX, XLS, CSV, TSV. Nothing else — notably not PDF.
+//! - **Format allowlist.** XLSX, XLS, CSV, TSV as tables. Nothing else — a PDF's text is
+//!   read by the separate [`extract_pdf_pages`] path, never by the table readers.
 //! - **Size caps** applied before parsing.
 //! - **Decompression-bomb checks.** XLSX is a zip container, so the archive's central
 //!   directory is inspected *before* anything is expanded.

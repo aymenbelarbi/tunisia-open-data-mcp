@@ -552,7 +552,11 @@ impl EnvironnementMcpServer {
         // `SearchHits` is `{ results }` by contract, with no place for a caveat — the
         // same gap the other two servers' `search` tools have, recorded the same way.
         // `fetch` and `list_environment_inventories` both report it.
-        let (workbooks, _cannot_report_staleness) = self.workbooks().await?;
+        let (workbooks, workbooks_age) = self.workbooks().await?;
+        let (portal, retrieved_at) = tn_mcp_common::SearchHit::provenance(
+            PORTAL,
+            workbooks_age.fetched_at(SystemClock.now_unix()),
+        );
         let mut clean = Sanitiser::new(Budget::preview());
 
         let results = workbooks
@@ -585,6 +589,8 @@ impl EnvironnementMcpServer {
                     ),
                     url: Some(tn_mcp_security::redact_url(&w.url)),
                     terms: tn_mcp_common::terms::SourceTerms::for_portal(PORTAL),
+                    portal: portal.clone(),
+                    retrieved_at: retrieved_at.clone(),
                 })
             })
             .collect();

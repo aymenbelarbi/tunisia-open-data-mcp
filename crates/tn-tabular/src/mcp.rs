@@ -61,9 +61,10 @@ impl From<TabularError> for ToolFailure {
         let failure = Self::new(kind, message);
         match &error {
             TabularError::UnsupportedFormat { .. } => failure.suggesting(
-                "Only XLSX, XLS, CSV and TSV can be read here. Check the dataset for another \
-                 resource in one of those formats — PDF and GeoJSON resources cannot be \
-                 parsed by this server.",
+                "Only XLSX, XLS, CSV and TSV can be read as a table. A PDF resource is read as \
+                 text (the `read_pdf_resource` tool, or `fetch` on its id); GeoJSON and other \
+                 formats are not parsed by this server, so check the dataset for another \
+                 resource in a readable format or give the user the download link.",
             ),
             TabularError::DecompressionBomb { .. } => failure.suggesting(
                 "The file expands far beyond its download size, so it was refused before \
@@ -334,6 +335,18 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// #181: the refusal of a PDF or any other unreadable format never claims a PDF cannot
+    /// be parsed, which is false (`read_pdf_resource` and `fetch` read its text).
+    #[test]
+    fn the_unsupported_format_suggestion_does_not_say_pdfs_cannot_be_parsed() {
+        let failure = ToolFailure::from(TabularError::UnsupportedFormat {
+            format: "PDF".to_owned(),
+        });
+        let suggestion = failure.suggestion().expect("a suggestion");
+        assert!(!suggestion.contains("cannot be parsed"), "{suggestion}");
+        assert!(suggestion.contains("read_pdf_resource"), "{suggestion}");
+    }
 
     fn bare() -> TabularTable {
         TabularTable {

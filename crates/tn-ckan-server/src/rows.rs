@@ -472,8 +472,8 @@ fn not_queryable(
             "Call `read_tabular_resource` with resource_id `{resource_id}` — this server \
              will download and parse the file and return typed rows."
         ),
-        Some("PDF") => "This is a PDF. Nothing in this server can extract rows from it; \
-                        check the dataset for another resource."
+        Some("PDF") => "This is a PDF, which has text and no rows. Call `read_pdf_resource` with \
+                        this resource_id to read its text, or `fetch` on the resource's id."
             .to_owned(),
         Some(other) => format!(
             "Format `{other}` is not parseable here. The download URL is provided so it can \
@@ -753,6 +753,33 @@ pub struct PdfResult {
     pub next_page: Option<u32>,
     /// Where the file came from.
     pub source_url: String,
+}
+
+/// What reads a resource, decided from its declared format alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReadableAs {
+    /// PDF text, by [`read_pdf`].
+    Pdf,
+    /// A table, by [`read_tabular`].
+    Table,
+    /// Neither reader handles it (GeoJSON, ZIP, an API endpoint, no format at all).
+    Neither,
+}
+
+impl ReadableAs {
+    /// The reader for a declared `format`, falling back to the MIME type: the same hint,
+    /// in the same order, that both readers use.
+    #[must_use]
+    pub(crate) fn of(format: Option<&str>, mimetype: Option<&str>) -> Self {
+        let hint = format.or(mimetype).unwrap_or("");
+        if hint.to_ascii_lowercase().contains("pdf") {
+            Self::Pdf
+        } else if TabularFormat::parse(hint).is_ok() {
+            Self::Table
+        } else {
+            Self::Neither
+        }
+    }
 }
 
 /// Arguments to `read_pdf_resource`.
@@ -1090,6 +1117,10 @@ fn host_is_really_a_filename(host: &str) -> Option<&'static str> {
 pub struct Downloads {
     clients: Mutex<BTreeMap<String, Arc<PortalClient>>>,
     observer: Option<Arc<dyn TransportObserver>>,
+    /// Files a test serves in place of a download, by URL. Absent from release builds, so
+    /// the allowlist is the only way a file reaches production code.
+    #[cfg(test)]
+    canned: Mutex<BTreeMap<String, Vec<u8>>>,
 }
 
 impl Downloads {
@@ -1108,7 +1139,18 @@ impl Downloads {
         Self {
             clients: Mutex::new(BTreeMap::new()),
             observer,
+            #[cfg(test)]
+            canned: Mutex::default(),
         }
+    }
+
+    /// Serve `bytes` for `url` without a network request, for tests.
+    #[cfg(test)]
+    pub(crate) fn serve_canned(&self, url: &str, bytes: Vec<u8>) {
+        self.canned
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(url.to_owned(), bytes);
     }
 
     /// Fetch a resource file through the allowlist.
@@ -1117,6 +1159,15 @@ impl Downloads {
     /// because harvested resources legitimately live elsewhere in the family. The
     /// allowlist is what makes that safe.
     async fn fetch(&self, url: &Url) -> Result<Vec<u8>, ToolFailure> {
+        #[cfg(test)]
+        if let Some(bytes) = self
+            .canned
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(url.as_str())
+        {
+            return Ok(bytes.clone());
+        }
         let host = url.host_str().ok_or_else(|| {
             ToolFailure::new(
                 ToolErrorKind::HostNotAllowed,
@@ -1703,14 +1754,15 @@ mod tests {
     }
 
     #[test]
-    fn a_pdf_does_not_get_pointed_at_a_tool_that_cannot_read_it() {
+    fn a_pdf_is_pointed_at_the_tool_that_reads_it_and_not_the_tabular_one() {
         let profile = PortalProfile::of(PortalId::DataGovTn);
         let envelope = not_queryable(&profile, "res-1", &resource(Some("PDF"), false));
         let QueryOutcome::NotQueryable { next_step, .. } = &envelope.data.outcome else {
             panic!("expected NotQueryable");
         };
         assert!(!next_step.contains("read_tabular_resource"), "{next_step}");
-        assert!(next_step.contains("another resource"), "{next_step}");
+        assert!(next_step.contains("read_pdf_resource"), "{next_step}");
+        assert!(!next_step.contains("Nothing in this server"), "{next_step}");
     }
 
     #[test]
