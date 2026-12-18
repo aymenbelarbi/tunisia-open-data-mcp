@@ -235,7 +235,12 @@ impl DocumentMetadata {
             portal: portal.to_owned(),
             retrieved_at: crate::Provenance::new(portal, unix_seconds).retrieved_at,
             terms: crate::terms::SourceTerms::for_portal(portal),
-            caveats: caveats.iter().map(crate::Caveat::describe).collect(),
+            // Scrubbed first, as `ResultEnvelope::with_caveat` does: a caveat can quote
+            // portal text, and this is the other door it leaves by (#211).
+            caveats: caveats
+                .iter()
+                .map(|c| c.clone().scrubbed().describe())
+                .collect(),
         }
     }
 
@@ -363,6 +368,32 @@ mod tests {
     }
 
     /// Both steering sentences are worth reading and say different things.
+    #[test]
+    fn fetch_metadata_caveats_are_cleaned_like_the_envelopes_are() {
+        let quoted = "split across `UNITS` (\u{202E}\u{E0049}\u{200B}Échelle\u{7}, 2 values)";
+        let metadata = DocumentMetadata::from_cache(
+            "ins",
+            0,
+            &[
+                Caveat::PartialCoverage {
+                    detail: quoted.to_owned(),
+                },
+                Caveat::UncertainHeader {
+                    detail: quoted.to_owned(),
+                },
+            ],
+            crate::CacheAge::NOW,
+        );
+        let serialised = serde_json::to_string(&metadata).expect("serialises");
+        for hidden in "\u{202E}\u{E0049}\u{200B}\u{7}".chars() {
+            assert!(
+                !serialised.contains(hidden),
+                "{hidden:?} survived: {serialised}"
+            );
+        }
+        assert!(metadata.caveats.iter().all(|c| c.contains("Échelle")));
+    }
+
     #[test]
     fn the_shared_guidance_actually_guides() {
         assert!(PREFER_THE_NAMED_TOOL.contains("Prefer them"));
