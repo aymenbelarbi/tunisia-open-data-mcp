@@ -550,7 +550,7 @@ mod tests {
 
     #[test]
     fn the_pinned_stop_count_is_the_measured_one() {
-        // 10,902 is what the README and the tool description claim. Derived
+        // 10,902 is what the tool reference and the tool description claim. Derived
         // here rather than retyped, so a resource added or removed without
         // updating the prose fails.
         let map = ResourceMap::transport().unwrap();

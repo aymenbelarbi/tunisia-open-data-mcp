@@ -73,13 +73,16 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
     print "> **This is release v" version " of the Tunisia government open-data MCP servers.**"
     print "> " servers " server programs, **" tools " tools**. You are reading the copy"
     print "> bundled with the archive, which names the release you are holding; the"
-    print "> repository copy points at building from source instead."
+    print "> repository copy cannot know whether a release is published, and gives both"
+    print "> ways to install."
     print ">"
-    print "> **Verify what you downloaded** before installing it — see *Install*. Each archive"
-    print "> carries every binary listed in § 3 and needs nothing else installed."
+    print "> **Verify what you downloaded** before installing it: see step 1, *Install*. Each"
+    print "> archive carries every program listed under *Which program to install* and needs"
+    print "> nothing else installed."
     print ">"
-    print "> For measured, dated evidence about every portal this talks to, see"
-    print "> `docs/07-reference/RECON-2026-08.md` in the repository."
+    print "> Links into `docs/` lead to files in the repository; the archive carries"
+    print "> `DEPLOYMENT.md` and `examples/` beside this file. For measured, dated evidence"
+    print "> about every portal this talks to, see `docs/07-reference/RECON-2026-08.md` there."
     skipping = 1
     next
   }
@@ -88,7 +91,7 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
     print "### Option A — download a pre-built binary *(recommended)*"
     print ""
     print "Go to the [**Releases page**](../../releases) and download the archive for your"
-    print "machine."
+    print "machine, and `SHA256SUMS` with it."
     # The repository copy says the opposite -- that nothing is published and this path is
     # shut -- which is why the sentence lives here rather than being passed through. It was
     # passed through, three lines below a paragraph telling the reader to skip the section.

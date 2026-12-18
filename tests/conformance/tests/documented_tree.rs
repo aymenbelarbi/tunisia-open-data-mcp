@@ -18,8 +18,8 @@
 //!
 //! The environment-variable tables were, by contrast, exactly right when this was written.
 //! That is worth saying plainly rather than dressing a regression guard up as a fix: fourteen
-//! variables, named identically in the code, in README § 10 and in `DEPLOYMENT.md`. What was
-//! missing was anything keeping them so.
+//! variables, named identically in the code, in the README's *Configuration* section (§ 10 at
+//! the time) and in `DEPLOYMENT.md`. What was missing was anything keeping them so.
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
@@ -72,9 +72,9 @@ fn env_names_in(text: &str) -> BTreeSet<String> {
 ///
 /// # The two documents, and why both
 ///
-/// README § 10 is what a user reads; `DEPLOYMENT.md` is what an operator reads. They are two
-/// hand-maintained copies of one fourteen-row table, and neither was tied to the code or to
-/// the other. A variable added to a server and documented in one of them would have looked
+/// The README's *Configuration* section is what a user reads; `DEPLOYMENT.md` is what an
+/// operator reads. They are two hand-maintained copies of one table, and neither was tied to
+/// the code or to the other. A variable added to a server and documented in one of them would have looked
 /// complete from whichever side the reader arrived on.
 ///
 /// # Scope: shipped code only
@@ -155,9 +155,9 @@ fn every_environment_variable_the_code_reads_is_documented() {
     assert!(
         offenders.is_empty(),
         "the configuration tables and the code disagree:\n  {}\n\n\
-         Both README § 10 and DEPLOYMENT.md must name every variable a running server reads, \
-         and neither may name one it does not. Test-harness variables are out of scope on \
-         purpose — see this test's doc comment.",
+         Both the README (under `## Configuration`) and DEPLOYMENT.md must name every \
+         variable a running server reads, and neither may name one it does not. \
+         Test-harness variables are out of scope on purpose — see this test's doc comment.",
         offenders.join("\n  ")
     );
 }
@@ -296,7 +296,8 @@ fn the_dependency_matrix_names_every_internal_edge() {
     );
 }
 
-/// README § 8's portal sizes and their dates are the ones `PortalProfile` holds.
+/// The README's portal sizes and their dates (the table under `## The portals`) are the ones
+/// `PortalProfile` holds.
 ///
 /// # Scope: four of the seven rows, and saying so is half the guard
 ///
@@ -334,7 +335,7 @@ fn the_portal_sizes_and_their_dates_match_the_profile() {
         let row = rows
             .iter()
             .find(|l| l.contains(host))
-            .unwrap_or_else(|| panic!("README § 8 has no row for `{host}`"));
+            .unwrap_or_else(|| panic!("the README's portal table has no row for `{host}`"));
 
         // `2_897` in Rust is `2,897` in the table.
         let count = profile.dataset_count;
@@ -345,12 +346,12 @@ fn the_portal_sizes_and_their_dates_match_the_profile() {
         };
         assert!(
             row.contains(&format!("| {grouped} datasets |")),
-            "README § 8's row for `{host}` does not state its profile's dataset_count \
+            "the README's portal-table row for `{host}` does not state its profile's dataset_count \
              ({grouped}). The profile is the source; the table is derived from it by hand."
         );
         assert!(
             row.contains(&format!("| {} |", profile.dataset_count_measured)),
-            "README § 8's row for `{host}` does not carry the date its profile records for \
+            "the README's portal-table row for `{host}` does not carry the date its profile records for \
              that count ({}). The Counted column exists because the prose under this table \
              promises every figure is dated.",
             profile.dataset_count_measured

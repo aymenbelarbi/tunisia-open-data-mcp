@@ -6,7 +6,7 @@ deliberately left to the layer underneath.
 This document is the **contract**. `crates/tn-mcp-remote` implements it and cites this file
 by name in two places, so what is written here is what that crate is entitled to assume.
 The configuration *values* — every variable, its default and its effect — live in
-[README § 10](../../README.md#10-configuration) and
+the [README, under Configuration](../../README.md#configuration) and
 [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md). They are not repeated here; a third
 copy is how the last three drift defects in this repository started.
 
@@ -89,7 +89,7 @@ envelope, where a caller can act on it. It is not a deployment signal.
 
 | Question | Document |
 |---|---|
-| Which variable, which default? | [README § 10](../../README.md#10-configuration) · [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md) |
+| Which variable, which default? | [README, Configuration](../../README.md#configuration) · [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md) |
 | Which clients can actually connect? | [`COMPATIBILITY.md`](./COMPATIBILITY.md#clients) |
 | A deployment to copy, and two `curl`s that prove it | [`examples/hosted/`](../../examples/hosted/) |
 | What is untrusted at the edge? | [`SECURITY-MODEL.md`](./SECURITY-MODEL.md) |

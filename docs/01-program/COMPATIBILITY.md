@@ -83,7 +83,9 @@ conformance test that fails when the line that sets it is removed:
   maintainers — Rust paths among it — and made the bundled server's tool list 136 KB;
   `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 83,500 bytes for the bundled server on 2026-12-18) and fails on any Rust path
   in what a client is sent. What fields mean is in tool descriptions, the server's
-  instructions, the README, and each answer's `warnings`. Removing prose changes no shape.
+  instructions, the README, the
+  [tool reference](../04-ops-reference/TOOL-REFERENCE.md#what-every-result-carries), and each
+  answer's `warnings`. Removing prose changes no shape.
   Collapsing the caveat union does loosen one: a caveat item is now advertised as
   `{caveat: <one of six tags>}`, and the fields only some caveats carry (`returned`,
   `limit`, `attempts`, …) are no longer in the schema. The new schema admits everything
@@ -199,8 +201,9 @@ renamed tool fails at call time, in the field, in someone else's conversation.
 The surface is pinned by
 [`tests/conformance/golden/tool-surface.txt`](../../tests/conformance/golden/tool-surface.txt),
 and the count of tools in that file is asserted against the numeral written in the
-README — so a rename or an addition cannot land while the user-facing documentation still
-claims the old number.
+README, and every name against the README and the
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md) — so a rename or an addition cannot
+land while the user-facing documentation still claims the old number or lacks the tool.
 
 Names are half of it. Each server's whole advertised surface — every tool's title,
 description, input and output schema and annotations, as a client is served them — is
