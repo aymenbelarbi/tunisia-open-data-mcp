@@ -81,6 +81,8 @@ struct Inner<T> {
     clock: Arc<dyn Clock>,
     memory: RwLock<HashMap<SafeKey, StoredEntry<T>>>,
     disk: Option<crate::disk::DiskStore>,
+    /// Terminal failures remembered for the policy's negative window, by key (#167).
+    negatives: std::sync::Mutex<HashMap<SafeKey, Negative>>,
     /// One gate per key in flight, so concurrent misses collapse into one
     /// upstream call. See [`GateHold`].
     refreshing: std::sync::Mutex<Gates>,
@@ -193,6 +195,7 @@ where
                 clock,
                 memory: RwLock::new(HashMap::new()),
                 disk,
+                negatives: std::sync::Mutex::new(HashMap::new()),
                 refreshing: std::sync::Mutex::new(HashMap::new()),
                 incomplete: AtomicU64::new(0),
                 stale_served: AtomicU64::new(0),
@@ -302,6 +305,11 @@ where
     ///
     /// [`CacheError::Io`] if the on-disk entry could not be removed.
     pub async fn invalidate(&self, key: &SafeKey) -> Result<(), CacheError> {
+        self.inner
+            .negatives
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(key);
         self.inner.memory.write().await.remove(key);
         if let Some(disk) = &self.inner.disk {
             disk.remove(key).await?;
@@ -625,6 +633,49 @@ where
         Fut: Future<Output = Result<T, E>> + Send + 'static,
         E: fmt::Display + Clone + Send + Sync + 'static,
     {
+        self.refreshing_with(key, refresh, None).await
+    }
+
+    /// [`get_or_refresh`](Self::get_or_refresh) that also remembers a failure `terminal`
+    /// calls terminal, for the policy's negative window (#167).
+    ///
+    /// A failure that will repeat for the same key, such as a file over the size limit, a
+    /// parse over its budget or a format nothing reads, is kept with the key's cache entry
+    /// bound, and calls within the window get the same error without a download or a
+    /// parse. A transient failure, which `terminal` must refuse, is never kept: the next
+    /// call asks the portal again. After the window the next call refreshes. A value that
+    /// is cached, fresh or stale, is served as before; the remembered failure is read only
+    /// when a refresh would otherwise start. A policy without a window remembers nothing.
+    ///
+    /// # Errors
+    ///
+    /// As [`get_or_refresh`](Self::get_or_refresh), with the remembered failure in place of
+    /// a refresh.
+    pub async fn get_or_refresh_remembering<F, Fut, E>(
+        &self,
+        key: &SafeKey,
+        refresh: F,
+        terminal: fn(&E) -> bool,
+    ) -> Result<Cached<Arc<T>>, E>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<T, E>> + Send + 'static,
+        E: fmt::Display + Clone + Send + Sync + 'static,
+    {
+        self.refreshing_with(key, refresh, Some(terminal)).await
+    }
+
+    async fn refreshing_with<F, Fut, E>(
+        &self,
+        key: &SafeKey,
+        refresh: F,
+        terminal: Option<fn(&E) -> bool>,
+    ) -> Result<Cached<Arc<T>>, E>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<T, E>> + Send + 'static,
+        E: fmt::Display + Clone + Send + Sync + 'static,
+    {
         let first = match self.get(key).await {
             Some(hit) if !hit.freshness.is_stale() => {
                 // A hit is an answer that did not wait on the portal. Everything below
@@ -637,6 +688,13 @@ where
             }
             stale => stale,
         };
+        // Before the key's lock is taken: a failure that will repeat is answered without
+        // queueing behind anything, a stale value being preferred as for any failure.
+        if terminal.is_some()
+            && let Some(failure) = self.remembered::<E>(key)
+        {
+            return self.fall_back(key, failure).await;
+        }
         if let Some(metrics) = self.metrics() {
             metrics.record_cache_miss();
         }
@@ -716,7 +774,14 @@ where
                 }
                 // Recorded before the lock is released, so every caller queued behind
                 // this refresh finds it.
-                Err(e) => _hold.gate.end(Some(Arc::new(e.clone()))),
+                Err(e) => {
+                    if let Some(terminal) = terminal
+                        && terminal(e)
+                    {
+                        cache.remember(&task_key, e.clone()).await;
+                    }
+                    _hold.gate.end(Some(Arc::new(e.clone())));
+                }
             }
             Some(result)
         });
@@ -787,6 +852,78 @@ where
             );
         }
         stale
+    }
+
+    fn lock_negatives(&self) -> std::sync::MutexGuard<'_, HashMap<SafeKey, Negative>> {
+        self.inner
+            .negatives
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// The failure remembered for `key`, if one is within its window and is an `E`.
+    fn remembered<E: Clone + 'static>(&self, key: &SafeKey) -> Option<E> {
+        let now = self.inner.clock.now_unix();
+        let mut negatives = self.lock_negatives();
+        match negatives.get(key) {
+            Some(negative) if negative.expires_unix > now => {
+                negative.error.downcast_ref::<E>().cloned()
+            }
+            Some(_) => {
+                negatives.remove(key);
+                None
+            }
+            None => None,
+        }
+    }
+
+    /// Remember a terminal failure for the policy's window.
+    ///
+    /// Bounded with the values: expired failures go first, then the oldest, so that values
+    /// and failures together stay within [`CachePolicy::max_entries`]. When the values
+    /// alone fill the bound, nothing is remembered.
+    async fn remember<E: Send + Sync + 'static>(&self, key: &SafeKey, error: E) {
+        let policy = &self.inner.policy;
+        let window = policy.negative_window();
+        if window.is_zero() || !policy.is_enabled() {
+            return;
+        }
+        let values = self.inner.memory.read().await.len();
+        let now = self.inner.clock.now_unix();
+        let mut negatives = self.lock_negatives();
+        negatives.retain(|_, negative| negative.expires_unix > now);
+        negatives.remove(key);
+        while !negatives.is_empty() && values + negatives.len() >= policy.max_entries() {
+            let oldest = negatives
+                .iter()
+                .min_by_key(|(_, negative)| negative.order)
+                .map(|(key, _)| key.clone());
+            match oldest {
+                Some(oldest) => negatives.remove(&oldest),
+                None => break,
+            };
+        }
+        if values + negatives.len() >= policy.max_entries() {
+            return;
+        }
+        negatives.insert(
+            key.clone(),
+            Negative {
+                expires_unix: now.saturating_add(window.as_secs().max(1)),
+                order: self.next_order(),
+                error: Arc::new(error),
+            },
+        );
+    }
+
+    /// How many terminal failures are being remembered.
+    #[must_use]
+    pub fn remembered_failures(&self) -> usize {
+        let now = self.inner.clock.now_unix();
+        self.lock_negatives()
+            .values()
+            .filter(|negative| negative.expires_unix > now)
+            .count()
     }
 
     /// The register ids a refreshed value is stored with unless it names its own.
@@ -901,6 +1038,14 @@ impl Flight {
         }
         state.1.as_ref()?.downcast_ref::<E>().cloned()
     }
+}
+
+/// A terminal failure kept for a while, so the next call does not repeat the work (#167).
+struct Negative {
+    expires_unix: u64,
+    /// Its place in insertion order, for dropping the oldest.
+    order: u64,
+    error: Arc<dyn std::any::Any + Send + Sync>,
 }
 
 /// The callers waiting on a key's refresh.

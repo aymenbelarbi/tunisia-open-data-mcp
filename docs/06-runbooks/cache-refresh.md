@@ -14,6 +14,10 @@ on and fills the cache. A refresh that every caller has cancelled is stopped aft
 seconds. One upstream request is bounded at 270 seconds. Details and the reasons are in
 section 10 of [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md).
 
+A file read that failed in a way that repeats (over the size limit, over its parse budget,
+unsupported) is remembered for 60 seconds, so the next call returns the same failure without
+a download or a parse; transient failures are not remembered (section 11 of the same document).
+
 ## What is cached, and for how long
 
 The code guarantees, and [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md)

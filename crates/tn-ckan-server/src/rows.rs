@@ -631,15 +631,17 @@ pub async fn read_tabular(
     let resource_for_refresh = resource_id.to_owned();
     tn_mcp_common::progress::phase("downloading and parsing the file");
     let cached = cache
-        .get_or_refresh(&key, || async move {
-            let resource = client.resource_show(&resource_for_refresh).await?;
+        .get_or_refresh_remembering(
+            &key,
+            || async move {
+                let resource = client.resource_show(&resource_for_refresh).await?;
 
-            // Format is decided before anything is fetched, so an unreadable resource
-            // costs no download at all.
-            let format_hint = declared_format(&resource);
-            let format = TabularFormat::parse(format_hint)?;
+                // Format is decided before anything is fetched, so an unreadable resource
+                // costs no download at all.
+                let format_hint = declared_format(&resource);
+                let format = TabularFormat::parse(format_hint)?;
 
-            let url = Url::parse(&resource.url).map_err(|e| {
+                let url = Url::parse(&resource.url).map_err(|e| {
                 ToolFailure::new(
                     ToolErrorKind::UpstreamRejected,
                     format!(
@@ -647,17 +649,19 @@ pub async fn read_tabular(
                     ),
                 )
             })?;
-            // Read with the file, after the format and the URL were accepted, and kept
-            // with the entry: a cached read then costs no `package_show` either.
-            let terms = resource_terms(&client, &profile_for_refresh, &resource).await;
-            let bytes = downloads.fetch(&url).await?;
-            let table = tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
-                tn_tabular::parse_sheet(&bytes, format, &parse_with, wanted.as_deref())
-                    .map_err(ToolFailure::from)
-            })
-            .await?;
-            Ok::<_, ToolFailure>(ParsedFile::new(table, &url, format).with_terms(terms))
-        })
+                // Read with the file, after the format and the URL were accepted, and kept
+                // with the entry: a cached read then costs no `package_show` either.
+                let terms = resource_terms(&client, &profile_for_refresh, &resource).await;
+                let bytes = downloads.fetch(&url).await?;
+                let table = tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
+                    tn_tabular::parse_sheet(&bytes, format, &parse_with, wanted.as_deref())
+                        .map_err(ToolFailure::from)
+                })
+                .await?;
+                Ok::<_, ToolFailure>(ParsedFile::new(table, &url, format).with_terms(terms))
+            },
+            failure_repeats,
+        )
         .await?;
     let parsed = cached.value;
     let url = Url::parse(&parsed.url).map_err(|e| {
@@ -925,6 +929,20 @@ fn page_list(numbers: &[u32]) -> String {
         .join(", ")
 }
 
+/// Whether a failed file read will fail the same way on the next call, so the cache may
+/// remember it for its short window instead of downloading and parsing again (#167).
+///
+/// The size-limit, parse-budget and unsupported-resource failures are: they describe the
+/// file. A portal that did not answer, or a parse that found no slot (marked retryable), is
+/// not, and is asked again.
+fn failure_repeats(failure: &ToolFailure) -> bool {
+    match failure.kind() {
+        ToolErrorKind::UnsupportedResource => true,
+        ToolErrorKind::BudgetExceeded => !failure.is_retryable(),
+        _ => false,
+    }
+}
+
 /// A downloaded PDF with what the answer needs besides its bytes: what the cache holds.
 ///
 /// The download URL and the source terms are read with the file and kept with it, so a page
@@ -959,7 +977,9 @@ where
     F: FnOnce() -> Fut,
     Fut: std::future::Future<Output = Result<HeldPdf, ToolFailure>> + Send + 'static,
 {
-    let held = files.get_or_refresh(key, download).await?;
+    let held = files
+        .get_or_refresh_remembering(key, download, failure_repeats)
+        .await?;
     let age = tn_mcp_common::CacheAge::new(held.freshness.age(), held.freshness.is_stale());
     Ok((held.value, age))
 }
@@ -1642,6 +1662,43 @@ mod tests {
             filters.get("Gouvernorat").map(String::as_str),
             Some("Tunis")
         );
+    }
+
+    /// #167: a file that fails in a way that repeats is not downloaded again within the
+    /// window, whichever of the three kinds it is; one that may come right is.
+    #[tokio::test]
+    async fn a_file_failure_that_repeats_is_remembered_and_one_that_may_not_is_asked_again() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let cases = [
+            ("too large", ToolErrorKind::BudgetExceeded, false, 1),
+            ("parse over budget", ToolErrorKind::BudgetExceeded, false, 1),
+            ("unsupported", ToolErrorKind::UnsupportedResource, false, 1),
+            ("no parse slot", ToolErrorKind::BudgetExceeded, true, 2),
+            ("portal down", ToolErrorKind::PortalUnavailable, true, 2),
+            ("rejected", ToolErrorKind::UpstreamRejected, false, 2),
+        ];
+        for (name, kind, retryable, expected_runs) in cases {
+            let files = pdf_files();
+            let key = tn_mcp_common::cache_key(&format!("remembered-{}", name.replace(' ', "-")))
+                .unwrap();
+            let runs = Arc::new(AtomicUsize::new(0));
+            for _ in 0..2 {
+                let counted = Arc::clone(&runs);
+                let result = held_download(&files, &key, move || async move {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                    let failure = ToolFailure::new(kind, name);
+                    Err(if retryable {
+                        failure.retryable()
+                    } else {
+                        failure
+                    })
+                })
+                .await;
+                assert_eq!(result.unwrap_err().message(), name);
+            }
+            assert_eq!(runs.load(Ordering::SeqCst), expected_runs, "{name}");
+        }
     }
 
     #[tokio::test]
