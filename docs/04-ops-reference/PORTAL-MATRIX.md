@@ -53,7 +53,7 @@ to surface to operators, not something to hide.
 **Three portals are measurably flaky**: registre returned 502 on ~10 consecutive attempts,
 interieur resets TCP connections and rejects HEAD, and INS returned a transient DNS
 failure. Retry with backoff is a baseline requirement, and live tests must stay out of
-required CI.
+the local gate.
 
 **The registre row above says "transport failure after 5 attempts", and that phrasing is
 deliberate.** Five was the shared default, and a host failing in correlated bursts needs a
