@@ -189,7 +189,7 @@ table's call, not the test's.
 `source.terms` (and `terms` on each `search` hit, `metadata.terms` on `fetch`) is a new
 optional output field, so it is a minor change. It holds the producer, the licence exactly as
 the source publishes it (`stated`, `id`, `title`, `url`, or `stated: false` when it publishes
-none), the id and review status of the entry in
+none; `null` where the terms were not established, as for INS), the id and review status of the entry in
 [the reuse-conditions register](../07-reference/reuse-conditions-register.md), and
 `source_updated_at`, which is `null` when the source states no date for the data itself. The
 descriptions of the tools that carry it say so, and `source_terms.rs` fails when a tool's

@@ -230,8 +230,9 @@ pub struct SourceTerms {
 
 impl SourceTerms {
     /// What the register holds for `portal` (a source id). A source whose licence is the same
-    /// for everything it serves carries it here; one whose records state their own
-    /// (`per_record`) leaves `producer` and `licence` for the tool to fill from the record.
+    /// for everything it serves (`source`) carries it here; one whose records state their own
+    /// (`per_record`) leaves `producer` and `licence` for the tool to fill from the record; one
+    /// whose terms were not established (`none`) carries the producer and a `null` licence.
     #[must_use]
     pub fn for_portal(portal: &str) -> Self {
         let Some(entry) = register().entry(portal) else {
@@ -243,8 +244,13 @@ impl SourceTerms {
             terms_review_status: Some(entry.review_status.as_str().to_owned()),
             ..Self::default()
         };
-        if entry.licence_scope == "source" {
+        if entry.licence_scope != "per_record" {
             terms.producer = entry.publisher.clone();
+        }
+        // Only a source whose terms were read carries the licence block. A source whose terms
+        // were not established (`none`, as INS) leaves it `null`: `stated: false` would say
+        // the source publishes no licence, which is not known.
+        if entry.licence_scope == "source" {
             terms.licence = Some(Licence::published(
                 entry.licence_id.as_deref(),
                 entry.licence_title.as_deref(),
@@ -350,8 +356,14 @@ mod tests {
             "the footer gives a title and a URL, no id"
         );
 
+        // INS's terms page was not read, so "no licence stated" would be a claim nobody made:
+        // the licence is `null` (not established), the producer is the register's.
         let ins = SourceTerms::for_portal("ins");
-        assert_eq!(ins.licence, Some(super::Licence::not_stated()));
+        assert_eq!(ins.licence, None);
+        assert_eq!(
+            ins.producer.as_deref(),
+            Some("Institut National de la Statistique")
+        );
         assert_eq!(ins.terms_ref.as_deref(), Some("ins"));
     }
 

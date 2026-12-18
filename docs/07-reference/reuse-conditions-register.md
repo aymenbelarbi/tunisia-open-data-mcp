@@ -53,6 +53,7 @@ sample. Municipal and procurement hosts have no terms read.
 
 `tn_mcp_common::terms::SourceTerms::for_portal` reads the entry whose id is the portal id and
 puts its id and review status into `source.terms` of every result. For a `source`-scope entry
-(INS, Interior, Environment) it also supplies the producer and the licence as the register
-holds them; for a `per_record` portal the tools read producer, licence and update date from
-the record. See [COMPATIBILITY.md](../01-program/COMPATIBILITY.md).
+(Interior, Environment) it also supplies the producer and the licence as the register
+holds them; for INS, whose terms page was not read (`none` scope), it supplies the producer
+and a `null` licence, because "no licence stated" would claim something nobody established;
+for a `per_record` portal the tools read producer, licence and update date from the record. See [COMPATIBILITY.md](../01-program/COMPATIBILITY.md).
