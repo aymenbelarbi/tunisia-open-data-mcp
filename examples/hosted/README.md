@@ -15,7 +15,6 @@ that can go wrong is on this side.
   not terminate TLS itself, deliberately — see
   [`DEPLOYMENT.md` § Behind a proxy](../../docs/04-ops-reference/DEPLOYMENT.md#behind-a-proxy).
 - A place to run the binary that the proxy can reach.
-- Five minutes, most of which is DNS.
 
 ## Doing it
 
@@ -65,9 +64,9 @@ has the full table. The one worth knowing before you start:
 
 ## Which binary
 
-`tn-opendata-mcp`, for the same reason as everywhere else: it serves all four
-CKAN portals from one process and can answer from a sibling when one portal is
-down. See the [top-level table](../README.md#which-binary) for the rest.
+`tn-opendata-mcp`: it serves all four CKAN portals from one process and can often
+answer from the national catalog's copy when one portal is down. The other programs
+are in the [top-level README](../../README.md#which-program-to-install).
 
 Run one binary per process and one cache volume per process — never a shared
 directory. The cache design has a single-owner rule, and two processes sharing

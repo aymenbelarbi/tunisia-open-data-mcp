@@ -8,23 +8,16 @@
 | Windows | `%APPDATA%\Claude\claude_desktop_config.json` |
 | Linux | `~/.config/Claude/claude_desktop_config.json` |
 
-Merge [`config.json`](config.json) into that file — if you already have
-`mcpServers`, add the entry rather than replacing the object — then **restart
-Claude Desktop**. The config is read once at startup, so an edit without a
-restart looks exactly like a broken install.
+Merge [`config.json`](config.json) into that file. If you already have `mcpServers`, add the
+entry; do not replace the object. Then **restart Claude Desktop**: the file is read once at
+startup, so an edit without a restart looks like a broken install.
 
 On Windows use a full path with escaped backslashes:
 `"C:\\Program Files\\tn-gov-data-mcp\\tn-opendata-mcp.exe"`.
 
-## No environment variables are required
+## Environment variables
 
-Every portal is public and keyless. These are optional:
-
-| Variable | Default | Why you might set it |
-|---|---|---|
-| `RUST_LOG` | `info` | `debug` while diagnosing |
-| `TN_LOG_FORMAT` | `human` here | `json` if you collect the logs |
-| `TN_DRIFT_BASELINE` | platform state directory | Explicit path for portal-drift fingerprints |
+None is required. To set one, add an `env` object to the entry:
 
 ```json
 {
@@ -37,14 +30,15 @@ Every portal is public and keyless. These are optional:
 }
 ```
 
-Do **not** set `TN_MCP_TRANSPORT=http` here. Claude Desktop launches the server
-and talks to it over stdin and stdout; remote mode would leave it with nothing
-to talk to.
+The variables and their defaults are in the
+[top-level README](../../README.md#configuration). Do **not** set `TN_MCP_TRANSPORT=http`
+here: Claude Desktop starts the server and talks to it over stdin and stdout, and remote
+mode would leave it with nothing to talk to.
 
 ## Adding more servers
 
-Each is a separate entry. The statistics, environment and interior servers cover
-sources the CKAN portals do not:
+Each is a separate entry. The statistics, environment and interior servers cover sources the
+CKAN portals do not:
 
 ```json
 {
@@ -59,13 +53,13 @@ sources the CKAN portals do not:
 
 ## If it does not appear
 
-1. Run the binary in a terminal. It should print a startup line to **stderr**
-   and then wait — that is correct. It is waiting for JSON-RPC on stdin.
-2. Check the path in the config is absolute and executable.
+1. Run the program in a terminal. It prints a startup line to **stderr** and then waits for
+   JSON-RPC on stdin. That is correct.
+2. Check that the path in the configuration is absolute and that the file is executable.
 3. macOS Gatekeeper may quarantine a downloaded binary:
    `xattr -d com.apple.quarantine /usr/local/bin/tn-opendata-mcp`.
-4. Look at Claude Desktop's own MCP log; the server's stderr is captured there.
+4. Look at Claude Desktop's own MCP log, which captures the server's stderr.
 
-A server that starts with every portal unreachable is **working as designed** —
-`list_portals` will tell you which are down and why. See
-[`../../docs/06-runbooks/troubleshooting.md`](../../docs/06-runbooks/troubleshooting.md).
+A server that starts while every portal is unreachable is working as designed:
+`list_portals` says which are down and why. More symptoms are in the
+[top-level README](../../README.md#when-something-goes-wrong).
