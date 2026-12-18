@@ -11,7 +11,7 @@ had already drifted or died before any code was written.
 |---|---|---|
 | **SEV1** | Wrong data returned as if correct | Stale rows served as live; a partial crawl presented as complete; a mis-parsed table returned as tidy |
 | **SEV2** | A portal is unavailable | Upstream down, TLS pin expired, endpoint moved |
-| **SEV3** | Degraded but correct | Elevated retries, slow refresh, one portal of five unavailable |
+| **SEV3** | Degraded but correct | Elevated retries, slow refresh, one of the four CKAN portals unavailable |
 
 **Silent-wrong-answer beats loud-failure in severity.** A server that returns nothing is
 obvious; a server that returns confidently wrong statistics is not.
@@ -29,8 +29,8 @@ obvious; a server that returns confidently wrong statistics is not.
 
 The characteristic signals:
 
-- A portal's detected CKAN capabilities changed between startups.
-- A mapped `resource_id` in `resources.toml` no longer resolves.
+- A portal's detected CKAN capabilities changed between startups (a drift signal in the log and in the metrics, [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md)).
+- A mapped `resource_id` in a resource map (`crates/tn-ckan-server/resources/*.toml`) no longer resolves; the `find_*` tool that uses it names the resource in its answer.
 - A resource stopped being `datastore_active`.
 - A scraper's selectors match zero elements on a page that previously had many.
 - Dataset counts moved sharply.
@@ -53,7 +53,7 @@ or the portal changed certificates.
 - If the portal **fixed** its chain, remove the pin and record it — that is good news worth
   documenting.
 - **Never disable verification as an incident mitigation.** Taking a portal offline is
-  preferable to transmitting over an unverified channel. CI blocks the bypass; do not work
+  preferable to transmitting over an unverified channel. The `Safety guards` step of `ci.yml` blocks the bypass, and `./scripts/ci-local.sh` runs it; do not work
   around it under time pressure.
 
 ## Upstream outage
@@ -61,16 +61,17 @@ or the portal changed certificates.
 Return a clear source-unavailable error. Do not serve stale observation data as current —
 this is explicit in the INS spec and is the SEV1 failure mode.
 
-**The weekly drift run counts an outage for you.** The open issue labelled
-`portal-unreachable` (#66) holds, for each host that did not answer, the date of its first
-failed run and the number of runs in a row it has failed; the table in its body is that
-state. From the third weekly run the job fails, the issue is retitled with the host and the
-weeks, and it is labelled `priority:P1`. When every host answers, the next run closes it.
-What is above the bot's section in the issue body is yours and is kept. To start a count
-from an earlier date — an outage that began before the run kept state — write the state
-by hand, in the same form:
+**An outage is counted by the weekly drift run, which needs a runner.** The open issue
+labelled `portal-unreachable` (#66) holds, for each host that did not answer, the date of its
+first failed run and the number of runs in a row it has failed; the table in its body is that
+state. `portal-drift.yml` updates it when it runs, retitles it from the third weekly run, and
+closes it when every host answers. GitHub Actions does not run on this account, so the count
+moves only when someone runs the live suites by hand ([`smoke-tests.md`](smoke-tests.md)) and
+edits the issue. What is above the bot's section in the issue body is yours and is kept. Write
+the state in the same form:
 `<!-- drift-state:begin {"host":{"since":"YYYY-MM-DD","runs":N}} -->` and
-`<!-- drift-state:end -->`.
+`<!-- drift-state:end -->`. To list the hosts a drift log shows unreachable:
+`scripts/drift-unreachable.sh drift.log`.
 
 For a *dead* portal, follow the MCP-08 precedent: park the server, document the failure
 with evidence, route users to the national catalog if it carries the content, and record a
