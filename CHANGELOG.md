@@ -2,6 +2,49 @@
 
 ## Unreleased
 
+### Numbers and dates in spreadsheets are no longer silently misread (#196)
+
+Text cells now follow one numeric grammar: `4 069 681` (space, no-break space or narrow no-break space grouping) reads as 4069681 and `1 234,5` as 1234.5, while `1,234`, `1,234,567`, `1.234,5` and `1,234.5` can be read two ways and are returned as the text the file has, never as 1.234. The result carries a `partial_coverage` caveat that counts them, and their column is typed `text`. `NaN`, `inf`, `1E3`, `12%` and zero-padded codes such as `01` are text and no longer make a column `integer` or `float`. A whole number in a workbook cell now comes back as an integer, so a year is `2011` as it is from a CSV, and its column is typed `integer` instead of `float`. A date-formatted cell whose number is no date (negative, or past 9999-12-31) is returned as `#INVALID_DATE:<number>` with a caveat instead of `9999-12-31` or `1899-12-31`. A new page, `docs/07-reference/value-conventions.md`, records these rules, the date patterns seen, the Africa/Tunis UTC+1 assumption, and that units and currency are returned as published.
+
+### XLS, XLSX and CSV apply the same column, row and cell caps, and a sheet cut by the column cap is no longer read as empty (#270)
+
+The three readers now share one definition. The column cap counts from column A in all of them: the XLS reader used to count from the sheet's first used column, so a sheet whose data started in column C kept different columns than the same sheet saved as XLSX. A CSV field past the cap sets `dropped_columns` only when it holds something. A sheet whose data lies only past the column cap used to read as an empty sheet in XLSX, after which the next sheet was returned as the first one with rows; it is now returned with no columns and a `partial_coverage` caveat saying columns were dropped. A differential test builds the same content as XLSX, XLS and CSV and compares rows, `truncated`, `dropped_columns` and caveats, and the cap semantics are written in `docs/04-ops-reference/KNOWN-LIMITATIONS.md` and checked against `IngestLimits::default()`. Files with data starting right of column A keep fewer columns in XLS than before.
+
+### Row tools address columns with control characters, and the name resolver stops picking counts and file names (#285)
+
+`query_tabular_dataset` showed a column name with its control characters dropped, so the name a caller saw was not the field and the true name was refused as a filter key (openculture has fields such as `Nombres d'activit\u{82}s 2023`). Such a name is now shown with each control character written `\u{82}`, in `columns` and in the row keys, and that form is accepted in `filters`, `fields` and `sort` and turned back into the portal's spelling before the request; the tool's description of `filters` says so. The column-name resolver no longer returns agridata's misspelled count column `Nonbre_lacs`, or a file-name column such as `Nom_fichier`, as the name column. `read_tabular_resource` and `read_pdf_resource` use the resource's mimetype when its format is an empty string, so a resource with format `""` and mimetype `text/csv` or `application/pdf` is read instead of refused.
+
+### Cut workbook cells are reported, delimited detection is fuzzed, and the tool description names the reading caveats (#382)
+
+A workbook (XLSX or XLS) cell cut at the 32768-byte text cap used to be cut silently, while a CSV cell was counted and named. Workbook cells cut are now counted too and the result carries a `partial_coverage` caveat saying how many. A new fuzz target, `tabular_delimited`, feeds the separator and character-set detection and the delimited reader with arbitrary bytes, read as CSV and as TSV; it starts from semicolon, tab, pipe, Windows-1256 and IBM850 seed files, and is listed in `fuzz/README.md`, the seed script and the fuzz workflow. The description of `read_tabular_resource` now names the caveats a reader can receive: a guessed separator, a guessed character set, cut cells, a comma-and-three-digits number that reads two ways, and a date cell holding no date. The tool schema golden file was updated for that wording; no name or input changed.
+
+### Changed — search hits name their portal and retrieval time, and fetch marks harvested copies (#166)
+
+- **Each `search` hit now carries `portal` and `retrieved_at`.** Both are new fields beside the
+  existing `id`, `title`, `text`, `url` and `terms`, on all four servers; `retrieved_at` is the
+  time the catalogue the hit came from was fetched, so a hit served from a cache is dated then.
+- **`fetch` of a dataset the national catalogue copied from a sector portal says so**, in
+  `metadata.caveats`, as `get_dataset_metadata` already did.
+- **A sparse-filter coverage caveat follows the portal searched.** Calling the library search
+  with a profile and no `portal` argument no longer quotes the national catalogue's figures.
+
+### Fixed — `fetch` reads or refuses every resource id a fetched dataset lists, PDFs included (#181)
+
+- **A PDF resource id from a fetched dataset is now read.** `fetch` returns its text page by
+  page, ten pages unasked, with the same scan refusal and limits as `read_pdf_resource`.
+  Before, it was refused with the message that PDFs cannot be parsed, which was false.
+- **Formats no reader handles are no longer offered as fetchable.** A GeoJSON resource, for
+  example, is listed with its download link; fetching its id is refused with that link.
+- The tabular refusal and the "not queryable" hint no longer say PDFs cannot be read.
+
+### Added — free-text searches that return nothing name the other language to try (#360)
+
+- **An empty free-text search now says so.** The catalogues are written in French and Arabic and
+  match words, not meanings. When a search returns no rows, the answer carries a caveat: for a
+  query with Arabic letters it suggests the French wording, and for any other query it suggests
+  French and Arabic and says an English query must be translated first. `search` on every server
+  reports it as a `no_match` entry in `caveats`. No dictionary is built in.
+
 ### Paged tools refuse an offset past the end alike, and the Environment `fetch` says when it is partial (#154)
 
 `search_interior_datasets`, `read_environment_inventory`, `read_tabular_resource` and, when DataStore reports a total, `query_tabular_dataset` now refuse an `offset` at or past the end of the answer with `invalid_arguments`, as the other paged tools already did, instead of answering `rows: []` as a success. A client that treated an empty page as the end of the data now gets an error for a stale offset and starts again from 0. The Environment `fetch` returns the default 50-row window of a sheet; when the sheet is longer, the document metadata now carries a `truncated:` caveat giving the rows returned, the rows in the sheet and the `read_environment_inventory` call that reads the rest. The rule is written in `docs/01-program/COMPATIBILITY.md`, and a conformance test fails if a tool skips rows by offset without the shared rule.
