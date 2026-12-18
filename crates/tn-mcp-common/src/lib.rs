@@ -92,7 +92,10 @@ pub use identity::{PROJECT_URL, ServerIdentity};
 pub use instrument::{Pacing, TOOL_DEADLINE, dispatch, dispatch_paced, dispatch_within};
 pub use portable::portable;
 pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};
-pub use text::{CATALOGUE_SPELLINGS, accent_variants, catalogue_spellings, fold, text_caveats};
+pub use text::{
+    CATALOGUE_SPELLINGS, accent_variants, catalogue_spellings, fold, has_arabic_letters,
+    no_match_caveat, no_match_hint, text_caveats,
+};
 pub use window::{PastTheEnd, Window, check_offset, documented, next_offset, slice_page};
 
 /// Shorthand for a tool body that may fail.

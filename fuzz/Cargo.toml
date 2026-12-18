@@ -54,6 +54,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "tabular_delimited"
+path = "fuzz_targets/tabular_delimited.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "tabular_sheet"
 path = "fuzz_targets/tabular_sheet.rs"
 test = false

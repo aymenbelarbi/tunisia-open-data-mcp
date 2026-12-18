@@ -4330,7 +4330,7 @@
               "boolean"
             ]
           },
-          "description": "Exact-match column filters, as `{\"column\": \"value\"}`.\n\nCKAN's DataStore supports equality and full text only — there are no\ncomparisons. CKAN's SQL endpoint would provide them, and this server does not\nuse it by design: arbitrary SQL written by a model is an injection surface.",
+          "description": "Exact-match column filters, as `{\"column\": \"value\"}`, by the column names this tool\nreturns. A control character in a name is shown, and accepted, written `\\u{82}`,\nhere and in `fields` and `sort`.\n\nCKAN's DataStore supports equality and full text only: no comparisons. Its SQL\nendpoint would add them and is not used by design: SQL written by a model is an\ninjection surface.",
           "type": [
             "object",
             "null"
@@ -4945,7 +4945,7 @@
       "readOnlyHint": true,
       "title": "Read a tabular resource"
     },
-    "description": "Download a resource file and return typed rows. This is how most of the catalog is actually read: XLSX, CSV and XLS resources vastly outnumber DataStore-backed ones. Column types are inferred from the data rather than from any declaration, and results say plainly when the header row is uncertain or when rows were truncated. For a PDF, use `read_pdf_resource`; other formats are refused rather than guessed at. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Download a resource file and return typed rows. Most of the catalog is read this way: XLSX, CSV and XLS resources far outnumber DataStore-backed ones. Column types are inferred from the data, and results say when the header row is uncertain, when rows or cells were cut, when a CSV separator or character set was guessed, when a number written with a comma and three digits reads two ways (it stays text), and when a workbook date cell holds no date. For a PDF, use `read_pdf_resource`; other formats are refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -5305,6 +5305,14 @@
               "id": {
                 "type": "string"
               },
+              "portal": {
+                "default": "",
+                "type": "string"
+              },
+              "retrieved_at": {
+                "default": "",
+                "type": "string"
+              },
               "terms": {
                 "default": {
                   "derived": false,
@@ -5417,7 +5425,9 @@
               "id",
               "title",
               "text",
-              "terms"
+              "terms",
+              "portal",
+              "retrieved_at"
             ],
             "type": "object"
           },

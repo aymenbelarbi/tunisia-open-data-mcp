@@ -52,11 +52,13 @@ pub struct QueryArgs {
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
     pub resource_id: String,
-    /// Exact-match column filters, as `{"column": "value"}`.
+    /// Exact-match column filters, as `{"column": "value"}`, by the column names this tool
+    /// returns. A control character in a name is shown, and accepted, written `\u{82}`,
+    /// here and in `fields` and `sort`.
     ///
-    /// CKAN's DataStore supports equality and full text only — there are no
-    /// comparisons. CKAN's SQL endpoint would provide them, and this server does not
-    /// use it by design: arbitrary SQL written by a model is an injection surface.
+    /// CKAN's DataStore supports equality and full text only: no comparisons. Its SQL
+    /// endpoint would add them and is not used by design: SQL written by a model is an
+    /// injection surface.
     #[serde(default, deserialize_with = "tn_mcp_common::filters::scalar_map")]
     #[schemars(transform = tn_mcp_common::filters::scalar_values)]
     pub filters: Option<std::collections::BTreeMap<String, String>>,
@@ -241,6 +243,66 @@ pub(crate) async fn resource_terms(
     )
 }
 
+/// A column name as shown to the caller: each control character written `\u{82}`.
+///
+/// A recorded openculture resource has fields whose true names carry CP850 bytes decoded as
+/// U+0082 and U+008A. Cleaning the shown name dropped them, so the name the caller saw was
+/// not the field, and the true name was refused as a filter key (#285). The escaped form is
+/// plain text, survives the sanitiser, and [`unescape_column`] turns it back, so a name shown
+/// can be passed back unchanged.
+pub(crate) fn escape_column(name: &str) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::with_capacity(name.len());
+    for c in name.chars() {
+        if c.is_control() {
+            let _ = write!(out, "\\u{{{:x}}}", u32::from(c));
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// The inverse of [`escape_column`]: `\u{82}` written for a control character becomes that
+/// character. Only an escape that names a control character is turned back, so any other
+/// text, a backslash included, is left as it is.
+pub(crate) fn unescape_column(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    let mut rest = name;
+    while let Some(at) = rest.find("\\u{") {
+        out.push_str(rest.get(..at).unwrap_or_default());
+        let after = rest.get(at + 3..).unwrap_or_default();
+        let decoded = after.split_once('}').and_then(|(hex, tail)| {
+            let c = u32::from_str_radix(hex, 16).ok().and_then(char::from_u32)?;
+            (c.is_control() && !hex.is_empty() && hex.len() <= 6).then_some((c, tail))
+        });
+        match decoded {
+            Some((c, tail)) => {
+                out.push(c);
+                rest = tail;
+            }
+            None => {
+                out.push_str("\\u{");
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The format a resource declares: its `format`, or, when that is absent or blank, its
+/// `mimetype`. An empty string is what some portals send for a format they did not fill in,
+/// and it used to win over a usable mimetype (#285).
+fn declared_format(resource: &Resource) -> &str {
+    [resource.format.as_deref(), resource.mimetype.as_deref()]
+        .into_iter()
+        .flatten()
+        .map(str::trim)
+        .find(|hint| !hint.is_empty())
+        .unwrap_or("")
+}
+
 /// Run a row query, degrading to a download pointer when there is no DataStore.
 pub(crate) async fn query_rows(
     client: &CkanClient,
@@ -261,22 +323,28 @@ pub(crate) async fn query_rows(
     let mut query = DatastoreQuery::new(limit).offset(offset);
     if let Some(filters) = &args.filters {
         for (column, value) in filters {
-            // Column names reach CKAN inside a JSON object, which the client
-            // serialises rather than concatenates — but a name with a path
-            // separator or control character is a caller mistake worth naming.
-            if column.trim().is_empty() || column.chars().any(char::is_control) {
+            // Column names reach CKAN inside a JSON object, which the client serialises
+            // rather than concatenates, so what a name holds cannot reach the request line.
+            // A control character in a real field name is written `\u{82}` in the names
+            // this tool shows, and read back here (#285).
+            if column.trim().is_empty() {
                 return Err(ToolFailure::new(
                     ToolErrorKind::InvalidArguments,
                     format!("filter column {column:?} is not a usable column name"),
                 ));
             }
-            query = query.filter(column.clone(), value.clone());
+            query = query.filter(unescape_column(column), value.clone());
         }
     }
     if let Some(fields) = &args.fields
         && !fields.is_empty()
     {
-        query = query.fields(fields.clone());
+        query = query.fields(
+            fields
+                .iter()
+                .map(|f| unescape_column(f))
+                .collect::<Vec<_>>(),
+        );
     }
     if let Some(text) = args
         .query
@@ -292,7 +360,7 @@ pub(crate) async fn query_rows(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        query = query.sort(sort);
+        query = query.sort(unescape_column(sort));
     }
 
     let page = client.datastore_query(resource_id, &query).await?;
@@ -335,7 +403,7 @@ pub(crate) async fn query_rows(
         .fields
         .into_iter()
         .map(|f| QueryColumn {
-            name: clean.text(&f.id),
+            name: clean.text(&escape_column(&f.id)),
             // `text`, `numeric`, `timestamp` — CKAN's own vocabulary, not the
             // publisher's. Still bytes from the portal's JSON, so cleaned as an
             // identifier: a real type is unchanged, a forged one loses what it
@@ -343,7 +411,17 @@ pub(crate) async fn query_rows(
             datastore_type: clean.identifier(&f.field_type),
         })
         .collect();
-    let rows: Vec<_> = page.records.iter().map(|r| clean.row(r)).collect();
+    let rows: Vec<_> = page
+        .records
+        .iter()
+        .map(|record| {
+            let named: serde_json::Map<String, serde_json::Value> = record
+                .iter()
+                .map(|(key, value)| (escape_column(key), value.clone()))
+                .collect();
+            clean.row(&named)
+        })
+        .collect();
     caveats.extend(text_caveats(&clean));
 
     let result = QueryResult {
@@ -394,8 +472,8 @@ fn not_queryable(
             "Call `read_tabular_resource` with resource_id `{resource_id}` — this server \
              will download and parse the file and return typed rows."
         ),
-        Some("PDF") => "This is a PDF. Nothing in this server can extract rows from it; \
-                        check the dataset for another resource."
+        Some("PDF") => "This is a PDF, which has text and no rows. Call `read_pdf_resource` with \
+                        this resource_id to read its text, or `fetch` on the resource's id."
             .to_owned(),
         Some(other) => format!(
             "Format `{other}` is not parseable here. The download URL is provided so it can \
@@ -552,11 +630,7 @@ pub async fn read_tabular(
 
             // Format is decided before anything is fetched, so an unreadable resource
             // costs no download at all.
-            let format_hint = resource
-                .format
-                .as_deref()
-                .or(resource.mimetype.as_deref())
-                .unwrap_or("");
+            let format_hint = declared_format(&resource);
             let format = TabularFormat::parse(format_hint)?;
 
             let url = Url::parse(&resource.url).map_err(|e| {
@@ -679,6 +753,33 @@ pub struct PdfResult {
     pub next_page: Option<u32>,
     /// Where the file came from.
     pub source_url: String,
+}
+
+/// What reads a resource, decided from its declared format alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReadableAs {
+    /// PDF text, by [`read_pdf`].
+    Pdf,
+    /// A table, by [`read_tabular`].
+    Table,
+    /// Neither reader handles it (GeoJSON, ZIP, an API endpoint, no format at all).
+    Neither,
+}
+
+impl ReadableAs {
+    /// The reader for a declared `format`, falling back to the MIME type: the same hint,
+    /// in the same order, that both readers use.
+    #[must_use]
+    pub(crate) fn of(format: Option<&str>, mimetype: Option<&str>) -> Self {
+        let hint = format.or(mimetype).unwrap_or("");
+        if hint.to_ascii_lowercase().contains("pdf") {
+            Self::Pdf
+        } else if TabularFormat::parse(hint).is_ok() {
+            Self::Table
+        } else {
+            Self::Neither
+        }
+    }
 }
 
 /// Arguments to `read_pdf_resource`.
@@ -888,11 +989,7 @@ pub async fn read_pdf(
 
         // Decided before anything is fetched, as with the tabular path: an XLSX
         // sent here should cost no download at all.
-        let declared = resource
-            .format
-            .as_deref()
-            .or(resource.mimetype.as_deref())
-            .unwrap_or("");
+        let declared = declared_format(&resource);
         if !declared.to_ascii_lowercase().contains("pdf") {
             return Err(ToolFailure::new(
                 ToolErrorKind::UnsupportedResource,
@@ -1020,6 +1117,10 @@ fn host_is_really_a_filename(host: &str) -> Option<&'static str> {
 pub struct Downloads {
     clients: Mutex<BTreeMap<String, Arc<PortalClient>>>,
     observer: Option<Arc<dyn TransportObserver>>,
+    /// Files a test serves in place of a download, by URL. Absent from release builds, so
+    /// the allowlist is the only way a file reaches production code.
+    #[cfg(test)]
+    canned: Mutex<BTreeMap<String, Vec<u8>>>,
 }
 
 impl Downloads {
@@ -1038,7 +1139,18 @@ impl Downloads {
         Self {
             clients: Mutex::new(BTreeMap::new()),
             observer,
+            #[cfg(test)]
+            canned: Mutex::default(),
         }
+    }
+
+    /// Serve `bytes` for `url` without a network request, for tests.
+    #[cfg(test)]
+    pub(crate) fn serve_canned(&self, url: &str, bytes: Vec<u8>) {
+        self.canned
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(url.to_owned(), bytes);
     }
 
     /// Fetch a resource file through the allowlist.
@@ -1047,6 +1159,15 @@ impl Downloads {
     /// because harvested resources legitimately live elsewhere in the family. The
     /// allowlist is what makes that safe.
     async fn fetch(&self, url: &Url) -> Result<Vec<u8>, ToolFailure> {
+        #[cfg(test)]
+        if let Some(bytes) = self
+            .canned
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(url.as_str())
+        {
+            return Ok(bytes.clone());
+        }
         let host = url.host_str().ok_or_else(|| {
             ToolFailure::new(
                 ToolErrorKind::HostNotAllowed,
@@ -1326,6 +1447,35 @@ mod tests {
 
     use super::*;
 
+    #[test]
+    fn a_column_name_with_control_characters_survives_the_round_trip() {
+        // The recorded openculture field `Nombres d'activit\u{82}s 2023`.
+        let real = "Nombres d'activit\u{82}s 2023";
+        let shown = escape_column(real);
+        assert_eq!(shown, "Nombres d'activit\\u{82}s 2023");
+        assert!(!shown.chars().any(char::is_control));
+        assert_eq!(unescape_column(&shown), real);
+        // Names without a control character, a backslash among them, are not touched.
+        for plain in ["annee", "C:\\dir\\u", "a\\u{zz}b", "a\\u{41}b", "a\\u{}b"] {
+            assert_eq!(unescape_column(plain), plain);
+            assert_eq!(escape_column(plain), plain);
+        }
+    }
+
+    #[test]
+    fn a_blank_format_does_not_shadow_the_mimetype() {
+        let mut resource = resource(Some(""), false);
+        resource.mimetype = Some("text/csv".to_owned());
+        assert_eq!(declared_format(&resource), "text/csv");
+        resource.format = Some("  ".to_owned());
+        assert_eq!(declared_format(&resource), "text/csv");
+        resource.format = Some("XLSX".to_owned());
+        assert_eq!(declared_format(&resource), "XLSX");
+        resource.format = None;
+        resource.mimetype = None;
+        assert_eq!(declared_format(&resource), "");
+    }
+
     const PROSE: &str = "Rapport annuel sur la gestion des ressources en eau, chapitre premier.";
 
     /// A window of `count` pages from `first`, in a document of `total`, each page
@@ -1604,14 +1754,15 @@ mod tests {
     }
 
     #[test]
-    fn a_pdf_does_not_get_pointed_at_a_tool_that_cannot_read_it() {
+    fn a_pdf_is_pointed_at_the_tool_that_reads_it_and_not_the_tabular_one() {
         let profile = PortalProfile::of(PortalId::DataGovTn);
         let envelope = not_queryable(&profile, "res-1", &resource(Some("PDF"), false));
         let QueryOutcome::NotQueryable { next_step, .. } = &envelope.data.outcome else {
             panic!("expected NotQueryable");
         };
         assert!(!next_step.contains("read_tabular_resource"), "{next_step}");
-        assert!(next_step.contains("another resource"), "{next_step}");
+        assert!(next_step.contains("read_pdf_resource"), "{next_step}");
+        assert!(!next_step.contains("Nothing in this server"), "{next_step}");
     }
 
     #[test]

@@ -61,9 +61,10 @@ impl From<TabularError> for ToolFailure {
         let failure = Self::new(kind, message);
         match &error {
             TabularError::UnsupportedFormat { .. } => failure.suggesting(
-                "Only XLSX, XLS, CSV and TSV can be read here. Check the dataset for another \
-                 resource in one of those formats — PDF and GeoJSON resources cannot be \
-                 parsed by this server.",
+                "Only XLSX, XLS, CSV and TSV can be read as a table. A PDF resource is read as \
+                 text (the `read_pdf_resource` tool, or `fetch` on its id); GeoJSON and other \
+                 formats are not parsed by this server, so check the dataset for another \
+                 resource in a readable format or give the user the download link.",
             ),
             TabularError::DecompressionBomb { .. } => failure.suggesting(
                 "The file expands far beyond its download size, so it was refused before \
@@ -174,6 +175,35 @@ pub fn caveats(table: &TabularTable, limits: &IngestLimits) -> Vec<Caveat> {
                  cell only and was not copied into the cells it covers, so some rows show \
                  an empty label or value that the spreadsheet displays as filled",
                 table.merged_regions
+            ),
+        });
+    }
+    if table.ambiguous_numbers > 0 {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{} cell(s) hold a number written so it can be read two ways, such as `1,234` \
+                 (one thousand two hundred and thirty-four, or one and 234 thousandths). They \
+                 are returned as the text the file has, and their column is not typed as numbers",
+                table.ambiguous_numbers
+            ),
+        });
+    }
+    if table.workbook_cells_cut > 0 {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{} cell(s) of the workbook were cut at {} bytes; the rest of their text is not \
+                 in this result",
+                table.workbook_cells_cut, limits.max_cell_bytes
+            ),
+        });
+    }
+    if table.invalid_dates > 0 {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{} date-formatted cell(s) hold a number that is no date. They are returned as \
+                 `{}<number>`, the number the cell holds, not as a date",
+                table.invalid_dates,
+                crate::table::INVALID_DATE_MARK
             ),
         });
     }
@@ -306,6 +336,18 @@ mod tests {
 
     use super::*;
 
+    /// #181: the refusal of a PDF or any other unreadable format never claims a PDF cannot
+    /// be parsed, which is false (`read_pdf_resource` and `fetch` read its text).
+    #[test]
+    fn the_unsupported_format_suggestion_does_not_say_pdfs_cannot_be_parsed() {
+        let failure = ToolFailure::from(TabularError::UnsupportedFormat {
+            format: "PDF".to_owned(),
+        });
+        let suggestion = failure.suggestion().expect("a suggestion");
+        assert!(!suggestion.contains("cannot be parsed"), "{suggestion}");
+        assert!(suggestion.contains("read_pdf_resource"), "{suggestion}");
+    }
+
     fn bare() -> TabularTable {
         TabularTable {
             columns: Vec::new(),
@@ -319,6 +361,9 @@ mod tests {
             sheet_hidden: false,
             unreadable_sheets: Vec::new(),
             merged_regions: 0,
+            ambiguous_numbers: 0,
+            invalid_dates: 0,
+            workbook_cells_cut: 0,
             text_read: None,
         }
     }
@@ -446,6 +491,9 @@ mod tests {
             sheet_hidden: false,
             unreadable_sheets: Vec::new(),
             merged_regions: 0,
+            ambiguous_numbers: 0,
+            invalid_dates: 0,
+            workbook_cells_cut: 0,
             text_read: None,
         };
 

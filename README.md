@@ -821,7 +821,7 @@ entirely. So every server here offers them.
 
 | Tool | Takes | Returns |
 |---|---|---|
-| `search` | **`query`** — one string, nothing else | `{"results": [...]}`, each with an `id`, a title, a snippet and a URL |
+| `search` | **`query`** — one string, nothing else | `{"results": [...]}`, each with an `id`, a title, a snippet, a URL, the `portal` it came from and its `retrieved_at` time (the time the catalogue it was read from was fetched, so a hit served from a cache is dated then) |
 | `fetch` | **`id`** — one string, copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time and any caveats |
 
 **`search` on `tn-opendata-mcp` says when its answer is not the whole answer.** It asks every
@@ -831,6 +831,22 @@ reason `source_failed` or `source_timed_out`; a portal that holds more matches t
 it returned is named in a `truncated` entry (reason `capped`) that gives its total. Both keys
 are absent when the answer is complete. When no portal answered, `search` returns a
 retryable `portal_unavailable` error naming each portal and why, never an empty list.
+
+**A free-text search that returns nothing says which language to try.** The catalogues are
+written in French and Arabic and a query matches words, not meanings, so an empty answer may
+only mean the other language. The answer then carries a `partial_coverage` caveat (on `search`,
+reason `no_match`) saying so: for a query with Arabic letters it suggests the French wording; for
+any other query it suggests French and Arabic and says an English query must be translated first.
+It is on `search` of all four servers and on the free-text search tools of the CKAN servers, the
+interior ministry and INS. No dictionary or translation is built into the server: the calling
+model translates.
+
+**`fetch` reads what it advertises.** A fetched dataset lists its resources; each one that is
+a table (XLSX, XLS, CSV, TSV) or a PDF carries an id that `fetch` reads (a table as rows, a PDF
+as its text, ten pages at a time, a scanned PDF refused with the reason). A resource in any other
+format, GeoJSON for example, is listed with its download link and no `fetch` id, and fetching it
+anyway is refused with that link. A dataset the national catalogue copied from a sector portal
+says so in `metadata.caveats` on `fetch`, as `get_dataset_metadata` does.
 
 **Prefer the named tools when your client can call them.** `search` knows a query string;
 `search_tunisian_open_data` knows DataStore coverage, format filters and portal fallback,

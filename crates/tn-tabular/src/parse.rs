@@ -7,7 +7,9 @@ use calamine::{Data, Reader};
 use crate::error::TabularError;
 use crate::format::TabularFormat;
 use crate::limits::IngestLimits;
-use crate::table::{Cell, Column, HeaderConfidence, TabularTable, TextRead, infer_column_type};
+use crate::table::{
+    Cell, Column, HeaderConfidence, INVALID_DATE_MARK, TabularTable, TextRead, infer_column_type,
+};
 
 /// Parse bytes into a table.
 ///
@@ -365,6 +367,7 @@ fn parse_workbook(
     table.sheet_hidden = read.hidden;
     table.unreadable_sheets = read.unreadable;
     table.merged_regions = merged_regions;
+    table.workbook_cells_cut = read.cells_cut;
     // Merged label cells keep their value in the top-left cell only, so the rows they cover
     // carry nothing in that column. The values are not copied across: they stay as the file
     // holds them, and the table says so, and is not trusted as a clean one (#194).
@@ -433,8 +436,12 @@ where
                 continue;
             }
         };
+        let first_column = range.start().map_or(0, |(_, column)| {
+            usize::try_from(column).unwrap_or(usize::MAX)
+        });
         let mut rows: Vec<Vec<Cell>> = Vec::new();
         let mut dropped_columns = false;
+        let mut cells_cut = 0_usize;
         // The text of the cells kept, counted as they are kept: every cell that names one
         // shared string holds its own copy, cut only at the cell cap (#208).
         let mut text_bytes: u64 = 0;
@@ -443,12 +450,22 @@ where
             if rows.len() >= row_budget(limits) {
                 break;
             }
-            dropped_columns |= row.len() > limits.max_columns;
-            let cells: Vec<Cell> = row
+            // The cap counts from column A, as in XLSX: a range starts at its first used
+            // column, so `first_column` of them are already behind it (#270).
+            let keep = limits.max_columns.saturating_sub(first_column);
+            let mut converted: Vec<Cell> = row
                 .iter()
-                .take(limits.max_columns)
-                .map(|d| convert_cell(d, limits))
+                .enumerate()
+                .map(|(at, d)| {
+                    // Text past the cap is not kept, so its cut is not counted.
+                    let mut sink = 0;
+                    let cut = if at < keep { &mut cells_cut } else { &mut sink };
+                    convert_cell(d, limits, cut)
+                })
                 .collect();
+            dropped_columns |= converted.iter().skip(keep).any(|c| !c.is_null());
+            converted.truncate(keep);
+            let cells = converted;
             text_bytes = cells
                 .iter()
                 .fold(text_bytes, |sum, cell| sum.saturating_add(text_len(cell)));
@@ -464,12 +481,13 @@ where
             }
             rows.push(cells);
         }
-        if !rows.is_empty() {
+        if !rows.is_empty() || dropped_columns {
             return Ok(SheetRead {
                 name,
                 rows,
                 dropped_columns,
                 rows_cut: false,
+                cells_cut,
                 hidden,
                 unreadable: skipped.into_iter().map(|(name, _)| name).collect(),
             });
@@ -515,6 +533,8 @@ struct SheetRead {
     dropped_columns: bool,
     /// Rows past the row budget exist and were not kept.
     rows_cut: bool,
+    /// Text cells cut at the cell cap.
+    cells_cut: usize,
     /// The sheet is hidden in the workbook.
     hidden: bool,
     /// Sheets tried first that would not open, and so were passed over.
@@ -568,6 +588,7 @@ fn read_first_xlsx_sheet(
         let mut first_row: Option<u32> = None;
         let mut dropped_columns = false;
         let mut truncated_rows = false;
+        let mut cells_cut = 0_usize;
         // What is kept, counted as it is kept: a shared string costs a few bytes in the
         // file and its whole length in every cell that names it.
         let mut stored: usize = 0;
@@ -582,7 +603,8 @@ fn read_first_xlsx_sheet(
             let (row, column) = cell.get_position();
             // From the reference, not through `Data`: converting a shared string to `Data`
             // copies all of it, for every cell, before it can be cut to the cell cap.
-            let value = convert_ref(cell.get_value(), limits);
+            let mut cut_here = 0;
+            let value = convert_ref(cell.get_value(), limits, &mut cut_here);
             if value.is_null() {
                 continue;
             }
@@ -602,6 +624,7 @@ fn read_first_xlsx_sheet(
                 Some(replaced) => text_bytes = text_bytes.saturating_sub(text_len(&replaced)),
                 None => stored += 1,
             }
+            cells_cut += cut_here;
             text_bytes = text_bytes.saturating_add(added);
             if text_bytes > text_budget {
                 return Err(TabularError::TextTooLarge {
@@ -620,6 +643,18 @@ fn read_first_xlsx_sheet(
             }
         }
         if first_row.is_none() {
+            if dropped_columns {
+                // Data only past the column cap: the sheet is cut short, not empty (#270).
+                return Ok(SheetRead {
+                    name,
+                    rows: Vec::new(),
+                    dropped_columns,
+                    rows_cut: false,
+                    cells_cut,
+                    hidden,
+                    unreadable: skipped.into_iter().map(|(name, _)| name).collect(),
+                });
+            }
             continue;
         }
         // The kept region, as `worksheet_range` framed it: from the first occupied row and
@@ -669,6 +704,7 @@ fn read_first_xlsx_sheet(
             rows,
             dropped_columns,
             rows_cut: truncated_rows,
+            cells_cut,
             hidden,
             unreadable: skipped.into_iter().map(|(name, _)| name).collect(),
         });
@@ -687,36 +723,59 @@ fn text_len(cell: &Cell) -> u64 {
 
 /// Convert a cell as the streaming XLSX reader hands it over, without copying a shared
 /// string whole: it is cut to the cell cap first.
-fn convert_ref(value: &calamine::DataRef<'_>, limits: &IngestLimits) -> Cell {
+fn convert_ref(value: &calamine::DataRef<'_>, limits: &IngestLimits, cut: &mut usize) -> Cell {
     use calamine::DataRef;
     match value {
         DataRef::Empty => Cell::Null,
         DataRef::Int(i) => Cell::Integer(*i),
-        DataRef::Float(f) => Cell::Float(*f),
+        DataRef::Float(f) => float_cell(*f),
         DataRef::Bool(b) => Cell::Boolean(*b),
         DataRef::String(s) | DataRef::DateTimeIso(s) | DataRef::DurationIso(s) => {
-            Cell::Text(truncate(s, limits.max_cell_bytes))
+            text_cell(s, limits, cut)
         }
-        DataRef::SharedString(s) => Cell::Text(truncate(s, limits.max_cell_bytes)),
+        DataRef::SharedString(s) => text_cell(s, limits, cut),
         DataRef::DateTime(dt) => Cell::Text(render_excel_datetime(dt)),
         DataRef::Error(e) => Cell::Text(format!("#ERROR:{e:?}")),
     }
 }
 
+/// A text cell, cut at the cell cap; a cut is counted in `cut`, so the result can say that
+/// text is missing from it (#382).
+fn text_cell(s: &str, limits: &IngestLimits, cut: &mut usize) -> Cell {
+    if s.len() > limits.max_cell_bytes {
+        *cut += 1;
+    }
+    Cell::Text(truncate(s, limits.max_cell_bytes))
+}
+
+/// A spreadsheet double, as an integer when it is a whole number that survives the trip.
+///
+/// A workbook stores every number as a double, so a year is `2011.0`. CSV gives `2011`, and
+/// the two should agree. Past 2^53 a double no longer holds every whole number, so those
+/// stay floats. The workbook's number format is not consulted: a cell shown as `5.00` and
+/// holding exactly 5 is returned as 5.
+fn float_cell(f: f64) -> Cell {
+    const SAFE: f64 = 9_007_199_254_740_992.0;
+    if f.is_finite() && f.fract() == 0.0 && f.abs() < SAFE {
+        // Whole, finite and below 2^53, so the cast is exact.
+        #[expect(clippy::cast_possible_truncation, reason = "whole and below 2^53")]
+        return Cell::Integer(f as i64);
+    }
+    Cell::Float(f)
+}
+
 /// Convert a calamine cell.
 ///
 /// Formula results arrive as cached values; formulas themselves are never evaluated.
-fn convert_cell(value: &Data, limits: &IngestLimits) -> Cell {
+fn convert_cell(value: &Data, limits: &IngestLimits, cut: &mut usize) -> Cell {
     match value {
         Data::Empty => Cell::Null,
         Data::Int(i) => Cell::Integer(*i),
-        Data::Float(f) => Cell::Float(*f),
+        Data::Float(f) => float_cell(*f),
         Data::Bool(b) => Cell::Boolean(*b),
-        Data::String(s) => Cell::Text(truncate(s, limits.max_cell_bytes)),
+        Data::String(s) => text_cell(s, limits, cut),
         Data::DateTime(dt) => Cell::Text(render_excel_datetime(dt)),
-        Data::DateTimeIso(s) | Data::DurationIso(s) => {
-            Cell::Text(truncate(s, limits.max_cell_bytes))
-        }
+        Data::DateTimeIso(s) | Data::DurationIso(s) => text_cell(s, limits, cut),
         // An error cell in the source is data about the source, not a reason to fail.
         Data::Error(e) => Cell::Text(format!("#ERROR:{e:?}")),
     }
@@ -758,7 +817,21 @@ fn render_excel_datetime(dt: &calamine::ExcelDateTime) -> String {
         return format!("{h}:{m:02}:{s:02}");
     }
 
+    // A date serial runs from 0 to 2 958 465 (9999-12-31). Outside that, calamine clamps to
+    // the nearest end, so a typed-in 1e15 or -5 would read as 9999-12-31 or 1899-12-31.
+    let serial = dt.as_f64();
+    if !serial.is_finite() || !(0.0..2_958_466.0).contains(&serial) {
+        return format!("{INVALID_DATE_MARK}{serial}");
+    }
+
     let (year, month, day, hour, minute, second, milli) = dt.to_ymd_hms_milli();
+    // The 1904 date system ends 1462 days earlier (serial 2 957 003), and calamine clamps
+    // there too: a serial that lands on 9999-12-31 and is not the last day of either system
+    // was clamped.
+    let last_day = serial.floor() == 2_958_465.0 || serial.floor() == 2_957_003.0;
+    if (year, month, day) == (9999, 12, 31) && !last_day {
+        return format!("{INVALID_DATE_MARK}{serial}");
+    }
     if hour == 0 && minute == 0 && second == 0 && milli == 0 {
         // A date cell with no time is a date. Appending `T00:00:00` would assert a
         // precision the spreadsheet does not have.
@@ -817,7 +890,11 @@ fn parse_delimited(
             format,
             detail: e.to_string(),
         })?;
-        dropped_columns |= record.len() > limits.max_columns;
+        // A field past the cap counts when it holds something, as in the workbook paths.
+        dropped_columns |= record
+            .iter()
+            .skip(limits.max_columns)
+            .any(|f| !f.trim().is_empty());
         let cells: Vec<Cell> = record
             .iter()
             .take(limits.max_columns)
@@ -1067,6 +1144,28 @@ fn build_table(
     rows_cut: bool,
 ) -> Result<TabularTable, TabularError> {
     if rows.is_empty() {
+        if dropped_columns {
+            // Everything the sheet holds lies past the column cap. That is a sheet cut
+            // short, not an empty one: it is returned with no columns and the flag, so the
+            // caveat says so, and the next sheet is not offered in its place (#270).
+            return Ok(TabularTable {
+                columns: Vec::new(),
+                rows: Vec::new(),
+                truncated: false,
+                dropped_columns,
+                header_confidence: HeaderConfidence::None,
+                sheet_name,
+                sheet_names: Vec::new(),
+                hidden_sheets: Vec::new(),
+                sheet_hidden: false,
+                unreadable_sheets: Vec::new(),
+                merged_regions: 0,
+                text_read: None,
+                ambiguous_numbers: 0,
+                invalid_dates: 0,
+                workbook_cells_cut: 0,
+            });
+        }
         return Err(TabularError::Empty);
     }
 
@@ -1101,6 +1200,15 @@ fn build_table(
 
     let truncated = rows_cut || data_rows.len() > limits.max_rows;
     data_rows.truncate(limits.max_rows);
+
+    let (mut ambiguous_numbers, mut invalid_dates) = (0, 0);
+    for cell in data_rows.iter().flatten() {
+        if cell.is_ambiguous_number() {
+            ambiguous_numbers += 1;
+        } else if matches!(cell, Cell::Text(t) if t.starts_with(INVALID_DATE_MARK)) {
+            invalid_dates += 1;
+        }
+    }
 
     let width = columns_names
         .len()
@@ -1149,6 +1257,9 @@ fn build_table(
         unreadable_sheets: Vec::new(),
         merged_regions: 0,
         text_read: None,
+        ambiguous_numbers,
+        invalid_dates,
+        workbook_cells_cut: 0,
     })
 }
 
@@ -1329,6 +1440,18 @@ mod datetime_tests {
             in_1900, in_1904,
             "the two date systems produced the same day, so `is_1904` is being ignored"
         );
+    }
+
+    /// A 1904-system serial past that system's last day is clamped by calamine to
+    /// 9999-12-31, which is a real date; it must be marked like any other impossible serial.
+    #[test]
+    fn a_serial_past_the_end_of_the_1904_system_is_marked_not_clamped() {
+        let in_1904 = |v: f64| {
+            render_excel_datetime(&ExcelDateTime::new(v, ExcelDateTimeType::DateTime, true))
+        };
+        assert_eq!(in_1904(2_958_000.0), "#INVALID_DATE:2958000");
+        assert_eq!(in_1904(2_957_003.0), "9999-12-31");
+        assert_eq!(date(2_958_465.0), "9999-12-31");
     }
 
     /// A duration is elapsed time and may pass 24 hours.

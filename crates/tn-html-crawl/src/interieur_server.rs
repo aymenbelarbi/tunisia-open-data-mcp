@@ -480,12 +480,16 @@ impl InterieurMcpServer {
         // because `FetchedDocument` carries `metadata`. Named rather than silently
         // dropped, so that the gap is a decision on the record and not an oversight
         // repeated.
-        let (rows, _cannot_report_staleness) = {
+        let (rows, catalogue_age) = {
             let cached = self.catalogue().await?;
             let age = cache_age(&cached.freshness);
             (cached.value, age)
         };
         let mut clean = Sanitiser::new(Budget::preview());
+        let (portal, retrieved_at) = tn_mcp_common::SearchHit::provenance(
+            PORTAL,
+            catalogue_age.fetched_at(SystemClock.now_unix()),
+        );
 
         // An Arabic query is matched against the Arabic listing's titles, joined to the
         // French rows by slug, exactly as `search_interior_datasets` does (TOOL-18, #291).
@@ -554,11 +558,15 @@ impl InterieurMcpServer {
                         row.slug
                     )),
                     terms: tn_mcp_common::terms::SourceTerms::for_portal(PORTAL),
+                    portal: portal.clone(),
+                    retrieved_at: retrieved_at.clone(),
                 })
             })
             .collect();
 
-        Ok(Json(tn_mcp_common::SearchHits::of(results)))
+        Ok(Json(
+            tn_mcp_common::SearchHits::of(results).hinting_for(&args.query),
+        ))
     }
 
     /// Read one dataset named by a `search` id.
@@ -935,6 +943,14 @@ impl InterieurMcpServer {
         );
 
         envelope = envelope.with_caveats(crate::environnement_server::text_caveats(&clean));
+        if matched == 0
+            && let Some(hint) = args
+                .query
+                .as_deref()
+                .and_then(tn_mcp_common::no_match_caveat)
+        {
+            envelope = envelope.with_caveat(hint);
+        }
         if total_in_catalogue < EXPECTED_DATASETS {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: format!(

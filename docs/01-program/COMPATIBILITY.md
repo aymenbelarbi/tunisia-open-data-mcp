@@ -211,6 +211,34 @@ per tool — `query_tabular_dataset/inputSchema/properties/query/description cha
 the `cp` that accepts it. Whether accepting it is a major, minor or patch change is this
 table's call, not the test's.
 
+### Provenance on search hits and fetched datasets (#166)
+
+Each `search` hit gains two optional-to-read string fields, `portal` (the first segment of the
+hit's `id`, so a client need not parse it) and `retrieved_at` (RFC 3339 in UTC; the fetch time
+of the cached catalogue a hit came from). `fetch` of a dataset the national catalogue harvested
+from a sector portal now carries the harvested-copy sentence in `metadata.caveats`, as
+`get_dataset_metadata` already did, and the coverage figures quoted for a sparse filter follow
+the portal searched, not the `portal` argument. All of this is additive, so a minor change:
+the contract's own keys (`results`, `id`, `title`, `text`, `url`) are unchanged. This
+repository already returns further keys on hits (`terms`) and on the result (`source_status`,
+`caveats`); whether a particular client rejects unknown keys on a hit has not been tested
+against any client, because that needs the client. If one does, the fallback is to carry the
+portal and time in `text`. `protocol.rs` checks that the hit schema of every server carries the
+two fields, and the hit-building tests of each server crate check their values.
+
+### Zero-result language caveat (#360)
+
+A free-text search with no rows now carries one more `partial_coverage` caveat naming the
+other language to try (ADR-0003): on `search` a `caveats` entry with reason `no_match`, on the
+enveloped search tools a `caveats` entry. Additive; no schema or tool name changes.
+
+### `fetch` of a resource id (#181)
+
+A resource id advertised by a fetched dataset is now read when its format is a PDF (as page
+text, with the page window and scan refusal of `read_pdf_resource`). A resource in a format
+neither reader handles is no longer advertised as fetchable; its download link is printed, and
+`fetch` of its id is refused with that link. No tool name or input schema changed.
+
 ### Source terms in results (#178)
 
 `source.terms` (and `terms` on each `search` hit, `metadata.terms` on `fetch`) is a new

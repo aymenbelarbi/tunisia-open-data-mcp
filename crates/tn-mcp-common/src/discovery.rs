@@ -70,6 +70,28 @@ pub struct SearchHit {
     /// Producer, licence as published, register id, source update date (#178).
     #[serde(default)]
     pub terms: crate::terms::SourceTerms,
+    /// The portal the hit came from, by the name used across this project's docs.
+    ///
+    /// The same value as the first segment of `id`, so a client need not parse the id
+    /// (#166). Additive: the contract's own keys are unchanged.
+    #[serde(default)]
+    pub portal: String,
+    /// When the hit was retrieved, RFC 3339 in UTC; the fetch time of the cached
+    /// catalogue when the hit came from one (#166).
+    #[serde(default)]
+    pub retrieved_at: String,
+}
+
+impl SearchHit {
+    /// The `portal` and `retrieved_at` of a hit from `portal`, with the fetch time given
+    /// as raw seconds so the RFC 3339 rendering stays in one place.
+    #[must_use]
+    pub fn provenance(portal: &str, unix_seconds: u64) -> (String, String) {
+        (
+            portal.to_owned(),
+            crate::Provenance::new(portal, unix_seconds).retrieved_at,
+        )
+    }
 }
 
 /// What `search` returns.
@@ -84,7 +106,7 @@ pub struct SearchHits {
     /// Per portal, present only when one failed, timed out, refused or held more.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub source_status: Vec<SourceStatus>,
-    /// `partial_coverage` (reason `source_failed` or `source_timed_out`) or
+    /// `partial_coverage` (reason `source_failed`, `source_timed_out` or `no_match`) or
     /// `truncated` (reason `capped`); absent when the answer is complete.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub caveats: Vec<SearchCaveat>,
@@ -99,6 +121,23 @@ impl SearchHits {
             source_status: Vec::new(),
             caveats: Vec::new(),
         }
+    }
+}
+
+impl SearchHits {
+    /// Adds the zero-result language hint (#360) when there are no hits and `query` is text.
+    #[must_use]
+    pub fn hinting_for(mut self, query: &str) -> Self {
+        if self.results.is_empty()
+            && let Some(detail) = crate::no_match_hint(query)
+        {
+            self.caveats.push(SearchCaveat {
+                tag: "partial_coverage".to_owned(),
+                reason: "no_match".to_owned(),
+                detail,
+            });
+        }
+        self
     }
 }
 
@@ -135,7 +174,7 @@ pub enum SourceState {
 pub struct SearchCaveat {
     /// `partial_coverage` or `truncated`.
     pub tag: String,
-    /// `source_failed`, `source_timed_out` or `capped`.
+    /// `source_failed`, `source_timed_out`, `no_match` or `capped`.
     pub reason: String,
     /// What was missed, in words.
     pub detail: String,
@@ -271,6 +310,8 @@ mod tests {
                 text: "snippet".to_owned(),
                 url: Some("https://example.invalid/x".to_owned()),
                 terms: crate::terms::SourceTerms::default(),
+                portal: "data-gov-tn".to_owned(),
+                retrieved_at: "2026-12-18T00:00:00Z".to_owned(),
             }],
             ..SearchHits::default()
         };
@@ -282,7 +323,7 @@ mod tests {
         );
 
         let first = &json["results"][0];
-        for key in ["id", "title", "text", "url"] {
+        for key in ["id", "title", "text", "url", "portal", "retrieved_at"] {
             assert!(
                 first.get(key).is_some(),
                 "a hit is missing `{key}`: {first}"

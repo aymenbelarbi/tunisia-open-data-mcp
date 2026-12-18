@@ -24,6 +24,7 @@ seed tabular_xlsx "$root"/fixtures/xlsx/*.xlsx "$here"/seeds/tabular_xlsx/*
 seed tabular_xls "$root"/crates/tn-tabular/fixtures/*.xls "$here"/seeds/tabular_xls/*
 seed tabular_csv "$root"/fixtures/csv/*.csv
 seed tabular_tsv "$root"/fixtures/tsv/*.tsv
+seed tabular_delimited "$root"/fixtures/csv/*.csv "$root"/fixtures/tsv/*.tsv "$here"/seeds/tabular_delimited/*
 seed tabular_sheet "$root"/fixtures/xlsx/*.xlsx
 seed pdf_text "$here"/seeds/pdf_text/*
 seed ins_xml "$root"/fixtures/ins/*.xml "$here"/seeds/ins_xml/*

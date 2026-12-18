@@ -138,7 +138,17 @@ fn normalise(column: &str) -> String {
 /// The single most important list here. Every one of these was measured on the
 /// live portal, and every one starts with `nom` after normalisation — so a
 /// prefix match would resolve a numeric count as a name.
-const COUNT_PREFIXES: &[&str] = &["nombre", "nombres", "nbr", "nb"];
+///
+/// `nonbre` is the portal's own misspelling of `nombre` (agridata's `Nonbre_lacs`), which the
+/// `non` rule below would otherwise accept as a name.
+const COUNT_PREFIXES: &[&str] = &["nombre", "nombres", "nonbre", "nonbres", "nbr", "nb"];
+
+/// Whether a normalised column names a file (`Nom_fichier`), not the thing a row is about.
+fn is_file_name(normalised: &str) -> bool {
+    ["fichier", "filename", "nomfile"]
+        .iter()
+        .any(|word| normalised.contains(word))
+}
 
 /// Whether a normalised column is a count rather than a name.
 fn is_count(normalised: &str) -> bool {
@@ -243,7 +253,7 @@ pub fn resolve(field: Field, columns: &[String]) -> Option<String> {
         .iter()
         .filter(|column| {
             let normalised = normalise(column);
-            if is_count(&normalised) {
+            if is_count(&normalised) || is_file_name(&normalised) {
                 return false;
             }
             // `non` covers the portal's recurring typo for `nom`. `none` is a

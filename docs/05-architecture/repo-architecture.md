@@ -255,6 +255,7 @@ fixtures/
 ├── html/     2 files
 ├── http/     1 file
 ├── ins/      15 files
+├── pdf/      1 file
 ├── portals/  3 files
 ├── tls/      11 files
 ├── tsv/      1 file
