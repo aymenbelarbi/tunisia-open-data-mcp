@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Paged tools refuse an offset past the end alike, and the Environment `fetch` says when it is partial (#154)
+
+`search_interior_datasets`, `read_environment_inventory`, `read_tabular_resource` and, when DataStore reports a total, `query_tabular_dataset` now refuse an `offset` at or past the end of the answer with `invalid_arguments`, as the other paged tools already did, instead of answering `rows: []` as a success. A client that treated an empty page as the end of the data now gets an error for a stale offset and starts again from 0. The Environment `fetch` returns the default 50-row window of a sheet; when the sheet is longer, the document metadata now carries a `truncated:` caveat giving the rows returned, the rows in the sheet and the `read_environment_inventory` call that reads the rest. The rule is written in `docs/01-program/COMPATIBILITY.md`, and a conformance test fails if a tool skips rows by offset without the shared rule.
+
+### Paging a place listing or a PDF no longer reads the portal again on every page (#157)
+
+The `find_cultural_sites`, `find_cultural_events` and `find_transport_stops` tools now hold the merged, validated listing of a collection for five minutes (a chosen default, not a measured one), so following `next_offset` through a listing reads each pinned resource once instead of once per page; the answer carries the time of that read. A listing is never served stale, and a read in which a resource did not answer or stopped short is not held, so the next call reads again. `read_pdf_resource` holds the downloaded file for the parsed-file window (24 hours), so paging a document downloads it once. INS observation paging stays uncached, because portal downtime must fail clearly and no continuation token is issued in v1; the reason is recorded in `docs/05-architecture/state-and-cache-policy.md`, which also lists the new windows.
+
+### Rows dropped by validation are counted in the result (#158)
+
+`find_cultural_sites`, `find_cultural_events` and `find_transport_stops` now say, in one partial-coverage caveat, how many rows of the pinned resources were left out and why: no usable name, no usable coordinates, or coordinates outside Tunisia (latitude 29 to 38.5, longitude 6 to 12.5), per dataset. `find_taxi_lines` now counts in `resources_read` only the resources that answered and contributed a line, names resources that answered with no column to read in a caveat, and counts rows with no text in a caveat. Before, a count of places or lines was silently short by these rows. The tool descriptions and the README say so.
+
 ### Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped (#160)
 
 `list_climate_stations`, the agridata table finders (`find_crop_production_data`, `find_water_resource_data`, `find_cooperatives_data`) and `find_taxi_lines` read one DataStore resource per item. Those reads now go through one shared cache with single-flight (10 minutes fresh, no grace period), so ten identical concurrent calls make one set of requests, and no call has more than 4 reads in flight (provisional until the fan-out budget decision, #144, sets a measured number). A call returns what answered within a 20-second budget and names each read that did not, with its failure kind (`upstream_unavailable`, `deadline` and so on), in the partial-coverage caveat instead of a bare count. The agridata inspection stops reading schemas once `limit` tables are collected. The answer is dated from the oldest cached read. The cache policy and the endpoint reference state the numbers. The public functions `list_climate_stations`, `find_agricultural_tables` and `find_taxi_lines` take the shared cache (`fan_out_cache()`) as an extra argument.
