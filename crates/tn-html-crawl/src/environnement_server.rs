@@ -333,15 +333,22 @@ impl EnvironnementMcpServer {
         // ministry web page. Everything a crawler reads off a page is text
         // someone else controls.
         let mut clean = Sanitiser::new(Budget::default());
-        let summaries: Vec<WorkbookSummary> = workbooks
+        //
+        // A link is kept only if a download of it would pass the allowlist. The crawler
+        // resolves every `<a href>` against the page and keeps the ones ending `.xlsx` or
+        // `.xls` without looking at the host, so a page that links a file elsewhere would
+        // otherwise put a third party's URL in front of the model (#211).
+        let (kept, off_host): (Vec<&Workbook>, Vec<&Workbook>) =
+            workbooks.iter().partition(|w| self.client.permits(&w.url));
+        let summaries: Vec<WorkbookSummary> = kept
             .iter()
             .map(|w| WorkbookSummary {
                 agency: clean.text(&w.agency),
                 file_name: clean.text(&w.file_name),
-                // Not cleaned: this is a parsed `Url`, already validated
-                // against the host allowlist, and a truncated one would be a
-                // broken link rather than safer text.
-                url: w.url.to_string(),
+                // A parsed `Url`, so it holds no hidden characters, and now one the
+                // allowlist permits. Redacted as `search` does: query string and
+                // credentials are never echoed. Not truncated: a cut URL is a broken link.
+                url: tn_mcp_security::redact_url(&w.url),
                 label: clean.optional(w.label.as_deref()),
             })
             .collect();
@@ -356,6 +363,16 @@ impl EnvironnementMcpServer {
                 stale_age,
             )
             .with_caveats(text_caveats(&clean));
+
+        if !off_host.is_empty() {
+            envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                detail: format!(
+                    "{} workbook link(s) on the ministry's page point outside the \
+                     Tunisian open-data hosts and were left out",
+                    off_host.len()
+                ),
+            });
+        }
 
         // More than expected is not an error — an eighth agency would be good
         // news — but it is a change worth stating.

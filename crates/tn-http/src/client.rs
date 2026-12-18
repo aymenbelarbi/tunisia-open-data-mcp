@@ -288,6 +288,15 @@ impl PortalClient {
         self.tls_profile
     }
 
+    /// Whether a request for `url` would pass this client's allowlist, without sending one.
+    ///
+    /// For a caller that holds URLs scraped from a portal page and wants to show only the
+    /// ones a download could ever reach (#211).
+    #[must_use]
+    pub fn permits(&self, url: &Url) -> bool {
+        self.allowlist.check(url).is_ok()
+    }
+
     /// Who this client reports its requests to, if anyone.
     #[must_use]
     pub fn observer(&self) -> Option<&Arc<dyn crate::TransportObserver>> {
