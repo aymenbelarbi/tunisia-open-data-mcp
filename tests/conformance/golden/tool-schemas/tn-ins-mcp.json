@@ -7,7 +7,7 @@
       "readOnlyHint": true,
       "title": "Describe an INS cube"
     },
-    "description": "Describe one INS cube: its dimensions, what each dimension is for, and what can currently be retrieved from it. Accepts a cube id from list_ins_cubes; an unknown id returns suggestions rather than an arbitrary near match.",
+    "description": "Describe one INS cube: its dimensions, what each dimension is for, and what can currently be retrieved from it. Accepts a cube id from list_ins_cubes; an unknown id returns suggestions rather than an arbitrary near match. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -110,6 +110,101 @@
             "retrieved_at": {
               "type": "string"
             },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
+            },
             "url": {
               "type": [
                 "string",
@@ -119,7 +214,8 @@
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": "object"
         },
@@ -146,7 +242,7 @@
       "readOnlyHint": true,
       "title": "Fetch an INS statistics cube"
     },
-    "description": "Read one cube returned by `search`: what it measures and the dimensions it is indexed by. Takes an `id` from a `search` result, copied exactly — cube ids are case-sensitive. Use `get_ins_observations` to read the values themselves. INS has no page per cube that this server could verify, so neither result carries a `url`: cite the cube id, as the document's last line does.",
+    "description": "Read one cube returned by `search`: what it measures and the dimensions it is indexed by. Takes an `id` from a `search` result, copied exactly — cube ids are case-sensitive. Use `get_ins_observations` to read the values themselves. INS has no page per cube that this server could verify, so neither result carries a `url`: cite the cube id, as the document's last line does. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -181,11 +277,107 @@
             },
             "retrieved_at": {
               "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
             }
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": [
             "object",
@@ -222,7 +414,7 @@
       "readOnlyHint": true,
       "title": "Get INS observations"
     },
-    "description": "Fetch observation values for one or more INS indicators, optionally narrowed to a region and a range of years. Get the indicator key from search_ins_indicators first. An empty result is never ambiguous: it reports either that data exists outside the years requested — naming the years that do exist — or that the selection has no data at all. When several indicators are asked for and some return no series, each is named in `source_status` (`no_data`, `source_absent`) and in a caveat.",
+    "description": "Fetch observation values for one or more INS indicators, optionally narrowed to a region and a range of years. Get the indicator key from search_ins_indicators first. An empty result is never ambiguous: it reports either that data exists outside the years requested — naming the years that do exist — or that the selection has no data at all. When several indicators are asked for and some return no series, each is named in `source_status` (`no_data`, `source_absent`) and in a caveat. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -587,6 +779,101 @@
             "retrieved_at": {
               "type": "string"
             },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
+            },
             "url": {
               "type": [
                 "string",
@@ -596,7 +883,8 @@
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": "object"
         },
@@ -623,7 +911,7 @@
       "readOnlyHint": true,
       "title": "List INS statistics cubes"
     },
-    "description": "List the statistical cubes published by Tunisia's National Institute of Statistics, 78 when counted on 2026-08-01, with what each one covers. Start here, then use describe_ins_cube for a cube's dimensions and search_ins_indicators to find a specific indicator's key.",
+    "description": "List the statistical cubes published by Tunisia's National Institute of Statistics, 78 when counted on 2026-08-01, with what each one covers. Start here, then use describe_ins_cube for a cube's dimensions and search_ins_indicators to find a specific indicator's key. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -708,6 +996,101 @@
             "retrieved_at": {
               "type": "string"
             },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
+            },
             "url": {
               "type": [
                 "string",
@@ -717,7 +1100,8 @@
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": "object"
         },
@@ -744,7 +1128,7 @@
       "readOnlyHint": true,
       "title": "Search INS statistics"
     },
-    "description": "Search Tunisia's national statistics cubes by name. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `search_ins_indicators` to find a specific measure, and `get_ins_observations` to read values.",
+    "description": "Search Tunisia's national statistics cubes by name. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `search_ins_indicators` to find a specific measure, and `get_ins_observations` to read values. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -791,6 +1175,101 @@
               "id": {
                 "type": "string"
               },
+              "terms": {
+                "default": {
+                  "derived": false,
+                  "licence": null,
+                  "producer": null,
+                  "source_updated_at": null
+                },
+                "properties": {
+                  "conditions_text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "derived": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "licence": {
+                    "default": null,
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "stated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "url": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "stated",
+                      "id",
+                      "title",
+                      "url"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "producer": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "source_updated_at": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "terms_ref": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "terms_refs": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "terms_review_status": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "producer",
+                  "licence",
+                  "source_updated_at",
+                  "derived"
+                ],
+                "type": "object"
+              },
               "text": {
                 "type": "string"
               },
@@ -807,7 +1286,8 @@
             "required": [
               "id",
               "title",
-              "text"
+              "text",
+              "terms"
             ],
             "type": "object"
           },
@@ -860,7 +1340,7 @@
       "readOnlyHint": true,
       "title": "Search INS indicators"
     },
-    "description": "Search an INS cube's indicator dictionary by name, ignoring accents. Returns each hit with its numeric key, its full path through the indicator tree — names repeat across branches, so the path is what identifies it — and the source attribution the portal states for it.",
+    "description": "Search an INS cube's indicator dictionary by name, ignoring accents. Returns each hit with its numeric key, its full path through the indicator tree — names repeat across branches, so the path is what identifies it — and the source attribution the portal states for it. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -997,6 +1477,101 @@
             "retrieved_at": {
               "type": "string"
             },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
+            },
             "url": {
               "type": [
                 "string",
@@ -1006,7 +1581,8 @@
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": "object"
         },

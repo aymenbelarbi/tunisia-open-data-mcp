@@ -198,6 +198,49 @@ pub struct TabularColumn {
     pub inferred_type: String,
 }
 
+/// The terms of the dataset a resource belongs to, for the answer built from it.
+///
+/// One `package_show` for the parent, because a resource record carries no licence. If the
+/// resource names no parent or the portal does not answer for it, the answer still carries
+/// the register reference of the portal and the resource's own update date, with the
+/// licence left `null`: not knowing the licence is not the same as the record stating none,
+/// and the marker for that is only set when a record was read and carried none.
+pub(crate) async fn resource_terms(
+    client: &CkanClient,
+    profile: &PortalProfile,
+    resource: &Resource,
+) -> tn_mcp_common::terms::SourceTerms {
+    let mut clean = Sanitiser::new(Budget::default());
+    let portal = profile.id.as_str();
+    let updated = resource.last_modified.as_deref();
+    let package = match resource.package_id.as_deref().filter(|id| !id.is_empty()) {
+        Some(id) => client.package_show(id).await.ok(),
+        None => None,
+    };
+    let Some(package) = package else {
+        let mut terms = tn_mcp_common::terms::SourceTerms::for_portal(portal);
+        terms.source_updated_at = clean.optional(updated);
+        return terms;
+    };
+    let producer = package.organization.as_ref().and_then(|o| {
+        clean.optional(
+            o.title
+                .as_deref()
+                .filter(|t| !t.trim().is_empty())
+                .or(Some(o.name.as_str())),
+        )
+    });
+    catalog::resource_terms(
+        portal,
+        producer.as_deref(),
+        &package.license_id,
+        &package.license_title,
+        &package.license_url,
+        updated,
+        &mut clean,
+    )
+}
+
 /// Run a row query, degrading to a download pointer when there is no DataStore.
 pub(crate) async fn query_rows(
     client: &CkanClient,
@@ -209,9 +252,10 @@ pub(crate) async fn query_rows(
     let offset = args.offset.unwrap_or(0);
 
     let resource = client.resource_show(resource_id).await?;
+    let terms = resource_terms(client, profile, &resource).await;
 
     if !resource.datastore_active {
-        return Ok(not_queryable(profile, resource_id, &resource));
+        return Ok(not_queryable(profile, resource_id, &resource).with_terms(terms));
     }
 
     let mut query = DatastoreQuery::new(limit).offset(offset);
@@ -311,7 +355,8 @@ pub(crate) async fn query_rows(
         Source::DataStore(resource_id),
         caveats,
         tn_mcp_common::CacheAge::NOW,
-    ))
+    )
+    .with_terms(terms))
 }
 
 /// The degradation path: a structured answer, not a failure.
@@ -402,6 +447,7 @@ pub async fn read_tabular(
     let offset = args.offset.unwrap_or(0) as usize;
 
     let resource = client.resource_show(resource_id).await?;
+    let terms = resource_terms(client, profile, &resource).await;
 
     // Format is decided before anything is fetched, so an unreadable resource
     // costs no download at all.
@@ -539,13 +585,7 @@ pub async fn read_tabular(
     // `Some(&url)`: this is the URL the bytes actually came from, which on a
     // harvested resource is a different host — and sometimes a different
     // scheme — from the portal that named it.
-    Ok(finish(
-        result,
-        profile,
-        Source::Download(&url),
-        caveats,
-        stale_age,
-    ))
+    Ok(finish(result, profile, Source::Download(&url), caveats, stale_age).with_terms(terms))
 }
 
 /// A PDF resource's text.
@@ -725,6 +765,7 @@ pub async fn read_pdf(
     let from_page = args.from_page.unwrap_or(1).max(1) as usize;
 
     let resource = client.resource_show(resource_id).await?;
+    let terms = resource_terms(client, profile, &resource).await;
 
     // Decided before anything is fetched, as with the tabular path: an XLSX
     // sent here should cost no download at all.
@@ -797,7 +838,8 @@ pub async fn read_pdf(
         Source::Download(&url),
         caveats,
         tn_mcp_common::CacheAge::NOW,
-    ))
+    )
+    .with_terms(terms))
 }
 
 /// File extensions that are not top-level domains, for [`host_is_really_a_filename`].

@@ -63,6 +63,11 @@ pub struct Cached<T> {
     pub value: T,
     /// How old it is.
     pub freshness: Freshness,
+    /// The reuse-conditions register ids of the sources the value was built from, as they
+    /// were when it was stored. Empty when the cache was given none. A value read back
+    /// keeps them, so a cached value does not lose the terms it came with (#179). They are
+    /// references, not a statement of what may be done with the value.
+    pub terms_refs: Vec<String>,
 }
 
 impl<T> Cached<T> {
@@ -94,6 +99,10 @@ pub(crate) struct StoredEntry<T> {
     pub(crate) cached_at_unix: u64,
     /// The value, shared: every hit hands out this `Arc`, not a copy (CODE-15).
     pub(crate) value: Arc<T>,
+    /// Register ids of the sources behind the value. Persisted, and absent from entries
+    /// written before this field existed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) terms_refs: Vec<String>,
     /// What the value weighs against the cache's byte budget; zero without one. Not
     /// persisted: only an in-memory cache takes a budget.
     #[serde(skip)]
@@ -137,6 +146,7 @@ mod tests {
         StoredEntry {
             cached_at_unix: at,
             value: Arc::new("v"),
+            terms_refs: Vec::new(),
             weight: 0,
             order: 0,
         }

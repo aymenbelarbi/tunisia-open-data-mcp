@@ -80,6 +80,9 @@ struct Inner<T> {
     /// The process's counters, when a server has asked for them to be fed. See
     /// [`Cache::counted_in`].
     metrics: std::sync::OnceLock<Arc<tn_observability::Metrics>>,
+    /// Register ids stored with every entry that does not name its own. See
+    /// [`Cache::with_terms_refs`].
+    terms_refs: std::sync::OnceLock<Vec<String>>,
 }
 
 impl<T> fmt::Debug for Cache<T> {
@@ -112,6 +115,20 @@ where
     #[must_use]
     pub fn counted_in(self, metrics: Arc<tn_observability::Metrics>) -> Self {
         let _ = self.inner.metrics.set(metrics);
+        self
+    }
+
+    /// Store these reuse-conditions register ids with every entry, and hand them back with
+    /// every read (#179).
+    ///
+    /// For a cache that holds one source's values. A cache that mixes sources names the ids
+    /// per entry with [`insert_complete_with_terms`](Self::insert_complete_with_terms)
+    /// instead. The ids are references to register entries, nothing more.
+    ///
+    /// Set once: a second call, on this cache or a clone of it, is ignored.
+    #[must_use]
+    pub fn with_terms_refs(self, refs: Vec<String>) -> Self {
+        let _ = self.inner.terms_refs.set(refs);
         self
     }
 
@@ -169,6 +186,7 @@ where
                 budget,
                 order: AtomicU64::new(0),
                 metrics: std::sync::OnceLock::new(),
+                terms_refs: std::sync::OnceLock::new(),
             }),
         }
     }
@@ -261,6 +279,7 @@ where
         Some(Cached {
             value: Arc::clone(&entry.value),
             freshness,
+            terms_refs: entry.terms_refs.clone(),
         })
     }
 
@@ -354,6 +373,22 @@ where
         key: &SafeKey,
         value: impl Into<Arc<T>>,
     ) -> Result<(), CacheError> {
+        let refs = self.inner.terms_refs.get().cloned().unwrap_or_default();
+        self.insert_complete_with_terms(key, value, refs).await
+    }
+
+    /// [`insert_complete`](Self::insert_complete), storing `terms_refs` with this entry
+    /// instead of the cache's own (#179).
+    ///
+    /// # Errors
+    ///
+    /// As [`insert_complete`](Self::insert_complete): never today.
+    pub async fn insert_complete_with_terms(
+        &self,
+        key: &SafeKey,
+        value: impl Into<Arc<T>>,
+        terms_refs: Vec<String>,
+    ) -> Result<(), CacheError> {
         if !self.inner.policy.is_enabled() {
             return Ok(());
         }
@@ -366,6 +401,7 @@ where
             cached_at_unix: self.inner.clock.now_unix(),
             weight,
             value,
+            terms_refs,
             order: 0,
         };
 
@@ -618,6 +654,7 @@ where
                 freshness: crate::Freshness::Fresh {
                     age: std::time::Duration::ZERO,
                 },
+                terms_refs: self.inner.terms_refs.get().cloned().unwrap_or_default(),
             }),
             Err(e) => self.fall_back(key, e).await,
         }

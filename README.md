@@ -685,6 +685,7 @@ dropped:
 | `source.portal` | Which portal it came from |
 | `source.url` | Where the answer came from, credentials stripped: the file that was read, or the API call that returned the record, with the parameter naming it kept (`…/package_show?id=…`, `…/datastore_search?resource_id=…`). A listing cites the call that listed. Two kinds of answer cite the portal itself: a tool that merges several resources or searches a whole subject (`list_climate_stations`, `find_taxi_lines`, `find_crop_production_data`, `find_water_resource_data`, `find_agricultural_cooperatives`, `find_cultural_sites`, `find_cultural_events`, `find_transport_stops`), and INS, which publishes no page per cube. |
 | `source.retrieved_at` | When the data was fetched from the portal, as RFC 3339 in UTC. An answer read from a cache, inside its freshness window or after a failed refresh, carries the time the cached value was fetched, not the time of the call. The INS observation tools fetch their series for every call, so only a stale catalogue or dimension read moves their time back. |
+| `source.terms` | What the source states about who produced the data and under which terms, never what is permitted. `producer`: the producer as the source names it. `licence`: `stated`, `id`, `title` and `url` exactly as the source publishes them, each apart from the others; `stated: false` with three nulls when the record publishes no licence, and `null` for the whole block on a result that spans records that each state their own (read it from each record: every search hit has its own `terms`) or from a source whose terms have not been established (INS: its terms page has not been read). `terms_ref` and `terms_review_status`: the entry in the [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) and whether anyone qualified has reviewed it (`unreviewed` is not permission). `source_updated_at`: when the source says the data itself was last updated, in the source's own format, or `null`; a CKAN dataset's metadata edit date is never put here, and a CKAN resource's own `last_modified` is. On `search`, each hit carries the same block as `terms`, and `fetch` carries it in `metadata.terms`. `terms_refs`: the register ids of every source that contributed, deduplicated. `derived`: `true` when this product itself joined, reshaped or calculated the result (the administrative-division join, INS series, place and taxi-line listings and climate stations merged from several resources); `false` for source values as the source gave them. `conditions_text` is reserved for text approved by legal counsel and is never present today. None of these says what is permitted. |
 | `caveats` | Zero or more machine-readable warnings, each tagged with a `caveat` field. Absent when empty. |
 | `page_url` | On a dataset or a resource in `data`: its page on the portal, for a person to open and for a citation. |
 | `portal` | On a dataset or a resource in `data`: the portal holding it. Pass it back with the dataset's UUID: a slug can name a different dataset on another portal. |
@@ -1366,6 +1367,10 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 Apache-2.0. See [`LICENSE`](LICENSE).
 
-The data itself belongs to the Tunisian government agencies that publish it, under their
-own licences — most commonly *Licence Ouverte / Open Licence*. Each dataset's licence is
-returned by `get_dataset_metadata`.
+The data itself belongs to the agencies that publish it, and each source states its own
+terms: a national open public data licence on some portals, a generic placeholder such as
+`other-open` or `other-at` on others, a Creative Commons Attribution 3.0 footer on one, and
+"all rights reserved" on another. This software makes no claim about what any of them permits;
+the source's own terms apply. What each publisher states, where and when it was read, is
+recorded in the [reuse-conditions register](docs/07-reference/reuse-conditions-register.md).
+Every entry is still unreviewed. Each dataset's licence is returned by `get_dataset_metadata`.

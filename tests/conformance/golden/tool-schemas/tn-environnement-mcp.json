@@ -7,7 +7,7 @@
       "readOnlyHint": true,
       "title": "Fetch an environment inventory"
     },
-    "description": "Read one inventory returned by `search`. Takes an `id` from a `search` result, copied exactly. An id that was guessed rather than copied is refused rather than resolved against the wrong workbook.",
+    "description": "Read one inventory returned by `search`. Takes an `id` from a `search` result, copied exactly. An id that was guessed rather than copied is refused rather than resolved against the wrong workbook. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -42,11 +42,107 @@
             },
             "retrieved_at": {
               "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
             }
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": [
             "object",
@@ -83,7 +179,7 @@
       "readOnlyHint": true,
       "title": "List environment inventories"
     },
-    "description": "List the seven data inventories published by Tunisia's Ministry of Environment, one per agency (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Each is a spreadsheet cataloguing what data that agency holds. Returns an error rather than an empty list if the ministry's page changes shape.",
+    "description": "List the seven data inventories published by Tunisia's Ministry of Environment, one per agency (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Each is a spreadsheet cataloguing what data that agency holds. Returns an error rather than an empty list if the ministry's page changes shape. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -169,6 +265,101 @@
             "retrieved_at": {
               "type": "string"
             },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
+            },
             "url": {
               "type": [
                 "string",
@@ -178,7 +369,8 @@
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": "object"
         },
@@ -205,7 +397,7 @@
       "readOnlyHint": true,
       "title": "Read an environment inventory"
     },
-    "description": "Download and parse one agency's inventory spreadsheet, returning typed rows. Column types are inferred from the data rather than declared, and an uncertain header row is flagged rather than presented as tidy.",
+    "description": "Download and parse one agency's inventory spreadsheet, returning typed rows. Column types are inferred from the data rather than declared, and an uncertain header row is flagged rather than presented as tidy. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -345,6 +537,101 @@
             "retrieved_at": {
               "type": "string"
             },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
+            },
             "url": {
               "type": [
                 "string",
@@ -354,7 +641,8 @@
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": "object"
         },
@@ -381,7 +669,7 @@
       "readOnlyHint": true,
       "title": "Search environment inventories"
     },
-    "description": "Search the Tunisian environment ministry's published data inventories by agency name or file name. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `list_environment_inventories`, which returns more.",
+    "description": "Search the Tunisian environment ministry's published data inventories by agency name or file name. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `list_environment_inventories`, which returns more. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -428,6 +716,101 @@
               "id": {
                 "type": "string"
               },
+              "terms": {
+                "default": {
+                  "derived": false,
+                  "licence": null,
+                  "producer": null,
+                  "source_updated_at": null
+                },
+                "properties": {
+                  "conditions_text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "derived": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "licence": {
+                    "default": null,
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "stated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "url": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "stated",
+                      "id",
+                      "title",
+                      "url"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "producer": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "source_updated_at": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "terms_ref": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "terms_refs": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "terms_review_status": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "producer",
+                  "licence",
+                  "source_updated_at",
+                  "derived"
+                ],
+                "type": "object"
+              },
               "text": {
                 "type": "string"
               },
@@ -444,7 +827,8 @@
             "required": [
               "id",
               "title",
-              "text"
+              "text",
+              "terms"
             ],
             "type": "object"
           },

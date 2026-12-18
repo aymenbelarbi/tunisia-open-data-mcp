@@ -1121,7 +1121,9 @@ impl InsMcpServer {
             .into_iter()
             .filter(|age| age.is_stale())
             .fold(tn_mcp_common::CacheAge::NOW, tn_mcp_common::CacheAge::older);
-        let mut envelope = note_cleaning(self.envelope(result, stale_age), &clean);
+        // The series are assembled from `GetData` cells and the dictionary's attribution:
+        // a reshaping this product does, so the result says it is derived (#179).
+        let mut envelope = note_cleaning(self.envelope(result, stale_age).derived(), &clean);
         match &outcome {
             crate::observations::Outcome::Data => {}
             crate::observations::Outcome::OutsideRange {
@@ -1229,6 +1231,7 @@ impl InsMcpServer {
                         .optional(cube.description.as_deref())
                         .unwrap_or_else(|| format!("Statistical cube {}.", cube.id)),
                     url: None,
+                    terms: tn_mcp_common::terms::SourceTerms::for_portal(PORTAL),
                 })
             })
             .collect();
@@ -1310,6 +1313,7 @@ impl InsMcpServer {
             metadata: Some(tn_mcp_common::DocumentMetadata {
                 portal: PORTAL.to_owned(),
                 retrieved_at: detail.source.retrieved_at.clone(),
+                terms: detail.source.terms.clone(),
                 caveats: detail
                     .caveats
                     .iter()

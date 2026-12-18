@@ -103,7 +103,7 @@ The exact wire-level endpoint shapes must be verified from the API page and the 
 - `DataResponse`
 
 ### Mandatory invariant
-Every data-bearing response must include attribution. Do not allow an observation payload without source attribution.
+Every data-bearing response must include attribution. Do not allow an observation payload without source attribution. The attribution sentence names the indicator's source and unit and, where the portal gives it, `indicator metadata last edited <ISO 8601>` (the dictionary entry's edit time, not the data vintage, no time zone stated). Every result also carries `source.terms` (#178).
 
 ### Normalization rule
 Keep declared coverage, actual coverage, and availability flags separate.

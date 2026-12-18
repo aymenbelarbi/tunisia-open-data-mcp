@@ -87,9 +87,51 @@ impl Attribution {
             parts.push(format!("unit: {}", xml::tidy(unit)));
         }
         if let Some(ts) = self.timestamp.as_deref().filter(|t| !t.trim().is_empty()) {
-            parts.push(format!("updated {}", xml::tidy(ts)));
+            // Labelled: the portal's TIMESTAMP is when the indicator's dictionary entry was
+            // last edited, not the vintage of any figure, and its `dd/mm/yyyy` form reads
+            // two ways for the first twelve days of a month (review U08-F09).
+            parts.push(format!(
+                "indicator metadata last edited {}",
+                metadata_edit_time(ts)
+            ));
         }
         parts.join("; ")
+    }
+}
+
+/// The portal's `dd/mm/yyyy hh:mm:ss` as ISO 8601 without a zone (`yyyy-mm-ddThh:mm:ss`),
+/// followed by what is not known about it.
+///
+/// The portal states no time zone and none is assumed, so none is written. The day-first
+/// order was read off recorded values with a day above twelve (`18/12/2025`, `21/04/2016`).
+/// A value that is not in that shape is relayed as the portal sent it, still labelled.
+fn metadata_edit_time(raw: &str) -> String {
+    let raw = xml::tidy(raw);
+    let iso = (|| {
+        let (date, time) = raw.split_once(' ')?;
+        let mut d = date.split('/');
+        let (day, month, year) = (d.next()?, d.next()?, d.next()?);
+        if d.next().is_some() {
+            return None;
+        }
+        let numeric = |v: &str, len: usize| v.len() == len && v.bytes().all(|b| b.is_ascii_digit());
+        let mut t = time.split(':');
+        let (h, m, sec) = (t.next()?, t.next()?, t.next()?);
+        if t.next().is_some()
+            || !numeric(day, 2)
+            || !numeric(month, 2)
+            || !numeric(year, 4)
+            || !numeric(h, 2)
+            || !numeric(m, 2)
+            || !numeric(sec, 2)
+        {
+            return None;
+        }
+        Some(format!("{year}-{month}-{day}T{h}:{m}:{sec}"))
+    })();
+    match iso {
+        Some(iso) => format!("{iso} (no time zone stated)"),
+        None => format!("{raw} (as published)"),
     }
 }
 
@@ -527,6 +569,31 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// #178: the sentence no longer prints the portal's `dd/mm/yyyy hh:mm:ss` unlabelled.
+    #[test]
+    fn the_attribution_labels_the_edit_time_and_writes_it_as_iso_8601() {
+        let attribution = Attribution {
+            sources: Some("Institut National de la Statistique".to_owned()),
+            unit: Some("Million de dinars".to_owned()),
+            methodology: None,
+            comment: None,
+            timestamp: Some("18/12/2025 14:18:45".to_owned()),
+        };
+        assert_eq!(
+            attribution.describe(),
+            "Source: Institut National de la Statistique; unit: Million de dinars; \
+             indicator metadata last edited 2025-12-18T14:18:45 (no time zone stated)"
+        );
+        let odd = Attribution {
+            timestamp: Some("soon".to_owned()),
+            ..attribution
+        };
+        assert!(
+            odd.describe()
+                .ends_with("indicator metadata last edited soon (as published)")
+        );
+    }
 
     #[test]
     fn a_dimensions_weight_counts_every_level_of_its_tree() {

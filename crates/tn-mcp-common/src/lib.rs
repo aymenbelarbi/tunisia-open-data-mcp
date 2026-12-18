@@ -67,6 +67,7 @@ pub mod instrument;
 pub mod portable;
 pub mod progress;
 pub mod surface;
+pub mod terms;
 
 mod envelope;
 mod governorates;

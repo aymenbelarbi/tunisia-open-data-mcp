@@ -344,13 +344,15 @@ pub async fn find_lines(
     governorates.sort_unstable();
     governorates.dedup();
 
+    // Merged from several resources, so derived (#179).
     let mut result = envelope(TaxiLines {
         lines,
         matched,
         next_offset,
         resources_read,
         governorates,
-    });
+    })
+    .derived();
 
     // On every result, always. The column names on this dataset are not column
     // names — they are data that lost its row — and a caller comparing these

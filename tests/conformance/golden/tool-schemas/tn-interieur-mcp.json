@@ -7,7 +7,7 @@
       "readOnlyHint": true,
       "title": "Fetch an interior ministry dataset"
     },
-    "description": "Read one dataset returned by `search`. Takes an `id` from a `search` result, copied exactly. An id that was guessed rather than copied is refused: this portal answers an unknown address with HTTP 200 and its home page, so a guess would otherwise look like a document.",
+    "description": "Read one dataset returned by `search`. Takes an `id` from a `search` result, copied exactly. An id that was guessed rather than copied is refused: this portal answers an unknown address with HTTP 200 and its home page, so a guess would otherwise look like a document. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -42,11 +42,107 @@
             },
             "retrieved_at": {
               "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
             }
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": [
             "object",
@@ -83,7 +179,7 @@
       "readOnlyHint": true,
       "title": "Get administrative divisions"
     },
-    "description": "Tunisia's administrative hierarchy from the interior ministry's own datasets: all 24 governorates with their delegation counts, imada (territorial sector) counts, delegation names, and capital coordinates. The portal publishes two delegation datasets that disagreed on 2026-08-17 — 264 against 274 — so both figures are returned with the dataset that states each, and the per-governorate differences are listed. Do not quote a single delegation total without saying which dataset it came from. If one of the four source datasets does not answer, the rest are still returned: `sources` names what was read, `sources_unavailable` names what was not, and that dataset's totals are absent rather than zero.",
+    "description": "Tunisia's administrative hierarchy from the interior ministry's own datasets: all 24 governorates with their delegation counts, imada (territorial sector) counts, delegation names, and capital coordinates. The portal publishes two delegation datasets that disagreed on 2026-08-17 — 264 against 274 — so both figures are returned with the dataset that states each, and the per-governorate differences are listed. Do not quote a single delegation total without saying which dataset it came from. If one of the four source datasets does not answer, the rest are still returned: `sources` names what was read, `sources_unavailable` names what was not, and that dataset's totals are absent rather than zero. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -327,6 +423,101 @@
             "retrieved_at": {
               "type": "string"
             },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
+            },
             "url": {
               "type": [
                 "string",
@@ -336,7 +527,8 @@
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": "object"
         },
@@ -363,7 +555,7 @@
       "readOnlyHint": true,
       "title": "Get an interior ministry dataset"
     },
-    "description": "Read one interior-ministry dataset by slug: its metadata and its data tables, returned with the column names exactly as the portal publishes them. Every dataset has its own schema, so nothing is renamed or normalised. A slug the portal does not know is refused rather than returned as empty.",
+    "description": "Read one interior-ministry dataset by slug: its metadata and its data tables, returned with the column names exactly as the portal publishes them. Every dataset has its own schema, so nothing is renamed or normalised. A slug the portal does not know is refused rather than returned as empty. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -515,6 +707,101 @@
             "retrieved_at": {
               "type": "string"
             },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
+            },
             "url": {
               "type": [
                 "string",
@@ -524,7 +811,8 @@
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": "object"
         },
@@ -551,7 +839,7 @@
       "readOnlyHint": true,
       "title": "Search interior ministry data"
     },
-    "description": "Search the Tunisian interior ministry's open-data catalogue by free text over dataset titles, categories and producers; an Arabic query is matched against the Arabic titles. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `search_interior_datasets`, which filters and returns more.",
+    "description": "Search the Tunisian interior ministry's open-data catalogue by free text over dataset titles, categories and producers; an Arabic query is matched against the Arabic titles. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `search_interior_datasets`, which filters and returns more. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -598,6 +886,101 @@
               "id": {
                 "type": "string"
               },
+              "terms": {
+                "default": {
+                  "derived": false,
+                  "licence": null,
+                  "producer": null,
+                  "source_updated_at": null
+                },
+                "properties": {
+                  "conditions_text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "derived": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "licence": {
+                    "default": null,
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "stated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "url": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "stated",
+                      "id",
+                      "title",
+                      "url"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "producer": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "source_updated_at": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "terms_ref": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "terms_refs": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "terms_review_status": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "producer",
+                  "licence",
+                  "source_updated_at",
+                  "derived"
+                ],
+                "type": "object"
+              },
               "text": {
                 "type": "string"
               },
@@ -614,7 +997,8 @@
             "required": [
               "id",
               "title",
-              "text"
+              "text",
+              "terms"
             ],
             "type": "object"
           },
@@ -667,7 +1051,7 @@
       "readOnlyHint": true,
       "title": "Search interior ministry datasets"
     },
-    "description": "Search the datasets published by Tunisia's Ministry of the Interior, 210 when counted on 2026-08-17: road safety, administrative divisions, municipal and regional figures. Matches a title in French or Arabic, and filters on type, category and producing directorate in French. Most of this catalogue dates from 2013-2015, so the coverage dates are returned with every result and should be quoted.",
+    "description": "Search the datasets published by Tunisia's Ministry of the Interior, 210 when counted on 2026-08-17: road safety, administrative divisions, municipal and regional figures. Matches a title in French or Arabic, and filters on type, category and producing directorate in French. Most of this catalogue dates from 2013-2015, so the coverage dates are returned with every result and should be quoted. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -869,6 +1253,101 @@
             "retrieved_at": {
               "type": "string"
             },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "producer": null,
+                "source_updated_at": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "derived"
+              ],
+              "type": "object"
+            },
             "url": {
               "type": [
                 "string",
@@ -878,7 +1357,8 @@
           },
           "required": [
             "portal",
-            "retrieved_at"
+            "retrieved_at",
+            "terms"
           ],
           "type": "object"
         },

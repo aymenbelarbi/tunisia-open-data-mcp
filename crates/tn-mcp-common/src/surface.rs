@@ -61,8 +61,29 @@ pub const SURFACE_TTL_MS: u64 = 5 * 60 * 1000;
 /// this, so the list and a single lookup cannot disagree about a tool's schema.
 #[must_use]
 pub fn advertised(tool: Tool) -> Tool {
-    portable(tool)
+    let mut tool = portable(tool);
+    // A tool whose answer carries source terms says so in its description, from the one
+    // place every tool passes through, so no tool's description can forget it (#178).
+    let carries_terms = tool.output_schema.as_ref().is_some_and(|schema| {
+        serde_json::Value::Object((**schema).clone())
+            .to_string()
+            .contains("\"source_updated_at\"")
+    });
+    if carries_terms {
+        let base = tool.description.take().unwrap_or_default();
+        tool.description = Some(Cow::Owned(format!("{base} {TERMS_SENTENCE}")));
+    }
+    tool
 }
+
+/// What a description says about the `terms` block.
+///
+/// The block holds the producer, the licence exactly as the source publishes it (or a
+/// marker that it publishes none), the id of the entry in the reuse-conditions register,
+/// and the source's own last-update date. It states what the source says. It does not say
+/// what may be done with the data.
+pub const TERMS_SENTENCE: &str = "Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), \
+     register id and `source_updated_at`. These state what the source says, not what is permitted.";
 
 /// The answer to `tools/list`: every tool, complete, cacheable by anyone for
 /// [`SURFACE_TTL_MS`].

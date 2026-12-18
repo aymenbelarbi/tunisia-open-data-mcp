@@ -555,7 +555,8 @@ pub async fn list_stations(
     }
 
     let matched = stations.len();
-    let mut result = envelope(Stations { stations, matched });
+    // Merged from several resources, so derived (#179).
+    let mut result = envelope(Stations { stations, matched }).derived();
     result = with_text_caveats(result, &clean);
     if !unreadable.is_empty() {
         result = result.with_caveat(Caveat::PartialCoverage {

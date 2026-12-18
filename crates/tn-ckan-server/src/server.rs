@@ -948,13 +948,15 @@ impl CkanMcpServer {
             resources,
         };
 
+        let terms = catalog::record_terms(id.as_str(), &package, &mut clean);
         let mut envelope = note_portal_text(
             ResultEnvelope::for_portal(
                 detail,
                 id.as_str(),
                 catalog::record_call(profile, "package_show", "id", &package_id),
                 SystemClock.now_unix(),
-            ),
+            )
+            .with_terms(terms),
             &clean,
         );
         // A copy is presented as the dataset asked about unless it says it is one, and the
@@ -997,6 +999,7 @@ impl CkanMcpServer {
         // Column names are whatever the publisher called their columns.
         let mut clean = Sanitiser::new(Budget::default());
         let resource = client.resource_show(resource_id).await?;
+        let terms = crate::rows::resource_terms(client, profile, &resource).await;
         let summary = catalog::summarise_resource(&resource, None, profile, &mut clean);
 
         // One row, purely to make the portal describe its own columns. Asking
@@ -1043,7 +1046,8 @@ impl CkanMcpServer {
                 id.as_str(),
                 catalog::record_call(profile, "resource_show", "id", resource_id),
                 SystemClock.now_unix(),
-            ),
+            )
+            .with_terms(terms),
             &clean,
         );
         if datastore_failed {
@@ -1238,6 +1242,7 @@ impl CkanMcpServer {
                     // The dataset's own page: before TOOL-07 every hit cited the same
                     // bare `package_show`, which names no dataset.
                     url: Some(dataset.page_url.clone()),
+                    terms: dataset.terms.clone(),
                 });
             }
         }
@@ -1391,12 +1396,17 @@ impl CkanMcpServer {
         }
 
         let name = clean.identifier(&package.name);
+        let terms = catalog::record_terms(profile.id.as_str(), &package, &mut clean);
         Ok(tn_mcp_common::FetchedDocument {
             id: id.to_string(),
             title,
             text,
             url: Some(catalog::dataset_page(profile, &name)),
-            metadata: Some(self.provenance(profile, &clean)),
+            metadata: Some({
+                let mut metadata = self.provenance(profile, &clean);
+                metadata.terms = terms;
+                metadata
+            }),
         })
     }
 
@@ -1453,6 +1463,7 @@ impl CkanMcpServer {
             metadata: Some(tn_mcp_common::DocumentMetadata {
                 portal: profile.id.as_str().to_owned(),
                 retrieved_at: envelope.source.retrieved_at.clone(),
+                terms: envelope.source.terms.clone(),
                 caveats: envelope.caveats.iter().map(Caveat::describe).collect(),
             }),
         })
@@ -2423,6 +2434,160 @@ pub(crate) mod tests {
                 .all(|r| r.portal == PortalId::DataGovTn),
             "a resource does not say which portal holds it"
         );
+    }
+
+    /// #178: a record whose licence is the placeholder `other-open` carries it as the portal
+    /// wrote it, beside the producer, the register reference and its review status, and the
+    /// licence URL it does not have is `null`, not invented.
+    #[tokio::test]
+    async fn a_placeholder_licence_is_carried_as_published_with_the_register_reference() {
+        let recorded = include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        );
+        let server = server_routing(vec![("package_show", recorded.to_owned())]).await;
+        let Json(detail) = server
+            .get_dataset_metadata(Parameters(
+                serde_json::from_value(serde_json::json!({
+                    "dataset": "les-visiteurs-des-musees-nationaux-avec-ces-coordonnees-geographique",
+                }))
+                .expect("args"),
+            ))
+            .await
+            .expect("the dataset answers");
+        let terms = &detail.source.terms;
+        assert_eq!(
+            terms.producer.as_deref(),
+            Some("Institut National du Patrimoine")
+        );
+        assert_eq!(
+            terms.licence,
+            Some(tn_mcp_common::terms::Licence {
+                stated: true,
+                id: Some("other-open".to_owned()),
+                title: Some("other-open".to_owned()),
+                url: None,
+            })
+        );
+        assert_eq!(terms.terms_ref.as_deref(), Some("data-gov-tn"));
+        assert_eq!(terms.terms_review_status.as_deref(), Some("unreviewed"));
+        // The record has no resource `last_modified`, so the data's update date is not stated.
+        // The record's `metadata_modified` is a metadata edit date and is not offered for it.
+        assert_eq!(terms.source_updated_at, None);
+        let json = serde_json::to_value(&detail).expect("serialises");
+        assert_eq!(
+            json.pointer("/source/terms/source_updated_at"),
+            Some(&serde_json::Value::Null)
+        );
+    }
+
+    /// #178: a record that carries no licence at all gets the explicit marker, not an empty
+    /// string and not a guess.
+    #[tokio::test]
+    async fn a_record_with_no_licence_gets_the_no_licence_stated_marker() {
+        let mut body: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        ))
+        .expect("fixture is JSON");
+        let record = body
+            .get_mut("result")
+            .and_then(serde_json::Value::as_object_mut)
+            .expect("result");
+        record.remove("license_id");
+        record.remove("license_title");
+        let server = server_routing(vec![("package_show", body.to_string())]).await;
+        let Json(detail) = server
+            .get_dataset_metadata(Parameters(
+                serde_json::from_value(serde_json::json!({ "dataset": "x" })).expect("args"),
+            ))
+            .await
+            .expect("the dataset answers");
+        assert_eq!(
+            detail.source.terms.licence,
+            Some(tn_mcp_common::terms::Licence::not_stated())
+        );
+        assert!(!detail.source.terms.licence.as_ref().expect("marker").stated);
+    }
+
+    /// #178: a search hit carries the licence id, title and URL its record states, each
+    /// apart from the others, and the organisation as producer.
+    #[tokio::test]
+    async fn search_hits_carry_the_licence_the_record_states() {
+        let search = include_str!("../../../fixtures/ckan/agridata/package_search_rows1.json");
+        let server = server_routing_on(
+            PortalId::Agridata,
+            vec![("package_search", search.to_owned())],
+        )
+        .await;
+        let Json(found) = server
+            .search_tunisian_open_data(Parameters(
+                serde_json::from_value(serde_json::json!({ "query": "x", "portal": "agridata" }))
+                    .expect("args"),
+            ))
+            .await
+            .expect("the search answers");
+        let terms = &found.data.datasets.first().expect("a hit").terms;
+        let licence = terms.licence.as_ref().expect("a licence block");
+        assert!(licence.stated);
+        assert_eq!(
+            licence.id.as_deref(),
+            Some("licence-nationale-de-données-publiques-ouvertes")
+        );
+        assert_eq!(
+            licence.title.as_deref(),
+            Some("Licence Nationale de Données Publiques Ouvertes")
+        );
+        assert!(
+            licence
+                .url
+                .as_deref()
+                .is_some_and(|u| u.starts_with("https://data.gov.tn/fr/licences-"))
+        );
+        assert_eq!(terms.producer.as_deref(), Some("DGGREE"));
+        assert_eq!(terms.terms_ref.as_deref(), Some("agridata"));
+    }
+
+    /// #178: a row-reading tool holds only a resource, so it asks for the parent dataset's
+    /// record and dates the answer by the resource's own `last_modified`.
+    #[tokio::test]
+    async fn a_resource_takes_its_terms_from_its_parent_dataset() {
+        let show = include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        );
+        let base = routing_portal(vec![("package_show", show.to_owned())]).await;
+        let client = loopback_client_with(&base, tn_ckan_client::Capabilities::default());
+        let resource = tn_ckan_client::Resource {
+            id: "r".to_owned(),
+            package_id: Some("p".to_owned()),
+            last_modified: Some("2026-03-04T05:06:07.000000".to_owned()),
+            ..tn_ckan_client::Resource::default()
+        };
+        let terms = crate::rows::resource_terms(
+            &client,
+            &PortalProfile::of(PortalId::DataGovTn),
+            &resource,
+        )
+        .await;
+        assert_eq!(
+            terms.licence.as_ref().and_then(|l| l.id.as_deref()),
+            Some("other-open")
+        );
+        assert_eq!(
+            terms.source_updated_at.as_deref(),
+            Some("2026-03-04T05:06:07.000000")
+        );
+        assert_eq!(terms.terms_ref.as_deref(), Some("data-gov-tn"));
+
+        // No parent named: the register reference and the resource date, and a licence of
+        // `null`, because not having read the record is not the record stating none.
+        let orphan = tn_ckan_client::Resource {
+            package_id: None,
+            ..resource
+        };
+        let terms =
+            crate::rows::resource_terms(&client, &PortalProfile::of(PortalId::DataGovTn), &orphan)
+                .await;
+        assert_eq!(terms.licence, None);
+        assert_eq!(terms.terms_ref.as_deref(), Some("data-gov-tn"));
     }
 
     /// Datasets and resources read from a portal other than the default name that

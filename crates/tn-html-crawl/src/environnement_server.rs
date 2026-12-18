@@ -537,6 +537,7 @@ impl EnvironnementMcpServer {
                         clean.text(&w.file_name)
                     ),
                     url: Some(tn_mcp_security::redact_url(&w.url)),
+                    terms: tn_mcp_common::terms::SourceTerms::for_portal(PORTAL),
                 })
             })
             .collect();
@@ -596,6 +597,7 @@ impl EnvironnementMcpServer {
             metadata: Some(tn_mcp_common::DocumentMetadata {
                 portal: PORTAL.to_owned(),
                 retrieved_at: table.source.retrieved_at.clone(),
+                terms: table.source.terms.clone(),
                 caveats: table
                     .caveats
                     .iter()
@@ -841,6 +843,35 @@ mod tests {
         let counted = server.metrics.snapshot();
         assert_eq!(counted.cache_incomplete_refreshes, 2);
         assert_eq!(counted.upstream_retries, 1);
+    }
+
+    /// #178: the Environment ministry's page states "Tous droits réservés" and no licence, so
+    /// every answer carries the producer, the no-licence-stated marker and the register
+    /// entry's review status, not an empty licence.
+    #[tokio::test]
+    async fn every_answer_carries_the_environment_entry_of_the_register() {
+        let server = EnvironnementMcpServer::new().expect("server");
+        let envelope = server.envelope((), tn_mcp_common::CacheAge::NOW);
+        let terms = &envelope.source.terms;
+        assert_eq!(
+            terms.producer.as_deref(),
+            Some("Ministère de l'Environnement")
+        );
+        assert_eq!(
+            terms.licence,
+            Some(tn_mcp_common::terms::Licence::not_stated())
+        );
+        assert_eq!(terms.terms_ref.as_deref(), Some("environnement"));
+        assert_eq!(terms.terms_review_status.as_deref(), Some("unreviewed"));
+        let json = serde_json::to_value(&envelope).expect("serialises");
+        assert_eq!(
+            json.pointer("/source/terms/licence/stated"),
+            Some(&serde_json::json!(false))
+        );
+        assert_eq!(
+            json.pointer("/source/terms/source_updated_at"),
+            Some(&serde_json::Value::Null)
+        );
     }
 
     #[tokio::test]

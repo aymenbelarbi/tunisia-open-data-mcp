@@ -635,7 +635,10 @@ pub(crate) async fn find_in_on(
         portal.as_str(),
         profile.base_url,
         tn_cache::Clock::now_unix(&tn_cache::SystemClock),
-    );
+    )
+    // Rows merged from several resources, and a distance calculated here: derived (#179,
+    // ADR-0001).
+    .derived();
 
     // Keyed on the portal, not hardcoded: openculture serves no HTTPS and
     // transport does, and saying "plaintext" about a portal that is not would
