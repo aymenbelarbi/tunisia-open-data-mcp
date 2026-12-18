@@ -255,6 +255,20 @@ fn an_oversized_section_gets_a_short_page_file_and_a_full_second_file() {
     .expect("cl");
     write_notes(Some(&fixture), "9.9.9", &small);
     assert!(!small.join("release-notes-full.md").exists());
+    // A rerun into a folder that holds a full file from an earlier, larger run drops it.
+    std::fs::write(fixture.join("CHANGELOG.md"), &changelog).expect("changelog");
+    write_notes(Some(&fixture), "9.9.9", &out);
+    assert!(out.join("release-notes-full.md").exists());
+    std::fs::write(
+        fixture.join("CHANGELOG.md"),
+        "## v9.9.9\n\n### One\n\ntext\n",
+    )
+    .expect("cl");
+    write_notes(Some(&fixture), "9.9.9", &out);
+    assert!(
+        !out.join("release-notes-full.md").exists(),
+        "a stale full file would make the manifest claim a short page file"
+    );
     assert!(
         std::fs::read_to_string(small.join("release-notes.md"))
             .expect("p")

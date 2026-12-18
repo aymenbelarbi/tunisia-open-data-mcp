@@ -32,6 +32,9 @@ BODY="$("$HERE/check-release-tag.sh" "$VERSION" --notes)" || exit 1
 FULL="$OUT/release-notes-full.md"
 PAGE="$OUT/release-notes.md"
 
+# A full file left by an earlier run into the same folder must not outlive this run.
+rm -f "$FULL"
+
 {
   printf '%s\n\n' "$BODY"
   cat "$PREAMBLE"
