@@ -417,3 +417,54 @@ async fn a_3xx_that_is_not_followed_is_an_error_not_a_body() {
         );
     }
 }
+
+/// #210, boundary: a chain that ends in a resource within the hop cap is still followed, and
+/// a `get_json` on a capped chain is the same error as `get_bytes`, not a parse failure.
+#[tokio::test]
+async fn a_chain_that_reaches_a_resource_within_the_cap_is_followed() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let mut buf = [0_u8; 1024];
+            let n = socket.read(&mut buf).await.unwrap_or(0);
+            let request = String::from_utf8_lossy(&buf[..n]).to_string();
+            let path = request
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or("/0")
+                .trim_start_matches('/')
+                .to_owned();
+            let step: usize = path.parse().unwrap_or(0);
+            let response = if step >= 4 {
+                "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok".to_owned()
+            } else {
+                format!(
+                    "HTTP/1.1 302 Found\r\nLocation: /{}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    step + 1
+                )
+            };
+            let _ = socket.write_all(response.as_bytes()).await;
+            let _ = socket.shutdown().await;
+        }
+    });
+    let start = Url::parse(&format!("http://{addr}/0")).expect("url");
+    let body = client(HostAllowlist::from_hosts([address(&start)]))
+        .get_bytes(&start)
+        .await
+        .expect("four redirects then a resource is within the cap");
+    assert_eq!(body, b"ok");
+
+    let (loop_start, _) = answering_every_request(
+        "HTTP/1.1 302 Found\r\nLocation: /start\r\nContent-Length: 11\r\n\
+         Connection: close\r\n\r\nredirecting",
+    )
+    .await;
+    let json = client(HostAllowlist::from_hosts([address(&loop_start)]))
+        .get_json::<serde_json::Value>(&loop_start)
+        .await;
+    assert!(
+        matches!(json, Err(HttpError::TooManyRedirects { .. })),
+        "{json:?}"
+    );
+}
