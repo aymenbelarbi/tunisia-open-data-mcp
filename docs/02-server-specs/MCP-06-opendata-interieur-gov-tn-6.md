@@ -16,7 +16,7 @@
 |---|---|---|
 | Dataset discovery | `search_interior_datasets` | By title, type, category or producing directorate. Returns every filter value the catalogue actually uses. |
 | Dataset detail | `get_interior_dataset` | Metadata plus data tables, column names verbatim. |
-| Administrative division reference data | `get_administrative_divisions` | Added 2026-08-17. All 24 governorates with delegation counts, imada counts, delegation names and capital coordinates, joined from four datasets. |
+| Administrative division reference data | `get_administrative_divisions` | Added 2026-08-17. All 24 governorates with delegation counts, imada counts, delegation names and capital coordinates, joined from four datasets; the result is marked `source.terms.derived` and lists the register ids of the datasets it was joined from. |
 | Road accident or safety statistics | **not built** | Re-measured 2026-08-17 across all 210 catalogue titles, matching `{accident, securite routiere, police/garde de la circulation, infractions routieres, accidents routiers}` accent-folded: **41 datasets, 29 of them naming 2013 or earlier, and 2015 is the newest year any title names.** A nationally-named, present-tense tool would answer from a decade-old fragment. Guarded weekly by `the_road_safety_subset_is_still_an_archive_rather_than_a_feed` in `decisions_live.rs`; **re-check trigger:** the newest year moving past 2016. |
 
 **The division tool was refused for two days on a count that was wrong.** The refusal read

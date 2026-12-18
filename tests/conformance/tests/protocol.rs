@@ -612,12 +612,13 @@ fn differences(
 /// (producer, licence as published, register id, source update date) in the output schema of
 /// every tool and one sentence in its description: 77,810, 19,653, 9,849 and 16,326 bytes.
 /// About 750 bytes per tool is the schema of the block, inlined because the advertised
-/// schemas carry no `$defs`.
+/// schemas carry no `$defs`. #179 adds `terms_refs`, `derived` and the reserved
+/// `conditions_text` to that block: 81,406, 20,685, 10,537 and 17,186 bytes.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 79_000),
-    ("tn-ins-mcp", 20_000),
-    ("tn-environnement-mcp", 10_000),
-    ("tn-interieur-mcp", 16_500),
+    ("tn-opendata-mcp", 82_500),
+    ("tn-ins-mcp", 21_000),
+    ("tn-environnement-mcp", 10_800),
+    ("tn-interieur-mcp", 17_600),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

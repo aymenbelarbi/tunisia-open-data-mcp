@@ -196,6 +196,14 @@ descriptions of the tools that carry it say so, and `source_terms.rs` fails when
 output schema lacks it. These fields state what a source says. They are not a statement of
 permitted use, and `terms_review_status: "unreviewed"` is not permission.
 
+`terms_refs` (every contributing source's register id, deduplicated), `derived` (the product
+joined, reshaped or calculated the result, following the ADR-0001 boundary rule) and the
+reserved `conditions_text` (absent until legal counsel approves text for it) are further
+additive fields of the same block (#179). The ids are references to register entries: no
+combination rule is applied, no most-restrictive status is computed and nothing is enforced.
+A cache entry stores the ids of the sources behind its value (`Cache::with_terms_refs`,
+`insert_complete_with_terms`) and returns them with every read.
+
 The INS attribution sentence now reads `indicator metadata last edited <ISO 8601, no time
 zone stated>` where it printed the portal's `dd/mm/yyyy hh:mm:ss` unlabelled; the sentence is
 free text and the change is a patch to its wording.

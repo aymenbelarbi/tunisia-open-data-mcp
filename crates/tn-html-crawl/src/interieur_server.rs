@@ -1213,6 +1213,10 @@ impl InterieurMcpServer {
                 SystemClock.now_unix(),
                 stale_age,
             )
+            // Joined from the datasets read (`answer.sources`), all of them the Interior
+            // site's, so one register id after deduplication; and the join is this
+            // product's own work, so derived (#179).
+            .with_terms(division_terms(&divisions.read))
             .with_caveats(caveats),
         ))
     }
@@ -1518,6 +1522,19 @@ fn delegation_caveat(
     }
 }
 
+/// The terms of the administrative-division join: the register id of each dataset that
+/// contributed, deduplicated, and the derived flag.
+///
+/// Every contributing dataset is the Interior site's, and the register holds one entry for
+/// that site, so the list is that one id however many datasets were read. The join is this
+/// product's own work, so the result is marked derived (ADR-0001). The ids are references;
+/// nothing here combines the datasets' terms into a rule (#179).
+fn division_terms(read: &[&str]) -> tn_mcp_common::terms::SourceTerms {
+    tn_mcp_common::terms::SourceTerms::for_portal(PORTAL)
+        .with_contributing(read.iter().map(|_| PORTAL))
+        .derived()
+}
+
 /// Reduce four fetch outcomes to what [`crate::divisions::assemble`] can read,
 /// and what the caller is told did not answer.
 ///
@@ -1671,6 +1688,31 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// #179: the join of the four datasets lists the register id of every contributing
+    /// dataset and is marked derived. All four are the Interior site's, so the id is one.
+    #[test]
+    fn the_administrative_division_join_lists_its_terms_and_is_derived() {
+        let terms = division_terms(&crate::divisions::SOURCES);
+        assert_eq!(crate::divisions::SOURCES.len(), 4);
+        assert_eq!(terms.terms_refs, ["interieur"]);
+        assert_eq!(terms.terms_ref.as_deref(), Some("interieur"));
+        assert!(terms.derived);
+        for slug in crate::divisions::SOURCES {
+            assert!(
+                tn_mcp_common::terms::register().entry(PORTAL).is_some(),
+                "the register has no entry for the site that publishes `{slug}`"
+            );
+        }
+        // A plain read of one dataset is not derived.
+        assert!(!tn_mcp_common::terms::SourceTerms::for_portal(PORTAL).derived);
+        let json = serde_json::to_value(&terms).expect("serialises");
+        assert_eq!(json.get("derived"), Some(&serde_json::json!(true)));
+        assert_eq!(
+            json.get("terms_refs"),
+            Some(&serde_json::json!(["interieur"]))
+        );
+    }
 
     #[tokio::test]
     async fn every_cache_and_the_client_report_to_this_servers_counters() {

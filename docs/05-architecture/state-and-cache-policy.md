@@ -99,6 +99,13 @@ tool they call. Two edge cases have a stated rule:
 - An entry reloaded from the persistent INS cache after a restart keeps the time it was
   written, because the disk stores that time. It is dated from it, not from the restart.
 
+**Entries keep their source-terms ids.** A cache can store the reuse-conditions register ids
+of the sources behind a value, for the whole cache (`Cache::with_terms_refs`) or for one entry
+(`insert_complete_with_terms`); `Cached::terms_refs` returns them on every read, a refreshed
+value included, and the disk layer persists them. They are references to register entries and
+not a statement of permitted use (#179). The result envelopes today take the ids from the
+register by portal, so the stored ids are not yet what a tool reads them from.
+
 The INS observation tools fetch their series for every call, so a fresh catalogue or
 dimension read does not date them; a stale one still does, with its caveat.
 `tests/conformance/tests/cache_freshness.rs` ages an entry with a controlled clock on the

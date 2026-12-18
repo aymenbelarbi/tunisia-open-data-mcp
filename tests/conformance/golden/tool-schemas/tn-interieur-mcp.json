@@ -45,11 +45,22 @@
             },
             "terms": {
               "default": {
+                "derived": false,
                 "licence": null,
                 "producer": null,
                 "source_updated_at": null
               },
               "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
                 "licence": {
                   "default": null,
                   "properties": {
@@ -106,6 +117,12 @@
                     "null"
                   ]
                 },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "terms_review_status": {
                   "type": [
                     "string",
@@ -116,7 +133,8 @@
               "required": [
                 "producer",
                 "licence",
-                "source_updated_at"
+                "source_updated_at",
+                "derived"
               ],
               "type": "object"
             }
@@ -407,11 +425,22 @@
             },
             "terms": {
               "default": {
+                "derived": false,
                 "licence": null,
                 "producer": null,
                 "source_updated_at": null
               },
               "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
                 "licence": {
                   "default": null,
                   "properties": {
@@ -468,6 +497,12 @@
                     "null"
                   ]
                 },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "terms_review_status": {
                   "type": [
                     "string",
@@ -478,7 +513,8 @@
               "required": [
                 "producer",
                 "licence",
-                "source_updated_at"
+                "source_updated_at",
+                "derived"
               ],
               "type": "object"
             },
@@ -673,11 +709,22 @@
             },
             "terms": {
               "default": {
+                "derived": false,
                 "licence": null,
                 "producer": null,
                 "source_updated_at": null
               },
               "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
                 "licence": {
                   "default": null,
                   "properties": {
@@ -734,6 +781,12 @@
                     "null"
                   ]
                 },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "terms_review_status": {
                   "type": [
                     "string",
@@ -744,7 +797,8 @@
               "required": [
                 "producer",
                 "licence",
-                "source_updated_at"
+                "source_updated_at",
+                "derived"
               ],
               "type": "object"
             },
@@ -834,11 +888,22 @@
               },
               "terms": {
                 "default": {
+                  "derived": false,
                   "licence": null,
                   "producer": null,
                   "source_updated_at": null
                 },
                 "properties": {
+                  "conditions_text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "derived": {
+                    "default": false,
+                    "type": "boolean"
+                  },
                   "licence": {
                     "default": null,
                     "properties": {
@@ -895,6 +960,12 @@
                       "null"
                     ]
                   },
+                  "terms_refs": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "terms_review_status": {
                     "type": [
                       "string",
@@ -905,7 +976,8 @@
                 "required": [
                   "producer",
                   "licence",
-                  "source_updated_at"
+                  "source_updated_at",
+                  "derived"
                 ],
                 "type": "object"
               },
@@ -1183,11 +1255,22 @@
             },
             "terms": {
               "default": {
+                "derived": false,
                 "licence": null,
                 "producer": null,
                 "source_updated_at": null
               },
               "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
                 "licence": {
                   "default": null,
                   "properties": {
@@ -1244,6 +1327,12 @@
                     "null"
                   ]
                 },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "terms_review_status": {
                   "type": [
                     "string",
@@ -1254,7 +1343,8 @@
               "required": [
                 "producer",
                 "licence",
-                "source_updated_at"
+                "source_updated_at",
+                "derived"
               ],
               "type": "object"
             },

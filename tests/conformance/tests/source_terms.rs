@@ -1,4 +1,5 @@
-//! Every tool that returns portal data carries the source terms (issues #178 and #179).
+//! Every tool that returns portal data carries the source terms (issues #178 and #179),
+//! the list of contributing register ids and the derived flag.
 //!
 //! The producer, the licence as the source publishes it, the register reference and the
 //! source's own last-update date travel in `SourceTerms`. This reads each tool's advertised
@@ -10,13 +11,16 @@
 use tn_conformance::surfaces;
 
 /// Properties a client must be able to find in the schema.
-const REQUIRED: [&str; 6] = [
+const REQUIRED: [&str; 9] = [
     "producer",
     "licence",
     "terms_ref",
     "terms_review_status",
     "source_updated_at",
     "stated",
+    "terms_refs",
+    "derived",
+    "conditions_text",
 ];
 
 #[tokio::test]

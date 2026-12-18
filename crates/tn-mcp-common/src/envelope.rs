@@ -503,6 +503,13 @@ impl<T> ResultEnvelope<T> {
         Self::new(data, Provenance::new(server, unix_seconds))
     }
 
+    /// Mark the answer as derived: joined, reshaped or calculated by this product (#179).
+    #[must_use]
+    pub fn derived(mut self) -> Self {
+        self.source.terms.derived = true;
+        self
+    }
+
     /// Replace the source terms with ones read from the record this answer is about.
     #[must_use]
     pub fn with_terms(mut self, terms: crate::terms::SourceTerms) -> Self {

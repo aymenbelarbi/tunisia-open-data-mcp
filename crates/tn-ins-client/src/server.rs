@@ -1121,7 +1121,9 @@ impl InsMcpServer {
             .into_iter()
             .filter(|age| age.is_stale())
             .fold(tn_mcp_common::CacheAge::NOW, tn_mcp_common::CacheAge::older);
-        let mut envelope = note_cleaning(self.envelope(result, stale_age), &clean);
+        // The series are assembled from `GetData` cells and the dictionary's attribution:
+        // a reshaping this product does, so the result says it is derived (#179).
+        let mut envelope = note_cleaning(self.envelope(result, stale_age).derived(), &clean);
         match &outcome {
             crate::observations::Outcome::Data => {}
             crate::observations::Outcome::OutsideRange {

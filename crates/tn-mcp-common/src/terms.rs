@@ -212,6 +212,20 @@ pub struct SourceTerms {
     /// metadata edit date is not this.
     #[serde(default)]
     pub source_updated_at: Option<String>,
+    /// Register ids of every source that contributed to this result, deduplicated and
+    /// sorted. One id for a result from one source; more when the product joined sources.
+    /// References only: no combination rule is applied (#179).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub terms_refs: Vec<String>,
+    /// Whether the product itself joined, reshaped or calculated this result (ADR-0001: a
+    /// merge, a calculation or a change of form). `false` means source values as the
+    /// source gave them, apart from documented sanitisation.
+    #[serde(default)]
+    pub derived: bool,
+    /// Reserved for conditions text approved by counsel. Always absent until a legal review
+    /// provides one; nothing fills it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conditions_text: Option<String>,
 }
 
 impl SourceTerms {
@@ -224,6 +238,7 @@ impl SourceTerms {
             return Self::default();
         };
         let mut terms = Self {
+            terms_refs: vec![entry.id.clone()],
             terms_ref: Some(entry.id.clone()),
             terms_review_status: Some(entry.review_status.as_str().to_owned()),
             ..Self::default()
@@ -237,6 +252,24 @@ impl SourceTerms {
             ));
         }
         terms
+    }
+
+    /// Add the register ids of other contributing sources, keeping the list deduplicated and
+    /// sorted. Ids the register does not hold are kept as given: a reference to nothing is
+    /// visible in the output, and dropping it would hide the contribution.
+    #[must_use]
+    pub fn with_contributing<'a>(mut self, refs: impl IntoIterator<Item = &'a str>) -> Self {
+        self.terms_refs.extend(refs.into_iter().map(str::to_owned));
+        self.terms_refs.sort();
+        self.terms_refs.dedup();
+        self
+    }
+
+    /// Mark the result as joined, reshaped or calculated by this product.
+    #[must_use]
+    pub fn derived(mut self) -> Self {
+        self.derived = true;
+        self
     }
 
     /// Set the producer, licence and update date from a record the source described.
@@ -330,6 +363,31 @@ mod tests {
         assert_eq!(terms.licence, None);
         assert_eq!(terms.producer, None);
         assert_eq!(terms.terms_ref.as_deref(), Some("transport"));
+    }
+
+    /// #179: contributing ids are deduplicated and sorted, a plain result is not derived, and
+    /// the reserved conditions text is absent from the output.
+    #[test]
+    fn contributing_ids_are_deduplicated_and_derived_is_explicit() {
+        use super::SourceTerms;
+
+        let plain = SourceTerms::for_portal("agridata");
+        assert_eq!(plain.terms_refs, ["agridata"]);
+        assert!(!plain.derived);
+
+        let joined = SourceTerms::for_portal("transport")
+            .with_contributing(["agridata", "transport", "agridata"])
+            .derived();
+        assert_eq!(joined.terms_refs, ["agridata", "transport"]);
+        assert!(joined.derived);
+
+        let json = serde_json::to_value(&joined).expect("serialises");
+        assert_eq!(json.get("derived"), Some(&serde_json::json!(true)));
+        assert!(
+            json.get("conditions_text").is_none(),
+            "nothing fills it: {json}"
+        );
+        assert_eq!(joined.conditions_text, None);
     }
 
     #[test]
