@@ -18,9 +18,10 @@ the repository for a day when runners are available, but they are not the route 
 | `release-manifest.txt`: commit, gate result, targets built and not built, and whether the run is releasable | |
 
 Platforms: Linux x86_64 (musl, static) is the archive this route builds and can test on a
-Linux x86_64 host. Linux ARM (aarch64 musl) is built too, but a plain x86_64 machine cannot
-run its binaries, so it is attached only when the release machine can run ARM binaries (for
-example with `qemu-user` and binfmt). macOS and Windows have no pre-built archive: they build
+Linux x86_64 host. Linux ARM (aarch64 musl) is built on an ARM machine: a plain x86_64
+machine has no tested ARM C compiler (see "The Linux ARM archive" below) and cannot run ARM
+binaries, so there the target is recorded as not built or built but not smoke-tested, and it is
+not attached. macOS and Windows have no pre-built archive: they build
 from source, and the README says so. No archive is claimed that was not built and smoke-tested.
 
 ## Prerequisites
@@ -55,6 +56,25 @@ uploads.
 
 Two flags exist for rehearsals: `--skip-gate` and `--targets a,b`. Either makes the manifest
 say `releasable: no`. A release is cut from a run without them.
+
+## The Linux ARM archive
+
+The build needs a C compiler for `aarch64-unknown-linux-musl`, because the TLS library
+(`aws-lc-sys`) compiles C. There is no tested way to get one on an x86_64 machine, so the ARM
+archive is built on an ARM Linux machine, where the same script builds and smoke-tests it
+natively: install `musl-tools`, run `rustup target add aarch64-unknown-linux-musl`, set
+`CC_aarch64_unknown_linux_musl=musl-gcc`, and run `release-local.sh <version> <new folder> --targets
+aarch64-unknown-linux-musl` (a run with `--targets` is never `releasable: yes`; its manifest
+records the archive, which is attached to the release by hand next to the x86_64 files, with
+its `.sha256` lines added to `SHA256SUMS`). The `musl-tools` setting on ARM has not been run.
+
+What was tried on x86_64 on 2026-12-18 (Ubuntu 24.04): the distribution's cross compiler
+`gcc-aarch64-linux-gnu` with `CC_aarch64_unknown_linux_musl=aarch64-linux-gnu-gcc` and
+`CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=aarch64-linux-gnu-gcc`. It compiles, but the link
+fails: that compiler targets glibc, so the C objects call glibc-only symbols
+(`__memcpy_chk`, `__isoc23_strtol`, `__vsnprintf_chk`) that musl does not have. Do not use it.
+A musl cross compiler (for example from musl.cc, or `cargo zigbuild`) may work; it was not tried
+and is not a supported setting of this runbook.
 
 ## What to check in the output
 
@@ -126,7 +146,7 @@ Run on the development machine (Linux x86_64, with `musl-tools` installed and
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.0.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,402 tests passed, 0 failed. The x86_64 archive was built (48,969,340 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**: `aarch64-linux-musl-gcc` was not found while compiling `aws-lc-sys` (#395). The manifest says `releasable: yes`. |
+| `release-local.sh 1.0.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,402 tests passed, 0 failed. The x86_64 archive was built (48,969,340 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**: `aarch64-linux-musl-gcc` was not found while compiling `aws-lc-sys` (#395; see "The Linux ARM archive"). The manifest says `releasable: yes`. |
 
 Two things the run showed:
 

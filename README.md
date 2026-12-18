@@ -310,7 +310,7 @@ The table below names the files a release carries.
 | Your computer | Archive to download |
 |---|---|
 | Linux, Intel/AMD | `tn-gov-data-mcp-1.0.0-x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-1.0.0-aarch64-unknown-linux-musl.tar.gz`, only when the release page lists it |
+| Linux, ARM (Raspberry Pi 4+, ARM servers) | `tn-gov-data-mcp-1.0.0-aarch64-unknown-linux-musl.tar.gz`, only when the release page lists it (v1.0.0 has none) |
 | Mac (Apple Silicon or Intel) and Windows | no pre-built archive: [build from source](#option-b--build-from-source) |
 
 A release is built and checked on a maintainer's Linux x86_64 machine
@@ -318,10 +318,10 @@ A release is built and checked on a maintainer's Linux x86_64 machine
 [`docs/06-runbooks/release-local.md`](docs/06-runbooks/release-local.md)), because GitHub
 Actions is not counted on. Only an archive that was built there **and** whose servers were
 started, answered `initialize` and `tools/list` and exited cleanly is attached to a release.
-The Intel/AMD Linux archive is attached when the release machine has a musl C compiler
-(the dry run for this change could not build it without one). The ARM Linux archive is attached
-only if the release machine can run ARM binaries, which a plain x86_64 machine cannot, so
-look for it on the release page rather than assuming it. Every other platform builds from
+The Intel/AMD Linux archive is attached when the release machine has a musl C compiler.
+The ARM Linux archive is built on an ARM machine, not on the x86_64 release machine (it has no
+ARM C compiler and cannot run ARM binaries), so v1.0.0 has none: look for it on the release
+page rather than assuming it. Every other platform builds from
 source. The release's `release-manifest.txt` lists what was built and what was not.
 
 **Linux archives are statically linked (musl)**, so they run on any Linux distribution
