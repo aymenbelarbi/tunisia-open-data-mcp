@@ -18,6 +18,9 @@ So: **an endpoint may be described as verified only if a live probe backs it up 
 reconnaissance document.** If you cannot verify something, mark it UNKNOWN and say why.
 An honest gap is useful; a confident guess is a liability.
 
+A new source needs a reconnaissance entry that answers the template in section 7 of that
+document, including the personal-data question, before any code.
+
 When a portal drifts, update in this order:
 
 1. `docs/07-reference/RECON-2026-08.md` — the evidence, with the command you ran
