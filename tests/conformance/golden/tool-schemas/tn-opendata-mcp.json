@@ -4330,7 +4330,7 @@
               "boolean"
             ]
           },
-          "description": "Exact-match column filters, as `{\"column\": \"value\"}`.\n\nCKAN's DataStore supports equality and full text only — there are no\ncomparisons. CKAN's SQL endpoint would provide them, and this server does not\nuse it by design: arbitrary SQL written by a model is an injection surface.",
+          "description": "Exact-match column filters, as `{\"column\": \"value\"}`. Use the column names this\ntool returns: a name with a control character in it is shown with each one written\n`\\u{82}`, and is accepted in that form here, in `fields` and in `sort`.\n\nCKAN's DataStore supports equality and full text only — there are no\ncomparisons. CKAN's SQL endpoint would provide them, and this server does not\nuse it by design: arbitrary SQL written by a model is an injection surface.",
           "type": [
             "object",
             "null"

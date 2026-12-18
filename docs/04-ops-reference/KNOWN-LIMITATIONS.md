@@ -281,6 +281,15 @@ Before 2026-12-18 the XLS reader counted columns from the first used column, and
 sheet with data only past column 512 as empty and returned the next sheet (#270). The
 defaults above are checked against `IngestLimits::default()` by a test.
 
+### Column names with control characters are shown escaped
+
+Some DataStore field names carry control characters (openculture's `Nombres d'activit\u{82}s 2023`
+is a CP850 byte decoded as U+0082). `query_tabular_dataset` shows such a name with each control
+character written `\u{82}`, in `columns` and in the row keys, and accepts that form in `filters`,
+`fields` and `sort`, turning it back into the portal's own spelling before the request. Before
+2026-12-18 the character was dropped from the shown name and the true name was refused as a filter
+(#285). A name with no control character is shown and sent as it always was.
+
 ### A spreadsheet spanning more than five million cells is refused
 
 `read_tabular_resource` expands a sheet into a grid of rows by columns, and refuses one whose

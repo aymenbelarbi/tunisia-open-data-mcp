@@ -338,7 +338,11 @@ fn a_resolved_name_is_never_a_count_column() {
             .filter(char::is_ascii_alphanumeric)
             .collect();
         assert!(
-            !folded.starts_with("nombre") && !folded.starts_with("nbr"),
+            // Every count spelling the corpus has: `Nombre_…`, the portal's own
+            // `Nonbre_lacs`, `Nbr_…`, `Nbre_…` and `Nb_…`.
+            !["nombre", "nonbre", "nbr", "nb"]
+                .iter()
+                .any(|prefix| folded.starts_with(prefix)),
             "{}: resource {} resolved its name column to `{name}`, which counts \
              things rather than naming one",
             resource.corpus,
@@ -434,4 +438,38 @@ fn the_properties_hold_for_hostile_input_too() {
             "`{column}` was claimed by {fields:?} at once"
         );
     }
+}
+
+/// #285: `Nonbre_lacs` is a count the portal misspelled, and `Nom_fichier` names a file. The
+/// first used to resolve as the name because it starts `non`; the second because it starts
+/// `nom`. Neither is what a row is called.
+#[test]
+fn a_misspelled_count_and_a_file_name_column_are_not_the_name() {
+    let columns = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+    assert_eq!(resolve(Field::Name, &columns(&["Nonbre_lacs"])), None);
+    assert_eq!(
+        resolve(Field::Name, &columns(&["Nom_fichier", "Annee"])),
+        None
+    );
+    assert_eq!(
+        resolve(
+            Field::Name,
+            &columns(&["Nonbre_lacs", "Nom_fichier", "Nom_du_site"])
+        ),
+        Some("Nom_du_site".to_owned())
+    );
+    // The recorded agridata schemas that carry the misspelling.
+    let mut seen = 0;
+    for resource in every_resource() {
+        if resource.columns.iter().any(|c| c.starts_with("Nonbre")) {
+            seen += 1;
+            let name = resolve(Field::Name, &resource.columns);
+            assert!(
+                name.as_deref().is_none_or(|n| !n.starts_with("Nonbre")),
+                "{}: {name:?}",
+                resource.id
+            );
+        }
+    }
+    assert!(seen > 0, "the recorded corpus no longer has `Nonbre_lacs`");
 }

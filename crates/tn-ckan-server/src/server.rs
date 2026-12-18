@@ -2988,6 +2988,123 @@ pub(crate) mod tests {
         );
     }
 
+    /// #285: a recorded openculture resource has fields whose true names carry C1 control
+    /// characters. The name shown to the caller is the escaped form, the escaped form passed
+    /// back as a filter reaches the portal as the true name, and rows come back.
+    #[tokio::test]
+    async fn a_column_with_a_control_character_can_be_filtered_on_by_the_name_shown() {
+        let resource_id = "7fd76f03-7df9-4e4b-a645-52f8e203bfd4";
+        let field = "Nombres d'activit\u{82}s 2023";
+        let shown = "Nombres d'activit\\u{82}s 2023";
+        let queryable = serde_json::json!({
+            "success": true,
+            "result": {
+                "id": resource_id,
+                "name": "Activites",
+                "url": "https://data.openculture.gov.tn/f.csv",
+                "format": "CSV",
+                "datastore_active": true,
+            },
+        });
+        let rows = serde_json::json!({
+            "success": true,
+            "result": {
+                "resource_id": resource_id,
+                "fields": [{ "id": "_id", "type": "int" }, { "id": field, "type": "text" }],
+                "records": [{ "_id": 1, field: "12" }],
+                "total": 1,
+            },
+        });
+        let server = server_routing(vec![
+            ("resource_show", queryable.to_string()),
+            ("datastore_search", rows.to_string()),
+        ])
+        .await;
+        let call = |filters: serde_json::Value| {
+            serde_json::from_value(serde_json::json!({
+                "resource_id": resource_id,
+                "filters": filters,
+            }))
+            .expect("args")
+        };
+
+        let Json(table) = server
+            .query_tabular_dataset(Parameters(call(serde_json::json!({ shown: "12" }))))
+            .await
+            .expect("the name shown is accepted as a filter");
+        let crate::rows::QueryOutcome::Rows { columns, rows, .. } = table.data.outcome else {
+            unreachable!("the rows path did not run");
+        };
+        assert!(columns.iter().any(|c| c.name == shown), "{columns:?}");
+        assert_eq!(rows.len(), 1);
+        assert!(
+            rows.first().is_some_and(|r| r.contains_key(shown)),
+            "{rows:?}"
+        );
+
+        // The true name, with the control character itself, is accepted too.
+        server
+            .query_tabular_dataset(Parameters(call(serde_json::json!({ field: "12" }))))
+            .await
+            .expect("the true name is accepted as a filter");
+    }
+
+    /// #285: a format of `""` does not shadow a usable mimetype. Before, the tabular tool
+    /// refused the file as an unsupported format `` and the PDF tool as "`` is not a PDF",
+    /// before any download.
+    #[tokio::test]
+    async fn a_blank_format_falls_back_to_the_mimetype_in_both_readers() {
+        let resource = |mimetype: &str| {
+            serde_json::json!({
+                "success": true,
+                "result": {
+                    "id": "7940df8b-7f90-4b59-83e4-fa58b37c8a7b",
+                    "name": "f",
+                    "url": "not a url",
+                    "format": "",
+                    "mimetype": mimetype,
+                    "datastore_active": false,
+                },
+            })
+            .to_string()
+        };
+        let args = || {
+            serde_json::from_value(serde_json::json!({
+                "resource_id": "7940df8b-7f90-4b59-83e4-fa58b37c8a7b",
+            }))
+            .expect("args")
+        };
+
+        // The URL is unusable on purpose: getting as far as reading it means the format
+        // was accepted and nothing was downloaded.
+        let server = server_answering(resource("text/csv")).await;
+        let error = server
+            .read_tabular_resource(Parameters(args()))
+            .await
+            .err()
+            .expect("the URL is unusable");
+        assert!(
+            format!("{error:?}").contains("unusable download URL"),
+            "the format was refused before the URL was read: {error:?}"
+        );
+
+        let server = server_answering(resource("application/pdf")).await;
+        let error = server
+            .read_pdf_resource(Parameters(
+                serde_json::from_value(serde_json::json!({
+                    "resource_id": "7940df8b-7f90-4b59-83e4-fa58b37c8a7b",
+                }))
+                .expect("args"),
+            ))
+            .await
+            .err()
+            .expect("the URL is unusable");
+        assert!(
+            format!("{error:?}").contains("unusable download URL"),
+            "the format was refused before the URL was read: {error:?}"
+        );
+    }
+
     /// A page URL is the portal's base and percent-encoded segments: an identifier
     /// cannot add a path, a query or a fragment of its own.
     #[test]
