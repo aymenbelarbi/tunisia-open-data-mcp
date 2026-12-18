@@ -1686,8 +1686,9 @@ mod tests {
             .find(|s| s.source == "27523489")
             .expect("kept");
         assert_eq!(answered.status, tn_mcp_common::SourceState::Answered);
-        let Some(Caveat::PartialCoverage { detail }) = caveat else {
-            panic!("no partial-coverage caveat");
+        let detail = match caveat {
+            Some(Caveat::PartialCoverage { detail }) => detail,
+            other => unreachable!("expected a partial-coverage caveat, got {other:?}"),
         };
         assert!(
             detail.contains("`99999`") && detail.contains("no series"),
