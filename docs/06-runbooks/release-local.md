@@ -14,7 +14,7 @@ the repository for a day when runners are available, but they are not the route 
 | One archive per target that was built **and** smoke-tested on the release machine | An archive for any target that was not both (the manifest lists each, with the reason) |
 | `SHA256SUMS` and one `.sha256` per archive | Build-provenance attestations: they need Actions |
 | `sbom/workspace.cdx.json`, the merged software bill of materials of the commit, and one document per workspace member | A container image, unless it can be built, run and pushed from this machine; for 1.0.0 none is provided |
-| `release-notes.md`, from the version's section of `CHANGELOG.md` | |
+| `release-notes.md`, the file for the release page (at most 125,000 characters), and, when the changelog section is longer than that, `release-notes-full.md` with the whole section | |
 | `release-manifest.txt`: commit, gate result, targets built and not built, and whether the run is releasable | |
 
 Platforms: Linux x86_64 (musl, static) is the archive this route builds and can test on a
@@ -65,7 +65,11 @@ Open `release-manifest.txt` in the output folder.
 3. `built and smoke-tested:` lists the targets that will be attached, and `not built:` lists
    the rest with the reason. The README's platform table must match the first list.
 4. `archives/` holds only the archives of the first list, `SHA256SUMS`, and the checksums.
-5. `release-notes.md` begins with the changelog section for the version.
+5. `release page notes:` names the file for the release page. `release-notes.md` is always
+   the file to pass to `gh release create`: it holds the changelog section when that fits a
+   page, otherwise a short file (what the release is, the files, how it was checked, where the
+   full changes are). In that case `release-notes-full.md` holds the whole section and is
+   attached as a file.
 
 ## Publishing
 
@@ -77,12 +81,14 @@ git push origin v1.0.0
 gh release create v1.0.0 --title v1.0.0 --notes-file dist/release-1.0.0/release-notes.md \
   dist/release-1.0.0/archives/*.tar.gz dist/release-1.0.0/archives/*.sha256 \
   dist/release-1.0.0/archives/SHA256SUMS dist/release-1.0.0/sbom/*.cdx.json \
-  dist/release-1.0.0/release-manifest.txt
+  dist/release-1.0.0/release-manifest.txt dist/release-1.0.0/release-notes-full.md
 ```
 
-If `release-notes.md` is over 125,000 characters, `gh release create` refuses it: a release
-page takes no more than that. Pass a shorter notes file instead. This happened for 1.0.0 (see
-the run recorded below); the script change is #394.
+`--notes-file` takes `release-notes.md`, which the script keeps within the 125,000 characters a
+release page takes (`gh release create` refuses more). The 1.0.0 changelog section alone was
+210,266 bytes, so for such a version the script writes a short `release-notes.md` and keeps the
+whole section in `release-notes-full.md`, which goes up as a file (omit it from the command when
+the folder has none). A conformance test fails if the page file is over the limit.
 
 Pushing a tag from some development environments is refused with HTTP 403 (see
 `docs/04-ops-reference/RELEASE.md`); push it from a machine with ordinary git access. A tag
@@ -125,6 +131,7 @@ Run on the development machine (Linux x86_64, with `musl-tools` installed and
 Two things the run showed:
 
 - `release-notes.md` came to 210,266 bytes, which is over the limit of a release page. For
-  1.0.0 a short notes file was written by hand for the page; the script change is #394.
+  1.0.0 a short notes file was written by hand for the page; the script now writes one itself
+  (#394).
 - Nothing was tagged or uploaded. Publishing the tag and the page is the owner's step, and
   #55 stays open until the Releases page lists v1.0.0.

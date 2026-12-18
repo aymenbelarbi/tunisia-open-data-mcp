@@ -46,7 +46,7 @@ fn the_steps_run_in_the_order_the_decision_gives() {
             "the bill of materials",
         ),
         (
-            "check-release-tag.sh\" \"$VERSION\" --notes",
+            "scripts/write-release-notes.sh\" \"$VERSION\"",
             "the release notes",
         ),
         ("release-manifest.txt", "the manifest"),
@@ -166,4 +166,117 @@ fn the_runbook_exists_and_the_readme_does_not_promise_what_the_route_cannot_make
             "the README names a pre-built {triple} archive that the local route does not build"
         );
     }
+}
+
+/// The most characters a GitHub release page takes (#394).
+const PAGE_LIMIT: usize = 125_000;
+
+fn workspace_version() -> String {
+    let cargo = std::fs::read_to_string(root().join("Cargo.toml")).expect("Cargo.toml");
+    let line = cargo
+        .lines()
+        .find(|l| l.starts_with("version = "))
+        .expect("workspace version");
+    line.split('"').nth(1).expect("quoted version").to_string()
+}
+
+fn write_notes(root_dir: Option<&std::path::Path>, version: &str, out: &std::path::Path) {
+    let mut cmd = bash();
+    cmd.arg(posix_path(&root().join("scripts/write-release-notes.sh")))
+        .arg(version)
+        .arg(posix_path(out));
+    if let Some(dir) = root_dir {
+        cmd.env("TN_RELEASE_ROOT", posix_path(dir));
+    }
+    let run = cmd.output().expect("write-release-notes.sh runs");
+    assert!(
+        run.status.success(),
+        "write-release-notes.sh failed: {}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+}
+
+fn scratch(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("tn-release-notes-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("scratch dir");
+    dir
+}
+
+#[test]
+fn the_notes_for_the_release_page_fit_a_release_page() {
+    // The real changelog and the real version: the 1.0.0 section alone is over 200,000 bytes.
+    let out = scratch("real");
+    write_notes(None, &workspace_version(), &out);
+    let page = std::fs::read_to_string(out.join("release-notes.md")).expect("release-notes.md");
+    assert!(
+        page.chars().count() <= PAGE_LIMIT,
+        "release-notes.md has {} characters; a release page takes {PAGE_LIMIT}",
+        page.chars().count()
+    );
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+#[test]
+fn an_oversized_section_gets_a_short_page_file_and_a_full_second_file() {
+    let fixture = scratch("fixture-root");
+    std::fs::create_dir_all(fixture.join(".github")).expect("dir");
+    std::fs::write(
+        fixture.join(".github/release-notes-preamble-local.md"),
+        "## Verifying\n",
+    )
+    .expect("preamble");
+    let entry = "### A change\n\nSome words about it, ünïcode included.\n\n";
+    let changelog = format!(
+        "# Changelog\n\n## v9.9.9 - 2030-01-01\n\n{}",
+        entry.repeat(4000)
+    );
+    std::fs::write(fixture.join("CHANGELOG.md"), &changelog).expect("changelog");
+    let out = scratch("fixture-out");
+    write_notes(Some(&fixture), "9.9.9", &out);
+    let page = std::fs::read_to_string(out.join("release-notes.md")).expect("page file");
+    let full = std::fs::read_to_string(out.join("release-notes-full.md")).expect("full file");
+    assert!(page.chars().count() <= PAGE_LIMIT);
+    assert!(
+        page.contains("release-notes-full.md"),
+        "the page file must say where the rest is"
+    );
+    assert!(
+        full.chars().count() > PAGE_LIMIT,
+        "the full file keeps the whole section"
+    );
+    assert!(full.contains("A change"));
+    // A small section is passed through whole, with no second file.
+    let small = scratch("small-out");
+    std::fs::write(
+        fixture.join("CHANGELOG.md"),
+        "## v9.9.9\n\n### One\n\ntext\n",
+    )
+    .expect("cl");
+    write_notes(Some(&fixture), "9.9.9", &small);
+    assert!(!small.join("release-notes-full.md").exists());
+    assert!(
+        std::fs::read_to_string(small.join("release-notes.md"))
+            .expect("p")
+            .contains("### One")
+    );
+    for d in [fixture, out, small] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
+
+#[test]
+fn the_manifest_names_the_file_for_the_release_page_and_the_runbook_passes_it() {
+    let code = code(&script());
+    assert!(
+        code.contains("echo \"release page notes: $NOTES_LINE\""),
+        "the manifest must say which file is for the release page"
+    );
+    let runbook =
+        std::fs::read_to_string(root().join("docs/06-runbooks/release-local.md")).expect("runbook");
+    assert!(
+        runbook.contains("--notes-file dist/release-1.0.0/release-notes.md")
+            && runbook.contains("release-notes-full.md"),
+        "the runbook must name the file to pass to `gh release create` and the full file"
+    );
 }
