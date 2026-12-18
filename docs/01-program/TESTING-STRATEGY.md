@@ -17,8 +17,8 @@ over the remote edge's rate, body and auth limits.
 **Load is not tested at all**, and that is a decision rather than an omission. There is no
 deployment to size against, so any throughput figure would be a number with no target
 beside it — decoration that reads as assurance. The bounds that matter are enforced instead
-of measured: per-portal rate limiting, per-call row and byte budgets, and per-client RPS and
-burst caps in remote mode.
+of measured: per-portal rate limiting, per-call row and byte budgets, and a global request-rate
+and burst cap in remote mode.
 
 This paragraph exists because the pyramid above implied coverage that did not exist. Same
 reasoning that deleted the six empty `tests/{contract,integration,load,…}/` directories: a
@@ -69,8 +69,9 @@ Add malformed input, oversized input, and poison-file tests.
 
 Those tests missed the two inputs the 2026-11-27 audit found by hand: a 1.5 KB XLSX and a
 1 MB PDF that each aborted the process. Each took one crafted input, which is what a fuzzer
-produces. So each parser of portal files and pages now has a fuzz target in `fuzz/`: XLSX,
-XLS, CSV, PDF, INS XML and the interior ministry's HTML. CKAN's JSON, read by `serde_json`,
+produces. So each parser of portal files and pages now has a fuzz target in `fuzz/fuzz_targets/`: XLSX,
+XLS, CSV, TSV, the delimited-text reader behind both, PDF, INS XML and the interior
+ministry's HTML. CKAN's JSON, read by `serde_json`,
 has none. They are seeded with the recorded
 portal files and the audit's reproductions. `.github/workflows/fuzz.yml` runs each for ten
 minutes a week under a 512 MB memory limit. A finding is an abort, a timeout, memory past the
