@@ -212,6 +212,15 @@ pub struct SourceTerms {
     /// metadata edit date is not this.
     #[serde(default)]
     pub source_updated_at: Option<String>,
+    /// Start of the period covered, as the source states it; `null` if not stated (#165).
+    #[serde(default)]
+    pub period_start: Option<String>,
+    /// End of the period covered, as stated; `null` if not stated.
+    #[serde(default)]
+    pub period_end: Option<String>,
+    /// Declared update frequency, free text as stated; `null` if not stated.
+    #[serde(default)]
+    pub update_frequency: Option<String>,
     /// Register ids of every source that contributed to this result, deduplicated and
     /// sorted. One id for a result from one source; more when the product joined sources.
     /// References only: no combination rule is applied (#179).
@@ -275,6 +284,26 @@ impl SourceTerms {
     #[must_use]
     pub fn derived(mut self) -> Self {
         self.derived = true;
+        self
+    }
+
+    /// Set the covered period and the declared update frequency from a record, verbatim.
+    /// Blank values are `null`: nothing is inferred and no cadence string is interpreted.
+    #[must_use]
+    pub fn with_period(
+        mut self,
+        start: Option<&str>,
+        end: Option<&str>,
+        frequency: Option<&str>,
+    ) -> Self {
+        let keep = |v: Option<&str>| {
+            v.map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_owned)
+        };
+        self.period_start = keep(start);
+        self.period_end = keep(end);
+        self.update_frequency = keep(frequency);
         self
     }
 

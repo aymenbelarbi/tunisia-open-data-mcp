@@ -3103,6 +3103,52 @@ pub(crate) mod tests {
         assert_eq!(terms.terms_ref.as_deref(), Some("data-gov-tn"));
     }
 
+    /// #165: a row-reading tool states the period the record covers and the frequency it
+    /// declares, verbatim, and `null` for each the record leaves blank. The recorded record
+    /// leaves all three blank; the stated case is the same record with them filled in
+    /// (synthetic values, in the formats the catalog schema allows).
+    #[tokio::test]
+    async fn a_resource_states_the_period_and_cadence_of_its_dataset_or_null() {
+        let mut body: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        ))
+        .expect("fixture is JSON");
+        let resource = tn_ckan_client::Resource {
+            id: "r".to_owned(),
+            package_id: Some("p".to_owned()),
+            ..tn_ckan_client::Resource::default()
+        };
+        let profile = PortalProfile::of(PortalId::DataGovTn);
+
+        let base = routing_portal(vec![("package_show", body.to_string())]).await;
+        let client = loopback_client_with(&base, tn_ckan_client::Capabilities::default());
+        let blank = crate::rows::resource_terms(&client, &profile, &resource).await;
+        assert_eq!(blank.period_start, None);
+        assert_eq!(blank.period_end, None);
+        assert_eq!(blank.update_frequency, None);
+        let json = serde_json::to_value(&blank).expect("serialises");
+        for key in ["period_start", "period_end", "update_frequency"] {
+            assert_eq!(json.get(key), Some(&serde_json::Value::Null), "{key}");
+        }
+
+        let record = body
+            .get_mut("result")
+            .and_then(serde_json::Value::as_object_mut)
+            .expect("result");
+        record.insert("temporal_startDate".into(), "2019-01-01".into());
+        record.insert("temporal_endDate".into(), "2023-12-31".into());
+        record.insert("temporal_frequency".into(), "  Mensuelle ".into());
+        let base = routing_portal(vec![("package_show", body.to_string())]).await;
+        let client = loopback_client_with(&base, tn_ckan_client::Capabilities::default());
+        let stated = crate::rows::resource_terms(&client, &profile, &resource).await;
+        assert_eq!(stated.period_start.as_deref(), Some("2019-01-01"));
+        assert_eq!(stated.period_end.as_deref(), Some("2023-12-31"));
+        // Free text, kept as the source wrote it apart from the trimmed blanks.
+        assert_eq!(stated.update_frequency.as_deref(), Some("Mensuelle"));
+        // The source's update indicator is its own, and is not filled from the period.
+        assert_eq!(stated.source_updated_at, None);
+    }
+
     /// Datasets and resources read from a portal other than the default name that
     /// portal (review TEST-10): the one test of the field read from data.gov.tn, which is
     /// also the default, so it could not tell the portal read from a hardcoded value. And

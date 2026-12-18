@@ -653,11 +653,18 @@ fn differences(
 /// schema column and a sentence saying where the reference lists are, and #255 words the
 /// `portal` argument neutrally on the eight tools that repeat it. #284 says what the
 /// taxi governorate filter reads and that `within_km` needs a point.
+///
+/// Raised for #165, which adds `period_start`, `period_end` and `update_frequency` to the
+/// `terms` block of every tool. Advertised schemas carry no property descriptions, so the
+/// cost is the three keys and their types, about 160 bytes a tool and not reducible by
+/// wording: 89,214, 22,487, 11,775 and 18,706 bytes. `tn-opendata-mcp` 83,500 to 89,300,
+/// `tn-ins-mcp` 21,000 to 22,600, `tn-environnement-mcp` 10,800 to 11,900,
+/// `tn-interieur-mcp` 17,600 to 18,800.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 83_500),
-    ("tn-ins-mcp", 21_000),
-    ("tn-environnement-mcp", 10_800),
-    ("tn-interieur-mcp", 17_600),
+    ("tn-opendata-mcp", 89_300),
+    ("tn-ins-mcp", 22_600),
+    ("tn-environnement-mcp", 11_900),
+    ("tn-interieur-mcp", 18_800),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

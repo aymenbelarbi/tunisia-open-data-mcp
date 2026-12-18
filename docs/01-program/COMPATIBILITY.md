@@ -271,6 +271,20 @@ The INS attribution sentence now reads `indicator metadata last edited <ISO 8601
 zone stated>` where it printed the portal's `dd/mm/yyyy hh:mm:ss` unlabelled; the sentence is
 free text and the change is a patch to its wording.
 
+### Covered period and declared update frequency (#165)
+
+`source.terms` gains three optional fields, so this is a minor change: `period_start` and
+`period_end`, the period a dataset covers, and `update_frequency`, the update cadence its
+record declares. Each is the portal's own text, trimmed and cleaned like any portal text, and
+is `null` when the record states nothing (a blank counts as nothing). They come from the
+dataset record (`temporal_startDate`, `temporal_endDate`, `temporal_frequency`) for the
+CKAN-backed tools and the row tools that read a resource through its parent dataset; the INS,
+interior and environment sources state none and carry `null`. Nothing is inferred from the
+rows, the file or the metadata edit date, the frequency string is not interpreted, and no
+caveat is raised when a source looks overdue: frequency is free text, and CKAN has no date
+for when the data last changed (ADR-0004). `source_updated_at` stays the source's own update
+indicator, and `retrieved_at` stays when this product fetched the answer.
+
 ### The one genuinely awkward row
 
 **Adding an enum variant is a minor bump**, but a client that exhaustively

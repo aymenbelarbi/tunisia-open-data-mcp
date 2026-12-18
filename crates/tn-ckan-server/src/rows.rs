@@ -232,7 +232,7 @@ pub(crate) async fn resource_terms(
                 .or(Some(o.name.as_str())),
         )
     });
-    catalog::resource_terms(
+    let terms = catalog::resource_terms(
         portal,
         producer.as_deref(),
         &package.license_id,
@@ -240,7 +240,8 @@ pub(crate) async fn resource_terms(
         &package.license_url,
         updated,
         &mut clean,
-    )
+    );
+    catalog::with_package_period(terms, &package, &mut clean)
 }
 
 /// A column name as shown to the caller: each control character written `\u{82}`.

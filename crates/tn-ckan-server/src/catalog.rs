@@ -590,7 +590,7 @@ pub(crate) fn record_terms(
         .map(str::trim)
         .filter(|d| !d.is_empty())
         .max();
-    resource_terms(
+    let terms = resource_terms(
         portal,
         producer.as_deref(),
         &package.license_id,
@@ -598,7 +598,22 @@ pub(crate) fn record_terms(
         &package.license_url,
         updated,
         clean,
-    )
+    );
+    with_package_period(terms, package, clean)
+}
+
+/// The period and declared update frequency the dataset record states, verbatim and cleaned
+/// as portal text (#165). `null` for each the record leaves out; nothing is inferred from
+/// the resource's dates, the file or the metadata edit date, and the frequency is not read.
+pub(crate) fn with_package_period(
+    terms: tn_mcp_common::terms::SourceTerms,
+    package: &Package,
+    clean: &mut Sanitiser,
+) -> tn_mcp_common::terms::SourceTerms {
+    let start = clean.optional(package.temporal_start_date.as_deref());
+    let end = clean.optional(package.temporal_end_date.as_deref());
+    let frequency = clean.optional(package.temporal_frequency.as_deref());
+    terms.with_period(start.as_deref(), end.as_deref(), frequency.as_deref())
 }
 
 /// [`record_terms`] from the pieces, so a tool that holds a resource and its parent can
