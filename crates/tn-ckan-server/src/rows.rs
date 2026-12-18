@@ -47,7 +47,7 @@ const ROWS: Window = Window::new(50, 500);
 /// Arguments to `query_tabular_dataset`.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct QueryArgs {
-    /// Portal holding the resource. Defaults to `data-gov-tn`.
+    /// Portal holding the resource. Omit for this server's default portal.
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
@@ -84,7 +84,7 @@ pub struct QueryArgs {
 /// Arguments to `read_tabular_resource`.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ReadArgs {
-    /// Portal holding the resource. Defaults to `data-gov-tn`.
+    /// Portal holding the resource. Omit for this server's default portal.
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
@@ -467,7 +467,13 @@ fn not_queryable(
         .filter(|f| !f.is_empty())
         .map(|f| clean.text(f).to_ascii_uppercase());
 
+    // Checked before the format, as the catalog's access hint does: a file on a host that
+    // serves nothing is not worth a `read_tabular_resource` call (#255).
+    let dead_host = crate::catalog::orphaned_host(&resource.url);
     let next_step = match format.as_deref() {
+        _ if dead_host.is_some() => dead_host
+            .map(|(host, why)| crate::catalog::not_retrievable_hint(host, why))
+            .unwrap_or_default(),
         Some("CSV" | "TSV" | "XLSX" | "XLS") => format!(
             "Call `read_tabular_resource` with resource_id `{resource_id}` — this server \
              will download and parse the file and return typed rows."
@@ -785,7 +791,7 @@ impl ReadableAs {
 /// Arguments to `read_pdf_resource`.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct PdfArgs {
-    /// Portal holding the resource. Defaults to `data-gov-tn`.
+    /// Portal holding the resource. Omit for this server's default portal.
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
@@ -1765,6 +1771,85 @@ mod tests {
         assert!(!next_step.contains("Nothing in this server"), "{next_step}");
     }
 
+    /// #255: a CSV on a host the catalog marks dead gets the not-retrievable hint from
+    /// `query_tabular_dataset` as well as from the catalog, and is not sent to the
+    /// tabular reader.
+    #[test]
+    fn a_file_on_a_dead_host_is_not_sent_to_the_tabular_reader() {
+        let profile = PortalProfile::of(PortalId::DataGovTn);
+        for format in ["CSV", "PDF"] {
+            let mut dead = resource(Some(format), false);
+            dead.url = "https://openbaladiati.tn/files/x.csv".into();
+            let envelope = not_queryable(&profile, "res-1", &dead);
+            let QueryOutcome::NotQueryable { next_step, .. } = &envelope.data.outcome else {
+                panic!("expected NotQueryable");
+            };
+            assert!(
+                next_step.contains("not retrievable"),
+                "{format}: {next_step}"
+            );
+            assert!(!next_step.contains("read_tabular_resource"), "{next_step}");
+            assert!(!next_step.contains("read_pdf_resource"), "{next_step}");
+            let catalog_hint =
+                crate::catalog::access_hint(&dead, &mut Sanitiser::new(Budget::default()));
+            assert!(catalog_hint.contains("not retrievable"), "{catalog_hint}");
+        }
+    }
+
+    /// #255: every tool a resource hint names is served by this family and accepts that
+    /// resource: `read_tabular_resource` only spreadsheets and delimited text,
+    /// `read_pdf_resource` only PDFs, `query_tabular_dataset` only DataStore resources.
+    /// Both hints are checked, the catalog's `access` and this module's `next_step`.
+    #[test]
+    fn every_hint_names_a_tool_that_accepts_the_resource() {
+        let served: Vec<String> =
+            crate::server::CkanMcpServer::advertised_for(&[PortalId::DataGovTn])
+                .iter()
+                .map(|tool| tool.name.to_string())
+                .collect();
+        let accepts = |tool: &str, format: &str, active: bool| match tool {
+            "read_tabular_resource" => !active && matches!(format, "CSV" | "TSV" | "XLSX" | "XLS"),
+            "read_pdf_resource" => !active && format == "PDF",
+            "query_tabular_dataset" => active,
+            // Naming a tool this table does not know is a hint nobody checked.
+            _ => false,
+        };
+        let profile = PortalProfile::of(PortalId::DataGovTn);
+        for format in ["CSV", "TSV", "XLSX", "XLS", "PDF", "GEOJSON", "ZIP"] {
+            for active in [false, true] {
+                let resource = resource(Some(format), active);
+                let mut hints = vec![crate::catalog::access_hint(
+                    &resource,
+                    &mut Sanitiser::new(Budget::default()),
+                )];
+                if !active
+                    && let QueryOutcome::NotQueryable { next_step, .. } =
+                        not_queryable(&profile, "res-1", &resource).data.outcome
+                {
+                    hints.push(next_step);
+                }
+                for hint in hints {
+                    for name in hint.split('`').skip(1).step_by(2) {
+                        if !name.contains('_') || name.contains(' ') {
+                            continue;
+                        }
+                        if name == "resource_id" || name.starts_with("resource_id") {
+                            continue;
+                        }
+                        assert!(
+                            served.iter().any(|t| t == name),
+                            "{name} is not served: {hint}"
+                        );
+                        assert!(
+                            accepts(name, format, active),
+                            "`{name}` does not accept a {format} resource (datastore {active}): {hint}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn a_plaintext_portal_adds_its_caveat_to_every_result() {
         let profile = PortalProfile::of(PortalId::Openculture);
@@ -1871,12 +1956,12 @@ mod tests {
         );
     }
 
-    /// #209: the two `openbaladiati` names are off the allowlist, and a resource on either
-    /// is answered with the orphaned-host explanation, not `HostNotAllowed`, and without a
+    /// #209, #384: the two `openbaladiati` names and `www.cmam.tn` (no recorded owner) are
+    /// off the allowlist, and a resource on any of them is answered with the orphaned-host explanation, not `HostNotAllowed`, and without a
     /// client being built (so without a request).
     #[tokio::test]
     async fn a_resource_on_a_removed_orphaned_host_gets_the_explanation_without_a_request() {
-        for host in ["openbaladiati.tn", "app.openbaladiati.tn"] {
+        for host in ["openbaladiati.tn", "app.openbaladiati.tn", "www.cmam.tn"] {
             assert!(!download_allowlist().permits(host));
             let url = Url::parse(&format!("https://{host}/dataset/x/download/a.csv")).unwrap();
             let downloads = Downloads::default();
@@ -1887,6 +1972,11 @@ mod tests {
             assert!(text.contains("not retrievable"), "{host}: {text}");
             assert!(text.contains(host), "{host}: {text}");
             assert!(text.contains("No request was made"), "{host}: {text}");
+            if host == "www.cmam.tn" {
+                // Withheld for want of an owner on record, not reported as a dead host.
+                assert!(text.contains("no recorded URL or fixture"), "{text}");
+                assert!(text.contains("not known to be down"), "{text}");
+            }
             assert!(
                 downloads
                     .clients

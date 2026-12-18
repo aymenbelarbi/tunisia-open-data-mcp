@@ -342,6 +342,22 @@ mod tests {
     }
 
     #[test]
+    fn every_operation_is_a_post_the_http_client_permits() {
+        for operation in [
+            Operation::GetStructure,
+            Operation::GetDimensionElements,
+            Operation::GetData,
+            Operation::GetDataBorders,
+        ] {
+            let path = format!("/WebApi/{}", operation.path());
+            assert!(
+                tn_http::READ_ONLY_POST_PATHS.contains(&path.as_str()),
+                "{path} would be refused by the HTTP client"
+            );
+        }
+    }
+
+    #[test]
     fn operation_paths_are_the_measured_ones() {
         assert_eq!(Operation::GetStructure.path(), "GetStructure");
         assert_eq!(

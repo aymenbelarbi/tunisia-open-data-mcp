@@ -21,7 +21,7 @@ carries the date it was measured; REVERIFY § 4 lists what was not re-measured a
 | MCP-07 environnement | TYPO3 static files | Yes | 7 files (2026-08-01) | n/a | Low | parser/file safety | Shared `tabular` crate |
 | MCP-08 industrie | down; cause not observable | **No — HTTP 503** on every path since 2026-08-17 | 0 | n/a | n/a | portal offline | **Parked** |
 | MCP-09 registre | Django | **Intermittently** — 502 about four times in five; 502 on 2026-12-11. Was transport failure after 5 attempts on 2026-08-03 (RECON § 6.2) | **6 (3 test, 0 open)** (2026-08-17) | none | Low | 502s; near-zero content | **No server built** — issue #34 |
-| MCP-10 openbaladiati | WordPress | Yes, no dataset API (137 REST routes, none for datasets, 2026-12-11) | ~204 resources (2026-08-01) | n/a | n/a | no machine interface | **Parked** — via MCP-01 |
+| MCP-10 openbaladiati | WordPress, now a sixteen-post affiliate blog | Yes, no dataset API (137 REST routes, none for datasets, 2026-12-11); `app.openbaladiati.tn` does not resolve | 1,194 harvested resources on the national catalogue, all dead (12 of 12 sampled answered 404, 2026-08-17) | n/a | n/a | no machine interface, no municipal content | **Parked** — no server; both hosts are off the allowlist (#209) |
 
 **Reachability is as of the last recorded probe**, not a permanent property. MCP-06 and
 MCP-09 answered during the first reconnaissance pass on 2026-08-01 and stopped answering
@@ -53,7 +53,7 @@ to surface to operators, not something to hide.
 **Three portals are measurably flaky**: registre returned 502 on ~10 consecutive attempts,
 interieur resets TCP connections and rejects HEAD, and INS returned a transient DNS
 failure. Retry with backoff is a baseline requirement, and live tests must stay out of
-required CI.
+the local gate.
 
 **The registre row above says "transport failure after 5 attempts", and that phrasing is
 deliberate.** Five was the shared default, and a host failing in correlated bursts needs a

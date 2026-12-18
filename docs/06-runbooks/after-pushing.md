@@ -1,108 +1,88 @@
-# After Pushing — local gates are not CI
+# After Pushing — the local gate is the verdict
 
-**Read the workflow result for the commit you just pushed.** Not the previous one, and not
-"the tests passed locally".
+**The verdict on a commit is the result of `./scripts/ci-local.sh` on that exact commit.**
+GitHub Actions does not run on this account (owner decision of 2026-12-13), so there is no
+workflow run to read and nothing to wait for. A passing run on the previous commit, or
+"the tests passed locally" for a subset of the steps, is not a verdict.
 
-This runbook exists because that was skipped. `pdf-extract` was added on 2026-08-03 and
-pulled in a crate carrying an advisory published five weeks earlier; `Security scan` went red
-on that commit and stayed red for **seven** more, each reported as green on the strength of a
-local run. Local gates cannot catch it — `cargo audit` and `cargo deny` are CI-only, by
-design, because they need the advisory database.
+This runbook exists because that was once skipped. `pdf-extract` was added on 2026-08-03 and
+pulled in a crate carrying an advisory published five weeks earlier; the security scan went
+red on that commit and stayed red for seven more, each reported as green on the strength of a
+local run that did not include `cargo audit` and `cargo deny`. The local gate now includes
+them.
 
 ## The check
 
-The runs for the commit you pushed, with the `gh` CLI (REST, so it works where GraphQL is
-refused):
+Before you push, and again if the commit changes:
+
+```sh
+git status --short              # empty: the run covers what will be pushed
+git rev-parse HEAD              # the commit the run must name
+./scripts/ci-local.sh           # every step PASS; the last lines count the steps
+```
+
+- [ ] Every step reports `PASS`, and the run was made on the commit you are pushing. A change
+      to any file after the run is a new commit that needs a new run.
+- [ ] The summary of the run is in the pull request, as `.github/pull_request_template.md`
+      asks. It is the only proof the gate ran, because nothing else records it.
+- [ ] A step that failed is fixed or explained **before** the next push, so the failure is
+      attached to the commit that caused it and not inherited by the next ones.
+
+What the gate runs, what replaces each workflow, and what no local run covers (the macOS and
+Windows test runs, the fuzzers, the live portal checks, scheduled scans) is in
+[`local-gate.md`](local-gate.md). The commands the gate runs are read from the workflows, and
+`tests/conformance/tests/ci_parity.rs` holds `CONTRIBUTING.md` and the local runner to them, so
+the documented commands cannot drift from what is run.
+
+## What a local run cannot see
+
+A run is a point in time. Advisories are published after a merge, and nothing here runs on a
+timer, so a lockfile that passed on Monday can fail on Friday with no commit in between.
+Run `./scripts/ci-local.sh --job audit` (and `--job deny`) by hand before a release and
+whenever a dependency changes. Portal changes are found the same way: the live suites in
+[`smoke-tests.md`](smoke-tests.md) are run by hand.
+
+## If GitHub Actions runs again
+
+Its verdict is an additional signal. It does not replace the local one, and a red local step
+is not overruled by a green run there. When a run exists for a commit, read it with `gh`
+(REST, so it works where GraphQL is refused):
 
 ```sh
 sha=$(git rev-parse HEAD)
 gh api "repos/{owner}/{repo}/actions/runs?head_sha=$sha" \
   --jq '.workflow_runs[] | [.name, .status, .conclusion // "-", .html_url] | @tsv'
-# and each job of one run, with the runner it got:
 gh api "repos/{owner}/{repo}/actions/runs/<run-id>/jobs" \
   --jq '.jobs[] | [.name, .conclusion // .status, .runner_id, (.steps | length)] | @tsv'
 ```
 
-`gh run list --commit "$sha"` prints the same when `gh`'s GraphQL commands are available.
-A run that never started shows `0` as its runner and no steps; see below.
-
-- [ ] `CI` — concluded, and **`success`**. A *cancelled* run is not a pass; it is a commit
-      with no verdict.
-- [ ] `Security scan` — `cargo-audit`, `cargo-deny` and the SBOM. Fails on informational
-      advisories too, deliberately.
-- [ ] `Docs check`.
-- [ ] If a job is red, fix or accept it **before** the next push, so the failure is attached
-      to the commit that caused it rather than inherited by six others.
-
-## First ask whether the job ran at all
-
-A red job is not always a failing job. On 2026-08-06 every job in all three workflows went
-red for five consecutive commits **without a single step executing** — GitHub had stopped
-assigning runners, and the same "failure" appeared on `docs-check.yml`, which is one ubuntu
-step running one shell script. No code change can do that, and bisecting for one wastes a day.
-It happened again on 2026-09-14, with the same signature.
-
-Three signals, any of which settles it:
+A *cancelled* run is not a pass. A red job is not always a failing job: when GitHub assigns no
+runner, every job goes red with no step executed. Three signals, any of which settles it:
 
 - the job's `runner_id` is `0` and `runner_name` is empty;
-- the job object has **no `steps` array**, and `get_job_logs` returns HTTP 404;
+- the job object has no `steps` array, and the job's logs return HTTP 404;
 - the run finished in seconds rather than minutes, and its log archive is an empty ZIP.
 
-Compare against a job you know ran: it will have a real `runner_id`, a full step list, and
-downloadable logs. The 2026-09-07 `Security scan` is a good control — runner `1000005008`,
-nine steps, and a `cargo audit` failure that is a genuine finding about the lockfile.
+A job with a real runner and a full step list that failed, failed on its merits. Both mistakes
+have been made here: a real outage bisected as if it were a code failure, and real code
+failures left unread as if they were an outage. When the cause is upstream of the repository
+(exhausted Actions minutes, a spending limit, Actions disabled, a GitHub incident), the reason
+is a banner on the job page in the UI; the API returns `403` for it. Record it in an issue
+naming the commits affected.
 
-**Then ask the opposite question.** A job with a real runner and a full step list failed on
-its merits, and no amount of runner history explains it away. Both mistakes have been made
-here, a month apart: a real outage bisected as if it were a code failure, and real code
-failures left unread as if they were an outage.
+## History
 
-When that is what happened, the failure is upstream of the repository — usually exhausted
-Actions minutes or a spending limit, occasionally Actions being disabled or a GitHub incident.
-The reason is shown as a banner on the job page in the UI; it is **not** in the API, which
-returns `403` for the check-run annotations, the check suite and `/actions/permissions` alike.
-
-- [ ] Record it in an issue naming the commits affected, and list which gates were verified
-      locally instead — and which could not be, because a local run is Linux only and the
-      matrix is not.
-
-## This is the current state, not a hypothetical — and it has changed twice
-
-Runners were absent from 2026-08-06. **They came back.** Every push of 2026-09-03 got a real
-run: real `runner_id`s, full step lists, a CI run that took twelve minutes and forty-three
-seconds. The last job to reach a runner ran on 2026-09-07. By the scheduled scans of
-2026-09-14 they were gone again, with all three signals above. **They came back a second
-time on 2026-10-05** and have been allocated every week since. Tracked as **#49**, closed on
-2026-11-27; the consequences for releasing are in
-[`../04-ops-reference/RELEASE.md`](../04-ops-reference/RELEASE.md).
-
-**Neither transition was noticed, and the first one cost more.** Twelve commits went out on
-2026-09-03 on the assumption that nothing would pick them up. Everything picked them up, and
-the verdict was red on the merits: `Test` failed on ubuntu, macOS and windows at
-`cargo test --workspace --all-targets`; `Safety guards` failed on its TLS-bypass grep;
-`Security scan` failed `cargo audit --deny warnings`. This file was added that morning, second
-of the twelve, and its own opening instruction was not followed for any of them. The red stood
-for two weeks.
-
-So the assumption to distrust is not *"the tests passed locally"* — that one is already on
-this page. It is **"there is no runner, so there is no verdict to read."** That was true for
-four weeks, false on at least 2026-09-03 and 2026-09-07, true again by 2026-09-14, and false
-from 2026-10-05. **The second recovery went unnoticed for seven weeks**, during which the
-Security scan failed on a real runner every Monday and nobody read it. Which state holds
-today is a question with an answer, and reading it takes a minute. Documents in this
-repository no longer state it; `archive_readme.rs` fails if one starts to again.
-
-The local gauntlet is still not a substitute — `./scripts/ci-local.sh` runs the steps
-`ci.yml`, `docs-check.yml` and `security-scan.yml` run, read from the workflows, but on one operating system.
-It compiles for Windows when the cross target is installed (`CONTRIBUTING.md` says how),
-which is what a Windows leg most often fails on; the Windows and macOS tests themselves
-need a runner.
-`CONTRIBUTING.md`'s commands were once weaker than CI and reported green on a tree CI was
-failing; `tests/conformance/tests/ci_parity.rs` holds them, and the local runner, to it.
+Runners were absent from 2026-08-06; five commits went red with no step executing. They
+returned for 2026-09-03 to 2026-09-07, were gone again by 2026-09-14, and were allocated every
+week from 2026-10-05. Neither change was noticed when it happened. On 2026-09-03 twelve commits
+went out on the assumption that nothing would pick them up; the run was red on the merits on
+all three platforms and stayed red for two weeks. After 2026-10-05 the weekly security scan
+failed on a real runner for seven weeks and nobody read it. On 2026-12-13 the owner decided
+not to count on Actions, and the local gate became the gate of record (#346). Which state
+holds today is a question with an answer in the Actions tab; documents here do not state it,
+and `archive_readme.rs` fails if one starts to.
 
 ## Before a release
 
-Release readiness is not a checklist here — it is
-[`../04-ops-reference/RELEASE.md`](../04-ops-reference/RELEASE.md), which carries the pre-tag
-commands, what a release produces, and the two routes to a published tag that are currently
-shut.
+[`release-local.md`](release-local.md) is the release procedure and
+[`../04-ops-reference/RELEASE.md`](../04-ops-reference/RELEASE.md) is the guide behind it.

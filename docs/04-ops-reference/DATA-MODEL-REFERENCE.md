@@ -68,7 +68,7 @@ Do not assume DataStore types are meaningful; carry the declared type and the ra
       <Period><StartYear>…</StartYear><FinishYear>…</FinishYear></Period>
 ```
 
-**78 cubes.** Ids are `C_NSO` plus 77 `OBJ<digits>`. Dimension ids are either shared
+**78 cubes** (on 2026-08-01). Ids are `C_NSO` plus 77 `OBJ<digits>`. Dimension ids are either shared
 (`UNITS`, `RDS_DICT_INDICATORS_NSO`, `RDS_DICT_REGIONS_NSO`) or per-cube (`OBJ<digits>`).
 Elements are bare integers. `Attribution` is mandatory on every data-bearing response —
 make the observation struct unconstructable without it.
@@ -95,10 +95,11 @@ dimension ids are resolved from the cube and never accepted as tool arguments �
 
 This section named nine model types before any of them existed. Six were built under
 different names, two were **deliberately not built**, and one turned out to be two types.
-What follows is the tree, verified 2026-08-04 against `cargo doc`.
+What follows is the tree, as of 2026-12-18.
 
-Every one of these is returned inside a `ResultEnvelope<T>` — never bare — so a caller
-always gets provenance and caveats alongside the data.
+Every one of these is returned inside a `ResultEnvelope<T>` — never bare, except the generic
+`search` and `fetch` documents below — so a caller always gets provenance and caveats
+alongside the data.
 
 | Model | Type, and where it lives | Tools returning it |
 |---|---|---|
@@ -113,7 +114,10 @@ always gets provenance and caveats alongside the data.
 | Rows from the DataStore | `rows::QueryResult`, whose `QueryOutcome` is `Rows` **or** `NotQueryable` | `query_tabular_dataset` |
 | Rows from a file | `rows::TabularResult` | `read_tabular_resource` |
 | Pages from a PDF | `rows::PdfResult` | `read_pdf_resource` |
-| An agency inventory | `tn_html_crawl::InventoryTable` | `read_environment_inventory` |
+| An agency inventory | `tn_html_crawl::InventoryTable`, and the list of them as `WorkbookList` | `read_environment_inventory`, `list_environment_inventories` |
+| An interior dataset | `InteriorDatasetDetail`, in `DatasetSearch` for a search; `AdministrativeDivisions` for the division hierarchy | `get_interior_dataset`, `search_interior_datasets`, `get_administrative_divisions` |
+| Portals, themes, organisations | `PortalReport` (a list), `ThemeList`, `OrganizationList` | `list_portals`, `list_themes`, `list_organizations` |
+| A generic search hit and document | `tn_mcp_common::SearchHits` (each `SearchHit` has `id`, `title`, `text`, `url`, `terms`, `portal`, `retrieved_at`) and `FetchedDocument`; not wrapped in an envelope | `search`, `fetch` on every server |
 | An INS series | `observations::AttributedLine` (attribution once, coordinates and their names, `Point`s), in `AttributedSeries` | `get_ins_observations` |
 | An INS indicator | `server::IndicatorMatch`, in `IndicatorSearch` | `search_ins_indicators` |
 | An INS cube | `server::CubeSummary` / `CubeDetail` | `list_ins_cubes`, `describe_ins_cube` |
@@ -138,7 +142,10 @@ always gets provenance and caveats alongside the data.
 
 ### Every result carries an envelope
 
-`ResultEnvelope<T>` (`tn-mcp-common`) is `data`, `source`, `caveats` and `warnings`.
+`ResultEnvelope<T>` (`tn-mcp-common`) is `data`, `source`, `caveats` and `warnings`. `source`
+(`Provenance`) holds the portal, the URL, the time the data was retrieved and `terms`: the
+producer, the licence as published, the source's update date and the register ids of the sources
+behind the result and whether this product derived it ([`reuse-conditions-register.md`](../07-reference/reuse-conditions-register.md)).
 Construct it with `for_portal(data, portal, url, at)`, which takes the source URL as a
 required argument — `list_portals` alone uses `for_server`, because its answer is a
 measurement this process took rather than a document it read.

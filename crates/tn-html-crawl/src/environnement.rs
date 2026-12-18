@@ -81,6 +81,12 @@ impl EnvironnementClient {
         &self.http
     }
 
+    /// Whether a download of `url` would pass this client's host allowlist.
+    #[must_use]
+    pub fn permits(&self, url: &Url) -> bool {
+        self.http.permits(url)
+    }
+
     /// Build a client.
     ///
     /// # Errors

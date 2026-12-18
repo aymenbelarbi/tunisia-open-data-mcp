@@ -192,8 +192,10 @@ async fn upstream(
     let asked = Arc::new(Mutex::new(Vec::new()));
     let log = Arc::clone(&asked);
     let answer = Arc::new(answer);
+    let recorded_as = base.clone();
     tokio::spawn(async move {
         while let Ok((mut socket, _)) = listener.accept().await {
+            let recorded_as = recorded_as.clone();
             let log = Arc::clone(&log);
             let answer = Arc::clone(&answer);
             tokio::spawn(async move {
@@ -229,6 +231,7 @@ async fn upstream(
                     body,
                 };
                 log.lock().unwrap().push(asked.path.clone());
+                tn_conformance::requests::record(&recorded_as, &asked.method, &asked.path);
                 let (status, content_type, body) = answer(&asked);
                 let head = format!(
                     "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\n\
@@ -417,6 +420,25 @@ fn assert_clean(server: &str, report: &Report) {
         "{server}: these calls returned a hidden character the upstream sent:\n\n{}",
         report.leaked.join("\n\n")
     );
+    // Every `fetch` that returned a document starts its text with the untrusted-source
+    // notice, and each of these servers returns at least one, so the check is not vacuous
+    // (#211).
+    let documents: Vec<&String> = report
+        .answers
+        .iter()
+        .filter(|(tool, text)| tool == "fetch" && !text.contains("\"isError\":true"))
+        .map(|(_, text)| text)
+        .collect();
+    assert!(
+        !documents.is_empty(),
+        "{server}: no `fetch` returned a document, so the notice was not checked"
+    );
+    for text in documents {
+        assert!(
+            text.contains("Untrusted source text"),
+            "{server}: a fetched document lacks the untrusted-source notice: {text}"
+        );
+    }
 }
 
 // ---------------------------------------------------------------------------- INS
@@ -667,6 +689,7 @@ async fn no_ins_tool_returns_a_hidden_character_from_a_hostile_portal() {
     .await;
 
     assert_clean("tn-ins-mcp", &report);
+    tn_conformance::requests::assert_read_only(&base, 3);
     let paths = asked.lock().unwrap().clone();
     for operation in ["GetStructure", "GetDimensionElements", "GetData"] {
         assert!(
@@ -792,6 +815,7 @@ async fn no_environment_tool_returns_a_hidden_character_from_a_hostile_site() {
     .await;
 
     assert_clean("tn-environnement-mcp", &report);
+    tn_conformance::requests::assert_read_only(&base, 2);
     let paths = asked.lock().unwrap().clone();
     assert!(
         paths.iter().any(|path| path.ends_with(".xlsx")),
@@ -883,6 +907,7 @@ async fn no_interior_tool_returns_a_hidden_character_from_a_hostile_site() {
     .await;
 
     assert_clean("tn-interieur-mcp", &report);
+    tn_conformance::requests::assert_read_only(&base, 3);
     let paths = asked.lock().unwrap().clone();
     for wanted in ["/fr/datas/index", "/fr/catalog/", "/ar/catalog/"] {
         assert!(

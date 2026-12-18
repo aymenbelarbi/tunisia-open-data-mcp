@@ -48,6 +48,8 @@ pub use divisions::{
 pub use environnement::{EXPECTED_WORKBOOKS, EnvironnementClient, HOST, OPEN_DATA_PAGE, Workbook};
 /// `fetch`'s argument on the environment server, named apart from the other servers' own.
 pub use environnement_server::DeepFetchArgs as EnvironnementFetchArgs;
+/// `search`'s argument on the environment server, named apart from the other servers' own.
+pub use environnement_server::DeepSearchArgs as EnvironnementSearchArgs;
 pub use environnement_server::{
     EnvironnementMcpServer, InventoryTable, ReadArgs, WorkbookList, WorkbookSummary,
 };

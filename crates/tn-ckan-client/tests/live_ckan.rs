@@ -390,3 +390,44 @@ async fn a_missing_dataset_is_a_4xx_not_a_two_hundred() {
         }
     }
 }
+
+/// #235: whether a portal's DataStore fields carry `info` (a label, notes). No recorded
+/// response shows it, so this prints what each portal answers for one resource whose id
+/// is recorded in the survey fixtures: capture the output as a fixture, then pin a
+/// test on it. The national catalogue has no recorded DataStore resource and is not
+/// covered here. Read-only; asserts only that the call answers.
+#[tokio::test]
+#[ignore = "reaches catalog.agridata.tn, openculture.gov.tn and the transport portal; run deliberately"]
+async fn datastore_fields_report_whether_the_portal_supplies_info() {
+    let cases = [
+        (
+            CkanClientConfig::agridata().unwrap(),
+            "aad3a977-bc2f-461f-a3fd-a5260cc588fd",
+        ),
+        (
+            CkanClientConfig::openculture().unwrap(),
+            "3c819ce4-c3f7-4f1b-8e54-1573ea43ee05",
+        ),
+        (
+            CkanClientConfig::transport().unwrap(),
+            "c7b11fad-3da8-4f67-a8da-c7ef33cd1233",
+        ),
+    ];
+    for (config, resource) in cases {
+        let client = CkanClient::connect(config).await.expect("portal connects");
+        let page = client
+            .datastore_search(resource, 1, 0)
+            .await
+            .expect("the recorded resource answers");
+        for field in &page.fields {
+            eprintln!(
+                "{resource} {:?}: type={:?} label={:?} notes={:?} info={:?}",
+                field.id,
+                field.field_type,
+                field.label(),
+                field.notes(),
+                field.info
+            );
+        }
+    }
+}

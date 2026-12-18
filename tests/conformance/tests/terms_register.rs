@@ -132,12 +132,13 @@ fn removing_an_entry_fails_the_check() {
     );
 
     let mut r = register().clone();
-    r.entries.retain(|e| e.id != "host:www.cmam.tn");
+    r.entries
+        .retain(|e| e.id != "host:www.marchespublics.gov.tn");
     let found = problems(&r);
     assert!(
         found
             .iter()
-            .any(|p| p.contains("`www.cmam.tn` has no entry")),
+            .any(|p| p.contains("`www.marchespublics.gov.tn` has no entry")),
         "{found:?}"
     );
 }

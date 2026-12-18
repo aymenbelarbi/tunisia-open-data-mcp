@@ -236,7 +236,7 @@ pub async fn find_lines(
     let mut clean = Sanitiser::new(Budget::default());
     let package = client.package_show(DATASET).await?;
 
-    let wanted: Vec<(&str, String, Option<String>)> = package
+    let all: Vec<(&str, String, Option<String>)> = package
         .resources
         .iter()
         .filter(|r| r.datastore_active)
@@ -245,15 +245,28 @@ pub async fn find_lines(
             let governorate = governorate_of(&title);
             (r.id.as_str(), title, governorate)
         })
-        // Filtering by governorate before fetching turns twenty requests into
-        // one when the caller named a governorate, which is the common case.
-        .filter(|(_, _, governorate)| {
-            args.governorate.as_deref().is_none_or(|needle| {
-                governorate
-                    .as_ref()
-                    .is_some_and(|g| tn_mcp_common::same_place(g, needle))
-            })
+        .collect();
+    // The governorates the titles do name, for the caveat when a filter matches none.
+    let mut known: Vec<String> = all.iter().filter_map(|(_, _, g)| g.clone()).collect();
+    known.sort_unstable();
+    known.dedup();
+    let matches_filter = |governorate: &Option<String>| {
+        args.governorate.as_deref().is_none_or(|needle| {
+            governorate
+                .as_ref()
+                .is_some_and(|g| tn_mcp_common::same_place(g, needle))
         })
+    };
+    let attributed_match = all.iter().any(|(_, _, g)| g.is_some() && matches_filter(g));
+    // Filtering by governorate before fetching turns twenty requests into one when the
+    // caller named a governorate, which is the common case. A resource whose title names
+    // no governorate (the recorded Djerba and Ben Guerdane lines, both Medenine) cannot be
+    // ruled out by its title, so it is read too, its lines carry no governorate, and a
+    // caveat names it: dropping it silently told a Medenine caller there were no lines
+    // (#284). No title-to-governorate override is kept, which would go stale.
+    let wanted: Vec<(&str, String, Option<String>)> = all
+        .into_iter()
+        .filter(|(_, _, governorate)| governorate.is_none() || matches_filter(governorate))
         .collect();
 
     // One cached, single-flighted read per line resource, at most `FAN_OUT_CONCURRENCY` at
@@ -281,6 +294,7 @@ pub async fn find_lines(
     let mut unreadable_reads: Vec<crate::fanout::LegFailure> = Vec::new();
     let mut age = tn_mcp_common::CacheAge::NOW;
     let mut no_column: Vec<String> = Vec::new();
+    let mut unattributed: Vec<String> = Vec::new();
     let mut blank_rows = 0_usize;
     let mut read = 0_usize;
     let mut truncated = false;
@@ -316,7 +330,12 @@ pub async fn find_lines(
             source_resource: clean.text(title),
             from_consumed_header: true,
         };
-        if keeps(&header, args.query.as_deref(), args.governorate.as_deref()) {
+        // An unattributed resource is not filtered on a governorate it does not name.
+        let filter = governorate.as_ref().and(args.governorate.as_deref());
+        if governorate.is_none() && args.governorate.is_some() {
+            unattributed.push(clean.text(title));
+        }
+        if keeps(&header, args.query.as_deref(), filter) {
             lines.push(header);
         }
 
@@ -345,7 +364,7 @@ pub async fn find_lines(
                 source_resource: clean.text(title),
                 from_consumed_header: false,
             };
-            if keeps(&line, args.query.as_deref(), args.governorate.as_deref()) {
+            if keeps(&line, args.query.as_deref(), filter) {
                 lines.push(line);
             }
         }
@@ -447,6 +466,28 @@ pub async fn find_lines(
                  `resources_read`: {}",
                 no_column.len(),
                 no_column.join("; ")
+            ),
+        });
+    }
+    if !unattributed.is_empty() {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{} resource(s) whose title names no governorate were read and are included \
+                 without attribution, so their lines may belong to any governorate: {}",
+                unattributed.len(),
+                unattributed.join("; ")
+            ),
+        });
+    }
+    if let Some(needle) = args.governorate.as_deref()
+        && !attributed_match
+    {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "no resource title names the governorate {:?}, so it was not matched by title (resources with no governorate in their title are still read); the \
+                 titles name: {}",
+                clean.text(needle),
+                known.join("; ")
             ),
         });
     }
@@ -596,6 +637,96 @@ mod tests {
             .await
             .expect_err("past the end");
         assert_eq!(past.kind(), tn_mcp_common::ToolErrorKind::InvalidArguments);
+    }
+
+    /// The partial-coverage caveats of an answer.
+    fn notes(found: &ResultEnvelope<TaxiLines>) -> Vec<String> {
+        found
+            .caveats
+            .iter()
+            .filter_map(|c| match c {
+                Caveat::PartialCoverage { detail } => Some(detail.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// #284: a governorate filter no longer drops a resource whose title names no
+    /// governorate without saying so (the recorded Djerba line, which is Medenine's).
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_governorate_filter_reads_and_names_resources_whose_title_names_none() {
+        let client = taxi_portal(
+            &[
+                "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Sfax",
+                "LIGNES DES TAXIS COLLECTIFS - Djerba",
+            ],
+            &["Ligne A"],
+        )
+        .await;
+        let args = TaxiArgs {
+            query: None,
+            governorate: Some("Medenine".to_owned()),
+            limit: Some(50),
+            offset: None,
+        };
+        let found = find_lines(&client, &crate::fanout::cache(), &args)
+            .await
+            .expect("an answer");
+        assert!(
+            found
+                .data
+                .lines
+                .iter()
+                .any(|l| l.source_resource.contains("Djerba") && l.governorate.is_none()),
+            "the Djerba line is dropped: {:?}",
+            found.data.lines
+        );
+        assert!(
+            found
+                .data
+                .lines
+                .iter()
+                .all(|l| !l.source_resource.contains("Sfax")),
+            "Sfax is another governorate"
+        );
+        let notes = notes(&found);
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("names no governorate") && n.contains("Djerba")),
+            "{notes:?}"
+        );
+    }
+
+    /// #284: a governorate no title names answers with a caveat saying so and listing the
+    /// governorates the titles do name.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_governorate_that_matches_no_resource_is_explained() {
+        let client = taxi_portal(
+            &[
+                "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Sfax",
+                "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Ariana",
+            ],
+            &["Ligne A"],
+        )
+        .await;
+        let args = TaxiArgs {
+            query: None,
+            governorate: Some("Kebili".to_owned()),
+            limit: Some(50),
+            offset: None,
+        };
+        let found = find_lines(&client, &crate::fanout::cache(), &args)
+            .await
+            .expect("an answer");
+        assert_eq!(found.data.matched, 0);
+        let notes = notes(&found);
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("no resource title names") && n.contains("Sfax")),
+            "{notes:?}"
+        );
     }
 
     /// #158: a resource with no column to read a line from is named in a caveat and is

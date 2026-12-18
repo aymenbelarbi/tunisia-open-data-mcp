@@ -31,7 +31,7 @@ not consulted: a cell shown as `5.00` that holds 5 is returned as 5.
 ## Dates
 
 - A workbook date cell is rendered as ISO 8601: `2023-03-15`, or `2023-03-15T23:59:59` when it
-  has a time. A duration is `h:mm:ss`.
+  has a time (`.mmm` is added when it has milliseconds). A duration is `h:mm:ss`.
 - A date-formatted cell whose number is outside what a date can be (negative, or past
   9999-12-31) is returned as `#INVALID_DATE:<the number>` and counted in a caveat. It is never
   clamped to a plausible date.

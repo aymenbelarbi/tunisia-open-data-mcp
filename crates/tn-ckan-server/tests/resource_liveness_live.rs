@@ -246,11 +246,19 @@ fn recorded_ratio(host: &str) -> Option<(usize, usize)> {
 /// own catalogue, which has not answered since 2026-10-12. Taking it out of
 /// `ORPHANED_HOSTS` on this catalogue's evidence alone would stop `access_hint` warning
 /// about those URLs the day transport answers again (review CODE-13).
-const LEFT_THIS_CATALOGUE: &[(&str, &str)] = &[(
-    "41.231.38.254",
-    "gone from the national catalogue by 2026-12-11; transport's, which held the rest, \
-     could not be checked",
-)];
+const LEFT_THIS_CATALOGUE: &[(&str, &str)] = &[
+    (
+        "41.231.38.254",
+        "gone from the national catalogue by 2026-12-11; transport's, which held the rest, \
+         could not be checked",
+    ),
+    // Kept out of the download list for want of a recorded owner (#384), not because it is
+    // dead: no URL on it is on record in this catalogue, and a header request answered 200.
+    (
+        "www.cmam.tn",
+        "withheld for ownership, not liveness; no catalogue URL on record (#384)",
+    ),
+];
 
 #[allow(
     dead_code,

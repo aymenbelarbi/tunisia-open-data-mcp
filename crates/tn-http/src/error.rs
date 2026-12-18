@@ -93,6 +93,44 @@ pub enum HttpError {
         to: String,
     },
 
+    /// A redirect chain ran into the hop cap without reaching a resource.
+    ///
+    /// The cap is this client's decision, like [`Self::RedirectedOffAllowlist`], and the
+    /// same chain comes back on a retry: a portal that redirects every URL to itself is
+    /// the case on record. Until #210 the policy stopped at the cap and the last 3xx
+    /// response was returned as if it were the resource.
+    #[error("{host} redirected more than {limit} times without reaching a resource")]
+    TooManyRedirects {
+        /// The host that answered with the last redirect.
+        host: String,
+        /// The number of hops this client follows.
+        limit: usize,
+    },
+
+    /// The portal answered with a 3xx that this client did not follow, and a redirect
+    /// page is not a resource.
+    ///
+    /// A 300, a 304 nobody asked for, or a 301/302 without a usable `Location`. Not
+    /// retried: the same answer comes back.
+    #[error("{host} answered with redirect status {status} and no resource to follow")]
+    UnexpectedRedirectStatus {
+        /// The host that answered.
+        host: String,
+        /// The 3xx status code.
+        status: u16,
+    },
+
+    /// A POST to a path that is not one of the INS query operations.
+    ///
+    /// This family is read-only. The one portal that needs a POST for a read, the INS
+    /// statistics service, is let through at four known paths; any other POST is refused
+    /// before a request is made (#212).
+    #[error("POST to `{path}` is refused: this client posts only to the INS query operations")]
+    PostNotPermitted {
+        /// The path that was refused.
+        path: String,
+    },
+
     /// A URL that cannot be checked against the allowlist at all.
     #[error("url has no host and cannot be checked against the allowlist: {url}")]
     UrlMissingHost {

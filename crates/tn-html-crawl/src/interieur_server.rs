@@ -650,28 +650,30 @@ impl InterieurMcpServer {
             }
         }
 
-        Ok(Json(tn_mcp_common::FetchedDocument {
-            id: id.to_string(),
-            title: detail.data.title.clone(),
-            text,
-            url: Some(detail.data.source_page.clone()),
-            // Inherited from the envelope rather than stamped again. `get_interior_dataset`
-            // has already dated this answer correctly — including subtracting the age when
-            // the page came from a cache the portal would not refresh — and re-reading the
-            // clock here would put a second, disagreeing timestamp on the same data. That
-            // is the drift `DocumentMetadata::new`'s own doc warns about, in the one place
-            // that had the right answer already in hand.
-            metadata: Some(tn_mcp_common::DocumentMetadata {
-                portal: PORTAL.to_owned(),
-                retrieved_at: detail.source.retrieved_at.clone(),
-                terms: detail.source.terms.clone(),
-                caveats: detail
-                    .caveats
-                    .iter()
-                    .map(tn_mcp_common::Caveat::describe)
-                    .collect(),
-            }),
-        }))
+        Ok(Json(tn_mcp_common::FetchedDocument::new(
+            tn_mcp_common::FetchedParts {
+                id: id.to_string(),
+                title: detail.data.title.clone(),
+                text,
+                url: Some(detail.data.source_page.clone()),
+                // Inherited from the envelope rather than stamped again. `get_interior_dataset`
+                // has already dated this answer correctly — including subtracting the age when
+                // the page came from a cache the portal would not refresh — and re-reading the
+                // clock here would put a second, disagreeing timestamp on the same data. That
+                // is the drift `DocumentMetadata::new`'s own doc warns about, in the one place
+                // that had the right answer already in hand.
+                metadata: Some(tn_mcp_common::DocumentMetadata {
+                    portal: PORTAL.to_owned(),
+                    retrieved_at: detail.source.retrieved_at.clone(),
+                    terms: detail.source.terms.clone(),
+                    caveats: detail
+                        .caveats
+                        .iter()
+                        .map(tn_mcp_common::Caveat::describe)
+                        .collect(),
+                }),
+            },
+        )))
     }
 
     /// Crawl every listing page once, and keep it.

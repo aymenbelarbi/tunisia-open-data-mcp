@@ -61,7 +61,6 @@ const UNEXERCISED: &[(&str, &str)] = &[
         "www.marchespublics.gov.tn",
         "https://www.marchespublics.gov.tn/",
     ),
-    ("www.cmam.tn", "https://www.cmam.tn/"),
     // Both transport hosts inherit `TunTrust` from the `.transport.tn` suffix
     // rather than from anything anyone verified against them directly. The
     // suffix rule is the reasoning; this is the check.

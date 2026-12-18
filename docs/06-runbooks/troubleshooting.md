@@ -26,8 +26,8 @@ openssl x509 -inform DER -in /tmp/inter.crt -noout -subject -dates
 ```
 It should be `Sectigo Public Server Authentication CA DV R36`, valid to 2036-03-21.
 
-**Never** set `danger_accept_invalid_certs` or pass `-k`. CI greps for these and fails the
-build. If the pin has expired or the portal has fixed its chain, update the pin — do not
+**Never** set `danger_accept_invalid_certs` or pass `-k`. The `Safety guards` step of the
+local gate (`./scripts/ci-local.sh`) greps for these and fails. If the pin has expired or the portal has fixed its chain, update the pin — do not
 bypass verification.
 
 Affects MCP-01 and MCP-09 (both are `*.data.gov.tn`).
@@ -81,7 +81,7 @@ different verification path.
 **Do not "fix" this by relaxing verification.** The name constraint is doing its job;
 the CA is not authorised for that name. Either add the middlebox CA to the system trust
 store with constraints that cover the portals, or route these hosts around the proxy.
-CI fails the build if a verification bypass appears anywhere in the tree.
+The local gate fails if a verification bypass appears anywhere in the tree.
 
 `list_portals` reports the full cause chain, so the certificate error is visible without
 attaching a debugger:
@@ -196,7 +196,7 @@ today is a portal problem worth reporting, not the documented state.
 ## "Resource is not queryable"
 
 **This is the majority case, not a bug.** Only 3.7% of national-catalog resources are
-`datastore_active` (agridata is 62%). The correct behaviour is to return the download link
+`datastore_active` (agridata is 62%; both measured 2026-08-17). The correct behaviour is to return the download link
 and point at `read_tabular_resource`.
 
 If the tool returns an *error* instead of that structured response, the degradation path

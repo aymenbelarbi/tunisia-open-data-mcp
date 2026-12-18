@@ -191,9 +191,11 @@ async fn hostile_portal(empty_datastore: bool) -> (String, Arc<Mutex<Vec<String>
     let base = format!("http://{}", listener.local_addr().expect("address"));
     let asked = Arc::new(Mutex::new(Vec::new()));
     let counter = Arc::clone(&asked);
+    let recorded_as = base.clone();
     tokio::spawn(async move {
         while let Ok((mut socket, _)) = listener.accept().await {
             let counter = Arc::clone(&counter);
+            let recorded_as = recorded_as.clone();
             tokio::spawn(async move {
                 let mut request = Vec::new();
                 let mut buffer = [0_u8; 8192];
@@ -223,6 +225,11 @@ async fn hostile_portal(empty_datastore: bool) -> (String, Arc<Mutex<Vec<String>
                 }
                 let head = String::from_utf8_lossy(&request);
                 let path = head.split_whitespace().nth(1).unwrap_or_default();
+                tn_conformance::requests::record(
+                    &recorded_as,
+                    head.split_whitespace().next().unwrap_or_default(),
+                    path,
+                );
                 let action = path
                     .split('?')
                     .next()
@@ -325,8 +332,14 @@ fn identifier_for(tool: &str, name: &str) -> Option<Value> {
 }
 
 /// Arguments for a tool, from its input schema: every required property, plus `portal`
-/// where the tool takes one, each with a plausible value of its type.
-fn arguments_for(tool: &str, schema: &Map<String, Value>) -> Map<String, Value> {
+/// where the tool takes one, each with a plausible value of its type. With
+/// `every_optional`, every other property too, so the code behind an optional argument
+/// (a filter, a language, a format, a URL) is reached as well (#211).
+fn arguments_for(
+    tool: &str,
+    schema: &Map<String, Value>,
+    every_optional: bool,
+) -> Map<String, Value> {
     let properties = schema
         .get("properties")
         .and_then(Value::as_object)
@@ -339,7 +352,7 @@ fn arguments_for(tool: &str, schema: &Map<String, Value>) -> Map<String, Value> 
         .unwrap_or_default();
     let mut arguments = Map::new();
     for (name, property) in &properties {
-        if !required.contains(&name.as_str()) && name != "portal" {
+        if !every_optional && !required.contains(&name.as_str()) && name != "portal" {
             continue;
         }
         let value = if let Some(id) = identifier_for(tool, name) {
@@ -380,11 +393,16 @@ struct Sweep {
     leaked: Vec<String>,
     carried: Vec<String>,
     asked: Vec<String>,
+    /// `fetch` answers that returned a document without the untrusted-source notice.
+    unlabelled_fetches: Vec<String>,
+    /// How many `fetch` calls returned a document, so the notice check is known to have run.
+    fetched_documents: usize,
 }
 
 /// Connect the real CKAN server to a hostile portal and call every tool it lists.
-async fn sweep(empty_datastore: bool) -> Sweep {
+async fn sweep(empty_datastore: bool, every_optional: bool) -> Sweep {
     let (base, asked) = hostile_portal(empty_datastore).await;
+    let portal = base.clone();
     let mut clients: BTreeMap<PortalId, tn_ckan_client::CkanClient> = BTreeMap::new();
     for id in PortalId::ALL {
         clients.insert(id, loopback_client(&base).await);
@@ -407,8 +425,10 @@ async fn sweep(empty_datastore: bool) -> Sweep {
 
     let mut leaked = Vec::new();
     let mut carried_text = Vec::new();
+    let mut unlabelled = Vec::new();
+    let mut fetched_documents = 0_usize;
     for tool in &tools {
-        let arguments = arguments_for(&tool.name, &tool.input_schema);
+        let arguments = arguments_for(&tool.name, &tool.input_schema, every_optional);
         let answer = tokio::time::timeout(
             std::time::Duration::from_secs(30),
             client.call_tool(
@@ -420,6 +440,7 @@ async fn sweep(empty_datastore: bool) -> Sweep {
         // A protocol error's own message, not its `Debug` rendering: `Debug` escapes a
         // hidden character into `\u{202e}`, which the check used to miss entirely, so a
         // protocol error could carry one and pass.
+        let is_document = matches!(&answer, Ok(result) if result.is_error != Some(true));
         let text = match answer {
             Ok(result) => serde_json::to_string(&result).expect("serialises"),
             Err(ServiceError::McpError(error)) => format!(
@@ -435,13 +456,57 @@ async fn sweep(empty_datastore: bool) -> Sweep {
         if text.contains("PAYLOAD") {
             carried_text.push(tool.name.to_string());
         }
+        // A `fetch` that returned a document states, in the text a client reads, that the
+        // text is portal-authored. The notice is a JSON string, so compare on a prefix with
+        // no characters a serialiser escapes.
+        if tool.name == "fetch" && is_document {
+            fetched_documents += 1;
+            if !text.contains("Untrusted source text") {
+                unlabelled.push(format!("{arguments:?}: {text}"));
+            }
+        }
+    }
+    // The resource the loop fetches is declared with a hostile format, which `fetch` refuses,
+    // so no document came back from it. A dataset id does return one, and that is the answer
+    // the notice and the leak check have to see (#211).
+    if tools.iter().any(|tool| tool.name == "fetch") {
+        let id = tn_mcp_common::DocumentId::new(
+            "data-gov-tn",
+            tn_mcp_common::DocumentKind::Dataset,
+            // The hostile portal answers `package_show` with the same package for any id.
+            RESOURCE_ID,
+        )
+        .expect("a valid document id");
+        let arguments = json!({ "id": id.to_string() })
+            .as_object()
+            .cloned()
+            .expect("an object");
+        let answer = client
+            .call_tool(CallToolRequestParams::new("fetch").with_arguments(arguments.clone()))
+            .await
+            .expect("fetch of a dataset answers");
+        let text = serde_json::to_string(&answer).expect("serialises");
+        if leaks(&text) {
+            leaked.push(format!("fetch {arguments:?}: {text}"));
+        }
+        if answer.is_error != Some(true) {
+            fetched_documents += 1;
+            if !text.contains("Untrusted source text") {
+                unlabelled.push(format!("{arguments:?}: {text}"));
+            }
+        }
     }
     client.cancel().await.ok();
+    // Read-only at run time: every request every tool sent to this portal was a GET, and
+    // none names a write (#212).
+    tn_conformance::requests::assert_read_only(&portal, 5);
     let asked = asked.lock().unwrap().clone();
     Sweep {
         leaked,
         carried: carried_text,
         asked,
+        unlabelled_fetches: unlabelled,
+        fetched_documents,
     }
 }
 
@@ -449,12 +514,25 @@ async fn sweep(empty_datastore: bool) -> Sweep {
 async fn no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal() {
     // Twice: with a row in every DataStore resource, and with none, which is the path that
     // names the empty resources.
-    for empty_datastore in [false, true] {
-        let found = sweep(empty_datastore).await;
+    // And with every optional argument supplied as well as without, because the code behind
+    // a filter, a language or a URL argument is code the required-only call never runs.
+    for (empty_datastore, every_optional) in
+        [(false, false), (true, false), (false, true), (true, true)]
+    {
+        let found = sweep(empty_datastore, every_optional).await;
+        assert!(
+            found.fetched_documents > 0,
+            "no `fetch` returned a document, so the untrusted-source notice was not checked"
+        );
+        assert!(
+            found.unlabelled_fetches.is_empty(),
+            "`fetch` returned a document whose text lacks the untrusted-source notice:\n{}",
+            found.unlabelled_fetches.join("\n")
+        );
         assert!(
             found.leaked.is_empty(),
             "these tools returned a hidden character a portal sent them (empty DataStore: \
-             {empty_datastore}):\n\n{}",
+             {empty_datastore}, every optional argument: {every_optional}):\n\n{}",
             found.leaked.join("\n\n")
         );
         assert!(
@@ -491,4 +569,7 @@ fn the_leak_check_sees_raw_json_and_debug_forms() {
     assert!(leaks("\\u202E") && leaks("\\udb40\\udc49") && leaks("\\u200b"));
     assert!(leaks("\\u{202e}") && leaks("\\u{e0049}") && leaks("\\u{200b}"));
     assert!(!leaks("PAYLOAD \\u00e9"));
+    // A hidden character planted in a URL field is seen. (A URL that was parsed carries it
+    // percent-encoded, which is inert text and not a leak.)
+    assert!(leaks("http://192.0.2.1/a\u{202E}b.csv"));
 }

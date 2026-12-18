@@ -649,7 +649,10 @@ fn differences(
 /// `tn-opendata-mcp` was raised from 82,500 to 83,500 on 2026-12-18 for #166, which puts
 /// `portal` and `retrieved_at` on every search hit. The same change set added reading
 /// caveats to two descriptions (#196, #270, #285, #382), and those were cut first: 83,001
-/// bytes before the cut, 82,725 after.
+/// bytes before the cut, 82,725 after. #235 then adds the optional `label` and `notes` of a
+/// schema column and a sentence saying where the reference lists are, and #255 words the
+/// `portal` argument neutrally on the eight tools that repeat it. #284 says what the
+/// taxi governorate filter reads and that `within_km` needs a point.
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 83_500),
     ("tn-ins-mcp", 21_000),

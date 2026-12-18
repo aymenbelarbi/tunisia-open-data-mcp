@@ -131,19 +131,19 @@ mode renders its process-wide counters into `/readyz`.
 The signal worth alerting on, and the reason this crate exists.
 
 Five of nine documented endpoints had drifted or died before a line of code was
-written. Drift is not an edge case here; it is the weather. It is also the
+written (2026-08). Drift is not an edge case here; it is the weather. It is also the
 *quiet* failure: a portal that goes down produces an error the model reports,
 while a portal that silently drops `ckanext-scheming` keeps answering — with
 different data, and no exception anywhere.
 
-| `drift_kind` | Meaning | Why it is a wrong-answer risk |
-|---|---|---|
-| `ckan_capabilities_changed` | A portal's extension list changed since the last startup | `scheming` gone means non-vanilla fields stop arriving; `spatial` gone means geographic filters silently match nothing |
-| `mapped_resource_missing` | A `resources.toml` id no longer resolves | A working domain tool becomes one that always fails |
-| `datastore_deactivated` | A resource stopped being `datastore_active` | Row queries degrade to file download: different data, different shape |
-| `selector_matched_nothing` | A scraper found nothing on a previously populated page | Zero of seven workbooks means a redesign, not a withdrawal |
-| `pinned_certificate_expiring` | The vendored Sectigo intermediate is near `notAfter` | Expiry takes two portals offline at once, with an error that looks like their fault |
-| `pinned_certificate_no_longer_needed` | A `*.data.gov.tn` chain built without the pin | Not a degradation — upstream repaired it, and the pin can go |
+| `drift_kind` | Meaning | Emitted today by | Why it is a wrong-answer risk |
+|---|---|---|---|
+| `ckan_capabilities_changed` | A portal's extension list changed since the last startup | The CKAN servers, when a portal's check answers | `scheming` gone means non-vanilla fields stop arriving; `spatial` gone means geographic filters silently match nothing |
+| `mapped_resource_missing` | A resource id in a committed resource map (`crates/tn-ckan-server/resources/*.toml`) no longer resolves | Defined; no server emits it yet. The `find_*` place tools name the missing resource in their answer, and the `resource_map_live` suite finds it by hand ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)) | A working domain tool becomes one that always fails |
+| `datastore_deactivated` | A resource stopped being `datastore_active` | Defined; no server emits it yet | Row queries degrade to file download: different data, different shape |
+| `selector_matched_nothing` | A scraper found fewer files than expected on a page | `tn-environnement-mcp`, when the open-data page lists fewer workbooks than expected | Zero workbooks means a redesign, not a withdrawal |
+| `pinned_certificate_expiring` | The vendored Sectigo intermediate is near `notAfter` | Every CKAN server, at startup | Expiry takes two portals offline at once, with an error that looks like their fault |
+| `pinned_certificate_no_longer_needed` | A `*.data.gov.tn` chain built without the pin | Defined; no server emits it yet | Not a degradation: upstream repaired it, and the pin can go |
 
 ### The alert rule
 
@@ -158,8 +158,8 @@ anyone. New signals are covered automatically.
 
 ### Cross-restart comparison
 
-Three signals are only visible by comparing against last time, so fingerprints
-are persisted:
+A portal's capabilities are only drift when compared with last time, so a fingerprint of
+each portal's extension list is persisted:
 
 | Variable | Effect |
 |---|---|

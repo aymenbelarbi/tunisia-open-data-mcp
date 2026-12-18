@@ -845,7 +845,7 @@
           ]
         },
         "within_km": {
-          "description": "How far from that point to look, in kilometres. Defaults to 25.",
+          "description": "How far from that point to look, in kilometres. Defaults to 25. Needs a point.",
           "minimum": 0.0,
           "type": [
             "number",
@@ -1165,7 +1165,7 @@
           ]
         },
         "within_km": {
-          "description": "How far from that point to look, in kilometres. Defaults to 25.",
+          "description": "How far from that point to look, in kilometres. Defaults to 25. Needs a point.",
           "minimum": 0.0,
           "type": [
             "number",
@@ -1435,7 +1435,7 @@
       "readOnlyHint": true,
       "title": "Find shared-taxi lines"
     },
-    "description": "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each line comes back as the portal's own free-text description, verbatim — mostly Arabic script, French on some governorates — so search `query` in the language the file uses. `governorate` takes French or Arabic, e.g. `Sfax` or `صفاقس`. There are no origin, destination or line-id fields to filter on: every resource in the dataset consumed its header row into its column name, so one free-text blob per row is all that exists, and splitting it would invent structure that cannot be checked against the source. Resources that did not answer or have no column to read, and rows with no text, are counted in caveats; `resources_read` counts only the resources that contributed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each line comes back as the portal's own free-text description, verbatim — mostly Arabic script, French on some governorates — so search `query` in the language the file uses. `governorate` takes French or Arabic, e.g. `Sfax` or `صفاقس`; resources whose title names no governorate (Djerba, Ben Guerdane) are still read and named in a caveat. There are no origin, destination or line-id fields to filter on: every resource in the dataset consumed its header row into its column name, so one free-text blob per row is all that exists, and splitting it would invent structure that cannot be checked against the source. Resources that did not answer or have no column to read, and rows with no text, are counted in caveats; `resources_read` counts only the resources that contributed. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1756,7 +1756,7 @@
           ]
         },
         "within_km": {
-          "description": "How far from that point to look, in kilometres. Defaults to 25.",
+          "description": "How far from that point to look, in kilometres. Defaults to 25. Needs a point.",
           "minimum": 0.0,
           "type": [
             "number",
@@ -2645,7 +2645,7 @@
           "type": "string"
         },
         "portal": {
-          "description": "Portal holding the dataset. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal holding the dataset. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
             "agridata",
@@ -3018,13 +3018,13 @@
       "readOnlyHint": true,
       "title": "Get a resource schema"
     },
-    "description": "Describe a resource's columns. For DataStore-backed resources this is the real field list with types. For the majority that are plain files it says so plainly and names the tool that can read them, because a missing schema is the normal case here rather than an error. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Describe a resource's columns. For DataStore-backed resources this is the real field list with types, plus the publisher's own `label` and `notes` for a column when the portal supplies them, verbatim as portal-supplied text (absent means the portal gave none). For the majority that are plain files it says so plainly and names the tool that can read them, because a missing schema is the normal case here rather than an error. Governorate names are the `governorates` of `find_taxi_lines`; climate measurements and units come from `list_climate_stations`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "portal": {
-          "description": "Portal holding the resource. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
             "agridata",
@@ -3081,8 +3081,20 @@
                   "datastore_type": {
                     "type": "string"
                   },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "name": {
                     "type": "string"
+                  },
+                  "notes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -3568,7 +3580,7 @@
       "additionalProperties": false,
       "properties": {
         "portal": {
-          "description": "Portal to query. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal to query. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
             "agridata",
@@ -4095,7 +4107,7 @@
       "additionalProperties": false,
       "properties": {
         "portal": {
-          "description": "Portal to query. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal to query. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
             "agridata",
@@ -4356,7 +4368,7 @@
           ]
         },
         "portal": {
-          "description": "Portal holding the resource. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
             "agridata",
@@ -4698,7 +4710,7 @@
           ]
         },
         "portal": {
-          "description": "Portal holding the resource. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
             "agridata",
@@ -4970,7 +4982,7 @@
           ]
         },
         "portal": {
-          "description": "Portal holding the resource. Defaults to `data-gov-tn`.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
             "agridata",
@@ -5526,7 +5538,7 @@
           ]
         },
         "portal": {
-          "description": "Portal to search. Defaults to `data-gov-tn`, the national catalog,\nwhich harvests the sector portals.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "description": "Portal to search. Omit for this server's default portal (the national\ncatalog, which harvests the sector portals, where the server has it).\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
           "enum": [
             "data-gov-tn",
             "agridata",

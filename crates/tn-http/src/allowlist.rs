@@ -35,6 +35,7 @@
 //! | `app.openbaladiati.tn` | 294 | nothing — NXDOMAIN from its own nameservers | no, since #209 |
 //! | `data.transport.tn` | 276 | HTTP 404, though its root answers 200 | yes |
 //! | `www.marchespublics.gov.tn` | 43 | HTTP 404; these are `.php?…` pages, not files | yes |
+//! | `www.cmam.tn` | none on record | HTTP 200 to one header request on 2026-12-13: up, owner unknown | no, since #384 |
 //!
 //! **The two `openbaladiati` names were taken off in #209.** An allowlisted name is the
 //! only control on a portal-supplied resource URL, so a name that a third party holds or
@@ -51,6 +52,12 @@
 //! the first is a statement about the ministry's host and the second would have been a
 //! statement about us. If the municipal portal returns on these names, restore the
 //! entries only after a recorded fixture shows government-controlled content on them.
+//!
+//! **`www.cmam.tn` was taken off in #384.** No fixture, recorded URL or document in this
+//! repository says who owns it or which dataset links to it, and a single header request
+//! on 2026-12-13 (HTTP 200) shows only that it is up. It is in `ORPHANED_HOSTS` so a
+//! resource on it is answered without a request; that entry says it is withheld for
+//! ownership, not that it is dead. Restore it only with a recorded owner and a dated source.
 //!
 //! `data.transport.tn` and `www.marchespublics.gov.tn` stay: both are government names
 //! (see the basis table in the tests below), and every URL on them is `http://`, which
@@ -91,7 +98,6 @@ pub(crate) const RESOURCE_HOSTS: &[&str] = &[
     "www.commune-metouia.gov.tn",
     "www.commune-jendouba.gov.tn",
     "www.marchespublics.gov.tn",
-    "www.cmam.tn",
 ];
 
 /// Every host that serves a portal API.
@@ -381,11 +387,6 @@ mod tests {
         (
             "www.marchespublics.gov.tn",
             "a `.gov.tn` name: the public-procurement portal, named in RECON-2026-08.md",
-        ),
-        (
-            "www.cmam.tn",
-            "ownership not established in this repository: no recorded URL and no fixture. \
-             Kept from the original list and reported as left open in #209",
         ),
     ];
 

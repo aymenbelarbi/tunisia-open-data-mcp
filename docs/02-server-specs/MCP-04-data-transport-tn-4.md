@@ -48,6 +48,11 @@ upstream, so there is no origin, destination or line-id field to filter on. The 
 searches the line descriptions as text, scoped by the governorate the resource title
 names, and returns the portal's text verbatim; the consumed header is returned as a line
 too, flagged, since reading only the rows would drop one line per governorate.
+A resource whose title names no governorate (the Djerba and Ben Guerdane lines, both
+Medenine) is still read when a governorate is given, its lines carry no governorate, and a
+partial-coverage caveat names it; no title-to-governorate override is kept, because a
+hand-kept map goes stale (#284). A governorate no title names carries a caveat listing the
+ones that are named.
 Manufacturing an origin and a destination by splitting a description on `-` is refused for
 the reason PDF tables are not split into fields: it would produce values nobody can check
 against the source. The survey and the decision are in `crates/tn-ckan-server/src/taxi.rs`.

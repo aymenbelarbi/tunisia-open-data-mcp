@@ -32,11 +32,13 @@ Locale prefixes (`/fr/api/3/action/`) work on all four but are unnecessary. **`/
 ## CKAN Action API endpoints used
 
 ```
-package_search   package_show      resource_show
-organization_list  organization_show
-group_list       group_show        tag_list
-datastore_search
+status_show      package_search    package_show      resource_show
+organization_list  group_list      datastore_search
 ```
+
+`status_show` is the portal check at startup and every five minutes while a portal is down
+([`startup.md`](../06-runbooks/startup.md)). Filtering by tag or publisher is a filter
+of `package_search`, not a separate endpoint.
 
 **`datastore_search_sql` is excluded**, because arbitrary SQL from a model is an
 injection surface. Do not implement it, and do not build a SQL guard for it — the way to
@@ -59,8 +61,8 @@ is seven-tenths right reads exactly like a complete one.
 
 ### Which tool calls which endpoint
 
-The table a maintainer actually needs when a portal changes, verified against the tree on
-2026-08-04. **Requests** is what one call costs at default arguments — the column that
+The table a maintainer actually needs when a portal changes, last verified against the tree
+on 2026-12-18. **Requests** is what one call costs at default arguments — the column that
 says which tools are cheap to retry and which are not.
 
 Not counted below: a call to a portal that is unavailable, and has not been checked for
@@ -76,10 +78,10 @@ and is answered at once.
 | `list_organizations` | `organization_list` | 1 |
 | `search_tunisian_open_data` | `package_search` | 1 |
 | `get_dataset_metadata` | `package_show` | 1 |
-| `get_resource_schema` | `resource_show`, then `datastore_search` with `limit=1` | 1–2 |
-| `query_tabular_dataset` | `resource_show`, then `datastore_search` | 1–2 |
-| `read_tabular_resource` | on a cache miss or refresh: `resource_show`, then a **file download** from the resource's own host; on a fresh cached file: none | 0–2 |
-| `read_pdf_resource` | `resource_show`, then a **file download** | 2 |
+| `get_resource_schema` | `resource_show`, `package_show` of the parent for the source terms, then `datastore_search` with `limit=1` | 2–3 |
+| `query_tabular_dataset` | `resource_show`, `package_show` of the parent, then `datastore_search` | 2–3 |
+| `read_tabular_resource` | on a cache miss or refresh: `resource_show`, `package_show` of the parent, then a **file download** from the resource's own host; on a cached file (24 h): none | 0–3 |
+| `read_pdf_resource` | the same as `read_tabular_resource`, for a PDF; the file is held 24 h, so paging a document downloads it once | 0–3 |
 | `find_cultural_sites` | `datastore_search` × 5 pinned resources | 5 |
 | `find_cultural_events` | `datastore_search` × 4 pinned resources | 4 |
 | `find_transport_stops` | `datastore_search` × 5 pinned resources | 5 |
@@ -87,7 +89,14 @@ and is answered at once.
 | `get_climate_observations` | `package_search`, `datastore_search` for the vocabulary when a `measurement` is named, then `datastore_search` for the rows (up to 5 pages when `from` reaches past the newest 2,000) | 2–7 |
 | `find_crop_production_data` | `package_search`, then one `datastore_search` per candidate resource | 1 + up to 25 |
 | `find_water_resource_data` | as above | 1 + up to 25 |
+| `find_agricultural_cooperatives` | as `find_crop_production_data`, for cooperatives | 1 + up to 25 |
 | `find_taxi_lines` | `package_show`, then `datastore_search` × 20 resources | 21 |
+| `search` | `package_search` on every portal the server fronts, in parallel, each cut off after 20 s | 1 per portal (4 on `tn-opendata-mcp`) |
+| `fetch` | a dataset id: `package_show`. A resource id: what `read_tabular_resource` or `read_pdf_resource` does (a PDF is read ten pages unasked) | 1–3 |
+
+A `find_cultural_sites`, `find_cultural_events` or `find_transport_stops` listing is held for
+five minutes, so the counts above are for a cold call; following `next_offset` reads each pinned
+resource once.
 
 Two of these are worth knowing before calling them at scale.
 
@@ -109,7 +118,8 @@ budget with its failure kind. The agridata inspection stops reading schemas once
 tables are collected. All of them are also bounded by the portal client's rate limiter, and
 report what they did not reach rather than truncating silently.
 
-**The limiter is per portal, and as of 2026-08-06 four of the six were measured.** It is
+**The limiter is per portal, and each of the six portals below was measured on 2026-08-06 or
+2026-08-15.** It is
 one bucket per host for the whole process: the API calls and the file downloads to a portal
 spend from the same one. Until 2026-12-08 each had its own, so together they could reach
 twice the rates below.
@@ -120,17 +130,16 @@ twice the rates below.
 | `www.openculture.gov.tn` | 5 | measured, left low for its 503 history |
 | `www.environnement.gov.tn` | 5 | measured, the one host that visibly bends |
 | `dataportal.ins.tn` | 2 | measured on a no-work GET; its real calls take minutes |
-| `catalog.agridata.tn` | 5 | **unmeasured** — does not answer from GitHub's network |
-| `catalogue-data.transport.tn` | 5 | **unmeasured** — same |
+| `catalog.agridata.tn` | 5 | measured 2026-08-15, one run to concurrency 24 without bending; left at 5 |
+| `catalogue-data.transport.tn` | 5 | measured 2026-08-15, the same; the portal has not answered since 2026-10-12 |
+| any other host, `opendata.interieur.gov.tn` included | 5 | **unmeasured**: the default, and never faster |
 
-So the request counts above convert to wall-clock differently per portal now. The
-irony worth noting: the pair this column exists to warn about — `find_taxi_lines` at
-21 requests and `find_crop_production_data` at up to 26 — hit precisely the two portals
-whose limits are still guesses. See `tn_http::RateProfile::for_host`, where each number
+So the request counts above convert to wall-clock differently per portal.
+`find_taxi_lines` at 21 requests and `find_crop_production_data` at up to 26 are the calls
+this column exists to warn about. See `tn_http::RateProfile::for_host`, where each number
 carries its evidence or its explicit absence.
 
-The three CKAN calls the client makes but no tool depends on — `organization_show`,
-`group_show`, `tag_list` — are implemented and unused; see `COMPATIBILITY.md`.
+The CKAN client also implements `organization_show` and `group_show`, which no tool calls.
 
 ### Non-obvious `datastore_search` parameters in use
 
@@ -169,8 +178,8 @@ not to save requests.
 /api/3/action/dcat_datasets_list   199 KB
 ```
 
-`/catalog.json` returns 500 — do not use it. Gate all of these on the detected `dcat`
-capability.
+`/catalog.json` returns 500 — do not use it. Gate all of these on the detected `dcat_bulk`
+capability (the `dcat_json_interface` extension).
 
 ## Non-CKAN sources
 
@@ -209,7 +218,7 @@ Custom CakePHP, no API. Named-parameter routes:
 ```
 
 ### Register — `registre.data.gov.tn`
-Django, no API. Same broken TLS chain as data.gov.tn.
+Django, no API. No server is built for it. Same broken TLS chain as data.gov.tn.
 ```
 /fr/inventaire/jeux-de-donnees
 /fr/inventaire/jeu-de-donnees/<id>/<slug>

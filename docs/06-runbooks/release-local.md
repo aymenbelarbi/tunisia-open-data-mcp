@@ -1,8 +1,8 @@
 # Releasing without GitHub Actions
 
-Version 1.0.0 is the first published release. It is built and checked on a maintainer's
+Version 1.0.0 is the first release. It was built and checked on a maintainer's
 machine by one script, `scripts/release-local.sh`. The script publishes nothing: the tag, the
-GitHub release and the upload are a separate step, below. `release.yml` and `tag.yml` stay in
+GitHub release and the upload are a separate step, below, taken by the owner. `release.yml` and `tag.yml` stay in
 the repository for a day when runners are available, but they are not the route of record
 (owner decision of 2026-12-13; the gate for ordinary changes is in
 [`local-gate.md`](local-gate.md)).
@@ -153,5 +153,5 @@ Two things the run showed:
 - `release-notes.md` came to 210,266 bytes, which is over the limit of a release page. For
   1.0.0 a short notes file was written by hand for the page; the script now writes one itself
   (#394).
-- Nothing was tagged or uploaded. Publishing the tag and the page is the owner's step, and
-  #55 stays open until the Releases page lists v1.0.0.
+- The run tagged and uploaded nothing. Publishing the tag and the page is the owner's step,
+  and #55 stays open until the Releases page lists v1.0.0.

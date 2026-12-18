@@ -1,8 +1,9 @@
 # Known Limitations
 
 ## Purpose
-Records the measured uncertainties and constraints in the Tunisia MCP family. Verified
-2026-08-01; evidence in `docs/07-reference/RECON-2026-08.md`.
+Records the measured uncertainties and constraints in the Tunisia MCP family. First recorded
+2026-08-01; every figure carries the date it was measured, and the evidence is in
+`docs/07-reference/RECON-2026-08.md` and the `REVERIFY-*` documents beside it.
 
 ## Upstream defects we must work around
 
@@ -13,23 +14,27 @@ CA` as its intermediate. The chain cannot build. Browsers cope by chasing the AI
 extension; **rustls does not**. Affects MCP-01 and MCP-09.
 
 Mitigation: pin the correct intermediate as an extra trust anchor. **Never disable
-certificate verification** — CI enforces this. Worth reporting upstream to
+certificate verification** — the `Safety guards` step of the local gate
+(`./scripts/ci-local.sh`) enforces this. Worth reporting upstream to
 `opendata@tunisia.gov.tn`; if fixed, the pin can be dropped.
 
 **Still broken on 2026-12-11**, for `catalog.data.gov.tn`, `registre.data.gov.tn` and
 `opendata.interieur.gov.tn`: an ordinary client (`curl`) fails to build the chain on all
-three (exit 60). Two checks now run every week:
+three (exit 60). Two checks exist:
 
-- The drift run prints `chain complete: yes|no` for each host, in the kept log and, for
-  a `yes`, as a notice on the run's summary page. A `yes` means the pin can be removed
-  for that host. Nothing is filed: someone has to read the run (review DOC-13).
-- An anchor is not checked for revocation by a TLS handshake. So `security-scan.yml` runs
-  `scripts/check-pinned-intermediate.sh`, which opens or updates the `security-scan`
-  issue when a check fails. It checks three things, for both anchors tn-http vendors: the
-  Sectigo intermediate, and TunTrust Services CA, the only anchor for agridata and
-  transport. Each must be signed by its root (Sectigo Public Server Authentication Root
+- The drift run prints `chain complete: yes|no` for each host in its log. A `yes` means the
+  pin can be removed for that host. Nothing is filed: someone has to read the run (review
+  DOC-13). `portal-drift.yml` schedules it weekly, but Actions does not run on this account,
+  so it runs when someone runs the live suites by hand
+  ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)).
+- An anchor is not checked for revocation by a TLS handshake. So
+  `scripts/check-pinned-intermediate.sh` checks three things, for both anchors tn-http
+  vendors: the Sectigo intermediate, and TunTrust Services CA, the only anchor for agridata
+  and transport. Each must be signed by its root (Sectigo Public Server Authentication Root
   R46, TunTrust Root CA), identified by its SHA-256 and not by the download's say-so. It
-  must not be on that root's CRL. And it must not expire within 180 days. On 2026-12-11
+  must not be on that root's CRL. And it must not expire within 180 days. The local gate
+  runs it (`./scripts/ci-local.sh`, which needs a network to fetch the two lists); the
+  workflow that files an issue on failure does not run. On 2026-12-11
   neither was revoked: Sectigo's serial `397A66CC2756362E0DAA87CA6EABE3B1`, which
   expires 2036-03-21, against a CRL of one other serial; TunTrust's
   `601A7C2F6093B7A673DA5F8C9C885F37A75897C0`, which expires 2039-04-26, against a CRL
@@ -372,8 +377,9 @@ national catalog harvests the transport catalog's metadata.
 
 **What is unverified.** The five pinned transport resources, the 10,902 stops and 1,251
 taxi lines the README cites, and the 136-dataset count were all last confirmed on or before
-2026-10-05. The weekly run counts the weeks in #66, and from the third it fails and labels
-the issue P1, so the outage cannot go quiet again.
+2026-10-05. `portal-drift.yml` counts the weeks in #66 and from the third labels the issue P1; it needs a
+runner, so until Actions runs again the count moves when someone runs the live suites
+([`incident-response.md`](../06-runbooks/incident-response.md)).
 
 ### MCP-08 industrie — dead
 **HTTP 503 on every path**, with a 798-byte generic maintenance page: no `<title>`, no
@@ -391,7 +397,7 @@ organisation `ministere-industrie` holds **221**.
 
 ### MCP-10 openbaladiati — the domain no longer publishes municipal data
 Recorded as "WordPress, no machine-readable interface". **Both halves were wrong**, and the
-truth is worse. It serves the stock `wp/v2` REST API with 129 routes — and it is now a
+truth is worse. It serves the stock `wp/v2` REST API with 129 routes (137 on 2026-12-11) — and it is now a
 sixteen-post affiliate blog on cosmetics, footwear and real estate. Zero pages, zero
 municipal content, a media library of sixteen images and no CSV, XLSX or PDF.
 `app.openbaladiati.tn` is **NXDOMAIN from its own authoritative nameservers**.
@@ -452,8 +458,8 @@ should know them before pointing new code at these hosts.
 | opendata.interieur.gov.tn | DNS round-robins 3 IPs; intermittent TCP resets; **HEAD requests rejected** |
 | dataportal.ins.tn | Transient `503 DNS resolution failure`, succeeded on retry |
 
-Retry with backoff is a baseline requirement. **Live portal tests must not run in required
-CI** — they would produce false failures.
+Retry with backoff is a baseline requirement. **Live portal tests must not run in the local
+gate** — they would produce false failures.
 
 ## Open unknowns
 
@@ -468,7 +474,7 @@ CI** — they would produce false failures.
   (M5, #33):** a dataset's page is `https://opendata.interieur.gov.tn/fr/catalog/<slug>`, or
   `/ar/catalog/<slug>` for the datasets whose French page is a placeholder.
   `get_interior_dataset` reads it and returns it as `source_page`, and `interieur_live.rs`
-  (11 tests) reads real pages every week. The last run, on 2026-12-11, passed all 11. This
+  (11 tests) reads real pages when it is run. The last recorded run, on 2026-12-11, passed all 11. This
   bullet stayed open for four months after the answer was in the code (ISS-11).
 - ~~Whether transport's Keycloak protects any non-public action; only anonymous reads were
   tested.~~ **Probed 2026-08-06.** The question as written cannot be settled without
@@ -488,9 +494,9 @@ CI** — they would produce false failures.
   beyond the 136 remains unknowable without an account; that is now a permanent statement
   rather than an open question.
 - Whether CKAN `resource_id` values are stable across xloader re-runs. If they are not,
-  committed resource maps will drift silently. The weekly `portal-drift` workflow runs
-  `resource_map_live` against the 14 pinned ids (9 on openculture, 5 on transport) and
-  opens an issue rather than failing CI.
+  committed resource maps will drift silently. The `portal-drift` workflow (weekly when
+  it runs) runs `resource_map_live` against the 14 pinned ids (9 on openculture, 5 on
+  transport) and reports rather than gates.
 
   **Checked 2026-08-06: the series held zero runs**, because Actions had stopped assigning
   runners (#45). **Checked 2026-12-07: it has run every Monday since 2026-10-05**, nine runs

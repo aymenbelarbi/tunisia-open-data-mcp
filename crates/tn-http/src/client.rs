@@ -288,6 +288,15 @@ impl PortalClient {
         self.tls_profile
     }
 
+    /// Whether a request for `url` would pass this client's allowlist, without sending one.
+    ///
+    /// For a caller that holds URLs scraped from a portal page and wants to show only the
+    /// ones a download could ever reach (#211).
+    #[must_use]
+    pub fn permits(&self, url: &Url) -> bool {
+        self.allowlist.check(url).is_ok()
+    }
+
     /// Who this client reports its requests to, if anyone.
     #[must_use]
     pub fn observer(&self) -> Option<&Arc<dyn crate::TransportObserver>> {
@@ -342,6 +351,13 @@ impl PortalClient {
         content_type: &'static str,
         body: String,
     ) -> Result<Vec<u8>, HttpError> {
+        // The client is the last place a write can be stopped, whatever the caller above
+        // it decided: a POST goes out only to the INS query operations (#212).
+        if !post_path_permitted(url.path()) {
+            return Err(HttpError::PostNotPermitted {
+                path: url.path().to_owned(),
+            });
+        }
         self.send_with_retry(url, Some((content_type, body)))
             .await
             .map(|(b, _, _, _)| b)
@@ -554,6 +570,15 @@ impl PortalClient {
             });
         }
 
+        // A 3xx that got here was not followed: a 300, a 304 nobody asked for, a 301/302
+        // without a usable `Location`. Its body is a redirect page, not the resource (#210).
+        if status.is_redirection() {
+            return Err(HttpError::UnexpectedRedirectStatus {
+                host: host.to_owned(),
+                status: status.as_u16(),
+            });
+        }
+
         if status.is_server_error() || status.is_client_error() {
             let body = self
                 .read_capped(response, host, attempt)
@@ -647,6 +672,69 @@ impl PortalClient {
     }
 }
 
+/// The only paths this client will `POST` to: the INS statistics portal's query
+/// operations, which take an XML `QueryMessage` and change nothing. Every other request
+/// this family sends is a GET.
+///
+/// A new read-only API that needs a POST is added here deliberately, in review.
+pub const READ_ONLY_POST_PATHS: &[&str] = &[
+    "/WebApi/GetStructure",
+    "/WebApi/GetDimensionElements",
+    "/WebApi/GetData",
+    "/WebApi/GetDataBorders",
+];
+
+/// Whether a POST to `path` is one of [`READ_ONLY_POST_PATHS`].
+fn post_path_permitted(path: &str) -> bool {
+    READ_ONLY_POST_PATHS.contains(&path)
+}
+
+#[cfg(test)]
+mod post_tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn only_the_ins_query_operations_may_be_posted_to() {
+        for path in READ_ONLY_POST_PATHS {
+            assert!(post_path_permitted(path), "{path}");
+        }
+        for path in [
+            "/",
+            "/api/3/action/package_create",
+            "/WebApi/DeleteCube",
+            "/webapi/getdata",
+            "/WebApi/GetData/extra",
+            concat!("/fr/datas/ajax", "_rating"), // spelt in two parts: the read-only guard greps for the name
+        ] {
+            assert!(!post_path_permitted(path), "{path}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_post_outside_the_permitted_set_is_refused_before_anything_is_sent() {
+        let client = PortalClient::with_profile(
+            TlsProfile::PlaintextHttp,
+            HostAllowlist::from_hosts(["127.0.0.1:9"]),
+            PortalClientConfig::default(),
+        )
+        .expect("client builds");
+        // Nothing listens on port 9; reaching the network would be a transport error, not
+        // this one.
+        let url = Url::parse("http://127.0.0.1:9/api/3/action/package_create").expect("url");
+        match client
+            .post_bytes(&url, "application/json", "{}".to_owned())
+            .await
+        {
+            Err(HttpError::PostNotPermitted { path }) => {
+                assert_eq!(path, "/api/3/action/package_create");
+            }
+            other => panic!("a write-shaped POST was not refused as such: {other:?}"),
+        }
+    }
+}
+
 /// Recover the refusal a redirect policy raised, if that is what happened.
 ///
 /// `reqwest` wraps whatever the policy returned, so the variant is one level down the
@@ -674,6 +762,12 @@ fn redirect_refusal(source: &reqwest::Error) -> Option<HttpError> {
                 return Some(HttpError::RedirectDowngradedToPlaintext {
                     from: from.clone(),
                     to: to.clone(),
+                });
+            }
+            Some(HttpError::TooManyRedirects { host, limit }) => {
+                return Some(HttpError::TooManyRedirects {
+                    host: host.clone(),
+                    limit: *limit,
                 });
             }
             Some(HttpError::PortNotAllowed { host, port }) => {

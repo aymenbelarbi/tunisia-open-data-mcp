@@ -292,30 +292,6 @@
       "licence_scope": "none"
     },
     {
-      "id": "host:www.cmam.tn",
-      "kind": "resource_host",
-      "name": "www.cmam.tn",
-      "publisher": null,
-      "hosts": [
-        "www.cmam.tn"
-      ],
-      "source": "data-gov-tn",
-      "licence_id": null,
-      "licence_title": null,
-      "licence_url": null,
-      "terms_page_url": null,
-      "stated_terms": "not established",
-      "stated_restrictions": null,
-      "observed_in": "crates/tn-http/src/allowlist.rs (host allowlist)",
-      "observed_on": null,
-      "notes": "Appears as a resource download target through harvesting. A tabular read from it happens under the parent dataset's licence as the catalogue states it; this host's own terms were not read.",
-      "review_status": "unreviewed",
-      "reviewer_role": null,
-      "reviewed_on": null,
-      "updated_on": "2026-12-18",
-      "licence_scope": "none"
-    },
-    {
       "id": "host:registre.data.gov.tn",
       "kind": "other_allowlisted_host",
       "name": "registre.data.gov.tn",

@@ -8,8 +8,9 @@ use crate::format::TabularFormat;
 pub enum TabularError {
     /// The format is not on the allowlist.
     ///
-    /// PDF is the notable exclusion: 419 resources on the national catalog are PDFs and
-    /// none of them are readable here.
+    /// PDF is the notable exclusion from the table readers: 419 resources on the national
+    /// catalog are PDFs, which have text and no rows; their text is read by the separate
+    /// PDF path (`read_pdf_resource`).
     #[error("format `{format}` is not supported; allowed: XLSX, XLS, CSV, TSV")]
     UnsupportedFormat {
         /// What was asked for.
