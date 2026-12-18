@@ -40,7 +40,7 @@ impl Seen {
 /// `datastore_search` for one resource id with `(status, result)`.
 async fn portal(
     catalogue: String,
-    rows: impl Fn(&str) -> (u16, String) + Send + Sync + 'static,
+    rows: impl Fn(&str, &str) -> (u16, String) + Send + Sync + 'static,
     delay: Duration,
 ) -> (CkanClient, Arc<Seen>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -86,7 +86,7 @@ async fn portal(
                     seen.reads.lock().unwrap().push(id.clone());
                     tokio::time::sleep(delay).await;
                     seen.in_flight.fetch_sub(1, Ordering::SeqCst);
-                    rows(&id)
+                    rows(&id, &target)
                 } else {
                     (200, (*catalogue).clone())
                 };
@@ -161,7 +161,7 @@ fn stations(n: usize) -> (String, Vec<String>) {
     )
 }
 
-fn vocabulary_rows(_: &str) -> (u16, String) {
+fn vocabulary_rows(_: &str, _: &str) -> (u16, String) {
     ok(
         r#"{"fields":[{"id":"nom_fr","type":"text"},{"id":"unite","type":"text"}],"records":[{"nom_fr":"Temperature","unite":"C"}],"total":1}"#,
     )
@@ -208,11 +208,11 @@ async fn a_station_that_failed_is_named_with_the_kind_of_failure() {
     let (catalogue, _) = stations(3);
     let (client, _) = portal(
         catalogue,
-        |id| {
+        |id, target| {
             if id == "res-01" {
                 (500, r#"{"success":false}"#.to_owned())
             } else {
-                vocabulary_rows(id)
+                vocabulary_rows(id, target)
             }
         },
         Duration::ZERO,
@@ -250,7 +250,7 @@ fn agri_catalogue(n: usize) -> String {
     .1
 }
 
-fn table_rows(_: &str) -> (u16, String) {
+fn table_rows(_: &str, _: &str) -> (u16, String) {
     ok(
         r#"{"fields":[{"id":"_id","type":"int"},{"id":"Annee","type":"text"},{"id":"Gouvernorat","type":"text"},{"id":"Production","type":"numeric"}],"records":[],"total":40}"#,
     )
@@ -303,7 +303,7 @@ fn taxi_catalogue(n: usize) -> String {
     .1
 }
 
-fn taxi_rows(_: &str) -> (u16, String) {
+fn taxi_rows(_: &str, _: &str) -> (u16, String) {
     ok(
         r#"{"fields":[{"id":"_id","type":"int"},{"id":"Sfax Tunis","type":"text"}],"records":[{"_id":1,"Sfax Tunis":"Sfax - Tunis"}],"total":1}"#,
     )
@@ -331,11 +331,11 @@ async fn ten_identical_taxi_searches_make_one_set_of_reads() {
 async fn a_taxi_line_that_failed_is_counted_with_the_kind_of_failure() {
     let (client, _) = portal(
         taxi_catalogue(9),
-        |id| {
+        |id, target| {
             if id == "line-03" {
                 (500, r#"{"success":false}"#.to_owned())
             } else {
-                taxi_rows(id)
+                taxi_rows(id, target)
             }
         },
         Duration::ZERO,
@@ -365,4 +365,116 @@ async fn find_lines(
     )
     .await
     .expect("lines")
+}
+
+// ---------------------------------------------------------------- date windows (#188)
+
+/// A station of `n` hourly rows, newest first, on a calendar of 28-day months so the
+/// dates are plain text in the portal's shape. Row `i` is `n - 1 - i` hours after the start.
+fn hour(h: usize) -> String {
+    format!(
+        "{}-{:02}-{:02} {:02}:00:00",
+        2000 + h / 8064,
+        (h / 672) % 12 + 1,
+        (h / 24) % 28 + 1,
+        h % 24
+    )
+}
+
+/// The date of row `i` (0 is the newest) of a station holding `n` rows.
+fn date_of(n: usize, i: usize) -> String {
+    hour(8064 * 20 + (n - 1 - i))
+}
+
+fn station_rows(n: usize) -> impl Fn(&str, &str) -> (u16, String) + Send + Sync + 'static {
+    move |_, target| {
+        let param = |name: &str| {
+            target
+                .split(['?', '&'])
+                .find_map(|p| p.strip_prefix(&format!("{name}=")))
+                .and_then(|v| v.parse::<usize>().ok())
+        };
+        let (offset, limit) = (param("offset").unwrap_or(0), param("limit").unwrap_or(100));
+        let records: Vec<String> = (offset..n.min(offset + limit))
+            .map(|i| {
+                format!(
+                    r#"{{"_id":{},"Date":"{}","nom_fr":"Temperature","unite":"C","valeur":"{}.5"}}"#,
+                    n - i,
+                    date_of(n, i),
+                    i % 40
+                )
+            })
+            .collect();
+        ok(&format!(
+            r#"{{"fields":[{{"id":"_id","type":"int"}},{{"id":"Date","type":"text"}},{{"id":"nom_fr","type":"text"}},{{"id":"unite","type":"text"}},{{"id":"valeur","type":"text"}}],"records":[{}],"total":{n}}}"#,
+            records.join(",")
+        ))
+    }
+}
+
+fn window(from: Option<&str>, to: Option<&str>) -> tn_ckan_server::ObservationArgs {
+    tn_ckan_server::ObservationArgs {
+        station: "station-climatique-00".to_owned(),
+        measurement: None,
+        from: from.map(str::to_owned),
+        to: to.map(str::to_owned),
+        limit: Some(500),
+        offset: None,
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_window_older_than_the_newest_page_returns_its_rows() {
+    let n = 4_500;
+    let (catalogue, _) = stations(1);
+    let (client, seen) = portal(catalogue, station_rows(n), Duration::ZERO).await;
+    let (from, to) = (date_of(n, 3_000), date_of(n, 2_500));
+    let result =
+        tn_ckan_server::climate_observations(&Arc::new(client), &window(Some(&from), Some(&to)))
+            .await
+            .expect("observations");
+    // Rows 2,500..=3,000, all beyond the newest 2,000.
+    assert_eq!(result.data.matched, 501);
+    assert_eq!(result.data.window_start_reached, Some(true));
+    assert_eq!(
+        result.data.oldest_observation_read.as_deref(),
+        Some(date_of(n, 3_999).as_str())
+    );
+    assert_eq!(seen.reads(), 2, "two pages, not the whole station");
+    assert!(!result.warnings.join(" ").contains("window_not_reached"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_window_beyond_the_ceiling_states_the_oldest_date_read_and_is_not_complete() {
+    let n = 12_000;
+    let (catalogue, _) = stations(1);
+    let (client, seen) = portal(catalogue, station_rows(n), Duration::ZERO).await;
+    let from = date_of(n, 11_999);
+    let result =
+        tn_ckan_server::climate_observations(&Arc::new(client), &window(Some(&from), None))
+            .await
+            .expect("observations");
+    assert_eq!(result.data.window_start_reached, Some(false));
+    // Five pages of 2,000 rows: the oldest row read is the 10,000th.
+    assert_eq!(
+        result.data.oldest_observation_read.as_deref(),
+        Some(date_of(n, 9_999).as_str())
+    );
+    assert_eq!(seen.reads(), 5, "the request ceiling");
+    let warnings = result.warnings.join("\n");
+    assert!(warnings.contains("window_not_reached"), "{warnings}");
+    assert!(warnings.contains(&date_of(n, 9_999)), "{warnings}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn without_from_one_page_is_read_and_the_old_caveat_stays() {
+    let n = 4_500;
+    let (catalogue, _) = stations(1);
+    let (client, seen) = portal(catalogue, station_rows(n), Duration::ZERO).await;
+    let result = tn_ckan_server::climate_observations(&Arc::new(client), &window(None, None))
+        .await
+        .expect("observations");
+    assert_eq!(seen.reads(), 1);
+    assert_eq!(result.data.window_start_reached, None);
+    assert!(result.warnings.join(" ").contains("only the most recent"));
 }

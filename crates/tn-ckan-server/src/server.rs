@@ -631,7 +631,10 @@ impl CkanMcpServer {
             than coerced. Take the measurement name from list_climate_stations: stations do not \
             share a vocabulary, and a name matching more than one of theirs is an error listing the \
             candidates rather than a silent choice between them. A name the station does not use \
-            returns no observations and says what it does record."
+            returns no observations and says what it does record. Without `from` one page of at \
+            most 2,000 rows, the newest, is read; with `from` the tool reads back at most 5 pages \
+            and reports `oldest_observation_read` and `window_start_reached`, so a window that \
+            starts earlier is stated as not reached rather than answered as complete."
     )]
     pub async fn get_climate_observations(
         &self,

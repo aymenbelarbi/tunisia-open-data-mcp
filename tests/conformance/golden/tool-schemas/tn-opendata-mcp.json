@@ -2334,13 +2334,13 @@
       "readOnlyHint": true,
       "title": "Get climate observations"
     },
-    "description": "Fetch hourly weather readings from one Tunisian climate station, optionally narrowed to a measurement and a date range. Values are returned as numbers with their unit; readings the portal stores as non-numeric text are excluded and counted rather than coerced. Take the measurement name from list_climate_stations: stations do not share a vocabulary, and a name matching more than one of theirs is an error listing the candidates rather than a silent choice between them. A name the station does not use returns no observations and says what it does record. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Fetch hourly weather readings from one Tunisian climate station, optionally narrowed to a measurement and a date range. Values are returned as numbers with their unit; readings the portal stores as non-numeric text are excluded and counted rather than coerced. Take the measurement name from list_climate_stations: stations do not share a vocabulary, and a name matching more than one of theirs is an error listing the candidates rather than a silent choice between them. A name the station does not use returns no observations and says what it does record. Without `from` one page of at most 2,000 rows, the newest, is read; with `from` the tool reads back at most 5 pages and reports `oldest_observation_read` and `window_start_reached`, so a window that starts earlier is stated as not reached rather than answered as complete. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "from": {
-          "description": "Earliest observation to return, `YYYY-MM-DD` or a full\n`YYYY-MM-DD HH:MM:SS`.\n\nCompared as text, which is exact for this format because it sorts\nchronologically. Filtering happens here, not upstream: the DataStore has\nno comparison operators.",
+          "description": "Earliest observation to return, `YYYY-MM-DD` or a full\n`YYYY-MM-DD HH:MM:SS`.\n\nCompared as text, which is exact for this format because it sorts\nchronologically. Filtering happens here, not upstream: the DataStore has\nno comparison operators, so a `from` older than the newest page is reached by\nreading older pages, at most 5 pages in one call.\nThe result states `oldest_observation_read` and `window_start_reached`.",
           "pattern": "^\\d{4}(-\\d{2}(-\\d{2}([ T]\\d{2}:\\d{2}:\\d{2}Z?)?)?)?$",
           "type": [
             "string",
@@ -2465,6 +2465,12 @@
               },
               "type": "array"
             },
+            "oldest_observation_read": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "station": {
               "type": "string"
             },
@@ -2472,6 +2478,12 @@
               "format": "uint",
               "minimum": 0,
               "type": "integer"
+            },
+            "window_start_reached": {
+              "type": [
+                "boolean",
+                "null"
+              ]
             }
           },
           "required": [

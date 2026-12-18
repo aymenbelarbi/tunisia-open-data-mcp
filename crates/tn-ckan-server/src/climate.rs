@@ -106,6 +106,15 @@ const REQUIRED_COLUMNS: [&str; 4] = ["Date", "nom_fr", "unite", "valeur"];
 /// without making a filtered query pointlessly small.
 const ROWS_PER_STATION: u32 = 2_000;
 
+/// The most pages one `get_climate_observations` call reads from a station, the first
+/// included, when `from` reaches past the newest page (#188): 5 pages, 10,000 rows.
+///
+/// Provisional. ADR-0006 allows bounded backward paging but sets no ceiling, because the
+/// number needs a measurement of the portal's cost per page and an agreement with the Data
+/// Steward that has not been made. The pages are read one after another, so the ceiling
+/// also bounds the call's duration; change it here and in `COMPATIBILITY.md` together.
+const MAX_PAGES_PER_STATION: u32 = 5;
+
 /// Distinct `nom_fr`/`unite` pairs to read when learning a station's vocabulary.
 ///
 /// The largest station measured records 13 measurements. A cap of 200 leaves
@@ -157,7 +166,9 @@ pub struct ObservationArgs {
     ///
     /// Compared as text, which is exact for this format because it sorts
     /// chronologically. Filtering happens here, not upstream: the DataStore has
-    /// no comparison operators.
+    /// no comparison operators, so a `from` older than the newest page is reached by
+    /// reading older pages, at most 5 pages in one call.
+    /// The result states `oldest_observation_read` and `window_start_reached`.
     #[serde(default)]
     #[schemars(pattern(r"^\d{4}(-\d{2}(-\d{2}([ T]\d{2}:\d{2}:\d{2}Z?)?)?)?$"))]
     pub from: Option<String>,
@@ -258,6 +269,27 @@ pub struct Observations {
     /// because the alternative is a number that silently means less than the
     /// caller thinks it does.
     pub unparseable_values: usize,
+    /// The oldest observation date read from the station for this call, in the portal's
+    /// `YYYY-MM-DD HH:MM:SS` form, before `from`, `to` and `measurement` windows were
+    /// applied to the rows. It states how far back the answer reaches (#188). Absent when
+    /// no dated row was read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub oldest_observation_read: Option<String>,
+    /// Present only when `from` was given: whether the rows read reach back past it.
+    /// `false` means rows between `from` and `oldest_observation_read` exist at the portal
+    /// and are not in this answer (the call stopped at its page ceiling); the result also
+    /// carries a `window_not_reached` caveat.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub window_start_reached: Option<bool>,
+}
+
+/// The oldest `Date` among rows, as the portal wrote it. Text comparison is chronological
+/// for the portal's `YYYY-MM-DD HH:MM:SS` form.
+fn oldest_read(rows: &[serde_json::Map<String, serde_json::Value>]) -> Option<String> {
+    rows.iter()
+        .filter_map(|r| r.get("Date").and_then(serde_json::Value::as_str))
+        .min()
+        .map(str::to_owned)
 }
 
 /// Fold text for comparison: lowercase, accents removed.
@@ -782,9 +814,13 @@ pub async fn observations(
     }
 
     let page = client.datastore_query(resource_id, &query).await?;
+    let mut records = page.records.clone();
+    let fields = page.fields;
+    let mut pages_read = 1_u32;
+    let mut exhausted = (records.len() as u32) < ROWS_PER_STATION;
 
     // The schema this module is built on, checked before the rows are trusted.
-    let live: Vec<&str> = page.fields.iter().map(|f| f.id.as_str()).collect();
+    let live: Vec<&str> = fields.iter().map(|f| f.id.as_str()).collect();
     let missing: Vec<&str> = REQUIRED_COLUMNS
         .iter()
         .filter(|c| !live.contains(c))
@@ -804,9 +840,46 @@ pub async fn observations(
         ));
     }
 
+    // Backward paging (#188). The rows come newest first and the DataStore cannot compare
+    // dates, so a window that starts before the newest page is reached by reading older
+    // pages by offset, one after another, until the oldest row read is before `from`, the
+    // station has no more rows, or `MAX_PAGES_PER_STATION` pages have been read. Rows are
+    // identified by `_id` where the portal gives one, so a row that moved across a page
+    // boundary while the station kept publishing is not counted twice.
+    if let Some(from) = from.as_deref() {
+        let mut seen: std::collections::HashSet<String> = records
+            .iter()
+            .filter_map(|r| r.get("_id").map(ToString::to_string))
+            .collect();
+        while !exhausted
+            && pages_read < MAX_PAGES_PER_STATION
+            && oldest_read(&records).is_none_or(|oldest| oldest.as_str() >= from)
+        {
+            let offset = pages_read.saturating_mul(ROWS_PER_STATION);
+            let older = client
+                .datastore_query(resource_id, &query.clone().offset(offset))
+                .await?;
+            pages_read += 1;
+            exhausted = (older.records.len() as u32) < ROWS_PER_STATION;
+            for record in older.records {
+                let fresh = record
+                    .get("_id")
+                    .is_none_or(|id| seen.insert(id.to_string()));
+                if fresh {
+                    records.push(record);
+                }
+            }
+        }
+    }
+    let oldest = oldest_read(&records);
+    // `Some` only when a window start was asked for: whether the rows read reach back past it.
+    let window_start_reached = from
+        .as_deref()
+        .map(|from| exhausted || oldest.as_deref().is_some_and(|o| o < from));
+
     let mut readings = Vec::new();
     let mut unparseable = 0_usize;
-    for row in &page.records {
+    for row in &records {
         match observation_from_row(row, &mut clean) {
             Some(observation) => {
                 if within(&observation.observed_at, from.as_deref(), to.as_deref()) {
@@ -845,6 +918,8 @@ pub async fn observations(
     // Cites the station's own DataStore call: these rows came from one resource, and
     // the portal's base, which `envelope` gives, names every station alike (review
     // CORR-03).
+    // Portal text, so cleaned like every other copy of it (SEC-10).
+    let oldest_clean = oldest.as_deref().map(|o| clean.text(o));
     let mut result = ResultEnvelope::for_portal(
         Observations {
             station: station.name.clone(),
@@ -853,6 +928,8 @@ pub async fn observations(
             next_offset,
             measurements: present,
             unparseable_values: unparseable,
+            oldest_observation_read: oldest_clean.clone(),
+            window_start_reached,
         },
         PortalId::Agridata.as_str(),
         crate::catalog::record_call(
@@ -896,35 +973,44 @@ pub async fn observations(
             detail: format!(
                 "{unparseable} of {} rows from this station had a `valeur` that is not a \
                  number and were left out",
-                page.records.len()
+                records.len()
             ),
         });
     }
-    // The upstream row cap is not the same as the caller's limit, and hitting
-    // it means older observations exist that this call never saw.
-    if page.records.len() as u32 >= ROWS_PER_STATION {
+    // A window that starts before what was read: the reason code is `window_not_reached`
+    // (ADR-0006), and the oldest date read is stated so the caller can see how far back the
+    // answer reaches and carry on. Not a claim of completeness.
+    if window_start_reached == Some(false) {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "window_not_reached: `from` starts before the oldest observation read. The \
+                 oldest observation read from this station is {}, after {pages_read} page(s) \
+                 of {ROWS_PER_STATION} rows (the ceiling is {MAX_PAGES_PER_STATION} pages), \
+                 so rows between `from` and that date exist at the portal and are not in \
+                 this answer. Narrow with `measurement`, which is filtered at the portal and \
+                 reaches further back per page",
+                oldest_clean.as_deref().unwrap_or("unknown")
+            ),
+        });
+    } else if (records.len() as u32) >= ROWS_PER_STATION && window_start_reached.is_none() {
         // # Half of the old advice could not work
         //
         // This said *"narrow with `measurement` or `from`/`to` to reach older
         // observations"*. `measurement` is sent to the portal as a DataStore filter, so it
-        // does reach older rows — the cap then applies to a smaller set. `from` and `to`
-        // are **not**: they are applied by `within()` to the rows that already arrived, so
-        // narrowing by year filters the same recent window and can only ever return fewer
-        // of the rows this call had. A caller told to reach older data that way tries it,
-        // gets less, and has no way to tell why.
-        //
-        // They cannot be pushed down: CKAN's `datastore_search` filters are exact-match
-        // only, a date *range* is not expressible, and the comparison that would express it
-        // needs `datastore_search_sql`, which this family declines to open. So the honest
-        // sentence names the one argument that works and says plainly that the other two do
-        // not, rather than offering three remedies of which one is real.
+        // does reach older rows. `from` and `to` were applied by `within()` to the rows
+        // that had already arrived, so narrowing by year only filtered the same recent
+        // window. They cannot be pushed down: CKAN's `datastore_search` filters are
+        // exact-match only and a date range needs `datastore_search_sql`, which this family
+        // declines to open. Since #188 a `from` makes the call page backwards by offset
+        // instead, up to `MAX_PAGES_PER_STATION`, and says how far it got. Only a call with
+        // no `from` is still one page.
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
                 "only the most recent {ROWS_PER_STATION} rows were read from this station, \
-                 newest first. `measurement` narrows the read at the portal and does reach \
-                 older observations; `from` and `to` filter the rows already read and \
-                 cannot — this portal's DataStore has no range comparison, so a window is \
-                 applied here rather than there"
+                 newest first. Pass `from` to read older pages (up to {MAX_PAGES_PER_STATION} \
+                 pages of {ROWS_PER_STATION} rows in one call; the result then states the \
+                 oldest date read), or `measurement`, which narrows the read at the portal. \
+                 `to` filters the rows already read and cannot reach older observations"
             ),
         });
     }
