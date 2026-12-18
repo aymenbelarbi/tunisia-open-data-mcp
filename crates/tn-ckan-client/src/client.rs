@@ -29,6 +29,10 @@ pub struct CkanClientConfig {
     pub allowlist: HostAllowlist,
 }
 
+/// The capability named when `distinct` is asked over a column whose name holds a comma.
+/// One line: it once carried a run of about thirty literal spaces (#255).
+pub(crate) const DISTINCT_OVER_COMMA_COLUMN: &str = "`distinct` over a column whose name contains a comma: CKAN cannot be asked to project it, and doing it here would be distinct over one page rather than the table";
+
 impl CkanClientConfig {
     /// Build a config for a portal, using the standard action prefix.
     ///
@@ -423,7 +427,7 @@ impl CkanClient {
         if query.distinct {
             return Err(CkanError::Unsupported {
                 portal: self.portal.clone(),
-                capability: "`distinct` over a column whose name contains a comma — CKAN                              cannot be asked to project it, and doing it here would be                              distinct over one page rather than the table",
+                capability: DISTINCT_OVER_COMMA_COLUMN,
             });
         }
 

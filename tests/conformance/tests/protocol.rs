@@ -650,7 +650,8 @@ fn differences(
 /// `portal` and `retrieved_at` on every search hit. The same change set added reading
 /// caveats to two descriptions (#196, #270, #285, #382), and those were cut first: 83,001
 /// bytes before the cut, 82,725 after. #235 then adds the optional `label` and `notes` of a
-/// schema column and a sentence saying where the reference lists are.
+/// schema column and a sentence saying where the reference lists are, and #255 words the
+/// `portal` argument neutrally on the eight tools that repeat it.
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 83_500),
     ("tn-ins-mcp", 21_000),

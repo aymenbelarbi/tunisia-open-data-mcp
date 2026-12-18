@@ -81,12 +81,31 @@ impl From<CkanError> for ToolFailure {
 
         let failure = Self::new(kind, message);
         match &error {
-            CkanError::Unsupported { capability, .. } => failure.suggesting(format!(
-                "This portal does not have {capability}. Fall back to paginated \
-                 `package_search`, which every portal in the family supports."
-            )),
+            CkanError::Unsupported { capability, .. } => {
+                failure.suggesting(unsupported_suggestion(capability))
+            }
             _ => failure,
         }
+    }
+}
+
+/// What to do instead, per missing capability: a suggestion that fits the feature the
+/// portal lacks rather than one sentence for all of them (#255).
+fn unsupported_suggestion(capability: &str) -> String {
+    if capability.starts_with("datastore_search") {
+        "This portal has no DataStore, so its rows cannot be queried. Read the file itself \
+         with `read_tabular_resource` using the same resource_id, or give the user the \
+         resource's download URL."
+            .to_owned()
+    } else if capability == crate::client::DISTINCT_OVER_COMMA_COLUMN {
+        "Ask again without `distinct`, or project only columns whose names contain no \
+         comma; the rows themselves are still readable."
+            .to_owned()
+    } else {
+        format!(
+            "This portal does not have {capability}. Fall back to paginated \
+             `package_search`, which every portal in the family supports."
+        )
     }
 }
 
@@ -120,6 +139,28 @@ mod tests {
         }
         .into();
         assert_eq!(failure.kind(), ToolErrorKind::UpstreamRejected);
+    }
+
+    /// #255: each missing capability gets a suggestion that fits it, and the `distinct`
+    /// refusal reads on one line and does not send the model to `package_search`.
+    #[test]
+    fn unsupported_suggestions_fit_the_missing_feature() {
+        let rows = unsupported_suggestion("datastore_search");
+        assert!(rows.contains("read_tabular_resource"), "{rows}");
+        assert!(!rows.contains("package_search"), "{rows}");
+
+        let failure: ToolFailure = CkanError::Unsupported {
+            portal: "p".to_owned(),
+            capability: crate::client::DISTINCT_OVER_COMMA_COLUMN,
+        }
+        .into();
+        let shown = failure.to_string();
+        assert!(!shown.contains("     "), "a run of spaces in {shown:?}");
+        let distinct = unsupported_suggestion(crate::client::DISTINCT_OVER_COMMA_COLUMN);
+        assert!(!distinct.contains("package_search"), "{distinct}");
+        assert!(distinct.contains("without `distinct`"), "{distinct}");
+
+        assert!(unsupported_suggestion("dcat json interface").contains("package_search"));
     }
 
     #[test]

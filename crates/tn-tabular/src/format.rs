@@ -115,7 +115,8 @@ mod tests {
 
     #[test]
     fn formats_outside_the_allowlist_are_refused() {
-        // PDF is 419 resources on the national catalog and is still not readable.
+        // PDF is 419 resources on the national catalog; the table allowlist excludes it and
+        // the separate `read_pdf_resource` path reads its text.
         for hint in ["PDF", "application/pdf", "ZIP", "GeoJSON", "DOC", "exe", ""] {
             assert!(
                 TabularFormat::parse(hint).is_err(),

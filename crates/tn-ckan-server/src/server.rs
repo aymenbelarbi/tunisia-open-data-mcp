@@ -1864,7 +1864,7 @@ fn note_portal_text<T>(envelope: ResultEnvelope<T>, clean: &Sanitiser) -> Result
 /// Arguments naming only a portal.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct PortalArgs {
-    /// Portal to query. Defaults to `data-gov-tn`.
+    /// Portal to query. Omit for this server's default portal.
     #[serde(default)]
     pub portal: Option<PortalId>,
 }
@@ -1872,7 +1872,7 @@ pub struct PortalArgs {
 /// Arguments naming a dataset.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DatasetArgs {
-    /// Portal holding the dataset. Defaults to `data-gov-tn`.
+    /// Portal holding the dataset. Omit for this server's default portal.
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Dataset UUID or slug, from a search result, with the `portal` that result named.
@@ -1883,7 +1883,7 @@ pub struct DatasetArgs {
 /// Arguments naming a resource.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ResourceArgs {
-    /// Portal holding the resource. Defaults to `data-gov-tn`.
+    /// Portal holding the resource. Omit for this server's default portal.
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
@@ -4001,6 +4001,30 @@ pub(crate) mod tests {
             said.contains("DataStore call") && said.contains("failed"),
             "the failure is not named: {said}"
         );
+    }
+
+    /// #255: the `portal` argument text on a single-portal binary does not claim a
+    /// `data-gov-tn` default, which that binary does not have.
+    #[test]
+    fn the_portal_argument_text_does_not_claim_a_default_the_binary_lacks() {
+        let tools = CkanMcpServer::advertised_for(&[PortalId::Agridata]);
+        let mut seen = 0;
+        for tool in &tools {
+            let schema = serde_json::to_value(&*tool.input_schema).expect("serialises");
+            let Some(text) = schema
+                .pointer("/properties/portal/description")
+                .and_then(serde_json::Value::as_str)
+            else {
+                continue;
+            };
+            seen += 1;
+            assert!(
+                !text.contains("Defaults to `data-gov-tn`"),
+                "{}: {text}",
+                tool.name
+            );
+        }
+        assert!(seen >= 8, "only {seen} tools carry a portal argument");
     }
 
     /// The schema answer for a queryable resource whose DataStore reports `fields`.

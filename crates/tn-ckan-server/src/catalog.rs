@@ -94,8 +94,8 @@ const SPARSE_MEASURED: &str = "2026-08-01";
 /// Arguments to `search_tunisian_open_data`.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct SearchArgs {
-    /// Portal to search. Defaults to `data-gov-tn`, the national catalog,
-    /// which harvests the sector portals.
+    /// Portal to search. Omit for this server's default portal (the national
+    /// catalog, which harvests the sector portals, where the server has it).
     #[serde(default)]
     pub portal: Option<PortalId>,
 
@@ -951,11 +951,21 @@ pub(crate) fn orphaned_host(url: &str) -> Option<(&'static str, &'static str)> {
         .copied()
 }
 
+/// The hint for a file whose host serves nothing. One sentence for the catalog's access
+/// hint and for `query_tabular_dataset`'s next step, so the two cannot disagree (#255).
+pub(crate) fn not_retrievable_hint(host: &str, why: &str) -> String {
+    format!(
+        "**This file is not retrievable.** Its host, `{host}`: {why}. The dataset's \
+         metadata is real; the download is not. Look for another resource on the same \
+         dataset, or search for the same subject on a portal this family reads."
+    )
+}
+
 /// Describe how a resource can be read.
 ///
 /// This is the sentence that decides the model's next call, so it names a tool
 /// rather than describing a situation.
-fn access_hint(resource: &Resource, clean: &mut Sanitiser) -> String {
+pub(crate) fn access_hint(resource: &Resource, clean: &mut Sanitiser) -> String {
     if resource.datastore_active {
         return "Rows are queryable directly: use `query_tabular_dataset` with this \
                 resource_id."
@@ -966,11 +976,7 @@ fn access_hint(resource: &Resource, clean: &mut Sanitiser) -> String {
     // is not there: telling a caller to run `read_tabular_resource` on a CSV
     // whose host answers 404 sends them to fetch nothing.
     if let Some((host, why)) = orphaned_host(&resource.url) {
-        return format!(
-            "**This file is not retrievable.** Its host, `{host}`: {why}. The dataset's \
-             metadata is real; the download is not. Look for another resource on the same \
-             dataset, or search for the same subject on a portal this family reads."
-        );
+        return not_retrievable_hint(host, why);
     }
     // Empty-string formats occur upstream and must fall to the `None` arm:
     // a hint reading "Format `` is neither…" tells the caller nothing.
