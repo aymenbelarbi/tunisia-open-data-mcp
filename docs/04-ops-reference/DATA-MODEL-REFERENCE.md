@@ -161,3 +161,5 @@ Keep raw source fields available in generic payloads, and expose normalized fiel
 after mapping is confirmed. Where upstream data is known-malformed — transport's
 `taxis-collectifs` header row became a column name — normalization must degrade visibly
 rather than silently emitting garbage.
+
+How numbers, dates, time zone, units and currency in those values are read: [`value-conventions.md`](../07-reference/value-conventions.md).

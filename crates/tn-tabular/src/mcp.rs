@@ -177,6 +177,26 @@ pub fn caveats(table: &TabularTable, limits: &IngestLimits) -> Vec<Caveat> {
             ),
         });
     }
+    if table.ambiguous_numbers > 0 {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{} cell(s) hold a number written so it can be read two ways, such as `1,234` \
+                 (one thousand two hundred and thirty-four, or one and 234 thousandths). They \
+                 are returned as the text the file has, and their column is not typed as numbers",
+                table.ambiguous_numbers
+            ),
+        });
+    }
+    if table.invalid_dates > 0 {
+        caveats.push(Caveat::PartialCoverage {
+            detail: format!(
+                "{} date-formatted cell(s) hold a number that is no date. They are returned as \
+                 `{}<number>`, the number the cell holds, not as a date",
+                table.invalid_dates,
+                crate::table::INVALID_DATE_MARK
+            ),
+        });
+    }
 
     if let Some(read) = &table.text_read {
         text_read_caveats(read, limits, &mut caveats);
@@ -319,6 +339,8 @@ mod tests {
             sheet_hidden: false,
             unreadable_sheets: Vec::new(),
             merged_regions: 0,
+            ambiguous_numbers: 0,
+            invalid_dates: 0,
             text_read: None,
         }
     }
@@ -446,6 +468,8 @@ mod tests {
             sheet_hidden: false,
             unreadable_sheets: Vec::new(),
             merged_regions: 0,
+            ambiguous_numbers: 0,
+            invalid_dates: 0,
             text_read: None,
         };
 

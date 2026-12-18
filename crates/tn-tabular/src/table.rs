@@ -44,18 +44,20 @@ impl Cell {
         match self {
             Self::Integer(i) => Some(*i as f64),
             Self::Float(f) => Some(*f),
-            Self::Text(s) => {
-                let t = s.trim();
-                let grouped = strip_thousands(t);
-                grouped
-                    .as_deref()
-                    .unwrap_or(t)
-                    .replace(',', ".")
-                    .parse()
-                    .ok()
-            }
+            Self::Text(s) => match read_number(s) {
+                NumberRead::Number { value, .. } => Some(value),
+                NumberRead::Ambiguous | NumberRead::NotNumber => None,
+            },
             Self::Null | Self::Boolean(_) => None,
         }
+    }
+
+    /// Whether the cell is text that reads as a number in more than one way, such as
+    /// `1,234`: one thousand two hundred and thirty-four, or one and 234 thousandths.
+    /// [`Self::as_f64`] returns nothing for it; the text is kept as published.
+    #[must_use]
+    pub fn is_ambiguous_number(&self) -> bool {
+        matches!(self, Self::Text(s) if read_number(s) == NumberRead::Ambiguous)
     }
 
     /// Whether the cell holds nothing.
@@ -95,6 +97,106 @@ fn strip_thousands(text: &str) -> Option<String> {
     }
     let sign = &integer[..integer.len() - unsigned.len()];
     Some(format!("{sign}{digits}{rest}"))
+}
+
+/// How a piece of text reads as a number under the one grammar this crate uses.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum NumberRead {
+    /// A number. `whole` is true when it was written with no decimal separator and fits an
+    /// `i64`, so a column of these is an integer column.
+    Number {
+        /// The value.
+        value: f64,
+        /// Written without a decimal separator, and exactly representable as an integer.
+        whole: bool,
+    },
+    /// Digits and separators that can be read two ways (`1,234`, `1.234,5`, `1,234,567`).
+    /// Not resolved here: the text stays text and the caller is told.
+    Ambiguous,
+    /// Not a number: other characters, an exponent, `NaN`, `inf`, a code with a leading
+    /// zero such as `01`.
+    NotNumber,
+}
+
+/// The numeric grammar for text cells.
+///
+/// An optional sign, digits, at most one decimal separator (`.` or `,`), and optionally
+/// grouping of thousands with a space, no-break space or narrow no-break space. Nothing
+/// else is a number: `NaN`, `inf`, `1E3` and `12%` are text, and so is a string of digits
+/// with a leading zero, which is a code (`01`, `007`).
+///
+/// A lone comma followed by exactly three digits after one to three (`1,234`) is
+/// ambiguous between a thousands separator and a decimal comma, and so are numbers that mix
+/// or repeat `.` and `,` as separators (`1.234,5`, `1,234,567`). They are [`NumberRead::Ambiguous`].
+/// A space-grouped number fixes the reading: `1 234,5` is 1234.5.
+pub(crate) fn read_number(text: &str) -> NumberRead {
+    let t = text.trim();
+    let grouped = strip_thousands(t);
+    let spaced = grouped.is_some();
+    let t = grouped.as_deref().unwrap_or(t);
+    let unsigned = t.strip_prefix(['-', '+']).unwrap_or(t);
+    if unsigned.is_empty()
+        || !unsigned
+            .bytes()
+            .all(|b| b.is_ascii_digit() || b == b',' || b == b'.')
+        || !unsigned.bytes().any(|b| b.is_ascii_digit())
+    {
+        return NumberRead::NotNumber;
+    }
+    let commas = unsigned.bytes().filter(|b| *b == b',').count();
+    let dots = unsigned.bytes().filter(|b| *b == b'.').count();
+    if (commas > 0 && dots > 0) || commas > 1 || dots > 1 {
+        // Several separators: only a thousands shape is worth flagging.
+        let mut groups: Vec<&str> = unsigned.split([',', '.']).collect();
+        let first = groups.remove(0);
+        let last = groups.pop().unwrap_or_default();
+        let digits = |g: &str| g.bytes().all(|b| b.is_ascii_digit());
+        let mixed = commas > 0 && dots > 0;
+        let shaped = (1..=3).contains(&first.len())
+            && !first.starts_with('0')
+            && digits(first)
+            && groups.iter().all(|g| g.len() == 3 && digits(g))
+            && digits(last)
+            && (last.len() == 3 || (mixed && !last.is_empty()));
+        return if shaped && !spaced {
+            NumberRead::Ambiguous
+        } else {
+            NumberRead::NotNumber
+        };
+    }
+    let (integer, fraction) = match unsigned.find([',', '.']) {
+        Some(at) => (
+            &unsigned[..at],
+            Some((&unsigned[at..=at], &unsigned[at + 1..])),
+        ),
+        None => (unsigned, None),
+    };
+    if integer.len() > 1 && integer.starts_with('0') {
+        return NumberRead::NotNumber;
+    }
+    if let Some((separator, digits)) = fraction {
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return NumberRead::NotNumber;
+        }
+        if separator == ","
+            && !spaced
+            && digits.len() == 3
+            && (1..=3).contains(&integer.len())
+            && !integer.starts_with('0')
+        {
+            return NumberRead::Ambiguous;
+        }
+    } else if integer.is_empty() || !integer.bytes().all(|b| b.is_ascii_digit()) {
+        return NumberRead::NotNumber;
+    }
+    let normalised = t.replace(',', ".");
+    match normalised.parse::<f64>() {
+        Ok(value) if value.is_finite() => NumberRead::Number {
+            value,
+            whole: fraction.is_none() && normalised.parse::<i64>().is_ok(),
+        },
+        _ => NumberRead::NotNumber,
+    }
 }
 
 /// Inferred column type, from sampling the values actually present.
@@ -245,7 +347,18 @@ pub struct TabularTable {
     /// workbook.
     #[serde(default)]
     pub text_read: Option<TextRead>,
+    /// Text cells that read as a number in more than one way (`1,234`). They are returned as
+    /// published, as text, and a column holding one is not typed as numbers.
+    #[serde(default)]
+    pub ambiguous_numbers: usize,
+    /// Workbook date cells whose serial number is outside the range a date can have. They are
+    /// returned as `#INVALID_DATE:<serial>` text, never as a plausible date.
+    #[serde(default)]
+    pub invalid_dates: usize,
 }
+
+/// The start of the text a workbook date cell with an impossible serial number is read as.
+pub(crate) const INVALID_DATE_MARK: &str = "#INVALID_DATE:";
 
 impl TabularTable {
     /// Number of rows returned, which may be fewer than the file holds if `truncated`.
@@ -307,6 +420,8 @@ impl TabularTable {
             || self.sheet_hidden
             || !self.unreadable_sheets.is_empty()
             || self.merged_regions > 0
+            || self.ambiguous_numbers > 0
+            || self.invalid_dates > 0
             || self.text_read.as_ref().is_some_and(TextRead::needs_caveat)
     }
 }
@@ -344,12 +459,13 @@ pub(crate) fn infer_column_type(values: impl Iterator<Item = Cell>) -> ColumnTyp
                 if !as_bool {
                     all_bool = false;
                 }
-                if t.parse::<i64>().is_err() {
-                    all_int = false;
-                }
-                // Comma decimal separators are routine in French-language data.
-                if t.replace(',', ".").parse::<f64>().is_err() {
-                    all_num = false;
+                match read_number(t) {
+                    NumberRead::Number { whole: true, .. } => {}
+                    NumberRead::Number { .. } => all_int = false,
+                    NumberRead::Ambiguous | NumberRead::NotNumber => {
+                        all_int = false;
+                        all_num = false;
+                    }
                 }
             }
             Cell::Null => {}
@@ -397,6 +513,8 @@ mod tests {
             unreadable_sheets: Vec::new(),
             merged_regions: 0,
             text_read: None,
+            ambiguous_numbers: 0,
+            invalid_dates: 0,
         }
     }
 
@@ -424,6 +542,57 @@ mod tests {
         // French decimal comma.
         assert_eq!(Cell::Text("1,5".into()).as_f64(), Some(1.5));
         assert_eq!(Cell::Text("not a number".into()).as_f64(), None);
+    }
+
+    /// One row per text: its documented outcome. `Some(n)` is a number, `None` is text,
+    /// and the flag says whether that text carries the ambiguity caveat.
+    #[test]
+    fn the_numeric_grammar_has_one_documented_outcome_per_shape() {
+        let cases: &[(&str, Option<f64>, bool)] = &[
+            ("30.5", Some(30.5), false),
+            ("12,5", Some(12.5), false),
+            ("-0,5", Some(-0.5), false),
+            ("4 069 681", Some(4_069_681.0), false),
+            ("4\u{a0}069\u{a0}681", Some(4_069_681.0), false),
+            ("4\u{202f}069\u{202f}681", Some(4_069_681.0), false),
+            // A space group fixes the comma as the decimal separator.
+            ("1 234,5", Some(1234.5), false),
+            // Never 1.234.
+            ("1,234", None, true),
+            ("1,234,567", None, true),
+            ("1.234,5", None, true),
+            ("1,234.5", None, true),
+            ("NaN", None, false),
+            ("inf", None, false),
+            ("-inf", None, false),
+            ("1E3", None, false),
+            ("1e3", None, false),
+            ("01", None, false),
+            ("007", None, false),
+            ("0", Some(0.0), false),
+            ("0,123", Some(0.123), false),
+            ("12%", None, false),
+            ("12.05.2020", None, false),
+            ("2020 2021", None, false),
+            ("", None, false),
+        ];
+        for (text, number, ambiguous) in cases {
+            let cell = Cell::Text((*text).to_owned());
+            assert_eq!(cell.as_f64(), *number, "{text:?}");
+            assert_eq!(cell.is_ambiguous_number(), *ambiguous, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn a_column_of_codes_or_ambiguous_numbers_is_not_typed_as_numbers() {
+        let col =
+            |values: &[&str]| infer_column_type(values.iter().map(|v| Cell::Text((*v).to_owned())));
+        assert_eq!(col(&["01", "02"]), ColumnType::Text);
+        assert_eq!(col(&["NaN", "inf"]), ColumnType::Text);
+        assert_eq!(col(&["1E3", "2E3"]), ColumnType::Text);
+        assert_eq!(col(&["1,234", "5"]), ColumnType::Text);
+        assert_eq!(col(&["4 069 681", "12"]), ColumnType::Integer);
+        assert_eq!(col(&["1 234,5", "12"]), ColumnType::Float);
     }
 
     #[test]
@@ -463,6 +632,8 @@ mod tests {
             unreadable_sheets: Vec::new(),
             merged_regions: 0,
             text_read: None,
+            ambiguous_numbers: 0,
+            invalid_dates: 0,
         };
         assert!(!t.needs_caveat());
 

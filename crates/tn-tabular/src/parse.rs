@@ -7,7 +7,9 @@ use calamine::{Data, Reader};
 use crate::error::TabularError;
 use crate::format::TabularFormat;
 use crate::limits::IngestLimits;
-use crate::table::{Cell, Column, HeaderConfidence, TabularTable, TextRead, infer_column_type};
+use crate::table::{
+    Cell, Column, HeaderConfidence, INVALID_DATE_MARK, TabularTable, TextRead, infer_column_type,
+};
 
 /// Parse bytes into a table.
 ///
@@ -692,7 +694,7 @@ fn convert_ref(value: &calamine::DataRef<'_>, limits: &IngestLimits) -> Cell {
     match value {
         DataRef::Empty => Cell::Null,
         DataRef::Int(i) => Cell::Integer(*i),
-        DataRef::Float(f) => Cell::Float(*f),
+        DataRef::Float(f) => float_cell(*f),
         DataRef::Bool(b) => Cell::Boolean(*b),
         DataRef::String(s) | DataRef::DateTimeIso(s) | DataRef::DurationIso(s) => {
             Cell::Text(truncate(s, limits.max_cell_bytes))
@@ -703,6 +705,22 @@ fn convert_ref(value: &calamine::DataRef<'_>, limits: &IngestLimits) -> Cell {
     }
 }
 
+/// A spreadsheet double, as an integer when it is a whole number that survives the trip.
+///
+/// A workbook stores every number as a double, so a year is `2011.0`. CSV gives `2011`, and
+/// the two should agree. Past 2^53 a double no longer holds every whole number, so those
+/// stay floats. The workbook's number format is not consulted: a cell shown as `5.00` and
+/// holding exactly 5 is returned as 5.
+fn float_cell(f: f64) -> Cell {
+    const SAFE: f64 = 9_007_199_254_740_992.0;
+    if f.is_finite() && f.fract() == 0.0 && f.abs() < SAFE {
+        // Whole, finite and below 2^53, so the cast is exact.
+        #[expect(clippy::cast_possible_truncation, reason = "whole and below 2^53")]
+        return Cell::Integer(f as i64);
+    }
+    Cell::Float(f)
+}
+
 /// Convert a calamine cell.
 ///
 /// Formula results arrive as cached values; formulas themselves are never evaluated.
@@ -710,7 +728,7 @@ fn convert_cell(value: &Data, limits: &IngestLimits) -> Cell {
     match value {
         Data::Empty => Cell::Null,
         Data::Int(i) => Cell::Integer(*i),
-        Data::Float(f) => Cell::Float(*f),
+        Data::Float(f) => float_cell(*f),
         Data::Bool(b) => Cell::Boolean(*b),
         Data::String(s) => Cell::Text(truncate(s, limits.max_cell_bytes)),
         Data::DateTime(dt) => Cell::Text(render_excel_datetime(dt)),
@@ -756,6 +774,13 @@ fn render_excel_datetime(dt: &calamine::ExcelDateTime) -> String {
         let seconds = total as u64;
         let (h, m, s) = (seconds / 3600, (seconds % 3600) / 60, seconds % 60);
         return format!("{h}:{m:02}:{s:02}");
+    }
+
+    // A date serial runs from 0 to 2 958 465 (9999-12-31). Outside that, calamine clamps to
+    // the nearest end, so a typed-in 1e15 or -5 would read as 9999-12-31 or 1899-12-31.
+    let serial = dt.as_f64();
+    if !serial.is_finite() || !(0.0..2_958_466.0).contains(&serial) {
+        return format!("{INVALID_DATE_MARK}{serial}");
     }
 
     let (year, month, day, hour, minute, second, milli) = dt.to_ymd_hms_milli();
@@ -1102,6 +1127,15 @@ fn build_table(
     let truncated = rows_cut || data_rows.len() > limits.max_rows;
     data_rows.truncate(limits.max_rows);
 
+    let (mut ambiguous_numbers, mut invalid_dates) = (0, 0);
+    for cell in data_rows.iter().flatten() {
+        if cell.is_ambiguous_number() {
+            ambiguous_numbers += 1;
+        } else if matches!(cell, Cell::Text(t) if t.starts_with(INVALID_DATE_MARK)) {
+            invalid_dates += 1;
+        }
+    }
+
     let width = columns_names
         .len()
         .max(data_rows.iter().map(Vec::len).max().unwrap_or(0));
@@ -1149,6 +1183,8 @@ fn build_table(
         unreadable_sheets: Vec::new(),
         merged_regions: 0,
         text_read: None,
+        ambiguous_numbers,
+        invalid_dates,
     })
 }
 
