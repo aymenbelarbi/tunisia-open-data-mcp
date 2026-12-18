@@ -107,6 +107,8 @@ release notes list it:
 | 2026-12-18 | Only get_dataset_metadata returned a licence, as one merged string, and INS printed its edit time as an unlabelled dd/mm/yyyy value. Every result now carries an | #178 | every step passed; the counts are in the pull request |
 | 2026-12-18 | Joined, reshaped and cached results did not say which sources contributed or that this product had computed them. The terms block now also holds terms_refs, the | #179 | every step passed; the counts are in the pull request |
 | 2026-12-18 | Reading a cached file through read_tabular_resource used to call resource_show on the portal before it looked at the cache, so every page of a cached file cost  | #153 | every step passed; the counts are in the pull request |
+| 2026-12-18 | The climate station listing, the agridata table finders and the taxi lines tool each issued one DataStore read per item with nothing cached, bounded only by the | #160 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-18 | Get_climate_observations applied from and to to one page of the newest 2,000 rows, so a window older than that returned nothing and the reach was stated only in | #188 (stays open) | every step passed; the counts are in the pull request |
 
 ## What is next
 
