@@ -101,6 +101,8 @@ release notes list it:
 | 2026-12-18 | The release image was built FROM scratch with only binaries, so the platform certificate verifier had no trust anchors and no portal chain could be verified, wh | #244 | every step passed; the counts are in the pull request |
 | 2026-12-18 | There was no record of which portal datasets and columns might hold names or contact details of people. A dated register now exists at docs/07-reference/PERSONA | #230 | every step passed; the counts are in the pull request |
 | 2026-12-18 | The source reconnaissance document had no entry template, so the personal-data step asked for by ADR-0013 had nowhere to live. Section 7 of docs/07-reference/RE | #377 | every step passed; the counts are in the pull request |
+| 2026-12-18 | The release route wrote the whole version section of the changelog as release-notes.md. For 1.0.0 that was 210,266 bytes, and a release page takes at most 125,0 | #394 | every step passed; the counts are in the pull request |
+| 2026-12-18 | The local release route builds no Linux ARM archive on an x86_64 machine, because the TLS library needs an aarch64 musl C compiler there. The distribution's gli | #395 (stays open) | every step passed; the counts are in the pull request |
 
 ## What is next
 

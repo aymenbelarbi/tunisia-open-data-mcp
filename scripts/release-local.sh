@@ -18,7 +18,8 @@
 #      `tools/list` over stdio, and exits when its input closes;
 #   6. SHA256SUMS is written over the archives that passed;
 #   7. a software bill of materials for the commit is written;
-#   8. the release notes for the version are written from CHANGELOG.md;
+#   8. the release notes for the version are written from CHANGELOG.md, in a size a release
+#      page takes (write-release-notes.sh);
 #   9. release-manifest.txt records the commit, the gate, and which targets were built and
 #      which were not, with the reason.
 #
@@ -220,12 +221,14 @@ find . -name '*.cdx.json' -not -path './sbom/*' -not -path './dist/*' -not -path
   -exec cp {} "$OUT/sbom/" \;
 "$ROOT/scripts/merge-sbom.sh" "$OUT/sbom" "$OUT/sbom/workspace.cdx.json" || die "merge-sbom.sh failed"
 
-# 8. The release notes: the changelog section, then the preamble for a local release.
-{
-  "$ROOT/scripts/check-release-tag.sh" "$VERSION" --notes
-  echo
-  cat "$ROOT/.github/release-notes-preamble-local.md"
-} > "$OUT/release-notes.md" || die "could not write the release notes"
+# 8. The release notes: the file for the release page (short when the changelog section is
+#    over the page limit) and, then, the full section as a second file.
+"$ROOT/scripts/write-release-notes.sh" "$VERSION" "$OUT" "$COMMIT" || die "could not write the release notes"
+if [ -f "$OUT/release-notes-full.md" ]; then
+  NOTES_LINE="release-notes.md ($(wc -m < "$OUT/release-notes.md" | tr -d ' ') characters, short); the full notes are release-notes-full.md, attach it as a file"
+else
+  NOTES_LINE="release-notes.md ($(wc -m < "$OUT/release-notes.md" | tr -d ' ') characters, the full section)"
+fi
 
 # 9. The manifest: the one file that says what this run was.
 RELEASABLE=yes
@@ -241,6 +244,7 @@ required_missed=$(( ${#NOT_BUILT[@]} - OPTIONAL_MISSED ))
   echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ) on $(uname -sm)"
   echo "gate: $GATE"
   echo "smoke test isolation: $ISOLATION"
+  echo "release page notes: $NOTES_LINE"
   echo "releasable: $RELEASABLE${REASONS:+ ($(IFS=';'; echo "${REASONS[*]}" | sed 's/;/; /g'))}"
   echo "built and smoke-tested:"
   [ ${#BUILT[@]} -gt 0 ] && printf '  %s\n' "${BUILT[@]}" || echo "  none"

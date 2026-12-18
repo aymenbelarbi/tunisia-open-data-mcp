@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-15 scripts, 8 workflows, 38 conformance suites.
+16 scripts, 8 workflows, 38 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -290,6 +290,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 | `smoke-image-trust.sh` | Prove that a built release image carries the trust anchors the platform verifier |
 | `stamp-resource-map.sh` | Re-check a pinned resource map against its live portal, and date it if it holds. (TOOL-26) |
 | `survey-portal.sh` | Survey a CKAN portal's DataStore schemas over curl. |
+| `write-release-notes.sh` | Write the release notes for a version into a folder, in a size a release page accepts. |
 <!-- derived-scripts:end -->
 
 Resource-map *validation* is a live test
