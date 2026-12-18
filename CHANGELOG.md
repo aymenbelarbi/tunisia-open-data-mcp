@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Fixed — a redirect loop or an unfollowed 3xx is an error, not data (#210)
+
+- **Why.** The HTTP client stopped a redirect chain at its hop cap by returning the last 3xx response, and treated a 300, a 304 or a 301/302 without `Location` as a success. A portal that redirects every URL to itself (the parked-portal case on record) could therefore hand its redirect page to the tabular and PDF readers as if it were the resource.
+- **What a caller sees.** Such a request now fails with a redirect error (`upstream_rejected`) that says no resource was read and suggests another resource on the same dataset. It is not retried. Redirects that stay on the allowlist are still followed up to the same cap.
+
+### Security — untrusted-content gaps closed (#211)
+
+- **Why.** Four places let portal-authored text or links reach a model without the shared cleaning, or let the tests that guard this pass too easily.
+- **What a caller sees.** `fetch` metadata caveats are cleaned of hidden characters like every other caveat. `list_environment_inventories` returns only workbook links a download could reach, with any query string removed, and says in a caveat how many off-host links it left out; the environment `search` tool leaves them out too. The `text` of every `fetch` document now starts with a one-line notice that the text was written by a government portal and is data, not instructions (an additive change to the string; the keys are unchanged).
+- **Guards.** The hostile-portal sweep now also supplies every optional argument and checks the `fetch` notice, and the per-module sanitisation ledger no longer accepts a comment or `use` line as proof of cleaning.
+
+### Security — read-only behaviour is enforced at the HTTP client and verified at run time (#212)
+
+- **Why.** The claim that this family cannot write to a portal rested on tool annotations and a scan of source text, which cannot see a method or a path built at run time.
+- **What changed.** The shared HTTP client now refuses any POST that is not one of the four INS query operations, before a request is made. The hostile-portal sweeps record the method and path of every request every tool sends and fail on anything but a GET or an INS query POST, or on a path that looks like a write. Nothing a user sees changes.
+
+### Security — `www.cmam.tn` is no longer a download host (#384)
+
+- **Why.** No fixture, recorded URL or document names who owns `www.cmam.tn` or which dataset links to it; one header request on 2026-12-13 answered 200, which shows it is up and nothing more. An allowlisted name is the only control on a portal-supplied resource URL, so it is off the resource allowlist, the transport-security table and the reuse-conditions register.
+- **What a caller sees.** A resource on it is answered without a request, as a file this server does not download because no owner is on record (not as a dead host). Other resource hosts are unaffected.
+- **Guard.** The allowlist evidence test no longer has an exception.
+
+### `get_resource_schema` returns the portal's own column labels and notes (#235)
+
+When a portal's DataStore describes a column (`info.label`, `info.notes`), each column of `get_resource_schema` now carries them as optional `label` and `notes`, verbatim after sanitising and under the existing `portal_sourced_text` caveat. A column the portal does not describe comes back exactly as before, with neither key; nothing is ever inferred. The tool description also says where the reference lists are found (the `governorates` of `find_taxi_lines`, climate measurements and units from `list_climate_stations`); they are not exposed as MCP resources (ADR-0011). The national server's tool-list budget is raised from 82,500 to 83,400 bytes for the two new output keys and the sentence.
+
+### Hints and argument text are accurate about dead hosts, unsupported features and the default portal (#255)
+
+`query_tabular_dataset` on a file whose host is known to serve nothing now answers with the same "not retrievable" step as `get_dataset_metadata` instead of sending the model to `read_tabular_resource`. An unsupported-feature error now suggests something that fits the feature: reading the file with `read_tabular_resource` when the portal has no DataStore, and asking again without `distinct` (or projecting columns without commas) for the comma-column refusal, whose text no longer carries a run of about thirty spaces; only a missing bulk export still points to `package_search`. The `portal` argument is described as "omit for this server's default portal" instead of claiming a `data-gov-tn` default that single-portal binaries do not have. A test now checks that every tool a resource hint names is served and accepts that resource. The national server's tool-list budget is raised from 83,400 to 83,600 bytes.
+
+### Taxi and place tools no longer drop resources or ignore location arguments (#284)
+
+`find_taxi_lines` with a `governorate` now also reads resources whose title names no governorate (the Djerba and Ben Guerdane lines, both Medenine) and names them in a caveat, and a governorate no title names carries a caveat listing the ones that are named. Coordinate cells with a missing, empty or out-of-range component are refused and counted as dropped rows instead of being read as a wrong place. The place tools return an invalid-arguments failure for a latitude outside -90 to 90, a longitude outside -180 to 180, a negative or non-finite `within_km`, and `within_km` given without a point.
+
 ### Numbers and dates in spreadsheets are no longer silently misread (#196)
 
 Text cells now follow one numeric grammar: `4 069 681` (space, no-break space or narrow no-break space grouping) reads as 4069681 and `1 234,5` as 1234.5, while `1,234`, `1,234,567`, `1.234,5` and `1,234.5` can be read two ways and are returned as the text the file has, never as 1.234. The result carries a `partial_coverage` caveat that counts them, and their column is typed `text`. `NaN`, `inf`, `1E3`, `12%` and zero-padded codes such as `01` are text and no longer make a column `integer` or `float`. A whole number in a workbook cell now comes back as an integer, so a year is `2011` as it is from a CSV, and its column is typed `integer` instead of `float`. A date-formatted cell whose number is no date (negative, or past 9999-12-31) is returned as `#INVALID_DATE:<number>` with a caveat instead of `9999-12-31` or `1899-12-31`. A new page, `docs/07-reference/value-conventions.md`, records these rules, the date patterns seen, the Africa/Tunis UTC+1 assumption, and that units and currency are returned as published.
