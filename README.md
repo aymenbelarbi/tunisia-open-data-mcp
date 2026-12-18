@@ -322,7 +322,8 @@ A release is built and checked on a maintainer's Linux x86_64 machine
 [`docs/06-runbooks/release-local.md`](docs/06-runbooks/release-local.md)), because GitHub
 Actions is not counted on. Only an archive that was built there **and** whose servers were
 started, answered `initialize` and `tools/list` and exited cleanly is attached to a release.
-The Intel/AMD Linux archive meets that on that machine. The ARM Linux archive is attached
+The Intel/AMD Linux archive is attached when the release machine has a musl C compiler
+(the dry run for this change could not build it without one). The ARM Linux archive is attached
 only if the release machine can run ARM binaries, which a plain x86_64 machine cannot, so
 look for it on the release page rather than assuming it. Every other platform builds from
 source. The release's `release-manifest.txt` lists what was built and what was not.

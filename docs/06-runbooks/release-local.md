@@ -31,10 +31,10 @@ from source, and the README says so. No archive is claimed that was not built an
 - Everything `./scripts/ci-local.sh` needs, including `cargo-audit`, `cargo-deny` and
   `cargo-cyclonedx` (`cargo install cargo-cyclonedx --version 0.5.9 --locked`).
 - For each target: `rustup target add <target>` and a C compiler for it, because the TLS
-  library compiles C. For `x86_64-unknown-linux-musl`, `musl-gcc` (Debian and Ubuntu:
-  `musl-tools`); for `aarch64-unknown-linux-musl`, an aarch64 musl cross compiler. A missing
-  compiler does not stop the run: that target is recorded as not built, with the compiler
-  Cargo could not find.
+  library compiles C. The build looks for `x86_64-linux-musl-gcc` (and `aarch64-linux-musl-gcc`
+  for ARM); `CC_x86_64_unknown_linux_musl=musl-gcc` points it at the `musl-tools` compiler
+  instead, which has not been tried here. A missing compiler does not stop the run: that target
+  is recorded as not built, with the compiler Cargo could not find.
 - `unshare` (util-linux) for the smoke test, which runs with no network. Without it the
   script falls back to a proxy address that refuses every connection and says so.
 
@@ -94,3 +94,17 @@ withdraw a bad release: mark it a pre-release or delete the GitHub release and i
 (`gh release delete v1.0.0` keeps the tag), say why in the issue tracker, fix the cause, and
 publish the next patch version through this same route. Do not re-upload different files under
 the same tag.
+
+## Dry runs on 2026-12-13
+
+Run on the development machine (Linux x86_64) at the commit named in each manifest, with
+`--skip-gate` because the gate was run separately, so neither run is releasable.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 0.6.0 <dir> --skip-gate --targets x86_64-unknown-linux-gnu` | `x86_64-unknown-linux-gnu` (glibc; a rehearsal target, not one a release ships) | Built, archived and checksummed. All eight server binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The merged SBOM held 301 components from 20 documents. Release notes written. |
+| `release-local.sh 0.6.0 <dir> --skip-gate` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | **Neither built.** The `rustup` targets were added, but no C compiler for either exists on this machine: `x86_64-linux-musl-gcc` and `aarch64-linux-musl-gcc` were not found while compiling `aws-lc-sys`. The script recorded both as not built, wrote no archive, and exited 0 only because `--skip-gate` makes the run a rehearsal; without it the missing x86_64 musl archive makes the run exit 1. |
+
+So on that machine no pre-built archive could be produced for the targets the README lists.
+A release machine needs the compilers above. The Linux ARM binaries cannot be smoke-tested on
+an x86_64 host in any case, which is why that archive is optional.
