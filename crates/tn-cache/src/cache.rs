@@ -714,10 +714,15 @@ where
         let seen = hold.gate.ended();
         let lock = Arc::clone(&hold.gate.lock).lock_owned();
         let guard = match patience {
-            Some((deadline, ref stale)) => match tokio::time::timeout_at(deadline, lock).await {
+            Some((deadline, _)) => match tokio::time::timeout_at(deadline, lock).await {
                 Ok(guard) => guard,
                 Err(_) => {
-                    return Ok(self.serve_stale_at_deadline(key, &interest, stale).await);
+                    if let Some(served) = self.serve_stale_at_deadline(key, &interest).await {
+                        return Ok(served);
+                    }
+                    // Aged out of its grace while it waited: nothing to hand over, so
+                    // this caller waits for the refresh like one that never had a value.
+                    Arc::clone(&hold.gate.lock).lock_owned().await
                 }
             },
             None => lock.await,
@@ -788,14 +793,13 @@ where
         let joined = match patience {
             // Dropping the join handle at the deadline detaches the refresh: it goes on
             // and fills the cache for the next caller.
-            Some((deadline, ref stale)) => {
-                match tokio::time::timeout_at(deadline, &mut task).await {
-                    Ok(joined) => joined,
-                    Err(_) => {
-                        return Ok(self.serve_stale_at_deadline(key, &interest, stale).await);
-                    }
-                }
-            }
+            Some((deadline, _)) => match tokio::time::timeout_at(deadline, &mut task).await {
+                Ok(joined) => joined,
+                Err(_) => match self.serve_stale_at_deadline(key, &interest).await {
+                    Some(served) => return Ok(served),
+                    None => task.await,
+                },
+            },
             None => task.await,
         };
         let result = match joined {
@@ -830,15 +834,14 @@ where
         &self,
         key: &SafeKey,
         interest: &Interest,
-        held: &Cached<Arc<T>>,
-    ) -> Cached<Arc<T>> {
+    ) -> Option<Cached<Arc<T>>> {
         // The refresh was started for this caller or for one before it; either way it is
         // not abandoned, because a caller got its answer and the cache will be filled.
         interest.keep_refresh_running();
         // Read again: the refresh may have published in the instant since, and an entry
-        // that aged out meanwhile cannot be served. The value read at the start is the
-        // fallback, which the policy allowed when it was read.
-        let stale = self.get(key).await.unwrap_or_else(|| held.clone());
+        // that aged out of its grace meanwhile must not be served, so it is `None` and the
+        // caller goes on waiting.
+        let stale = self.get(key).await?;
         if stale.freshness.is_stale() {
             self.inner.stale_served.fetch_add(1, Ordering::Relaxed);
             if let Some(metrics) = self.metrics() {
@@ -851,7 +854,7 @@ where
                 "refresh still running at its deadline; serving the last complete value"
             );
         }
-        stale
+        Some(stale)
     }
 
     fn lock_negatives(&self) -> std::sync::MutexGuard<'_, HashMap<SafeKey, Negative>> {

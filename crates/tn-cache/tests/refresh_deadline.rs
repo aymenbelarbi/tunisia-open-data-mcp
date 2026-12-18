@@ -169,3 +169,31 @@ async fn a_caller_that_arrives_within_the_bound_keeps_the_refresh_alive() {
     assert_eq!(*second.value, 7);
     assert_eq!(runs.load(Ordering::SeqCst), 1);
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_value_that_ages_out_of_its_grace_while_waiting_is_not_served_at_the_deadline() {
+    // The cache's own clock moves past `ttl + max_stale` while the refresh runs: the value
+    // the caller read at the start is no longer one the policy allows, so the caller waits
+    // for the refresh instead of being handed it (#151 review).
+    let clock = Arc::new(ManualClock::new(1_000));
+    let cache: Cache<u32> = Cache::in_memory_with_clock(policy(), clock.clone());
+    let key = validate::cache_key("aged-out").unwrap();
+    cache.insert_complete(&key, 1_u32).await.unwrap();
+    clock.advance_secs(100);
+
+    let started = Instant::now();
+    let got = cache
+        .get_or_refresh(&key, {
+            let clock = Arc::clone(&clock);
+            move || async move {
+                clock.advance_secs(10_000);
+                sleep(Duration::from_secs(30)).await;
+                Ok::<u32, String>(2)
+            }
+        })
+        .await
+        .expect("answered by the refresh");
+
+    assert_eq!(*got.value, 2, "the aged-out value was not served");
+    assert_eq!(started.elapsed(), Duration::from_secs(30));
+}

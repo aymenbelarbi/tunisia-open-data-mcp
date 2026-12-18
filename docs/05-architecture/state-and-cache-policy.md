@@ -290,7 +290,8 @@ On top of that budget `Cache::get_or_refresh` has three bounds (#151, ADR-0010, 
 | Every caller was cancelled (a client went away, a dispatch deadline passed) | The refresh is stopped after `ABANDONED_REFRESH_BOUND`, so it stops holding the key's lock; a caller that arrives within the bound keeps it alive and is answered by it. A caller answered at its deadline is not a cancellation: that refresh finishes. | 20 seconds |
 
 The maximum ages in the staleness table are unchanged: a value past `ttl + max_stale` is
-never served. What changed is that grace is also served while a refresh is still running, not
+never served. The value is read again at the deadline, and one that has aged out of its grace
+while the caller waited is not handed over: that caller goes on waiting for the refresh. What changed is that grace is also served while a refresh is still running, not
 only after one has failed.
 
 A refreshed value is published to memory first and written to disk afterwards, off the
