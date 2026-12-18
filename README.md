@@ -1366,6 +1366,10 @@ Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 Apache-2.0. See [`LICENSE`](LICENSE).
 
-The data itself belongs to the Tunisian government agencies that publish it, under their
-own licences — most commonly *Licence Ouverte / Open Licence*. Each dataset's licence is
-returned by `get_dataset_metadata`.
+The data itself belongs to the agencies that publish it, and each source states its own
+terms: a national open public data licence on some portals, a generic placeholder such as
+`other-open` or `other-at` on others, a Creative Commons Attribution 3.0 footer on one, and
+"all rights reserved" on another. This software makes no claim about what any of them permits;
+the source's own terms apply. What each publisher states, where and when it was read, is
+recorded in the [reuse-conditions register](docs/07-reference/reuse-conditions-register.md).
+Every entry is still unreviewed. Each dataset's licence is returned by `get_dataset_metadata`.
