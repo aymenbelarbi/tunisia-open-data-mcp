@@ -121,8 +121,26 @@ The workflow refuses two things, both because a tag is permanent the moment it e
 - a tag that already exists, because moving one leaves anyone who already pulled
   its artifacts holding something the tag no longer points at.
 
-It creates the tag and stops. `release.yml` takes over from the push, exactly as
-it would for a tag pushed by hand.
+It creates the tag and stops. **It does not start `release.yml`.** The push is made
+with the job's `GITHUB_TOKEN`, and GitHub does not run workflows for events that token
+creates, so a tag made this way builds nothing by itself. The next step is the manual
+dispatch described under "When the tag exists but its run never happened" below:
+
+```sh
+gh workflow run release.yml -f version=1.0.0 -f publish=true
+```
+
+(`version` without the leading `v`; the same input the tag workflow took.) The last
+step of `tag.yml` prints this command. A tag pushed by hand from a maintainer's machine
+is different: that push is made with the maintainer's credentials and does start
+`release.yml` on its own.
+
+This two-step route is the cautious choice while the owner has not decided otherwise
+(owner decision 7 in #68). The alternatives are a dispatch step at the end of `tag.yml`
+(needs `actions: write` on the tag job, and a failure there leaves a tag with no build),
+or folding tagging into `release.yml`. Neither is implemented. If a dispatch step is
+added later, the conformance test `release_runbook_matches_the_tag_workflow` obliges
+this paragraph to change with it.
 
 **Untested as of 2026-08-15.** Its first dispatch never reached a runner —
 `runner_id: 0`, zero billable milliseconds, and every other workflow on the

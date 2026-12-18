@@ -657,3 +657,45 @@ fn every_release_checkout_uses_the_resolved_ref() {
         "release.yml jobs whose checkout lacks `ref: ${{{{ needs.verify.outputs.ref }}}}`: {missing:?}"
     );
 }
+
+/// `RELEASE.md` and `tag.yml` agree on what happens after the tag is pushed (#243).
+///
+/// A push made with the job's `GITHUB_TOKEN` does not start `release.yml`. Either the tag
+/// workflow dispatches it (and then holds `actions: write`), or the runbook says plainly
+/// that a person must. The runbook must not claim the first while the workflow is the
+/// second, and the header of `tag.yml` must not either.
+#[test]
+fn release_runbook_matches_the_tag_workflow() {
+    let tag = std::fs::read_to_string(root().join(".github/workflows/tag.yml")).expect("tag.yml");
+    let runbook = std::fs::read_to_string(root().join("docs/04-ops-reference/RELEASE.md"))
+        .expect("RELEASE.md");
+    let dispatches = tag.lines().any(|l| {
+        let l = l.trim();
+        !l.starts_with('#')
+            && !l.starts_with("echo")
+            && (l.contains("gh workflow run") || l.contains("/dispatches"))
+    });
+    let writes_actions = tag.lines().any(|l| l.trim() == "actions: write");
+    assert_eq!(
+        dispatches, writes_actions,
+        "tag.yml dispatches release.yml only with `actions: write`, and holds it only to dispatch"
+    );
+    let claims_automatic = |text: &str| {
+        text.contains("takes over from the push") || text.contains("takes over from the tag push")
+    };
+    if !dispatches {
+        assert!(
+            !claims_automatic(&tag),
+            "tag.yml says release.yml takes over from the push, but it has no dispatch step"
+        );
+        assert!(
+            !claims_automatic(&runbook),
+            "RELEASE.md says release.yml takes over from the push, but tag.yml has no dispatch step"
+        );
+        assert!(
+            runbook.contains("gh workflow run release.yml -f version=")
+                && runbook.contains("publish=true"),
+            "RELEASE.md must name the manual dispatch and its inputs"
+        );
+    }
+}
