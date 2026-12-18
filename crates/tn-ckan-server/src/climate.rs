@@ -769,7 +769,10 @@ pub async fn observations(
     // into a few thousand and costs the portal less. An equality filter needs
     // the exact `nom_fr`, so the name is resolved against **this station's**
     // vocabulary — read from its rows, never from a baked list.
-    let mut query = DatastoreQuery::new(ROWS_PER_STATION).sort("Date desc");
+    // `_id` breaks ties: every hour carries one row per measurement, so `Date` alone is not a
+    // total order, and rows with equal dates could move across a page boundary between two
+    // offset reads (skipped or read twice) when the call pages backwards (#188).
+    let mut query = DatastoreQuery::new(ROWS_PER_STATION).sort("Date desc, _id desc");
     let mut asked_for: Option<String> = None;
     let mut unmatched: Option<Vec<String>> = None;
     if let Some(requested) = args
@@ -848,6 +851,7 @@ pub async fn observations(
     // station has no more rows, or `MAX_PAGES_PER_STATION` pages have been read. Rows are
     // identified by `_id` where the portal gives one, so a row that moved across a page
     // boundary while the station kept publishing is not counted twice.
+    let mut page_failure: Option<&'static str> = None;
     if let Some(from) = from.as_deref() {
         let mut seen: std::collections::HashSet<String> = records
             .iter()
@@ -858,9 +862,19 @@ pub async fn observations(
             && oldest_read(&records).is_none_or(|oldest| oldest.as_str() >= from)
         {
             let offset = pages_read.saturating_mul(ROWS_PER_STATION);
-            let older = client
+            // A later page that does not answer ends the paging; the rows already read are
+            // kept and the answer says it stopped short, with the kind of failure, rather
+            // than discarding what the first page delivered.
+            let older = match client
                 .datastore_query(resource_id, &query.clone().offset(offset))
-                .await?;
+                .await
+            {
+                Ok(older) => older,
+                Err(failure) => {
+                    page_failure = Some(ToolFailure::from(failure).kind().as_str());
+                    break;
+                }
+            };
             pages_read += 1;
             exhausted = (older.records.len() as u32) < ROWS_PER_STATION;
             for record in older.records {
@@ -989,9 +1003,12 @@ pub async fn observations(
                  oldest observation read from this station is {}, after {pages_read} page(s) \
                  of {ROWS_PER_STATION} rows (the ceiling is {MAX_PAGES_PER_STATION} pages), \
                  so rows between `from` and that date exist at the portal and are not in \
-                 this answer. Narrow with `measurement`, which is filtered at the portal and \
-                 reaches further back per page",
-                oldest_clean.as_deref().unwrap_or("unknown")
+                 this answer{}. Narrow with `measurement`, which is filtered at the portal \
+                 and reaches further back per page",
+                oldest_clean.as_deref().unwrap_or("unknown"),
+                page_failure.map_or_else(String::new, |kind| format!(
+                    " (the read of the next page failed: {kind})"
+                ))
             ),
         });
     } else if (records.len() as u32) >= ROWS_PER_STATION && window_start_reached.is_none() {

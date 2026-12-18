@@ -502,3 +502,68 @@ async fn a_window_older_than_the_whole_station_ends_at_the_stations_first_row() 
     );
     assert!(!result.warnings.join(" ").contains("window_not_reached"));
 }
+
+/// A later page that fails does not throw away the page already read: the answer keeps its
+/// rows, is not complete, and names the kind of failure.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_failed_older_page_keeps_the_rows_read_and_names_the_failure() {
+    let n = 4_500;
+    let (catalogue, _) = stations(1);
+    let rows = station_rows(n);
+    let (client, _) = portal(
+        catalogue,
+        move |id, target| {
+            if target.contains("offset=2000") {
+                (500, r#"{"success":false}"#.to_owned())
+            } else {
+                rows(id, target)
+            }
+        },
+        Duration::ZERO,
+    )
+    .await;
+    let from = date_of(n, 3_000);
+    let result =
+        tn_ckan_server::climate_observations(&Arc::new(client), &window(Some(&from), None))
+            .await
+            .expect("the first page still answers");
+    assert_eq!(result.data.window_start_reached, Some(false));
+    assert_eq!(
+        result.data.oldest_observation_read.as_deref(),
+        Some(date_of(n, 1_999).as_str())
+    );
+    assert!(result.data.matched > 0);
+    let warnings = result.warnings.join("\n");
+    assert!(warnings.contains("window_not_reached"), "{warnings}");
+    assert!(warnings.contains("failed: "), "{warnings}");
+}
+
+/// Rows of one hour share a date, so the listing must be ordered by `_id` as well or two
+/// offset reads of the same sort can disagree about where a page ends.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_listing_is_ordered_totally_so_pages_do_not_overlap() {
+    let (catalogue, _) = stations(1);
+    let sorts = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let seen_sorts = Arc::clone(&sorts);
+    let rows = station_rows(10);
+    let (client, _) = portal(
+        catalogue,
+        move |id, target| {
+            seen_sorts.lock().unwrap().push(target.to_owned());
+            rows(id, target)
+        },
+        Duration::ZERO,
+    )
+    .await;
+    tn_ckan_server::climate_observations(&Arc::new(client), &window(None, None))
+        .await
+        .expect("observations");
+    let sorts = sorts.lock().unwrap();
+    assert!(
+        sorts
+            .iter()
+            .filter(|t| t.contains("datastore_search"))
+            .all(|t| t.contains("_id") && t.contains("sort=")),
+        "{sorts:?}"
+    );
+}

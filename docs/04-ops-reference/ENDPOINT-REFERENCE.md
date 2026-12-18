@@ -148,7 +148,9 @@ pages (10,000 rows) in one call, read one after another, stopping once a row old
 `from` has been read. The ceiling is provisional (ADR-0006 sets none; it needs a portal-cost
 measurement and the Data Steward's agreement). When the ceiling stops the read the result
 carries `oldest_observation_read`, `window_start_reached: false` and a `window_not_reached`
-caveat. Without `from` one page is read.
+caveat, which also names the failure kind when an older page did not answer: the rows already
+read are kept. Rows are ordered by `Date` then `_id` so pages do not overlap. Without `from` one
+page is read.
 
 ## DCAT export (data.gov.tn, agridata, openculture — **not** transport)
 
