@@ -58,7 +58,8 @@ been published yet: use [Option B](#option-b--build-from-source).
 | macOS, Windows | none: [build from source](#option-b--build-from-source) |
 
 An archive holds every program, statically linked, so it runs on any Linux distribution.
-Check the download, unpack it and install the server:
+In the folder that holds both downloaded files, check the archive, unpack it and install
+the server:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
@@ -174,9 +175,10 @@ are in [`examples/prompts/flagship-path.md`](examples/prompts/flagship-path.md).
 
 ## How to read an answer
 
-Every tool returns the same envelope. This is `tn-opendata-mcp`'s answer to
-`get_dataset_metadata`, produced on 2026-12-18 from a record the national catalog served on
-2026-12-11 (a recorded test fixture, not a live call) and shortened where marked `…`:
+Every tool except `search` and `fetch` returns the same envelope. This is
+`tn-opendata-mcp`'s answer to `get_dataset_metadata`, produced on 2026-12-18 from a record
+the national catalog served on 2026-12-11 (a recorded test fixture, not a live call) and
+shortened where marked `…`:
 
 ```jsonc
 {
@@ -278,17 +280,13 @@ the national catalog's copy when a sector portal is down; a single-portal progra
 | [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-08-01 | HTTPS |
 | [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-08-17 | HTTPS |
 
-- Each size was counted on the date beside it, and `list_portals` returns the same dated
-  counts. The measurements are in [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md),
-  re-tested in [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md) and
+- Each size was counted on the date beside it; `list_portals` returns the first four counts
+  with their dates. The measurements are in
+  [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md), re-tested in
+  [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md) and
   [`REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md). If this file and
   those documents disagree, they are right.
 - The servers read what a portal publishes now. They keep no history of earlier versions.
-- While the transport portal does not answer, `find_transport_stops` and `find_taxi_lines`
-  fail with `portal_unavailable`
-  ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
-- Two portals serve no HTTPS. Every answer read from them carries a `plaintext_transport`
-  caveat.
 - Most resources are files, not queryable tables: 192 of the national catalog's 5,157
   resources were queryable on 2026-08-17. The servers download and read the files.
 - Not covered: the business register and the industry portal, which publish almost nothing
@@ -353,8 +351,8 @@ HTTPS through a proxy:
 
 | Variable | Default | Effect |
 |---|---|---|
-| `TN_MCP_TOKEN` | none: required | Bearer tokens, comma-separated, each at least 32 characters with 8 different ones. Generate one with `openssl rand -hex 32` |
-| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, read at startup, in place of `TN_MCP_TOKEN` |
+| `TN_MCP_TOKEN` | none: required unless the next one is set | Bearer tokens, comma-separated. Each needs at least 32 characters, at least 8 of them different. Generate one with `openssl rand -hex 32` |
+| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated, read at startup in place of `TN_MCP_TOKEN`. Setting both refuses to start |
 | `TN_MCP_AUTH` | `bearer` | The only value; any other refuses to start |
 | `TN_MCP_PUBLIC_ACK` | unset | Belonged to a removed mode; setting it refuses to start |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Listen address |
@@ -408,7 +406,7 @@ The threat model and each control are in
 | A search finds nothing for an obvious word | The portals match French and Arabic words, not meanings | Search with the French or Arabic word |
 | `query_tabular_dataset` says the resource is not queryable | Normal: most resources are files | Read the same `resource_id` with `read_tabular_resource` |
 | A PDF cannot be read | It is a scan, with no text layer. There is no OCR | Try another resource of the dataset |
-| Transport tools fail with `portal_unavailable` | The transport portal has not answered since 2026-10-12 | Nothing to do locally; the server checks it again every five minutes |
+| `find_transport_stops` or `find_taxi_lines` fails with `portal_unavailable` | The transport portal has not answered since 2026-10-12 ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)) | Nothing to do locally; the server checks it again every five minutes |
 | Every statistics tool fails with `IncorrectRequest` | INS can refuse a network: on 2026-12-11 it refused every request from the development network | Try from another network |
 | The assistant gives up on a slow call | Its own request timeout; a large file can take minutes | Ask again: a spreadsheet goes on downloading into the cache, so the second request is often answered at once |
 
