@@ -9,10 +9,12 @@
 - **Dependency model:** `html-crawl` — scraping is the only access path.
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
 - **Scale:** **6 entries, 3 of them test records, 0 open.** Lowest priority in the family.
-- **Spec status:** **NO SERVER BUILT.** Reachable on 2026-08-01, unreachable from the
-  development network by 2026-08-03 — `RECON-2026-08.md` § 6.2 records transport failure
-  after five attempts. Tracked in issue #34. Even reachable, three usable records would
-  not justify a binary. The spec below is design intent.
+- **Spec status:** **NO SERVER BUILT**, and none ships in v1.0.0. The host answers about one
+  request in five (re-measured 2026-08-17: flaky, not absent; HTTP 502 again in the weekly run of
+  2026-12-11), as `RECON-2026-08.md` § 6.2 and `REVERIFY-2026-08-17.md` § 1.5 record. Tracked in issue
+  #34. Even reachable, three usable records would not justify a binary. The spec below is design intent.
+  The host is in the compiled allowlist (`crates/tn-http/src/allowlist.rs`) and its client retries eight
+  times (`RetryPolicy::for_host` in `crates/tn-http/src/retry.rs`), because the 502 pages come in bursts.
 
 ## 1. Domain and use cases
 
@@ -86,7 +88,8 @@ national, Couverture géographique.
 
 ### Reliability
 The host returned a branded 502 "Service indisponible" page on ~10 consecutive attempts
-before recovering. Aggressive retry with backoff is mandatory.
+before recovering. Aggressive retry with backoff is mandatory: the shared client allows this host eight
+attempts under a 20-second backoff ceiling.
 
 ## 3. Data model
 ### Core types
