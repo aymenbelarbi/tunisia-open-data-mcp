@@ -2,8 +2,11 @@
 
 ## Purpose
 Cheap live checks confirming each portal still behaves as documented. Run after deployment,
-after a portal incident, and on a schedule — **never in required CI**, because several
-portals are measurably flaky and would produce false failures.
+after a portal incident, and on a schedule you keep — **never in the local gate
+(`./scripts/ci-local.sh`)**, because several portals are measurably flaky and would produce
+false failures. `.github/workflows/portal-drift.yml` schedules the Rust live suites weekly,
+but GitHub Actions does not run on this account, so nothing runs them unless you do; see
+[Running the live suites](#running-the-live-suites).
 
 Full evidence and the re-verification script live in `docs/07-reference/RECON-2026-08.md`.
 The expected values below are as of the last re-verification,
@@ -71,7 +74,7 @@ curl -sS --cacert /tmp/bundle-fixed.pem \
 ## Negative checks — these must keep failing
 
 If any of these starts succeeding, a documented limitation has changed and the specs need
-revisiting. That is a finding, not a fix.
+reconsidering. That is a finding, not a fix.
 
 `datastore_search_sql` **used to be the first check here**, asserting a 500. It was
 removed on 2026-08-17 because it started passing in the wrong direction: the endpoint
@@ -89,9 +92,27 @@ curl -sS -o /dev/null -w 'transport old host: %{http_code}\n' "http://data.trans
 curl -sS -o /dev/null -w 'openculture apiaction: %{http_code}\n' "http://www.openculture.gov.tn/apiaction/status_show"
 ```
 
+## Running the live suites
+
+The `*_live.rs` test files exercise the real portals and are ignored by default; each
+crate's `live-tests` feature enables them. The resource-map check, which tells you whether the
+pinned resource ids still resolve, is:
+
+```sh
+cargo test --locked -p tn-ckan-server --features live-tests --test resource_map_live -- --ignored --nocapture
+```
+
+The other suites are in `crates/tn-ckan-server/tests/`, `crates/tn-html-crawl/tests/`,
+`crates/tn-ins-client/tests/` and `tests/conformance/tests/`; the list the workflow ran is in
+`.github/workflows/portal-drift.yml`. A failure from a portal that is down or flaky is a
+finding about the portal, not a regression: run again before filing it.
+
 ## MCP-level smoke test
 
-For each stdio binary, via the MCP inspector or an `examples/` client config:
+For each stdio binary, via the MCP inspector or an `examples/` client config. The release
+route does the first step for you with no network: `scripts/release-local.sh` starts every
+server binary, requires an `initialize` answer and a `tools/list`, and requires a clean
+exit ([release-local.md](release-local.md)).
 
 1. `tools/list` returns a deterministic, non-empty list.
 2. One discovery call succeeds against the live portal.
