@@ -494,7 +494,17 @@ pub(crate) fn build_client(
     let redirect_profile = profile;
     let redirect = reqwest::redirect::Policy::custom(move |attempt| {
         if attempt.previous().len() >= MAX_REDIRECTS {
-            return attempt.stop();
+            // An error, not `stop()`: stopping hands back the last 3xx response, which the
+            // caller would then read as the resource (#210).
+            let host = attempt
+                .previous()
+                .last()
+                .and_then(|u| u.host_str().map(str::to_owned))
+                .unwrap_or_else(|| "the request".to_owned());
+            return attempt.error(HttpError::TooManyRedirects {
+                host,
+                limit: MAX_REDIRECTS,
+            });
         }
         // Two questions, because the host is only half of it. A redirect from
         // `https://catalog.data.gov.tn/…` to `http://catalog.data.gov.tn/…` stays on the

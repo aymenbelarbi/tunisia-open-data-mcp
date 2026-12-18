@@ -331,3 +331,89 @@ async fn a_permitted_name_that_resolves_to_loopback_is_never_contacted() {
     assert_eq!(body, b"ok");
     assert_eq!(contacted.load(std::sync::atomic::Ordering::SeqCst), 1);
 }
+
+/// A listener that answers every connection with `response` and closes, counting them.
+async fn answering_every_request(
+    response: &'static str,
+) -> (Url, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let served = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counter = std::sync::Arc::clone(&served);
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let mut buf = [0_u8; 1024];
+            let _ = socket.read(&mut buf).await;
+            let _ = socket.write_all(response.as_bytes()).await;
+            let _ = socket.shutdown().await;
+        }
+    });
+    (
+        Url::parse(&format!("http://{addr}/start")).expect("url"),
+        served,
+    )
+}
+
+/// #210: a chain stopped at the hop cap is an error, not the last 3xx page as data.
+///
+/// The server redirects every request to itself, which is the parked-portal case the
+/// known-limitations record describes. `get_bytes` used to return the redirect's own body.
+#[tokio::test]
+async fn a_redirect_chain_stopped_at_the_hop_cap_is_an_error_not_a_body() {
+    let (start, served) = answering_every_request(
+        "HTTP/1.1 302 Found\r\nLocation: /start\r\nContent-Length: 11\r\n\
+         Connection: close\r\n\r\nredirecting",
+    )
+    .await;
+
+    let result = client(HostAllowlist::from_hosts([address(&start)]))
+        .get_bytes(&start)
+        .await;
+
+    match result {
+        Err(HttpError::TooManyRedirects { limit, .. }) => assert_eq!(limit, 5),
+        other => panic!("expected the capped chain to be an error, got {other:?}"),
+    }
+    assert_eq!(
+        served.load(std::sync::atomic::Ordering::SeqCst),
+        5,
+        "the chain stops when the sixth request would be made, and no more are sent"
+    );
+}
+
+/// #210: a 3xx that reaches the response handler is an error whatever it says, because
+/// there is nothing there to read: no `Location`, a 300, or a 304 nobody asked for.
+#[tokio::test]
+async fn a_3xx_that_is_not_followed_is_an_error_not_a_body() {
+    for (status_line, status) in [
+        ("302 Found", 302_u16),
+        ("300 Multiple Choices", 300),
+        ("304 Not Modified", 304),
+        ("301 Moved Permanently", 301),
+    ] {
+        let response: &'static str = Box::leak(
+            format!(
+                "HTTP/1.1 {status_line}\r\nContent-Length: 11\r\nConnection: close\r\n\r\nredirecting"
+            )
+            .into_boxed_str(),
+        );
+        let (start, served) = answering_every_request(response).await;
+
+        let result = client(HostAllowlist::from_hosts([address(&start)]))
+            .get_bytes(&start)
+            .await;
+
+        match result {
+            Err(HttpError::UnexpectedRedirectStatus { status: got, .. }) => {
+                assert_eq!(got, status);
+            }
+            other => panic!("a bare {status} returned {other:?}, not an error"),
+        }
+        assert_eq!(
+            served.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "an error that is not transient is not retried"
+        );
+    }
+}

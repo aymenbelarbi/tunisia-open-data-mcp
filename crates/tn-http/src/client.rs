@@ -554,6 +554,15 @@ impl PortalClient {
             });
         }
 
+        // A 3xx that got here was not followed: a 300, a 304 nobody asked for, a 301/302
+        // without a usable `Location`. Its body is a redirect page, not the resource (#210).
+        if status.is_redirection() {
+            return Err(HttpError::UnexpectedRedirectStatus {
+                host: host.to_owned(),
+                status: status.as_u16(),
+            });
+        }
+
         if status.is_server_error() || status.is_client_error() {
             let body = self
                 .read_capped(response, host, attempt)
@@ -674,6 +683,12 @@ fn redirect_refusal(source: &reqwest::Error) -> Option<HttpError> {
                 return Some(HttpError::RedirectDowngradedToPlaintext {
                     from: from.clone(),
                     to: to.clone(),
+                });
+            }
+            Some(HttpError::TooManyRedirects { host, limit }) => {
+                return Some(HttpError::TooManyRedirects {
+                    host: host.clone(),
+                    limit: *limit,
                 });
             }
             Some(HttpError::PortNotAllowed { host, port }) => {

@@ -83,9 +83,10 @@ impl From<&HttpError> for ToolFailure {
             // chose and not something a retry fixes, but it *is* a property of
             // the portal — so the model still gets to read it rather than
             // receiving an opaque protocol error.
-            HttpError::PinnedCertificate(_) | HttpError::MalformedJson { .. } => {
-                ToolErrorKind::UpstreamRejected
-            }
+            HttpError::PinnedCertificate(_)
+            | HttpError::MalformedJson { .. }
+            | HttpError::TooManyRedirects { .. }
+            | HttpError::UnexpectedRedirectStatus { .. } => ToolErrorKind::UpstreamRejected,
 
             // Deliberately **not** `PortalUnavailable`. The portal is available
             // — it completed a handshake — and that kind's suggestion tells the
@@ -126,6 +127,13 @@ impl From<&HttpError> for ToolFailure {
                  fetched. Retrying will not help. Try another resource on the same \
                  dataset, or read the dataset's metadata for a direct link.",
             ),
+            HttpError::TooManyRedirects { .. } | HttpError::UnexpectedRedirectStatus { .. } => {
+                failure.suggesting(
+                    "The portal answered with a redirect that leads nowhere, so no resource was \
+                     read. Retrying will not help. Try another resource on the same dataset, \
+                     or read the dataset's metadata for a direct link.",
+                )
+            }
             HttpError::PlaintextRefused { .. } => failure.suggesting(
                 "This deployment refuses plaintext HTTP, and this portal serves no HTTPS, so \
                  it cannot be reached here. Retrying will not help. The national catalog \

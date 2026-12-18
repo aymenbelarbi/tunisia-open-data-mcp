@@ -218,6 +218,16 @@ refused **and that the server was never asked for the target**. Restoring
 edge, does not survive a protocol that lets the other side choose what happens next. The
 comment proved the risk was understood; the enforcement was never written.
 
+#### A capped chain and an unfollowed 3xx are errors (#210)
+
+The policy ended a chain at the hop cap with `attempt.stop()`, which hands back the last 3xx
+response, and the response handler mapped only 429 and 4xx/5xx to errors, so that redirect
+page, like a 300, a 304 or a 301/302 without `Location`, came back as `Ok` bytes and was read
+as the resource. The policy now raises `HttpError::TooManyRedirects` at the cap, and any 3xx
+that reaches the handler is `HttpError::UnexpectedRedirectStatus`. Neither is retried, and
+both reach the model as `upstream_rejected` with a hint to try another resource. The client
+sends no conditional requests, so a 304 is never an answer to one.
+
 #### And the first fix checked the host but not the scheme
 
 Same day, one layer down, and worth recording because of where it was found: not by a test,
