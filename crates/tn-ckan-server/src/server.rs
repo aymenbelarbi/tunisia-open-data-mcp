@@ -1120,11 +1120,12 @@ impl CkanMcpServer {
             open_world_hint = true
         ),
         description = "Download a resource file and return typed rows. Most of the catalog is \
-            read this way: XLSX, CSV and XLS resources far outnumber DataStore-backed ones. Column \
-            types are inferred from the data, and results say when the header row is uncertain, \
-            when rows or cells were cut, when a CSV separator or character set was guessed, when a \
-            number such as `1,234` reads two ways (it stays text), and when a workbook date cell \
-            holds no date. For a PDF, use `read_pdf_resource`; other formats are refused."
+            read this way: XLSX, CSV and XLS resources far outnumber DataStore-backed ones. \
+            Column types are inferred from the data, and results say when the header row is \
+            uncertain, when rows or cells were cut, when a CSV separator or character set was \
+            guessed, when a number written with a comma and three digits reads two ways (it \
+            stays text), and when a workbook date cell holds no date. For a PDF, use \
+            `read_pdf_resource`; other formats are refused."
     )]
     pub async fn read_tabular_resource(
         &self,
