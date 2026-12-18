@@ -122,7 +122,7 @@ invisible: a portal outage misclassified as a *protocol* error still compiles, s
 returns, and merely stops the model from ever learning the portal is down.
 
 CI builds, lints and documents the workspace with `--all-features`, which turns the
-feature on. To check the two crates and the feature alone:
+feature on. To check `tn-http` and `tn-ckan-client` with the feature alone:
 
 ```sh
 cargo check -p tn-http -p tn-ckan-client --features mcp

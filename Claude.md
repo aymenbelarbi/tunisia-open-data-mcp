@@ -19,8 +19,8 @@ Every document under `docs/` must be named in `docs/00-index/DOCS-INDEX.md`. `sc
   procedures go in `docs/06-runbooks/`, and rules a contributor must follow go in
   `CONTRIBUTING.md` — not into a playbook, which is where they stopped being read.
 - Operational and runbook material goes in `docs/04-ops-reference/`, `docs/06-runbooks/`, and `docs/07-reference/`.
-- Superseded drafts go in `docs/09-archive/`, which is created when first needed rather than kept empty.
-- Nothing is generated into the doc tree. Diagrams are mermaid blocks inside the document that needs them, so they cannot drift from their prose; there is no `docs/08-generated/`.
+- Superseded drafts go in `docs/09-archive/`, which holds the drafts the build no longer follows.
+- No generated folder exists in the doc tree (there is no `docs/08-generated/`); the only generated text is the marked `<!-- derived-* -->` regions that `scripts/regenerate-inventories.sh` rewrites inside documents (see the inventories rule below). Diagrams are mermaid blocks inside the document that needs them, so they cannot drift from their prose.
 
 ## Canonical MCP spec files
 The repository must contain these spec files in `docs/02-server-specs/`:

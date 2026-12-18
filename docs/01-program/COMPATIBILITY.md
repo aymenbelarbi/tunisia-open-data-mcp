@@ -406,7 +406,7 @@ under four prefixes:
 | MCP-04 | `TN_TRANSPORT_RPS`, `TN_TRANSPORT_CACHE_TTL_SECS`, `TN_TRANSPORT_STOP_INDEX_TTL_SECS` |
 | MCP-05 | `TN_OPENCULTURE_BASE_HOST`, `TN_OPENCULTURE_ACTION_PATH_PREFIX`, `TN_OPENCULTURE_RPS`, `TN_OPENCULTURE_CACHE_TTL_SECS` |
 
-MCP-03 is not in the table because it already records its own two, and what became of them,
+MCP-03 is not in the table because it already records its own three, and what became of them,
 in its § 8 — which is the treatment the other four now have.
 
 `TN_MCP_RPS` is not one of these: it limits *inbound* requests to the remote edge, not
