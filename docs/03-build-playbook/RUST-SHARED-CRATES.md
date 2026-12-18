@@ -38,7 +38,7 @@ Four changes from the original list, each driven by something measured:
 - **`tn-ckan-server` is new.** Four portals differ only by base URL, capability set and
   notes, so the tool surface is written once and parameterised by a profile. It lives in
   `crates/` rather than `servers/` precisely so five binaries can depend on it; each of
-  them is now 26–29 lines.
+  them is now 19–22 lines.
 - **`tn-mcp-remote` is new.** Streamable HTTP, edge authentication and health probes are
   identical across every binary, and the one thing that must never vary by server is
   whether authentication can be turned off.

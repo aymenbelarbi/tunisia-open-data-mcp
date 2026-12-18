@@ -4,17 +4,18 @@
 This document defines how resource maps and column mappings should be created and maintained.
 
 ## When resource maps are needed
-- MCP-02
-- MCP-04
-- MCP-05
-- MCP-08 if confirmed
+A map is needed where a tool reads a fixed set of resources and must name their columns.
+Two exist: MCP-04 (`transport.toml`) and MCP-05 (`openculture.toml`), in
+`crates/tn-ckan-server/resources/`. MCP-02 has none, because its 309 distinct table schemas
+cannot be mapped honestly and its tools find tables instead (`crates/tn-ckan-server/src/agri.rs`).
+MCP-08's portal is parked.
 
 ## Workflow
 1. Discover candidate datasets.
 2. Confirm resource IDs.
 3. Inspect schemas.
 4. Map raw fields to normalized fields.
-5. Commit `resources.toml` or equivalent.
+5. Commit the map as `crates/tn-ckan-server/resources/<portal>.toml`.
 6. Add tests for the mapping.
 7. Revalidate when upstream schemas drift.
 8. Date each passing revalidation: `scripts/stamp-resource-map.sh <portal>` runs the
@@ -55,7 +56,7 @@ The file is authoritative and the resolver never overrides it. Resolving at run
 time instead would have made the mapping invisible to review, with no diff when
 the portal changed.
 
-**Step 6** is `resource_map::tests` — twelve tests, including that every mapped
+**Step 6** is the tests in `crates/tn-ckan-server/src/resource_map.rs`, including that every mapped
 column exists in the recorded survey, that a vanished resource reports *missing*
 rather than an empty list, and that a renamed column reports its likely
 replacement.
