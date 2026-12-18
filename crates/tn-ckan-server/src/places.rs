@@ -1520,6 +1520,62 @@ mod tests {
         assert_eq!(requests.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
 
+    /// Callers that arrive together share one read (single-flight), whatever they ask.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn simultaneous_callers_share_one_read_of_the_listing() {
+        let (client, map, requests) = counted_stops_portal(
+            (0..5)
+                .map(|i| {
+                    serde_json::json!({
+                        "_id": i + 1, "nom": format!("Arrêt {i}"), "lat": 36.8, "lon": 10.18,
+                    })
+                })
+                .collect(),
+            "2999-01-01",
+        )
+        .await;
+        let cache = listing_cache();
+        let ask = |query: &str| FindArgs {
+            query: Some(query.to_owned()),
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: Some(10),
+            offset: None,
+        };
+        let (a, b, c) = (ask("Arrêt 1"), ask("Arrêt 2"), ask("Arrêt 3"));
+        let (a, b, c) = tokio::join!(
+            find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &a,
+                &cache
+            ),
+            find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &b,
+                &cache
+            ),
+            find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &c,
+                &cache
+            ),
+        );
+        for answer in [a, b, c] {
+            assert_eq!(answer.expect("an answer").data.matched, 1);
+        }
+        assert_eq!(requests.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
     /// A different query is a different page of the same held listing, not a new read,
     /// and a listing that was read only in part is not held.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
