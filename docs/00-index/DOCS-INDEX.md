@@ -127,8 +127,8 @@ was on that date and is not kept current; the documents above are.
 
 ## Architecture decision records
 
-Decisions the audit proposes. Each record stays proposed until the owner named in it
-accepts or rejects it in the linked issue.
+Decisions the audit proposed, all decided on 2026-12-13. Each record states its status;
+"accepted in part" names the points still open and what each waits for.
 
 - 05-architecture/decisions/README.md — how decision records work here, and the list of records with the status each was decided with
 - 05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md — Product boundary and supported operating modes
