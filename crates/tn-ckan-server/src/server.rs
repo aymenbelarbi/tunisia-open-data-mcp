@@ -209,7 +209,7 @@ fn render_cell(cell: &serde_json::Value) -> String {
 pub struct CkanMcpServer {
     registry: Arc<PortalRegistry>,
     /// Parsed spreadsheets, so re-reading a file within a session is free.
-    parsed_files: Arc<tn_cache::Cache<tn_tabular::TabularTable>>,
+    parsed_files: Arc<tn_cache::Cache<rows::ParsedFile>>,
     name: String,
     /// Per-tool counters, shared so a bundled process reports one set of
     /// numbers rather than one per portal.

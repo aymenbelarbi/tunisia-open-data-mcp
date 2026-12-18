@@ -429,7 +429,56 @@ fn not_queryable(
     )
 }
 
-/// Download and parse a resource file.
+/// A parsed file with the resource record that located it: what the parsed-file cache holds.
+///
+/// The download URL and declared format are kept with the table so a fresh entry answers
+/// without asking the portal where the file is (#153). The entry ages with the file; the
+/// URL is compared with the portal's current one when the entry is refreshed.
+#[derive(Debug, Serialize, serde::Deserialize)]
+pub struct ParsedFile {
+    table: TabularTable,
+    /// Kept as text: it was parsed with `Url::parse` before it was stored.
+    url: String,
+    /// The format the table was parsed as, as `TabularFormat` displays it.
+    format: String,
+    /// The dataset's producer, licence as published and update date, read when the file was
+    /// fetched (#178), so a cached read reports them without asking the portal (#153).
+    /// `None` in an entry written before the field existed.
+    #[serde(default)]
+    terms: Option<tn_mcp_common::terms::SourceTerms>,
+}
+
+impl ParsedFile {
+    /// A parsed table, the URL it was downloaded from and the format it was parsed as.
+    #[must_use]
+    pub fn new(table: TabularTable, url: &Url, format: TabularFormat) -> Self {
+        Self {
+            table,
+            url: url.to_string(),
+            format: format.to_string(),
+            terms: None,
+        }
+    }
+
+    /// The same file with the source terms that were read when it was fetched.
+    #[must_use]
+    pub fn with_terms(mut self, terms: tn_mcp_common::terms::SourceTerms) -> Self {
+        self.terms = Some(terms);
+        self
+    }
+
+    /// The URL the file was downloaded from.
+    #[must_use]
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+
+    /// The table, for the byte budget: the URL is a few hundred bytes and not counted.
+    fn approximate_bytes(&self) -> usize {
+        self.table.approximate_bytes()
+    }
+}
+
 /// Download a resource file and return a typed row window.
 ///
 /// Public so a live test can exercise the whole path — the wiring between the
@@ -438,32 +487,13 @@ fn not_queryable(
 pub async fn read_tabular(
     client: &CkanClient,
     profile: &PortalProfile,
-    cache: &Cache<TabularTable>,
+    cache: &Cache<ParsedFile>,
     downloads: &Arc<Downloads>,
     args: &ReadArgs,
 ) -> Result<ResultEnvelope<TabularResult>, ToolFailure> {
     let resource_id = catalog::checked_resource_id(&args.resource_id)?;
     let limit = ROWS.resolve_usize(args.limit);
     let offset = args.offset.unwrap_or(0) as usize;
-
-    let resource = client.resource_show(resource_id).await?;
-    let terms = resource_terms(client, profile, &resource).await;
-
-    // Format is decided before anything is fetched, so an unreadable resource
-    // costs no download at all.
-    let format_hint = resource
-        .format
-        .as_deref()
-        .or(resource.mimetype.as_deref())
-        .unwrap_or("");
-    let format = TabularFormat::parse(format_hint)?;
-
-    let url = Url::parse(&resource.url).map_err(|e| {
-        ToolFailure::new(
-            ToolErrorKind::UpstreamRejected,
-            format!("the portal gave an unusable download URL for {resource_id}: {e}"),
-        )
-    })?;
 
     // One entry per sheet read: the first sheet with rows under the resource's own key,
     // as before, and a named sheet under a key of its own. The name is hashed rather than
@@ -475,9 +505,10 @@ pub async fn read_tabular(
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
     let key = tn_mcp_common::cache_key(&match &sheet {
-        None => format!("tabular-{resource_id}"),
+        None => format!("tabular-{}-{resource_id}", profile.id.as_str()),
         Some(name) => format!(
-            "tabular-{resource_id}-sheet-{}",
+            "tabular-{}-{resource_id}-sheet-{}",
+            profile.id.as_str(),
             tn_tabular::sheet_key(name)
         ),
     })?;
@@ -486,52 +517,83 @@ pub async fn read_tabular(
     // that was applied, and it cannot read it back off the table.
     let limits = IngestLimits::default();
     let parse_with = limits.clone();
-    // Cloned because `url` is still needed below, for provenance and for the
-    // `source_url` the caller is shown.
-    let fetch_from = url.clone();
 
-    // `get_or_refresh` rather than `get` and a hand-rolled miss, which is what
-    // this was. The other six cache reads in this workspace already call it,
-    // and being the odd one out cost three separate things:
+    // The resource record is resolved inside the refresh, not before the cache is asked
+    // (#153, ADR-0010). A fresh entry already holds the record's download URL and format,
+    // so paging through a cached file costs no `resource_show`, and a stale entry whose
+    // refresh fails at the metadata call is still served, labelled stale, from its grace.
+    // The entry ages with the file, so a re-pointed file can be served for up to the stated
+    // maximum age and the answer says how old it is.
     //
-    // - **It said something untrue to the model.** `Caveat::Stale` renders as
-    //   "the portal did not answer a refresh". The old shape took a stale hit
-    //   unconditionally without ever asking the portal, so the sentence
-    //   described an event that had not happened.
-    // - **A stale entry was never refreshed.** `presets::parsed_files` is 24
-    //   hours of TTL and 24 hours of grace; `Cache::get` returns `Stale` for
-    //   anything inside the grace, and the old `match` served it. Between hours
-    //   24 and 48 this tool returned yesterday's rows and never asked, *even
-    //   with the portal healthy*. `get_or_refresh` tries the refresh and falls
-    //   back to stale only when it fails, which is what the caveat claims.
-    // - **No single-flight.** Concurrent callers for one key now produce one
-    //   download. This is the site that fetches whole spreadsheets, so it was
-    //   the worst place in the family to be missing it.
+    // `get_or_refresh` rather than `get` and a hand-rolled miss, which is what this was:
+    // it refreshes a stale entry and falls back to it only when the refresh fails, which
+    // is what `Caveat::Stale` claims, and it collapses concurrent callers for one key into
+    // one download. This is the site that fetches whole spreadsheets.
     let downloads = Arc::clone(downloads);
     let wanted = sheet.clone();
+    let client = client.clone();
+    let profile_for_refresh = *profile;
+    let resource_for_refresh = resource_id.to_owned();
     tn_mcp_common::progress::phase("downloading and parsing the file");
-    let table = cache
+    let cached = cache
         .get_or_refresh(&key, || async move {
-            let bytes = downloads.fetch(&fetch_from).await?;
-            tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
+            let resource = client.resource_show(&resource_for_refresh).await?;
+
+            // Format is decided before anything is fetched, so an unreadable resource
+            // costs no download at all.
+            let format_hint = resource
+                .format
+                .as_deref()
+                .or(resource.mimetype.as_deref())
+                .unwrap_or("");
+            let format = TabularFormat::parse(format_hint)?;
+
+            let url = Url::parse(&resource.url).map_err(|e| {
+                ToolFailure::new(
+                    ToolErrorKind::UpstreamRejected,
+                    format!(
+                        "the portal gave an unusable download URL for {resource_for_refresh}: {e}"
+                    ),
+                )
+            })?;
+            // Read with the file, after the format and the URL were accepted, and kept
+            // with the entry: a cached read then costs no `package_show` either.
+            let terms = resource_terms(&client, &profile_for_refresh, &resource).await;
+            let bytes = downloads.fetch(&url).await?;
+            let table = tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
                 tn_tabular::parse_sheet(&bytes, format, &parse_with, wanted.as_deref())
                     .map_err(ToolFailure::from)
             })
-            .await
+            .await?;
+            Ok::<_, ToolFailure>(ParsedFile::new(table, &url, format).with_terms(terms))
         })
         .await?;
+    let parsed = cached.value;
+    let url = Url::parse(&parsed.url).map_err(|e| {
+        ToolFailure::new(
+            ToolErrorKind::Internal,
+            format!("a cached download URL for {resource_id} no longer parses: {e}"),
+        )
+    })?;
+    let format = parsed.format.clone();
+    // An entry written before the terms were stored still names the portal's register entry.
+    let terms = parsed
+        .terms
+        .clone()
+        .unwrap_or_else(|| tn_mcp_common::terms::SourceTerms::for_portal(profile.id.as_str()));
 
     // Handed to `finish` rather than pushed here, so the caveat and the timestamp come
     // from the one fact and cannot disagree.
-    let stale_age = tn_mcp_common::CacheAge::new(table.freshness.age(), table.freshness.is_stale());
+    let stale_age =
+        tn_mcp_common::CacheAge::new(cached.freshness.age(), cached.freshness.is_stale());
     let mut caveats = Vec::new();
-    let table = table.value;
+    let table = &parsed.table;
 
     // Truncation and header confidence are properties of the table, so the
     // sentences describing them live with the table. Freshness is not — it
     // comes from this crate's cache, which is why the `Stale` arm above stays
     // here.
-    caveats.extend(tn_tabular::mcp::caveats(&table, &limits));
+    caveats.extend(tn_tabular::mcp::caveats(table, &limits));
 
     let total = table.row_count();
 
@@ -570,7 +632,7 @@ pub async fn read_tabular(
     let result = TabularResult {
         portal: profile.id,
         resource_id: resource_id.to_owned(),
-        format: format.to_string(),
+        format,
         sheet: read,
         sheets,
         columns,
@@ -1163,16 +1225,16 @@ fn note_download_transport(caveats: &mut Vec<Caveat>, url: &Url) {
 /// than the whole budget is kept alone, so paging through it does not download and parse
 /// the file again for every page.
 #[must_use]
-pub fn parsed_file_cache() -> Arc<Cache<TabularTable>> {
+pub fn parsed_file_cache() -> Arc<Cache<ParsedFile>> {
     Arc::new(parsed_files())
 }
 
 /// The parsed-files cache itself, for a server to count into its metrics before
 /// sharing it.
-pub(crate) fn parsed_files() -> Cache<TabularTable> {
+pub(crate) fn parsed_files() -> Cache<ParsedFile> {
     Cache::in_memory_within(
         presets::parsed_files().with_max_entries(64),
-        ByteBudget::new(presets::PARSED_FILES_BYTES, TabularTable::approximate_bytes),
+        ByteBudget::new(presets::PARSED_FILES_BYTES, ParsedFile::approximate_bytes),
     )
 }
 
@@ -1335,8 +1397,13 @@ mod tests {
             &IngestLimits::default(),
         )
         .unwrap();
-        let weight = table.approximate_bytes();
-        cache.insert_complete(&key, table).await.unwrap();
+        let file = ParsedFile::new(
+            table,
+            &Url::parse("https://data.gov.tn/files/x.csv").unwrap(),
+            TabularFormat::Csv,
+        );
+        let weight = file.approximate_bytes();
+        cache.insert_complete(&key, file).await.unwrap();
 
         let first = cache.get(&key).await.expect("held");
         let second = cache.get(&key).await.expect("held");

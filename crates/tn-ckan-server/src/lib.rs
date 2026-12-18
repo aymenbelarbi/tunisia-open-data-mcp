@@ -81,8 +81,8 @@ pub use resource_map::{
     MapError, MappedResource, ResourceHealth, ResourceMap, Validation, validate,
 };
 pub use rows::{
-    Downloads, PdfArgs, PdfResult, QueryArgs, QueryColumn, QueryOutcome, QueryResult, ReadArgs,
-    TabularColumn, TabularResult, parsed_file_cache, read_pdf, read_tabular,
+    Downloads, ParsedFile, PdfArgs, PdfResult, QueryArgs, QueryColumn, QueryOutcome, QueryResult,
+    ReadArgs, TabularColumn, TabularResult, parsed_file_cache, read_pdf, read_tabular,
 };
 pub use runtime::{RunError, init_tracing, run_binary, serve};
 pub use server::{

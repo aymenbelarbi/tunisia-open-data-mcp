@@ -532,9 +532,15 @@ async fn a_value_served_from_inside_its_window_is_dated_when_it_was_fetched() {
             None,
         )
         .expect("a table");
-        let key = tn_mcp_common::cache_key(&format!("tabular-{RESOURCE}")).expect("key");
+        let key =
+            tn_mcp_common::cache_key(&format!("tabular-data-gov-tn-{RESOURCE}")).expect("key");
+        let file = tn_ckan_server::ParsedFile::new(
+            table,
+            &url::Url::parse("https://data.gov.tn/files/x.csv").expect("url"),
+            tn_tabular::TabularFormat::Csv,
+        );
         cache
-            .insert_complete(&key, Arc::new(table))
+            .insert_complete(&key, Arc::new(file))
             .await
             .expect("seeded");
         clock.advance_secs(AGED);
@@ -595,4 +601,197 @@ async fn a_clock_that_moved_backwards_dates_the_answer_at_the_call() {
         "dated {}",
         answer.source.retrieved_at
     );
+}
+
+// ------------------------------------------------------------ parsed-file reads (#153)
+
+const FILE_RESOURCE: &str = "0b9d2b1c-6c63-4a3a-8d0c-5f7a1c1e9a11";
+
+fn resource_record(url: &str) -> Answer {
+    (
+        "200 OK",
+        "application/json",
+        format!(
+            r#"{{"success":true,"result":{{"id":"{FILE_RESOURCE}","url":"{url}","format":"CSV","datastore_active":false}}}}"#
+        )
+        .into_bytes(),
+    )
+}
+
+fn loopback_client(base: &str) -> tn_ckan_client::CkanClient {
+    let mut config = tn_ckan_client::CkanClientConfig::new(base).expect("base URL");
+    config.allowlist = tn_http::HostAllowlist::from_hosts([base.trim_start_matches("http://")]);
+    tn_ckan_client::CkanClient::over(
+        loopback_http(base),
+        config,
+        tn_ckan_client::Capabilities::default(),
+    )
+}
+
+fn read_args(limit: u32, offset: u32) -> tn_ckan_server::ReadArgs {
+    tn_ckan_server::ReadArgs {
+        portal: None,
+        resource_id: FILE_RESOURCE.to_owned(),
+        limit: Some(limit),
+        offset: Some(offset),
+        sheet: None,
+    }
+}
+
+async fn seeded(
+    clock: &Arc<ManualClock>,
+    portal: &str,
+    url: &str,
+) -> tn_cache::Cache<tn_ckan_server::ParsedFile> {
+    let cache = tn_cache::Cache::in_memory_with_clock(
+        tn_cache::policy::presets::parsed_files(),
+        clock.clone(),
+    );
+    let mut csv = String::from("a,b\n");
+    for i in 0..30 {
+        csv.push_str(&format!("{i},{}\n", i * 2));
+    }
+    let table = tn_tabular::parse_sheet(
+        csv.as_bytes(),
+        tn_tabular::TabularFormat::Csv,
+        &tn_tabular::IngestLimits::default(),
+        None,
+    )
+    .expect("a table");
+    let key = tn_mcp_common::cache_key(&format!("tabular-{portal}-{FILE_RESOURCE}")).expect("key");
+    cache
+        .insert_complete(
+            &key,
+            Arc::new(tn_ckan_server::ParsedFile::new(
+                table,
+                &url::Url::parse(url).expect("url"),
+                tn_tabular::TabularFormat::Csv,
+            )),
+        )
+        .await
+        .expect("seeded");
+    cache
+}
+
+/// A fresh entry holds the resource record, so N pages of one file make no `resource_show`
+/// call at all, and the answer carries the stored download URL.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn pages_of_a_cached_file_make_no_metadata_call() {
+    use tn_ckan_server::{Downloads, PortalId, PortalProfile};
+    let (base, asked) = upstream(|_, _| resource_record("https://data.gov.tn/files/x.csv")).await;
+    let client = loopback_client(&base);
+    let clock = manual_clock();
+    let cache = seeded(&clock, "data-gov-tn", "https://data.gov.tn/files/x.csv").await;
+    let profile = PortalProfile::of(PortalId::DataGovTn);
+    let downloads = Arc::new(Downloads::new(None));
+    for page in 0..6 {
+        let read = tn_ckan_server::read_tabular(
+            &client,
+            &profile,
+            &cache,
+            &downloads,
+            &read_args(5, page * 5),
+        )
+        .await
+        .expect("a cached page");
+        assert_eq!(read.data.returned, 5);
+        assert_eq!(read.data.source_url, "https://data.gov.tn/files/x.csv");
+    }
+    assert_eq!(*asked.lock().unwrap(), 0, "a cached page asked the portal");
+}
+
+/// The same entry seeded for another portal is not served: the key names the portal.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn two_portals_with_one_resource_id_do_not_share_an_entry() {
+    use tn_ckan_server::{Downloads, PortalId, PortalProfile};
+    let (base, asked) = upstream(|_, _| resource_record("https://example.com/x.csv")).await;
+    let client = loopback_client(&base);
+    let clock = manual_clock();
+    // Seeded as the transport portal's file.
+    let cache = seeded(&clock, "transport", "https://transport.data.gov.tn/x.csv").await;
+    let downloads = Arc::new(Downloads::new(None));
+    let own = tn_ckan_server::read_tabular(
+        &client,
+        &PortalProfile::of(PortalId::Transport),
+        &cache,
+        &downloads,
+        &read_args(5, 0),
+    )
+    .await
+    .expect("the transport portal's own entry");
+    assert_eq!(own.data.source_url, "https://transport.data.gov.tn/x.csv");
+    assert_eq!(*asked.lock().unwrap(), 0);
+    // The national catalog has no entry under that id: it asks the portal, which names a
+    // host off the allowlist, so the read fails instead of answering with the other file.
+    let other = tn_ckan_server::read_tabular(
+        &client,
+        &PortalProfile::of(PortalId::DataGovTn),
+        &cache,
+        &downloads,
+        &read_args(5, 0),
+    )
+    .await;
+    assert!(
+        other.is_err(),
+        "another portal was served this portal's file"
+    );
+    assert_eq!(*asked.lock().unwrap(), 1);
+}
+
+/// With the entry past its freshness window but inside its grace, a failing metadata call
+/// still answers from the cache, labelled stale; a portal that answers again after a
+/// changed URL is asked once and its new record is what is downloaded.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_failing_metadata_call_serves_the_cached_file_labelled_stale() {
+    use tn_ckan_server::{Downloads, PortalId, PortalProfile};
+    let (base, asked) =
+        upstream(|_, _| ("500 Internal Server Error", "text/plain", Vec::new())).await;
+    let client = loopback_client(&base);
+    let clock = manual_clock();
+    let cache = seeded(&clock, "data-gov-tn", "https://data.gov.tn/files/x.csv").await;
+    // Past the 24 h window, inside the further 24 h of grace.
+    clock.advance_secs(30 * 60 * 60);
+    let read = tn_ckan_server::read_tabular(
+        &client,
+        &PortalProfile::of(PortalId::DataGovTn),
+        &cache,
+        &Arc::new(Downloads::new(None)),
+        &read_args(5, 0),
+    )
+    .await
+    .expect("served stale");
+    assert_eq!(read.data.returned, 5);
+    assert!(*asked.lock().unwrap() >= 1, "the refresh did not ask");
+    let text = serde_json::to_string(&read).expect("serialises");
+    assert!(text.contains("stale"), "not labelled stale: {text}");
+}
+
+/// A stale entry is refreshed from the portal's current record: the re-pointed URL is the
+/// one tried (here refused as off the allowlist, which proves which URL was read), and
+/// the entry is served stale because the refresh failed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_stale_entry_is_refreshed_from_the_records_current_url() {
+    use tn_ckan_server::{Downloads, PortalId, PortalProfile};
+    let (base, asked) = upstream(|_, _| resource_record("https://example.com/moved.csv")).await;
+    let client = loopback_client(&base);
+    let clock = manual_clock();
+    let cache = seeded(&clock, "data-gov-tn", "https://data.gov.tn/files/x.csv").await;
+    clock.advance_secs(30 * 60 * 60);
+    let read = tn_ckan_server::read_tabular(
+        &client,
+        &PortalProfile::of(PortalId::DataGovTn),
+        &cache,
+        &Arc::new(Downloads::new(None)),
+        &read_args(5, 0),
+    )
+    .await
+    .expect("served stale after a refused refresh");
+    assert_eq!(
+        *asked.lock().unwrap(),
+        1,
+        "one metadata call for the refresh"
+    );
+    assert_eq!(read.data.source_url, "https://data.gov.tn/files/x.csv");
+    let text = serde_json::to_string(&read).expect("serialises");
+    assert!(text.contains("stale"), "not labelled stale: {text}");
 }

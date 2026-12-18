@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Cached file reads no longer call `resource_show`, and the parsed-file key names the portal (#153)
+
+`read_tabular_resource` now asks the parsed-file cache before it asks the portal where the file is. A cached entry holds the resource record's download URL and format and ages with the file (24 hours fresh, 24 hours of grace), so paging through a cached file makes no `resource_show` call, and a file inside its grace is still served, labelled stale, when the metadata call fails. The cache key is now `tabular-<portal>-<resource>` (with the sheet hash when a sheet is named), so two portals that share a resource identifier no longer share an entry; existing entries are re-read once. A file that is re-pointed at the portal can be served for up to the stated maximum age, and the answer says how old it is. `rows::parsed_file_cache` and `read_tabular` now take a `Cache<ParsedFile>`. The cache policy states the rule. `read_pdf_resource` is unchanged.
+
+The source terms of a file (#178) are read once, when the file is fetched, and stored with the cached file, so a cached read costs no `package_show` either.
+
 ### Reuse-conditions register for every served source and allowlisted host (#168)
 
 A new register records what each publisher states about reuse of its data: the terms text as published, where it was read, and a review status. It has one entry per served source (the four CKAN portals, INS, Interior and Environment) and one per allowlisted host. Every entry is unreviewed and the register draws no legal conclusion. A conformance test fails when a served source or an allowlisted host has no entry. The README licence section no longer says the data is "most commonly" under an open licence; it points to the register.
