@@ -285,6 +285,31 @@ caveat is raised when a source looks overdue: frequency is free text, and CKAN h
 for when the data last changed (ADR-0004). `source_updated_at` stays the source's own update
 indicator, and `retrieved_at` stays when this product fetched the answer.
 
+### Which returned fields are not the source's own values (#184)
+
+The result envelope gains an optional `field_classes` list beside `data`, `source`, `caveats`
+and `warnings`: an additive field, so a minor change. It is absent when every field is the
+source's own value, and otherwise holds `{ "path", "class" }` entries, `path` being a path
+inside `data` with `[]` for each array element (`places[].distance_km`). The classes are the
+four of the ADR-0001 boundary rule and no others:
+
+- `source`: the source's value as given, apart from documented sanitisation. Never listed: a
+  field not in the list is a source value.
+- `transformed`: the same value in a changed form, such as a unit or a format.
+- `calculated`: computed here by a named method.
+- `merged`: rows or values joined from more than one dataset.
+
+There is no `inferred` class: a tool does not return a value that the source did not state
+and that this product did not compute by a named method, and the server makes no model call,
+so it emits no AI-generated text. Declared today: `places[]` as merged on the three place
+finders (`find_cultural_sites`, `find_cultural_events`, `find_transport_stops`) and
+`places[].distance_km` as calculated when a point was given; `governorates[]` as merged on
+`get_administrative_divisions`. The committed inventory is
+`tests/conformance/golden/derived-fields.txt`, and `field_classes.rs` fails when a tool's
+declaration and the inventory differ. The boolean `source.terms.derived` is unchanged. Other
+derived values (grouped INS series, the climate value read from a decimal comma, the column
+types the tabular tools report from sampling) are not yet declared.
+
 ### The one genuinely awkward row
 
 **Adding an enum variant is a minor bump**, but a client that exhaustively

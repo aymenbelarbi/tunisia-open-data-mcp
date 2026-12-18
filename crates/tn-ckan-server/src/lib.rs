@@ -71,8 +71,9 @@ pub use climate::{
 pub use columns::{Field, has_coordinates, resolve, resolve_all};
 pub use fanout::{FanOutCache, cache as fan_out_cache};
 pub use places::{
-    FindArgs, Listing, ListingCache, Place, Places, find as find_cultural, find_in as find_places,
-    find_transport as find_transport_stops, listing_cache,
+    FindArgs, Listing, ListingCache, PLACE_FIELD_CLASSES, PLACE_FIELD_CLASSES_WITH_POINT, Place,
+    Places, derived_field_inventory as place_field_inventory, find as find_cultural,
+    find_in as find_places, find_transport as find_transport_stops, listing_cache,
 };
 pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
 pub use registry::{

@@ -374,6 +374,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -708,6 +732,30 @@
             "next_step"
           ],
           "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
         },
         "source": {
           "properties": {
@@ -1056,6 +1104,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -1403,6 +1475,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -1700,6 +1796,30 @@
             "governorates"
           ],
           "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
         },
         "source": {
           "properties": {
@@ -2048,6 +2168,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -2383,6 +2527,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -2710,6 +2878,30 @@
             "unparseable_values"
           ],
           "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
         },
         "source": {
           "properties": {
@@ -3121,6 +3313,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -3455,6 +3671,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -3731,6 +3971,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -3975,6 +4239,30 @@
             "organizations"
           ],
           "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
         },
         "source": {
           "properties": {
@@ -4312,6 +4600,30 @@
           },
           "type": "array"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -4556,6 +4868,30 @@
             "themes"
           ],
           "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
         },
         "source": {
           "properties": {
@@ -4950,6 +5286,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -5248,6 +5608,30 @@
             "source_url"
           ],
           "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
         },
         "source": {
           "properties": {
@@ -5588,6 +5972,30 @@
             "source_url"
           ],
           "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
         },
         "source": {
           "properties": {
@@ -6394,6 +6802,30 @@
             "datasets"
           ],
           "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
         },
         "source": {
           "properties": {

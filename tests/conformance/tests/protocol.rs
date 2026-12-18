@@ -660,11 +660,16 @@ fn differences(
 /// wording: 89,214, 22,487, 11,775 and 18,706 bytes. `tn-opendata-mcp` 83,500 to 89,300,
 /// `tn-ins-mcp` 21,000 to 22,600, `tn-environnement-mcp` 10,800 to 11,900,
 /// `tn-interieur-mcp` 17,600 to 18,800.
+///
+/// Raised again for #184, which adds the optional `field_classes` list (path and class,
+/// four-value enum) to the envelope of every tool, about 100 bytes a tool: 92,940, 23,315,
+/// 12,189 and 19,327 bytes. `tn-opendata-mcp` 89,300 to 93,050, `tn-ins-mcp` 22,600 to
+/// 23,400, `tn-environnement-mcp` 11,900 to 12,250, `tn-interieur-mcp` 18,800 to 19,400.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 89_300),
-    ("tn-ins-mcp", 22_600),
-    ("tn-environnement-mcp", 11_900),
-    ("tn-interieur-mcp", 18_800),
+    ("tn-opendata-mcp", 93_050),
+    ("tn-ins-mcp", 23_400),
+    ("tn-environnement-mcp", 12_250),
+    ("tn-interieur-mcp", 19_400),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

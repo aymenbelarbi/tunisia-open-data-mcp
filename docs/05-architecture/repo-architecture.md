@@ -204,6 +204,7 @@ tests/
         ├── documented_tree.rs
         ├── drift_report.rs
         ├── english_queries.rs
+        ├── field_classes.rs
         ├── handshake_examples.rs
         ├── instrumentation.rs
         ├── live_gating.rs

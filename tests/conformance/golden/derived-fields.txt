@@ -1,0 +1,10 @@
+# Fields a tool returns that are not the source's own values, by the ADR-0001 boundary rule.
+# One line per field: <tool> <path inside data, [] for each array element> <class>.
+# `field_classes` in each result must list these, and a field added here needs the tool to declare it.
+find_cultural_events places[] merged
+find_cultural_events places[].distance_km calculated
+find_cultural_sites places[] merged
+find_cultural_sites places[].distance_km calculated
+find_transport_stops places[] merged
+find_transport_stops places[].distance_km calculated
+get_administrative_divisions governorates[] merged

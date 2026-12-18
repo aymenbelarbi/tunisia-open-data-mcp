@@ -65,6 +65,7 @@ pub use interieur::{
 pub use interieur_server::DeepFetchArgs as InteriorFetchArgs;
 /// `search`'s argument on the interior server, named apart from the other servers' own.
 pub use interieur_server::DeepSearchArgs as InteriorSearchArgs;
+pub use interieur_server::derived_field_inventory as interior_field_inventory;
 pub use interieur_server::{
     AdministrativeDivisions, CountDisagreement, DatasetArgs, DatasetSearch, DeeperLevel,
     DivisionArgs, GovernorateRow, InterieurMcpServer, InteriorDataset, InteriorDatasetDetail,

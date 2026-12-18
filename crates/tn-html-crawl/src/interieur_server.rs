@@ -1233,6 +1233,7 @@ impl InterieurMcpServer {
             // site's, so one register id after deduplication; and the join is this
             // product's own work, so derived (#179).
             .with_terms(division_terms(&divisions.read))
+            .with_field_classes(DIVISION_FIELD_CLASSES)
             .with_caveats(caveats),
         ))
     }
@@ -1538,6 +1539,20 @@ fn delegation_caveat(
     }
 }
 
+/// The fields of the administrative-division answer that are not a single dataset's own
+/// values (#184): each governorate row is merged from the datasets that publish the hierarchy.
+pub(crate) const DIVISION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] =
+    &[("governorates[]", tn_mcp_common::FieldClass::Merged)];
+
+/// The derived fields the Interior tools declare, per tool, for the conformance inventory.
+#[must_use]
+pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, tn_mcp_common::FieldClass)> {
+    DIVISION_FIELD_CLASSES
+        .iter()
+        .map(|(path, class)| ("get_administrative_divisions", *path, *class))
+        .collect()
+}
+
 /// The terms of the administrative-division join: the register id of each dataset that
 /// contributed, deduplicated, and the derived flag.
 ///
@@ -1727,6 +1742,28 @@ mod tests {
         assert_eq!(
             json.get("terms_refs"),
             Some(&serde_json::json!(["interieur"]))
+        );
+    }
+
+    /// #184: the join declares each governorate row as merged, and the inventory names the
+    /// tool that returns it.
+    #[test]
+    fn the_administrative_division_join_declares_its_merged_rows() {
+        let envelope =
+            ResultEnvelope::for_portal(0_u8, PORTAL, "https://example.invalid/".to_owned(), 0)
+                .with_field_classes(DIVISION_FIELD_CLASSES);
+        let json = serde_json::to_value(&envelope).expect("serialises");
+        assert_eq!(
+            json.get("field_classes"),
+            Some(&serde_json::json!([{"path": "governorates[]", "class": "merged"}]))
+        );
+        assert_eq!(
+            derived_field_inventory(),
+            [(
+                "get_administrative_divisions",
+                "governorates[]",
+                tn_mcp_common::FieldClass::Merged
+            )]
         );
     }
 

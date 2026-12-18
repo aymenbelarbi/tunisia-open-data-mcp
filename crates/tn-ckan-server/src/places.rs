@@ -184,6 +184,38 @@ pub struct Place {
     pub source_dataset: String,
 }
 
+/// The fields of a place result that are not the source's own values (#184): each row is
+/// merged from several resources.
+pub const PLACE_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] =
+    &[("places[]", tn_mcp_common::FieldClass::Merged)];
+
+/// As [`PLACE_FIELD_CLASSES`], for a lookup with a point: `distance_km` is also calculated
+/// (haversine, rounded to 0.01 km).
+pub const PLACE_FIELD_CLASSES_WITH_POINT: &[(&str, tn_mcp_common::FieldClass)] = &[
+    ("places[]", tn_mcp_common::FieldClass::Merged),
+    (
+        "places[].distance_km",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+];
+
+/// The derived fields the place tools declare, per tool, for the conformance inventory.
+#[must_use]
+pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, tn_mcp_common::FieldClass)> {
+    [
+        "find_cultural_events",
+        "find_cultural_sites",
+        "find_transport_stops",
+    ]
+    .into_iter()
+    .flat_map(|tool| {
+        PLACE_FIELD_CLASSES_WITH_POINT
+            .iter()
+            .map(move |(path, class)| (tool, *path, *class))
+    })
+    .collect()
+}
+
 /// What a find tool returns.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct Places {
@@ -893,8 +925,13 @@ pub(crate) async fn find_in_on(
         age,
     )
     // Rows merged from several resources, and a distance calculated here: derived (#179,
-    // ADR-0001).
-    .derived();
+    // ADR-0001), and said field by field (#184).
+    .derived()
+    .with_field_classes(if near.is_some() {
+        PLACE_FIELD_CLASSES_WITH_POINT
+    } else {
+        PLACE_FIELD_CLASSES
+    });
 
     // Keyed on the portal, not hardcoded: openculture serves no HTTPS and
     // transport does, and saying "plaintext" about a portal that is not would
@@ -2065,5 +2102,70 @@ mod tests {
             by_distance, by_distance_reversed,
             "by distance, the portal's order leaked through"
         );
+    }
+
+    /// #184: a lookup with a point declares `distance_km` as calculated and the rows as
+    /// merged; a lookup without one declares the rows only, because no distance is there.
+    #[tokio::test]
+    async fn place_results_declare_their_calculated_and_merged_fields() {
+        let rows: Vec<serde_json::Value> = (0..3)
+            .map(|i| {
+                serde_json::json!({
+                    "nom": format!("Arrêt {i}"),
+                    "lat": 36.8 + f64::from(i) * 0.001,
+                    "lon": 10.18,
+                })
+            })
+            .collect();
+        for (near, expected) in [
+            (None, vec![("places[]", "merged")]),
+            (
+                Some((36.8, 10.18)),
+                vec![
+                    ("places[]", "merged"),
+                    ("places[].distance_km", "calculated"),
+                ],
+            ),
+        ] {
+            let (client, map) = stops_portal_holding(rows.clone(), "2999-01-01").await;
+            let args = FindArgs {
+                query: None,
+                near_latitude: near.map(|(lat, _)| lat),
+                near_longitude: near.map(|(_, lon)| lon),
+                within_km: None,
+                limit: Some(10),
+                offset: None,
+            };
+            let found = find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &args,
+                &listing_cache(),
+            )
+            .await
+            .expect("the stops answer");
+            let json = serde_json::to_value(&found).expect("serialises");
+            let declared: Vec<(String, String)> = json
+                .get("field_classes")
+                .and_then(serde_json::Value::as_array)
+                .expect("field_classes is present")
+                .iter()
+                .map(|e| {
+                    (
+                        e["path"].as_str().expect("path").to_owned(),
+                        e["class"].as_str().expect("class").to_owned(),
+                    )
+                })
+                .collect();
+            let expected: Vec<(String, String)> = expected
+                .into_iter()
+                .map(|(p, c)| (p.to_owned(), c.to_owned()))
+                .collect();
+            assert_eq!(declared, expected);
+            let has_distance = found.data.places.iter().all(|p| p.distance_km.is_some());
+            assert_eq!(has_distance, near.is_some());
+        }
     }
 }
