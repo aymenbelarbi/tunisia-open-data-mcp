@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Reuse-conditions register for every served source and allowlisted host (#168)
+
+A new register records what each publisher states about reuse of its data: the terms text as published, where it was read, and a review status. It has one entry per served source (the four CKAN portals, INS, Interior and Environment) and one per allowlisted host. Every entry is unreviewed and the register draws no legal conclusion. A conformance test fails when a served source or an allowlisted host has no entry. The README licence section no longer says the data is "most commonly" under an open licence; it points to the register.
+
+### Results carry the producer, the licence as published and the source's update date (#178)
+
+Every result now has a `terms` block (in `source.terms`, on each `search` hit, and in `fetch` metadata): the producer, the licence exactly as the source publishes it (`stated`, `id`, `title`, `url`, or `stated: false` when it publishes none), the id and review status of the entry in the reuse-conditions register, and `source_updated_at`, which is null when the source states no date for the data itself. The CKAN client now reads the licence URL. The fields say what a source states and nothing about what is permitted. The INS attribution sentence says `indicator metadata last edited` followed by an ISO 8601 time instead of the portal's unlabelled `dd/mm/yyyy hh:mm:ss`. Tool list sizes grow by about 750 bytes per tool. INS carries its producer and a `null` licence, not `stated: false`, because its terms page has not been read.
+
+### Joined, reshaped and cached results list their source-terms ids and say when they are derived (#179)
+
+The `terms` block of a result gains `terms_refs`, the register ids of every source that contributed, and `derived`, which is true when this product itself joined, reshaped or calculated the result (the administrative-division join, INS series, place listings, taxi lines and climate stations). A reserved `conditions_text` stays absent until legal counsel approves text for it. A cache entry keeps the register ids of its sources and returns them with the value. The ids are references to register entries: no rule combines them and none of this states what is permitted.
+
 ### The release page notes of a local release fit a release page (#394)
 
 `scripts/release-local.sh` wrote the whole changelog section as `release-notes.md`, which for 1.0.0 was 210,266 bytes; a GitHub release page takes at most 125,000 characters and `gh release create` refuses more. The new `scripts/write-release-notes.sh` keeps `release-notes.md` within the limit: when the section is too long it writes a short file (what the release is, the files, how it was checked, where the full changes are) and keeps the whole section in `release-notes-full.md`, to be attached as a file. The release manifest now has a `release page notes:` line, the runbook names the file to pass to `gh release create`, and a conformance test fails if the page file is over the limit.
