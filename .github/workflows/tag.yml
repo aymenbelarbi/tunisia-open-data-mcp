@@ -21,8 +21,12 @@ name: Tag a release
 # does not start `release.yml`; that is CI-06 in M15 (#77), and the tag route is
 # owner decision 7 in #68.
 #
-# It creates the tag and stops. `release.yml` takes over from the tag push and
-# does the building, signing and publishing.
+# It creates the tag and stops. It does NOT start `release.yml`: the push above
+# uses the job's token, and GitHub does not run workflows for events that token
+# creates. The next step is manual: dispatch `release.yml` with the same version
+# and `publish` on (the last step below prints the exact command). The tag route
+# stays two-step on purpose, so this job needs no `actions: write` (#243; the
+# owner may still choose to add a dispatch step, see RELEASE.md).
 on:
   workflow_dispatch:
     inputs:
@@ -80,4 +84,6 @@ jobs:
             -m "Tagged by .github/workflows/tag.yml from ${GITHUB_SHA}."
           git push origin "v${VERSION}"
           echo "Pushed v${VERSION} at ${GITHUB_SHA}."
-          echo "Release build: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml"
+          echo "Next, by hand (this push does not start release.yml):"
+          echo "  gh workflow run release.yml -f version=${VERSION} -f publish=true"
+          echo "or: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml -> Run workflow -> version ${VERSION}, publish checked"

@@ -121,8 +121,26 @@ The workflow refuses two things, both because a tag is permanent the moment it e
 - a tag that already exists, because moving one leaves anyone who already pulled
   its artifacts holding something the tag no longer points at.
 
-It creates the tag and stops. `release.yml` takes over from the push, exactly as
-it would for a tag pushed by hand.
+It creates the tag and stops. **It does not start `release.yml`.** The push is made
+with the job's `GITHUB_TOKEN`, and GitHub does not run workflows for events that token
+creates, so a tag made this way builds nothing by itself. The next step is the manual
+dispatch described under "When the tag exists but its run never happened" below:
+
+```sh
+gh workflow run release.yml -f version=1.0.0 -f publish=true
+```
+
+(`version` without the leading `v`; the same input the tag workflow took.) The last
+step of `tag.yml` prints this command. A tag pushed by hand from a maintainer's machine
+is different: that push is made with the maintainer's credentials and does start
+`release.yml` on its own.
+
+This two-step route is the cautious choice while the owner has not decided otherwise
+(owner decision 7 in #68). The alternatives are a dispatch step at the end of `tag.yml`
+(needs `actions: write` on the tag job, and a failure there leaves a tag with no build),
+or folding tagging into `release.yml`. Neither is implemented. If a dispatch step is
+added later, the conformance test `release_runbook_matches_the_tag_workflow` obliges
+this paragraph to change with it.
 
 **Untested as of 2026-08-15.** Its first dispatch never reached a runner —
 `runner_id: 0`, zero billable milliseconds, and every other workflow on the
@@ -192,6 +210,20 @@ whatever Linux the user has; a glibc build made on the runner refuses to start
 on anything older than the runner, which defeats the point of shipping a binary
 at all. It is also what lets the container image be `FROM scratch`.
 
+**The image carries a trust store.** `FROM scratch` has no certificates, and the HTTP
+client verifies portal chains with the platform verifier, which reads the system
+locations. The `Dockerfile` therefore copies `/etc/ssl/certs/ca-certificates.crt` from a
+build stage (`alpine:3.22` with `ca-certificates`, Mozilla's roots) and sets
+`SSL_CERT_FILE` to it. Provenance: the bundle is whatever that Alpine minor release
+packaged on the build day, so it is part of the attested image and ages with it; it is
+refreshed by cutting a new release (or bumping the Alpine tag). Certificate verification
+is never relaxed. Before the push, the `image` job builds the image for the runner,
+loads it and runs `scripts/smoke-image-trust.sh`, which checks that the bundle exists
+at that path, holds a real number of certificates and is named by `SSL_CERT_FILE`. It
+does not perform a TLS handshake: the image has no client to run one, and no portal is
+contacted. `release_image_has_a_trust_store_and_is_smoked_before_push` fails if the
+`Dockerfile` has no certificate source or the smoke step is missing or after the push.
+
 Each archive carries the binaries plus `LICENSE`, `DEPLOYMENT.md`, the whole of
 `examples/`, and a `README.md` that `scripts/readme-for-archive.sh` generates from the
 repository copy rather than copies: the sections that only make sense with a checkout
@@ -217,6 +249,12 @@ intact*. Neither substitutes for the other.
 
 The SBOM is attested against the archives too, so "what is in this binary" is
 answerable without trusting a separate download.
+
+Every job after `verify` checks out the ref that `verify` resolved (the tag on a
+publishing run, the default branch on a dry run), the `sbom` job included, so the
+SBOM describes the tree the archives were built from. A conformance test
+(`every_release_checkout_uses_the_resolved_ref`) fails if a checkout in
+`release.yml` omits it.
 
 ## Versioning
 

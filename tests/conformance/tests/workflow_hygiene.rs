@@ -610,3 +610,142 @@ fn codeowners_names_only_owners_that_exist() {
     }
     assert!(rules > 0, "CODEOWNERS has no rule");
 }
+
+/// Every checkout in `release.yml` outside the resolving job names the resolved ref (#242).
+///
+/// The `verify` job resolves the version and the ref; every other job must build or describe
+/// that same ref. A checkout without `ref:` takes the default branch, so on a publishing
+/// dispatch after the branch moved on, an SBOM would describe the branch head while being
+/// attested against archives built from the tag.
+#[test]
+fn every_release_checkout_uses_the_resolved_ref() {
+    let text =
+        std::fs::read_to_string(root().join(".github/workflows/release.yml")).expect("release.yml");
+    let mut checkouts = 0;
+    let mut missing = Vec::new();
+    for (id, lines) in jobs(&text) {
+        if id == "verify" {
+            continue;
+        }
+        for (i, line) in lines.iter().enumerate() {
+            if !line.contains("uses: actions/checkout@") {
+                continue;
+            }
+            checkouts += 1;
+            // The step's own lines: up to the next `- ` step at the same indent.
+            let indent = line.len() - line.trim_start().len();
+            let step: Vec<&str> = lines
+                .iter()
+                .skip(i + 1)
+                .take_while(|l| l.trim().is_empty() || l.len() - l.trim_start().len() > indent)
+                .copied()
+                .collect();
+            if !step
+                .iter()
+                .any(|l| l.trim() == "ref: ${{ needs.verify.outputs.ref }}")
+            {
+                missing.push(id.clone());
+            }
+        }
+    }
+    assert!(
+        checkouts >= 4,
+        "only {checkouts} checkouts found outside verify"
+    );
+    assert!(
+        missing.is_empty(),
+        "release.yml jobs whose checkout lacks `ref: ${{{{ needs.verify.outputs.ref }}}}`: {missing:?}"
+    );
+}
+
+/// `RELEASE.md` and `tag.yml` agree on what happens after the tag is pushed (#243).
+///
+/// A push made with the job's `GITHUB_TOKEN` does not start `release.yml`. Either the tag
+/// workflow dispatches it (and then holds `actions: write`), or the runbook says plainly
+/// that a person must. The runbook must not claim the first while the workflow is the
+/// second, and the header of `tag.yml` must not either.
+#[test]
+fn release_runbook_matches_the_tag_workflow() {
+    let tag = std::fs::read_to_string(root().join(".github/workflows/tag.yml")).expect("tag.yml");
+    let runbook = std::fs::read_to_string(root().join("docs/04-ops-reference/RELEASE.md"))
+        .expect("RELEASE.md");
+    let dispatches = tag.lines().any(|l| {
+        let l = l.trim();
+        !l.starts_with('#')
+            && !l.starts_with("echo")
+            && (l.contains("gh workflow run") || l.contains("/dispatches"))
+    });
+    let writes_actions = tag.lines().any(|l| l.trim() == "actions: write");
+    assert_eq!(
+        dispatches, writes_actions,
+        "tag.yml dispatches release.yml only with `actions: write`, and holds it only to dispatch"
+    );
+    let claims_automatic = |text: &str| {
+        text.contains("takes over from the push") || text.contains("takes over from the tag push")
+    };
+    if !dispatches {
+        assert!(
+            !claims_automatic(&tag),
+            "tag.yml says release.yml takes over from the push, but it has no dispatch step"
+        );
+        assert!(
+            !claims_automatic(&runbook),
+            "RELEASE.md says release.yml takes over from the push, but tag.yml has no dispatch step"
+        );
+        assert!(
+            runbook.contains("gh workflow run release.yml -f version=")
+                && runbook.contains("publish=true"),
+            "RELEASE.md must name the manual dispatch and its inputs"
+        );
+    }
+}
+
+/// The release image carries trust anchors and proves it before the push (#244).
+///
+/// The platform verifier the HTTP client uses reads the system certificate locations. A
+/// `FROM scratch` image with only binaries has none, so every portal handshake would fail
+/// while the image starts and the release job reports success.
+#[test]
+fn release_image_has_a_trust_store_and_is_smoked_before_push() {
+    let dockerfile = std::fs::read_to_string(root().join("Dockerfile")).expect("Dockerfile");
+    let code: Vec<&str> = dockerfile
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.starts_with('#'))
+        .collect();
+    assert!(
+        code.iter().any(|l| {
+            l.starts_with("COPY --from=") && l.contains("/etc/ssl/certs/ca-certificates.crt")
+        }),
+        "Dockerfile has no source for /etc/ssl/certs/ca-certificates.crt: the image would have \
+         no trust anchors for the platform verifier"
+    );
+    for forbidden in [
+        "insecure",
+        "SSL_NO_VERIFY",
+        "VERIFY=0",
+        "--no-check-certificate",
+    ] {
+        assert!(
+            !code.iter().any(|l| l.contains(forbidden)),
+            "Dockerfile mentions `{forbidden}`: certificate verification must stay on"
+        );
+    }
+
+    let release =
+        std::fs::read_to_string(root().join(".github/workflows/release.yml")).expect("release.yml");
+    let image = jobs(&release)
+        .into_iter()
+        .find(|(id, _)| id == "image")
+        .expect("image job")
+        .1;
+    let smoke = image
+        .iter()
+        .position(|l| l.contains("scripts/smoke-image-trust.sh"))
+        .expect("the image job has no smoke step running scripts/smoke-image-trust.sh");
+    let push = image
+        .iter()
+        .position(|l| l.trim() == "- id: push")
+        .expect("image job push step");
+    assert!(smoke < push, "the smoke step must run before the push step");
+}

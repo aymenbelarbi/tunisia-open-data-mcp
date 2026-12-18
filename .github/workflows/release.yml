@@ -254,6 +254,9 @@ jobs:
         with:
           # Nothing here pushes; a token left in .git/config is one a step could misuse.
           persist-credentials: false
+          # The tag's tree on a publish, the default branch on a dry run. The SBOM
+          # is attested against the archives, so it must describe the same tree.
+          ref: ${{ needs.verify.outputs.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       # Pinned, because `--locked` pins this tool's *dependencies* and not the
@@ -475,6 +478,23 @@ jobs:
           fi
           echo "$tags"
           { echo 'value<<TAGS_EOF'; echo "$tags"; echo TAGS_EOF; } >> "$GITHUB_OUTPUT"
+
+      # Prove the trust store is in the image before anything is pushed. The image
+      # is built for the runner's platform, loaded locally and inspected; nothing
+      # is pushed and no portal is contacted. A published image whose clients
+      # cannot verify a chain starts normally and fails only at first use.
+      - name: Build the image locally for the smoke check
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: tn-gov-data-mcp:smoke
+
+      - name: Smoke check, the image carries a trust store
+        run: ./scripts/smoke-image-trust.sh tn-gov-data-mcp:smoke
 
       - id: push
         uses: docker/build-push-action@v6
