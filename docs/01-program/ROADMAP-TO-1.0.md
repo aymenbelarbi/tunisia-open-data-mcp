@@ -70,10 +70,12 @@ release notes list it:
 ## Order of work
 
 1. **Decisions.** Done on 2026-12-13: they close or unblock the most work.
-2. **The priority 1 fixes already written**, reviewed and merged one by one.
-3. **The 1.0.0 cut**: version, changelog, README, archives built by the local route.
-4. **The remaining priority 1 work** (#256, #242 to #244, #168, #178, #230), then priority
-   2, then priority 3, each as its own increment.
+2. **The priority 1 fixes already written**, reviewed and merged one by one. Done.
+3. **The 1.0.0 cut**: version, changelog, README, archives built by the local route. Done
+   on 2026-12-18; the owner publishes the release page.
+4. **The remaining priority 1 work** (#256, #242 to #244, #168, #178, #230). Done and
+   merged after the cut; the checkpoint table lists each.
+5. **Priority 2, then priority 3**, each bundle of related issues as its own increment.
 
 ## Checkpoints
 
