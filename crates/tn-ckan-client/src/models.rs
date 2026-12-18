@@ -372,6 +372,33 @@ pub struct DatastoreField {
     /// climate reading as text — so parse from the string rather than trusting this.
     #[serde(rename = "type", default)]
     pub field_type: String,
+    /// The publisher's own field description (`info` in CKAN's DataStore), kept raw
+    /// because portals vary in what they put there. Read it through [`Self::label`] and
+    /// [`Self::notes`]; never invent a definition when it is absent.
+    #[serde(default)]
+    pub info: Option<Value>,
+}
+
+impl DatastoreField {
+    /// The publisher's label for the column, when `info.label` is a non-empty string.
+    #[must_use]
+    pub fn label(&self) -> Option<&str> {
+        self.info_text("label")
+    }
+
+    /// The publisher's notes on the column, when `info.notes` is a non-empty string.
+    #[must_use]
+    pub fn notes(&self) -> Option<&str> {
+        self.info_text("notes")
+    }
+
+    fn info_text(&self, key: &str) -> Option<&str> {
+        self.info
+            .as_ref()?
+            .get(key)?
+            .as_str()
+            .filter(|text| !text.trim().is_empty())
+    }
 }
 
 #[cfg(test)]

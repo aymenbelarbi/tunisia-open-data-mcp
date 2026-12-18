@@ -3018,7 +3018,7 @@
       "readOnlyHint": true,
       "title": "Get a resource schema"
     },
-    "description": "Describe a resource's columns. For DataStore-backed resources this is the real field list with types. For the majority that are plain files it says so plainly and names the tool that can read them, because a missing schema is the normal case here rather than an error. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Describe a resource's columns. For DataStore-backed resources this is the real field list with types, plus the publisher's own `label` and `notes` for a column when the portal supplies them, verbatim as portal-supplied text (absent means the portal gave none). For the majority that are plain files it says so plainly and names the tool that can read them, because a missing schema is the normal case here rather than an error. Governorate names are the `governorates` of `find_taxi_lines`; climate measurements and units come from `list_climate_stations`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -3081,8 +3081,20 @@
                   "datastore_type": {
                     "type": "string"
                   },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "name": {
                     "type": "string"
+                  },
+                  "notes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [

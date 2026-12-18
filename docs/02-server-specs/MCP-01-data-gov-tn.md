@@ -22,7 +22,7 @@ returns.
 |---|---|---|
 | `searchdatasets` | `search_tunisian_open_data` | Free text over French and Arabic, plus theme, format, spatial and temporal filters |
 | `getdatasetdetails` | `get_dataset_metadata` | Each resource carries an `access` sentence naming the tool to use next |
-| `getresourceschema` | `get_resource_schema` | Reports "no schema" as a normal outcome, not an error |
+| `getresourceschema` | `get_resource_schema` | Reports "no schema" as a normal outcome, not an error; carries the portal's own column `label` and `notes` when it supplies them |
 | `queryresourcerows` | `query_tabular_dataset` | DataStore; reaches 3.7% of resources |
 | `readtabularresource` | `read_tabular_resource` | XLSX/XLS/CSV; reaches most of the rest |
 | `listthemes` | `list_themes` | Backed by `group_list`, never `national_theme` |
