@@ -825,6 +825,13 @@ fn render_excel_datetime(dt: &calamine::ExcelDateTime) -> String {
     }
 
     let (year, month, day, hour, minute, second, milli) = dt.to_ymd_hms_milli();
+    // The 1904 date system ends 1462 days earlier (serial 2 957 003), and calamine clamps
+    // there too: a serial that lands on 9999-12-31 and is not the last day of either system
+    // was clamped.
+    let last_day = serial.floor() == 2_958_465.0 || serial.floor() == 2_957_003.0;
+    if (year, month, day) == (9999, 12, 31) && !last_day {
+        return format!("{INVALID_DATE_MARK}{serial}");
+    }
     if hour == 0 && minute == 0 && second == 0 && milli == 0 {
         // A date cell with no time is a date. Appending `T00:00:00` would assert a
         // precision the spreadsheet does not have.
@@ -1433,6 +1440,18 @@ mod datetime_tests {
             in_1900, in_1904,
             "the two date systems produced the same day, so `is_1904` is being ignored"
         );
+    }
+
+    /// A 1904-system serial past that system's last day is clamped by calamine to
+    /// 9999-12-31, which is a real date; it must be marked like any other impossible serial.
+    #[test]
+    fn a_serial_past_the_end_of_the_1904_system_is_marked_not_clamped() {
+        let in_1904 = |v: f64| {
+            render_excel_datetime(&ExcelDateTime::new(v, ExcelDateTimeType::DateTime, true))
+        };
+        assert_eq!(in_1904(2_958_000.0), "#INVALID_DATE:2958000");
+        assert_eq!(in_1904(2_957_003.0), "9999-12-31");
+        assert_eq!(date(2_958_465.0), "9999-12-31");
     }
 
     /// A duration is elapsed time and may pass 24 hours.
