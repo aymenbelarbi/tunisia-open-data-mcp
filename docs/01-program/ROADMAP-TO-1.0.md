@@ -1,7 +1,7 @@
 # Roadmap to version 1.0
 
-This is the plan to the first release, version 1.0, and the record of every checkpoint on
-the way. It is updated in the same change as each checkpoint. The issue tracker holds the
+This is the plan to the first release, version 1.0.0, the increments that follow it, and
+the record of every checkpoint on the way. It is updated in the same change as each checkpoint. The issue tracker holds the
 detail; this page is the summary.
 
 ## Rules of work
@@ -24,10 +24,25 @@ The repository owner set these on 2026-12-13. They are recorded in issue #345.
    weakened. No test is skipped or weakened to pass the gate. Tests do not contact a live
    portal unless a person opts in. No legal conclusion is written.
 
-## What version 1.0 contains
+## What version 1.0.0 contains, and what follows it
 
-Every issue in the seven backlog milestones is closed: either done, or closed as not
-planned with the reason written on the issue.
+**Changed on 2026-12-18.** The first plan was to close every issue in the seven backlog
+milestones before the release. Work then stopped for five days when the account's weekly
+usage limit was reached, with finished but unreviewed work waiting. The owner asked for
+the work to be finished up and shipped in increments, most valuable first, so that a limit
+never strands unshipped work again. The plan is now:
+
+1. **1.0.0 is cut early.** It contains everything merged by the day of the cut. The cut
+   waits only for the priority 1 fixes that were already written: hostile files held to the
+   documented bounds (#208), the local gate and the local release route (#346, #378), and
+   failures named in multi-portal answers (#150, #152).
+2. **Every other open issue ships in later increments**, 1.0.x for fixes and 1.1 for new
+   behaviour, in priority order. Nothing is dropped: an issue stays open until it is done
+   or closed as not planned with the reason written on it.
+3. **Each increment is one small pull request** that passed `./scripts/ci-local.sh` on its
+   exact commit. Work does not wait in a work tree for a large batch.
+
+The seven milestones stay as the map of the backlog:
 
 | Milestone | Outcome |
 |---|---|
@@ -39,24 +54,25 @@ planned with the reason written on the issue.
 | 6 | Measured performance and efficient upstream use |
 | 7 | Stable contracts, client compatibility and developer readiness |
 
-Some work cannot be done without a person. It does not block 1.0, it stays open, and the
-release notes will list it:
+Some work cannot be done without a person. It blocks no release, it stays open, and the
+release notes list it:
 
 - A qualified lawyer's review of reuse terms (#118) and of personal data in relayed rows
   (#146).
 - Written reuse terms requested from publishers whose terms are missing or unclear (#169).
 - Anything that needs the owner's GitHub account: billing for Actions, repository
-  visibility, signed attestations.
+  visibility, signed attestations, and **publishing the release page**. The agent's session
+  is refused when it tries to create a release, so the release is prepared in full here and
+  the owner publishes it with the commands in the release runbook that #378 adds.
 - Measurements that need a live portal, from a network that can reach it.
 
 ## Order of work
 
 1. **Decisions.** Done on 2026-12-13: they close or unblock the most work.
-2. **Priority 1 defects and release blockers.**
-3. **Priority 2 work**, milestone by milestone, in dependency order.
-4. **Priority 3 work.**
-5. **The release**: built and checked by the local scripts, then tagged. Which platforms
-   get pre-built binaries without Actions runners is settled in the release issue (#55).
+2. **The priority 1 fixes already written**, reviewed and merged one by one.
+3. **The 1.0.0 cut**: version, changelog, README, archives built by the local route.
+4. **The remaining priority 1 work** (#256, #242 to #244, #168, #178, #230), then priority
+   2, then priority 3, each as its own increment.
 
 ## Checkpoints
 
@@ -72,16 +88,14 @@ release notes will list it:
 | 2026-12-13 | Two dead openbaladiati hosts are no longer download hosts | #209 | 11 of 11 steps; the test count is in the pull request |
 | 2026-12-13 | Public mode is gone from the remote edge | #366 | 11 of 11 steps; the test count is in the pull request |
 | 2026-12-13 | The Interior `search` tool finds Arabic titles, and a failed Arabic read is no longer "both read" | #291 | 11 of 11 steps; the test count is in the pull request |
+| 2026-12-13 | Hostile spreadsheet and PDF files stay within their memory and time bounds | #208 | 11 of 11 steps; the test count is in the pull request |
 
 ## What is next
 
-- Priority 1 work still open: hostile files held to the documented bounds (#208), Arabic
-  titles in the Interior search (#291), failures named in multi-portal answers (#150, #152,
-  #256), the local gate and the local release route (#346, #378), the release workflow
-  defects (#242, #243, #244), the reuse-conditions register (#168, #178) and the register of
-  columns that may hold person-level data (#230).
+- In review, then merged one by one: #208, #346 and #378, #150 and #152.
+- Then the 1.0.0 cut.
+- Then the remaining priority 1 work: the true cause in CKAN status and schema errors
+  (#256), the release workflow defects (#242, #243, #244), the reuse-conditions register
+  (#168, #178) and the register of columns that may hold person-level data (#230).
 - Then priority 2 and priority 3 work, in bundles of related issues. The open issues of each
-  milestone are the list; the decisions added 22 of them (#356 to #377).
-- The release is the last step (#55). It is built by the local route (#378): version 1.0.0,
-  with pre-built archives for the platforms that build on a Linux host and a source install
-  for the others.
+  milestone are the list.

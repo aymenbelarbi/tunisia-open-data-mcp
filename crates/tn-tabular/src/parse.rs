@@ -307,6 +307,9 @@ fn parse_workbook(
             // `Xls` expands every sheet when it opens, before a row cap here can apply, and
             // calamine's own ceiling is 100 million cells. Passing `max_cells` down is the
             // only point at which a far-flung cell in an XLS can be refused cheaply.
+            // The text its cells would be copied into is measured first: calamine copies a
+            // shared string into every cell that names it, while it opens the file (#208).
+            crate::xls_guard::check(data, limits.max_uncompressed_bytes)?;
             let mut options = calamine::XlsOptions::default();
             options.max_cells = limits.max_cells;
             let mut wb = calamine::Xls::new_with_options(cursor, options).map_err(|e| match e {
@@ -432,6 +435,9 @@ where
         };
         let mut rows: Vec<Vec<Cell>> = Vec::new();
         let mut dropped_columns = false;
+        // The text of the cells kept, counted as they are kept: every cell that names one
+        // shared string holds its own copy, cut only at the cell cap (#208).
+        let mut text_bytes: u64 = 0;
         for row in range.rows() {
             // Counted on rows kept; see `row_budget`, including what this is *not*.
             if rows.len() >= row_budget(limits) {
@@ -443,6 +449,15 @@ where
                 .take(limits.max_columns)
                 .map(|d| convert_cell(d, limits))
                 .collect();
+            text_bytes = cells
+                .iter()
+                .fold(text_bytes, |sum, cell| sum.saturating_add(text_len(cell)));
+            if text_bytes > limits.max_uncompressed_bytes {
+                return Err(TabularError::TextTooLarge {
+                    sheet: name,
+                    limit: limits.max_uncompressed_bytes,
+                });
+            }
             if cells.iter().all(Cell::is_null) && rows.is_empty() {
                 // Skip leading blank rows rather than treating them as the header.
                 continue;

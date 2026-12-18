@@ -21,7 +21,7 @@ seed() {
 }
 
 seed tabular_xlsx "$root"/fixtures/xlsx/*.xlsx "$here"/seeds/tabular_xlsx/*
-seed tabular_xls "$root"/crates/tn-tabular/fixtures/*.xls
+seed tabular_xls "$root"/crates/tn-tabular/fixtures/*.xls "$here"/seeds/tabular_xls/*
 seed tabular_csv "$root"/fixtures/csv/*.csv
 seed tabular_tsv "$root"/fixtures/tsv/*.tsv
 seed tabular_sheet "$root"/fixtures/xlsx/*.xlsx

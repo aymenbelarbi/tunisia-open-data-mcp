@@ -83,6 +83,8 @@
 //! - **CPU time.** pdf-extract decodes a form again every time it is drawn, and lopdf
 //!   re-parses an object stream for each compressed object it resolves while loading.
 //!   Memory stays within the budget for each of those; the number of repetitions does not.
+//!   The guard's own passes are linear in the file: each `/Length` target is resolved once,
+//!   and every candidate looked at is charged to the work allowance.
 //!   Time is the caller's concern: `tn_mcp_common::off_the_workers` runs this on the
 //!   blocking pool and abandons it after its deadline.
 //! - **Compact Font Format programs.** pdf-extract parses a `/FontFile3` of subtype
@@ -135,6 +137,12 @@ pub(crate) enum Refusal {
         /// Codes the map's ranges span.
         codes: u64,
     },
+    /// A font's character map writes a string for each code that is longer than any real
+    /// one, and the parser writes it out again for every glyph a page draws with it.
+    FontDestination {
+        /// Bytes the destination holds.
+        bytes: u64,
+    },
 }
 
 impl Refusal {
@@ -168,6 +176,11 @@ impl Refusal {
                  unparsed"
                     .to_owned()
             }
+            Self::FontDestination { bytes } => format!(
+                "a font's character map has a destination of {bytes} bytes for one code, and the \
+                 parser writes it out again for every glyph drawn; refused before the font \
+                 was read"
+            ),
             Self::FontMap { codes } => format!(
                 "a font's character map spans {codes} codes, which the parser would write out \
                  one at a time; refused before the font was read"
@@ -254,6 +267,9 @@ impl Meter {
         Ok(())
     }
 }
+
+/// What looking at one candidate entry of an object costs the scan's work allowance.
+const CANDIDATE_COST: usize = 8;
 
 /// Spend `bytes` of the scan's work allowance, or refuse once it is gone.
 fn spend(work: &mut u64, bytes: usize) -> Result<(), Refusal> {
@@ -1548,27 +1564,40 @@ fn charge_loaded_objects(
             .map(|&(_, offset)| offset)
     };
     // What a `/Length` reference resolves to: the largest integer any candidate holds.
-    let resolve = |target: u32| {
-        candidates(target)
-            .filter_map(|offset| loaded_at(offset).and_then(|l| l.integer))
-            .chain(packed_integers.get(&target).copied())
-            .max()
+    //
+    // Each target is resolved once and remembered, and every candidate looked at is charged
+    // to the work allowance. Resolved per stream, a table that lists one object n times and
+    // n streams that name it was n squared: 20,000 of each took 85 s in a debug build (#208).
+    let mut resolved: HashMap<u32, Option<i64>> = HashMap::new();
+    let mut resolve = |target: u32, work: &mut u64| -> Result<Option<i64>, Refusal> {
+        if let Some(&known) = resolved.get(&target) {
+            return Ok(known);
+        }
+        let mut largest = packed_integers.get(&target).copied();
+        for offset in candidates(target) {
+            spend(work, CANDIDATE_COST)?;
+            largest = largest.max(loaded_at(offset).and_then(|l| l.integer));
+        }
+        resolved.insert(target, largest);
+        Ok(largest)
     };
-    let content = |(data_start, rule): (usize, LengthRule)| {
+    let mut content = |(data_start, rule): (usize, LengthRule), work: &mut u64| {
         let length = match rule {
             LengthRule::Direct(n) => Some(n),
-            LengthRule::Reference(target) => resolve(target),
+            LengthRule::Reference(target) => resolve(target, work)?,
             LengthRule::Missing => None,
         };
         // lopdf copies exactly the length, and fails the object when the file is shorter.
-        length
-            .and_then(|n| usize::try_from(n).ok())
-            .filter(|n| {
-                data_start
-                    .checked_add(*n)
-                    .is_some_and(|end| end <= bytes.len())
-            })
-            .map_or(0, |n| n as u64)
+        Ok::<u64, Refusal>(
+            length
+                .and_then(|n| usize::try_from(n).ok())
+                .filter(|n| {
+                    data_start
+                        .checked_add(*n)
+                        .is_some_and(|end| end <= bytes.len())
+                })
+                .map_or(0, |n| n as u64),
+        )
     };
 
     let mut edges: HashMap<u32, Vec<u32>> = HashMap::new();
@@ -1582,7 +1611,7 @@ fn charge_loaded_objects(
             };
             let mut cost = loaded.cost.saturating_add(OBJECT_SLOT_COST);
             if let Some(stream) = loaded.stream {
-                cost = cost.saturating_add(content(stream));
+                cost = cost.saturating_add(content(stream, work)?);
                 if let LengthRule::Reference(target) = stream.1 {
                     edges.entry(number).or_default().push(target);
                 }
@@ -1762,6 +1791,12 @@ const MAX_FONT_NESTING: usize = 64;
 /// More codes than any real character map's ranges span: four full two-byte ranges.
 /// `adobe-cmap-parser` writes out every code of a `bfrange` one at a time.
 const MAX_FONT_CODES: u64 = 1 << 18;
+
+/// More bytes than any real character map writes for one code: 512, which is 256 UTF-16
+/// units where real maps write one to four (a ligature, a letter with its accent). A
+/// destination is written out once for each glyph a page draws, so a long one is the
+/// multiplier of a page's output: 20,000 letters over 100,000 glyphs took 1.96 GB (#208).
+const MAX_FONT_DESTINATION: u64 = 512;
 
 /// What lopdf's `Content::decode` holds for one operation beside its operands: its slot in
 /// the content's vector, its operator's allocation, and its operand vector, which nom
@@ -2449,6 +2484,8 @@ enum Item {
 struct Ranges {
     /// Inside `beginbfrange` … `endbfrange`.
     open: bool,
+    /// Inside `beginbfchar` … `endbfchar`.
+    chars_open: bool,
     group: Vec<Item>,
     /// Codes the ranges with a string destination span.
     codes: u64,
@@ -2549,6 +2586,7 @@ fn check_program(program: Program, bytes: &[u8]) -> Result<u64, Refusal> {
                 at += 1;
                 let mut code: u32 = 0;
                 let mut high: Option<u8> = None;
+                let mut held: u64 = 0;
                 while let Some(&c) = bytes.get(at) {
                     at += 1;
                     if c == b'>' {
@@ -2559,9 +2597,15 @@ fn check_program(program: Program, bytes: &[u8]) -> Result<u64, Refusal> {
                     };
                     let digit = digit as u8;
                     match high.take() {
-                        Some(top) => code = (code << 8) | u32::from((top << 4) | digit),
+                        Some(top) => {
+                            code = (code << 8) | u32::from((top << 4) | digit);
+                            held += 1;
+                        }
                         None => high = Some(digit),
                     }
+                }
+                if (ranges.open || ranges.chars_open) && held > MAX_FONT_DESTINATION {
+                    return Err(Refusal::FontDestination { bytes: held });
                 }
                 ranges.item(Item::Code(code), depth)?;
             }
@@ -2590,6 +2634,14 @@ fn check_program(program: Program, bytes: &[u8]) -> Result<u64, Refusal> {
                     b"endbfrange" => {
                         ranges.tokens += 1;
                         ranges.open = false;
+                    }
+                    b"beginbfchar" => {
+                        ranges.tokens += 1;
+                        ranges.chars_open = true;
+                    }
+                    b"endbfchar" => {
+                        ranges.tokens += 1;
+                        ranges.chars_open = false;
                     }
                     _ => ranges.item(Item::Other, depth)?,
                 }

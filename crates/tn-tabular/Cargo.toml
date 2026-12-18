@@ -26,6 +26,7 @@ serde_json = { workspace = true, optional = true }
 # Sanitisation for the error path: parser messages quote the file.
 tn-mcp-security = { workspace = true, optional = true }
 calamine.workspace = true
+cfb.workspace = true
 zip.workspace = true
 csv.workspace = true
 pdf-extract.workspace = true

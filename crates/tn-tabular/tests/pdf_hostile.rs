@@ -14,7 +14,7 @@ mod common;
 
 use common::{Builder, flate, save, show, win_ansi, zlib_spaces};
 use lopdf::{Object, dictionary};
-use tn_tabular::{IngestLimits, PdfError, extract_pdf_text};
+use tn_tabular::{IngestLimits, PdfError, extract_pdf_pages, extract_pdf_text};
 
 /// A budget small enough that a bomb a test can build in milliseconds is past it.
 fn one_mib_budget() -> IngestLimits {
@@ -932,4 +932,234 @@ fn a_font_with_an_ordinary_character_map_still_reads() {
 
     let read = extract_pdf_text(&pdf.bytes(), &small_object_budget()).expect("it reads");
     assert!(read.pages[0].contains("الفلاحة"), "{:?}", read.pages);
+}
+
+// --- bounds on cost: time and output (#208) ---------------------------------------------
+//
+// The tests above bound what a hostile file may hold. These bound what it may cost to read:
+// the guard's own work, the pages extracted, and the text a font map writes.
+
+/// Run `read` and return its result with how long it took.
+fn timed<T>(read: impl FnOnce() -> T) -> (T, std::time::Duration) {
+    let start = std::time::Instant::now();
+    let result = read();
+    (result, start.elapsed())
+}
+
+/// CR U06-F06: every stream's `/Length` names object 900000, and the cross-reference table
+/// lists that object once per copy. Resolving the length walked every copy for every stream:
+/// 20,000 of each took 6.7 s before the file was refused, and the cost grew with the square.
+#[test]
+fn stream_lengths_naming_one_object_listed_many_times_cost_a_linear_pass() {
+    const COPIES: u32 = 20_000;
+    const TARGET: u32 = 900_000;
+    let mut by_hand = ByHand::new();
+    let root = by_hand.object(1, b"<< /Type /Catalog >>");
+    let mut entries = vec![(1, root)];
+    for number in 2..2 + COPIES {
+        let body = format!("<< /Length {TARGET} 0 R >>\nstream\nx\nendstream");
+        entries.push((number, by_hand.object(number, body.as_bytes())));
+    }
+    for _ in 0..COPIES {
+        entries.push((TARGET, by_hand.object(TARGET, b"1")));
+    }
+    let bytes = by_hand.table(&entries, 1);
+
+    let (result, took) = timed(|| extract_pdf_text(&bytes, &IngestLimits::default()));
+    assert!(result.is_err(), "no page, so nothing to read");
+    assert!(
+        took < std::time::Duration::from_secs(15),
+        "the check took {took:?}; it must be a single pass over the table"
+    );
+}
+
+/// A document of `pages` pages, each a line of prose in Helvetica.
+fn long_document(pages: usize) -> Vec<u8> {
+    let mut pdf = Builder::new();
+    pdf.helvetica("F1");
+    for n in 1..=pages {
+        pdf.page(show(
+            "F1",
+            win_ansi(&format!(
+                "Page {n} du rapport annuel sur la gestion des eaux"
+            )),
+            false,
+        ));
+    }
+    pdf.bytes()
+}
+
+/// CR U06-F07: `read_pages` extracted every page whatever window was asked for, and
+/// pdf-extract looks the page tree up again for each, so the cost grew with the square:
+/// 8,000 pages and a ten-page window took 28.3 s, 2,000 pages 0.84 s.
+///
+/// Only the window and the scan-detection sample are extracted now, and the count says so.
+#[test]
+fn a_ten_page_window_of_a_long_document_extracts_the_window_and_the_sample_only() {
+    let bytes = long_document(8_000);
+    let limits = IngestLimits::default().with_max_rows(10);
+
+    let (read, took) = timed(|| extract_pdf_pages(&bytes, &limits, 3_000));
+    let read = read.expect("a long document reads");
+
+    assert_eq!(read.total_pages, 8_000);
+    assert_eq!(read.first_page, 3_000);
+    assert_eq!(read.pages.len(), 10);
+    assert!(read.pages[0].contains("Page 3000 "), "{:?}", read.pages[0]);
+    assert!(read.truncated);
+    assert!(
+        read.pages_parsed <= 10 + tn_tabular::PDF_SCAN_SAMPLE_PAGES,
+        "{} pages were extracted for a ten-page window",
+        read.pages_parsed
+    );
+    assert!(
+        took < std::time::Duration::from_secs(10),
+        "a ten-page window of 8,000 pages took {took:?}"
+    );
+}
+
+/// The window past the end still says how long the document is, and what it was read for.
+#[test]
+fn a_window_past_the_end_reads_the_sample_and_reports_the_length() {
+    let bytes = long_document(40);
+    let read = extract_pdf_pages(&bytes, &IngestLimits::default().with_max_rows(10), 500)
+        .expect("a text document reads");
+
+    assert_eq!(read.total_pages, 40);
+    assert!(read.pages.is_empty());
+    assert!(!read.truncated);
+    assert_eq!(read.pages_parsed, tn_tabular::PDF_SCAN_SAMPLE_PAGES);
+}
+
+/// The sample is what tells a scan from a text document: a document whose first pages hold
+/// no text is refused as a scan without reading the rest.
+#[test]
+fn a_scan_is_recognised_from_the_sample() {
+    let mut pdf = Builder::new();
+    for _ in 0..100 {
+        pdf.page(Vec::new());
+    }
+    let read = extract_pdf_pages(&pdf.bytes(), &IngestLimits::default().with_max_rows(10), 50);
+    match read {
+        Err(PdfError::NoTextLayer { pages }) => assert_eq!(pages, 100),
+        other => panic!("expected NoTextLayer, got {other:?}"),
+    }
+}
+
+/// Peak resident memory of this process so far, in KiB (Linux).
+#[cfg(target_os = "linux")]
+fn peak_kib() -> u64 {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap();
+    status
+        .lines()
+        .find_map(|l| l.strip_prefix("VmHWM:"))
+        .and_then(|v| v.trim().trim_end_matches("kB").trim().parse().ok())
+        .expect("VmHWM in /proc/self/status")
+}
+
+/// A page that draws `glyphs` times the letter `A` in a font whose map writes `units`
+/// UTF-16 letters `A` for it.
+fn amplifying_font(units: usize, glyphs: usize) -> Vec<u8> {
+    let destination = "0041".repeat(units);
+    let cmap = format!("1 beginbfchar <41> <{destination}> endbfchar").into_bytes();
+    let mut pdf = Builder::new();
+    pdf.font_with_to_unicode("F1", cmap);
+    pdf.page(show("F1", vec![b'A'; glyphs], false));
+    pdf.bytes()
+}
+
+/// CR U06-F01: a map that writes 256 letters for each glyph, and a page that draws two
+/// million glyphs, are a few kilobytes and 512 million characters. The text was collected
+/// in full before the page was cut to its cap; 20,000 letters and 100,000 glyphs in a
+/// 1,151-byte file peaked at 1.96 GB.
+///
+/// The writer stops at the page's cap now, so the page ends where its cap is, says it was
+/// cut, and the process never holds more than that.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_font_map_that_multiplies_each_glyph_is_cut_as_it_is_written() {
+    let bytes = amplifying_font(256, 2_000_000);
+    assert!(bytes.len() < 16 * 1024, "the file is {} bytes", bytes.len());
+    let limits = IngestLimits::default();
+
+    let (read, took) = timed(|| extract_pdf_text(&bytes, &limits));
+    let read = read.expect("the first letters are text");
+
+    let page = &read.pages[0];
+    assert!(page.starts_with("AAAA"), "{page:.40}");
+    assert!(
+        page.ends_with("[… page truncated]"),
+        "the page says it was cut"
+    );
+    assert!(
+        page.len() <= limits.max_cell_bytes + 64,
+        "{} bytes",
+        page.len()
+    );
+    assert!(took < std::time::Duration::from_secs(15), "took {took:?}");
+    assert!(
+        peak_kib() < 300 * 1024,
+        "a 2M-glyph page of a multiplying map peaked at {} KiB",
+        peak_kib()
+    );
+}
+
+/// The destination of a map is held once for each glyph drawn, so a destination no real
+/// font has is refused before the font is read, whatever the page draws.
+#[test]
+fn a_font_map_destination_longer_than_any_real_one_is_refused() {
+    let bytes = amplifying_font(2_000, 10);
+
+    expect_reason(
+        extract_pdf_text(&bytes, &IngestLimits::default()),
+        "destination",
+    );
+}
+
+/// The control: a map with real destinations, a ligature and an accented letter, reads.
+#[test]
+fn a_font_map_with_ordinary_destinations_still_reads() {
+    let cmap = b"2 beginbfchar <41> <00660069> <42> <00E9> endbfchar".to_vec();
+    let mut pdf = Builder::new();
+    pdf.font_with_to_unicode("F1", cmap);
+    pdf.page(show(
+        "F1",
+        b"ABABABABABABABABABABABABABABAB".to_vec(),
+        false,
+    ));
+
+    let read = extract_pdf_text(&pdf.bytes(), &IngestLimits::default()).expect("it reads");
+    assert!(read.pages[0].starts_with("fié"), "{:?}", read.pages);
+}
+
+/// The other side of reading only a sample: a document whose first pages are images and
+/// whose later pages are text reads where the text is, when the window asks for it.
+#[test]
+fn a_window_with_text_reads_though_the_sample_has_none() {
+    let mut pdf = Builder::new();
+    pdf.helvetica("F1");
+    for _ in 0..20 {
+        pdf.page(Vec::new());
+    }
+    for n in 21..=40 {
+        pdf.page(show(
+            "F1",
+            win_ansi(&format!(
+                "Page {n} du rapport annuel sur la gestion des eaux"
+            )),
+            false,
+        ));
+    }
+    let bytes = pdf.bytes();
+    let limits = IngestLimits::default().with_max_rows(10);
+
+    let read = extract_pdf_pages(&bytes, &limits, 25).expect("the window holds text");
+    assert_eq!(read.total_pages, 40);
+    assert!(read.pages[0].contains("Page 25 "), "{:?}", read.pages[0]);
+
+    // Asked for its first pages, it is judged from them and the sample, which are images.
+    assert!(matches!(
+        extract_pdf_pages(&bytes, &limits, 1),
+        Err(PdfError::NoTextLayer { pages: 40 })
+    ));
 }

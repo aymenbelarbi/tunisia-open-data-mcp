@@ -2581,6 +2581,7 @@ name = "tn-tabular"
 version = "0.6.0"
 dependencies = [
  "calamine",
+ "cfb",
  "csv",
  "encoding_rs",
  "flate2",

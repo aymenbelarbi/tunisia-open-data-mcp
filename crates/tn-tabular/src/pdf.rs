@@ -30,6 +30,9 @@
 //! the producer wrote it. A PDF table is a visual arrangement, not a structure,
 //! and inferring one would produce rows nobody can check against the source.
 
+use std::collections::BTreeMap;
+use std::fmt;
+
 use lopdf::Document;
 
 use crate::limits::IngestLimits;
@@ -122,6 +125,12 @@ pub struct PdfText {
     pub skipped_pages: Vec<u32>,
     /// What reading one page may hold, in bytes.
     pub page_limit_bytes: u64,
+    /// Pages whose text was extracted: the window asked for, and the first few pages read
+    /// only to tell a text document from a scan ([`SCAN_SAMPLE_PAGES`]).
+    ///
+    /// Never more than the window plus that sample, however long the document is: a page
+    /// outside both costs a count in [`Self::total_pages`] and nothing else.
+    pub pages_parsed: usize,
 }
 
 /// A page with fewer than this many non-whitespace characters is not text.
@@ -130,6 +139,15 @@ pub struct PdfText {
 /// number may be a real text object over the image. Counting those as "this
 /// document has text" would return three characters and call it a document.
 const MIN_CHARS_PER_PAGE: usize = 24;
+
+/// How many pages from the start of the document are read, whatever window was asked for,
+/// to tell a scan from a text document. A scan is a scan on its first pages; reading every
+/// page to learn it took 28 s on an 8,000-page file asked for ten pages (#208).
+pub const SCAN_SAMPLE_PAGES: usize = 8;
+
+/// A page's text is cut at the cell cap, and the writer stops a little past it so leading
+/// whitespace, which the trim removes, cannot eat into what is kept.
+const PAGE_SLACK_BYTES: usize = 4_096;
 
 /// Whether a page of extracted text reads as text: at least 24 characters that are not
 /// whitespace. A page below that is a scanned image, a drawing or a blank page, and reads
@@ -163,9 +181,11 @@ pub fn extract_text(bytes: &[u8], limits: &IngestLimits) -> Result<PdfText, PdfE
 
 /// Extract text from page `first_page` on, numbered from 1, or say why there is none.
 ///
-/// The whole document is still parsed and judged — a scan is a scan whichever page is
-/// asked for — and only the window returned changes, so a long report can be read past
-/// its first [`IngestLimits::max_rows`] pages (TOOL-20). A `first_page` past the last
+/// The whole document is checked by the guard, and judged a scan or not from the pages
+/// asked for and the first [`SCAN_SAMPLE_PAGES`] — a scan is a scan on its first pages. Only
+/// those pages are extracted ([`PdfText::pages_parsed`]), so a long report can be read past
+/// its first [`IngestLimits::max_rows`] pages (TOOL-20) at the cost of the window, not of the
+/// document. A `first_page` past the last
 /// page returns no pages, with [`PdfText::total_pages`] saying how many there are; 0 is
 /// read as 1.
 ///
@@ -203,18 +223,36 @@ pub fn extract_pages(
         return Err(PdfError::EncryptedObjectStreams);
     }
 
+    // The most one page may keep, and the most the whole document may keep: what is written
+    // is bounded as it is written, not cut after a font map has multiplied it (#208).
+    let page_cap = limits.max_cell_bytes.max(1_024);
+    let window = Window {
+        first: first_page,
+        count: limits.max_rows.max(1),
+        page_cap,
+        document_cap: usize::try_from(limits.max_uncompressed_bytes).unwrap_or(usize::MAX),
+    };
+
     // pdf-extract has dozens of `panic!`, `unwrap` and `expect` sites, and a 638-byte PDF
     // whose font names an unknown encoding reaches one. The unwind stops here and becomes
     // the error it is: a file this parser cannot read.
-    let (pages, plan) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        read_pages(bytes, structure.encrypted, &mut meter, budget)
+    let (read, plan) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        read_pages(bytes, structure.encrypted, &mut meter, budget, &window)
     }))
     .map_err(|_| PdfError::Malformed {
         detail: "the PDF parser failed on this file".to_owned(),
     })??;
 
-    let total_pages = pages.len();
-    let readable = pages.iter().filter(|page| reads_as_text(page)).count();
+    let total_pages = read.total_pages;
+    // `max_rows` doubles as the page cap: both answer "how much of this may
+    // reach the model", and a second knob for the same question is a second
+    // thing to get out of step.
+    let skip = first_page - 1;
+    let readable = read
+        .texts
+        .values()
+        .filter(|page| reads_as_text(page))
+        .count();
 
     if readable == 0 {
         // A scan, unless some pages were never read: then it is not known to be one.
@@ -226,19 +264,14 @@ pub fn extract_pages(
         }));
     }
 
-    // `max_rows` doubles as the page cap: both answer "how much of this may
-    // reach the model", and a second knob for the same question is a second
-    // thing to get out of step.
-    let cap = limits.max_rows.max(1);
-    let skip = first_page - 1;
-    let truncated = total_pages > skip.saturating_add(cap);
-
-    let kept: Vec<String> = pages
-        .into_iter()
-        .skip(skip)
-        .take(cap)
-        .map(|page| truncate_chars(page.trim(), limits.max_cell_bytes.max(1_024)))
-        .collect();
+    let mut kept: Vec<String> = Vec::new();
+    for number in first_page..=total_pages.min(skip.saturating_add(window.count)) {
+        let Some(page) = read.texts.get(&number) else {
+            break;
+        };
+        kept.push(finish_page(page, read.cut.contains(&number), page_cap));
+    }
+    let truncated = total_pages > skip.saturating_add(kept.len());
 
     Ok(PdfText {
         pages: kept,
@@ -247,15 +280,102 @@ pub fn extract_pages(
         truncated,
         skipped_pages: plan.too_large.into_iter().collect(),
         page_limit_bytes: plan.page_budget,
+        pages_parsed: read.parsed,
     })
 }
 
-/// Load, decrypt and read every page, measuring what the raw scan could not see.
+/// What a read keeps of a document, and how it was asked for.
+struct Window {
+    /// First page wanted, from 1.
+    first: usize,
+    /// Pages wanted.
+    count: usize,
+    /// What one page may keep, in bytes.
+    page_cap: usize,
+    /// What the pages of the window may keep between them, in bytes.
+    document_cap: usize,
+}
+
+/// The pages a read extracted.
+struct Read {
+    /// The document's page count, as its page tree gives it.
+    total_pages: usize,
+    /// Pages extracted: the window, and the pages read to tell a scan from a text document.
+    texts: BTreeMap<usize, String>,
+    /// Pages whose text stopped at the writer's cap.
+    cut: Vec<usize>,
+    /// Extractions started, empty pages left unread by the guard not counted.
+    parsed: usize,
+}
+
+/// A page as the caller reads it: trimmed, and cut at the cell cap with a marker.
+fn finish_page(text: &str, writer_stopped: bool, page_cap: usize) -> String {
+    let mut page = truncate_chars(text.trim(), page_cap);
+    if writer_stopped && !page.ends_with(TRUNCATION_MARKER) {
+        page.push_str(TRUNCATION_MARKER);
+    }
+    page
+}
+
+/// What a cut page ends with.
+const TRUNCATION_MARKER: &str = "\n[… page truncated]";
+
+/// A writer that keeps at most `cap` bytes and then fails every write.
+///
+/// pdf-extract writes into whatever it is given and stops the page at the first write that
+/// fails. A font's character map can turn one glyph into a very long string, and a content
+/// stream can draw a hundred thousand glyphs in a few bytes, so the text of a page is the
+/// product of the two: 1.96 GB from a 1,151-byte file (#208). Stopping the writer stops the
+/// page, and [`Self::stopped`] says it was the cap and not a failure.
+struct CappedText {
+    text: String,
+    cap: usize,
+    stopped: bool,
+}
+
+impl CappedText {
+    fn new(cap: usize) -> Self {
+        Self {
+            text: String::new(),
+            cap,
+            stopped: false,
+        }
+    }
+}
+
+impl fmt::Write for CappedText {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        let room = self.cap.saturating_sub(self.text.len());
+        if s.len() <= room {
+            self.text.push_str(s);
+            return Ok(());
+        }
+        let mut end = room;
+        while end > 0 && !s.is_char_boundary(end) {
+            end -= 1;
+        }
+        self.text.push_str(s.get(..end).unwrap_or_default());
+        self.stopped = true;
+        Err(fmt::Error)
+    }
+}
+
+impl<'a> pdf_extract::ConvertToFmt for &'a mut CappedText {
+    type Writer = &'a mut CappedText;
+
+    fn convert(self) -> Self::Writer {
+        self
+    }
+}
+
+/// Load, decrypt and read the pages asked for, measuring what the raw scan could not see.
 ///
 /// This is `pdf_extract::extract_text_from_mem_by_pages` taken apart, so a check can sit
-/// between its steps. Its page loop is kept as it was: pages are read from 1 until the
-/// first that fails. A page too large to parse is not handed to pdf-extract at all; it is
-/// kept as an empty page, and the returned [`PagePlan`] names it.
+/// between its steps. Only the pages of the window are extracted, with the first
+/// [`SCAN_SAMPLE_PAGES`] pages beside them to tell a scan from a text document; the page
+/// count comes from the page tree, which is read once. A page too large to parse is not
+/// handed to pdf-extract at all, and the returned [`PagePlan`] names it. A page that fails
+/// to extract ends the document there, as it always did.
 ///
 /// # Encrypted documents
 ///
@@ -268,7 +388,8 @@ fn read_pages(
     encrypted: bool,
     meter: &mut Meter,
     budget: u64,
-) -> Result<(Vec<String>, PagePlan), PdfError> {
+    window: &Window,
+) -> Result<(Read, PagePlan), PdfError> {
     let malformed = |e: lopdf::Error| PdfError::Malformed {
         detail: format!("the PDF could not be parsed: {e}"),
     };
@@ -283,26 +404,61 @@ fn read_pages(
     }
     let plan = pdf_guard::check_pages(&doc, budget).map_err(refused)?;
 
-    let mut pages = Vec::new();
-    let mut page_num = 1;
-    loop {
-        if plan.too_large.contains(&page_num) {
-            pages.push(String::new());
-            page_num += 1;
+    let mut total_pages = doc.get_pages().len();
+    let last_wanted = window.first.saturating_add(window.count - 1);
+    let wanted = |number: usize| {
+        number <= SCAN_SAMPLE_PAGES || (window.first..=last_wanted).contains(&number)
+    };
+    let mut read = Read {
+        total_pages,
+        texts: BTreeMap::new(),
+        cut: Vec::new(),
+        parsed: 0,
+    };
+    let mut kept: usize = 0;
+    for number in 1..=total_pages {
+        if !wanted(number) {
+            // Between the sample and the window nothing is read; past the window, nothing is.
+            if number > last_wanted.max(SCAN_SAMPLE_PAGES) {
+                break;
+            }
             continue;
         }
-        let mut text = String::new();
-        let read = {
-            let mut output = pdf_extract::PlainTextOutput::new(&mut text);
+        let in_window = (window.first..=last_wanted).contains(&number);
+        if in_window && kept >= window.document_cap {
+            // The pages of the window have kept all they may; the rest are left unread.
+            if number > SCAN_SAMPLE_PAGES {
+                break;
+            }
+            continue;
+        }
+        let page_num = u32::try_from(number).unwrap_or(u32::MAX);
+        if plan.too_large.contains(&page_num) {
+            read.texts.insert(number, String::new());
+            continue;
+        }
+        let mut writer = CappedText::new(window.page_cap.saturating_add(PAGE_SLACK_BYTES));
+        let outcome = {
+            let mut output = pdf_extract::PlainTextOutput::new(&mut writer);
             pdf_extract::output_doc_page(&doc, &mut output, page_num)
         };
-        if read.is_err() {
+        read.parsed += 1;
+        if outcome.is_err() && !writer.stopped {
+            // The first page that fails ends the document, as it always did.
+            total_pages = number - 1;
             break;
         }
-        pages.push(text);
-        page_num += 1;
+        if writer.stopped {
+            read.cut.push(number);
+        }
+        if in_window {
+            kept = kept.saturating_add(writer.text.len().min(window.page_cap));
+        }
+        read.texts.insert(number, writer.text);
     }
-    Ok((pages, plan))
+    read.total_pages = total_pages;
+    read.texts.retain(|&number, _| number <= total_pages);
+    Ok((read, plan))
 }
 
 /// A budget refusal as the error the caller reads.

@@ -181,7 +181,10 @@ figure is the catalog's; both are recorded until a larger sample settles it. Sca
 which is not implemented and is a separate decision with a much larger dependency.
 
 A scanned PDF is **refused with its page count and the reason**, never returned as an empty
-success — those are different answers and only one has a next step. Re-measure with
+success — those are different answers and only one has a next step. The verdict is taken from
+the pages read: the window asked for and the first eight pages (`PdfText::pages_parsed`), not
+every page. A document whose first eight pages and the window asked for are all images is
+refused as a scan even if later pages hold text; asked from a page that holds text, it reads. Re-measure with
 `cargo test -p tn-ckan-server --features live-tests --test pdf_survey -- --ignored`.
 
 No layout or table reconstruction is attempted. A PDF table is a visual arrangement, not a
@@ -212,6 +215,10 @@ became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
 - **A character map whose ranges span more than 262,144 codes.** The font parser writes out
   every code of a range, so `<00000000> <FFFFFFFF>` is four billion map entries. Four full
   two-byte ranges fit.
+- **A character map that writes more than 512 bytes for one code.** The parser writes a
+  code's text out again for every glyph drawn with it; real maps write one to four UTF-16
+  units (a ligature, an accented letter). Below that, a page's text still stops at the cell
+  cap (32 KiB), marked `[… page truncated]`.
 - **A file whose structure costs more to check than the file is long**, eight times over:
   the scan's own reading, the bytes each decoder consumes included, is capped.
 - **An encrypted PDF that has a cross-reference stream or an object stream.** lopdf decrypts
@@ -278,10 +285,16 @@ reported, not spanned. Two more XLSX limits close what the cell count does not:
 Legacy XLS has no streaming reader. calamine expands every sheet when the file is opened, so
 for XLS the cap covers all sheets together and counts the blanks inside each sheet's span
 (BIFF8 itself stops at 65,536 by 256). A workbook past it is refused before any row is read.
-**What this does not bound for XLS:** calamine copies a shared string into every cell that
-names it, and decodes a shared formula into every cell that uses it, while it opens the file
-and before the cap is checked. A small XLS built that way can still exhaust memory. That is
-open in #70, beside the owner's decision on keeping XLS (#68).
+**Text is bounded for XLS before it is copied.** The workbook stream is read before
+calamine opens it, and the characters of every string a cell names are summed at three
+bytes each. A workbook past `max_uncompressed_bytes` (256 MiB, so about 89 million
+characters) is refused as `budget_exceeded` (`TextTooLarge`), unopened; the test file, a
+long string named by 60,000 cells in under a megabyte, was a 2.6 GB table and is refused
+within 300 MiB. Legitimate workbooks are far under it.
+**What this does not bound for XLS:** calamine decodes a shared formula into every cell
+that uses it, while it opens the file and before the cap is checked. A small XLS built that
+way can still use more memory than its size suggests. That stays with the owner's decision
+on keeping XLS (#68).
 
 ### Three CKAN versions, two of which do not report their version
 2.11.7 (openculture) / 2.9.7 (data.gov.tn) / 2.10.4 (agridata). `status_show` omits

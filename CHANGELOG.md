@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Security — hostile spreadsheet and PDF files stay within their memory and time bounds (#208)
+
+- **A legacy XLS that names one long string from many cells is refused before it is
+  opened.** calamine copies a shared string into every cell that names it while it opens
+  the file, so a 1.2 MB workbook was a 2.6 GB table and 7.7 GB resident. The workbook
+  stream is now read first, the way calamine reads it (each sheet from its offset, once
+  for every sheet entry that names it), the characters of every string a cell names are
+  summed, and a workbook past the 256 MiB text budget is refused as `budget_exceeded`.
+  Text kept from an XLS sheet is also counted against that budget, as it already was for
+  XLSX. Shared formulas are still decoded into every cell that uses one and stay listed
+  as open.
+- **A PDF read extracts only the pages asked for.** The page loop read every page whatever
+  window was requested, so ten pages of an 8,000-page file took 28 s. It now reads the
+  window and the first eight pages, which tell a scan from a text document, and the page
+  count comes from the page tree. `PdfText::pages_parsed` reports how many pages were
+  extracted. Whether a document is a scan is now judged from those pages, so a document
+  whose first eight pages and requested window are all images is refused as a scan even
+  if later pages hold text; asking from a page with text reads it.
+- **A page's text stops at its cap as it is written.** A font map that writes a long string
+  for one code, drawn many times, held 1.96 GB from a 1,151-byte file before the page was
+  cut to 32 KiB. The page now stops at the cap and ends with `[… page truncated]`, and a
+  font map whose destination for one code is over 512 bytes is refused before the font is
+  read.
+- **The PDF guard's own work is linear.** Resolving a stream length walked every candidate
+  of its target once per stream, and 20,000 streams naming one object listed 20,000 times
+  took 85 s in a debug build. Each target is now resolved once and every candidate is
+  charged to the work allowance.
+- **`tn-tabular` now depends on `cfb` directly**, the compound-file reader calamine
+  already uses at the same version; no new crate enters `Cargo.lock`.
+
 ### Fixed — the Interior `search` tool finds Arabic titles, and a failed Arabic read is no longer "both read" (#291)
 
 - **Arabic queries to the generic `search` tool now match.** Its argument documentation has
