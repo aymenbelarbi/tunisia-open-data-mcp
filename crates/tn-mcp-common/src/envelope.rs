@@ -375,6 +375,51 @@ impl CacheAge {
     }
 }
 
+/// What kind of value a returned field holds (ADR-0001 boundary rule, #184).
+///
+/// Exactly four classes. There is no inferred class: a tool does not return a value that the
+/// source did not state and that this product did not compute by a named method. A field
+/// that is not listed in [`ResultEnvelope::field_classes`] is `source`: the source's value,
+/// verbatim apart from documented sanitisation.
+///
+/// The variants carry `//` comments, not doc comments: a doc comment on a variant is copied
+/// into every tool's advertised output schema.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)]
+pub enum FieldClass {
+    // The source's value, as the source gave it.
+    Source,
+    // The same value in a changed form, such as a unit or a format.
+    Transformed,
+    // Computed by this product by a named method.
+    Calculated,
+    // Rows or values joined from more than one dataset.
+    Merged,
+}
+
+impl FieldClass {
+    /// The class as written in results and in the committed inventory.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Source => "source",
+            Self::Transformed => "transformed",
+            Self::Calculated => "calculated",
+            Self::Merged => "merged",
+        }
+    }
+}
+
+/// One returned field path and its class.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct FieldClassEntry {
+    /// Path inside `data`, `[]` standing for each element of an array: `places[].distance_km`.
+    pub path: String,
+    /// The class of the value at that path.
+    pub class: FieldClass,
+}
+
 /// A tool result, its provenance and its caveats.
 ///
 /// Returned as `rmcp::handler::server::wrapper::Json<ResultEnvelope<T>>`, which
@@ -397,6 +442,10 @@ pub struct ResultEnvelope<T> {
     /// from tags is how a caveat ends up ignored.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
+    /// Fields of `data` that are not the source's own values, with their class. Absent when
+    /// every field is a source value (#184).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub field_classes: Vec<FieldClassEntry>,
 }
 
 impl<T> ResultEnvelope<T> {
@@ -413,6 +462,7 @@ impl<T> ResultEnvelope<T> {
             source,
             caveats: Vec::new(),
             warnings: Vec::new(),
+            field_classes: Vec::new(),
         }
     }
 
@@ -510,6 +560,19 @@ impl<T> ResultEnvelope<T> {
         self
     }
 
+    /// Declare which fields of `data` are transformed, calculated or merged (#184).
+    #[must_use]
+    pub fn with_field_classes(mut self, classes: &[(&str, FieldClass)]) -> Self {
+        self.field_classes = classes
+            .iter()
+            .map(|(path, class)| FieldClassEntry {
+                path: (*path).to_owned(),
+                class: *class,
+            })
+            .collect();
+        self
+    }
+
     /// Replace the source terms with ones read from the record this answer is about.
     #[must_use]
     pub fn with_terms(mut self, terms: crate::terms::SourceTerms) -> Self {
@@ -579,6 +642,38 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    /// #184: the annotation is absent when empty and lists path and class when set; the
+    /// four classes are exactly the ADR-0001 vocabulary.
+    #[test]
+    fn field_classes_serialise_only_when_declared() {
+        let plain = ResultEnvelope::for_server(1_u8, "x", 0);
+        let json = serde_json::to_value(&plain).unwrap();
+        assert!(json.get("field_classes").is_none());
+        let marked = plain.with_field_classes(&[
+            ("a[]", FieldClass::Merged),
+            ("a[].d", FieldClass::Calculated),
+        ]);
+        let json = serde_json::to_value(&marked).unwrap();
+        assert_eq!(
+            json.get("field_classes"),
+            Some(&serde_json::json!([
+                {"path": "a[]", "class": "merged"},
+                {"path": "a[].d", "class": "calculated"}
+            ]))
+        );
+        let all = [
+            FieldClass::Source,
+            FieldClass::Transformed,
+            FieldClass::Calculated,
+            FieldClass::Merged,
+        ];
+        let names: Vec<&str> = all.iter().map(|c| c.as_str()).collect();
+        assert_eq!(names, ["source", "transformed", "calculated", "merged"]);
+        for class in all {
+            assert_eq!(serde_json::to_value(class).unwrap(), class.as_str());
+        }
+    }
 
     #[test]
     fn known_timestamps_format_correctly() {

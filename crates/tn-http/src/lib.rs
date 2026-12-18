@@ -80,7 +80,7 @@ pub use rate::{
     CONSERVATIVE_BURST, CONSERVATIVE_RPS, RateEvidence, RateProfile, unmeasured_on_purpose,
     why_unmeasured,
 };
-pub use retry::RetryPolicy;
+pub use retry::{RetryPolicy, TOTAL_BUDGET};
 pub use tls::{
     TUNTRUST_NAME_CONSTRAINTS, TlsProfile, pinned_certificate_expiring_soon,
     pinned_certificate_remaining_life,

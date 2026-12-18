@@ -102,6 +102,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -114,8 +138,11 @@
               "default": {
                 "derived": false,
                 "licence": null,
+                "period_end": null,
+                "period_start": null,
                 "producer": null,
-                "source_updated_at": null
+                "source_updated_at": null,
+                "update_frequency": null
               },
               "properties": {
                 "conditions_text": {
@@ -164,6 +191,20 @@
                     "null"
                   ]
                 },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "producer": {
                   "default": null,
                   "type": [
@@ -195,12 +236,22 @@
                     "string",
                     "null"
                   ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
                 "producer",
                 "licence",
                 "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
                 "derived"
               ],
               "type": "object"
@@ -282,8 +333,11 @@
               "default": {
                 "derived": false,
                 "licence": null,
+                "period_end": null,
+                "period_start": null,
                 "producer": null,
-                "source_updated_at": null
+                "source_updated_at": null,
+                "update_frequency": null
               },
               "properties": {
                 "conditions_text": {
@@ -332,6 +386,20 @@
                     "null"
                   ]
                 },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "producer": {
                   "default": null,
                   "type": [
@@ -363,12 +431,22 @@
                     "string",
                     "null"
                   ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
                 "producer",
                 "licence",
                 "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
                 "derived"
               ],
               "type": "object"
@@ -666,6 +744,18 @@
                         "period": {
                           "type": "string"
                         },
+                        "period_end": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "period_start": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "raw_value": {
                           "type": [
                             "string",
@@ -693,6 +783,15 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "unit_currency": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "unit_is_subunit": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -771,6 +870,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -783,8 +906,11 @@
               "default": {
                 "derived": false,
                 "licence": null,
+                "period_end": null,
+                "period_start": null,
                 "producer": null,
-                "source_updated_at": null
+                "source_updated_at": null,
+                "update_frequency": null
               },
               "properties": {
                 "conditions_text": {
@@ -833,6 +959,20 @@
                     "null"
                   ]
                 },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "producer": {
                   "default": null,
                   "type": [
@@ -864,12 +1004,22 @@
                     "string",
                     "null"
                   ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
                 "producer",
                 "licence",
                 "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
                 "derived"
               ],
               "type": "object"
@@ -988,6 +1138,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -1000,8 +1174,11 @@
               "default": {
                 "derived": false,
                 "licence": null,
+                "period_end": null,
+                "period_start": null,
                 "producer": null,
-                "source_updated_at": null
+                "source_updated_at": null,
+                "update_frequency": null
               },
               "properties": {
                 "conditions_text": {
@@ -1050,6 +1227,20 @@
                     "null"
                   ]
                 },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "producer": {
                   "default": null,
                   "type": [
@@ -1081,12 +1272,22 @@
                     "string",
                     "null"
                   ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
                 "producer",
                 "licence",
                 "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
                 "derived"
               ],
               "type": "object"
@@ -1187,8 +1388,11 @@
                 "default": {
                   "derived": false,
                   "licence": null,
+                  "period_end": null,
+                  "period_start": null,
                   "producer": null,
-                  "source_updated_at": null
+                  "source_updated_at": null,
+                  "update_frequency": null
                 },
                 "properties": {
                   "conditions_text": {
@@ -1237,6 +1441,20 @@
                       "null"
                     ]
                   },
+                  "period_end": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "period_start": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "producer": {
                     "default": null,
                     "type": [
@@ -1268,12 +1486,22 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "update_frequency": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
                   "producer",
                   "licence",
                   "source_updated_at",
+                  "period_start",
+                  "period_end",
+                  "update_frequency",
                   "derived"
                 ],
                 "type": "object"
@@ -1479,6 +1707,30 @@
           ],
           "type": "object"
         },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
         "source": {
           "properties": {
             "portal": {
@@ -1491,8 +1743,11 @@
               "default": {
                 "derived": false,
                 "licence": null,
+                "period_end": null,
+                "period_start": null,
                 "producer": null,
-                "source_updated_at": null
+                "source_updated_at": null,
+                "update_frequency": null
               },
               "properties": {
                 "conditions_text": {
@@ -1541,6 +1796,20 @@
                     "null"
                   ]
                 },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "producer": {
                   "default": null,
                   "type": [
@@ -1572,12 +1841,22 @@
                     "string",
                     "null"
                   ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
                 "producer",
                 "licence",
                 "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
                 "derived"
               ],
               "type": "object"

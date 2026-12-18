@@ -167,10 +167,10 @@ fn every_get_or_refresh_is_in_the_ledger() {
         // The call, not a doc comment discussing one — `rows.rs` explains at length why
         // it uses `get_or_refresh` rather than a hand-rolled miss, and counting that
         // sentence is the mistake the live-suite scheduling guard made twice.
-        if source
-            .lines()
-            .any(|l| !l.trim_start().starts_with("//") && l.contains(".get_or_refresh("))
-        {
+        if source.lines().any(|l| {
+            !l.trim_start().starts_with("//")
+                && (l.contains(".get_or_refresh(") || l.contains(".get_or_refresh_remembering("))
+        }) {
             found.insert(relative);
         }
     }

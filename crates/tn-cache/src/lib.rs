@@ -63,7 +63,7 @@ mod error;
 pub mod policy;
 
 pub use budget::ByteBudget;
-pub use cache::Cache;
+pub use cache::{ABANDONED_REFRESH_BOUND, Cache, STALE_REFRESH_DEADLINE};
 pub use clock::{Clock, ManualClock, SystemClock};
 pub use entry::{Cached, Freshness};
 pub use error::CacheError;

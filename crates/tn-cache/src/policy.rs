@@ -24,6 +24,7 @@ pub struct CachePolicy {
     max_stale: Duration,
     enabled: bool,
     max_entries: usize,
+    negative_window: Duration,
 }
 
 impl CachePolicy {
@@ -35,7 +36,26 @@ impl CachePolicy {
             max_stale,
             enabled: true,
             max_entries: Self::DEFAULT_MAX_ENTRIES,
+            negative_window: Duration::ZERO,
         }
+    }
+
+    /// Remember a failure the caller calls terminal for `window`, so that the next calls
+    /// within it get the same failure without refreshing again (#167).
+    ///
+    /// Only [`Cache::get_or_refresh_remembering`](crate::Cache::get_or_refresh_remembering)
+    /// reads it; zero, the default, remembers nothing. Remembered failures count against
+    /// the same entry bound as values ([`Self::max_entries`]).
+    #[must_use]
+    pub const fn with_failures_remembered_for(mut self, window: Duration) -> Self {
+        self.negative_window = window;
+        self
+    }
+
+    /// How long a terminal failure is remembered; zero when none is.
+    #[must_use]
+    pub const fn negative_window(&self) -> Duration {
+        self.negative_window
     }
 
     /// How many entries the in-memory map may hold before the oldest are dropped.
@@ -90,6 +110,7 @@ impl CachePolicy {
             ttl: Duration::ZERO,
             max_stale: Duration::ZERO,
             enabled: false,
+            negative_window: Duration::ZERO,
         }
     }
 
@@ -155,7 +176,17 @@ pub mod presets {
             Duration::from_secs(24 * 60 * 60),
             Duration::from_secs(24 * 60 * 60),
         )
+        .with_failures_remembered_for(REMEMBERED_FAILURE_WINDOW)
     }
+
+    /// How long a failure that will repeat is remembered for a file read: 60 seconds.
+    ///
+    /// A file over the size limit, a parse over its budget or an unsupported resource fails
+    /// the same way on every call and costs a download, and a parse slot, each time
+    /// (#167). Provisional: a short window only limits how long a file the portal has just
+    /// fixed stays hidden; the owner has not chosen a number. Applied by
+    /// [`parsed_files`] and read only by `Cache::get_or_refresh_remembering`.
+    pub const REMEMBERED_FAILURE_WINDOW: Duration = Duration::from_secs(60);
 
     /// The most the parsed files a cache holds may weigh together: 256 MiB.
     ///

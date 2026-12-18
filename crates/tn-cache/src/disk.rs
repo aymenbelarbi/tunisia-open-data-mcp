@@ -58,6 +58,9 @@ pub(crate) struct DiskStore {
     dir: PathBuf,
     /// Holding it holds the lock.
     lock: File,
+    /// A test holds the one permit to keep writes from finishing.
+    #[cfg(test)]
+    pub(crate) pause: std::sync::Arc<tokio::sync::Semaphore>,
 }
 
 impl DiskStore {
@@ -91,7 +94,12 @@ impl DiskStore {
             }
         };
         remove_stray_staging_files(&dir);
-        Ok(Self { dir, lock })
+        Ok(Self {
+            dir,
+            lock,
+            #[cfg(test)]
+            pause: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
+        })
     }
 
     /// Path of an entry file.
@@ -105,16 +113,32 @@ impl DiskStore {
     /// being truncated and rewritten. `cache-refresh.md` requires this: a reader
     /// either sees the old complete entry or the new one, never a half-written
     /// index.
-    pub(crate) async fn write<T: Serialize>(
+    ///
+    /// The entry is serialised on the blocking pool, not on the async worker: a parsed
+    /// table can be large (#151).
+    pub(crate) async fn write<T: Serialize + Send + Sync + 'static>(
         &self,
         key: &SafeKey,
-        entry: &StoredEntry<T>,
+        entry: StoredEntry<T>,
     ) -> Result<(), CacheError> {
-        let encoded = serde_json::to_vec(entry).map_err(|source| CacheError::Serde {
-            key: key.to_string(),
-            operation: "encoded",
-            source,
-        })?;
+        #[cfg(test)]
+        let _paused = self.pause.acquire().await;
+
+        let encoded = match tokio::task::spawn_blocking(move || serde_json::to_vec(&entry)).await {
+            Ok(Ok(encoded)) => encoded,
+            Ok(Err(source)) => {
+                return Err(CacheError::Serde {
+                    key: key.to_string(),
+                    operation: "encoded",
+                    source,
+                });
+            }
+            Err(join) => std::panic::resume_unwind(if join.is_panic() {
+                join.into_panic()
+            } else {
+                Box::new("encoding a cache entry was cancelled: the runtime is shutting down")
+            }),
+        };
 
         // A name of its own per write. Two concurrent writes of one key used to
         // share `<key>.json.tmp`, so one could rename the other's half-written file.

@@ -373,7 +373,7 @@ async fn readings_come_back_typed_and_within_their_station() {
             observation.observed_at,
             observation.measurement.chars().take(28).collect::<String>(),
             observation.value,
-            observation.unit
+            observation.unit.as_deref().unwrap_or("(no unit)")
         );
     }
 

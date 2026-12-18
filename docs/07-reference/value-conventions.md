@@ -28,6 +28,16 @@ A workbook stores every number as a double. A whole number that an `i64` holds e
 back as an integer, as CSV gives it (`2011`, not `2011.0`). The workbook's display format is
 not consulted: a cell shown as `5.00` that holds 5 is returned as 5.
 
+## Climate readings
+
+`get_climate_observations` reads the portal's text `valeur` with the same grammar, so `47,5` and
+`4 069 681` read, and an ambiguous `1,234` is no reading (it is counted among the unparseable
+values) rather than 1.234. The reading is returned as `value` and, beside it, the text as the
+portal wrote it as `raw_value`. A row with no `unite` has `unit: null`: the literal `unknown`
+is not written, and `null` is not a claim that the reading is unitless. In
+`list_climate_stations`, a measurement some of whose rows state no unit has
+`unit_not_stated: true` and the units that were stated; no placeholder is listed.
+
 ## Dates
 
 - A workbook date cell is rendered as ISO 8601: `2023-03-15`, or `2023-03-15T23:59:59` when it
@@ -38,6 +48,11 @@ not consulted: a cell shown as `5.00` that holds 5 is returned as 5.
 - Dates in text cells and in portal fields are returned as the portal wrote them. Patterns
   seen in the recorded fixtures: ISO 8601 (`2023-03-15`), and `DD/MM/YYYY hh:mm:ss` for the
   INS `TIMESTAMP`. No pattern is converted into another.
+- INS observation periods are the exception that adds a companion: the label stays as sent in
+  `period` (`2014`, `2.2014`, the two forms the portal documents), and a point also carries
+  `period_start` and `period_end` as ISO 8601 dates (`2014-01-01` and `2014-12-31`;
+  `2016-02-01` and `2016-02-29`). A label in any other form has no companion dates. These two
+  fields are declared `transformed` in `field_classes`.
 
 ## Time zone
 
@@ -48,5 +63,16 @@ saving since 2008 (IANA time zone database, <https://data.iana.org/time-zones/tz
 ## Units and currency
 
 Units and currency are returned as published. INS writes the Tunisian dinar as both `DT` and
-`Dt`; both occur and neither is rewritten. No value is converted, scaled or rounded, and no
-currency or unit code is added where the portal gave none.
+`Dt`; both occur and neither is rewritten. No value is converted, scaled or rounded.
+
+A series whose INS unit is exactly `Dt` or `DT` also carries `unit_currency: "TND"` (ISO 4217),
+and one whose unit is `millime` or `millimes` carries `unit_currency: "TND"` and
+`unit_is_subunit: true`: a millime is a thousandth of a dinar, it is only tagged, and a value
+in it is never converted to dinars. A unit in any other form (`Million de dinars`, `dinar`,
+`Hectare`) has neither field: no unit is guessed to be money. These fields are declared
+`transformed` in `field_classes`. Language tags for the Arabic sibling fields (`title_ar`)
+wait on the terminology decisions (#122, #123) and are not returned.
+
+Review: the Data Steward's review of these representations is not recorded yet. The
+contract was drafted from the forms in the recorded fixtures and the ADR-0002 and ADR-0003
+decisions, and stays open for that review.

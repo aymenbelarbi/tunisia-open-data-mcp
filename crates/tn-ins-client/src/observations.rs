@@ -985,6 +985,14 @@ pub struct AttributedLine {
     /// Unit of measure, when the portal states one.
     #[serde(skip_serializing_if = "Option::is_none")]
     unit: Option<String>,
+    /// ISO 4217 code of the currency `unit` names (`TND` for `Dt`, `DT` and `millime`), when
+    /// it is one of those forms. A companion to `unit`, which stays as the portal wrote it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unit_currency: Option<&'static str>,
+    /// `true` when `unit` is a sub-unit of that currency (the millime): values in it are
+    /// not dinars and are never converted.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    unit_is_subunit: bool,
     /// The series' other coordinates: dimension id to element key, e.g.
     /// `RDS_DICT_REGIONS_NSO` to `0`. Pass a key back in `filters` to narrow to it.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -1022,6 +1030,46 @@ fn period_key(label: &str) -> Option<(u32, u32)> {
     }
 }
 
+/// The first and last day a period label covers, as ISO 8601 dates: `2014` is `2014-01-01` and
+/// `2014-12-31`, `2.2014` is `2014-02-01` and `2014-02-28` (#233).
+///
+/// Only the two forms INS documents ([`period_key`]); any other label has no bounds, because
+/// a date made up for a label this code cannot read would be a guess. The label itself stays
+/// in `period` as sent: these are companions to it, never replacements.
+fn period_bounds(label: &str) -> Option<(String, String)> {
+    let (year, month) = period_key(label)?;
+    if month == 0 {
+        return Some((format!("{year:04}-01-01"), format!("{year:04}-12-31")));
+    }
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let last = match month {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    Some((
+        format!("{year:04}-{month:02}-01"),
+        format!("{year:04}-{month:02}-{last:02}"),
+    ))
+}
+
+/// What a unit text says about currency, from the forms the recorded INS data uses (#233):
+/// `Dt` and `DT` are the Tunisian dinar and `millime(s)` is its sub-unit. Anything else is
+/// `None`: no unit is guessed to be money, and no value is ever converted between a dinar
+/// and a millime.
+///
+/// Returns the ISO 4217 code and whether the unit is a sub-unit of it.
+fn currency_of_unit(unit: &str) -> Option<(&'static str, bool)> {
+    match unit.trim() {
+        "Dt" | "DT" => Some(("TND", false)),
+        u if u.eq_ignore_ascii_case("millime") || u.eq_ignore_ascii_case("millimes") => {
+            Some(("TND", true))
+        }
+        _ => None,
+    }
+}
+
 /// Put a series' values oldest first, when every period can be read as a date.
 ///
 /// Sorted by (year, month), not by the label's text: as text, `10.2014` comes before
@@ -1040,6 +1088,13 @@ fn chronological(points: &mut [Point]) {
 pub struct Point {
     /// The period — `2000` for annual data.
     pub period: String,
+    /// First day the period covers, ISO 8601, when the label is one of the two forms INS
+    /// documents (`yyyy`, `m.yyyy`). A normalised companion of `period`, which stays as sent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub period_start: Option<String>,
+    /// Last day the period covers; as `period_start`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub period_end: Option<String>,
     /// The value, when it parses as a number.
     pub value: Option<f64>,
     /// The value exactly as sent, only when it does not parse as a number: a value that
@@ -1189,8 +1244,11 @@ impl AttributedSeries {
             // Filtered again here because `Observation` is public and can be built by
             // hand: a non-finite number would serialise as `null` and lose its text.
             let value = observation.value.filter(|v| v.is_finite());
+            let bounds = period_bounds(&observation.period.label);
             let point = Point {
                 period: clean.text(&observation.period.label),
+                period_start: bounds.as_ref().map(|(start, _)| start.clone()),
+                period_end: bounds.map(|(_, end)| end),
                 value,
                 raw_value: value.is_none().then(|| clean.text(&observation.raw_value)),
             };
@@ -1207,6 +1265,16 @@ impl AttributedSeries {
                     indicator: clean.text(&known.name),
                     attribution: clean.text(&known.attribution),
                     unit: clean.optional(known.unit.as_deref()),
+                    unit_currency: known
+                        .unit
+                        .as_deref()
+                        .and_then(currency_of_unit)
+                        .map(|(code, _)| code),
+                    unit_is_subunit: known
+                        .unit
+                        .as_deref()
+                        .and_then(currency_of_unit)
+                        .is_some_and(|(_, sub)| sub),
                     coordinates,
                     coordinate_labels,
                     frequency,
@@ -1520,6 +1588,74 @@ mod attribution_tests {
             .iter()
             .flat_map(|line| line.points().iter().map(|p| p.period.clone()))
             .collect()
+    }
+
+    /// #233: a period is returned as the portal wrote it and, beside it, as ISO dates, for the
+    /// two forms INS documents; any other label gets no dates rather than a guess.
+    #[test]
+    fn a_period_keeps_its_label_and_gains_iso_bounds() {
+        assert_eq!(
+            period_bounds("2014"),
+            Some(("2014-01-01".to_owned(), "2014-12-31".to_owned()))
+        );
+        assert_eq!(
+            period_bounds("2.2016"),
+            Some(("2016-02-01".to_owned(), "2016-02-29".to_owned()))
+        );
+        assert_eq!(
+            period_bounds("2.1900"),
+            Some(("1900-02-01".to_owned(), "1900-02-28".to_owned()))
+        );
+        assert_eq!(
+            period_bounds("12.2014"),
+            Some(("2014-12-01".to_owned(), "2014-12-31".to_owned()))
+        );
+        for unreadable in ["2001Q1", "13.2014", "14", ""] {
+            assert_eq!(period_bounds(unreadable), None, "{unreadable}");
+        }
+        let series = parse_series(&sets(&[("YEARS:2014", "1"), ("QUARTERS:2001Q1", "2")])).unwrap();
+        let attributed = AttributedSeries::build(series, DIM, &known()).unwrap();
+        let json = serde_json::to_value(&attributed).unwrap();
+        let points: Vec<&serde_json::Value> = json
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|l| l["points"].as_array().unwrap())
+            .collect();
+        let annual = points.iter().find(|p| p["period"] == "2014").unwrap();
+        assert_eq!(annual["period_start"], "2014-01-01");
+        assert_eq!(annual["period_end"], "2014-12-31");
+        let other = points.iter().find(|p| p["period"] == "2001Q1").unwrap();
+        assert!(other.get("period_start").is_none());
+    }
+
+    /// #233: `Dt` and `DT` are the dinar, `millime` is its sub-unit and is never converted;
+    /// the unit text itself is unchanged. Nothing else is called a currency.
+    #[test]
+    fn a_dinar_unit_gets_a_currency_companion_and_a_millime_is_a_subunit() {
+        assert_eq!(currency_of_unit("Dt"), Some(("TND", false)));
+        assert_eq!(currency_of_unit("DT"), Some(("TND", false)));
+        assert_eq!(currency_of_unit(" Millime "), Some(("TND", true)));
+        assert_eq!(currency_of_unit("millimes"), Some(("TND", true)));
+        for other in ["Hectare", "Million de dinars", "dinar", "1", ""] {
+            assert_eq!(currency_of_unit(other), None, "{other}");
+        }
+        for (unit, code, sub) in [("DT", Some("TND"), false), ("millime", Some("TND"), true)] {
+            let mut known = known();
+            known.get_mut("27523489").unwrap().unit = Some(unit.to_owned());
+            let series = parse_series(&sets(&[("YEARS:2014", "1")])).unwrap();
+            let attributed = AttributedSeries::build(series, DIM, &known).unwrap();
+            let json = serde_json::to_value(&attributed).unwrap();
+            let line = json.get(0).unwrap();
+            assert_eq!(line["unit"], unit, "the unit stays as the portal wrote it");
+            assert_eq!(line.get("unit_currency").and_then(|v| v.as_str()), code);
+            assert_eq!(line.get("unit_is_subunit").is_some(), sub);
+        }
+        // A unit that is not money carries neither companion.
+        let series = parse_series(&sets(&[("YEARS:2014", "1")])).unwrap();
+        let attributed = AttributedSeries::build(series, DIM, &known()).unwrap();
+        let json = serde_json::to_value(&attributed).unwrap();
+        assert!(json.get(0).unwrap().get("unit_currency").is_none());
     }
 
     /// Oldest first whatever order the portal sent: the recorded file is already in

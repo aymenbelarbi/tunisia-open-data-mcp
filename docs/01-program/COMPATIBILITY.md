@@ -271,6 +271,63 @@ The INS attribution sentence now reads `indicator metadata last edited <ISO 8601
 zone stated>` where it printed the portal's `dd/mm/yyyy hh:mm:ss` unlabelled; the sentence is
 free text and the change is a patch to its wording.
 
+### Covered period and declared update frequency (#165)
+
+`source.terms` gains three optional fields, so this is a minor change: `period_start` and
+`period_end`, the period a dataset covers, and `update_frequency`, the update cadence its
+record declares. Each is the portal's own text, trimmed and cleaned like any portal text, and
+is `null` when the record states nothing (a blank counts as nothing). They come from the
+dataset record (`temporal_startDate`, `temporal_endDate`, `temporal_frequency`) for the
+CKAN-backed tools and the row tools that read a resource through its parent dataset; the INS,
+interior and environment sources state none and carry `null`. Nothing is inferred from the
+rows, the file or the metadata edit date, the frequency string is not interpreted, and no
+caveat is raised when a source looks overdue: frequency is free text, and CKAN has no date
+for when the data last changed (ADR-0004). `source_updated_at` stays the source's own update
+indicator, and `retrieved_at` stays when this product fetched the answer.
+
+### Which returned fields are not the source's own values (#184)
+
+The result envelope gains an optional `field_classes` list beside `data`, `source`, `caveats`
+and `warnings`: an additive field, so a minor change. It is absent when every field is the
+source's own value, and otherwise holds `{ "path", "class" }` entries, `path` being a path
+inside `data` with `[]` for each array element (`places[].distance_km`). The classes are the
+four of the ADR-0001 boundary rule and no others:
+
+- `source`: the source's value as given, apart from documented sanitisation. Never listed: a
+  field not in the list is a source value.
+- `transformed`: the same value in a changed form, such as a unit or a format.
+- `calculated`: computed here by a named method.
+- `merged`: rows or values joined from more than one dataset.
+
+There is no `inferred` class: a tool does not return a value that the source did not state
+and that this product did not compute by a named method, and the server makes no model call,
+so it emits no AI-generated text. Declared today: `places[]` as merged on the three place
+finders (`find_cultural_sites`, `find_cultural_events`, `find_transport_stops`) and
+`places[].distance_km` as calculated when a point was given; `governorates[]` as merged on
+`get_administrative_divisions`. The committed inventory is
+`tests/conformance/golden/derived-fields.txt`, and `field_classes.rs` fails when a tool's
+declaration and the inventory differ. The boolean `source.terms.derived` is unchanged. Other
+derived values (grouped INS series, the climate value read from a decimal comma, the column
+types the tabular tools report from sampling) are not yet declared.
+
+### Normalised companions beside verbatim values (#233)
+
+Four output changes, all additive except the first, which is a change of value and is noted
+here as such:
+
+- `get_climate_observations`: `unit` is `null` when the row states none, where it was the
+  literal `unknown`. `raw_value`, the reading as the portal wrote it, is new beside `value`,
+  and `value` is read with the shared number grammar, so an ambiguous `1,234` is no reading
+  (counted as unparseable) where it was 1.234. In `list_climate_stations` the placeholder is no
+  longer listed in `units`, and `unit_not_stated` (omitted when false) says a row had none.
+- `get_ins_observations`: each point may carry `period_start` and `period_end` (ISO dates)
+  beside `period`, and a series may carry `unit_currency` and `unit_is_subunit` beside `unit`.
+- All are listed in `field_classes` as `transformed`; the verbatim text is always present.
+
+No conversion is made: a millime is tagged as a sub-unit of the dinar and not divided. The
+representations are in [value-conventions](../07-reference/value-conventions.md). Spreadsheet
+years already read as integers and the number grammar was already shared (#196, #382).
+
 ### The one genuinely awkward row
 
 **Adding an enum variant is a minor bump**, but a client that exhaustively

@@ -439,22 +439,42 @@ impl PortalClient {
             return Err(HttpError::PlaintextRefused { host });
         }
 
+        // One budget for the whole request, retries, sleeps and rate-limit waits included
+        // (#149, ADR-0012). It also cuts the attempt in flight, so a portal that accepts
+        // a connection and never answers cannot run the attempts at their full timeout.
+        let budget = self.config.retry.total_budget;
+        let deadline = tokio::time::Instant::now() + budget;
         let mut attempt: u32 = 0;
         loop {
             attempt = attempt.saturating_add(1);
+            let exhausted = |attempts: u32| HttpError::RetryBudgetExhausted {
+                host: host.clone(),
+                budget_secs: budget.as_secs(),
+                attempts,
+            };
 
             // Rate limit before every attempt, retries included: a retry storm is exactly
             // when a struggling portal least wants extra load.
             // Marked for a caller that budgets its job: time spent here is this
             // process's own queue, not the portal's silence (#256).
             crate::queue::set_waiting(true);
-            self.limiter
-                .until_ready_with_jitter(Jitter::up_to(Duration::from_millis(50)))
-                .await;
+            let waited = tokio::time::timeout_at(
+                deadline,
+                self.limiter
+                    .until_ready_with_jitter(Jitter::up_to(Duration::from_millis(50))),
+            )
+            .await;
             crate::queue::set_waiting(false);
 
             let observer = self.config.observer.as_deref();
-            match self.attempt(url, &host, attempt, body.as_ref()).await {
+            let outcome = if waited.is_ok() {
+                tokio::time::timeout_at(deadline, self.attempt(url, &host, attempt, body.as_ref()))
+                    .await
+                    .unwrap_or_else(|_| Err(exhausted(attempt)))
+            } else {
+                Err(exhausted(attempt.saturating_sub(1).max(1)))
+            };
+            match outcome {
                 Ok(out) => {
                     if let Some(observer) = observer {
                         observer.answered(&host);
@@ -462,6 +482,7 @@ impl PortalClient {
                     return Ok(out);
                 }
                 Err(err) => {
+                    let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
                     let delay = match &err {
                         _ if !err.is_transient() || !self.config.retry.should_retry(attempt) => {
                             None
@@ -470,6 +491,19 @@ impl PortalClient {
                             <= self.config.retry.max_retry_after)
                             .then_some(*retry_after),
                         _ => Some(self.config.retry.backoff_for(attempt)),
+                    };
+                    // A wait that does not fit in what is left is not started: a portal
+                    // that asked for 20 s with 5 s left is answered now, not in 20 s.
+                    let (delay, err) = match delay {
+                        Some(delay) if delay >= remaining => {
+                            let spent = if matches!(err, HttpError::RateLimited { .. }) {
+                                err
+                            } else {
+                                exhausted(attempt)
+                            };
+                            (None, spent)
+                        }
+                        other => (other, err),
                     };
                     let Some(delay) = delay else {
                         if let Some(observer) = observer {

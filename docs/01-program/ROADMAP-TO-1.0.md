@@ -129,6 +129,12 @@ release notes list it:
 | 2026-12-18 | Several texts that steer a model's next call were stale. query_tabular_dataset sent a file on a dead host to the tabular reader; every unsupported-feature error | #255 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-18 | The taxi governorate filter silently dropped resources whose title names no governorate (the Djerba and Ben Guerdane lines of Medenine), the coordinate parser c | #284 | every step passed; the counts are in the pull request |
 | 2026-12-18 | Every living document read against the code after the 1.0.0 release | #406 | every step passed; the counts are in the pull request |
+| 2026-12-18 | One upstream request has an overall time budget | #149 | every step passed; the counts are in the pull request |
+| 2026-12-18 | A cache refresh has a deadline, serves the stale value meanwhile and stops when nobody waits | #151 | every step passed; the counts are in the pull request |
+| 2026-12-18 | A file that fails in a way that repeats is remembered for a minute | #167 | every step passed; the counts are in the pull request |
+| 2026-12-18 | Row-reading tools and CKAN dataset answers gave a source update date but nothing about the period the data covers or the cadence the record declares. source.ter | #165 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-18 | Nothing in a result said which returned fields this product computed or merged. The result envelope now has an optional field_classes list, absent when empty, g | #184 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-18 | The climate tool wrote the word unknown as a unit and read readings with a bare comma replacement, so 1,234 became 1.234, and INS periods and dinar units were o | #233 (stays open) | every step passed; the counts are in the pull request |
 
 ## What is next
 

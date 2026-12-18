@@ -270,3 +270,59 @@ match zero elements, or a rising count of discarded partial refreshes —
 `Cache::incomplete_records()` for one cache, and `cache_incomplete_refreshes` in the process
 counters, which `/readyz` reports. Each means the cache is describing a world that no
 longer exists.
+
+## 10. How long one refresh may take
+
+A refresh makes upstream requests through `tn-http`, and one request, retries and waits
+included, has an overall time budget of 270 seconds (`tn_http::TOTAL_BUDGET`, ADR-0012):
+twice that, 540 seconds, fits inside the 600-second tool deadline with 60 seconds left for
+parsing. A portal that never answers therefore ends a refresh with a retryable
+portal-unavailable error in at most 270 seconds, not after every attempt at its full
+timeout. The budget is the same for every host, the one with its own attempt count
+included.
+
+On top of that budget `Cache::get_or_refresh` has three bounds (#151, ADR-0010, ADR-0012):
+
+| Situation | Behaviour | Value |
+|---|---|---|
+| The caller holds an expired value still inside its grace period | It waits for the one refresh at most `STALE_REFRESH_DEADLINE`, then is handed the value labelled stale with its age (`Freshness::Stale`, counted by `stale_served`). The refresh is **not** stopped: it continues under the 270-second budget and fills the cache for the next caller. A caller that finds a refresh already running waits for the key's lock under the same deadline, so one refresh serves them all and no second one starts. | 20 seconds |
+| The caller has no usable value | It waits for the refresh itself, which the 270-second budget bounds. | none of its own |
+| Every caller was cancelled (a client went away, a dispatch deadline passed) | The refresh is stopped after `ABANDONED_REFRESH_BOUND`, so it stops holding the key's lock; a caller that arrives within the bound keeps it alive and is answered by it. A caller answered at its deadline is not a cancellation: that refresh finishes. | 20 seconds |
+
+The maximum ages in the staleness table are unchanged: a value past `ttl + max_stale` is
+never served. The value is read again at the deadline, and one that has aged out of its grace
+while the caller waited is not handed over: that caller goes on waiting for the refresh. What changed is that grace is also served while a refresh is still running, not
+only after one has failed.
+
+A refreshed value is published to memory first and written to disk afterwards, off the
+callers' path: the entry is serialised on the blocking pool and the write runs as a task of
+its own, so a slow disk does not delay the answer. A crash before the write finishes loses
+that last write, which the cache already tolerates because it reloads what it finds.
+
+## 11. Failures that will repeat are remembered briefly
+
+A file read that fails in a way that describes the file, not the portal's health, fails the
+same way on every call, and each call used to pay for a full download (up to the response size
+cap) and could launch another parse that holds one of the two process-wide parse slots.
+`Cache::get_or_refresh_remembering` keeps such a failure beside the cache's entries for a short
+window (#167); `CachePolicy::with_failures_remembered_for` sets it, and the parsed-file preset
+sets `presets::REMEMBERED_FAILURE_WINDOW`, **60 seconds**. The window is provisional: nobody has
+measured how often portals fix a file, and the cost of a longer window is that a file the
+portal has just fixed stays hidden until it ends.
+
+| Remembered (the same call returns the same classified failure, with no download or parse) | Not remembered (the next call asks the portal again) |
+|---|---|
+| `budget_exceeded` that is not marked retryable: a response over the size limit, a parse over its budget (`took longer than N s and was abandoned`) | `budget_exceeded` marked retryable: no parsing slot came free |
+| `unsupported_resource`: a format nothing reads, a parser that failed on the file | `portal_unavailable`, `upstream_rejected`, `not_found`, and every other kind |
+
+It applies to the two CKAN file caches, parsed tabular files and downloaded PDFs
+(`tn_ckan_server::rows`). A value that is cached, fresh or stale, is served as before; the
+remembered failure is read only when a refresh would otherwise start, before the key's lock
+is taken. After the window the next call refreshes. Remembered failures count against the same
+entry bound as values: expired ones go first, then the oldest, and when the values alone fill
+the bound nothing is remembered, so the map cannot grow with the keys callers choose. They are
+held in memory only, and `invalidate` clears one.
+
+A parse that passes its deadline still cannot be stopped and keeps its slot until it ends;
+remembering the failure keeps the next call from starting another. Parsing in a separate
+process is the owner decision recorded in #68 (item 13) and is not made here.

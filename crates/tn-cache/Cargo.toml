@@ -17,13 +17,13 @@ serde = { workspace = true, features = ["rc"] }
 serde_json.workspace = true
 thiserror.workspace = true
 # `io-util` for the ownership lock marker; `fs` and `sync` for everything else.
-tokio = { workspace = true, features = ["fs", "io-util", "rt", "sync", "time"] }
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "rt", "sync", "time"] }
 tracing.workspace = true
 # Cache keys become filenames, so they are validated rather than trusted.
 tn-mcp-security.workspace = true
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time", "test-util"] }
 # `disk.rs` reads what the cache logged, to see a takeover being reported.
 tracing-subscriber.workspace = true
 

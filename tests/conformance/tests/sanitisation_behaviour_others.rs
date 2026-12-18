@@ -933,6 +933,18 @@ async fn no_interior_tool_returns_a_hidden_character_from_a_hostile_site() {
                 && text.contains("\"disagreements\":[{")),
         "no count disagreement was reported, so the governorate it names was not exercised"
     );
+    // #184: the live tool answer, not only its constant, declares the merged rows. The
+    // answer is the serialised tool result, so the inner JSON quotes are escaped.
+    assert!(
+        report
+            .answers
+            .iter()
+            .any(|(tool, text)| tool == "get_administrative_divisions"
+                && text.contains("field_classes")
+                && text.contains("governorates[]")
+                && text.contains("merged")),
+        "get_administrative_divisions did not declare its merged rows"
+    );
     assert!(
         report.carried.len() >= 4,
         "the upstream's text reached only {:?}:\n\n{}",

@@ -311,7 +311,9 @@ impl TransportObserver for Silence {
     fn gave_up(&self, _host: &str, error: &HttpError) {
         if matches!(
             error,
-            HttpError::Transport { .. } | HttpError::UpstreamServerError { .. }
+            HttpError::Transport { .. }
+                | HttpError::UpstreamServerError { .. }
+                | HttpError::RetryBudgetExhausted { .. }
         ) {
             // With its causes: "transport failure contacting X after 5 attempt(s)"
             // alone does not say whether that was a timeout, a refusal or DNS, and

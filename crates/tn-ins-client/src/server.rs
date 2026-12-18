@@ -279,6 +279,37 @@ const POINTS: Window = Window::new(500, 1_000);
 /// left out, and the truncation caveat says so, as for `limit`.
 const SERIES_PER_PAGE: usize = 40;
 
+/// The fields of `get_ins_observations` that are companions computed from the portal's text
+/// (#233): the period as ISO dates beside the label, and the currency a dinar or millime
+/// unit names beside the unit. The label, the unit and the raw value stay as sent.
+pub(crate) const OBSERVATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    (
+        "series[].points[].period_start",
+        tn_mcp_common::FieldClass::Transformed,
+    ),
+    (
+        "series[].points[].period_end",
+        tn_mcp_common::FieldClass::Transformed,
+    ),
+    (
+        "series[].unit_currency",
+        tn_mcp_common::FieldClass::Transformed,
+    ),
+    (
+        "series[].unit_is_subunit",
+        tn_mcp_common::FieldClass::Transformed,
+    ),
+];
+
+/// The derived fields the INS tool declares, for the conformance inventory.
+#[must_use]
+pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, tn_mcp_common::FieldClass)> {
+    OBSERVATION_FIELD_CLASSES
+        .iter()
+        .map(|(path, class)| ("get_ins_observations", *path, *class))
+        .collect()
+}
+
 /// What `get_ins_observations` returns.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ObservationResult {
@@ -1126,7 +1157,12 @@ impl InsMcpServer {
             .fold(tn_mcp_common::CacheAge::NOW, tn_mcp_common::CacheAge::older);
         // The series are assembled from `GetData` cells and the dictionary's attribution:
         // a reshaping this product does, so the result says it is derived (#179).
-        let mut envelope = note_cleaning(self.envelope(result, stale_age).derived(), &clean);
+        let mut envelope = note_cleaning(
+            self.envelope(result, stale_age)
+                .derived()
+                .with_field_classes(OBSERVATION_FIELD_CLASSES),
+            &clean,
+        );
         match &outcome {
             crate::observations::Outcome::Data => {}
             crate::observations::Outcome::OutsideRange {
