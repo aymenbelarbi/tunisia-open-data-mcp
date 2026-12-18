@@ -115,14 +115,16 @@ release notes list it:
 
 ## What is next
 
+As of 2026-12-18, version 1.0.0 is cut and built, and every priority 1 issue that an
+engineer can close is merged.
+
 - The owner publishes the 1.0.0 release page with the commands in
   [`release-local.md`](../06-runbooks/release-local.md); #55 records the commit and the
-  files.
-- Two defects the 1.0.0 release run showed: the generated release notes are too long for a
-  release page (#394), and no Linux ARM archive is built on an x86_64 machine (#395).
-- The remaining priority 1 work, each as its own increment: the true cause in CKAN status
-  and schema errors (#256), the release workflow defects (#242, #243, #244), the
-  reuse-conditions register (#168, #178) and the register of columns that may hold
-  person-level data (#230).
-- Then priority 2 and priority 3 work, in bundles of related issues. The open issues of each
+  files, and stays open until the Releases page lists v1.0.0.
+- Issues that were merged in part and stay open, with what is left written on each: the
+  Linux ARM archive (#395), the cap on simultaneous per-item reads (#160), the ceiling on
+  climate paging (#188). The filter for person-level columns (#231) stays unstarted until a
+  qualified legal review asks for one, as ADR-0013 says.
+- Priority 2 work, then priority 3, in bundles of related issues, each bundle shipped as its
+  own increment after the local gate passes on its commit. The open issues of each
   milestone are the list.
