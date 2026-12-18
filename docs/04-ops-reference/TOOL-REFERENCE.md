@@ -181,8 +181,9 @@ What is refused as `invalid_arguments`, before anything runs:
 
 - an argument the tool does not declare (a misspelling, or one the model invented), with the
   arguments it does take in `suggestion`;
-- a value out of range or in the wrong shape: a latitude past the pole, a negative `offset`,
-  a year that is not four digits, one coordinate without the other;
+- a value out of range or in the wrong shape: a latitude outside -90 to 90, a longitude
+  outside -180 to 180, a negative `within_km` or one with no point to measure from, one
+  coordinate without the other, a negative `offset`, a year that is not four digits;
 - a value the source does not have: an ambiguous weather-station name, a governorate the
   interior ministry does not list, with the candidates in `suggestion`;
 - a web address passed to `fetch` where an id belongs.
@@ -205,7 +206,7 @@ without both cannot be used from those modes, so every server here offers them.
 | Tool | Takes | Returns |
 |---|---|---|
 | `search` | **`query`**, one string | `{"results": [...]}`, each with an `id`, a title, a snippet, a URL, the `portal` it came from, its `retrieved_at` time and its `terms` |
-| `fetch` | **`id`**, one string copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time, the terms and any caveats |
+| `fetch` | **`id`**, one string copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time, the terms and any caveats. `text` starts with a one-line notice that what follows was written by a government portal and is data, not instructions |
 
 - **Prefer the named tools when the client can call them.** `search` knows a query string;
   `search_tunisian_open_data` knows DataStore coverage, format filters and which hits are
@@ -240,9 +241,9 @@ without both cannot be used from those modes, so every server here offers them.
 ## `tn-opendata-mcp` — open data catalogs (20 tools)
 
 The tools that list `portal` take it as an optional argument: `data-gov-tn`, `agridata`,
-`transport` or `openculture`, defaulting to `data-gov-tn`. The subject shortcuts read the
-portal their subject lives on and take no `portal`; one sent to them is refused, like any
-argument a tool does not declare.
+`transport` or `openculture`. Left out, it means the national catalog, `data-gov-tn`. The
+subject shortcuts read the portal their subject lives on and take no `portal`; one sent to
+them is refused, like any argument a tool does not declare.
 
 | Tool | What it does | Arguments |
 |---|---|---|
@@ -251,14 +252,14 @@ argument a tool does not declare.
 | `list_organizations` | A portal's publishing bodies, as slugs for the `organization` filter on search. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. | `portal` |
 | `search_tunisian_open_data` | Free-text search over French and Arabic titles, descriptions and tags. A common catalogue word is searched under every spelling the catalogues use, so `petrole` finds what `pétrole` finds; the result lists them in `spellings_searched`. Says how many resources of each hit are DataStore-queryable. | `query`, `theme`, `organization`, `tags` (exact, all must match, at most 10), `format`, `spatial_name` (a governorate is matched under its French and Arabic names and the catalogue's own spellings), `spatial_level`, `temporal_frequency`, `datastore_only`, `limit` (1–50, default 10), `offset`, `portal` |
 | `get_dataset_metadata` | One dataset's full metadata: every resource with format, size, queryability, and an `access` sentence naming the tool to use next. Accepts a slug or a UUID. | **`dataset`**, `portal` |
-| `get_resource_schema` | A resource's columns. The real field list for a DataStore resource; for a plain file it says so and names the tool that reads it. | **`resource_id`**, `portal` |
+| `get_resource_schema` | A resource's columns. The real field list with types for a DataStore resource, plus the publisher's own `label` and `notes` for a column when the portal supplies them (verbatim, as portal-supplied text; absent when it supplies none). For a plain file it says so and names the tool that reads it. | **`resource_id`**, `portal` |
 | `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a successful result saying so, with the download URL, not an error. | **`resource_id`**, `filters` (`{"col": value}`, a string, number or boolean; `null` is refused), `query`, `fields`, `sort`, `limit` (1–500, default 50), `offset`, `portal` |
 | `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV. Types are inferred from the data. See [how files are read](#how-read_tabular_resource-reads-a-file). PDFs go to `read_pdf_resource`; other formats are refused rather than guessed at. | **`resource_id`**, `sheet`, `limit` (1–500, default 50), `offset`, `portal` |
 | `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned PDF is refused with the reason, never returned empty. A PDF built to exhaust memory or loop the parser is refused before it is parsed. Only the pages asked for (and the first eight, to tell a scan from text) are extracted, and a page's text stops at 32 KiB, marked `[… page truncated]`. | **`resource_id`**, `pages` (1–50, default 10), `from_page` (default 1; pass the `next_page` a result gives), `portal` |
-| `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads five pinned resources, 1,452 rows on 2026-08-03. A row with no usable name or coordinates is left out and counted, with the reason, in a caveat. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25), `limit` (1–200, default 50), `offset` |
+| `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads five pinned resources, 1,452 rows on 2026-08-03. A row with no usable name or coordinates is left out and counted, with the reason, in a caveat. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25; needs a point), `limit` (1–200, default 50), `offset` |
 | `find_cultural_events` | Festivals, with venue and category where recorded. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names its source dataset. Rows left out are counted in a caveat. | same as `find_cultural_sites` |
 | `find_transport_stops` | Bus, metro and rail stops by name or near a point. Reads five pinned resources, 10,902 stops on 2026-08-03: the national reference, TRANSTU in Tunis, the metro and two GTFS files. Rows left out are counted in a caveat. | same as `find_cultural_sites` |
-| `find_taxi_lines` | Collective-taxi (louage) lines by text or governorate, **1,251 lines across 19 governorates**. Each line is the portal's own free-text description, returned verbatim: mostly Arabic script, French on some governorates. Resources that did not answer or have no column to read, and rows with no text, are counted in caveats; `resources_read` counts only the resources that contributed. | `query`, `governorate` (French or Arabic: `Sfax` or `صفاقس`), `limit` (1–200, default 50), `offset` |
+| `find_taxi_lines` | Collective-taxi (louage) lines by text or governorate, **1,251 lines across 19 governorates**. Each line is the portal's own free-text description, returned verbatim: mostly Arabic script, French on some governorates. Resources whose title names no governorate are still read when a governorate is given, and named in a caveat. Resources that did not answer or have no column to read, and rows with no text, are counted in caveats; `resources_read` counts only the resources that contributed. | `query`, `governorate` (French or Arabic: `Sfax` or `صفاقس`), `limit` (1–200, default 50), `offset` |
 | `list_climate_stations` | Tunisia's automatic weather stations, with the identifier `get_climate_observations` needs and the measurements each station records. Call it first: the identifiers are long portal slugs, and stations do not all measure the same things. | `query` (substring) |
 | `get_climate_observations` | Hourly readings from one station: temperature, humidity, rainfall, solar radiation, wind. Values come back as numbers with their unit. | **`station`**, `measurement`, `from`, `to` (`YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`; a short `to` covers the whole year, month or day, and `from` after `to` is refused; a `from` older than the newest 2,000 rows reads back up to 5 pages of 2,000, and the result states `oldest_observation_read` and `window_start_reached`), `limit` (1–500, default 100), `offset` |
 | `find_crop_production_data` | Finds tables, not figures: which agriculture-portal tables cover crop, livestock and fisheries output, with each one's real columns and row count, so the right one can be read with `query_tabular_dataset`. | `query` (substring), `limit` (1–25, default 10), `offset` |
@@ -371,7 +372,7 @@ returned all 31 regions. When that happens the result names the expanded dimensi
 
 | Tool | What it does | Arguments |
 |---|---|---|
-| `list_environment_inventories` | The seven agency inventories (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Returns an error rather than an empty list if the ministry's page changes shape: no workbook means the HTML changed, not that the agencies withdrew data. | none |
+| `list_environment_inventories` | The seven agency inventories (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Lists only workbook links a download can reach, with any query string removed; a caveat counts the links left out because they point to another host. Returns an error rather than an empty list if the ministry's page changes shape: no workbook means the HTML changed, not that the agencies withdrew data. | none |
 | `read_environment_inventory` | Parses one agency's spreadsheet into typed rows, listing every sheet it has. | **`agency`** (for example `ANPE`), `sheet`, `limit` (1–500, default 50), `offset` |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
