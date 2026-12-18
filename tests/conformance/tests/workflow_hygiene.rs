@@ -720,15 +720,20 @@ fn release_image_has_a_trust_store_and_is_smoked_before_push() {
         "Dockerfile has no source for /etc/ssl/certs/ca-certificates.crt: the image would have \
          no trust anchors for the platform verifier"
     );
-    for forbidden in ["insecure", "SSL_NO_VERIFY", "VERIFY=0", "--no-check-certificate"] {
+    for forbidden in [
+        "insecure",
+        "SSL_NO_VERIFY",
+        "VERIFY=0",
+        "--no-check-certificate",
+    ] {
         assert!(
             !code.iter().any(|l| l.contains(forbidden)),
             "Dockerfile mentions `{forbidden}`: certificate verification must stay on"
         );
     }
 
-    let release = std::fs::read_to_string(root().join(".github/workflows/release.yml"))
-        .expect("release.yml");
+    let release =
+        std::fs::read_to_string(root().join(".github/workflows/release.yml")).expect("release.yml");
     let image = jobs(&release)
         .into_iter()
         .find(|(id, _)| id == "image")
