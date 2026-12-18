@@ -1229,6 +1229,7 @@ impl InsMcpServer {
                         .optional(cube.description.as_deref())
                         .unwrap_or_else(|| format!("Statistical cube {}.", cube.id)),
                     url: None,
+                    terms: tn_mcp_common::terms::SourceTerms::for_portal(PORTAL),
                 })
             })
             .collect();
@@ -1310,6 +1311,7 @@ impl InsMcpServer {
             metadata: Some(tn_mcp_common::DocumentMetadata {
                 portal: PORTAL.to_owned(),
                 retrieved_at: detail.source.retrieved_at.clone(),
+                terms: detail.source.terms.clone(),
                 caveats: detail
                     .caveats
                     .iter()

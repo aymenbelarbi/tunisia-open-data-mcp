@@ -137,6 +137,10 @@ pub struct Package {
     /// Human-readable licence name, when the portal carries one for the id above.
     #[serde(default)]
     pub license_title: Option<String>,
+    /// The licence's URL as the portal sends it. Kept apart from the id and title, which it
+    /// is never merged with. Absent on most records measured.
+    #[serde(default)]
+    pub license_url: Option<String>,
     /// The portal's own count of attached resources. Trusted for display only: compare
     /// `resources.len()`, which is what this client actually received.
     #[serde(default)]

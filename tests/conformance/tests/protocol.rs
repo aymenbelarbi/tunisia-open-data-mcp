@@ -608,12 +608,16 @@ fn differences(
 /// every dataset and resource (60,313 bytes). TOOL-19 and TOOL-20 had been cut to fit
 /// under the old figure first. Raised again to 62,000 for #150: `search` names the portals
 /// it left out and says when a window was cut (61,378 bytes, the two optional keys of
-/// its output schema).
+/// its output schema). Raised again on 2026-12-18 for #178, which puts the `terms` block
+/// (producer, licence as published, register id, source update date) in the output schema of
+/// every tool and one sentence in its description: 77,810, 19,653, 9,849 and 16,326 bytes.
+/// About 750 bytes per tool is the schema of the block, inlined because the advertised
+/// schemas carry no `$defs`.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 62_000),
-    ("tn-ins-mcp", 15_000),
-    ("tn-environnement-mcp", 7_000),
-    ("tn-interieur-mcp", 13_000),
+    ("tn-opendata-mcp", 79_000),
+    ("tn-ins-mcp", 20_000),
+    ("tn-environnement-mcp", 10_000),
+    ("tn-interieur-mcp", 16_500),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

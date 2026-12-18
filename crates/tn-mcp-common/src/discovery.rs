@@ -67,6 +67,9 @@ pub struct SearchHit {
     /// Where it came from, with query string and credentials removed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+    /// Producer, licence as published, register id, source update date (#178).
+    #[serde(default)]
+    pub terms: crate::terms::SourceTerms,
 }
 
 /// What `search` returns.
@@ -169,6 +172,9 @@ pub struct DocumentMetadata {
     pub portal: String,
     /// When it was fetched, RFC 3339 in UTC.
     pub retrieved_at: String,
+    /// Producer, licence as published, register id, source update date (#178).
+    #[serde(default)]
+    pub terms: crate::terms::SourceTerms,
     /// What the caller must know before trusting it.
     ///
     /// The same list every other tool attaches, rendered as sentences: a
@@ -189,6 +195,7 @@ impl DocumentMetadata {
         Self {
             portal: portal.to_owned(),
             retrieved_at: crate::Provenance::new(portal, unix_seconds).retrieved_at,
+            terms: crate::terms::SourceTerms::for_portal(portal),
             caveats: caveats.iter().map(crate::Caveat::describe).collect(),
         }
     }
@@ -263,6 +270,7 @@ mod tests {
                 title: "T".to_owned(),
                 text: "snippet".to_owned(),
                 url: Some("https://example.invalid/x".to_owned()),
+                terms: crate::terms::SourceTerms::default(),
             }],
             ..SearchHits::default()
         };

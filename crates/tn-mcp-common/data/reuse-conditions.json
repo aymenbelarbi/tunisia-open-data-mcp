@@ -23,7 +23,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "per_record"
     },
     {
       "id": "agridata",
@@ -46,7 +47,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "per_record"
     },
     {
       "id": "transport",
@@ -69,7 +71,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "per_record"
     },
     {
       "id": "openculture",
@@ -93,7 +96,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "per_record"
     },
     {
       "id": "ins",
@@ -116,13 +120,14 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "source"
     },
     {
       "id": "interieur",
       "kind": "source",
       "name": "Ministry of the Interior open-data site",
-      "publisher": "Ministère de l'intérieur de la République Tunisienne (as named in the page footer)",
+      "publisher": "Ministère de l'intérieur de la République Tunisienne",
       "hosts": [
         "opendata.interieur.gov.tn"
       ],
@@ -135,17 +140,18 @@
       "stated_restrictions": "'Sauf mention contraire' (unless stated otherwise): a dataset page may state other terms.",
       "observed_in": "crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html line 913 (page footer)",
       "observed_on": "2026-08-15",
-      "notes": "Per-dataset pages were not checked for a differing statement.",
+      "notes": "Per-dataset pages were not checked for a differing statement. The publisher is named as in the page footer.",
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "source"
     },
     {
       "id": "environnement",
       "kind": "source",
       "name": "Ministry of the Environment open-data page",
-      "publisher": "Ministère de l'Environnement (as named in the page footer)",
+      "publisher": "Ministère de l'Environnement",
       "hosts": [
         "www.environnement.gov.tn"
       ],
@@ -158,11 +164,12 @@
       "stated_restrictions": "'Tous droits réservés' (all rights reserved), stated in the page footer. The page states no reuse licence.",
       "observed_in": "fixtures/html/environnement_open_data.html line 1241 (page footer)",
       "observed_on": null,
-      "notes": "The footer is the site's; whether it also governs the linked workbooks is not established. A qualified legal reviewer is needed.",
+      "notes": "The footer is the site's; whether it also governs the linked workbooks is not established. A qualified legal reviewer is needed. The publisher is named as in the page footer.",
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "source"
     },
     {
       "id": "host:data.transport.tn",
@@ -185,7 +192,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "none"
     },
     {
       "id": "host:s3-data.transport.tn",
@@ -208,7 +216,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "none"
     },
     {
       "id": "host:www.commune-metouia.gov.tn",
@@ -231,7 +240,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "none"
     },
     {
       "id": "host:www.commune-jendouba.gov.tn",
@@ -254,7 +264,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "none"
     },
     {
       "id": "host:www.marchespublics.gov.tn",
@@ -277,7 +288,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "none"
     },
     {
       "id": "host:www.cmam.tn",
@@ -300,7 +312,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "none"
     },
     {
       "id": "host:registre.data.gov.tn",
@@ -323,7 +336,8 @@
       "review_status": "unreviewed",
       "reviewer_role": null,
       "reviewed_on": null,
-      "updated_on": "2026-12-18"
+      "updated_on": "2026-12-18",
+      "licence_scope": "none"
     }
   ]
 }

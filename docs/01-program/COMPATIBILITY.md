@@ -184,6 +184,22 @@ per tool — `query_tabular_dataset/inputSchema/properties/query/description cha
 the `cp` that accepts it. Whether accepting it is a major, minor or patch change is this
 table's call, not the test's.
 
+### Source terms in results (#178)
+
+`source.terms` (and `terms` on each `search` hit, `metadata.terms` on `fetch`) is a new
+optional output field, so it is a minor change. It holds the producer, the licence exactly as
+the source publishes it (`stated`, `id`, `title`, `url`, or `stated: false` when it publishes
+none), the id and review status of the entry in
+[the reuse-conditions register](../07-reference/reuse-conditions-register.md), and
+`source_updated_at`, which is `null` when the source states no date for the data itself. The
+descriptions of the tools that carry it say so, and `source_terms.rs` fails when a tool's
+output schema lacks it. These fields state what a source says. They are not a statement of
+permitted use, and `terms_review_status: "unreviewed"` is not permission.
+
+The INS attribution sentence now reads `indicator metadata last edited <ISO 8601, no time
+zone stated>` where it printed the portal's `dd/mm/yyyy hh:mm:ss` unlabelled; the sentence is
+free text and the change is a patch to its wording.
+
 ### The one genuinely awkward row
 
 **Adding an enum variant is a minor bump**, but a client that exhaustively

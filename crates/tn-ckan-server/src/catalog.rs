@@ -207,6 +207,8 @@ pub struct DatasetSummary {
     /// Last modification recorded by CKAN.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_modified: Option<String>,
+    /// Producer, licence as published, register id, source update date.
+    pub terms: tn_mcp_common::terms::SourceTerms,
 }
 
 /// A page of search results.
@@ -546,7 +548,69 @@ fn summarise(package: &Package, profile: &PortalProfile, clean: &mut Sanitiser) 
         spatial_name: clean.optional(package.spatial_geo_name.as_deref()),
         temporal_frequency: clean.optional(package.temporal_frequency.as_deref()),
         last_modified: clean.optional(package.metadata_modified.as_deref()),
+        terms: record_terms(profile.id.as_str(), package, clean),
     }
+}
+
+/// The terms a dataset record states, with the register reference of its portal.
+///
+/// The producer is the organisation's title (its name when the portal sent no title); the
+/// licence is the id, title and URL the record carries, each as sent and none merged into
+/// another, or the no-licence-stated marker when the record carries none; the update date is
+/// the latest `last_modified` among the resources, which is when the portal says a file was
+/// last replaced. The record's own `metadata_modified` is a metadata edit date and is not
+/// used for it. Nothing here says what the licence permits.
+pub(crate) fn record_terms(
+    portal: &str,
+    package: &Package,
+    clean: &mut Sanitiser,
+) -> tn_mcp_common::terms::SourceTerms {
+    let producer = package.organization.as_ref().and_then(|o| {
+        clean.optional(
+            o.title
+                .as_deref()
+                .filter(|t| !t.trim().is_empty())
+                .or(Some(o.name.as_str())),
+        )
+    });
+    let updated = package
+        .resources
+        .iter()
+        .filter_map(|r| r.last_modified.as_deref())
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+        .max();
+    resource_terms(
+        portal,
+        producer.as_deref(),
+        &package.license_id,
+        &package.license_title,
+        &package.license_url,
+        updated,
+        clean,
+    )
+}
+
+/// [`record_terms`] from the pieces, so a tool that holds a resource and its parent can
+/// date the answer by the resource.
+pub(crate) fn resource_terms(
+    portal: &str,
+    producer: Option<&str>,
+    license_id: &Option<String>,
+    license_title: &Option<String>,
+    license_url: &Option<String>,
+    updated: Option<&str>,
+    clean: &mut Sanitiser,
+) -> tn_mcp_common::terms::SourceTerms {
+    let id = clean.optional(license_id.as_deref());
+    let title = clean.optional(license_title.as_deref());
+    let url = clean.optional(license_url.as_deref());
+    let updated = clean.optional(updated);
+    tn_mcp_common::terms::SourceTerms::for_portal(portal).from_record(
+        producer,
+        tn_mcp_common::terms::Licence::published(id.as_deref(), title.as_deref(), url.as_deref()),
+        updated.as_deref(),
+    )
 }
 
 /// Run a search against one portal.

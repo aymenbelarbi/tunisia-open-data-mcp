@@ -14,7 +14,8 @@
 
 use std::sync::OnceLock;
 
-use serde::Deserialize;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 
 /// The register as committed. Parsed once, on first use.
 const REGISTER_JSON: &str = include_str!("../data/reuse-conditions.json");
@@ -68,6 +69,9 @@ pub struct TermsEntry {
     pub licence_title: Option<String>,
     /// Licence URL exactly as the source publishes it.
     pub licence_url: Option<String>,
+    /// Whether the licence fields describe the whole source (`source`), one sampled record
+    /// among records that each state their own (`per_record`), or nothing (`none`).
+    pub licence_scope: String,
     /// Where the publisher's terms are published.
     pub terms_page_url: Option<String>,
     /// The terms as stated, verbatim where short, or `not established`.
@@ -142,8 +146,124 @@ pub fn register() -> &'static TermsRegister {
     })
 }
 
+/// A licence exactly as a source publishes it.
+///
+/// The three strings are never merged or normalised; a placeholder such as `other-open` is
+/// carried as written. With no licence published, all three are `null` and `stated` is
+/// `false`: the explicit no-licence-stated marker. Nothing here says what a licence permits.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Licence {
+    /// Whether the source published a licence. `false` means none.
+    pub stated: bool,
+    /// Licence id as published.
+    pub id: Option<String>,
+    /// Licence title as published.
+    pub title: Option<String>,
+    /// Licence URL as published.
+    pub url: Option<String>,
+}
+
+impl Licence {
+    /// The marker for a source or record that publishes no licence.
+    #[must_use]
+    pub fn not_stated() -> Self {
+        Self::default()
+    }
+
+    /// A licence from what the source sent. Empty and whitespace-only strings count as not
+    /// sent; if all three are, this is [`not_stated`](Self::not_stated).
+    #[must_use]
+    pub fn published(id: Option<&str>, title: Option<&str>, url: Option<&str>) -> Self {
+        let keep = |v: Option<&str>| {
+            v.map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_owned)
+        };
+        let (id, title, url) = (keep(id), keep(title), keep(url));
+        Self {
+            stated: id.is_some() || title.is_some() || url.is_some(),
+            id,
+            title,
+            url,
+        }
+    }
+}
+
+/// The producer, licence, register reference and source-update date that travel with a
+/// result (issues #178 and #179).
+///
+/// It states what the source says and where the register records it, not what may be done
+/// with the data; `unreviewed` is not permission.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SourceTerms {
+    /// Producer as the source names it; `null` when not stated.
+    #[serde(default)]
+    pub producer: Option<String>,
+    /// Licence as published; `null` when each record states its own (read the record).
+    #[serde(default)]
+    pub licence: Option<Licence>,
+    /// Register entry id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub terms_ref: Option<String>,
+    /// That entry's review status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub terms_review_status: Option<String>,
+    /// When the source says the data was last updated, verbatim; `null` when not stated. A
+    /// metadata edit date is not this.
+    #[serde(default)]
+    pub source_updated_at: Option<String>,
+}
+
+impl SourceTerms {
+    /// What the register holds for `portal` (a source id). A source whose licence is the same
+    /// for everything it serves carries it here; one whose records state their own
+    /// (`per_record`) leaves `producer` and `licence` for the tool to fill from the record.
+    #[must_use]
+    pub fn for_portal(portal: &str) -> Self {
+        let Some(entry) = register().entry(portal) else {
+            return Self::default();
+        };
+        let mut terms = Self {
+            terms_ref: Some(entry.id.clone()),
+            terms_review_status: Some(entry.review_status.as_str().to_owned()),
+            ..Self::default()
+        };
+        if entry.licence_scope == "source" {
+            terms.producer = entry.publisher.clone();
+            terms.licence = Some(Licence::published(
+                entry.licence_id.as_deref(),
+                entry.licence_title.as_deref(),
+                entry.licence_url.as_deref(),
+            ));
+        }
+        terms
+    }
+
+    /// Set the producer, licence and update date from a record the source described.
+    #[must_use]
+    pub fn from_record(
+        mut self,
+        producer: Option<&str>,
+        licence: Licence,
+        source_updated_at: Option<&str>,
+    ) -> Self {
+        self.producer = producer
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+            .map(str::to_owned);
+        self.licence = Some(licence);
+        self.source_updated_at = source_updated_at
+            .map(str::trim)
+            .filter(|d| !d.is_empty())
+            .map(str::to_owned);
+        self
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::expect_used)]
+
     use super::{ReviewStatus, parse_register, register};
 
     #[test]
@@ -165,6 +285,58 @@ mod tests {
             Some("openculture")
         );
         assert!(r.entry("nowhere").is_none());
+    }
+
+    /// #178: the three servers that are not CKAN get their producer, licence and register
+    /// reference from the register for every result, because the source states one set of
+    /// terms for everything it serves.
+    #[test]
+    fn a_non_ckan_source_carries_what_the_register_records() {
+        use super::SourceTerms;
+
+        let env = SourceTerms::for_portal("environnement");
+        assert_eq!(
+            env.producer.as_deref(),
+            Some("Ministère de l'Environnement")
+        );
+        // "Tous droits réservés" states no licence, so the marker is set rather than the
+        // licence left empty, and the entry's review status travels with it.
+        assert_eq!(env.licence, Some(super::Licence::not_stated()));
+        assert_eq!(env.terms_ref.as_deref(), Some("environnement"));
+        assert_eq!(env.terms_review_status.as_deref(), Some("unreviewed"));
+
+        let interior = SourceTerms::for_portal("interieur");
+        let licence = interior.licence.expect("a licence block");
+        assert!(licence.stated);
+        assert_eq!(
+            licence.url.as_deref(),
+            Some("http://creativecommons.org/licenses/by/3.0/deed.fr")
+        );
+        assert_eq!(
+            licence.id, None,
+            "the footer gives a title and a URL, no id"
+        );
+
+        let ins = SourceTerms::for_portal("ins");
+        assert_eq!(ins.licence, Some(super::Licence::not_stated()));
+        assert_eq!(ins.terms_ref.as_deref(), Some("ins"));
+    }
+
+    /// A CKAN portal's records state their own licences, so the portal-level block leaves
+    /// producer and licence `null` for the tool to fill from the record.
+    #[test]
+    fn a_ckan_portal_leaves_the_licence_to_the_record() {
+        let terms = super::SourceTerms::for_portal("transport");
+        assert_eq!(terms.licence, None);
+        assert_eq!(terms.producer, None);
+        assert_eq!(terms.terms_ref.as_deref(), Some("transport"));
+    }
+
+    #[test]
+    fn published_licence_ignores_blank_strings() {
+        let l = super::Licence::published(Some(" "), Some(""), None);
+        assert!(!l.stated);
+        assert_eq!(l, super::Licence::not_stated());
     }
 
     #[test]

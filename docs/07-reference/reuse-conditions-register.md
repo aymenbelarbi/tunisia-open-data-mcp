@@ -20,6 +20,7 @@ a placeholder licence value needs a qualified legal reviewer (ADR-0004, issue #1
 | `kind` | `source`, `resource_host` (contacted only to download a resource) or `other_allowlisted_host`. |
 | `hosts` | The hosts the entry covers. |
 | `licence_id`, `licence_title`, `licence_url` | As the source publishes them, or `null`. |
+| `licence_scope` | `source` when the licence fields describe everything the source serves (results then carry them), `per_record` when each record states its own (the fields are one sampled record and results read the licence from the record), `none` otherwise. |
 | `terms_page_url`, `stated_terms`, `stated_restrictions` | The publisher's text, verbatim where short; `not established` where no statement was read. The project's own attribution wording is not written here. |
 | `observed_in`, `observed_on` | Where the statement was read (a recorded fixture or a document) and the date, where known. No entry was read from a live portal. |
 | `review_status` | `unreviewed`, `cleared` or `blocked`. Only `unreviewed` is used. |
@@ -47,3 +48,11 @@ The register is built from one sample record per portal and from page footers re
 fixtures, so the spread of licences across datasets is not established. The INS terms page
 was not read. Transport is unreachable since 2026-10-12, so its entry rests on a recorded
 sample. Municipal and procurement hosts have no terms read.
+
+## How results use it
+
+`tn_mcp_common::terms::SourceTerms::for_portal` reads the entry whose id is the portal id and
+puts its id and review status into `source.terms` of every result. For a `source`-scope entry
+(INS, Interior, Environment) it also supplies the producer and the licence as the register
+holds them; for a `per_record` portal the tools read producer, licence and update date from
+the record. See [COMPATIBILITY.md](../01-program/COMPATIBILITY.md).

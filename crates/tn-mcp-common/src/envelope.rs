@@ -272,16 +272,29 @@ pub struct Provenance {
     pub url: Option<String>,
     /// When it was fetched, RFC 3339 in UTC.
     pub retrieved_at: String,
+    /// Producer, licence as published, register id, source update date (#178).
+    #[serde(default)]
+    pub terms: crate::terms::SourceTerms,
 }
 
 impl Provenance {
     /// Record a fetch that happened at `unix_seconds`.
     pub fn new(portal: impl Into<String>, unix_seconds: u64) -> Self {
+        let portal = portal.into();
+        let terms = crate::terms::SourceTerms::for_portal(&portal);
         Self {
-            portal: portal.into(),
+            portal,
             url: None,
             retrieved_at: rfc3339_utc(unix_seconds),
+            terms,
         }
+    }
+
+    /// Replace the terms with ones read from a record.
+    #[must_use]
+    pub fn with_terms(mut self, terms: crate::terms::SourceTerms) -> Self {
+        self.terms = terms;
+        self
     }
 
     /// Attach the source URL.
@@ -488,6 +501,13 @@ impl<T> ResultEnvelope<T> {
     /// than a copy: `tests/conformance/tests/provenance.rs` pins the list.
     pub fn for_server(data: T, server: impl Into<String>, unix_seconds: u64) -> Self {
         Self::new(data, Provenance::new(server, unix_seconds))
+    }
+
+    /// Replace the source terms with ones read from the record this answer is about.
+    #[must_use]
+    pub fn with_terms(mut self, terms: crate::terms::SourceTerms) -> Self {
+        self.source.terms = terms;
+        self
     }
 
     /// Attach a caveat, keeping the sentence form in step.
