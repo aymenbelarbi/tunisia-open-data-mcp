@@ -49,7 +49,9 @@ two processes must not share a cache directory.
 
 ## Install flow
 
-1. Build or download the release binary.
+1. Get the binary: unpack the Linux archive of the release (`SHA256SUMS` checks it; see
+   [RELEASE.md](RELEASE.md#verifying-a-download)), or build it from source with `cargo build --release --bin <server>`.
+   macOS and Windows have no archive.
 2. Put it on `PATH`, or configure the client with an explicit path.
 3. Set any environment variables you need — none are required for stdio.
 4. Register the server in the client configuration.
@@ -63,11 +65,11 @@ Shared by both modes:
 | Variable | Default | Meaning |
 |---|---|---|
 | `RUST_LOG` | `info` | Log filter |
-| `TN_LOG_FORMAT` | terminal-dependent | `json` or `human` |
-| `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request, so the two portals that serve no HTTPS (openculture, INS) cannot be reached. Unset, they are reached in plaintext and every affected result says so |
+| `TN_LOG_FORMAT` | terminal-dependent | `json` or `human` (`text` and `pretty` mean `human`). Unset or unrecognised: `human` on a terminal, `json` otherwise |
+| `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request, so the two portals that serve no HTTPS (openculture, INS) cannot be reached; `list_portals` reports them with `reachability` `refused`. Unset, they are reached in plaintext and every affected result says so |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included; unset, it stops at `info` whatever `RUST_LOG` says. See [OBSERVABILITY.md](OBSERVABILITY.md) |
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal fingerprints persist; see `OBSERVABILITY.md` |
-| `TN_INS_CACHE_DIR` | unset | `tn-ins-mcp` only: persist the 78-cube catalogue across restarts |
+| `TN_INS_CACHE_DIR` | unset | `tn-ins-mcp` only: persist the catalogue of INS cubes (78 on 2026-08-01) across restarts |
 | `TN_MCP_TRANSPORT` | `stdio` | `http` selects remote mode |
 
 An unrecognised `TN_MCP_TRANSPORT` falls back to **stdio**. That direction is
@@ -98,7 +100,7 @@ export TN_MCP_TOKEN="$(openssl rand -hex 32)"
 
 **The server refuses to start without a token.** The upstream portals are public
 and keyless, so it is tempting to conclude there is nothing to protect. There is:
-this is a caching, retrying, rate-limited front end to four fragile ministry
+this is a caching, retrying, rate-limited front end to fragile ministry
 websites, and left open it is a convenient amplifier pointed at them. Tokens
 shorter than 32 characters are refused too — a guessable token is worse than an
 obvious hole, because the deployment looks solved and nobody audits it again.
@@ -287,12 +289,17 @@ refresh rule.
 
 ## Packaging notes
 
-- Native binary is the primary artifact.
-- OCI image is optional, and mainly useful for remote servers.
+- The native binary is the primary artifact. Release 1.0.0 ships a Linux x86_64 archive;
+  other platforms build from source ([RELEASE.md](RELEASE.md#what-a-release-produces)).
+- The OCI image is optional and mainly useful for remote servers. The `Dockerfile` exists;
+  it copies a directory `oci/<arch>/` of unpacked musl binaries, which the release workflow's
+  `image` job lays out. Release 1.0.0 published no image.
 - The image is `FROM scratch` plus one file of trust anchors: Mozilla's roots as
   packaged by the pinned Alpine `ca-certificates`, at `/etc/ssl/certs/ca-certificates.crt`
   (`SSL_CERT_FILE` points at it). That is all the portal clients trust through the
   platform verifier; the TunTrust profile keeps its own single anchor. The bundle is
   refreshed by publishing a new image, never at run time. Mount your own bundle over
   that path to trust a corporate proxy's root.
-- Release signing is recommended for all distribution channels.
+- Verify a download with `sha256sum -c SHA256SUMS`. Build-provenance attestations exist only
+  for a release built by the workflow route; release 1.0.0 has none
+  ([RELEASE.md](RELEASE.md#verifying-a-download)).
