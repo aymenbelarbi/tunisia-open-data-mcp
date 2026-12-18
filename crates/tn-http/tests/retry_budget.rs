@@ -201,3 +201,33 @@ fn every_host_has_a_budget_that_two_sequential_requests_fit_in_the_tool_deadline
         Duration::from_secs(270)
     );
 }
+
+#[tokio::test]
+async fn a_backoff_longer_than_the_remaining_budget_is_not_slept() {
+    // The first answer is a 503 and its backoff (jittered up to 1000 s) all but surely exceeds the whole budget, so the
+    // request must end at once as budget-spent, not sleep and then find nothing left.
+    let portal = serve(vec![UNAVAILABLE, OK]).await;
+    let client = client(
+        &portal,
+        Duration::from_secs(5),
+        RetryPolicy {
+            initial_backoff: Duration::from_secs(1_000),
+            max_backoff: Duration::from_secs(1_000),
+            total_budget: Duration::from_millis(100),
+            ..RetryPolicy::default()
+        },
+    );
+
+    let started = Instant::now();
+    let error = client.get_bytes(&portal).await.expect_err("not slept");
+
+    assert!(
+        started.elapsed() < Duration::from_secs(2),
+        "{:?}",
+        started.elapsed()
+    );
+    assert!(
+        matches!(error, HttpError::RetryBudgetExhausted { attempts: 1, .. }),
+        "{error:?}"
+    );
+}
