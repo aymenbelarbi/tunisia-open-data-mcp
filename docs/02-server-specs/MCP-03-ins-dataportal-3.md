@@ -8,16 +8,19 @@
 - **Target language:** Rust
 - **Dependency model:** Standalone; not CKAN.
 
-## 0.1 Implementation status — 2026-08-03
+## 0.1 Implementation status — 2026-08-03, corrected through 2026-12-18
 
-Built and merged. Four tools over all four WebApi operations.
+Built and merged. Six tools: four over all four WebApi operations, and the generic `search` and `fetch`
+for clients that can call only those two (`search` matches cube names, `fetch` returns what a cube
+measures and its dimensions, with no `url` because INS has no per-cube page this server could verify).
+The golden list is [`tool-surface.txt`](../../tests/conformance/golden/tool-surface.txt).
 
 | Spec name | Implemented as | Notes |
 |---|---|---|
 | `searchstatisticalcubes` | `list_ins_cubes` | 78 cubes: `C_NSO` plus 77 `OBJ*` |
 | `listcubedimensions` | `describe_ins_cube` | |
 | `resolvedimensionelement` | `search_ins_indicators` | Accent-folding search over a 7,361-node tree |
-| `getobservations` | `get_ins_observations` | |
+| `getobservations` | `get_ins_observations` | Pages at 40 series or `limit` values (500 unasked, 1,000 at most); `next_offset` points at the first value left out. Several indicators with no series are named in `source_status` and a caveat (#152) |
 | `refreshcatalogue` | *not a tool* | Caching is internal; a refresh tool would expose an operational lever to a model |
 
 Four spec claims turned out to be wrong against the live portal, all recorded in
@@ -34,7 +37,7 @@ Four spec claims turned out to be wrong against the live portal, all recorded in
 
 ### §7's "empty cube vs no-data cube" requirement
 
-Satisfied, and it needed a second operation to satisfy. `GetData` returns an identical
+Satisfied, and it needed a second operation to satisfy (`get_ins_observations` also reports `source_status` per requested indicator when several are asked for). `GetData` returns an identical
 63-byte document for *every* kind of absence — wrong period, nonexistent element,
 grouping node, nonexistent cube. **`GetDataBorders` is what tells them apart**: `0..0`
 means the selection has no data at any period, while a real range alongside an empty
@@ -114,12 +117,12 @@ Keep declared coverage, actual coverage, and availability flags separate.
 2. resolve dimensions
 3. fetch observations
 
-### Fuzzy resolution
-Use fuzzy matching for place names and transliteration variance.
+### Resolution
+`search_ins_indicators` ignores accents and matches the French names; it does not match by similarity, and an English query must be translated first. An unknown cube id returns suggestions.
 
 ### Catalogue vs data split
-- Cache catalogue metadata on disk.
-- Fetch observations live, with only a short deduplication window.
+- Catalogue metadata is cached for 24 hours with 12 hours of grace; on disk when `TN_INS_CACHE_DIR` is set, in memory otherwise.
+- Observations are never cached and there is no deduplication window: portal downtime must fail clearly (see [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) § 4).
 
 ## 5. Tool definitions
 - `searchstatisticalcubes`
@@ -129,8 +132,8 @@ Use fuzzy matching for place names and transliteration variance.
 - `refreshcatalogue`
 
 ## 6. Security and rate limiting
-- Public keyless source.
-- Conservative default rate limit.
+- Public keyless source, served over plain HTTP only (port 443 resets); every result carries a `plaintext_transport` caveat, and `TN_REFUSE_PLAINTEXT=1` refuses the portal.
+- Rate limit 2 req/s, burst 3, with a 180-second request timeout, because `GetData` calls take minutes and return up to 29 MB (`RateProfile::for_host` in `crates/tn-http/src/rate.rs`).
 - XML parsing must be XXE-safe.
 - Validate response structure before mapping.
 - Preserve mandatory attribution.
@@ -152,23 +155,23 @@ Use fuzzy matching for place names and transliteration variance.
 - `tools/*`
 
 ### Environment variables
-- `TN_INS_BASE_URL`
 - `TN_INS_CACHE_DIR` — the only INS-specific variable that exists. It names a *directory*,
   not a file, because `Cache::open` takes a single-owner lockfile inside it. Unset, the
   catalogue lives in memory and is refetched on the next start; it is opt-in so a
   stdio server spawned by a desktop client does not scatter state through a home
   directory uninvited.
 
-`TN_INS_RPS` and `TN_INS_CATALOGUE_CACHE_PATH` were specified and are **not implemented**:
-the rate limit is a portal profile in `tn-http`, and the cache path became
+`TN_INS_BASE_URL`, `TN_INS_RPS` and `TN_INS_CATALOGUE_CACHE_PATH` were specified and are **not implemented**:
+the portal host is a compiled security control and the rate limit is a portal profile in `tn-http`, and the cache path became
 `TN_INS_CACHE_DIR` when the single-owner lock made a directory the unit of ownership.
 
 ## 9. Testing plan
 - Fixture tests for XML request/response pairs.
 - Parser tests.
 - Attribution invariant tests.
-- Fuzzy match tests.
-- Live integration tests behind a flag.
+- Dictionary-search tests.
+- Fuzz targets over the XML parsers (`ins_xml`, in `fuzz/`).
+- Live integration tests behind the `live-tests` feature.
 
 ## 10. Deployment notes
 - Static binary.
