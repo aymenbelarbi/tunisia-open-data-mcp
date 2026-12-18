@@ -258,6 +258,29 @@ catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Ag
 better at 62%. Tools must check per resource and degrade to file reading or a download
 link. PDFs are read by `read_pdf_resource` — see above for the scans that cannot be.
 
+### XLS, XLSX and CSV apply the same column, row and cell caps
+
+One definition serves the three readers (`tn_tabular::IngestLimits`, default 100,000 rows,
+512 columns, 32768 bytes a cell):
+
+- **Columns** are counted from column A (the first field of a CSV). A cell in column 513 or
+  later is dropped and `dropped_columns` is set, whatever the file's first used column is.
+  Fields that are blank past the cap are not data and set nothing.
+- **Rows** are counted as positions from the first row that holds anything, so a blank row
+  between two rows of data costs one of the 100,000. Leading blank rows cost nothing. A CSV
+  has no blank rows to count: its blank lines are not records.
+- **Text** is cut at 32768 bytes a cell and the cut cells are counted; a workbook sheet is
+  also charged against the 256 MB text budget.
+- A sheet whose data lies **only** past the column cap is a cut sheet, not an empty one: it is
+  returned with no columns, `dropped_columns` set and a `partial_coverage` caveat. The next
+  sheet is not offered in its place.
+- A workbook's table starts at its first used column, so empty columns in front of the data are
+  not returned; a CSV returns them as empty cells. This is layout, not a cap.
+
+Before 2026-12-18 the XLS reader counted columns from the first used column, and XLSX read a
+sheet with data only past column 512 as empty and returned the next sheet (#270). The
+defaults above are checked against `IngestLimits::default()` by a test.
+
 ### A spreadsheet spanning more than five million cells is refused
 
 `read_tabular_resource` expands a sheet into a grid of rows by columns, and refuses one whose

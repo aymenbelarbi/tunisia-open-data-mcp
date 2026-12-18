@@ -435,6 +435,9 @@ where
                 continue;
             }
         };
+        let first_column = range.start().map_or(0, |(_, column)| {
+            usize::try_from(column).unwrap_or(usize::MAX)
+        });
         let mut rows: Vec<Vec<Cell>> = Vec::new();
         let mut dropped_columns = false;
         // The text of the cells kept, counted as they are kept: every cell that names one
@@ -445,12 +448,12 @@ where
             if rows.len() >= row_budget(limits) {
                 break;
             }
-            dropped_columns |= row.len() > limits.max_columns;
-            let cells: Vec<Cell> = row
-                .iter()
-                .take(limits.max_columns)
-                .map(|d| convert_cell(d, limits))
-                .collect();
+            // The cap counts from column A, as in XLSX: a range starts at its first used
+            // column, so `first_column` of them are already behind it (#270).
+            let keep = limits.max_columns.saturating_sub(first_column);
+            let converted = row.iter().map(|d| convert_cell(d, limits));
+            dropped_columns |= converted.clone().skip(keep).any(|c| !c.is_null());
+            let cells: Vec<Cell> = converted.take(keep).collect();
             text_bytes = cells
                 .iter()
                 .fold(text_bytes, |sum, cell| sum.saturating_add(text_len(cell)));
@@ -466,7 +469,7 @@ where
             }
             rows.push(cells);
         }
-        if !rows.is_empty() {
+        if !rows.is_empty() || dropped_columns {
             return Ok(SheetRead {
                 name,
                 rows,
@@ -622,6 +625,17 @@ fn read_first_xlsx_sheet(
             }
         }
         if first_row.is_none() {
+            if dropped_columns {
+                // Data only past the column cap: the sheet is cut short, not empty (#270).
+                return Ok(SheetRead {
+                    name,
+                    rows: Vec::new(),
+                    dropped_columns,
+                    rows_cut: false,
+                    hidden,
+                    unreadable: skipped.into_iter().map(|(name, _)| name).collect(),
+                });
+            }
             continue;
         }
         // The kept region, as `worksheet_range` framed it: from the first occupied row and
@@ -842,7 +856,11 @@ fn parse_delimited(
             format,
             detail: e.to_string(),
         })?;
-        dropped_columns |= record.len() > limits.max_columns;
+        // A field past the cap counts when it holds something, as in the workbook paths.
+        dropped_columns |= record
+            .iter()
+            .skip(limits.max_columns)
+            .any(|f| !f.trim().is_empty());
         let cells: Vec<Cell> = record
             .iter()
             .take(limits.max_columns)
@@ -1092,6 +1110,27 @@ fn build_table(
     rows_cut: bool,
 ) -> Result<TabularTable, TabularError> {
     if rows.is_empty() {
+        if dropped_columns {
+            // Everything the sheet holds lies past the column cap. That is a sheet cut
+            // short, not an empty one: it is returned with no columns and the flag, so the
+            // caveat says so, and the next sheet is not offered in its place (#270).
+            return Ok(TabularTable {
+                columns: Vec::new(),
+                rows: Vec::new(),
+                truncated: false,
+                dropped_columns,
+                header_confidence: HeaderConfidence::None,
+                sheet_name,
+                sheet_names: Vec::new(),
+                hidden_sheets: Vec::new(),
+                sheet_hidden: false,
+                unreadable_sheets: Vec::new(),
+                merged_regions: 0,
+                text_read: None,
+                ambiguous_numbers: 0,
+                invalid_dates: 0,
+            });
+        }
         return Err(TabularError::Empty);
     }
 
