@@ -101,6 +101,8 @@ release notes list it:
 - The owner publishes the 1.0.0 release page with the commands in
   [`release-local.md`](../06-runbooks/release-local.md); #55 records the commit and the
   files.
+- Two defects the 1.0.0 release run showed: the generated release notes are too long for a
+  release page (#394), and no Linux ARM archive is built on an x86_64 machine (#395).
 - The remaining priority 1 work, each as its own increment: the true cause in CKAN status
   and schema errors (#256), the release workflow defects (#242, #243, #244), the
   reuse-conditions register (#168, #178) and the register of columns that may hold

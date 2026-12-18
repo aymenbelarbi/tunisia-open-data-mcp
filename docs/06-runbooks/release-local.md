@@ -80,6 +80,10 @@ gh release create v1.0.0 --title v1.0.0 --notes-file dist/release-1.0.0/release-
   dist/release-1.0.0/release-manifest.txt
 ```
 
+If `release-notes.md` is over 125,000 characters, `gh release create` refuses it: a release
+page takes no more than that. Pass a shorter notes file instead. This happened for 1.0.0 (see
+the run recorded below); the script change is #394.
+
 Pushing a tag from some development environments is refused with HTTP 403 (see
 `docs/04-ops-reference/RELEASE.md`); push it from a machine with ordinary git access. A tag
 pushed while `release.yml` can run will start that workflow as well; it builds a second set of
@@ -108,3 +112,19 @@ Run on the development machine (Linux x86_64) at the commit named in each manife
 So on that machine no pre-built archive could be produced for the targets the README lists.
 A release machine needs the compilers above. The Linux ARM binaries cannot be smoke-tested on
 an x86_64 host in any case, which is why that archive is optional.
+
+## The 1.0.0 run on 2026-12-18
+
+Run on the development machine (Linux x86_64, with `musl-tools` installed and
+`CC_x86_64_unknown_linux_musl=musl-gcc` set), with no rehearsal flag, at commit `ac4f1d1`.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.0.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,402 tests passed, 0 failed. The x86_64 archive was built (48,969,340 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**: `aarch64-linux-musl-gcc` was not found while compiling `aws-lc-sys` (#395). The manifest says `releasable: yes`. |
+
+Two things the run showed:
+
+- `release-notes.md` came to 210,266 bytes, which is over the limit of a release page. For
+  1.0.0 a short notes file was written by hand for the page; the script change is #394.
+- Nothing was tagged or uploaded. Publishing the tag and the page is the owner's step, and
+  #55 stays open until the Releases page lists v1.0.0.
