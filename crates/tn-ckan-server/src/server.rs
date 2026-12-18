@@ -54,9 +54,11 @@ pub struct PortalReport {
     pub base_url: String,
     /// Whether this portal answered when last checked.
     pub available: bool,
-    /// `connecting` until the first check finishes, then `available` or
-    /// `unavailable`. A portal that is unavailable is checked again every five
-    /// minutes, and by the first call that needs it after that.
+    /// `connecting` until the first check finishes, then `available`, `unavailable` or
+    /// `refused`. A portal that is unavailable is checked again every five minutes, and
+    /// by the first call that needs it after that. A refused portal is never contacted
+    /// and never checked: the portal serves no HTTPS and this deployment refuses
+    /// plaintext, which cannot change while the process runs.
     pub reachability: Reachability,
     /// When this portal was last checked, in seconds since the Unix epoch.
     /// Absent while the first check is running.
@@ -102,6 +104,9 @@ pub enum Reachability {
     Available,
     /// It did not answer its last check.
     Unavailable,
+    /// It is not contacted, and is not checked again: it serves no HTTPS and this
+    /// deployment refuses plaintext HTTP.
+    Refused,
 }
 
 impl PortalReport {
@@ -121,9 +126,8 @@ impl PortalReport {
             reachability: match status {
                 PortalStatus::Connecting => Reachability::Connecting,
                 PortalStatus::Available(_) => Reachability::Available,
-                PortalStatus::Unavailable(_) | PortalStatus::Refused(_) => {
-                    Reachability::Unavailable
-                }
+                PortalStatus::Unavailable(_) => Reachability::Unavailable,
+                PortalStatus::Refused(_) => Reachability::Refused,
             },
             checked_at: portal.checked_at,
             unavailable_reason: match status {
@@ -997,6 +1001,9 @@ impl CkanMcpServer {
 
         // One row, purely to make the portal describe its own columns. Asking
         // for zero returns no `fields` on some CKAN versions in this family.
+        // Kept apart from "the resource has no schema" (#256): a DataStore call that
+        // failed says nothing about the resource's columns.
+        let mut datastore_failed = false;
         let fields = if resource.datastore_active {
             match client.datastore_search(resource_id, 1, 0).await {
                 Ok(page) => page
@@ -1014,6 +1021,7 @@ impl CkanMcpServer {
                     // Advertised as queryable and is not: report it rather than
                     // failing, since the file path below may still work.
                     tracing::warn!(resource = resource_id, error = %e, "datastore_search failed");
+                    datastore_failed = true;
                     Vec::new()
                 }
             }
@@ -1038,7 +1046,14 @@ impl CkanMcpServer {
             ),
             &clean,
         );
-        if !has_schema {
+        if datastore_failed {
+            envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                detail: "the portal's DataStore call for this resource's columns failed, so the \
+                       columns are unknown for now; that does not mean the resource has no \
+                       schema, and asking again may return them"
+                    .to_owned(),
+            });
+        } else if !has_schema {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: "this resource exposes no column schema, so its structure is unknown \
                        until the file itself is parsed"
@@ -1514,8 +1529,13 @@ const SEARCH_BUDGET: std::time::Duration = std::time::Duration::from_secs(20);
 enum Missed {
     /// It ended with this error.
     Failed(String),
-    /// It was still waiting when the budget ran out, and was dropped.
+    /// It was still waiting when the budget ran out, and was dropped, with a request on
+    /// the wire: the portal was silent.
     OutOfTime(std::time::Duration),
+    /// It was still waiting when the budget ran out, and was dropped, while its request
+    /// waited for this process's own rate limiter: nothing was sent, so nothing can be
+    /// said about the portal (#256).
+    NotSent(std::time::Duration),
 }
 
 impl std::fmt::Display for Missed {
@@ -1523,6 +1543,11 @@ impl std::fmt::Display for Missed {
         match self {
             Self::Failed(reason) => f.write_str(reason),
             Self::OutOfTime(budget) => write!(f, "no answer within {} s", budget.as_secs()),
+            Self::NotSent(budget) => write!(
+                f,
+                "its request waited for this server's request limit and was not sent within {} s",
+                budget.as_secs()
+            ),
         }
     }
 }
@@ -1537,18 +1562,23 @@ where
     F: std::future::Future<Output = Result<T, E>>,
     E: std::fmt::Display,
 {
-    let outcomes = futures::future::join_all(
-        jobs.into_iter()
-            .map(|(key, job)| async move { (key, tokio::time::timeout(budget, job).await) }),
-    )
+    // Whether a job that ran out of time had sent its request is told by its handle: a
+    // request still waiting for this process's rate limiter was never on the wire, and
+    // is not the portal's silence (#256).
+    let outcomes = futures::future::join_all(jobs.into_iter().map(|(key, job)| async move {
+        let queueing = tn_http::Queueing::new();
+        let outcome = tokio::time::timeout(budget, tn_http::track_queueing(&queueing, job)).await;
+        (key, outcome, queueing.is_waiting())
+    }))
     .await;
 
     let mut answered = Vec::new();
     let mut missed = Vec::new();
-    for (key, outcome) in outcomes {
+    for (key, outcome, queued) in outcomes {
         match outcome {
             Ok(Ok(value)) => answered.push((key, value)),
             Ok(Err(e)) => missed.push((key, Missed::Failed(e.to_string()))),
+            Err(_) if queued => missed.push((key, Missed::NotSent(budget))),
             Err(_) => missed.push((key, Missed::OutOfTime(budget))),
         }
     }
@@ -1647,6 +1677,7 @@ fn search_coverage(
         let (state, reason) = match why {
             Missed::Failed(_) => (SourceState::Failed, "source_failed"),
             Missed::OutOfTime(_) => (SourceState::TimedOut, "source_timed_out"),
+            Missed::NotSent(_) => (SourceState::Failed, "source_failed"),
         };
         status.push(SourceStatus {
             source: profile.id.to_string(),
@@ -3117,6 +3148,223 @@ pub(crate) mod tests {
         assert_eq!(
             missed.first().map(|(_, why)| why.to_string()).as_deref(),
             Some("no answer within 20 s")
+        );
+    }
+
+    /// #256, item 2. The DataStore call for the columns fails while `resource_show`
+    /// says the resource is queryable: the answer must say the call failed, and must
+    /// not use the sentence that says the resource has no schema.
+    #[tokio::test]
+    async fn a_failing_datastore_is_not_reported_as_a_resource_without_a_schema() {
+        let recorded: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"
+        ))
+        .expect("the recorded search");
+        let mut resource = recorded
+            .pointer("/result/results/0/resources/0")
+            .expect("a recorded resource")
+            .clone();
+        *resource
+            .pointer_mut("/datastore_active")
+            .expect("a datastore flag") = serde_json::json!(true);
+        let resource_id = resource
+            .pointer("/id")
+            .and_then(serde_json::Value::as_str)
+            .expect("an id")
+            .to_owned();
+        let failing = serde_json::json!({
+            "success": false,
+            "error": { "__type": "Internal Server Error", "message": "datastore is down" },
+        });
+        let server = server_routing(vec![
+            (
+                "resource_show",
+                serde_json::json!({ "success": true, "result": resource }).to_string(),
+            ),
+            ("datastore_search", failing.to_string()),
+        ])
+        .await;
+        let Json(schema) = server
+            .get_resource_schema(Parameters(
+                serde_json::from_value(serde_json::json!({ "resource_id": resource_id }))
+                    .expect("args"),
+            ))
+            .await
+            .expect("the answer is kept");
+
+        let said = serde_json::to_string(&schema).expect("serialises");
+        assert!(
+            !said.contains("exposes no column schema"),
+            "a failed call was reported as a resource without a schema: {said}"
+        );
+        assert!(
+            said.contains("DataStore call") && said.contains("failed"),
+            "the failure is not named: {said}"
+        );
+    }
+
+    /// #256, item 3. A portal refused by the plaintext setting is reported as refused,
+    /// not as `unavailable`, which `list_portals` documents as re-checked.
+    #[tokio::test(start_paused = true)]
+    async fn a_plaintext_refused_portal_is_reported_as_refused_not_as_awaiting_a_recheck() {
+        use crate::registry::tests::{Outcome, Scripted};
+
+        let connector = Scripted::new(&[Outcome::Up]);
+        let connector: Arc<dyn crate::registry::Connector> = connector;
+        let registry = Arc::new(PortalRegistry::start_refusing(
+            &[PortalId::Openculture],
+            connector,
+            crate::registry::Watchers::default(),
+            false,
+            true,
+        ));
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", registry);
+
+        let Json(envelope) = server.list_portals().await.expect("answers");
+        let report = envelope.data.first().expect("one portal");
+        assert_eq!(report.reachability, Reachability::Refused);
+        assert!(!report.available);
+        assert_eq!(report.checked_at, None, "a refused portal is never checked");
+        assert!(report.unavailable_reason.is_some());
+        let json = serde_json::to_value(report).expect("serialises");
+        assert_eq!(
+            json.get("reachability"),
+            Some(&serde_json::json!("refused"))
+        );
+    }
+
+    /// #256, item 1, the classification. A job still waiting for this process's own
+    /// rate limiter when the budget ends sent nothing: it is not the portal's silence.
+    #[tokio::test(start_paused = true)]
+    async fn a_job_that_only_waited_in_the_limiter_is_not_counted_as_silence() {
+        let budget = std::time::Duration::from_secs(20);
+        let jobs: Vec<(
+            &str,
+            futures::future::BoxFuture<'static, Result<u32, String>>,
+        )> = vec![
+            (
+                "queued",
+                Box::pin(async {
+                    // What the client does around its limiter, then waits for ever.
+                    tn_http::mark_waiting_for_test();
+                    std::future::pending().await
+                }),
+            ),
+            ("sent", Box::pin(std::future::pending())),
+        ];
+        let (answered, missed) = each_within(jobs, budget).await;
+        assert!(answered.is_empty());
+        assert_eq!(
+            missed,
+            [
+                ("queued", Missed::NotSent(budget)),
+                ("sent", Missed::OutOfTime(budget)),
+            ]
+        );
+    }
+
+    /// A connector that hands every portal a client for `base`, paced at one request a
+    /// second with no burst, reporting to the registry as a started one does.
+    struct SlowLoopback {
+        base: String,
+    }
+
+    impl crate::registry::Connector for SlowLoopback {
+        fn connect(
+            &self,
+            _profile: PortalProfile,
+            observer: Arc<dyn tn_http::TransportObserver>,
+        ) -> crate::registry::Attempt {
+            let base = self.base.clone();
+            Box::pin(async move {
+                let allowlist =
+                    tn_http::HostAllowlist::from_hosts([base.trim_start_matches("http://")]);
+                let http = tn_http::PortalClient::with_profile(
+                    tn_http::TlsProfile::PlaintextHttp,
+                    allowlist.clone(),
+                    tn_http::PortalClientConfig {
+                        requests_per_second: 1,
+                        burst: 1,
+                        request_timeout: std::time::Duration::from_secs(30),
+                        retry: tn_http::RetryPolicy::none(),
+                        observer: Some(observer),
+                        ..tn_http::PortalClientConfig::default()
+                    },
+                )
+                .map_err(|e| e.to_string())?;
+                let mut config =
+                    tn_ckan_client::CkanClientConfig::new(&base).map_err(|e| e.to_string())?;
+                config.allowlist = allowlist;
+                Ok(tn_ckan_client::CkanClient::over(
+                    http,
+                    config,
+                    tn_ckan_client::Capabilities::default(),
+                ))
+            })
+        }
+    }
+
+    /// #256, item 1, end to end. Many searches at once against a portal that answers
+    /// every request it receives, through a limiter slower than the burst: the jobs that
+    /// run out of the budget in the queue sent nothing, so they are not counted as the
+    /// portal's silence, and the portal stays available.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_burst_of_searches_against_an_answering_portal_leaves_it_available() {
+        let answering = fake_portal(Some(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"
+        )))
+        .await;
+        let connector: Arc<dyn crate::registry::Connector> =
+            Arc::new(SlowLoopback { base: answering });
+        let registry = PortalRegistry::start_refusing(
+            &[PortalId::DataGovTn],
+            connector,
+            crate::registry::Watchers::default(),
+            false,
+            false,
+        );
+        crate::registry::tests::settle(&registry).await;
+        let mut server = CkanMcpServer::new("test", Arc::new(registry));
+        server.search_budget = std::time::Duration::from_millis(400);
+        let server = Arc::new(server);
+
+        let mut searches = Vec::new();
+        for _ in 0..2 * crate::registry::STOPPED_AFTER {
+            let server = Arc::clone(&server);
+            searches.push(tokio::spawn(async move {
+                server
+                    .search(Parameters(DeepSearchArgs {
+                        query: "eau".to_owned(),
+                    }))
+                    .await
+            }));
+        }
+        let mut told_it_waited = 0;
+        for search in searches {
+            // One is sent and answers; the rest are told the portal was not reached.
+            if let Err(failure) = search.await.expect("search task") {
+                assert!(
+                    failure.message().contains("request limit"),
+                    "{}",
+                    failure.message()
+                );
+                assert!(!failure.message().contains("no answer within"));
+                told_it_waited += 1;
+            }
+        }
+        assert!(
+            told_it_waited > 0,
+            "the limiter queue never outlasted the budget"
+        );
+
+        let snapshot = server.registry.snapshot();
+        let portal = snapshot.first().expect("one portal");
+        assert!(
+            portal.status.is_available(),
+            "queueing in this process's limiter took a portal that answered every \
+             request out of service: {:?}",
+            portal.status
         );
     }
 }

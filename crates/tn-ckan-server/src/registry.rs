@@ -555,13 +555,19 @@ async fn report_when_settled(mut receivers: Vec<watch::Receiver<Live>>) {
         .iter()
         .filter(|receiver| receiver.borrow().status.is_available())
         .count();
+    // A refused portal was never checked: it is not one that failed its check (#256).
+    let refused = receivers
+        .iter()
+        .filter(|receiver| matches!(receiver.borrow().status, PortalStatus::Refused(_)))
+        .count();
     if available == 0 {
         tracing::error!(
             total,
-            "no portal answered its first check; serving diagnostics, and checking again every five minutes"
+            refused,
+            "no portal answered its first check; serving diagnostics, and checking again every five minutes (a refused portal is not checked)"
         );
     } else {
-        tracing::info!(available, total, "portal registry ready");
+        tracing::info!(available, refused, total, "portal registry ready");
     }
 }
 

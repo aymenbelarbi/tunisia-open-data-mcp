@@ -429,9 +429,13 @@ impl PortalClient {
 
             // Rate limit before every attempt, retries included: a retry storm is exactly
             // when a struggling portal least wants extra load.
+            // Marked for a caller that budgets its job: time spent here is this
+            // process's own queue, not the portal's silence (#256).
+            crate::queue::set_waiting(true);
             self.limiter
                 .until_ready_with_jitter(Jitter::up_to(Duration::from_millis(50)))
                 .await;
+            crate::queue::set_waiting(false);
 
             let observer = self.config.observer.as_deref();
             match self.attempt(url, &host, attempt, body.as_ref()).await {

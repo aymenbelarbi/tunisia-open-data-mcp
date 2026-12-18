@@ -31,7 +31,7 @@ reqwest.workspace = true
 rustls.workspace = true
 rustls-pki-types.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["time"] }
+tokio = { workspace = true, features = ["time", "rt"] }
 tracing.workspace = true
 serde.workspace = true
 serde_json.workspace = true

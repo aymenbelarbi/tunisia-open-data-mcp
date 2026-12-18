@@ -58,6 +58,7 @@ mod allowlist;
 mod client;
 mod error;
 mod observe;
+mod queue;
 mod rate;
 mod resolve;
 mod retry;
@@ -74,6 +75,7 @@ pub use client::{
 };
 pub use error::HttpError;
 pub use observe::{Observers, TransportObserver};
+pub use queue::{Queueing, mark_waiting_for_test, track_queueing};
 pub use rate::{
     CONSERVATIVE_BURST, CONSERVATIVE_RPS, RateEvidence, RateProfile, unmeasured_on_purpose,
     why_unmeasured,
