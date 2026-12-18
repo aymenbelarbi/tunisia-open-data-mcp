@@ -27,7 +27,8 @@ obvious; a server that returns confidently wrong statistics is not.
 
 ## Portal drift
 
-The characteristic signals:
+The characteristic signals (the table in [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md#portal-drift)
+says which a server emits as a `drift_kind` event and which only the live suites or a tool's answer reveal):
 
 - A portal's detected CKAN capabilities changed between startups (a drift signal in the log and in the metrics, [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md)).
 - A mapped `resource_id` in a resource map (`crates/tn-ckan-server/resources/*.toml`) no longer resolves; the `find_*` tool that uses it names the resource in its answer.
