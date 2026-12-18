@@ -99,6 +99,8 @@ release notes list it:
 | 2026-12-18 | The sbom job in the release workflow checked out the default branch instead of the ref the verify job resolves, so a publishing dispatch run after the branch ha | #242 | every step passed; the counts are in the pull request |
 | 2026-12-18 | Tag.yml pushes the release tag with the job token, and GitHub does not start release.yml for events made with that token. Yet the workflow header and the runboo | #243 | every step passed; the counts are in the pull request |
 | 2026-12-18 | The release image was built FROM scratch with only binaries, so the platform certificate verifier had no trust anchors and no portal chain could be verified, wh | #244 | every step passed; the counts are in the pull request |
+| 2026-12-18 | There was no record of which portal datasets and columns might hold names or contact details of people. A dated register now exists at docs/07-reference/PERSONA | #230 | every step passed; the counts are in the pull request |
+| 2026-12-18 | The source reconnaissance document had no entry template, so the personal-data step asked for by ADR-0013 had nowhere to live. Section 7 of docs/07-reference/RE | #377 | every step passed; the counts are in the pull request |
 
 ## What is next
 
