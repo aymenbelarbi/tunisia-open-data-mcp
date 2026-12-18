@@ -88,19 +88,22 @@ release notes list it:
 | 2026-12-13 | CSV reading says when it guessed the separator or the character set, or cut a cell | #195 | 11 of 11 steps; the test count is in the pull request |
 | 2026-12-13 | Two dead openbaladiati hosts are no longer download hosts | #209 | 11 of 11 steps; the test count is in the pull request |
 | 2026-12-13 | Public mode is gone from the remote edge | #366 | 11 of 11 steps; the test count is in the pull request |
-| 2026-12-13 | The Interior `search` tool finds Arabic titles, and a failed Arabic read is no longer "both read" | #291 | 11 of 11 steps; the test count is in the pull request |
-| 2026-12-13 | Hostile spreadsheet and PDF files stay within their memory and time bounds | #208 | 11 of 11 steps; the test count is in the pull request |
-| 2026-12-13 | The generic `search` names portals that failed or timed out, and errors when none answered | #150 | 11 of 11 steps; the test count is in the pull request |
-| 2026-12-13 | A multi-indicator INS answer names each requested indicator that returned no series | #152 | 11 of 11 steps; the test count is in the pull request |
-| 2026-12-13 | The local run is the gate of record, and it runs the security scan too | #346 | 11 of 11 steps; the test count is in the pull request |
-| 2026-12-13 | A local release route that builds, checks and packages a release without GitHub Actions | #378 | 11 of 11 steps; the test count is in the pull request |
+| 2026-12-18 | The Interior `search` tool finds Arabic titles, and a failed Arabic read is no longer "both read" | #291 | 11 of 11 steps; 1,362 tests passed |
+| 2026-12-18 | Hostile spreadsheet and PDF files stay within their memory and time bounds | #208 | 11 of 11 steps; 1,386 tests passed |
+| 2026-12-18 | The generic `search` names portals that failed or timed out, and errors when none answered | #150 | 21 of 21 steps; 1,402 tests passed |
+| 2026-12-18 | A multi-indicator INS answer names each requested indicator that returned no series | #152 | 21 of 21 steps; 1,402 tests passed |
+| 2026-12-18 | The local run is the gate of record, and it runs the security scan too | #346 | 21 of 21 steps; 1,402 tests passed |
+| 2026-12-18 | A local release route that builds, checks and packages a release without GitHub Actions | #378 | 21 of 21 steps; 1,402 tests passed |
+| 2026-12-18 | **Version 1.0.0 is cut**: the workspace version, the changelog section and the README say 1.0.0 | #55 (stays open until the release page is published) | every step passed; the counts are in the pull request |
 
 ## What is next
 
-- The 1.0.0 cut: version, changelog, README, and the archives built by
-  `scripts/release-local.sh`.
-- Then the remaining priority 1 work: the true cause in CKAN status and schema errors
-  (#256), the release workflow defects (#242, #243, #244), the reuse-conditions register
-  (#168, #178) and the register of columns that may hold person-level data (#230).
+- The owner publishes the 1.0.0 release page with the commands in
+  [`release-local.md`](../06-runbooks/release-local.md); #55 records the commit and the
+  files.
+- The remaining priority 1 work, each as its own increment: the true cause in CKAN status
+  and schema errors (#256), the release workflow defects (#242, #243, #244), the
+  reuse-conditions register (#168, #178) and the register of columns that may hold
+  person-level data (#230).
 - Then priority 2 and priority 3 work, in bundles of related issues. The open issues of each
   milestone are the list.

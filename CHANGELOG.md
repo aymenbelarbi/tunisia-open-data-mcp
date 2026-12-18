@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.0.0 — 2026-12-18, the first release
+
+The first version with a release. It holds everything since v0.6.0, which was a version
+number in this file and never a published release. It is built and checked by
+`scripts/release-local.sh` on a maintainer's machine, because GitHub Actions is not counted
+on; the gate that every change in it passed is `./scripts/ci-local.sh`, run on the exact
+commit. Pre-built archives exist for Linux; macOS and Windows build from source. There are
+no build-provenance attestations and no container image in this release.
+
 ### Fixed — the generic `search` names portals that failed or timed out, and errors when none answered (#150)
 
 - **An outage is no longer an empty answer.** When every portal failed or ran out of time,

@@ -154,11 +154,16 @@ fn the_runbook_exists_and_the_readme_does_not_promise_what_the_route_cannot_make
         !readme.contains("SLSA build provenance"),
         "the README promises build provenance, which the local route cannot produce"
     );
-    for platform in ["apple-darwin", "windows-msvc"] {
+    for triple in [
+        "aarch64-apple-darwin",
+        "x86_64-apple-darwin",
+        "x86_64-pc-windows-msvc",
+    ] {
         assert!(
-            !readme.contains(&format!("0.6.0-aarch64-{platform}"))
-                && !readme.contains(&format!("0.6.0-x86_64-{platform}")),
-            "the README names a pre-built {platform} archive that the local route does not build"
+            !readme
+                .lines()
+                .any(|line| line.contains("tn-gov-data-mcp-") && line.contains(triple)),
+            "the README names a pre-built {triple} archive that the local route does not build"
         );
     }
 }

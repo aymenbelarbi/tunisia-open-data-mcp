@@ -11,9 +11,10 @@ cargo build --release --bin tn-opendata-mcp
 ```
 
 [Releases](https://github.com/aymenbelarbi/tn-gov-data-mcp/releases) is the other route
-**once there is one to download** — at the time of writing the page is empty, because no
-release has been published. If you are reading this file inside an unpacked archive, you
-took that route and already have the binary beside it.
+**once there is one to download**. Version 1.0.0 was cut on 2026-12-18 and its page is
+published by the repository owner; if the page is empty when you look, build from source as
+above. If you are reading this file inside an unpacked archive, you took that route and
+already have the binary beside it.
 
 **2. Verify what you downloaded** — only if you downloaded it. Skip this if you built from
 source, or if you are already inside an unpacked archive that you verified on the way in:
