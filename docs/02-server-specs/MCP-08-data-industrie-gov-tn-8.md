@@ -9,11 +9,12 @@
   returns a generic 503 maintenance page with no Drupal fingerprint. See § 5.
 - **Target language:** Rust
 - **Dependency model:** None — nothing is built against this portal.
-- **Spec status:** **PARKED.** Verified unusable 2026-08-01.
-- **Supported access path:** the 280 industrie datasets harvested into
-  `catalog.data.gov.tn`, served by MCP-01.
+- **Spec status:** **PARKED.** Verified unusable 2026-08-01; still HTTP 503 on the weekly check of 2026-12-11 (`industrie_still_answers_only_503`, [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 1). No server is built and none ships in v1.0.0.
+- **Supported access path:** the industrie datasets harvested into
+  `catalog.data.gov.tn` (280 on a full-text count of `text:industrie`, 221 under the organisation
+  `ministere-industrie`, measured 2026-08-17; see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md), the MCP-08 entry), served by MCP-01.
 
-## 0.1 Implementation status — 2026-08-03, corrected through 2026-08-17
+## 0.1 Implementation status — 2026-08-03, corrected through 2026-08-17; park re-checked 2026-12-11
 
 **No server, and no dedicated tools — but the subject matter is served.** The portal is
 dead: HTTP 500 from a Drupal 7 site with a failed database on 2026-08-01, and HTTP 503
