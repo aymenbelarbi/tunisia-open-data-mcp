@@ -579,6 +579,7 @@ pub async fn find_tables(
     }
     // Free text that found nothing: say which language to try next (ADR-0003, #360).
     if returned == 0
+        && offset == 0
         && let Some(hint) = args
             .query
             .as_deref()

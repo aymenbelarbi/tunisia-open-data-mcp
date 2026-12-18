@@ -722,7 +722,11 @@ pub async fn search(
     caveats.push(Caveat::PortalSourcedText);
     // Free text that found nothing: the catalogues are French and Arabic, and the other
     // language may hold the answer (ADR-0003, #360).
+    // Only for a first page that the portal itself left empty: a later page that ran out, or
+    // rows dropped locally from a page the portal did return, mean the text did match.
     if returned == 0
+        && offset == 0
+        && result.results.is_empty()
         && let Some(hint) = args
             .query
             .as_deref()

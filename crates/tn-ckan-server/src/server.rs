@@ -2905,6 +2905,29 @@ pub(crate) mod tests {
         );
     }
 
+    /// #360: a page past the end of a search that did match is not a failed free-text
+    /// search, so it does not say the other language may hold the answer.
+    #[tokio::test]
+    async fn a_page_past_the_end_does_not_name_the_other_language() {
+        let past_the_end = serde_json::json!({
+            "success": true, "result": { "count": 5, "results": [] }
+        })
+        .to_string();
+        let server = server_routing(vec![("package_search", past_the_end)]).await;
+        let Json(found) = server
+            .search_tunisian_open_data(Parameters(
+                serde_json::from_value(serde_json::json!({ "query": "eau", "offset": 10 }))
+                    .expect("args"),
+            ))
+            .await
+            .expect("an empty page");
+        assert!(
+            !format!("{:?}", found.caveats).contains("French and Arabic"),
+            "{:?}",
+            found.caveats
+        );
+    }
+
     /// #178: a record whose licence is the placeholder `other-open` carries it as the portal
     /// wrote it, beside the producer, the register reference and its review status, and the
     /// licence URL it does not have is `null`, not invented.

@@ -223,8 +223,8 @@ the contract's own keys (`results`, `id`, `title`, `text`, `url`) are unchanged.
 repository already returns further keys on hits (`terms`) and on the result (`source_status`,
 `caveats`); whether a particular client rejects unknown keys on a hit has not been tested
 against any client, because that needs the client. If one does, the fallback is to carry the
-portal and time in `text`. `client_simulation.rs` and `protocol.rs` check the fields on every
-server.
+portal and time in `text`. `protocol.rs` checks that the hit schema of every server carries the
+two fields, and the hit-building tests of each server crate check their values.
 
 ### Zero-result language caveat (#360)
 
