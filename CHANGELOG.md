@@ -6,8 +6,6 @@
 
 A deep `search` no longer counts a portal job that only waited in this server's own per-host request limit as the portal staying silent: such a source is reported as `failed`, saying it waited for this server's request limit, and a burst of searches can no longer mark a healthy portal unavailable. `get_resource_schema` no longer says a resource "exposes no column schema" when the portal's DataStore call failed; it keeps the answer and adds a caveat naming the failed call. `list_portals` reports a portal refused by `TN_REFUSE_PLAINTEXT=1` with the new `reachability` value `refused` instead of `unavailable`, and the start-up log counts refused portals separately.
 
-Nothing yet.
-
 ## v1.0.0 — 2026-12-18, the first release
 
 The first version with a release. It holds everything since v0.6.0, which was a version
