@@ -69,11 +69,10 @@ jobs:
             echo "::error::TLS verification bypass at a call site. Pin the correct intermediate instead — see crates/tn-http and docs/06-runbooks/troubleshooting.md"
             exit 1
           fi
-          if grep -rInE --include='*.sh' --exclude-dir='.github' --exclude-dir='target' \
-               -e 'curl[^|]*(--insecure|[[:space:]]-k[[:space:]])' . ; then
-            echo "::error::curl invoked with certificate verification disabled."
-            exit 1
-          fi
+          # Shell scripts and workflows: the long flag, the short flag, and the short
+          # flag inside a group such as -sk (#246). The pattern lives in the script
+          # so that a test can run it on fixtures.
+          ./scripts/check-no-insecure-curl.sh
           echo "No TLS bypasses found."
 
       # Every portal client is read-only by design. These mutate upstream data

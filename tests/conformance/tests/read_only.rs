@@ -389,49 +389,28 @@ fn no_rust_file_spells_a_pattern_the_workflows_tls_step_greps_for() {
     );
 }
 
-/// And the same for the shell scripts, where `curl -k` is the one-line version.
+/// And the same for the shell scripts and the workflows, where `curl -k` is the one-line
+/// version.
+///
+/// One pattern, held by `scripts/check-no-insecure-curl.sh`, which `ci.yml` runs too
+/// (#246). The scan that stood here looked for the flag between two spaces, so `curl -sk`
+/// passed it, and it read `scripts/` only. `workflow_hygiene.rs` runs the script on
+/// fixtures to show what it catches and what it leaves alone.
 #[test]
 fn no_script_in_this_repository_disables_certificate_verification() {
-    let root = root();
-    let mut violations = Vec::new();
-    let Ok(entries) = std::fs::read_dir(root.join("scripts")) else {
-        panic!("scripts/ is readable");
+    let output = tn_conformance::bash()
+        .arg(tn_conformance::posix_path(
+            &root().join("scripts/check-no-insecure-curl.sh"),
+        ))
+        .output();
+    let Ok(output) = output else {
+        panic!("bash runs");
     };
-    let mut examined = 0usize;
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.extension().is_some_and(|e| e == "sh") {
-            examined += 1;
-            let Ok(text) = std::fs::read_to_string(&path) else {
-                continue;
-            };
-            for (number, line) in text.lines().enumerate() {
-                if line.trim_start().starts_with('#') {
-                    continue;
-                }
-                if !line.contains("curl") {
-                    continue;
-                }
-                if line.contains("--insecure") || line.contains(" -k ") || line.ends_with(" -k") {
-                    violations.push(format!(
-                        "{}:{}: {}",
-                        path.strip_prefix(&root).unwrap_or(&path).display(),
-                        number + 1,
-                        line.trim()
-                    ));
-                }
-            }
-        }
-    }
-
     assert!(
-        examined > 1,
-        "examined {examined} scripts — the walk is broken"
-    );
-    assert!(
-        violations.is_empty(),
-        "a script invokes curl with certificate verification disabled:\n{}",
-        violations.join("\n")
+        output.status.success(),
+        "a script or a workflow invokes curl with certificate verification disabled:\n{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
     );
 }
 

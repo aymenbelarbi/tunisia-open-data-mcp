@@ -252,29 +252,46 @@ fn flatten(schema: &Map<String, Value>) -> Map<String, Value> {
         if key == "$defs" {
             continue;
         }
-        out.insert(key.clone(), simplify(value, defs.as_ref()));
+        out.insert(key.clone(), simplify(value, defs.as_ref(), &mut Vec::new()));
     }
     out
 }
 
 /// One node: resolve, recurse, then collapse the unions.
-fn simplify(value: &Value, defs: Option<&Map<String, Value>>) -> Value {
+///
+/// `open` holds the definitions being expanded on the way down to this node. A
+/// definition that refers to itself, directly or through another, would
+/// otherwise be expanded without end and overflow the stack when the server
+/// builds its tool list (#334). Such a `$ref` is left in place instead: the
+/// definition is expanded once, and `client_portability.rs` then fails on the
+/// `$ref` that remains, by name, which is the right place to learn of it.
+fn simplify<'a>(
+    value: &Value,
+    defs: Option<&'a Map<String, Value>>,
+    open: &mut Vec<&'a str>,
+) -> Value {
     match value {
-        Value::Array(items) => Value::Array(items.iter().map(|v| simplify(v, defs)).collect()),
+        Value::Array(items) => {
+            Value::Array(items.iter().map(|v| simplify(v, defs, open)).collect())
+        }
         Value::Object(object) => {
-            let resolved = resolve_ref(object, defs);
-            let source: &Map<String, Value> = resolved.unwrap_or(object);
+            let resolved = resolve_ref(object, defs).filter(|(name, _)| !open.contains(name));
+            let source: &Map<String, Value> = resolved.map_or(object, |(_, definition)| definition);
 
             let mut out = Map::new();
+            if let Some((name, _)) = resolved {
+                open.push(name);
+            }
             for (key, inner) in source {
-                out.insert(key.clone(), simplify(inner, defs));
+                out.insert(key.clone(), simplify(inner, defs, open));
             }
             // A `$ref` beside a description — the shape `anyOf` produces — keeps
             // the description that was written at the use site.
             if resolved.is_some() {
+                open.pop();
                 for (key, inner) in object {
                     if key != "$ref" {
-                        out.insert(key.clone(), simplify(inner, defs));
+                        out.insert(key.clone(), simplify(inner, defs, open));
                     }
                 }
             }
@@ -287,14 +304,15 @@ fn simplify(value: &Value, defs: Option<&Map<String, Value>>) -> Value {
     }
 }
 
-/// `{"$ref": "#/$defs/Name"}` to the definition it names.
+/// `{"$ref": "#/$defs/Name"}` to the name and the definition it names.
 fn resolve_ref<'a>(
     object: &Map<String, Value>,
     defs: Option<&'a Map<String, Value>>,
-) -> Option<&'a Map<String, Value>> {
+) -> Option<(&'a str, &'a Map<String, Value>)> {
     let pointer = object.get("$ref")?.as_str()?;
     let name = pointer.strip_prefix("#/$defs/")?;
-    defs?.get(name)?.as_object()
+    let (name, definition) = defs?.get_key_value(name)?;
+    Some((name.as_str(), definition.as_object()?))
 }
 
 /// Append to a schema's description without losing what is already there.
@@ -552,6 +570,46 @@ mod tests {
         assert!(
             after["properties"]["value"].get("oneOf").is_some(),
             "a genuine union must survive so the guard can refuse it"
+        );
+    }
+
+    /// #334: a definition that refers to itself is expanded once, and the `$ref`
+    /// inside it stays for the guard to name. Before, this overflowed the stack.
+    #[test]
+    fn a_definition_that_refers_to_itself_is_expanded_once() {
+        let before = json!({
+            "type": "object",
+            "$defs": {
+                "Node": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "child": {"$ref": "#/$defs/Node"}
+                    }
+                },
+                "A": {"type": "object", "properties": {"b": {"$ref": "#/$defs/B"}}},
+                "B": {"type": "object", "properties": {"a": {"$ref": "#/$defs/A"}}}
+            },
+            "properties": {
+                "root": {"$ref": "#/$defs/Node"},
+                "pair": {"$ref": "#/$defs/A"}
+            }
+        });
+        let after = Value::Object(flatten(before.as_object().unwrap()));
+
+        // Expanded once: the definition's own properties are there.
+        let root = &after["properties"]["root"];
+        assert_eq!(root["properties"]["name"]["type"], "string");
+        assert!(root.get("$ref").is_none(), "{root}");
+        // The repeat is kept, not followed.
+        assert_eq!(root["properties"]["child"]["$ref"], "#/$defs/Node");
+
+        // The same through two definitions that refer to each other.
+        let pair = &after["properties"]["pair"];
+        assert_eq!(pair["properties"]["b"]["type"], "object");
+        assert_eq!(
+            pair["properties"]["b"]["properties"]["a"]["$ref"],
+            "#/$defs/A"
         );
     }
 

@@ -527,10 +527,12 @@ impl CkanClient {
 ///
 /// `datastore_search` takes exact-match `filters` as a JSON object, a full-text
 /// `q`, and a `fields` projection. Notably it does **not** take comparisons —
-/// there is no "greater than" — and the SQL endpoint that would provide them
-/// returns HTTP 500 on data.gov.tn, so exact match and full text are the whole
-/// query surface. That is also the safer design: a filter API cannot be
-/// injected into the way a SQL string can.
+/// there is no "greater than". The SQL endpoint would provide them, and this
+/// crate refuses to call it: a SQL string composed by a model is an injection
+/// surface, and a filter API cannot be injected into the way a SQL string can.
+/// Exact match and full text are therefore the whole query surface. The crate
+/// documentation (`datastore_search_sql` is deliberately absent) records why
+/// the refusal does not depend on what the portal answers.
 #[derive(Debug, Clone, Default)]
 pub struct DatastoreQuery {
     /// Exact-match column filters.

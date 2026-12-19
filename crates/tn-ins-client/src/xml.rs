@@ -27,16 +27,44 @@ use crate::error::InsError;
 
 /// Refuse a document that declares a DTD.
 ///
+/// A DTD can only stand in the prolog: after the optional XML declaration and
+/// between comments and processing instructions, before the root element. The
+/// walk covers exactly that, however long the prolog is (#259): a comment of
+/// any length before the `<!DOCTYPE` does not hide it. A comment or a CDATA
+/// section that merely contains the text `<!DOCTYPE` declares nothing and is
+/// skipped.
+///
 /// # Errors
 ///
-/// [`InsError::DtdRefused`] if a `<!DOCTYPE` appears before the root element.
+/// [`InsError::DtdRefused`] if a `<!DOCTYPE`, in any casing, appears before
+/// the root element.
 pub(crate) fn reject_dtd(xml: &str, operation: &'static str) -> Result<(), InsError> {
-    // Only the prolog can hold a DTD, and the prolog is short. Scanning it
-    // beats parsing the whole document to find out.
-    let prolog_end = xml.find('>').map_or(xml.len(), |i| (i + 1).min(xml.len()));
-    let head = xml.get(..prolog_end.max(256).min(xml.len())).unwrap_or(xml);
-    if head.to_ascii_uppercase().contains("<!DOCTYPE") {
-        return Err(InsError::DtdRefused { operation });
+    let mut rest = xml;
+    while let Some(at) = rest.find('<').and_then(|i| rest.get(i..)) {
+        // What follows the construct that starts here, or nothing if it never ends.
+        let after = |close: &str| at.find(close).and_then(|end| at.get(end + close.len()..));
+        let next = if at.starts_with("<!--") {
+            after("-->")
+        } else if at.starts_with("<?") {
+            after("?>")
+        } else if at.starts_with("<![CDATA[") {
+            after("]]>")
+        } else if at
+            .as_bytes()
+            .get(..9)
+            .is_some_and(|head| head.eq_ignore_ascii_case(b"<!DOCTYPE"))
+        {
+            return Err(InsError::DtdRefused { operation });
+        } else if at.starts_with("<!") {
+            // Some other declaration: not a DTD, and not the root either.
+            after(">")
+        } else {
+            // The root element starts here: the prolog is over.
+            return Ok(());
+        };
+        // A construct that never closes is the parser's to report.
+        let Some(next) = next else { return Ok(()) };
+        rest = next;
     }
     Ok(())
 }
@@ -218,6 +246,76 @@ mod tests {
             r#"<?xml version="1.0"?><!DocType x><Structure/>"#,
         ] {
             assert!(reject_dtd(doc, "GetStructure").is_err(), "{doc}");
+        }
+    }
+
+    /// #259: the scan used to stop at 256 bytes or the first `>`, whichever came
+    /// later, so a long comment in front hid the declaration.
+    #[test]
+    fn a_doctype_after_a_long_comment_is_refused() {
+        let padding = "x".repeat(300);
+        for doc in [
+            format!(
+                r#"<?xml version="1.0"?><!-- {padding} --><!DOCTYPE x [<!ENTITY e "v">]><Structure/>"#
+            ),
+            format!("<!-- {padding} -->\n<?pi {padding}?>\n<!DOCTYPE x><Structure/>"),
+            format!("<!-- a > b -->{padding}<!doctype x><Structure/>"),
+        ] {
+            assert!(
+                matches!(
+                    reject_dtd(&doc, "GetStructure"),
+                    Err(InsError::DtdRefused { .. })
+                ),
+                "{doc}"
+            );
+        }
+    }
+
+    /// The four parsers of this crate refuse it too, not only the helper.
+    #[test]
+    fn every_parser_refuses_a_doctype_behind_a_long_comment() {
+        let comment = format!("<!-- {} -->", "x".repeat(300));
+        let refused = |root: &str, parse: &dyn Fn(&str) -> bool| {
+            let doc =
+                format!(r#"<?xml version="1.0"?>{comment}<!DOCTYPE x [<!ENTITY e "v">]>{root}"#);
+            assert!(parse(&doc), "{root} was not refused");
+        };
+        refused("<Structure/>", &|doc| {
+            matches!(
+                crate::catalogue::parse_structure(doc),
+                Err(InsError::DtdRefused { .. })
+            )
+        });
+        refused("<Elements/>", &|doc| {
+            matches!(
+                crate::elements::parse_dimension_elements(doc),
+                Err(InsError::DtdRefused { .. })
+            )
+        });
+        refused(r#"<Series State="Success"/>"#, &|doc| {
+            matches!(
+                crate::observations::parse_series(doc),
+                Err(InsError::DtdRefused { .. })
+            )
+        });
+        refused(r#"<Borders Status="Success"/>"#, &|doc| {
+            matches!(
+                crate::observations::parse_borders(doc),
+                Err(InsError::DtdRefused { .. })
+            )
+        });
+    }
+
+    /// Text that only looks like a declaration declares nothing.
+    #[test]
+    fn the_words_alone_in_a_comment_or_cdata_are_not_a_dtd() {
+        for doc in [
+            r#"<?xml version="1.0"?><!-- no <!DOCTYPE here --><Structure/>"#,
+            r#"<Structure><![CDATA[<!DOCTYPE x>]]></Structure>"#,
+            r#"<Structure note="<!DOCTYPE x>"/>"#,
+            r#"<!-- never closed <!DOCTYPE x><Structure/>"#,
+        ] {
+            assert!(reject_dtd(doc, "GetStructure").is_ok(), "{doc}");
         }
     }
 

@@ -2,7 +2,46 @@
 
 ## Unreleased
 
-Nothing yet.
+### Fixed — an INS document that hides a DOCTYPE behind a long comment is refused (#259)
+
+The INS client refuses any XML document that declares a DTD. The check read only the start of the document: its first 256 bytes, or up to the first `>` when that came later. A `<!DOCTYPE` placed after a longer comment passed it.
+
+- **Now:** the check walks the whole prolog, that is the XML declaration, the comments and the processing instructions before the root element, whatever their length.
+- **Still accepted:** a comment or a CDATA section that merely contains the text `<!DOCTYPE`. It declares nothing.
+- **Checked:** each of the four INS parsers refuses a `<!DOCTYPE` behind a 300-byte comment, and the recorded INS fixtures parse as before.
+
+### Documentation — why the CKAN client offers no SQL query (#218)
+
+The comment on `DatastoreQuery` gave a portal error as the reason the SQL endpoint is not used. The endpoint has answered since 2026-08-17, and the reason was never the error: a SQL string composed by a model is an injection surface. The comment now says so, as the crate documentation already did.
+
+### Fixed — the guard against `curl -k` now catches `curl -sk` (#246)
+
+The repository rule is that TLS verification is never disabled. The guard for shell scripts looked for `--insecure` and for `-k` between two spaces, so `curl -sk` and `curl -fsSk` passed it, and it read `scripts/*.sh` only.
+
+- **Now:** one pattern, in `scripts/check-no-insecure-curl.sh`. It catches the long flag, the short flag alone, and the short flag inside a group of short flags. It reads shell scripts and workflow files.
+- **Who runs it:** the `guards` job of `ci.yml`, and so the local gate; and the conformance test `no_script_in_this_repository_disables_certificate_verification`.
+- **Checked:** fixtures for `-sk`, `-fsSk`, `-ksS`, `--insecure`, `-k` and an inline workflow line are refused; `--keepalive-time`, `-K` and a `-k` that belongs to another command after a pipe are left alone.
+- **Not done:** the other half of #246, keeping tag names and step outputs out of workflow shell text. It concerns workflows that do not run today.
+
+### Fixed — a tool schema that refers to itself cannot crash a server at start (#334)
+
+Each server rewrites its tool schemas into a form every client reads, by putting each definition where it is used. A definition that referred to itself, directly or through another, was expanded without end and overflowed the stack while the server built its tool list.
+
+- **Now:** such a definition is expanded once and the repeated `$ref` is left in place. The portability guard in the conformance suite then fails on that `$ref` by name.
+- **No tool has such a schema today:** every recorded tool schema is unchanged.
+
+### Fixed — an INS cube that declares only one year no longer reports a year 0 (#282)
+
+The INS catalogue gives each cube a first and a last year. When only one of the two could be read, the other was stored as 0.
+
+- **What a client saw:** a `declared_period` with a year 0. For a cube with only a first year, `get_ins_observations` also refused every window given whole, as outside the declared range.
+- **Now:** a cube has a `declared_period` only when both years were read. With one year, or none, the field is absent or null, and a requested window is not refused on it.
+- **Unchanged:** cubes that declare both years.
+
+### Changed — get_ins_observations takes at most 20 indicator keys, stated in the schema (#363)
+
+- **Why.** `indicators` was the only list argument of any tool and had no count cap; only the response-size refusal bounded it.
+- **What a caller sees.** The input schema now states `maxItems: 20` for `indicators`. A longer list is refused before the portal is asked anything, with the count and the cap, and a suggestion to split the keys over several calls. The value is a cautious choice; reconsider it if the offline measurements (#147) show another number is better.
 
 ## v1.7.0 — 2026-12-19
 
