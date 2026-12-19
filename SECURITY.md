@@ -50,6 +50,37 @@ certificate verification, and a test fails the build if a bypass appears anywher
 tree. The broken chain is worth reporting upstream to `opendata@tunisia.gov.tn`; if it is
 repaired, the pin can be removed.
 
+`opendata.interieur.gov.tn` has the same defect with the same certificate authority, so
+`interieur.gov.tn` and its subdomains use the same pin (measured on 2026-08-15). The pinned
+file is `crates/tn-http/assets/sectigo-public-server-auth-ca-dv-r36.pem`; its SHA-256
+fingerprint and the command that prints it are in
+[`docs/06-runbooks/smoke-tests.md`](docs/06-runbooks/smoke-tests.md).
+
+### Some hosts are trusted through one national certificate authority only
+
+`agridata.tn` and `transport.tn` with their subdomains, `marchespublics.gov.tn` and
+`www.marchespublics.gov.tn` send complete chains that end at TunTrust, Tunisia's national
+certificate authority. The TLS library these servers use refuses those chains: the TunTrust
+certificate carries a name constraint of a kind the library does not evaluate
+(`directoryName C=TN`).
+
+For these hosts the servers trust one certificate and nothing else: the vendored
+`TunTrust Services CA` (`crates/tn-http/assets/tuntrust-services-ca.pem`). It replaces the
+ordinary trust store for them; it is not added to it. Every other host keeps the ordinary
+store.
+
+One of that certificate's own constraints is dropped, and only one: `directoryName C=TN`,
+which requires the subject of a certificate it issues to name the country `TN`. The cost is
+that a certificate from this authority whose subject names another country would be accepted
+for these hosts. What stays enforced:
+
+- the constraint that limits the authority to names under `.tn`;
+- the exclusion of IP addresses;
+- ordinary host name verification.
+
+`crates/tn-http/src/tls.rs` holds the constraint bytes and the tests that compare them with
+the certificate's own extension.
+
 ### Two portals serve no HTTPS at all
 
 `www.openculture.gov.tn` and `dataportal.ins.tn` reset connections on port 443. Traffic
@@ -113,5 +144,9 @@ control named beside it is. The full statement is in
 | Arguments | Argument length limits are decided (#213) but not yet enforced; a limit bounds volume and does not stop a short secret. Remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` |
 
 ## Supported versions
+
+Each release was cut and built locally. Its release page is published by the repository owner
+and may not be published yet; `docs/04-ops-reference/RELEASE.md` says how a release is made
+and what is published.
 
 Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18); the latest is 1.7.0 (2026-12-19).

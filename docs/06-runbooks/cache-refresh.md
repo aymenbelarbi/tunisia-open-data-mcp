@@ -50,9 +50,12 @@ The DCAT endpoints are an alternative to `package_search`, **not a single-reques
 catalog. An earlier version of this runbook claimed "one request instead of 29" — that was
 wrong, and the correction is recorded in `docs/07-reference/RECON-2026-08.md`.
 
+`$BUNDLE` is the trust bundle built in
+[smoke-tests.md](smoke-tests.md#prerequisite-the-tls-bundle-for-datagovtn).
+
 ```sh
-curl -sS --cacert /tmp/bundle-fixed.pem "https://catalog.data.gov.tn/dcat.json?page=1"  # 194 KB, 100 records
-curl -sS --cacert /tmp/bundle-fixed.pem "https://catalog.data.gov.tn/catalog.jsonld"    # 612 KB
+curl -sS --cacert "$BUNDLE" "https://catalog.data.gov.tn/dcat.json?page=1"  # 194 KB, 100 records
+curl -sS --cacert "$BUNDLE" "https://catalog.data.gov.tn/catalog.jsonld"    # 612 KB
 ```
 
 So the choice between DCAT and `package_search` is about **shape**, not request count:

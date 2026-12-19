@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-19 scripts, 8 workflows, 74 conformance suites.
+20 scripts, 8 workflows, 74 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -320,6 +320,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 | `check-no-insecure-curl.sh` | Fail when a shell script or a workflow calls curl with certificate |
 | `check-pinned-intermediate.sh` | Is each pinned intermediate still one a browser would accept? (SEC-29) |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
+| `check-runbook-trust-anchors.sh` | Fail when a runbook fetches a certificate over plain HTTP or keeps a CA |
 | `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |
 | `drift-complete.sh` | Whether a portal-drift run finished every suite it set out to run. Prints `true` or |
 | `drift-unreachable.sh` | Lists the portal hosts a portal-drift log shows as unreachable, one per line. |

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed — runbooks no longer fetch a trust certificate over plain HTTP (#254)
+
+Two runbooks told an operator to download the intermediate certificate for `*.data.gov.tn` from `http://crt.sectigo.com`, convert it and add it to `/tmp/bundle-fixed.pem`. Every later `curl --cacert` trusted that file. Someone on the network path could replace the download, and another local user could create the file first.
+
+- **Now:** the runbooks take the certificate from the repository (`crates/tn-http/assets/sectigo-public-server-auth-ca-dv-r36.pem`), state its SHA-256 fingerprint with the `openssl` command that prints it, and build the bundle in a new private file from `mktemp`.
+- **The guard:** `scripts/check-runbook-trust-anchors.sh`, run by `./scripts/check-docs.sh`, fails on a certificate fetched over plain HTTP and on a certificate or bundle at a fixed path under `/tmp`.
+- **`SECURITY.md`** now describes every pinned-certificate profile: the Sectigo pin, which `interieur.gov.tn` shares, and the hosts trusted through `TunTrust Services CA` only, with the one name constraint that is dropped and the three that stay enforced. It also says that a release page may not be published yet.
+
 ### Added — the contributor guide lists what a tool change touches (#192)
 
 `CONTRIBUTING.md` has a section "Adding or renaming a tool". After the six questions it already asked, it now holds two tables.
