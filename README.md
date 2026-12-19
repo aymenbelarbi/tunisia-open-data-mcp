@@ -434,6 +434,9 @@ cargo test --workspace --locked    # the tests; none contacts a portal (live sui
 ./scripts/ci-local.sh              # the gate: every step the CI workflows run
 ```
 
+The tests read recorded answers. When each portal was last probed live is recorded in
+[`PORTAL-MATRIX.md`](docs/04-ops-reference/PORTAL-MATRIX.md).
+
 A change merges only when the gate passes every step on the exact commit, and each commit
 names the issue it serves. [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules,
 [`local-gate.md`](docs/06-runbooks/local-gate.md) the gate and

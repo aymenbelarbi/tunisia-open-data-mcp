@@ -682,7 +682,7 @@ needs openculture or INS sets `TN_REFUSE_PLAINTEXT=0`.
 ### Fourteen variables the specs asked for and this family does not offer
 
 Four specs' § 8 named per-portal overrides for endpoint, request rate, cache lifetime and
-log level. **None of the fourteen exists**, and they are all the same three or four ideas
+log level. **None of them exists**, and they are all the same three or four ideas
 under four prefixes:
 
 | Spec | Asked for |
