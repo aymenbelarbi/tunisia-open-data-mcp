@@ -232,3 +232,23 @@ What the run showed:
   release notes, open with a migration note for each.
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
+
+## The 1.5.0 run on 2026-12-19
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `a2af6f6`.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.5.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,803 tests passed, 0 failed. The x86_64 archive was built (50,977,314 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- The manifest says `tool contract: NOT COMPARED`. On `main` the 1.4.0 release is a squash
+  merge titled `Version 1.4.0: …`, and the check looked only for a tag or a `Cut version`
+  subject (#427). The check was corrected after this build. Run by hand with the correction
+  on the same contract record, the comparison of 1.5.0 with 1.4.0 passes: one reworded
+  description, nothing owed. The 1.5.0 archive was not rebuilt for this.
+- This version tightens one behaviour (#228): the `governorate` filter no longer matches by
+  partial text. The changelog section, and so the release notes, open with the migration note.
+- The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
+  #55 carries the commit, the checksum and the commands for each.

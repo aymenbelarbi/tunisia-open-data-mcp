@@ -651,3 +651,159 @@ fn the_readme_holds_no_unchecked_argument_table() {
         "README.md has an argument table the guards do not read; put it in {PAGE}: {offenders:?}"
     );
 }
+
+// ---- Quality signals and the not-measured list (#361, ADR-0004) -----------------------------
+
+/// The snake_case tags of `Caveat` in the Rust source, in declaration order.
+fn envelope_caveat_tags() -> Vec<String> {
+    let source = fs::read_to_string(root().join("crates/tn-mcp-common/src/envelope.rs")).unwrap();
+    let body = source
+        .split("pub enum Caveat {")
+        .nth(1)
+        .expect("the Caveat enum")
+        .split("\n}\n")
+        .next()
+        .unwrap();
+    body.lines()
+        .filter(|l| l.starts_with("    ") && !l.starts_with("     "))
+        .filter_map(|l| {
+            let name: String = l
+                .trim()
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric())
+                .collect();
+            name.chars().next().filter(char::is_ascii_uppercase)?;
+            let mut tag = String::new();
+            for (i, c) in name.chars().enumerate() {
+                if c.is_ascii_uppercase() && i > 0 {
+                    tag.push('_');
+                }
+                tag.push(c.to_ascii_lowercase());
+            }
+            Some(tag)
+        })
+        .collect()
+}
+
+/// The tags named in the first column of the README's caveat table.
+fn readme_caveat_tags() -> Vec<String> {
+    let readme = fs::read_to_string(root().join("README.md")).unwrap();
+    readme
+        .lines()
+        .skip_while(|l| !l.starts_with("| Caveat |"))
+        .skip(2)
+        .take_while(|l| l.starts_with('|'))
+        .filter_map(|l| l.split('|').nth(1))
+        .map(|c| c.trim().trim_matches('`').to_owned())
+        .collect()
+}
+
+/// Every tool family that returns the envelope advertises the committed signals: the
+/// `source` block with `retrieved_at` (timeliness), `caveats` whose tags are exactly the
+/// envelope's (completeness, parse validity), and `warnings`. `search` and `fetch` have
+/// their own shapes and are exempt, as the README says.
+#[test]
+fn every_enveloped_tool_advertises_the_committed_quality_signals() {
+    let tags = envelope_caveat_tags();
+    assert!(tags.len() >= 6, "found {tags:?} in envelope.rs");
+    let mut checked = 0;
+    let mut problems = Vec::new();
+    for tool in golden() {
+        let props = &tool.output["properties"];
+        if props.get("data").is_none() {
+            continue;
+        }
+        checked += 1;
+        let who = format!("{} on {}", tool.name, tool.server);
+        if props["source"]["properties"].get("retrieved_at").is_none() {
+            problems.push(format!("{who}: no source.retrieved_at"));
+        }
+        if props.get("warnings").is_none() {
+            problems.push(format!("{who}: no warnings"));
+        }
+        let advertised: Vec<String> = props["caveats"]["items"]["properties"]["caveat"]["enum"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if advertised != tags {
+            problems.push(format!(
+                "{who}: caveat tags {advertised:?}, envelope has {tags:?}"
+            ));
+        }
+    }
+    assert!(checked >= 25, "only {checked} enveloped tools were found");
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// The README's caveat table names the envelope's tags and no others.
+#[test]
+fn the_readme_caveat_table_matches_the_envelope() {
+    assert_eq!(readme_caveat_tags(), envelope_caveat_tags());
+}
+
+/// ADR-0004 decision 3 lists what is not measured. The README and the compatibility policy
+/// must state each item, so the list cannot drift from the record.
+#[test]
+fn the_not_measured_list_is_stated_wherever_the_decision_says() {
+    let items = [
+        "accuracy",
+        "referential integrity",
+        "uniqueness",
+        "validity of single records",
+        "any confidence figure",
+        "completeness of a whole dataset",
+        "whether models act on caveats",
+    ];
+    for path in [
+        "docs/05-architecture/decisions/ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md",
+        "README.md",
+        "docs/01-program/COMPATIBILITY.md",
+    ] {
+        let text =
+            tn_conformance::collapse_whitespace(&fs::read_to_string(root().join(path)).unwrap())
+                .to_lowercase();
+        for item in items {
+            assert!(
+                text.contains(item),
+                "{path} does not state that {item} is not measured"
+            );
+        }
+    }
+}
+
+// ---- The current-view-only limit is stated (#373, ADR-0010 option H1) -----------------------
+
+/// The limit is stated in every binary's golden instructions (the tool text a client is
+/// sent), in the README, in the tool reference and in the known limitations. Removing the
+/// statement from any of them fails here.
+#[test]
+fn the_current_view_only_limit_is_stated_to_users_and_clients() {
+    let dir = root().join("tests/conformance/golden/instructions");
+    let mut seen = 0;
+    for entry in fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        let text = tn_conformance::collapse_whitespace(&fs::read_to_string(&path).unwrap());
+        assert!(
+            text.contains("current view only") && text.contains("as-known-at"),
+            "{} no longer states the current-view-only limit",
+            path.display()
+        );
+        seen += 1;
+    }
+    assert_eq!(seen, 8, "one instructions golden per binary");
+    for (path, needle) in [
+        ("README.md", "as-known-at"),
+        (PAGE, "They keep no history"),
+        (
+            "docs/04-ops-reference/KNOWN-LIMITATIONS.md",
+            "### The servers show the current view only",
+        ),
+    ] {
+        let text = fs::read_to_string(root().join(path)).unwrap();
+        assert!(text.contains(needle), "{path} lost `{needle}`");
+    }
+}

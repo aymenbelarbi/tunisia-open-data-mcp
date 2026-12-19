@@ -44,6 +44,7 @@ struct Contract {
     server: String,
     tools: Vec<rmcp::model::Tool>,
     instructions: String,
+    capabilities: serde_json::Value,
 }
 
 /// All eight shipped binaries: the four recommended servers, then the four single-portal
@@ -56,6 +57,7 @@ async fn contracts() -> Vec<Contract> {
         .map(|s| Contract {
             server: s.server.to_owned(),
             tools: s.tools,
+            capabilities: serde_json::to_value(&s.info.capabilities).expect("serialises"),
             instructions: s.info.instructions.unwrap_or_default(),
         })
         .collect();
@@ -64,6 +66,8 @@ async fn contracts() -> Vec<Contract> {
         all.push(Contract {
             server: name.to_owned(),
             tools: server.tool_router_surface(),
+            capabilities: serde_json::to_value(&server.get_info().capabilities)
+                .expect("serialises"),
             instructions: server.get_info().instructions.unwrap_or_default(),
         });
     }
@@ -871,4 +875,210 @@ async fn every_server_describes_itself_and_links_to_the_project() {
             surface.server
         );
     }
+}
+
+// ------------------------------------------------------------ capability register
+
+/// Rows of the register in `SECURITY-MODEL.md`: capability name and whether it is `declared`.
+fn capability_register() -> BTreeMap<String, bool> {
+    let text =
+        std::fs::read_to_string(tn_conformance::root().join("docs/01-program/SECURITY-MODEL.md"))
+            .expect("the security model");
+    text.split("## Capability register")
+        .nth(1)
+        .expect("a capability register section")
+        .lines()
+        .skip_while(|l| !l.starts_with("| Capability |"))
+        .skip(2)
+        .take_while(|l| l.starts_with('|'))
+        .map(|l| {
+            let cells: Vec<&str> = l.split('|').map(str::trim).collect();
+            let (name, status) = (
+                cells.get(1).copied().unwrap_or(""),
+                cells.get(2).copied().unwrap_or(""),
+            );
+            assert!(
+                status == "declared" || status == "declined",
+                "register status `{status}` is neither declared nor declined"
+            );
+            (name.trim_matches('`').to_owned(), status == "declared")
+        })
+        .collect()
+}
+
+/// ADR-0011 decision 6, the tripwire. A capability beyond tools, or a server-to-client
+/// request (sampling, elicitation, roots), appears only with a register row that says
+/// `declared`. Checked against what all eight binaries advertise and against the source.
+#[tokio::test]
+async fn the_capability_register_matches_what_is_declared_and_called() {
+    let register = capability_register();
+    let mut problems = Vec::new();
+
+    let mut declared_anywhere = std::collections::BTreeSet::new();
+    for contract in contracts().await {
+        let caps = contract.capabilities.as_object().expect("an object");
+        for (name, value) in caps {
+            if value.is_null() {
+                continue;
+            }
+            declared_anywhere.insert(name.clone());
+            if register.get(name) != Some(&true) {
+                problems.push(format!(
+                    "{} declares `{name}`, which the register does not mark declared",
+                    contract.server
+                ));
+            }
+        }
+    }
+    for (name, declared) in &register {
+        if *declared && !declared_anywhere.contains(name) {
+            problems.push(format!(
+                "the register says `{name}` is declared and no binary does"
+            ));
+        }
+    }
+
+    // (what the source must not contain, the register row it needs)
+    let calls: &[(&str, &str)] = &[
+        ("enable_prompts", "prompts"),
+        ("enable_resources", "resources"),
+        ("enable_completions", "completions"),
+        ("enable_logging", "logging"),
+        ("enable_tasks", "tasks"),
+        ("enable_experimental", "experimental"),
+        ("enable_sampling", "sampling"),
+        ("enable_elicitation", "elicitation"),
+        ("enable_roots", "roots"),
+        ("create_message", "sampling"),
+        ("CreateMessageRequest", "sampling"),
+        ("elicit", "elicitation"),
+        ("ElicitRequest", "elicitation"),
+        ("list_roots", "roots"),
+        ("ListRootsRequest", "roots"),
+    ];
+    let root = tn_conformance::root();
+    let mut files = Vec::new();
+    for dir in ["crates", "servers"] {
+        tn_conformance::rust_sources(&root.join(dir), &mut files);
+    }
+    assert!(
+        files.len() > 50,
+        "the source walk found {} files",
+        files.len()
+    );
+    for file in files {
+        let text = std::fs::read_to_string(&file).expect("source");
+        for (needle, row) in calls {
+            if text.contains(needle) && register.get(*row) != Some(&true) {
+                problems.push(format!(
+                    "{} uses `{needle}` but the register row `{row}` is not declared",
+                    tn_conformance::relative(&file, &root)
+                ));
+            }
+        }
+    }
+
+    assert!(
+        problems.is_empty(),
+        "\nSee the capability register in docs/01-program/SECURITY-MODEL.md (ADR-0011 decision 6):\n{}",
+        problems.join("\n")
+    );
+}
+
+// ------------------------------------------------- verbs and the identifier grammar
+
+/// The verbs ADR-0011 decision 3 allows at the start of a tool name. A new verb needs a
+/// recorded reason, so adding one here is a deliberate edit that reviewers see.
+const VERBS: &[&str] = &[
+    "search", "find", "get", "list", "read", "describe", "query", "fetch",
+];
+
+/// Every tool name is one of the allowed verbs, alone (`search`, `fetch`) or followed by
+/// `_` and a noun, across all eight binaries.
+#[tokio::test]
+async fn every_tool_name_starts_with_an_allowed_verb() {
+    let mut bad = Vec::new();
+    for contract in contracts().await {
+        for tool in &contract.tools {
+            let name = tool.name.as_ref();
+            let verb = name.split('_').next().unwrap_or_default();
+            let ok = VERBS.contains(&verb) && (name == verb || !name[verb.len() + 1..].is_empty());
+            if !ok {
+                bad.push(format!("{}: `{name}`", contract.server));
+            }
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "tool names must start with one of {VERBS:?} (ADR-0011 decision 3); a new verb needs a \
+         recorded reason:\n{}",
+        bad.join("\n")
+    );
+}
+
+/// Document identifiers: what `DocumentId::parse` accepts and refuses, kept whole in
+/// `golden/identifier-grammar.txt` with the refusal wording. A change to the grammar in
+/// `id.rs` changes this file, and the identifier policy says that is a contract change.
+#[test]
+fn the_identifier_grammar_matches_the_golden_record() {
+    use tn_mcp_common::DocumentId;
+
+    let cases = [
+        "data-gov-tn:dataset:987a03fc-e505-4e8a-acd2-5de181daa2d3",
+        "agridata:resource:189f21af-6c29-458f-bcef-8597bd82b526",
+        "environnement:sheet:anged_2024",
+        "ins:cube:A1",
+        "interieur:dataset:route-securite",
+        "x:dataset:k",
+        " ins:cube:A1\n",
+        "ins:cube",
+        "ins",
+        "",
+        ":cube:A1",
+        "ins::A1",
+        "ins:cube:",
+        "ins:table:A1",
+        "ins:Cube:A1",
+        "ins:cube:A:B",
+        "ins:cube:A/B",
+        "ins:cube:A%20B",
+        "ins:cube:A B",
+        "ins:cube:é",
+        "ins:cube:A.B",
+    ];
+    let mut seen = String::new();
+    for raw in cases {
+        let line = match DocumentId::parse(raw) {
+            Ok(id) => format!(
+                "ok portal={} kind={} key={} display={id}",
+                id.portal(),
+                id_kind(&id),
+                id.key()
+            ),
+            Err(e) => format!("refused: {}", e.message()),
+        };
+        seen.push_str(&format!("{raw:?}\t{line}\n"));
+    }
+
+    let golden = tn_conformance::root().join("tests/conformance/golden/identifier-grammar.txt");
+    if std::fs::read_to_string(&golden).ok().as_deref() != Some(seen.as_str()) {
+        let out = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("identifier-grammar.txt");
+        std::fs::create_dir_all(out.parent().expect("a parent")).expect("target dir");
+        std::fs::write(&out, &seen).expect("write what was seen");
+        panic!(
+            "the identifier grammar changed. If deliberate, read the diff and accept it with: \
+             cp {} {}",
+            out.display(),
+            golden.display()
+        );
+    }
+}
+
+fn id_kind(id: &tn_mcp_common::DocumentId) -> String {
+    // The kind is the second segment of the canonical rendering.
+    id.to_string()
+        .split(':')
+        .nth(1)
+        .unwrap_or_default()
+        .to_owned()
 }

@@ -183,6 +183,16 @@ The same API also disagrees with itself about where `SourceId` goes — an *attr
 
 ## Coverage limitations
 
+### The servers show the current view only
+
+Every answer is what the portal publishes at the moment of the call (`retrieved_at` says
+when). The servers keep no revisions, snapshots, validity periods or as-known-at queries
+([ADR-0010](../05-architecture/decisions/ADR-0010-caching-persistence-and-history.md),
+option H1). A figure a portal has since replaced cannot be asked for again, and a portal
+that withdraws a dataset leaves no copy here. A caller that needs to reproduce a result
+keeps the answer envelope, which carries the source and the retrieval time. Each server's
+instructions state this as "Current view only" (#373).
+
 ### Scanned PDFs cannot be read, and a third of a recent sample were scans
 
 `read_pdf_resource` extracts text from PDFs that have a text layer. Two samples of the national

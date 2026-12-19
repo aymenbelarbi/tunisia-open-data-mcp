@@ -317,6 +317,32 @@ same server, named by its address, answers. Removing the port check, the resolve
 code that reports the resolver's refusal as itself fails them.
 
 
+## Capability register (#374)
+
+[ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md)
+decision 6: before any MCP capability beyond tools is declared, or any server-to-client request is
+made, it needs a recorded security decision (authorisation, read-only guarantee, sanitisation, rate
+cost, client answers treated as untrusted, identifier validation) and a row here. The test
+`the_capability_register_matches_what_is_declared_and_called` in `tests/conformance/tests/protocol.rs`
+fails when a server declares a capability whose row says `declined`, when a row says `declared`
+and no binary declares it, or when the source calls the matching rmcp API (`enable_prompts`,
+`create_message`, `elicit`, `list_roots` and the like) without a `declared` row.
+
+| Capability | Status | Security decision |
+|---|---|---|
+| `tools` | declared | All tools read only, are annotated so, and pass the sanitisation and identifier guards. |
+| `prompts` | declined | F1: tools only in v1. |
+| `resources` | declined | F1: tools only in v1. |
+| `completions` | declined | F1: tools only in v1. |
+| `logging` | declined | F1: no client-controlled log level; logs go to the operator. |
+| `tasks` | declined | F1: no long-running task state. |
+| `experimental` | declined | F1: nothing outside the specification. |
+| `sampling` | declined | A server that asks the client's model for text hands portal text a second path into a prompt. |
+| `elicitation` | declined | No server asks the user anything; arguments come with the call. |
+| `roots` | declined | No server reads client file locations. |
+
+Changing a `declined` row to `declared` is the review step: write the decision in the same change.
+
 ## Personal data in relayed rows
 Rows are relayed as the portal published them ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)); no control omits or masks a column, and size limits are not a privacy control. Which datasets and columns may hold person-level data is recorded, from fixtures only and with what was not examined, in [the register of 2026-12-18](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md). The register is a survey, not a legal conclusion. What the servers keep, log and cache, and what an operator must provide, is in [`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md).
 

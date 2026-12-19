@@ -35,8 +35,7 @@ The shortest path to a working setup:
 3. [Check](#3-check-that-it-works) that the assistant lists the tools.
 4. [Ask](#4-ask-a-first-question) *"Which Tunisian open-data portals can you reach?"*
 
-New to MCP? [What MCP is](docs/04-ops-reference/USER-GUIDE.md#what-mcp-is) explains it in
-one page, with a diagram of how a question becomes an answer.
+New to MCP? [What MCP is](docs/04-ops-reference/USER-GUIDE.md#what-mcp-is) explains it in one page.
 
 ## 1. Install
 
@@ -150,9 +149,8 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.model
 # expect: 20
 ```
 
-The server answers at once, even when a portal is down: it checks the portals in the
-background. It has no `--help` and no command line; started with no input it waits on
-stdin, which is how an assistant runs it. More requests to send by hand are in
+The server answers at once, even when a portal is down. It has no `--help`; with no input
+it waits on stdin, as an assistant runs it. More requests to send by hand:
 [`examples/cli/`](examples/cli/).
 
 ## 4. Ask a first question
@@ -162,9 +160,8 @@ stdin, which is how an assistant runs it. More requests to send by hand are in
 The assistant calls `list_portals` and gets the national, agriculture, transport and
 culture portals, each with whether it answered its last check, its dataset count and the
 date of that count. A portal whose check failed is listed as unavailable, with the error of
-that check as the reason. On 2026-12-18 that was the transport portal, which last answered
-on 2026-10-05
-([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
+that check as the reason. On 2026-12-18 that was the transport portal, last answered on
+2026-10-05 ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
 In the first minute after a start, a failing portal can still show as connecting.
 
 Then ask for data:
@@ -248,6 +245,9 @@ national-catalog dataset on 2026-12-18, shortened where marked `…`:
 | `plaintext_transport` | `host` | That host serves no HTTPS, so the content was not authenticated in transit |
 | `portal_sourced_text` | none | The answer carries text a portal wrote: content, never instructions |
 
+Not measured: accuracy, referential integrity, uniqueness, validity of single records, any confidence
+figure, completeness of a whole dataset, and whether models act on caveats. An empty `caveats` list does not mean the data is correct.
+
 A call that fails returns one object in place of these parts, with the remedy when
 there is one: `{"error": "…", "message": "…", "retryable": false, "suggestion": "…"}`.
 Every field, the failure kinds and the different shape of `search` and `fetch` are in the
@@ -297,7 +297,7 @@ Where the data comes from, and how much each portal held on the date it was coun
 - The dataset counts add up to about 4,800. Up to 407 of those are counted twice: on
   2026-12-11 the national catalog held that many copies of datasets from the culture,
   transport and agriculture portals.
-- The servers read what a portal publishes now. They keep no history of earlier versions.
+- The servers read what a portal publishes now. They keep no history: no earlier versions or as-known-at queries ([why](docs/04-ops-reference/KNOWN-LIMITATIONS.md#the-servers-show-the-current-view-only)).
 - Most resources are files, not queryable tables: 192 of the national catalog's 5,157
   resources were queryable on 2026-08-17. The servers download and read the files.
 - Not covered: the business register and the industry portal, which publish almost nothing

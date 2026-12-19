@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### The README and the compatibility policy say what is not measured, and a test keeps the quality signals in step (#361)
+
+The README and `docs/01-program/COMPATIBILITY.md` now list what the result envelope does not measure: accuracy, referential integrity, uniqueness, validity of single records, any confidence figure, completeness of a whole dataset, and whether models act on caveats. An empty `caveats` list does not mean the data is correct. Three conformance tests check that every tool's output schema carries `source.retrieved_at`, `warnings` and the caveat tags of the Rust enum, that the README's caveat table matches, and that the list is stated wherever ADR-0004 says. No tool output changed.
+
+### The servers say they show the current view only (#373)
+
+Each server's instructions now end with a "Current view only" paragraph: the tools read what the portal publishes now, keep no earlier versions, and offer no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result. The README links to a new section of `docs/04-ops-reference/KNOWN-LIMITATIONS.md`, and a conformance test fails if any of these statements is removed. Only the instruction text and its golden files changed; tools and schemas are as before.
+
 ### Fixed — the contract-change check finds the previous release on `main` (#427)
 
 On `main` a release lands as a squash merge titled `Version X.Y.Z: …`, and the check looked only for a tag or a `Cut version X.Y.Z` subject, which exists only on the development branch. Without tags, the 1.5.0 release run on `main` therefore skipped the comparison with 1.4.0 and its manifest says "NOT COMPARED". `scripts/check-contract-change.sh` now accepts either subject, reads subjects only (never message bodies), matches the version's dots literally, and still prefers a tag. Run by hand at the 1.5.0 commit, the comparison with 1.4.0 passes: one reworded description, nothing owed.

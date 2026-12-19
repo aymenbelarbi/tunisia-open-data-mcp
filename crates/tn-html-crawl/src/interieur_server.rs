@@ -71,7 +71,9 @@ than a 404. That is detected and refused, so a wrong slug is an error you can se
 than an empty dataset you cannot.
 5. Titles are French and Arabic, and search matches words, not meanings: translate an \
 English query before searching, `sécurité routière` or `السلامة المرورية` rather than \
-`road safety`.";
+`road safety`.
+
+Current view only: these tools read what the portal publishes now. They keep no earlier versions, and there are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result.";
 
 /// The result window for a catalogue search.
 ///
