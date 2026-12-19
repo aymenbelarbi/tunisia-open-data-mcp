@@ -135,6 +135,7 @@ release notes list it:
 | 2026-12-18 | Row-reading tools and CKAN dataset answers gave a source update date but nothing about the period the data covers or the cadence the record declares. source.ter | #165 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-18 | Nothing in a result said which returned fields this product computed or merged. The result envelope now has an optional field_classes list, absent when empty, g | #184 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-18 | The climate tool wrote the word unknown as a unit and read readings with a bare comma replacement, so 1,234 became 1.234, and INS periods and dinar units were o | #233 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | The README rewritten for a first-time reader; its reference material moved to `docs/` | #405 | every step passed; the counts are in the pull request |
 
 ## What is next
 
