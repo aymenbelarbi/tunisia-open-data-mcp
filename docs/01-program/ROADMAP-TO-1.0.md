@@ -199,8 +199,8 @@ release notes list it:
 | 2026-12-19 | The contract-change check finds the previous release on `main` | #427 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The README and the compatibility policy say what is not measured, and a test keeps the quality signals in step | #361 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The servers say they show the current view only | #373 | every step passed; the counts are in the pull request |
-| 2026-12-19 | Only prompts and resources were checked against being declared. docs/01-program/SECURITY-MODEL.md now holds a capability register (tools declared; prompts, reso | #374 | every step passed; the counts are in the pull request |
-| 2026-12-19 | The conformance suite checked snake_case and uniqueness of tool names but no verb list, and the document identifier grammar had only unit tests. protocol.rs now | #375 | every step passed; the counts are in the pull request |
+| 2026-12-19 | A capability register, and a test that fails on an undeclared capability or client request | #374 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Tool names are checked against a verb list, and the document identifier grammar is recorded in a golden file | #375 | every step passed; the counts are in the pull request |
 
 ## What is next
 
