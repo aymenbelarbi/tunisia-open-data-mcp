@@ -207,6 +207,8 @@ has a range. A rename is a contract change under the
 - A file size is `size_bytes`, in bytes. `age_seconds` on a `stale` caveat is in seconds.
 - Source values are verbatim; what this product computed or merged is named in
   `field_classes`.
+- How numbers, nulls, dates and units are read, per result family and with the code and test
+  behind each statement, is in [`value-conventions.md`](../07-reference/value-conventions.md).
 
 **Null and omitted.** The output schema says which one a field is. A field in the schema's
 `required` list is always written, and is `null` when it has no value (a climate reading's

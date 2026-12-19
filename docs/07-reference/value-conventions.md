@@ -1,6 +1,6 @@
-# Value conventions: numbers, dates, time zone, units
+# Data semantics: result families, nulls, numbers, dates, time zone, units
 
-What the servers do with the numbers and dates they read, and what they leave exactly as the
+What the servers do with the numbers, nulls and dates they read, and what they leave exactly as the
 portal published it. Values are carried verbatim; where a normalised value exists it sits
 beside the raw one. Nothing here is a legal or statistical conclusion.
 
@@ -73,6 +73,262 @@ in it is never converted to dinars. A unit in any other form (`Million de dinars
 `transformed` in `field_classes`. Language tags for the Arabic sibling fields (`title_ar`)
 wait on the terminology decisions (#122, #123) and are not returned.
 
+## How to read the rest of this page
+
+The sections above give the number grammar, the date forms, the time-zone assumption and the
+unit rules in prose. The sections below state, for each family of results, every behaviour a
+client has to know to compare two answers, and tie each statement to the code that does it and
+the test that shows it. The statements describe the code as it is. Status is one of:
+
+- **implemented**: the code does it, and the test column names a passing test that shows it,
+  or says `untested`.
+- **intended**: decided (the ADR is named) and not yet done.
+- **unknown**: not established from the code or the recorded fixtures; the row says what is
+  missing.
+
+Code and test cells are `file#symbol`, a function, type or constant defined in that file, so
+the citation does not drift with line numbers.
+`tests/conformance/tests/data_semantics.rs` fails when a tool has no row in the first table,
+when a family used there has no section, when a record dictionary names other fields than the tool's schema, when a cited symbol is not defined in its file, or when
+the statement on quotas, tenants and billing is missing.
+
+## Result family, per tool
+
+| Tool | Family |
+|---|---|
+| `describe_ins_cube` | `ins catalogue` |
+| `fetch` on `tn-environnement-mcp` | `documents` |
+| `fetch` on `tn-ins-mcp` | `documents` |
+| `fetch` on `tn-interieur-mcp` | `documents` |
+| `fetch` on `tn-opendata-mcp` | `documents` |
+| `find_agricultural_cooperatives` | `catalogue records` |
+| `find_crop_production_data` | `catalogue records` |
+| `find_cultural_events` | `places and lines` |
+| `find_cultural_sites` | `places and lines` |
+| `find_taxi_lines` | `places and lines` |
+| `find_transport_stops` | `places and lines` |
+| `find_water_resource_data` | `catalogue records` |
+| `get_administrative_divisions` | `crawled pages` |
+| `get_climate_observations` | `climate readings` |
+| `get_dataset_metadata` | `catalogue records` |
+| `get_ins_observations` | `ins observations` |
+| `get_interior_dataset` | `crawled pages` |
+| `get_resource_schema` | `catalogue records` |
+| `list_climate_stations` | `climate readings` |
+| `list_environment_inventories` | `crawled pages` |
+| `list_ins_cubes` | `ins catalogue` |
+| `list_organizations` | `catalogue records` |
+| `list_portals` | `catalogue records` |
+| `list_themes` | `catalogue records` |
+| `query_tabular_dataset` | `datastore rows` |
+| `read_environment_inventory` | `spreadsheet tables` |
+| `read_pdf_resource` | `pdf text` |
+| `read_tabular_resource` | `spreadsheet tables` |
+| `search` on `tn-environnement-mcp` | `documents` |
+| `search` on `tn-ins-mcp` | `documents` |
+| `search` on `tn-interieur-mcp` | `documents` |
+| `search` on `tn-opendata-mcp` | `documents` |
+| `search_ins_indicators` | `ins catalogue` |
+| `search_interior_datasets` | `crawled pages` |
+| `search_tunisian_open_data` | `catalogue records` |
+
+## The families
+
+### `datastore rows`
+
+`query_tabular_dataset`. Rows come from CKAN's DataStore, which has its own types.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A row is an object keyed by the DataStore column name; each column carries `datastore_type`, the portal's own word for its type. A cell is whatever JSON value the portal sent. | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows` | `crates/tn-ckan-server/src/server.rs#a_datastore_row_keeps_nulls_empty_strings_and_numbers_as_sent` |
+| Null and empty | A JSON null stays null and an empty string stays an empty string; the two are not merged. No `value_state` field exists yet (ADR-0002 item 8 decides it; no code emits it). | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows` | `crates/tn-ckan-server/src/server.rs#a_datastore_row_keeps_nulls_empty_strings_and_numbers_as_sent` |
+| Decimal and thousands | Nothing is read. A number the portal typed as a number is a number; `47,5` in a text column stays the text `47,5`. | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows` | `crates/tn-ckan-server/src/server.rs#a_datastore_row_keeps_nulls_empty_strings_and_numbers_as_sent` |
+| Precision and rounding | None applied: the digits the portal sent are the digits returned. | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows` | `crates/tn-ckan-server/src/server.rs#a_datastore_row_keeps_nulls_empty_strings_and_numbers_as_sent` |
+| Dates and periods | Returned as the portal typed them, text or timestamp; no format is parsed or converted and no time zone is assumed. | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows` | untested |
+| Unit and scale | The DataStore states none. A unit written in a column name or a cell is the portal's; nothing is converted or scaled. | implemented | none | untested |
+
+### `spreadsheet tables`
+
+`read_tabular_resource`, `read_environment_inventory`. A CSV, XLSX or XLS file parsed when it is first read and held in a cache.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | Each cell is null, an integer, a number, a boolean or text. Each column gets a type from its data, never from a declaration: `integer`, `float`, `boolean`, `text` or `empty` (`inferred_type`). | implemented | `crates/tn-tabular/src/table.rs#Cell`, `crates/tn-tabular/src/table.rs#infer_column_type` | `crates/tn-tabular/src/table.rs#column_types_are_inferred_from_data_not_declarations` |
+| Null and empty | A blank CSV cell and an empty workbook cell are null. A workbook text cell holding only spaces is returned as text and counts as empty when the column is typed. | implemented | `crates/tn-tabular/src/parse.rs#parse_delimited`, `crates/tn-tabular/src/table.rs#is_null` | `crates/tn-tabular/src/table.rs#blank_text_counts_as_null` |
+| Decimal and thousands | One grammar for text cells: sign, digits, one `.` or `,` decimal, optional space, no-break space or narrow no-break space grouping in threes. `1 234,5` is 1234.5; `1,234`, `1,234,567` and `1.234,5` are ambiguous, stay text and are counted in a caveat; `NaN`, `1E3`, `12%` and `007` are text. See [Numbers in spreadsheet and CSV cells](#numbers-in-spreadsheet-and-csv-cells-tn-tabular). | implemented | `crates/tn-tabular/src/table.rs#read_number`, `crates/tn-tabular/src/table.rs#as_f64` | `crates/tn-tabular/src/table.rs#the_numeric_grammar_has_one_documented_outcome_per_shape`, `crates/tn-tabular/src/table.rs#a_column_of_codes_or_ambiguous_numbers_is_not_typed_as_numbers` |
+| Precision and rounding | A workbook double that an `i64` holds exactly is returned as an integer; any other is the parsed double. Nothing is rounded and the workbook's display format is not read. | implemented | `crates/tn-tabular/src/parse.rs#float_cell` | untested |
+| Dates and periods | A workbook date cell is ISO 8601 text (`2023-03-15`, with `T` and time when it has one); a date-formatted number outside what a date can be is `#INVALID_DATE:<number>` and counted, never clamped. Dates written as text are returned as written. | implemented | `crates/tn-tabular/src/parse.rs#render_excel_datetime` | `crates/tn-tabular/src/parse.rs#a_date_cell_reads_as_a_date_and_not_as_a_day_count`, `crates/tn-tabular/src/parse.rs#a_serial_past_the_end_of_the_1904_system_is_marked_not_clamped` |
+| Unit and scale | None stated or read. A unit in a header or a cell is text; nothing is converted or scaled. | implemented | none | untested |
+
+### `ins observations`
+
+`get_ins_observations`. XML from the national statistics institute, grouped into series at call time.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A series has an indicator, its attribution, a unit, coordinates (dimension id to element key, with names beside them), a frequency and points. A point has `period` (text), `value` (number or null) and `raw_value` (text, only when the value is not a number). | implemented | `crates/tn-ins-client/src/observations.rs#Point`, `crates/tn-ins-client/src/observations.rs#build` | `crates/tn-ins-client/src/observations.rs#a_value_that_does_not_parse_keeps_what_the_portal_sent` |
+| Null and empty | A cell the portal lists with no text is kept, with `value` null and `raw_value` empty: "listed and empty" is not "not mentioned". A text that is not a number (`n/a`) is kept in `raw_value`. A non-finite number is treated the same way. No marker is read as suppressed or not applicable: no source documents one (ADR-0002 item 8). | implemented | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#a_set_with_no_value_is_kept_rather_than_dropped`, `crates/tn-ins-client/src/observations.rs#a_non_numeric_value_is_reported_rather_than_dropped`, `crates/tn-ins-client/src/observations.rs#a_value_that_is_not_a_finite_number_keeps_its_text` |
+| Decimal and thousands | The value text is read with Rust's `f64` parser: a point decimal is read, a comma decimal or grouped digits are not (the text goes to `raw_value`). No recorded INS fixture holds a comma decimal, so which forms the portal sends beyond the point decimal is not known. | unknown | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#a_value_that_does_not_parse_keeps_what_the_portal_sent` |
+| Precision and rounding | No rounding. The portal's `9031580.0000000000` is read as 9031580 and the text is kept only when it does not parse, so the portal's trailing zeros are not returned. | implemented | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#values_are_parsed_but_the_portals_own_formatting_is_kept` |
+| Dates and periods | `period` is the label as sent (`2014`, `2.2014`). A label in one of those two forms also gets `period_start` and `period_end` as ISO 8601 dates; another form has none. Points are ordered oldest first when every label is one of the two forms, otherwise in the portal's order. | implemented | `crates/tn-ins-client/src/observations.rs#period_bounds`, `crates/tn-ins-client/src/observations.rs#period_key` | `crates/tn-ins-client/src/observations.rs#a_period_keeps_its_label_and_gains_iso_bounds`, `crates/tn-ins-client/src/observations.rs#values_sent_newest_first_come_out_oldest_first`, `crates/tn-ins-client/src/observations.rs#a_series_with_an_unreadable_period_keeps_the_portals_order` |
+| Unit and scale | `unit` is the portal's text. `Dt` or `DT` also gets `unit_currency: "TND"`, `millime` and `millimes` get it with `unit_is_subunit: true`. No value is converted to dinars and no scale word in a unit (`Millions de dinars`) is applied to the value: whether a number is already scaled is stated only by the unit text. | implemented | `crates/tn-ins-client/src/observations.rs#build` | `crates/tn-ins-client/src/observations.rs#a_dinar_unit_gets_a_currency_companion_and_a_millime_is_a_subunit` |
+
+### `climate readings`
+
+`get_climate_observations`, `list_climate_stations`. Long-format DataStore rows (one per measurement per hour) whose `valeur` is typed text for every station.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A reading has `observed_at` (text), `measurement` (text), `unit` (text or null), `value` (number) and `raw_value` (the portal's text). | implemented | `crates/tn-ckan-server/src/climate.rs#observation_from_row` | `crates/tn-ckan-server/src/climate.rs#a_real_row_becomes_a_typed_observation` |
+| Null and empty | A row with no unit has `unit: null`; the word `unknown` is never written. A row missing its date, measurement or value text is not reported. A `valeur` that is not a number is left out and counted in `unparseable_values`. In `list_climate_stations` a measurement with unit-less rows has `unit_not_stated: true`. | implemented | `crates/tn-ckan-server/src/climate.rs#text`, `crates/tn-ckan-server/src/climate.rs#observation_from_row` | `crates/tn-ckan-server/src/climate.rs#a_missing_unit_is_absent_rather_than_a_placeholder`, `crates/tn-ckan-server/src/climate.rs#a_row_missing_a_required_field_is_not_half_reported`, `crates/tn-ckan-server/src/climate.rs#a_missing_unit_in_the_vocabulary_is_flagged_and_not_listed`, `crates/tn-ckan-server/src/climate.rs#a_value_that_is_not_a_number_is_rejected_rather_than_coerced` |
+| Decimal and thousands | The same grammar as spreadsheet cells: `47,5` and `4 069 681` read; an ambiguous `1,234` is no reading and is counted, not read as 1.234. | implemented | `crates/tn-ckan-server/src/climate.rs#observation_from_row` | `crates/tn-ckan-server/src/climate.rs#a_comma_decimal_is_read_as_a_number`, `crates/tn-ckan-server/src/climate.rs#a_reading_keeps_its_text_and_reads_the_shared_number_grammar` |
+| Precision and rounding | No rounding; the number is the double read from `raw_value`, which is returned beside it. `NaN` and infinity are not readings. | implemented | `crates/tn-ckan-server/src/climate.rs#observation_from_row` | `crates/tn-ckan-server/src/climate.rs#a_non_finite_value_never_reaches_the_caller` |
+| Dates and periods | `observed_at` is the portal's text (`YYYY-MM-DD HH:MM:SS`) and is compared as text against `from` and `to`, which accept `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`; a bare day in `to` covers the whole day. No time zone is assumed or converted. | implemented | `crates/tn-ckan-server/src/climate.rs#within`, `crates/tn-ckan-server/src/climate.rs#bounds` | `crates/tn-ckan-server/src/climate.rs#a_bare_date_in_to_covers_the_whole_day`, `crates/tn-ckan-server/src/climate.rs#a_range_excludes_both_ends_correctly` |
+| Unit and scale | `unit` is verbatim per reading, and a station's every unit for a measurement is listed (`°C` and `°c`; `hPa` and `mm/j` for one pressure name). Nothing is normalised, converted or scaled. | implemented | `crates/tn-ckan-server/src/climate.rs#measurements_from_pairs` | `crates/tn-ckan-server/src/climate.rs#a_vocabulary_is_one_entry_per_name_with_its_units_gathered` |
+
+### `crawled pages`
+
+`get_interior_dataset`, `search_interior_datasets`, `get_administrative_divisions`, `list_environment_inventories`. HTML pages of two ministries, parsed at call time.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | Every value read from a page is text: metadata labels and values, table headers and cells, totals rows, links. The division join reads delegation, imada and governorate counts as integers. | implemented | `crates/tn-html-crawl/src/interieur.rs#parse_detail`, `crates/tn-html-crawl/src/divisions.rs#counts` | `crates/tn-html-crawl/src/interieur.rs#a_tables_header_and_rows_come_back_exactly_as_published` |
+| Null and empty | A field the page does not state is `null` in a listing. How an empty table cell is returned is not covered by a test. A count cell in the division join that is not a plain integer drops its row from that dataset's figures; no test names the case. | unknown | `crates/tn-html-crawl/src/interieur.rs#parse_listing`, `crates/tn-html-crawl/src/divisions.rs#counts` | untested |
+| Decimal and thousands | No cell is read as a number except the division counts, which accept digits only (after trimming); nothing is parsed from `1 234` or `1,234`. | implemented | `crates/tn-html-crawl/src/divisions.rs#counts` | untested |
+| Precision and rounding | None. Text is trimmed and runs of whitespace collapsed; nothing else changes. | implemented | `crates/tn-html-crawl/src/interieur.rs#collapse` | `crates/tn-html-crawl/src/interieur.rs#a_tables_header_and_rows_come_back_exactly_as_published` |
+| Dates and periods | `published` and `temporal_coverage` are the catalogue's text. Most of the catalogue dates from 2013-2015 and the coverage is returned with every result. No pattern is converted. | implemented | `crates/tn-html-crawl/src/interieur.rs#parse_listing` | `crates/tn-html-crawl/src/interieur.rs#the_published_date_does_not_carry_the_breadcrumb_separator` |
+| Unit and scale | None stated by the pages; none applied. `published_totals` are the ministry's printed totals, cell by cell, and are not checked against the data rows. | implemented | `crates/tn-html-crawl/src/interieur.rs#parse_detail` | `crates/tn-html-crawl/src/interieur.rs#the_totals_table_beside_the_data_is_returned_as_published` |
+
+### `places and lines`
+
+`find_cultural_sites`, `find_cultural_events`, `find_transport_stops`, `find_taxi_lines`. Built at call time from DataStore rows read through a pinned map or a resource title.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A place has `name`, `latitude` and `longitude` (numbers), `venue`, `category`, `source_dataset` and, with a point, `distance_km`. A line has the portal's `description` text and a governorate taken from the resource title. | implemented | `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-ckan-server/src/taxi.rs#governorate_of` | `crates/tn-ckan-server/src/places.rs#a_row_maps_through_the_portals_own_column_names` |
+| Null and empty | `venue` and `category` are absent when the mapped column is blank or unmapped. A row with no usable name or coordinates is dropped, and the caveat counts it with its reason; it is never named empty. | implemented | `crates/tn-ckan-server/src/places.rs#place_from_row` | `crates/tn-ckan-server/src/places.rs#dropped_rows_are_counted_with_their_reasons`, `crates/tn-ckan-server/src/places.rs#a_row_with_no_name_is_skipped_rather_than_named_empty` |
+| Decimal and thousands | A coordinate sent as a string is parsed, including degrees-minutes-seconds with a hemisphere marker; a garbled component is refused instead of shifted. Coordinates outside Tunisia are dropped and counted. | implemented | `crates/tn-ckan-server/src/places.rs#place_from_row` | `crates/tn-ckan-server/src/places.rs#a_coordinate_sent_as_a_string_still_parses`, `crates/tn-ckan-server/src/places.rs#degrees_minutes_seconds_parse_to_decimal` |
+| Precision and rounding | `distance_km` is the great-circle distance rounded to 0.01 km, the only number this product rounds. A coordinate is returned as read. | implemented | `crates/tn-ckan-server/src/places.rs#distance_km` | `crates/tn-ckan-server/src/places.rs#a_distance_is_rounded_to_hundredths_of_a_kilometre`, `crates/tn-ckan-server/src/places.rs#the_distance_between_tunis_and_sousse_is_about_right` |
+| Dates and periods | None: these listings carry no date except `map_validated_at`, the day the pinned map was last checked against the portal. | implemented | `crates/tn-ckan-server/src/resource_map.rs#MappedResource` | `crates/tn-ckan-server/src/places.rs#an_answer_says_when_its_map_was_last_checked` |
+| Unit and scale | Distances are kilometres, in and out. The taxi description is free text and is not split into origin, destination or fare. | implemented | `crates/tn-ckan-server/src/places.rs#distance_km` | `crates/tn-ckan-server/src/places.rs#the_distance_between_tunis_and_sousse_is_about_right` |
+
+### `catalogue records`
+
+`list_portals`, `list_themes`, `list_organizations`, `search_tunisian_open_data`, `get_dataset_metadata`, `get_resource_schema` and the three `find_*_data` tools. CKAN package, resource and field records.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | Strings, string lists and counts. A count this product makes (`resource_count`, `queryable_resource_count`, `rows` in a table listing) is an integer; `size_bytes` is the portal's. | implemented | `crates/tn-ckan-server/src/catalog.rs#summarise`, `crates/tn-ckan-server/src/catalog.rs#summarise_resource` | untested |
+| Null and empty | A value the record does not hold is `null` (never an empty string stood in for it): period and cadence on a resource, `title_ar`, `notes_ar`, `license`. A column `label` or `notes` the portal does not supply is absent. | implemented | `crates/tn-ckan-server/src/catalog.rs#summarise` | `crates/tn-ckan-server/src/server.rs#a_resource_states_the_period_and_cadence_of_its_dataset_or_null`, `crates/tn-ckan-server/src/server.rs#schema_fields_carry_the_portals_label_and_notes_verbatim` |
+| Decimal and thousands | Nothing is read as a number. | implemented | none | untested |
+| Precision and rounding | `dataset_count` on `list_portals` is a measurement with its own date (`dataset_count_measured`), not a live figure. | implemented | `crates/tn-ckan-server/src/server.rs#list_portals` | untested |
+| Dates and periods | `created`, `last_modified` and the `temporal_*` fields are the portal's text, as published; `last_modified` and `created` are the metadata record's dates, never a date of the data. `retrieved_at` is RFC 3339 in UTC. | implemented | `crates/tn-ckan-server/src/catalog.rs#summarise` | untested |
+| Unit and scale | None. | implemented | none | untested |
+
+### `ins catalogue`
+
+`list_ins_cubes`, `describe_ins_cube`, `search_ins_indicators`. XML structure and dimension documents, parsed once and cached.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | Cubes, dimensions and indicators are text ids and names; a dimension's kind is one of indicator, region, calendar or other; `measurable` is a flag. | implemented | `crates/tn-ins-client/src/catalogue.rs#parse_structure`, `crates/tn-ins-client/src/elements.rs#parse_dimension_elements` | `crates/tn-ins-client/src/elements.rs#indicators_carry_the_attribution_the_family_requires` |
+| Null and empty | `description` and `unit` are `null` when the portal states none; an indicator with no stated source says so in its attribution line instead of being left unattributed. | implemented | `crates/tn-ins-client/src/elements.rs#describe` | `crates/tn-ins-client/src/elements.rs#indicators_carry_the_attribution_the_family_requires` |
+| Dates and periods | The edit time the portal prints as `dd/mm/yyyy hh:mm:ss` is written in the attribution sentence as ISO 8601 with its label. `last_updated` on a dimension is the portal's text. | implemented | `crates/tn-ins-client/src/elements.rs#metadata_edit_time` | `crates/tn-ins-client/src/elements.rs#the_attribution_labels_the_edit_time_and_writes_it_as_iso_8601` |
+| Unit and scale | `unit` is the portal's text. Names and descriptions are returned as published, including the markup and encoding faults the portal has (see the limitations page). | implemented | none | untested |
+
+### `pdf text`
+
+`read_pdf_resource`. The text layer of a PDF, extracted when the file is first read.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | Pages of text, numbered; a page with no text layer is named, a PDF that is an image is refused. | implemented | `crates/tn-tabular/src/pdf.rs#extract_pages`, `crates/tn-tabular/src/pdf.rs#reads_as_text` | `crates/tn-ckan-server/src/rows.rs#textless_pages_in_the_window_are_named` |
+| Numbers, dates and units | Nothing in the text is read as a number, a date or a unit; a table in a PDF comes back as the text the extractor found. | implemented | `crates/tn-tabular/src/pdf.rs#extract_pages` | untested |
+
+### `documents`
+
+`search` and `fetch` on each server. Hits and rendered documents for clients that can only call these two.
+
+| Topic | Statement | Status | Code | Test |
+|---|---|---|---|---|
+| Type model | A hit is an opaque id, a title, a text snippet, a url and `terms`; a document is the same with the whole text. The text is the result of a read tool rendered as text under a fixed notice that it is portal data. | implemented | `crates/tn-mcp-common/src/id.rs#DocumentId` | untested |
+| Numbers, dates and units | As the tool the document renders: nothing is added. | implemented | none | untested |
+
+## Field dictionary
+
+The result envelope is described in [the tool reference](../04-ops-reference/TOOL-REFERENCE.md#what-every-result-carries)
+(`data`, `source`, `caveats`, `warnings`, `field_classes`); its fields are all interface-owned.
+The records below are the ones whose values clients compare. A field's presence is read from
+the tool's output schema and checked against it by `tests/conformance/tests/data_semantics.rs`
+(`the_record_dictionaries_name_the_fields_and_presence_of_the_schemas`): *always* is a field in
+the schema's `required` list that is not nullable, *always, `null` when empty* is one that is
+required and nullable, and *omitted when empty* is not required. The meaning column is prose.
+
+### Climate reading: `get_climate_observations`, `data.observations[]`
+
+| Field | Type | Presence | Meaning |
+|---|---|---|---|
+| `measurement` | text | always | The station's name for what was measured, as the portal writes it. Stations do not share a vocabulary. |
+| `observed_at` | text | always | The portal's date and time text, `YYYY-MM-DD HH:MM:SS`, with no time zone. |
+| `raw_value` | text | always | The reading as the portal wrote it. |
+| `unit` | text | always, `null` when empty | The portal's unit text; `null` when the row states none, which is not a claim that the reading has no unit. |
+| `value` | number | always | The number read from `raw_value` by the shared grammar; declared `transformed` in `field_classes`. |
+
+### Taxi line: `find_taxi_lines`, `data.lines[]`
+
+| Field | Type | Presence | Meaning |
+|---|---|---|---|
+| `description` | text | always | The portal's free-text description of one collective-taxi line, verbatim; not split into origin, destination or number. |
+| `from_consumed_header` | boolean | always | `true` for the one line per resource that the portal stored as the column name because its header row was consumed. |
+| `governorate` | text | always, `null` when empty | The governorate the resource's title names; `null` when the title names none. |
+| `source_resource` | text | always | The title of the resource the line was read from. |
+
+### INS series: `get_ins_observations`, `data.series[]`
+
+| Field | Type | Presence | Meaning |
+|---|---|---|---|
+| `attribution` | text | always | The source line the portal states for the indicator; a series is never returned without one. |
+| `coordinate_labels` | object | omitted when empty | Dimension id to the element's name, for the coordinates whose names were read. |
+| `coordinates` | object | omitted when empty | The other dimensions: dimension id to element key. |
+| `frequency` | `annual`, `monthly` or an object | always | The period frequency from the portal's period prefix; an unseen prefix is kept as `{ "other": <text> }`. |
+| `indicator` | text | always | The indicator's name. |
+| `indicator_key` | text | always | The indicator's numeric key as text. |
+| `points` | list | always | The values, oldest first when every period label reads as `yyyy` or `m.yyyy`. |
+| `unit` | text | omitted when empty | The portal's unit text; scale words in it are not applied to the values. |
+| `unit_currency` | text | omitted when empty | `TND` when the unit is `Dt` or `DT`, or `millime` or `millimes`; declared `transformed`. |
+| `unit_is_subunit` | boolean | omitted when empty | `true` for `millime` and `millimes`; declared `transformed`. |
+
+### INS point: `get_ins_observations`, `data.series[].points[]`
+
+| Field | Type | Presence | Meaning |
+|---|---|---|---|
+| `period` | text | always | The period label as the portal sent it (`2014`, `2.2014`). |
+| `period_end` | text | omitted when empty | The last day of the period as an ISO 8601 date, for the two documented label forms; declared `transformed`. |
+| `period_start` | text | omitted when empty | The first day, likewise. |
+| `raw_value` | text | omitted when empty | The value's text, only when it is not a number. |
+| `value` | number | always, `null` when empty | The number read from the portal's text; `null` when there is none or it is not a finite number. |
+
+## What is done when a file is parsed, at call time, and never
+
+| When | What | Why |
+|---|---|---|
+| When a file is parsed (once, then cached with the parsed file) | CSV separator and character-set guess, header-row guess, cell typing, column type inference, workbook dates to ISO 8601, cell and row truncation, PDF text extraction; the INS cube list and the indicator dimension. | The parse is the expensive step and its result does not depend on the question asked, so it is done once and every window and filter reads the same table. |
+| At call time | Windowing (`offset`, `limit`, `from_page`), filtering and text matching (ignoring case and accents), sorting, the number reading of climate readings, INS series grouping and period dates, the Interior division join, `distance_km`, caveats and the cleaning of portal text. | These depend on the arguments, or must reflect what the portal holds now. |
+| Never | Converting a unit or a currency, scaling a value by a word in its unit, rounding a source value, aggregating or computing a statistic, converting a time zone, choosing a locale to read an ambiguous number, filling or imputing a missing value, removing duplicate rows, translating or splitting free text, linking records across sources by anything but the name the Interior join keys on. | ADR-0002 item 7: a normalised value appears beside the raw one only for a source form listed on this page, and the other conversions are out of scope because each would assert something the source did not. |
+
+## Not supported: per-client quotas, tenants and billing
+
+Per-client quotas, tenants and billing are not supported. One deployment serves one operator
+and one trust domain; it records no usage per caller, has no customers, plans or entitlements,
+and bills nothing ([ADR-0008](../05-architecture/decisions/ADR-0008-tenancy-entitlements-and-metering.md)).
+The limits that exist are technical and global (per-portal outbound rate limits, per-call row
+and byte budgets and the remote edge's request limiter), not an allowance per client; fairness
+between callers is for the operator's proxy ([`TRANSPORTS.md`](../01-program/TRANSPORTS.md)).
+This is the present position, not a promise of a later one.
+
 Review: the Data Steward's review of these representations is not recorded yet. The
 contract was drafted from the forms in the recorded fixtures and the ADR-0002 and ADR-0003
 decisions, and stays open for that review.
+The Technical Lead's review of this page, and the Data Steward's review of the unit and scale
+statements, are likewise not recorded. Each status above is the author's reading of the code
+and the recorded fixtures.

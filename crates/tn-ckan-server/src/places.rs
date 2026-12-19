@@ -2288,6 +2288,56 @@ mod tests {
         }
     }
 
+    /// #234: a distance is rounded to two decimals of a kilometre, and is the only number
+    /// this product rounds; a coordinate is returned as read.
+    #[allow(clippy::indexing_slicing)] // indexes JSON the test just built
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_distance_is_rounded_to_hundredths_of_a_kilometre() {
+        let rows: Vec<serde_json::Value> = (0..4)
+            .map(|i| {
+                serde_json::json!({
+                    "nom": format!("Arrêt {i}"),
+                    "lat": 36.8 + f64::from(i) * 0.00137,
+                    "lon": 10.18,
+                })
+            })
+            .collect();
+        let (client, map) = stops_portal_holding(rows, "2999-01-01").await;
+        let args = FindArgs {
+            query: None,
+            near_latitude: Some(36.8),
+            near_longitude: Some(10.18),
+            within_km: None,
+            limit: Some(10),
+            offset: None,
+        };
+        let found = find_in(
+            &client,
+            &map,
+            crate::PortalId::Transport,
+            "stops",
+            &args,
+            &listing_cache(),
+        )
+        .await
+        .expect("an answer");
+        let json = serde_json::to_value(&found).expect("serialises");
+        let places = json["data"]["places"].as_array().expect("places");
+        assert_eq!(places.len(), 4);
+        for place in places {
+            let km = place["distance_km"].as_f64().expect("a distance");
+            assert!(
+                (km * 100.0 - (km * 100.0).round()).abs() < 1e-9,
+                "{km} is not a whole number of hundredths"
+            );
+        }
+        // The coordinate is not rounded: 36.8 + 3 * 0.00137.
+        let last = places.last().expect("a last place")["latitude"]
+            .as_f64()
+            .expect("latitude");
+        assert!((last - (36.8 + 3.0 * 0.00137)).abs() < 1e-12, "{last}");
+    }
+
     /// #203: a column the portal renames changes what the answer holds, never what the
     /// answer is made of. The keys of a place and the fields of the answer are named by
     /// this product; a renamed `venue` column empties that source-owned value, and a

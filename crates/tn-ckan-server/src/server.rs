@@ -2480,6 +2480,82 @@ pub(crate) mod tests {
         CkanMcpServer::new("test", Arc::new(registry))
     }
 
+    /// #234: a DataStore row is carried as the portal typed it. A JSON null stays null, an
+    /// empty string stays an empty string (the two are not merged), and a number stays a
+    /// number with the digits the portal sent, a comma decimal in text stays text; a column's type is the portal's own word for it.
+    #[allow(clippy::indexing_slicing)] // indexes JSON the test just built
+    #[tokio::test]
+    async fn a_datastore_row_keeps_nulls_empty_strings_and_numbers_as_sent() {
+        let resource_id = "c7b11fad-3da8-4f67-a8da-c7ef33cd1233";
+        let resource = serde_json::json!({
+            "id": resource_id,
+            "package_id": "0b0e1b7a-0000-4000-8000-000000000001",
+            "name": "r",
+            "url": "https://catalog.data.gov.tn/r.csv",
+            "format": "CSV",
+            "datastore_active": true,
+        });
+        let rows = serde_json::json!({
+            "success": true,
+            "result": {
+                "resource_id": resource_id,
+                "fields": [
+                    { "id": "_id", "type": "int" },
+                    { "id": "missing", "type": "text" },
+                    { "id": "blank", "type": "text" },
+                    { "id": "amount", "type": "numeric" },
+                    { "id": "written", "type": "text" },
+                ],
+                "records": [{
+                    "_id": 1, "missing": null, "blank": "", "amount": 3.5, "written": "47,5"
+                }],
+                "total": 1,
+            },
+        });
+        let server = server_routing(vec![
+            (
+                "resource_show",
+                serde_json::json!({ "success": true, "result": resource }).to_string(),
+            ),
+            ("datastore_search", rows.to_string()),
+        ])
+        .await;
+        let args = serde_json::from_value(serde_json::json!({ "resource_id": resource_id }))
+            .expect("args");
+        let answer = server
+            .query_tabular_dataset(Parameters(args))
+            .await
+            .expect("an answer");
+        let json = serde_json::to_value(&answer.0).expect("serialises");
+        let columns: Vec<(&str, &str)> = json["data"]["columns"]
+            .as_array()
+            .expect("columns")
+            .iter()
+            .map(|c| {
+                (
+                    c["name"].as_str().expect("name"),
+                    c["datastore_type"].as_str().expect("type"),
+                )
+            })
+            .collect();
+        assert_eq!(
+            columns,
+            [
+                ("_id", "int"),
+                ("missing", "text"),
+                ("blank", "text"),
+                ("amount", "numeric"),
+                ("written", "text"),
+            ]
+        );
+        assert_eq!(
+            json["data"]["rows"][0],
+            serde_json::json!({
+                "_id": 1, "missing": null, "blank": "", "amount": 3.5, "written": "47,5"
+            })
+        );
+    }
+
     /// #154: `query_tabular_dataset` follows the one past-the-end rule when DataStore
     /// reports a total: an offset at the last row works, one at or beyond the total is
     /// refused rather than answered with an empty page.
