@@ -123,6 +123,12 @@ pub struct HealthReport {
     pub upstream: UpstreamCounts,
     /// Cache lookups since startup.
     pub cache: CacheCounts,
+    /// Requests refused for want of a valid bearer token since startup. A rising count
+    /// is someone presenting a wrong or removed token; the log says from which peer.
+    pub auth_failures: u64,
+    /// Requests refused with `429` since startup, because a caller's or the whole
+    /// server's rate limit was spent.
+    pub rate_limited: u64,
 }
 
 /// Portal-request totals.
@@ -208,6 +214,8 @@ impl HealthReport {
                 stale_served: snapshot.cache_stale_served,
                 incomplete_refreshes: snapshot.cache_incomplete_refreshes,
             },
+            auth_failures: snapshot.auth_failures,
+            rate_limited: snapshot.rate_limited,
         }
     }
 

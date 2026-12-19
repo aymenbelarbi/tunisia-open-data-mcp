@@ -209,6 +209,17 @@ them, is marked unavailable for that reason and checked again five minutes later
 `upstream.retries` counts retries, not requests: one answered on its fourth attempt adds
 three.
 
+The body also carries `auth_failures`, the requests refused for want of a valid token, and
+`rate_limited`, the requests refused with `429`, both counted since the process started and
+both in the metrics snapshot too. **Refused requests are logged with the peer address**, as
+`peer=<ip>` on the `request refused` (a `401`) and `rate limited` (a `429`) lines, and a
+`429` line also names the token label. To keep a flood from writing a line per request, the
+first ten refusals of one kind from one peer in a minute are logged and after that one in a
+hundred is, each line saying how many were left out (`lines_left_out`); the counters still
+count every refusal. **Nobody is blocked** for failing authentication: behind a reverse
+proxy the peer address is the proxy's, and refusing it would lock out every client behind
+it. Find a prober in the log, then block its address at the proxy or the firewall.
+
 ### Token rotation and compromise
 
 `TN_MCP_TOKEN` and `TN_MCP_TOKEN_FILE` take a list, so no client is refused during a

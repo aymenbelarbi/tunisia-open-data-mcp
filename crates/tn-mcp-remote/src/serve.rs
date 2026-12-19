@@ -56,6 +56,7 @@ use tower_service::Service as _;
 use crate::auth::Authenticator;
 use crate::config::RemoteConfig;
 use crate::health::{HealthReport, PortalReporter};
+use crate::refusals::{Decision, Kind, RefusalLog};
 
 /// The body type rmcp's service returns, which everything here must match.
 type ServedBody = BoxBody<Bytes, Infallible>;
@@ -94,6 +95,7 @@ struct Edge<S> {
     server: String,
     authenticator: Authenticator,
     limiter: Arc<DefaultDirectRateLimiter>,
+    refusals: Arc<RefusalLog>,
     metrics: Arc<Metrics>,
     portals: PortalReporter,
     mcp: StreamableHttpService<S, LocalSessionManager>,
@@ -111,6 +113,7 @@ impl<S> Clone for Edge<S> {
             server: self.server.clone(),
             authenticator: self.authenticator.clone(),
             limiter: Arc::clone(&self.limiter),
+            refusals: Arc::clone(&self.refusals),
             metrics: Arc::clone(&self.metrics),
             portals: self.portals.clone(),
             mcp: self.mcp.clone(),
@@ -210,6 +213,7 @@ where
             Quota::per_second(positive(config.requests_per_second))
                 .allow_burst(positive(config.burst)),
         )),
+        refusals: Arc::new(RefusalLog::new()),
         metrics: Arc::clone(&metrics),
         portals,
         mcp,
@@ -319,7 +323,7 @@ where
                 hyper::service::service_fn(move |request| {
                     marker.store(true, std::sync::atomic::Ordering::Relaxed);
                     let edge = edge.clone();
-                    async move { Ok::<_, Infallible>(route(edge, request).await) }
+                    async move { Ok::<_, Infallible>(route(edge, request, peer.ip()).await) }
                 }),
             );
             // Watched from the start, so a shutdown closes it at once rather than after
@@ -373,7 +377,11 @@ where
 }
 
 /// Route one request.
-async fn route<S>(mut edge: Edge<S>, request: Request<Incoming>) -> Response<ServedBody>
+async fn route<S>(
+    mut edge: Edge<S>,
+    request: Request<Incoming>,
+    peer: std::net::IpAddr,
+) -> Response<ServedBody>
 where
     S: ServerHandler + Send + 'static,
 {
@@ -393,24 +401,23 @@ where
             return json(StatusCode::OK, r#"{"status":"ok"}"#);
         }
         (&Method::GET, READY_PATH) => {
-            let report = HealthReport::build(
-                &edge.server,
-                edge.authenticator.mode(),
-                &edge.metrics,
-                edge.portals.read(),
-            );
             let presented = request
                 .headers()
                 .get(http::header::AUTHORIZATION)
                 .and_then(|value| value.to_str().ok());
             let may_call = edge.authenticator.check(presented).is_ok();
+            // Built only for a caller who may see it: the counters and the portal list
+            // cost a lock and a read each, and an anonymous probe does not get them.
             if edge.readyz_detail || may_call {
+                let report = HealthReport::build(
+                    &edge.server,
+                    edge.authenticator.mode(),
+                    &edge.metrics,
+                    edge.portals.read(),
+                );
                 return json(StatusCode::OK, &report.to_json());
             }
-            return json(
-                StatusCode::OK,
-                &serde_json::json!({ "status": report.status }).to_string(),
-            );
+            return json(StatusCode::OK, r#"{"status":"ok"}"#);
         }
         _ => {}
     }
@@ -432,7 +439,22 @@ where
         Err(failure) => {
             // The reason is logged, not returned: distinguishing "missing" from
             // "wrong" in the response would be a free oracle.
-            tracing::warn!(reason = failure.as_str(), "request refused");
+            edge.metrics.record_auth_failure();
+            if let Decision::Log {
+                in_window,
+                suppressed,
+            } = edge
+                .refusals
+                .observe(Kind::AuthFailure, peer, std::time::Instant::now())
+            {
+                tracing::warn!(
+                    reason = failure.as_str(),
+                    %peer,
+                    refused_from_peer_this_minute = in_window,
+                    lines_left_out = suppressed,
+                    "request refused"
+                );
+            }
             return unauthorized();
         }
     };
@@ -444,7 +466,23 @@ where
             .wait_time_from(governor::clock::DefaultClock::default().now())
             .as_secs()
             .max(1);
-        tracing::warn!(retry_after_seconds = after, "rate limited");
+        edge.metrics.record_rate_limited();
+        if let Decision::Log {
+            in_window,
+            suppressed,
+        } = edge
+            .refusals
+            .observe(Kind::RateLimited, peer, std::time::Instant::now())
+        {
+            tracing::warn!(
+                retry_after_seconds = after,
+                token = %label,
+                %peer,
+                refused_to_peer_this_minute = in_window,
+                lines_left_out = suppressed,
+                "rate limited"
+            );
+        }
         return retry_after(after);
     }
 

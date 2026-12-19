@@ -67,6 +67,7 @@
 pub mod auth;
 pub mod config;
 pub mod health;
+pub mod refusals;
 pub mod reload;
 pub mod runtime;
 pub mod serve;
