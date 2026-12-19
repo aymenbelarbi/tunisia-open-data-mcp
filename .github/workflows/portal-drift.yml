@@ -73,7 +73,7 @@ jobs:
     # 20-minute per-suite cap covers both measurements of the slowest suite.
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # Nothing here pushes; a token left in .git/config is one a step could misuse.
           persist-credentials: false
