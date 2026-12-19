@@ -76,7 +76,7 @@ and is answered at once.
 | `list_portals` | none: it reports each portal as last checked; waits up to 3 s for portals still on their first check | 0 |
 | `list_themes` | `group_list` | 1 |
 | `list_organizations` | `organization_list` | 1 |
-| `search_tunisian_open_data` | `package_search` | 1 |
+| `search_tunisian_open_data` | `package_search`; with a `format` argument, first a `package_search` with `rows=0` that asks the portal how it spells its formats | 1, or 2 with `format` |
 | `get_dataset_metadata` | `package_show` | 1 |
 | `get_resource_schema` | `resource_show`, `package_show` of the parent for the source terms, then `datastore_search` with `limit=1` | 2–3 |
 | `query_tabular_dataset` | `resource_show`, `package_show` of the parent, then `datastore_search` | 2–3 |

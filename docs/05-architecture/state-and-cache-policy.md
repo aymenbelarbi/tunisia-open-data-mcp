@@ -260,8 +260,11 @@ ever collide with it, without a runtime check.
   its failure kind, in the result's caveat. The agridata inspection stops reading schemas
   once `limit` tables are collected. Row queries and observation reads are live.
 - **Anything partial.** Not a policy — there is no API for it.
-- **Resource maps** (`resources.toml`). Committed to git and validated at startup, not
-  fetched.
+- **Resource maps** (`crates/tn-ckan-server/resources/openculture.toml` and `transport.toml`).
+  Committed to git and compiled in, not fetched. They are not checked at startup: a tool
+  compares a mapped resource with the portal when it is called, and the check that every
+  mapped resource still resolves is a live test
+  ([`startup.md`](../06-runbooks/startup.md)).
 - **Secrets.** This family reads public data and holds no credentials. If a deployment adds
   authentication at the MCP edge, those credentials stay out of the cache and out of logs
   (`tn_mcp_security::Redacted`).
