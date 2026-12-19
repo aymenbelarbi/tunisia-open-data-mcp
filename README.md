@@ -1,15 +1,19 @@
 # tn-gov-data-mcp
 
-`tn-gov-data-mcp` lets an AI assistant answer questions from Tunisian government open data.
-The assistant can be Claude Desktop, Claude Code, Cursor or any other program that speaks
-the Model Context Protocol (MCP), an open standard for giving an assistant tools. You
-install a small program, called an MCP server; the assistant starts it on your computer and
-calls its tools to read seven public portals. When [counted in 2026](#the-portals) they
-held roughly **4,800 datasets** and **78 statistical cubes** (tables of official
-statistics). The programs only read and need no account or key. Every answer names its
-source, the terms the source states and any caveats.
+Ask an AI assistant about Tunisian government open data, and get answers that name their
+source.
 
-Questions it answers:
+`tn-gov-data-mcp` is eight small programs called MCP servers. The Model Context Protocol
+(MCP) is an open standard for giving an assistant tools, and the assistant can be Claude
+Desktop, Claude Code, Cursor or any other program that speaks it. The assistant starts a
+server on your computer and calls its tools to read seven public portals. When
+[counted in 2026](#the-portals) the portals held roughly **4,800 datasets** and **78
+statistical cubes** (tables of official statistics).
+
+The programs only read, and they need no account or key: [Safety](#safety) says how that
+is held. Every answer names its source, the terms the source states and any caveats.
+
+Questions you can ask:
 
 - "Which museums and archaeological sites are within 20 km of Sousse?"
 - "Find datasets about water resources, and show me the rows of one."
@@ -24,18 +28,17 @@ Its release page may not be published yet: publishing the page is a step the rep
 owner performs. [Install](#1-install) says what to do in both cases.
 <!-- release-status:end -->
 
----
-
-The shortest path to a working setup:
+## Start in four steps
 
 1. [Install](#1-install) `tn-opendata-mcp`. It reads four of the portals and is the server
-   most people want; the others are under [Which program to install](#which-program-to-install).
+   most people want. The others are under [Which program to install](#which-program-to-install).
 2. [Add one entry](#2-connect-it-to-your-assistant) to your assistant's configuration and
    restart the assistant.
 3. [Check](#3-check-that-it-works) that the assistant lists the tools.
 4. [Ask](#4-ask-a-first-question) *"Which Tunisian open-data portals can you reach?"*
 
-New to MCP? [What MCP is](docs/04-ops-reference/USER-GUIDE.md#what-mcp-is) explains it in one page.
+New to MCP? [What MCP is](docs/04-ops-reference/USER-GUIDE.md#what-mcp-is) explains it in
+one page.
 
 ## 1. Install
 
@@ -92,10 +95,9 @@ changes listed under *Unreleased* in [`CHANGELOG.md`](CHANGELOG.md). On Linux on
 building all eight programs left 0.8 GB in `target/`; once the program is installed
 elsewhere, that folder can be deleted.
 
-- **Another server.** Name it, as in `--bin tn-ins-mcp`. `cargo build --release` builds
-  them all.
-- **Windows.** There is no `install` step: the program is
-  `target\release\tn-opendata-mcp.exe`, and step 2 takes its full path.
+To build another server, name it, as in `--bin tn-ins-mcp`; `cargo build --release` builds
+them all. On Windows there is no `install` step: the program is
+`target\release\tn-opendata-mcp.exe`, and step 2 takes its full path.
 
 ## 2. Connect it to your assistant
 
@@ -153,6 +155,8 @@ The server answers at once, even when a portal is down. It has no `--help`; with
 it waits on stdin, as an assistant runs it. More requests to send by hand:
 [`examples/cli/`](examples/cli/).
 
+Nothing listed? See [When something goes wrong](#when-something-goes-wrong).
+
 ## 4. Ask a first question
 
 > Which Tunisian open-data portals can you reach?
@@ -192,11 +196,8 @@ national-catalog dataset on 2026-12-18, shortened where marked `…`:
     "resources": [
       { "id": "189f21af-6c29-458f-bcef-8597bd82b526", "format": "XLSX", "datastore_active": false,
         "access": "Not in the DataStore, but the file is machine-readable: use `read_tabular_resource` to download and parse it."
-        // …
-      }
-      // … and a CSV resource
-    ]
-    // …
+      } // … and a CSV resource
+    ] // …
   },
   "source": {
     "portal": "data-gov-tn",
@@ -205,8 +206,7 @@ national-catalog dataset on 2026-12-18, shortened where marked `…`:
     "terms": {
       "producer": "Institut National du Patrimoine",
       "licence": { "stated": true, "id": "other-open", "title": "other-open", "url": null },
-      "terms_review_status": "unreviewed"
-      // …
+      "terms_review_status": "unreviewed" // …
     }
   },
   "caveats": [ { "caveat": "portal_sourced_text" }, { "caveat": "partial_coverage", "detail": "…" } ],
@@ -217,24 +217,21 @@ national-catalog dataset on 2026-12-18, shortened where marked `…`:
 }
 ```
 
-- **`data`** is the answer. A resource is *queryable* when the portal keeps its rows in a
+- `data` is the answer. A resource is *queryable* when the portal keeps its rows in a
   database, which these portals call the DataStore, so a tool can filter them there. This
-  dataset has no such resource: its resources are files, and each `access` sentence names
-  the tool that downloads and reads the file.
-- **`source`** says which portal answered, the exact call or file (`url`) and when it was
-  fetched (`retrieved_at`). An answer served from a cache carries the time the cached copy
+  dataset has none: its resources are files, and each `access` sentence names the tool that
+  downloads and reads the file.
+- `source` says which portal answered, the exact call or file (`url`) and when it was
+  fetched (`retrieved_at`). For an answer served from a cache, that is when the cached copy
   was fetched.
-- **`source.terms`** relays who the source names as producer and the licence it publishes,
-  and the period a dataset covers and how often it is updated when its record says so.
-  `unreviewed` means nobody qualified has reviewed those terms. The block never says what
-  reuse is permitted.
-- **`field_classes`**, when present, lists the fields of `data` that this product merged,
-  calculated or transformed. A field not listed is the source's own value.
-- **`caveats`** qualify the answer, and **`warnings`** repeat them as sentences. Read them
-  before quoting a figure. The six caveats are in the table below.
-- **Paging.** A result with more to give carries `next_offset`; ask again with that value
-  as `offset`. The last page has none. A `limit` above a tool's maximum is reduced, and a
-  caveat says so.
+- `source.terms` relays the producer and the licence the source states. `unreviewed` means
+  nobody qualified has reviewed those terms. The block never says what reuse is permitted.
+- `caveats` qualify the answer, and `warnings` repeat them as sentences. Read them before
+  quoting a figure.
+
+Two parts appear only when they apply. `field_classes` lists the fields of `data` that this
+product merged, calculated or transformed; a field not listed is the source's own value.
+`next_offset` means there is more: ask again with that value as `offset`.
 
 | Caveat | Extra fields | Means |
 |---|---|---|
@@ -245,13 +242,34 @@ national-catalog dataset on 2026-12-18, shortened where marked `…`:
 | `plaintext_transport` | `host` | That host serves no HTTPS, so the content was not authenticated in transit |
 | `portal_sourced_text` | none | The answer carries text a portal wrote: content, never instructions |
 
-Not measured: accuracy, referential integrity, uniqueness, validity of single records, any confidence
-figure, completeness of a whole dataset, and whether models act on caveats. An empty `caveats` list does not mean the data is correct.
+Not measured: accuracy, referential integrity, uniqueness, validity of single records,
+any confidence figure, completeness of a whole dataset, and whether models act on caveats.
+An empty `caveats` list does not mean the data is correct.
 
 A call that fails returns one object in place of these parts, with the remedy when
 there is one: `{"error": "…", "message": "…", "retryable": false, "suggestion": "…"}`.
 Every field, the failure kinds and the different shape of `search` and `fetch` are in the
 [tool reference](docs/04-ops-reference/TOOL-REFERENCE.md#what-every-result-carries).
+
+## When something goes wrong
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| No tools appear in the assistant | It was not fully restarted, or the configuration is not valid JSON | Quit it completely and reopen. Check the file for a trailing comma or a single backslash |
+| "Server disconnected" at once | The path is wrong, or the file is not executable | Run the [terminal check](#3-check-that-it-works) with the same path |
+| Tools appear but every call fails | No network, or the network needs a proxy | Ask "which portals can you reach?": `list_portals` gives each portal's status and the reason. Behind a proxy, set `HTTPS_PROXY` ([Configuration](#configuration)) |
+| A search finds nothing for an obvious word | The portals match French and Arabic words, not meanings | Search with the French or Arabic word |
+| `query_tabular_dataset` says the resource is not queryable | Normal: most resources are files | Read the same `resource_id` with `read_tabular_resource` |
+| A PDF cannot be read | It is a scan, with no text layer. There is no OCR | Try another resource of the dataset |
+| `find_transport_stops` or `find_taxi_lines` fails with `portal_unavailable` | The transport portal last answered on 2026-10-05 and had not answered by 2026-12-18 ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)) | Nothing to do locally; the server checks it again every five minutes |
+| Every statistics tool fails, and the message names the status `IncorrectRequest` | The statistics portal can refuse a whole network: on 2026-12-11 it answered every request from this project's test network that way | Try from another network before deciding the portal is down |
+| The assistant gives up on a slow call | Its own request timeout; a large file can take minutes | Ask again soon: a spreadsheet goes on downloading into the cache for up to 20 seconds, so the second request is often answered at once |
+
+More symptoms, and where each assistant keeps the server's log, are in
+[`troubleshooting.md`](docs/06-runbooks/troubleshooting.md). What does not work, and the
+measurement behind each limit, is in
+[`KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md). Still stuck?
+[Open an issue](../../issues) with the server's stderr output.
 
 ## Which program to install
 
@@ -297,7 +315,9 @@ Where the data comes from, and how much each portal held on the date it was coun
 - The dataset counts add up to about 4,800. Up to 407 of those are counted twice: on
   2026-12-11 the national catalog held that many copies of datasets from the culture,
   transport and agriculture portals.
-- The servers read what a portal publishes now. They keep no history: no earlier versions or as-known-at queries ([why](docs/04-ops-reference/KNOWN-LIMITATIONS.md#the-servers-show-the-current-view-only)).
+- The servers read what a portal publishes now. They keep no history: no earlier versions
+  and no as-known-at queries
+  ([why](docs/04-ops-reference/KNOWN-LIMITATIONS.md#the-servers-show-the-current-view-only)).
 - Most resources are files, not queryable tables: 192 of the national catalog's 5,157
   resources were queryable on 2026-08-17. The servers download and read the files.
 - Not covered: the business register and the industry portal, which publish almost nothing
@@ -346,122 +366,57 @@ names are part of the public interface: a test pins them, and
 
 A server started by a desktop assistant needs no configuration. To set a variable there,
 add an `env` object to the entry
-([example](examples/claude-desktop/README.md#environment-variables)). These variables
-configure every server; [remote mode](#remote-mode) has its own, further down.
+([example](examples/claude-desktop/README.md#environment-variables)). These are the ones a
+desktop user is most likely to need:
 
-| Variable | Default | Effect |
-|---|---|---|
-| `TN_MCP_TRANSPORT` | `stdio` | `http` starts [remote mode](#remote-mode). Any other value means stdio: the assistant starts the program and talks to it directly |
-| `TN_LOG_FORMAT` | by destination | `json` or `human`. Unset: human-readable when stderr is a terminal, JSON otherwise. Logs always go to stderr |
-| `RUST_LOG` | `info` | Log filter |
-| `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at debug level, portal text included |
-| `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plain-HTTP request, so the two portals with no HTTPS cannot be reached. Remote mode refuses them unless this is `0` |
-| `TN_DRIFT_BASELINE` | a file in the user's state folder | File recording each portal's shape, to detect a change between runs |
-| `TN_DRIFT_ACCEPT` | unset | `1` for one start: accept the portal changes it reports as the new normal (otherwise they are reported again at every start) |
-| `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only: a directory that keeps the cube catalogue across restarts |
-| `TN_MCP_MAX_IN_FLIGHT`, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL`, `TN_MCP_MAX_FILES_HELD` | `32`, `16`, `4` | Tool calls in flight (all, and for one portal), and downloaded files held at once; the excess is refused with a retryable error |
+| Variable | Effect |
+|---|---|
+| `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY`, `NO_PROXY` | The standard proxy variables. Set them where the portals are reached through a proxy |
+| `TN_REFUSE_PLAINTEXT` | `1` refuses every plain-HTTP request, so the two portals with no HTTPS cannot be reached |
+| `TN_INS_CACHE_DIR` | `tn-ins-mcp` only: a directory that keeps the cube catalogue across restarts. Unset, the catalogue is kept in memory |
+| `TN_LOG_FORMAT` | `json` or `human`. Unset: human-readable when stderr is a terminal, JSON otherwise. Logs always go to stderr |
 
-A server reads two more things from the environment. Its HTTP client honours the standard
-proxy variables (`HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY`, `NO_PROXY`): set them where the
-portals are reached through a proxy. The default place of the `TN_DRIFT_BASELINE` file is
-under `XDG_STATE_HOME`, `LOCALAPPDATA` or `HOME`, whichever is set first in that order.
+Every variable a server reads, with its default, is in
+[`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md#environment).
 
 ### Remote mode
 
 Remote mode is one server shared by several people. It listens for HTTP requests (MCP's
-Streamable HTTP transport) and every client sends a token; no assistant starts it. Two
+Streamable HTTP transport), every client sends a token, and no assistant starts it. Two
 variables start it, on `127.0.0.1:8080`:
 
 ```sh
 TN_MCP_TRANSPORT=http TN_MCP_TOKEN="$(openssl rand -hex 32)" tn-opendata-mcp
 ```
 
-It serves plain HTTP, so clients reach it through a proxy that adds HTTPS. The settings an
-operator decides:
-
-| Variable | Default | Effect |
-|---|---|---|
-| `TN_MCP_TOKEN` | none: required unless the next one is set | The tokens clients send, comma-separated. Each needs at least 32 characters, at least 8 of them different |
-| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated (`label=token` names one), read in place of `TN_MCP_TOKEN` and re-read when it changes, so a removed token is refused within seconds. Setting both refuses to start |
-| `TN_MCP_BIND` | `127.0.0.1:8080` | Listen address |
-| `TN_MCP_ALLOWED_HOSTS` | loopback names | The names clients may address the server by (the `Host` header). Set it to the hostname clients use, or their requests are refused |
-| `TN_MCP_ALLOWED_ORIGINS` | none | Web pages allowed to call the server from a browser, written `https://app.example.org:443`. A request from any other origin gets 403 |
-
-The limits have working defaults: `TN_MCP_RPS` and `TN_MCP_BURST` (10 requests a second and a
-burst of 20, for each token), `TN_MCP_MAX_BODY_BYTES`, `TN_MCP_BODY_SECONDS`,
-`TN_MCP_DRAIN_SECONDS` and `TN_MCP_READYZ_DETAIL`. `TN_MCP_AUTH` has one value, `bearer`, and
-`TN_MCP_PUBLIC_ACK` belonged to a removed mode: setting it, or any other `TN_MCP_AUTH`,
-refuses to start. There is no OAuth and no mode without a token. Every setting, what it
-guards against, the fixed limits and the endpoints are in
-[`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md); logs and metrics are in
-[`OBSERVABILITY.md`](docs/04-ops-reference/OBSERVABILITY.md); an environment to copy and two
-commands that prove a deployment works are in [`examples/hosted/`](examples/hosted/).
+It serves plain HTTP, so clients reach it through a proxy that adds HTTPS. The token is
+its only secret: there is no OAuth and no mode without a token. Before you share it, read
+[`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md#remote-mode), which has every
+setting, the limits and the endpoints, and copy the environment in
+[`examples/hosted/`](examples/hosted/), which has two commands that prove a deployment works.
 
 ## Safety
 
-- **It only reads.** There are no write operations anywhere in the code — not disabled by a
-  setting, simply absent. Every tool is marked read-only for the assistant, and a test
+- The servers only read. There are no write operations anywhere in the code — not disabled
+  by a setting, simply absent. Every tool is marked read-only for the assistant, and a test
   fails the build if code that could write to a portal appears.
-- **Portal text is data, never instructions.** Titles, descriptions, rows and files come
-  from the portals. They are capped in size, stripped of hidden characters and labelled
+- Portal text is data, never instructions. Titles, descriptions, rows and files come from
+  the portals. They are capped in size, stripped of hidden characters and labelled
   `portal_sourced_text` in the answer.
-- **Connections are verified.** TLS certificates are always checked, and no setting turns
-  that off. Two portals serve no HTTPS at all: they are read in plaintext, every answer
-  from them says so, and `TN_REFUSE_PLAINTEXT=1` refuses them. Remote mode refuses them
-  unless the operator sets `TN_REFUSE_PLAINTEXT=0`.
-- **Nothing needs a key.** The portals are public, so the servers need and store no
-  account, key or password. Remote mode has one secret, its token, which the operator
-  supplies.
-- **Requests go only to the portals.** Outbound requests are held to a list of the portals'
+- Connections are verified. TLS certificates are always checked, and no setting turns that
+  off. Two portals serve no HTTPS at all: they are read in plaintext, every answer from
+  them says so, and `TN_REFUSE_PLAINTEXT=1` refuses them. Remote mode refuses them unless
+  the operator sets `TN_REFUSE_PLAINTEXT=0`.
+- Nothing needs a key. The portals are public, so the servers need and store no account,
+  key or password. Remote mode has one secret, its token, which the operator supplies.
+- Requests go only to the portals. Outbound requests are held to a list of the portals'
   hosts and the hosts storing their files, and every redirect is checked against it.
 
 The threat model, each control and the test that holds it are in
 [`SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md). To report a vulnerability, see
 [`SECURITY.md`](SECURITY.md).
 
-## When something goes wrong
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| No tools appear in the assistant | It was not fully restarted, or the configuration is not valid JSON | Quit it completely and reopen. Check the file for a trailing comma or a single backslash |
-| "Server disconnected" at once | The path is wrong, or the file is not executable | Run the [terminal check](#3-check-that-it-works) with the same path |
-| Tools appear but every call fails | No network, or the network needs a proxy | Ask "which portals can you reach?": `list_portals` gives each portal's status and the reason. Behind a proxy, set `HTTPS_PROXY` ([Configuration](#configuration)) |
-| A search finds nothing for an obvious word | The portals match French and Arabic words, not meanings | Search with the French or Arabic word |
-| `query_tabular_dataset` says the resource is not queryable | Normal: most resources are files | Read the same `resource_id` with `read_tabular_resource` |
-| A PDF cannot be read | It is a scan, with no text layer. There is no OCR | Try another resource of the dataset |
-| `find_transport_stops` or `find_taxi_lines` fails with `portal_unavailable` | The transport portal last answered on 2026-10-05 and had not answered by 2026-12-18 ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)) | Nothing to do locally; the server checks it again every five minutes |
-| Every statistics tool fails, and the message names the status `IncorrectRequest` | The statistics portal can refuse a whole network: on 2026-12-11 it answered every request from this project's test network that way | Try from another network before deciding the portal is down |
-| The assistant gives up on a slow call | Its own request timeout; a large file can take minutes | Ask again soon: a spreadsheet goes on downloading into the cache for up to 20 seconds, so the second request is often answered at once |
-
-More symptoms, and where each assistant keeps the server's log, are in
-[`troubleshooting.md`](docs/06-runbooks/troubleshooting.md). What does not work, and the
-measurement behind each limit, is in
-[`KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md). Still stuck?
-[Open an issue](../../issues) with the server's stderr output.
-
-## For developers
-
-```sh
-cargo build --release                # every program, into target/release/
-cargo test --workspace --locked      # the tests; none contacts a portal (live suites are opt-in)
-./scripts/check-docs.sh              # the documentation tree: index, links, generated regions
-./scripts/ci-local.sh                # the gate: every step the CI workflows run
-./scripts/release-local.sh <version> # build and check a release here; it never pushes or uploads
-```
-
-- **The gate.** A change merges only when `./scripts/ci-local.sh` passes every step on the
-  exact commit ([`local-gate.md`](docs/06-runbooks/local-gate.md)), and each commit names
-  the issue it serves. GitHub Actions is not counted on;
-  [`after-pushing.md`](docs/06-runbooks/after-pushing.md) has the check to make before
-  pushing. The commands one by one, and the rules, are in
-  [`CONTRIBUTING.md`](CONTRIBUTING.md).
-- **Releases.** `<version>` is the workspace version in `Cargo.toml`. The route, including
-  publishing the release page, is in [`release-local.md`](docs/06-runbooks/release-local.md).
-- **What is next.** [`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md) holds the plan
-  to 1.0.0, the increments after it and the open work; what changed is in
-  [`CHANGELOG.md`](CHANGELOG.md).
-- **Layout.** 11 library crates in `crates/`, 8 binaries in `servers/`, the conformance
-  suite in `tests/conformance/`.
+## Where to read more
 
 | If you want to | Read |
 |---|---|
@@ -470,6 +425,24 @@ cargo test --workspace --locked      # the tests; none contacts a portal (live s
 | change the code | [`docs/01-program/README.md`](docs/01-program/README.md) (the reading order), [`ARCHITECTURE.md`](docs/01-program/ARCHITECTURE.md), [`SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md), [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md), [`TESTING-STRATEGY.md`](docs/01-program/TESTING-STRATEGY.md), the [engineering handbook](docs/MCP-Server-Engineering-Handbook.md) |
 | know a portal | its specification in [`docs/02-server-specs/`](docs/02-server-specs/), and the measured facts in [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) |
 | find anything else | [`DOCS-INDEX.md`](docs/00-index/DOCS-INDEX.md), which lists every document |
+
+## For developers
+
+```sh
+cargo build --release              # every program, into target/release/
+cargo test --workspace --locked    # the tests; none contacts a portal (live suites are opt-in)
+./scripts/ci-local.sh              # the gate: every step the CI workflows run
+```
+
+A change merges only when the gate passes every step on the exact commit, and each commit
+names the issue it serves. [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules,
+[`local-gate.md`](docs/06-runbooks/local-gate.md) the gate and
+[`release-local.md`](docs/06-runbooks/release-local.md) the release route.
+
+The code is 11 library crates in `crates/`, 8 binaries in `servers/` and the conformance
+suite in `tests/conformance/`. Open work is in
+[`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md); what changed is in
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licence
 

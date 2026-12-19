@@ -46,7 +46,8 @@ from source, and the README says so. No archive is claimed that was not built an
 ./scripts/release-local.sh 1.0.0 /path/to/outdir  # the folder must be new or empty
 ```
 
-The commands on this page name 1.0.0; put the version being released in its place.
+The commands on this page name 1.0.0; put the version being released in its place. That is
+the workspace version in `Cargo.toml`: the run stops when the two differ.
 
 In order, each step stopping the run when it fails: the tree is clean; the version matches the
 workspace and the changelog; every change to the tool contract since the previous release has its

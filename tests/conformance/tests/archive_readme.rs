@@ -409,10 +409,26 @@ fn the_archive_readme_counts_what_the_tree_actually_holds() {
     // Scoped to the generated block. The body of the README discusses portals at
     // length and must go on doing so; the claim being retired is the *count* in
     // the one paragraph this script writes.
+    //
+    // The block is the quotation the script prints: the rest of the banner line and every
+    // following line that starts with `>`. It was delimited by the horizontal rule that
+    // happened to follow it in the README until 2026-12-19, so removing a decorative rule
+    // from the README made this read the whole document.
     let block = readme
         .split_once("**This is release v")
-        .map(|(_, rest)| rest.split_once("\n---").map_or(rest, |(b, _)| b))
+        .map(|(_, rest)| {
+            rest.lines()
+                .enumerate()
+                .take_while(|(index, line)| *index == 0 || line.starts_with('>'))
+                .map(|(_, line)| line)
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
         .expect("the generated status block is present");
+    assert!(
+        block.lines().count() > 3,
+        "the generated block was not found as a quotation; the scope is broken:\n{block}"
+    );
     assert!(
         !block.contains("portals"),
         "the generated block states a portal count, which has no source in the tree:\n{block}"
