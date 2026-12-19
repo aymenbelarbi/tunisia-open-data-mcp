@@ -83,6 +83,23 @@ allowlist and why responses are validated by content type and payload shape, not
   releases so far were all built locally without them
   ([`docs/04-ops-reference/RELEASE.md`](docs/04-ops-reference/RELEASE.md))
 
+## Accepted positions
+
+Some limits are decided, not overlooked (ADR-0009, 2026-12-13; the owner can reverse them).
+Reports that only restate one of these are not vulnerabilities, though a way past a control
+named beside it is. Full statement in
+[`docs/01-program/SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md#accepted-positions-adr-0009).
+
+- **Content integrity.** The channel and destination are verified; the content of a portal
+  file is not, and well-formed false data cannot be detected.
+- **Disk cache.** A private directory is the control; no hash is stored.
+- **Detection.** No malware scan and no value-anomaly detection.
+- **Review.** One maintainer; `CODEOWNERS` lists the sensitive paths, and a commit that edits
+  a golden file along with the tool it pins is not caught.
+- **Arguments.** Argument length limits are decided (#213) but not yet enforced; a limit
+  bounds volume and does not stop a short secret. Remote mode refuses plaintext portals
+  unless `TN_REFUSE_PLAINTEXT=0`.
+
 ## Supported versions
 
 Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18); the latest is 1.5.0 (2026-12-19).

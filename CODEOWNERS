@@ -4,3 +4,19 @@
 # handle (`@org/team`) needs an organisation. `@maintainers` was here, named no one,
 # and GitHub reported it as an error (CI-24). Held by workflow_hygiene.rs.
 * @aymenbelarbi
+
+# Security-sensitive paths (ADR-0009, decision 8). One maintainer reviews everything, so
+# these rules add no second reviewer: they name the paths a future branch ruleset, or a
+# second maintainer, should require review on. The golden files catch drift and accident,
+# not a commit that edits them too; that residual risk is accepted and written in
+# docs/01-program/SECURITY-MODEL.md. Held by security_positions.rs.
+/tests/conformance/golden/ @aymenbelarbi
+/.github/workflows/ @aymenbelarbi
+/deny.toml @aymenbelarbi
+/crates/tn-http/src/allowlist.rs @aymenbelarbi
+/crates/tn-http/src/tls.rs @aymenbelarbi
+/crates/tn-mcp-security/src/ @aymenbelarbi
+/crates/tn-cache/src/private.rs @aymenbelarbi
+/crates/tn-mcp-remote/src/tokens.rs @aymenbelarbi
+/scripts/check-pinned-intermediate.sh @aymenbelarbi
+/crates/tn-http/assets/ @aymenbelarbi
