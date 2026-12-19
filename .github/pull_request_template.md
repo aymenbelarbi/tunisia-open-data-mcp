@@ -29,7 +29,7 @@
 - [ ] No `danger_accept_invalid_certs` or equivalent TLS bypass
 - [ ] **Security review for the class of this change** (ADR-0011, item 7). Tick every line
       that applies, and write "no class applies" under this list when none does:
-  - [ ] New, renamed or changed tool: every file in
+  - [ ] New or changed tool, a rename included: every file in
         [Adding or renaming a tool](../CONTRIBUTING.md#adding-or-renaming-a-tool) is updated,
         each golden diff was read, the six questions there are answered, and the sanitisation tests pass
         (`cargo test -p tn-conformance --locked --test sanitisation --test sanitisation_behaviour --test sanitisation_behaviour_others`)
