@@ -789,12 +789,15 @@ fn differences(
 /// The four single-portal binaries were added in #173 at the sizes they had: 73,424
 /// (`tn-agridata-mcp`), 49,563 (`tn-datagovtn-mcp`), 59,580 (`tn-transport-mcp`) and 59,470
 /// bytes (`tn-openculture-mcp`), each with about a hundred bytes of room, as the others have.
+///
+/// `tn-agridata-mcp` carries the climate tool, so #314's `unreadable_dates` reaches it too:
+/// 73,509 bytes once both changes are in. `tn-agridata-mcp` 73,500 to 73,600.
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 93_500),
     ("tn-ins-mcp", 23_850),
     ("tn-environnement-mcp", 12_250),
     ("tn-interieur-mcp", 19_500),
-    ("tn-agridata-mcp", 73_500),
+    ("tn-agridata-mcp", 73_600),
     ("tn-datagovtn-mcp", 49_600),
     ("tn-transport-mcp", 59_650),
     ("tn-openculture-mcp", 59_550),
