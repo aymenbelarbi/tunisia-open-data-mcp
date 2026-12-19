@@ -539,7 +539,7 @@ pub fn assemble(sources: Sources<'_>) -> Result<Divisions, CrawlError> {
 /// three datasets spell it correctly. Folding cannot reach that, and no fuzzy match should:
 /// an edit-distance join would also happily merge two governorates that genuinely differ by
 /// a letter. Since #224 the spelling is an alias of Tataouine in the shared gazetteer
-/// (`crates/tn-mcp-common/data/gazetteer-governorates.tsv`), where [`key_of`] finds it; this
+/// (`crates/tn-mcp-common/data/gazetteer-governorates.tsv`), where `key_of` finds it; this
 /// list maps nothing. It is public because a fixture cannot retire the alias: the check that
 /// the portal still publishes it reads the portal, in `interieur_live.rs`.
 pub const PORTAL_TYPOS: [&str; 1] = ["tatouine"];
