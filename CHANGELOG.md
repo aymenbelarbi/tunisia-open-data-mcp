@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed — eight documents edited into plain words (#432)
+
+After the README, eight documents were edited by hand: `SECURITY.md`, `CONTRIBUTING.md`, `docs/01-program/ARCHITECTURE.md`, `docs/01-program/COMPATIBILITY.md`, `docs/01-program/SECURITY-MODEL.md`, `docs/04-ops-reference/ENDPOINT-REFERENCE.md`, `docs/04-ops-reference/KNOWN-LIMITATIONS.md` and `docs/06-runbooks/troubleshooting.md`.
+
+- **What changed.** `SECURITY.md` and `ARCHITECTURE.md` were rewritten in full: each upstream weakness has its own heading, the plaintext default is stated separately for a server an assistant starts and for remote mode, lists whose bullets opened with a bold label became tables, and `ARCHITECTURE.md` says which layer "layer C" is. In the other six, each dash used as the connector for an aside became a full stop, a colon, a comma or brackets, chosen sentence by sentence; rules between sections that already have headings were removed; filler words went.
+- **No fact changed.** A comparison of every number, date, identifier and link target in the old and new text of each document found nothing missing, except one history note in `SECURITY.md` (what its plaintext paragraph said before 2026-12-08), which this changelog and `docs/01-program/SECURITY-MODEL.md` already record.
+- **Measured** with the copy checker used for the README, in flags per 100 words, before and after: `ARCHITECTURE.md` 6.26 and 0.84; `ENDPOINT-REFERENCE.md` 3.43 and 0.34; `SECURITY.md` 2.71 and 0.36; `COMPATIBILITY.md` 2.60 and 1.00; `CONTRIBUTING.md` 2.51 and 0.78; `KNOWN-LIMITATIONS.md` 2.27 and 0.71; `SECURITY-MODEL.md` 2.23 and 0.76; `troubleshooting.md` 2.21 and 0.28. The score points at passages to re-read; a low score does not prove a document is clear.
+- **What keeps its dashes.** The headings of `KNOWN-LIMITATIONS.md`, because other documents link to their anchors; the per-portal headings and the changelog-heading example in `COMPATIBILITY.md`; table cells where a dash means "none".
+
 ### Changed — the README rewritten in plain words, shorter, with a guard on its length (#431)
 
 - **What a reader gains.** `README.md` went from 499 to 472 lines and reads in the order a first-time user acts: what the project is, questions to ask it, four numbered steps (install, connect, check, first question), how to read an answer, what to do when something goes wrong, then which program to install, the portals and the tools. Troubleshooting moved up, next to the steps it serves. Labels in bold that repeated their own sentence are gone, and the settings a desktop user never touches are no longer in the way.

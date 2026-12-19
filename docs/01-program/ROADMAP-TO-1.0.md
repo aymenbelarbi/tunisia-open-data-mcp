@@ -204,6 +204,7 @@ release notes list it:
 | 2026-12-19 | **Version 1.5.1 is cut**: a patch version with fixes, tests and documents only; the workspace version, the changelog section and the README say 1.5.1 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
 | 2026-12-19 | The README rewritten in plain words, shorter, with a guard on its length | #431 | every step passed; the counts are in the pull request |
 | 2026-12-19 | A table that lost columns to the column cap asks for a caveat | #268 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Eight documents edited into plain words | #432 | every step passed; the counts are in the pull request |
 
 ## What is next
 
