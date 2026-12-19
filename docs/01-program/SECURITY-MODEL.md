@@ -332,7 +332,7 @@ and no binary declares it, or when the source calls the matching rmcp API (`enab
 |---|---|---|
 | `tools` | declared | All tools read only, are annotated so, and pass the sanitisation and identifier guards. |
 | `prompts` | declined | F1: tools only in v1. |
-| `resources` | declined | F1: tools only in v1. |
+| `resources` | declared | One static page, the table preview of `read_tabular_resource`, on the programs that list that tool, five of the eight ([ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md)). Authorisation unchanged; the page is a constant that reaches no portal; it holds no portal text; a read costs no portal request; the server sends the client no request; one exact address is served and any other is refused. No portal data is a resource. |
 | `completions` | declined | F1: tools only in v1. |
 | `logging` | declined | F1: no client-controlled log level; logs go to the operator. |
 | `tasks` | declined | F1: no long-running task state. |

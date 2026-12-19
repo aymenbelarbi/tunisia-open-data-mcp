@@ -99,6 +99,7 @@ them moved to `CONTRIBUTING.md`.
 - PERFORMANCE.md — the offline performance harness: the command, what it measures, the committed baselines, the heaviest legal call per tool with its CPU and memory budgets, and what is not measured
 - RESPONSE-SIZES.md — serialised response bytes per tool and envelope part on the recorded fixtures, with the command that regenerates the table
 - RELEASE.md — cutting a release, and verifying one
+- TABLE-PREVIEW.md — the table an assistant that supports MCP Apps shows for `read_tabular_resource`: what it shows, what it cannot do, how it was checked
 - TOOL-REFERENCE.md — every tool by server: what it does, its arguments and limits, what every result carries, paging and failures
 - USER-GUIDE.md — background for a first-time user: what MCP is, why these servers read files, and one question followed through a recorded session
 
@@ -162,6 +163,7 @@ Decisions the audit proposed, all decided on 2026-12-13. Each record states its 
 - 05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md — Contract versioning, capability surface and MCP feature adoption
 - 05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md — Performance objectives and benchmarking
 - 05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md — Personal data in relayed portal rows
+- 05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md — A table preview page for assistants that support MCP Apps
 
 ## Runbooks
 

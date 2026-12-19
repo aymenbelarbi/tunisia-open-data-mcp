@@ -76,10 +76,10 @@ changing both. A method of a feature the server does not offer is answered JSON-
 | `initialize` | server | supported | Answered at the client's own revision from `2024-11-05` to `2025-11-25`; an `initialize` naming `2026-07-28` is answered at `2025-11-25` | `every_server_negotiates_down_to_the_first_revision`, `every_revision_the_sdk_knows_is_simulated` |
 | `server/discover` | server | supported | The `2026-07-28` handshake, stateless: the revisions served, `tools`, and `ttlMs` and `cacheScope` hints | `a_modern_client_is_told_the_surface_is_cacheable`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
 | `ping` | both | supported | Answered with an empty result | `every_method_of_a_declined_feature_is_method_not_found` |
-| `tools` | server | supported | `tools/list` and `tools/call`; the only capability declared, without `listChanged` | `only_the_tools_capability_is_declared`, `the_capability_register_matches_what_is_declared_and_called` |
+| `tools` | server | supported | `tools/list` and `tools/call`; declared by every server, without `listChanged` | `only_the_tools_capability_is_declared`, `the_capability_register_matches_what_is_declared_and_called` |
 | `tools/list_changed` | server | not supported | No notification and no subscription: the list can change across a deploy, and a client may act on a cached list for the five minutes `ttlMs` says | `only_the_tools_capability_is_declared`, `a_tool_list_is_complete_and_public_for_five_minutes` |
 | `pagination` | server | supported | A list is always complete in one page: no `nextCursor`, `resultType: complete` | `a_tool_list_is_complete_and_public_for_five_minutes` |
-| `resources` | server | declined for v1 | `resources/list`, `resources/templates/list`, `resources/read`, `resources/subscribe` and `resources/unsubscribe` answer `-32601` | `an_unadvertised_method_is_not_found`, `every_method_of_a_declined_feature_is_method_not_found` |
+| `resources` | server | supported | One static page, on the programs that list `read_tabular_resource` (five of the eight): `resources/list` returns it, `resources/read` serves it, `resources/templates/list` is empty, any other address is refused, and `resources/subscribe` and `resources/unsubscribe` answer `-32601`. Declared without `subscribe` or `listChanged`. The other three programs answer every resource method `-32601`. No portal data is a resource ([ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md)) | `resources_are_declared_bare_and_only_beside_the_previewed_tool`, `a_client_is_served_the_one_page_and_nothing_else`, `the_other_servers_refuse_resource_methods` |
 | `prompts` | server | declined for v1 | `prompts/list` and `prompts/get` answer `-32601` | `an_unadvertised_method_is_not_found`, `every_method_of_a_declined_feature_is_method_not_found` |
 | `completions` | server | declined for v1 | `completion/complete` answers `-32601` | `every_method_of_a_declined_feature_is_method_not_found` |
 | `tasks` | server | declined for v1 | `tasks/get`, `tasks/list`, `tasks/result` and `tasks/cancel` answer `-32601`; a call is answered when it finishes or is cut at the ten-minute deadline | `every_method_of_a_declined_feature_is_method_not_found` |
@@ -105,10 +105,10 @@ specification changes.
 
 How the servers treat clients that differ, in the order a client author meets it:
 
-- **Tools only.** Nothing a server offers depends on what the client declares: the tool
-  list and every tool result are the same for a client declaring no capability and one
-  declaring all of them, at every revision. No server reads the client's identity or its
-  capabilities.
+- **The same for every client.** Nothing a server offers depends on what the client
+  declares: the tool list, every tool result and the one preview page are the same for a
+  client declaring no capability and one declaring all of them, at every revision. No
+  server reads the client's identity or its capabilities, the MCP Apps declaration included.
 - **The text is always complete.** A successful result is fully readable from `content`
   alone; `structuredContent` repeats it for clients that read it. A client that reads only
   text, as a `2024-11-05` one does, loses nothing.
@@ -153,7 +153,7 @@ conformance test that fails when the line that sets it is removed:
   since M11 it carries structure and no prose: every `description` and `title` keyword is
   dropped, and the caveat union is the list of its six tags. The prose was written for
   maintainers (Rust paths among it) and made the bundled server's tool list 136 KB;
-  `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 83,500 bytes for the bundled server on 2026-12-18) and fails on any Rust path
+  `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 93,750 bytes for the bundled server on 2026-12-19) and fails on any Rust path
   in what a client is sent. What fields mean is in tool descriptions, the server's
   instructions, the README, the
   [tool reference](../04-ops-reference/TOOL-REFERENCE.md#what-every-result-carries), and each
@@ -165,6 +165,14 @@ conformance test that fails when the line that sets it is removed:
   answer it accepted before; a client that generated types from the old union loses the
   per-variant fields. No release carried the old schema, so this is recorded here rather
   than under the table below.
+- **Tool-list size: dated raises.** The budget rises only with a dated entry naming the
+  measured need
+  ([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
+  decision 4). 2026-12-19, #445: naming the [table preview](../04-ops-reference/TABLE-PREVIEW.md)
+  page on `read_tabular_resource` adds 210 bytes to each program that lists the tool (five of
+  the eight), 124 for two `_meta` keys and 86 for one sentence of description. Their budgets rose
+  by 200 to 250 bytes. Earlier raises, each with its measurement, are in the comment above
+  `LIST_BUDGET`.
 
 ## Paging
 

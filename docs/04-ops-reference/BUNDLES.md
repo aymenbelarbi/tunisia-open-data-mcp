@@ -28,6 +28,10 @@ A bundle holds one program for one operating system and one processor.
 | macOS | None yet. It needs the program built on macOS |
 | Windows | None yet. It needs the program built on Windows |
 
+Each bundle also carries `LICENSE` and `THIRD-PARTY-NOTICES.txt`. From version 1.7.0 the
+`tn-opendata-mcp` program serves a [table preview](TABLE-PREVIEW.md) page, and the notices
+are for the script inside that page.
+
 A bundle only helps on the system it was built for. If your assistant runs on macOS or
 Windows, the Linux bundles do not serve it: either
 [build a bundle yourself](#build-a-bundle-for-your-own-machine) or install the program as

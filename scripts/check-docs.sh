@@ -118,7 +118,7 @@ while IFS= read -r file; do
   done < <(grep -oE '\]\([^)]+\)' "$file" 2>/dev/null \
              | sed 's/^](//; s/)$//' \
              | grep -vE '^(https?:|mailto:|#|\.\./\.\./)' || true)
-done < <(find . -name '*.md' -not -path './target/*' -not -path './.git/*')
+done < <(find . -name '*.md' -not -path './target/*' -not -path './.git/*' -not -path '*/node_modules/*')
 
 # --- 7. Derived inventory regions must be current ----------------------------
 # `Claude.md` says documents repeating the tree "must be regenerated from the

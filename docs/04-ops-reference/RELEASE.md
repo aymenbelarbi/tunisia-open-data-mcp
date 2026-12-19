@@ -68,7 +68,8 @@ Windows. The local route builds the two Linux musl targets
 user has; a glibc build made on a newer machine refuses to start on anything older. It is
 also what lets the container image be `FROM scratch`.
 
-Each archive carries every server binary plus `LICENSE`, `DEPLOYMENT.md`, the whole of
+Each archive carries every server binary plus `LICENSE`, `THIRD-PARTY-NOTICES.txt` (the
+notices for the script inside the [table preview](TABLE-PREVIEW.md) page), `DEPLOYMENT.md`, the whole of
 `examples/`, and a `README.md` that `scripts/readme-for-archive.sh` generates from the
 repository copy rather than copies: the sections that only make sense with a checkout are
 dropped, the install section is replaced by one that says what the archive holds, the

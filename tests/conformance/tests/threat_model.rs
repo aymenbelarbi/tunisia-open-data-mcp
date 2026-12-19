@@ -52,7 +52,7 @@ fn every_capability_type_is_stated() {
     let abuse = section(&doc, "## Abuse cases by published capability");
     for capability in [
         "| Tools | Yes",
-        "| Resources | **Not offered**",
+        "| Resources | One static page",
         "| Prompts | **Not offered**",
     ] {
         assert!(

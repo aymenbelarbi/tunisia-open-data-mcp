@@ -353,6 +353,9 @@ is for telling whether it picked well.
 The usual sequence is `search_tunisian_open_data`, then `get_dataset_metadata`, then
 `query_tabular_dataset` or `read_tabular_resource`.
 
+An assistant that supports MCP Apps also shows the rows `read_tabular_resource` returns as a
+[table you can sort](docs/04-ops-reference/TABLE-PREVIEW.md). No assistant has been tried with it yet.
+
 Every tool, with its arguments and limits, is in the
 [tool reference](docs/04-ops-reference/TOOL-REFERENCE.md). These are the tools the table
 leaves out; the count beside each server is its total, not the length of its line:

@@ -49,6 +49,9 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util"
 # first version of that suite reported eight dead hosts when what it had
 # measured was its own refusal to try.
 reqwest = { workspace = true }
+# `widget.rs` checks that the MCP Apps SDK file kept in `widget/` is the one its notices record.
+# Already in the dependency tree; no new crate is downloaded.
+sha2 = "0.10"
 # `worker_isolation.rs` builds the hostile PDFs and workbooks it feeds the parse worker with
 # the generators in `tn-tabular`'s tests (#369, #370), which use these four.
 lopdf.workspace = true

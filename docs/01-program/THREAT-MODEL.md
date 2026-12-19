@@ -74,9 +74,14 @@ Remote mode refuses the two plaintext portals unless the operator sets `TN_REFUS
 
 ## Abuse cases by published capability
 
-The servers declare the **tools** capability and nothing else
+Every server declares the **tools** capability
 (`crates/tn-mcp-common/src/identity.rs::only_the_tools_capability_is_declared`, decision
 [ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md)).
+The programs that list `read_tabular_resource`, five of the eight, also declare
+**resources**, for one
+static page that shows that tool's rows as a table
+(`tests/conformance/tests/table_preview.rs::resources_are_declared_bare_and_only_beside_the_previewed_tool`,
+decision [ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md)).
 `tests/conformance/tests/threat_model.rs` fails when a tool of the pinned surface
 (`tests/conformance/golden/tool-surface.txt`) has no row below, or when a capability type is
 missing from the first table.
@@ -84,7 +89,7 @@ missing from the first table.
 | Capability type | Offered | Abuse case and answer |
 |---|---|---|
 | Tools | Yes, all read-only | Rows below |
-| Resources | **Not offered** | Nothing to subscribe to or read by URI; adding one needs a decision record |
+| Resources | One static page, on five programs | A caller asks for another address to read a file or a portal: only the page's exact address is served, and the page is a constant compiled into the program (`tests/conformance/tests/table_preview.rs::a_client_is_served_the_one_page_and_nothing_else`). A portal cell tries to run script in the page: the page writes every value as text and names no other origin (`crates/tn-ckan-server/src/widget.rs::the_page_we_wrote_names_no_other_origin`). Nothing to subscribe to; a further page needs a decision record |
 | Prompts | **Not offered** | Server-supplied prompt text cannot reach a client |
 
 Every tool is annotated read-only and takes no URL: the destination is chosen by the server.
@@ -110,7 +115,7 @@ enforced ([Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)).
 | An unauthenticated flood does not consume the quota | `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_flood_does_not_consume_the_quota` |
 | The removed public mode cannot be configured back | `crates/tn-mcp-remote/tests/edge.rs::the_removed_public_mode_cannot_be_configured_into_an_edge` |
 | The tool surface and schemas match the golden files | `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record` |
-| Only the tools capability is declared | `crates/tn-mcp-common/src/identity.rs::only_the_tools_capability_is_declared` |
+| Tools are the only capability declared, except resources for the one preview page | `tests/conformance/tests/table_preview.rs::resources_are_declared_bare_and_only_beside_the_previewed_tool` |
 | No hidden or bidirectional character leaves in a result | `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` |
 | A token is never printed | `crates/tn-mcp-remote/src/tokens.rs::debug_never_prints_a_token` |
 | No dependency sits below the release that closed its advisory | `tests/conformance/tests/security_floors.rs::no_locked_version_is_below_the_release_that_fixed_its_advisory` |

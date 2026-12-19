@@ -95,6 +95,13 @@ official packaging tool and by starting the program from the unpacked file, not 
 A run that installs from a bundle goes in the client's table like any other, with the
 bundle's file name in the "Server commit" column.
 
+## The table preview
+
+No run has shown the [table preview](../04-ops-reference/TABLE-PREVIEW.md) of
+`read_tabular_resource` in a client. As of 2026-12-19 the page is checked in a headless
+browser against the MCP Apps SDK's own host code, not in an assistant. A run that shows it
+goes in the client's table like any other, with what the client drew in the notes.
+
 ## Not targeted
 
 Clients that need OAuth 2.1, clients that speak only HTTP+SSE and a hosted connector with no

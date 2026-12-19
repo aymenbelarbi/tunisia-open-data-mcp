@@ -2512,6 +2512,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "tn-cache",
  "tn-ckan-client",

@@ -37,6 +37,7 @@ pub struct ServerIdentity {
     title: Option<String>,
     description: Option<String>,
     instructions: Option<String>,
+    static_resources: bool,
 }
 
 /// The project's home, given to clients as every server's `websiteUrl` (MCP-11): a
@@ -52,6 +53,7 @@ impl ServerIdentity {
             title: None,
             description: None,
             instructions: None,
+            static_resources: false,
         }
     }
 
@@ -80,12 +82,25 @@ impl ServerIdentity {
         self
     }
 
+    /// Declare the resources capability too, for a server that serves a fixed list of
+    /// resources compiled into it (ADR-0014: the MCP Apps table preview).
+    ///
+    /// Neither `subscribe` nor `listChanged` is declared: the list cannot change while
+    /// the program runs. A server that calls this must answer `resources/list` and
+    /// `resources/read`.
+    #[must_use]
+    pub fn with_static_resources(mut self) -> Self {
+        self.static_resources = true;
+        self
+    }
+
     /// Build the `get_info` response.
     ///
-    /// Declares the tools capability and nothing else: this family exposes no
-    /// prompts, no resources and no subscriptions, and advertising capabilities
-    /// a server does not implement is how a client ends up calling a method
-    /// that returns `method not found`.
+    /// Declares the tools capability and, only after
+    /// [`with_static_resources`](Self::with_static_resources), the resources capability.
+    /// Nothing else: no prompts and no subscriptions, because advertising a capability
+    /// a server does not implement is how a client ends up calling a method that
+    /// returns `method not found`.
     #[must_use]
     pub fn into_server_info(self) -> ServerConfig {
         let mut implementation = Implementation::new(self.name, self.version);
@@ -93,7 +108,15 @@ impl ServerIdentity {
         implementation.description = self.description;
         implementation.website_url = Some(PROJECT_URL.to_owned());
 
-        let mut info = ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+        let capabilities = if self.static_resources {
+            ServerCapabilities::builder()
+                .enable_tools()
+                .enable_resources()
+                .build()
+        } else {
+            ServerCapabilities::builder().enable_tools().build()
+        };
+        let mut info = ServerConfig::new(capabilities)
             .with_server_info(implementation)
             .with_protocol_version(ProtocolVersion::V_2026_07_28);
         info.instructions = self.instructions;
@@ -141,6 +164,19 @@ mod tests {
         assert!(info.capabilities.tools.is_some());
         assert!(info.capabilities.prompts.is_none());
         assert!(info.capabilities.resources.is_none());
+    }
+
+    /// ADR-0014: a server with a static page declares `resources` with no option, so a
+    /// client is never told it can subscribe or be notified of a changed list.
+    #[test]
+    fn static_resources_are_declared_with_no_option() {
+        let info = ServerIdentity::new("t", "0.1.0")
+            .with_static_resources()
+            .into_server_info();
+        assert!(info.capabilities.tools.is_some());
+        assert!(info.capabilities.prompts.is_none());
+        let resources = serde_json::to_value(&info.capabilities.resources).expect("serialises");
+        assert_eq!(resources, serde_json::json!({}));
     }
 
     #[test]

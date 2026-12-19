@@ -688,12 +688,12 @@ async fn an_older_client_is_not_sent_cache_hints() {
 
 /// A method a server does not advertise is refused as not found (MCP-19).
 ///
-/// Every server declares the tools capability and nothing else. Until rmcp 3.11 the
-/// SDK's defaults still answered `resources/list`, `prompts/list` and the rest with an
-/// empty `200`, so a client probing what a server offers got two contradictory answers.
-/// rmcp now refuses them with `-32601` unless the capability is declared; this keeps
-/// it that way, at every revision, on every server — until a server declares
-/// resources or prompts, when this list is the place to say so.
+/// Every server declares the tools capability; the CKAN family also declares resources,
+/// for the one page `table_preview.rs` checks (ADR-0014). Nothing else is declared. Until
+/// rmcp 3.11 the SDK's defaults still answered `resources/list`, `prompts/list` and the
+/// rest with an empty `200`, so a client probing what a server offers got two
+/// contradictory answers. rmcp now refuses them with `-32601` unless the capability is
+/// declared; this keeps it that way, at every revision, on every server.
 #[tokio::test]
 async fn an_unadvertised_method_is_not_found() {
     use rmcp::ServiceError;
@@ -718,18 +718,22 @@ async fn an_unadvertised_method_is_not_found() {
     for version in REVISIONS {
         for (name, client) in clients(version.clone()).await {
             let at = version.as_str();
-            not_found(
-                client.list_resources(None).await,
-                name,
-                "resources/list",
-                at,
-            );
-            not_found(
-                client.list_resource_templates(None).await,
-                name,
-                "resources/templates/list",
-                at,
-            );
+            // The one server here that declares resources; what it serves is checked in
+            // `table_preview.rs`.
+            if name != "tn-opendata-mcp" {
+                not_found(
+                    client.list_resources(None).await,
+                    name,
+                    "resources/list",
+                    at,
+                );
+                not_found(
+                    client.list_resource_templates(None).await,
+                    name,
+                    "resources/templates/list",
+                    at,
+                );
+            }
             not_found(client.list_prompts(None).await, name, "prompts/list", at);
             let _ = client.cancel().await;
         }

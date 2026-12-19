@@ -1,0 +1,297 @@
+<!doctype html>
+<!--
+  Table preview for `read_tabular_resource`, shown by assistants that support MCP Apps.
+
+  The server sends this page as the resource `ui://tn-gov-data/table-preview.html`. The host
+  puts it in a sandboxed frame and passes it the tool's result; the page draws the rows that
+  result already holds. It asks the server for nothing and loads nothing from the network.
+
+  Every value from a portal is written with `textContent`, never as HTML: portal text is
+  untrusted. The one outbound action is "Open the source file", which asks the host to open
+  the file's address; the host decides.
+
+  The marker comment at the top of the script below is replaced by the server with the MCP
+  Apps SDK (`ext-apps-app-with-deps.js` beside this file), because the frame may not load
+  scripts from another origin. The marker must appear exactly once in this file.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table preview</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: var(--color-background-primary, Canvas);
+    --bg-soft: var(--color-background-secondary, color-mix(in srgb, CanvasText 6%, Canvas));
+    --fg: var(--color-text-primary, CanvasText);
+    --fg-soft: var(--color-text-secondary, color-mix(in srgb, CanvasText 68%, Canvas));
+    --line: var(--color-border-secondary, color-mix(in srgb, CanvasText 18%, Canvas));
+    --warn-bg: var(--color-background-warning, color-mix(in srgb, #b45309 14%, Canvas));
+    --warn-fg: var(--color-text-warning, color-mix(in srgb, #b45309 70%, CanvasText));
+    --radius: var(--border-radius-md, 8px);
+    --sans: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+    --mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
+  main { padding: 12px; }
+  h1 { font-size: 15px; margin: 0 0 2px; overflow-wrap: anywhere; }
+  p { margin: 0; }
+  .soft { color: var(--fg-soft); font-size: 13px; }
+  .status { color: var(--fg-soft); padding: 8px 0; }
+  .status.failed { color: var(--fg); }
+  .notes { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .notes li { background: var(--warn-bg); color: var(--warn-fg); border-radius: 999px; padding: 1px 9px; font-size: 12px; }
+  details { margin-top: 6px; font-size: 13px; color: var(--fg-soft); }
+  details ul { margin: 4px 0 0; padding-left: 18px; }
+  .scroll { margin-top: 10px; max-height: 26rem; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  .scroll:focus-visible, button:focus-visible { outline: 2px solid var(--color-ring-primary, Highlight); outline-offset: 2px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 5px 9px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; max-width: 28rem; overflow-wrap: anywhere; }
+  thead th { position: sticky; top: 0; background: var(--bg-soft); z-index: 1; padding: 0; white-space: nowrap; }
+  thead button { all: unset; display: block; width: 100%; padding: 5px 9px; cursor: pointer; font-weight: 600; box-sizing: border-box; }
+  thead th.rownum { padding: 5px 9px; color: var(--fg-soft); font-weight: 400; text-align: end; vertical-align: top; }
+  thead th.number button { text-align: end; }
+  thead .type { display: block; font-weight: 400; font-size: 11px; color: var(--fg-soft); font-family: var(--mono); }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.number, th.number { text-align: end; font-variant-numeric: tabular-nums; }
+  td.rownum { color: var(--fg-soft); text-align: end; font-variant-numeric: tabular-nums; user-select: none; }
+  td.empty { color: var(--fg-soft); }
+  footer { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin-top: 10px; }
+  footer button { font: inherit; color: var(--fg); background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 10px; cursor: pointer; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p id="status" class="status" role="status">Waiting for the table.</p>
+  <section id="result" hidden>
+    <header>
+      <h1 id="title"></h1>
+      <p id="summary" class="soft"></p>
+      <p id="terms" class="soft"></p>
+    </header>
+    <ul id="notes" class="notes" aria-label="What the server flagged about this read"></ul>
+    <details id="warnings" hidden>
+      <summary></summary>
+      <ul></ul>
+    </details>
+    <div id="scroll" class="scroll" tabindex="0" role="region" aria-labelledby="title">
+      <table>
+        <thead><tr id="head"></tr></thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+    <footer>
+      <p id="more" class="soft" aria-live="polite"></p>
+      <button id="open" type="button" hidden>Open the source file</button>
+    </footer>
+  </section>
+</main>
+<script type="module">
+/*__EXT_APPS_BUNDLE__*/
+const { App, applyDocumentTheme, applyHostStyleVariables, applyHostFonts } = globalThis.ExtApps;
+
+const $ = (id) => document.getElementById(id);
+const count = new Intl.NumberFormat("en");
+
+/** A new element holding plain text. Nothing from a portal is ever parsed as HTML. */
+function make(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+
+/** A cell's value as the source gave it: numbers are not reformatted. */
+function cellText(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+/** Whether a column was inferred to hold numbers, which are set flush to the end. */
+const isNumeric = (column) => ["integer", "number", "float", "decimal"].includes(column?.inferred_type);
+
+let asked = {};   // the arguments the assistant passed to the tool
+let table = null; // { columns, rows, first, sort: { column, descending } | null }
+
+function fail(message, detail) {
+  $("result").hidden = true;
+  const status = $("status");
+  status.hidden = false;
+  status.className = "status failed";
+  status.textContent = detail ? `${message} ${detail}` : message;
+}
+
+function firstText(result) {
+  const block = (result?.content ?? []).find((part) => part?.type === "text" && typeof part.text === "string");
+  return block ? block.text.slice(0, 600) : "";
+}
+
+function show(result) {
+  const answer = result?.structuredContent;
+  const data = answer?.data;
+  if (result?.isError) return fail("The server could not read this file.", firstText(result));
+  if (!data || !Array.isArray(data.columns) || !Array.isArray(data.rows)) {
+    return fail("This result holds no table to show. The assistant still has the full answer.");
+  }
+
+  const returned = data.rows.length;
+  const first = Number.isInteger(data.next_offset)
+    ? data.next_offset - returned
+    : Number.isInteger(asked.offset) ? asked.offset : 0;
+  table = { columns: data.columns, rows: data.rows.map((cells, index) => ({ cells, number: first + index + 1 })), sort: null };
+
+  $("title").textContent = data.sheet ? `Sheet “${data.sheet}”` : "Table preview";
+  const parts = [];
+  if (data.format) parts.push(String(data.format).toUpperCase());
+  parts.push(returned === 0
+    ? "no rows on this page"
+    : `rows ${count.format(first + 1)} to ${count.format(first + returned)}`);
+  if (Number.isInteger(data.total_rows_parsed)) parts.push(`${count.format(data.total_rows_parsed)} rows parsed`);
+  parts.push(`${count.format(data.columns.length)} columns`);
+  $("summary").textContent = parts.join(" · ");
+
+  const terms = answer.source?.terms;
+  const stated = [];
+  if (terms?.producer) stated.push(`Producer: ${terms.producer}`);
+  if (terms?.licence) {
+    stated.push(terms.licence.stated === false || !(terms.licence.title || terms.licence.id)
+      ? "Licence: not stated by the source"
+      : `Licence, as the source states it: ${terms.licence.title || terms.licence.id}`);
+  }
+  if (terms?.source_updated_at) stated.push(`Source updated: ${terms.source_updated_at}`);
+  $("terms").textContent = stated.join(" · ");
+  $("terms").hidden = stated.length === 0;
+
+  const notes = $("notes");
+  notes.replaceChildren();
+  if (data.header_confidence && data.header_confidence !== "high") {
+    notes.append(make("li", `header row: ${String(data.header_confidence).replaceAll("_", " ")} confidence`));
+  }
+  for (const caveat of Array.isArray(answer.caveats) ? answer.caveats : []) {
+    if (typeof caveat?.caveat === "string") notes.append(make("li", caveat.caveat.replaceAll("_", " ")));
+  }
+  notes.hidden = notes.childElementCount === 0;
+
+  const warnings = Array.isArray(answer.warnings) ? answer.warnings.filter((w) => typeof w === "string") : [];
+  const details = $("warnings");
+  details.hidden = warnings.length === 0;
+  details.querySelector("summary").textContent =
+    warnings.length === 1 ? "1 note from the server" : `${count.format(warnings.length)} notes from the server`;
+  details.querySelector("ul").replaceChildren(...warnings.map((w) => make("li", w)));
+
+  const head = $("head");
+  head.replaceChildren(make("th", "#", "rownum"));
+  head.firstChild.scope = "col";
+  table.columns.forEach((column, index) => {
+    const th = make("th");
+    th.scope = "col";
+    th.dir = "auto";
+    th.setAttribute("aria-sort", "none");
+    if (isNumeric(column)) th.className = "number";
+    const button = make("button");
+    button.type = "button";
+    button.append(make("span", cellText(column?.name)), make("span", cellText(column?.inferred_type), "type"));
+    button.addEventListener("click", () => sortBy(index));
+    th.append(button);
+    head.append(th);
+  });
+  drawRows();
+
+  const more = [];
+  if (Number.isInteger(data.next_offset)) {
+    more.push(`More rows follow. Ask the assistant for the rows from offset ${count.format(data.next_offset)}.`);
+  }
+  $("more").dataset.paging = more.join(" ");
+  $("more").textContent = more.join(" ");
+
+  const address = typeof data.source_url === "string" ? data.source_url : answer.source?.url;
+  const open = $("open");
+  open.hidden = !(typeof address === "string" && /^https?:\/\//i.test(address));
+  open.onclick = () => app.openLink({ url: address }).catch(() => {});
+
+  $("status").hidden = true;
+  $("result").hidden = false;
+}
+
+function drawRows() {
+  const numeric = table.columns.map(isNumeric);
+  const body = $("body");
+  body.replaceChildren(...table.rows.map((row) => {
+    const tr = make("tr");
+    tr.append(make("td", count.format(row.number), "rownum"));
+    table.columns.forEach((_, index) => {
+      const value = Array.isArray(row.cells) ? row.cells[index] : undefined;
+      const td = make("td", cellText(value));
+      td.dir = "auto";
+      if (value === null || value === undefined) {
+        td.className = "empty";
+        td.setAttribute("aria-label", "empty");
+      } else if (numeric[index] && typeof value === "number") {
+        td.className = "number";
+      }
+      tr.append(td);
+    });
+    return tr;
+  }));
+}
+
+/** Order the rows shown, not the file: first click ascending, second descending, third as read. */
+function sortBy(index) {
+  const current = table.sort;
+  table.sort = !current || current.column !== index
+    ? { column: index, descending: false }
+    : current.descending ? null : { column: index, descending: true };
+  const compare = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare;
+  table.rows.sort((a, b) => {
+    if (!table.sort) return a.number - b.number;
+    const x = a.cells?.[index], y = b.cells?.[index];
+    const xEmpty = x === null || x === undefined, yEmpty = y === null || y === undefined;
+    if (xEmpty || yEmpty) return xEmpty === yEmpty ? a.number - b.number : xEmpty ? 1 : -1;
+    const order = typeof x === "number" && typeof y === "number" ? x - y : compare(cellText(x), cellText(y));
+    return (table.sort.descending ? -order : order) || a.number - b.number;
+  });
+  [...$("head").children].slice(1).forEach((th, column) => {
+    const active = table.sort && table.sort.column === column;
+    th.setAttribute("aria-sort", !active ? "none" : table.sort.descending ? "descending" : "ascending");
+  });
+  drawRows();
+  const paging = $("more").dataset.paging ?? "";
+  $("more").textContent = table.sort
+    ? `Sorted within the rows shown, not across the whole file. ${paging}`.trim()
+    : paging;
+}
+
+function followHost(context) {
+  if (!context) return;
+  if (context.theme) applyDocumentTheme(context.theme);
+  if (context.styles?.variables) applyHostStyleVariables(context.styles.variables);
+  if (context.styles?.css?.fonts) applyHostFonts(context.styles.css.fonts);
+  const inset = context.safeAreaInsets;
+  if (inset) {
+    document.querySelector("main").style.padding =
+      `${12 + inset.top}px ${12 + inset.right}px ${12 + inset.bottom}px ${12 + inset.left}px`;
+  }
+}
+
+const app = new App({ name: "tn-gov-data table preview", version: "1.0.0" }, {}, { autoResize: true });
+app.ontoolinput = (params) => { asked = params?.arguments ?? {}; };
+app.ontoolresult = (result) => {
+  try { show(result); } catch (error) { fail("The table could not be drawn. The assistant still has the full answer."); }
+};
+app.ontoolcancelled = () => fail("The read was cancelled.");
+app.onhostcontextchanged = (context) => followHost(context);
+try {
+  await app.connect();
+  followHost(app.getHostContext());
+} catch (error) {
+  fail("This page shows a table inside an assistant that supports MCP Apps. No assistant answered.");
+}
+</script>
+</body>
+</html>
