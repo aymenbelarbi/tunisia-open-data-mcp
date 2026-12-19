@@ -78,6 +78,10 @@ deliberate: a typo should cost a confusing startup, never an open port. Surround
 are ignored (`"http "` selects HTTP), and a value that is neither `http` nor `stdio` logs a
 warning naming `TN_MCP_TRANSPORT`.
 
+Every program answers `--version` (its name and version on one line) and `--help` (what it is,
+the variables it reads most, a pointer to the README's Configuration section) on standard
+output and exits 0, without serving or reading the network.
+
 A server reads two more things from the environment, in both modes:
 
 - **Proxy variables.** The HTTP client honours `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and

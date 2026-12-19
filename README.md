@@ -178,9 +178,10 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.model
 # expect: 20
 ```
 
-The server answers at once, even when a portal is down. It has no `--help`; with no input
-it waits on stdin, as an assistant runs it. More requests to send by hand:
-[`examples/cli/`](examples/cli/). Nothing listed? See [When something goes wrong](#when-something-goes-wrong).
+The server answers at once, even when a portal is down. `tn-opendata-mcp --version` and
+`--help` print and exit; with no flag and no input it waits on stdin, as an assistant runs it.
+More requests to send by hand: [`examples/cli/`](examples/cli/). Nothing listed? See
+[When something goes wrong](#when-something-goes-wrong).
 
 ## 4. Ask a first question
 

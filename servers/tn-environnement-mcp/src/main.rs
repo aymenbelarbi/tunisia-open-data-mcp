@@ -17,6 +17,14 @@ use tn_html_crawl::EnvironnementMcpServer;
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    // `--version` and `--help` answer and stop, before logging or anything else is set up.
+    if tn_mcp_remote::answer_info_flag(
+        "tn-environnement-mcp",
+        "A read-only MCP server over the Ministry of Environment's published workbooks.",
+        &[],
+    ) {
+        return Ok(());
+    }
     // Always stderr: stdout carries the JSON-RPC stream. Before anything else,
     // because building the client below may log.
     tn_observability::init();
