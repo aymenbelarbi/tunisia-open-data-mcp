@@ -28,15 +28,16 @@ text is there. Hand-built fixtures are not used as evidence.
 
 | Family | missing | empty | not_applicable | suppressed | unknown |
 |---|---|---|---|---|---|
-| CKAN DataStore rows | `fixtures/offline/datastore_search_agridata_sample.json` :: `"valeur": null` | `fixtures/offline/datastore_search_agridata_sample.json` :: `"unite": ""` | not observed | not observed | not observed |
+| CKAN DataStore rows | not observed | not observed | not observed | not observed | not observed |
 | Spreadsheet and CSV cells | not observed | not observed | not observed | not observed | not observed |
 | INS statistical series | not observed | `fixtures/ins/getdata_empty.xml` :: `<Series State="Success"/>` | not observed | not observed | not observed |
 | Interior ministry pages | not observed | not observed | not observed | not observed | not observed |
 | Environment ministry pages | not observed | not observed | not observed | not observed | not observed |
 
-`fixtures/offline/datastore_search_agridata_sample.json` is an offline fixture served by a loopback
-portal; its README says how it was made. The two INS points that carry a state in the tests (`""`,
-`n/a`) are written in the unit tests, not recorded, and are not counted here.
+The only DataStore rows in the repository, `fixtures/offline/datastore_search_agridata_sample.json`, are
+hand-built (its README says none was recorded), so they are not evidence and the CKAN row stays `not
+observed` even though that file has a JSON null and a blank text. The two INS points that carry a state in
+the tests (`""`, `n/a`) are written in the unit tests, not recorded, and are not counted here.
 
 What this leaves open: whether any portal documents a suppression or not-applicable marker, and the
 states the empty rows above stand for in the other families. Both need a recorded response or a
