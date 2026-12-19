@@ -502,13 +502,10 @@ impl InterieurMcpServer {
         Parameters(args): Parameters<DeepSearchArgs>,
     ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
         let needle = tn_mcp_common::fold(&args.query);
-        // `SearchHits` is `{ results }` and nothing else, on purpose: a deep-research
-        // client reads that array by position, and the contract has no place to put a
-        // caveat. So this is the one path in this server that cannot say the catalogue it
-        // searched came from a cache the portal would not refresh — `fetch` can, and does,
-        // because `FetchedDocument` carries `metadata`. Named rather than silently
-        // dropped, so that the gap is a decision on the record and not an oversight
-        // repeated.
+        // `SearchHits` has no envelope, so the cache age reaches the caller through each
+        // hit's `retrieved_at`: the time the index was fetched, as on every other tool
+        // (#380). A past-window index has no caveat slot here; `search_interior_datasets`
+        // carries the stale caveat.
         let (rows, catalogue_age) = {
             let cached = self.catalogue().await?;
             let age = cache_age(&cached.freshness);

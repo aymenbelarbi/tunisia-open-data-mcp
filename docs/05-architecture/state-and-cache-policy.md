@@ -90,7 +90,9 @@ tool result. A stale answer is never presented as a current one.
 minus that age, so a value served from inside its window is dated when it was fetched, not
 when it was read (#159). Only a stale value also carries the caveat; a fresh hit adds no
 caveat, because the true time says it. `fetch` documents inherit the same time from the
-tool they call. Two edge cases have a stated rule:
+tool they call. The generic `search` tools have no envelope: each hit's `retrieved_at` is
+that same time, so a search answered from a cached Interior index reports when the index
+was fetched, in the field the other tools use (#380). Two edge cases have a stated rule:
 
 - A clock that moved backwards makes an entry look newer than it is. The subtraction
   saturates, the age is zero, and the answer is dated at the call, never in the future.
