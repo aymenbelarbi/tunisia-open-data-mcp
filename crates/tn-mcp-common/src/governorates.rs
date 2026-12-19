@@ -144,11 +144,12 @@ fn row(line: &'static str) -> Option<Governorate> {
 }
 
 /// A name as a key: folded, without the spaces, hyphens and apostrophes that the
-/// portals put in and leave out at random.
+/// portals put in and leave out at random. `fold` has already turned the space and apostrophe
+/// variants (no-break space, `’`, `ʼ`) into the ASCII ones listed here.
 fn key(name: &str) -> String {
     let joined: String = fold(name)
         .chars()
-        .filter(|c| !matches!(c, ' ' | '-' | '_' | '\'' | '’' | '.'))
+        .filter(|c| !matches!(c, ' ' | '-' | '_' | '\'' | '.'))
         .collect();
     // `ولاية`, "governorate of", folded: its `ة` is `ه` by now.
     let bare = joined.strip_prefix("ولايه").unwrap_or(&joined);
@@ -462,6 +463,24 @@ mod tests {
         // Two governorates never match, whatever the script.
         assert!(!same_place("Sfax", "سوسة"));
         assert!(!same_place("Kebili", "قابس"));
+    }
+
+    /// #229: the gaf spelling of Gabès, decomposed accents and a modifier apostrophe resolve.
+    #[test]
+    fn the_gaf_spelling_and_unicode_variants_resolve_to_their_governorate() {
+        let gabes = governorate("قابس").unwrap();
+        assert_eq!(governorate("\u{06A8}ابس"), Some(gabes));
+        assert_eq!(governorate("Gabe\u{0300}s"), Some(gabes));
+        assert_eq!(
+            governorate("L\u{02BC}Ariana").map(|g| g.french),
+            Some("Ariana")
+        );
+        assert_eq!(
+            governorate("Sidi\u{00A0}Bouzid").map(|g| g.french),
+            Some("Sidi Bouzid")
+        );
+        // The gaf merge is lossy and stays inside fold: no other governorate changes.
+        assert_eq!(governorate("\u{06A8}فصة").map(|g| g.french), Some("Gafsa"));
     }
 
     #[test]
