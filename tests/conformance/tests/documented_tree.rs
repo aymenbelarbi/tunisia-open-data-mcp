@@ -70,12 +70,17 @@ fn env_names_in(text: &str) -> BTreeSet<String> {
 
 /// Every environment variable a shipped process reads is documented, and vice versa.
 ///
-/// # The two documents, and why both
+/// # The two documents, and what each owes
 ///
-/// The README's *Configuration* section is what a user reads; `DEPLOYMENT.md` is what an
-/// operator reads. They are two hand-maintained copies of one table, and neither was tied to
-/// the code or to the other. A variable added to a server and documented in one of them would have looked
-/// complete from whichever side the reader arrived on.
+/// `docs/04-ops-reference/DEPLOYMENT.md` holds the complete table: it must name every
+/// variable a running server reads. The README names only the few a desktop user is likely
+/// to set, and links to that table for the rest. So the README may name any subset, every
+/// name in it must be real, and the link to `DEPLOYMENT.md#environment` must be there.
+///
+/// Until 2026-12-19 both documents had to carry the whole table. Two hand-maintained copies
+/// of one table cost the README about fifty lines against its length limit, and a bundle
+/// working near that limit removed a user-facing sentence to make room for a new variable.
+/// One complete table and one pointer to it removes the pressure.
 ///
 /// # Scope: shipped code only
 ///
@@ -122,24 +127,28 @@ fn every_environment_variable_the_code_reads_is_documented() {
         "no TN_* variable found in the shipped source at all — the scan is broken, not the tree"
     );
 
+    // (label, path, must it name every variable the shipped code reads?)
     let documents = [
-        ("README.md", root.join("README.md")),
+        ("README.md", root.join("README.md"), false),
         (
             "docs/04-ops-reference/DEPLOYMENT.md",
             root.join("docs/04-ops-reference/DEPLOYMENT.md"),
+            true,
         ),
     ];
 
     let mut offenders = Vec::new();
-    for (label, path) in &documents {
+    for (label, path, complete) in &documents {
         let text = std::fs::read_to_string(path).expect("configuration document");
         let documented = env_names_in(&text);
 
-        for name in &read_by_code {
-            if !documented.contains(name) {
-                offenders.push(format!(
-                    "`{name}` is read by the shipped code and {label} never names it"
-                ));
+        if *complete {
+            for name in &read_by_code {
+                if !documented.contains(name) {
+                    offenders.push(format!(
+                        "`{name}` is read by the shipped code and {label} never names it"
+                    ));
+                }
             }
         }
         for name in &documented {
@@ -152,13 +161,56 @@ fn every_environment_variable_the_code_reads_is_documented() {
         }
     }
 
+    let readme = std::fs::read_to_string(root.join("README.md")).expect("README.md");
+    if !readme.contains("docs/04-ops-reference/DEPLOYMENT.md#environment") {
+        offenders.push(
+            "README.md names only some variables, so it must link to the complete table at \
+             `docs/04-ops-reference/DEPLOYMENT.md#environment`, and it does not"
+                .to_owned(),
+        );
+    }
+
     assert!(
         offenders.is_empty(),
         "the configuration tables and the code disagree:\n  {}\n\n\
-         Both the README (under `## Configuration`) and DEPLOYMENT.md must name every \
-         variable a running server reads, and neither may name one it does not. \
-         Test-harness variables are out of scope on purpose — see this test's doc comment.",
+         DEPLOYMENT.md must name every variable a running server reads. The README names \
+         the few a desktop user sets and links to that table; neither may name a variable \
+         no shipped source reads. Test-harness variables are out of scope on purpose — see \
+         this test's doc comment.",
         offenders.join("\n  ")
+    );
+}
+
+/// The README stays short enough to be read, and says so before it is full.
+///
+/// The working limit is 500 lines. Nothing enforced it, and on 2026-12-19 the file stood at
+/// 499: a change that had to add a paragraph removed a sentence stated nowhere else to make
+/// room. This test fails ten lines before the limit, so the squeeze is seen while there is
+/// still room to act on it properly.
+///
+/// The remedy is in the message, because the wrong remedy is the one that was taken: move
+/// detail that only an operator or a contributor needs into the document the README links,
+/// and leave a sentence and the link. Deleting a fact to fit is never the fix.
+#[test]
+fn the_readme_keeps_headroom_under_its_length_limit() {
+    const LIMIT: usize = 500;
+    const HEADROOM: usize = 10;
+
+    let readme =
+        std::fs::read_to_string(tn_conformance::root().join("README.md")).expect("README.md");
+    let lines = readme.lines().count();
+
+    assert!(
+        lines > 100,
+        "README.md has {lines} lines — the file was not read, or it was emptied"
+    );
+    assert!(
+        lines <= LIMIT - HEADROOM,
+        "README.md is {lines} lines; its limit is {LIMIT} and this guard fails at {} so that \
+         no change has to delete a sentence to fit. Move detail that only an operator or a \
+         contributor needs into the document the README links to, and leave one sentence and \
+         the link. Never remove a fact to make room.",
+        LIMIT - HEADROOM
     );
 }
 

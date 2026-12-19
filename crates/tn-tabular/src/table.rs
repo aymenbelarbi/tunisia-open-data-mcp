@@ -415,11 +415,13 @@ impl TabularTable {
 
     /// Whether the caller should treat this result as provisional.
     ///
-    /// True when rows were dropped or the header is uncertain — either way the table is
-    /// not a faithful representation of the file.
+    /// True when rows or columns were cut by a cap, the header is uncertain, or any other
+    /// loss recorded on the table applies. In each case the table is not a faithful
+    /// representation of the file.
     #[must_use]
     pub fn needs_caveat(&self) -> bool {
         self.truncated
+            || self.dropped_columns
             || self.header_confidence != HeaderConfidence::High
             || self.sheet_hidden
             || !self.unreadable_sheets.is_empty()
@@ -650,5 +652,20 @@ mod tests {
         t.truncated = false;
         t.header_confidence = HeaderConfidence::Low;
         assert!(t.needs_caveat());
+    }
+
+    /// Columns cut by the column cap are a loss the caller must be told about, like rows
+    /// cut by the row cap. `needs_caveat` left them out until 2026-12-19, so a caller that
+    /// used it as the one check presented a table missing columns as the whole table (#268).
+    #[test]
+    fn a_table_that_lost_columns_demands_a_caveat() {
+        let mut t = table(2, 3, 4);
+        assert!(!t.needs_caveat(), "complete, high-confidence, untruncated");
+
+        t.dropped_columns = true;
+        assert!(
+            t.needs_caveat(),
+            "the column cap dropped columns the source had, and nothing else is wrong"
+        );
     }
 }

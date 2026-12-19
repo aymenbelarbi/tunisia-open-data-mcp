@@ -16,8 +16,8 @@ than data we hold.
 
 In scope:
 
-- Parser vulnerabilities — XLSX/XLS/CSV ingestion and XML parsing handle untrusted files
-  and are the highest-risk surface in the project
+- Parser vulnerabilities: reading spreadsheets (XLSX, XLS, CSV, TSV), PDF text and XML
+  handles untrusted files and is the highest-risk surface in the project
 - Path traversal, zip-bomb or resource-exhaustion vectors in file handling
 - SSRF — bypassing the outbound host allowlist to reach an unintended host, port or
   address (a family host is contacted on its scheme's default port only, and a family
