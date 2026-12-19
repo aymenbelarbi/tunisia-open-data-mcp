@@ -207,10 +207,10 @@ pub struct ObservationArgs {
     /// Cube id. Defaults to `C_NSO`, the main socio-economic cube.
     #[serde(default)]
     pub cube: Option<String>,
-    /// Indicator keys, from `search_ins_indicators`. At least one.
+    /// Indicator keys, from `search_ins_indicators`. One to twenty.
     ///
-    /// Keys, not names: names repeat across branches of a seven-level tree, so
-    /// a name does not identify an indicator.
+    /// Keys, not names: names repeat across branches of a seven-level tree.
+    #[schemars(length(max = 20))]
     pub indicators: Vec<String>,
     /// Region element key, from `search_ins_indicators` on the region dimension.
     ///
@@ -278,6 +278,14 @@ const POINTS: Window = Window::new(500, 1_000);
 /// page of long ones does. The page ends early, `next_offset` points at the first value
 /// left out, and the truncation caveat says so, as for `limit`.
 const SERIES_PER_PAGE: usize = 40;
+
+/// The most indicator keys one `get_ins_observations` call takes (#363). It is the only
+/// list argument of any tool, so the count of keys was bounded only by the response-size
+/// refusal. Twenty keys of a stratified cube already fill a page's 40 series; a longer
+/// list is several calls. The schema states the same number (`maxItems` on `indicators`),
+/// and a test keeps the two equal. No harness measurement has been taken yet (#147), so
+/// the value is a cautious choice, not a measured one.
+const MAX_INDICATORS: usize = 20;
 
 /// The fields of `get_ins_observations` that are companions computed from the portal's text
 /// (#233): the period as ISO dates beside the label, and the currency a dinar or millime
@@ -889,6 +897,20 @@ impl InsMcpServer {
                 "Call `search_ins_indicators` for keys. An empty list is not a request for \
                  the default; it is a request for the entire cube, which this portal will \
                  answer with tens of megabytes.",
+            ));
+        }
+
+        if args.indicators.len() > MAX_INDICATORS {
+            return Err(ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                format!(
+                    "`indicators` names {} keys; at most {MAX_INDICATORS} are taken in one call",
+                    args.indicators.len()
+                ),
+            )
+            .suggesting(
+                "Split the keys over several calls of at most 20 each. Each call returns \
+                 its own series, so nothing is lost by splitting.",
             ));
         }
 
@@ -1787,6 +1809,17 @@ mod tests {
     use super::*;
 
     /// TOOL-12: the statistics server's filters take numbers too.
+    #[test]
+    fn the_indicator_cap_in_the_schema_is_the_cap_enforced() {
+        let schema = serde_json::to_value(schemars::schema_for!(ObservationArgs)).unwrap();
+        assert_eq!(
+            schema
+                .pointer("/properties/indicators/maxItems")
+                .and_then(serde_json::Value::as_u64),
+            Some(MAX_INDICATORS as u64)
+        );
+    }
+
     #[test]
     fn a_numeric_filter_value_is_accepted_as_its_text() {
         let args: ObservationArgs = serde_json::from_value(serde_json::json!({

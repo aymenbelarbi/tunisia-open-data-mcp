@@ -527,10 +527,11 @@
           ]
         },
         "indicators": {
-          "description": "Indicator keys, from `search_ins_indicators`. At least one.\n\nKeys, not names: names repeat across branches of a seven-level tree, so\na name does not identify an indicator.",
+          "description": "Indicator keys, from `search_ins_indicators`. One to twenty.\n\nKeys, not names: names repeat across branches of a seven-level tree.",
           "items": {
             "type": "string"
           },
+          "maxItems": 20,
           "type": "array"
         },
         "limit": {

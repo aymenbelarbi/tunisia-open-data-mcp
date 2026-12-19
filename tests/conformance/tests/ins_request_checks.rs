@@ -390,3 +390,39 @@ async fn a_month_bound_is_refused_naming_the_supported_form() {
         "the portal was asked for more than the catalogue"
     );
 }
+
+/// #363: the indicator list is capped, the cap is in the schema, and a list over it is
+/// refused before the portal is asked for anything but the catalogue.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn more_indicator_keys_than_the_cap_are_refused_and_the_cap_is_in_the_schema() {
+    let schema = serde_json::to_value(schemars::schema_for!(tn_ins_client::ObservationArgs))
+        .expect("schema");
+    let cap = schema["properties"]["indicators"]["maxItems"]
+        .as_u64()
+        .expect("the schema states a maxItems for `indicators`");
+    assert_eq!(cap, 20);
+
+    let (base, asked) = upstream(recorded).await;
+    let server = server_over(&base).await;
+    let keys: Vec<String> = (1..=cap + 1).map(|n| n.to_string()).collect();
+    let failure = server
+        .get_ins_observations(Parameters(
+            serde_json::from_value(json!({"cube": "C_NSO", "indicators": keys})).expect("args"),
+        ))
+        .await
+        .err()
+        .expect("too many keys are refused");
+    let message = failure.to_string();
+    assert!(
+        message.contains("21") && message.contains("20"),
+        "the refusal names the count and the cap: {message}"
+    );
+    assert!(
+        asked
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|(path, _)| path.ends_with("GetStructure")),
+        "the portal was asked for more than the catalogue"
+    );
+}
