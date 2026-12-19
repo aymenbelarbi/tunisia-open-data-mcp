@@ -197,8 +197,9 @@ in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md).
 Breaking changes need a migration note in `CHANGELOG.md` giving the old name, the new name
 and the argument mapping, and at least one minor release in which both work.
 
-Version 0.6.0 appears in `CHANGELOG.md` and was never published. The version history before
-1.0.0 is a set of changelog headings, not releases.
+Versions 0.1.0 to 0.6.0 were prepared and never published. `CHANGELOG.md` names them in its
+last section, `## Earlier versions`, and their notes stay readable in git history; the first
+published release is 1.0.0.
 
 ## Distribution order
 
