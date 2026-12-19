@@ -426,6 +426,7 @@ pub fn parse_listing(html: &str) -> Result<Vec<DatasetSummary>, CrawlError> {
     let icon = selector("i")?;
 
     let mut out = Vec::new();
+    let mut dropped = 0_usize;
     for element in document.select(&row) {
         // The title anchor is the first catalog link that is not the export
         // link beside it. `export/` is filtered rather than positionally
@@ -457,6 +458,7 @@ pub fn parse_listing(html: &str) -> Result<Vec<DatasetSummary>, CrawlError> {
                 slug,
                 "skipping a listing row whose slug is not a dataset slug"
             );
+            dropped += 1;
             continue;
         }
 
@@ -526,7 +528,8 @@ pub fn parse_listing(html: &str) -> Result<Vec<DatasetSummary>, CrawlError> {
         out.push(summary);
     }
 
-    if out.is_empty() {
+    // A page whose every row was dropped for its slug is still a listing, not a redesign.
+    if out.is_empty() && dropped == 0 {
         return Err(CrawlError::ShapeChanged {
             describing: "datasets on a listing page",
             selector: "table.table tr".to_owned(),
@@ -1236,6 +1239,13 @@ mod tests {
         let rows = parse_listing(&bad).expect("the rest of the page parses");
         assert_eq!(rows.len(), ROWS_PER_PAGE - 1);
         assert!(rows.iter().all(|r| is_dataset_slug(&r.slug)));
+    }
+
+    #[test]
+    fn a_page_whose_every_slug_is_refused_is_empty_not_a_changed_shape() {
+        let bad = LISTING.replace("href=\"/fr/catalog/", "href=\"/fr/catalog/Not_A_Slug/");
+        let rows = parse_listing(&bad).expect("a listing whose rows were all dropped");
+        assert!(rows.is_empty());
     }
 
     #[test]
