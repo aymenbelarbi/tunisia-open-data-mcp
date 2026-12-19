@@ -1,0 +1,134 @@
+# Threat Model
+
+**Status: written 2026-12-19, awaiting sign-off by the Security Owner.** An agent wrote this
+document from the code and the accepted decision records; an agent cannot sign it off. The
+sign-off criterion of issue #225 stays open until the Security Owner records a review here
+(see [Sign-off](#sign-off)).
+
+This is the reference for who may attack what, across which boundary, and what answers each
+case. It does not restate the controls: [`SECURITY-MODEL.md`](SECURITY-MODEL.md) says how each
+is built and what it does not cover, [`SECURITY.md`](../../SECURITY.md) is the reporting policy,
+[`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md) is the operator's guide, and the decisions
+are [ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md),
+[ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md) and
+[ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md).
+Rows below name a control and a test; where a test is written as a path, two colons and a function name, it exists and
+`tests/conformance/tests/threat_model.rs` checks that.
+
+## Scope
+
+Read-only servers over public Tunisian portals, run either over stdio for one local client or
+over Streamable HTTP for one operator's clients. There are no accounts, no stored results, no
+history and no payments; the application keeps nothing about a caller beyond what is listed in
+the data-handling statement (issue #226). Portal rows are relayed as
+published ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)).
+This document makes no legal conclusion; questions of law are flagged in the data-handling
+statement for qualified review.
+
+## Assets
+
+| Asset | Why it matters | Control | Test |
+|---|---|---|---|
+| Bearer tokens (remote mode) | A token is the only credential; whoever holds one can spend the server's portal capacity | Constant-time compare, labels instead of tokens in logs, file mode and owner checks, re-read without restart | `crates/tn-mcp-remote/tests/edge.rs::a_token_removed_from_the_file_is_refused_without_a_restart`; `crates/tn-mcp-remote/src/tokens.rs::debug_never_prints_a_token` |
+| Portals' capacity | Government portals are fragile; INS went down once from unthrottled requests | Per-portal rate limit, per-token and global buckets, admission caps, authentication at the edge | `crates/tn-mcp-remote/tests/edge.rs::the_rate_limit_returns_429_with_retry_after`; `tests/conformance/tests/admission.rs::calls_beyond_the_in_flight_cap_are_refused_at_once_and_never_reach_the_portal` |
+| Integrity of model-facing text | Portal text reaches a model that may act on it | Scrub at the sanitiser, again at dispatch, envelope separation, `portal_sourced_text` caveat | `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` |
+| The tool surface | Clients wrote tool names and schemas into prompts and configs | Golden files | `tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record` |
+| Supply chain and release artefacts | A poisoned dependency or archive reaches every operator | `cargo-deny`, `cargo-audit`, locked builds, advisory floors, SBOM, checksums | `tests/conformance/tests/security_floors.rs::no_locked_version_is_below_the_release_that_fixed_its_advisory` |
+| The disk cache (INS catalogue, opt-in) | A tampered entry would be served as portal data | Private directory, owner and mode checks at open | `crates/tn-cache/tests/private_dir.rs::a_directory_other_users_can_write_to_is_refused` |
+
+Not assets, by decision: customer data, accounts, usage records, payments, stored query
+history. **Query strings are not confidential**: a search term is sent to a portal, two of which
+serve no HTTPS, and is written to the portal's own logs, which this project does not control.
+Remote mode refuses the two plaintext portals unless the operator sets `TN_REFUSE_PLAINTEXT=0`
+(`crates/tn-http/tests/plaintext_refusal.rs::the_remote_default_sends_nothing_in_the_clear`).
+
+## Threat actors
+
+| Actor | In scope | Control | Accepted residual risk |
+|---|---|---|---|
+| Hostile or compromised portal (text, files, redirects) | Yes, the main one | Allowlist on every hop, size and ratio caps, parser bounds, sanitising | Well-formed false data; visible injected text; parser isolation for legacy XLS and PDF is decided and not yet built ([ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md), [Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)) |
+| Network attacker on the path | Yes | TLS verification never bypassed; pinned intermediate for `*.data.gov.tn` | The two plaintext portals in stdio mode: declared per host, caveated on every result |
+| Unauthenticated remote caller | Yes | Bearer check before the protocol; refusals sampled and counted; unauthenticated floods do not use the quota | None known beyond volume at the proxy's layer |
+| Authenticated client or malicious token holder | Partly | Per-label rate bucket, removal by label within about 30 seconds | Authenticated clients are indistinguishable in what they may do: one gate over read-only tools. A holder can spend its bucket and read public data. **Recorded for the Security Owner to accept or reject** |
+| Model steered by injected portal text (prompt injection) | Mitigated, not prevented | Labelling, scrub, separation of data, caveats and provenance | Injected text that is visible and well formed reaches the model. **Recorded for the Security Owner to accept or reject** |
+| Local user on the host | Partly | `0700` cache directory, token file checks | A user who is the server's own user, or root |
+| Malicious maintainer or dependency author | Partly | Locked dependencies, scans, golden files | A commit that edits a golden file with the tool it pins; one maintainer reviews everything ([Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)) |
+| Operator (insider) | Out of scope | None: the operator holds the process, the logs and the token file | The operator can do anything the process can |
+
+## Trust boundaries
+
+```text
+ client (model host) --1--> [ edge: auth, rate, caps ] --2--> tools --3--> portals
+        ^                                                     |
+        +---------------- sanitised, enveloped result <-------+
+                                   cache (4)
+```
+
+| Boundary | Enforced in | Test | External assumption |
+|---|---|---|---|
+| 1. Client to server | `crates/tn-mcp-remote/src/auth.rs`, `serve.rs` (remote); none over stdio, where the client launches the process | `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface` | TLS termination, per-address limits and storage of logs are the operator's layer in front |
+| 2. Server edge to tool dispatch | `crates/tn-mcp-common/src/instrument.rs` (admission, deadline, scrub, byte ceiling) | `tests/conformance/tests/admission.rs::calls_beyond_the_in_flight_cap_are_refused_at_once_and_never_reach_the_portal` | None |
+| 3. Server to portal | `crates/tn-http/src/allowlist.rs`, `tls.rs`; no tool takes a URL from the caller | `crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent` | The portal's own correctness; its certificate chain where pinned |
+| 4. Server to its disk cache | `crates/tn-cache/src/private.rs` | `crates/tn-cache/tests/private_dir.rs::a_directory_other_users_can_write_to_is_refused` | The directory belongs to the server user |
+| 5. Result to model | `crates/tn-mcp-security/src/sanitise.rs`, `tn-mcp-common/src/backstop.rs` | `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` | What the model host does with the text |
+
+## Abuse cases by published capability
+
+The servers declare the **tools** capability and nothing else
+(`crates/tn-mcp-common/src/identity.rs::only_the_tools_capability_is_declared`, decision
+[ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md)).
+`tests/conformance/tests/threat_model.rs` fails when a tool of the pinned surface
+(`tests/conformance/golden/tool-surface.txt`) has no row below, or when a capability type is
+missing from the first table.
+
+| Capability type | Offered | Abuse case and answer |
+|---|---|---|
+| Tools | Yes, all read-only | Rows below |
+| Resources | **Not offered** | Nothing to subscribe to or read by URI; adding one needs a decision record |
+| Prompts | **Not offered** | Server-supplied prompt text cannot reach a client |
+
+Every tool is annotated read-only and takes no URL: the destination is chosen by the server.
+Arguments reach the portal named by the tool; their length limits are decided and not yet
+enforced ([Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)).
+
+| Tools | What an attacker tries | Control | Test |
+|---|---|---|---|
+| `search`, `fetch`, `search_tunisian_open_data`, `search_ins_indicators`, `search_interior_datasets` | Plant instructions in titles and notes; make `fetch` retrieve an unintended host; smuggle a secret out in a query | Sanitiser and dispatch scrub; no tool takes a URL from the caller; allowlist | `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` |
+| `list_portals`, `list_organizations`, `list_themes`, `list_ins_cubes`, `describe_ins_cube`, `get_dataset_metadata`, `get_resource_schema`, `get_interior_dataset`, `get_administrative_divisions`, `list_environment_inventories`, `list_climate_stations` | Hidden characters in catalogue text; a scraped link pointing off the allowlist | Same scrub; links filtered through the download allowlist | `crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent` |
+| `read_tabular_resource`, `query_tabular_dataset`, `read_pdf_resource`, `read_environment_inventory` | A zip bomb, an oversized or pathological spreadsheet or PDF; many concurrent large files | Size, ratio and parsed-byte budgets; blocking pool with two slots and a deadline; files-held cap | `tests/conformance/tests/admission.rs::calls_beyond_the_in_flight_cap_are_refused_at_once_and_never_reach_the_portal` |
+| `get_ins_observations` | Deeply nested XML; a request that makes the INS portal do heavy work | Depth and node caps; request checks; rate limit | `docs/05-architecture/ins-request-checks.md` names the checks |
+| `get_climate_observations`, `find_agricultural_cooperatives`, `find_crop_production_data`, `find_cultural_events`, `find_cultural_sites`, `find_taxi_lines`, `find_transport_stops`, `find_water_resource_data` | Repeated paging to extract a whole table; fan-out reads that hammer a portal | Per-call row and page budgets; per-portal rate limit; no extraction detection in v1 (ADR-0007 item 5) | `crates/tn-mcp-remote/tests/edge.rs::the_rate_limit_returns_429_with_retry_after` |
+
+## Properties that hold whatever the client does
+
+| Property | Test |
+|---|---|
+| No code in the family writes to a portal | `tests/conformance/tests/read_only.rs::no_code_in_this_family_can_write_to_a_portal` |
+| TLS verification is never bypassed | `tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification` |
+| A redirect off the allowlist is refused before it is sent | `crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent` |
+| An unauthenticated request never reaches the tool surface | `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface` |
+| An unauthenticated flood does not consume the quota | `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_flood_does_not_consume_the_quota` |
+| The removed public mode cannot be configured back | `crates/tn-mcp-remote/tests/edge.rs::the_removed_public_mode_cannot_be_configured_into_an_edge` |
+| The tool surface and schemas match the golden files | `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record` |
+| Only the tools capability is declared | `crates/tn-mcp-common/src/identity.rs::only_the_tools_capability_is_declared` |
+| No hidden or bidirectional character leaves in a result | `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` |
+| A token is never printed | `crates/tn-mcp-remote/src/tokens.rs::debug_never_prints_a_token` |
+| No dependency sits below the release that closed its advisory | `tests/conformance/tests/security_floors.rs::no_locked_version_is_below_the_release_that_fixed_its_advisory` |
+
+## Open items
+
+- The remote identity model is decided in ADR-0007 (one class: the client application, static
+  bearer tokens with labels). Rows that depend on it change if OAuth validation is adopted on
+  the condition written there.
+- Parser isolation for legacy XLS and PDF (ADR-0009 decision 2) and argument length limits
+  (#213) are decided and not in the code; the rows above say what stands in the meantime.
+- The two recorded residual risks, prompt injection and the malicious token holder, wait for
+  the Security Owner to accept or reject them.
+
+## Sign-off
+
+Awaiting sign-off by the Security Owner. Nothing below this line has been reviewed.
+
+| Reviewer role | Reviewed on | Outcome |
+|---|---|---|
+| Security Owner | not yet | awaiting |

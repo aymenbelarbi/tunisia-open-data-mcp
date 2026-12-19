@@ -6,6 +6,8 @@ a dated finding with its own arithmetic, and rewriting the number as the surface
 would destroy the evidence rather than update it. -->
 
 ## Security posture
+The assets, threat actors, trust boundaries and per-tool abuse cases are in [`THREAT-MODEL.md`](THREAT-MODEL.md); this document says how each control is built.
+
 All portals, files, and tool inputs are untrusted until validated.
 
 ## Core principles

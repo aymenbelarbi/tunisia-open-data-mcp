@@ -20,6 +20,7 @@ from this file for two milestones.
 - ARCHITECTURE.md — shared architecture across the family
 - TRANSPORTS.md — stdio and Streamable HTTP
 - SECURITY-MODEL.md — threat model and controls
+- THREAT-MODEL.md — assets, threat actors, trust boundaries and abuse cases for each published capability, with the control and the test for each; awaiting sign-off by the Security Owner
 - COMPATIBILITY.md — protocol version, tools-as-API versioning, breaking-change procedure
 - QUERY-CAPABILITIES.md — the filter, sort, projection, range, paging and search each tool offers, where each runs and the cap
 - TESTING-STRATEGY.md — what is tested where, and what live tests are for

@@ -69,6 +69,9 @@ allowlist and why responses are validated by content type and payload shape, not
 
 ## Our controls
 
+The threat model, with assets, actors, boundaries and abuse cases per tool, is in
+[`docs/01-program/THREAT-MODEL.md`](docs/01-program/THREAT-MODEL.md).
+
 - Outbound host allowlist; no arbitrary URL fetching
 - Payload size caps and timeouts on every request
 - Format allowlist for file parsing; no macro or formula evaluation
