@@ -86,6 +86,7 @@ them moved to `CONTRIBUTING.md`.
 - DEPLOYMENT.md — installing, and remote mode
 - OPERATIONS.md
 - OBSERVABILITY.md — logs, metrics, drift signals
+- DATA-HANDLING.md — what the servers keep, log and cache by data class, the fields logged, and the controls an operator must provide; no legal conclusion
 - PORTAL-MATRIX.md — current per-portal comparison
 - ENDPOINT-REFERENCE.md
 - DATA-MODEL-REFERENCE.md

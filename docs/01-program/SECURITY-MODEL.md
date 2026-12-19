@@ -318,7 +318,7 @@ code that reports the resolver's refusal as itself fails them.
 
 
 ## Personal data in relayed rows
-Rows are relayed as the portal published them ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)); no control omits or masks a column, and size limits are not a privacy control. Which datasets and columns may hold person-level data is recorded, from fixtures only and with what was not examined, in [the register of 2026-12-18](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md). The register is a survey, not a legal conclusion.
+Rows are relayed as the portal published them ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)); no control omits or masks a column, and size limits are not a privacy control. Which datasets and columns may hold person-level data is recorded, from fixtures only and with what was not examined, in [the register of 2026-12-18](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md). The register is a survey, not a legal conclusion. What the servers keep, log and cache, and what an operator must provide, is in [`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md).
 
 ## Portal file parsing guidance
 Where portals expose XLSX, HTML, or similar files, parse them in small, isolated modules and reject malformed or oversized input early.

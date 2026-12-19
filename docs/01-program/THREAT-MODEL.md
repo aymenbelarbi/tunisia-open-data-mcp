@@ -20,7 +20,7 @@ Rows below name a control and a test; where a test is written as a path, two col
 Read-only servers over public Tunisian portals, run either over stdio for one local client or
 over Streamable HTTP for one operator's clients. There are no accounts, no stored results, no
 history and no payments; the application keeps nothing about a caller beyond what is listed in
-the data-handling statement (issue #226). Portal rows are relayed as
+the [data-handling statement](../04-ops-reference/DATA-HANDLING.md). Portal rows are relayed as
 published ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)).
 This document makes no legal conclusion; questions of law are flagged in the data-handling
 statement for qualified review.
