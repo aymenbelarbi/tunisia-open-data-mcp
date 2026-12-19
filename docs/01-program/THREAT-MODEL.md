@@ -70,7 +70,7 @@ Remote mode refuses the two plaintext portals unless the operator sets `TN_REFUS
 | 2. Server edge to tool dispatch | `crates/tn-mcp-common/src/instrument.rs` (admission, deadline, scrub, byte ceiling) | `tests/conformance/tests/admission.rs::calls_beyond_the_in_flight_cap_are_refused_at_once_and_never_reach_the_portal` | None |
 | 3. Server to portal | `crates/tn-http/src/allowlist.rs`, `tls.rs`; no tool takes a URL from the caller | `crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent` | The portal's own correctness; its certificate chain where pinned |
 | 4. Server to its disk cache | `crates/tn-cache/src/private.rs` | `crates/tn-cache/tests/private_dir.rs::a_directory_other_users_can_write_to_is_refused` | The directory belongs to the server user |
-| 5. Result to model | `crates/tn-mcp-security/src/sanitise.rs`, `tn-mcp-common/src/backstop.rs` | `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` | What the model host does with the text |
+| 5. Result to model | `crates/tn-mcp-security/src/sanitise.rs`, `crates/tn-mcp-common/src/backstop.rs` | `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` | What the model host does with the text |
 
 ## Abuse cases by published capability
 
