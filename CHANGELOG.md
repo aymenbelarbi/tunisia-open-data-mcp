@@ -2,6 +2,75 @@
 
 ## Unreleased
 
+### Changed — every text, list and map argument has a size limit, and the CKAN client caps its own paging (#213)
+
+Free-text arguments had no size limit. Over stdio nothing capped them, and over HTTP only the 4 MiB request body did, so a model could send a megabyte into a portal query and a log line.
+
+- **Now:** every text argument takes at most 256 characters. A list takes at most 16 entries (`tags` 10, `indicators` 20), each at most 256 characters; `filters` takes at most 16 columns, names and values at most 256 characters. The limits are advertised in each tool's input schema as `maxLength`, `maxItems` and `maxProperties`.
+- **A call over a limit** is refused as `invalid_arguments`, naming the argument and the limit, before the tool runs and so before any request to a portal.
+- **The CKAN client** caps what it asks a portal for: 5,000 rows per request and an offset of 1,000,000, whoever calls it.
+- **Schema change:** the advertised tool list grows by 44 to 480 bytes per program; the size budgets rose with a dated entry in `docs/01-program/COMPATIBILITY.md`. `tests/conformance/tests/argument_limits.rs` fails when an argument has no limit.
+- The limits are in `docs/01-program/SECURITY-MODEL.md` and `docs/04-ops-reference/TOOL-REFERENCE.md`.
+
+### Changed — `sort` and `fields` are checked against the resource's columns, and search filters are validated (#214)
+
+`query_tabular_dataset` forwarded `sort` and `fields` as given, so a typo cost a round trip and the portal's own refusal. The CKAN client joined search filters without checking them.
+
+- **Now:** `sort` is `column`, `column asc` or `column desc`, separated by commas. An empty key or a control character is refused before any request. A column the resource does not have, a direction that is not `asc` or `desc`, and an unknown `fields` entry are refused as `invalid_arguments`, naming the resource's real columns and pointing to `get_resource_schema`, before the query is sent. A column named with spaces is matched whole.
+- **Cost:** when `sort` or `fields` is given, the tool asks the DataStore for the column list first: one extra request on those calls only.
+- **The CKAN client** builds each search filter through `FilterClause::new`, which refuses unbalanced quotes, parentheses and brackets, and `package_search` then fails without a request. `facet.field` is written as JSON.
+- **Free-text `query`** still reaches Solr as query syntax, as before. The question whether to escape it by default is open and recorded in `docs/04-ops-reference/KNOWN-LIMITATIONS.md`; `SearchQuery::solr_text` is the named way to send raw text.
+- The `fields` and `sort` argument descriptions changed, so the advertised tool lists grew by 218 bytes on five programs; the size budgets rose with a dated entry in `docs/01-program/COMPATIBILITY.md`.
+
+### Changed — malformed identifiers are refused before any portal request (#341)
+
+A dataset or resource id that could never be valid used to wait for the portal check and, when a portal was slow or down, came back as a retryable outage.
+
+- **Now:** `get_dataset_metadata` and `get_resource_schema` check the id first and answer `invalid_arguments` at once. The CKAN client's `package_show` and `resource_show`, and the Interior client's `dataset_page_in`, refuse a malformed id or slug before building a request.
+- **Interior search:** a listing row whose slug is not lowercase letters, digits and hyphens is dropped with a warning, so a search never returns a slug that `get_interior_dataset` then refuses.
+
+### Changed — the interior dataset and division tools keep hyphenated names, offer a row window and say how a source fails (#279)
+
+Three narrow faults in the interior-ministry tools, each with an offline test.
+
+- **Delegation names:** a hyphen with no space around it, as in `Sidi Bou-Said`, is part of a name and no longer cuts it in two. `get_administrative_divisions` also compares the names it read for each governorate with the count the same dataset states, and a `partial_coverage` caveat names every governorate where they differ.
+- **`get_interior_dataset` row window:** the tool takes `table`, `limit` (1–5000, default 1000) and `offset`. A table longer than the limit is cut, with `next_offset`, a `truncated` caveat and `rows_total` on each table. Every recorded table is below the default, so their answers are unchanged apart from `rows_total`.
+- **One partial-failure rule for the division join:** a source that answered with a changed header or a lost row is now left out and named in `sources_unavailable` with the reason, as a source that did not answer already was; the other sources still join. A call is refused only when no source can be read.
+- **The size refusal** shared by all tools names only the narrowing arguments the refused tool takes, so it no longer advises a `limit` on a tool without one.
+- The tool list of `tn-interieur-mcp` measures 20,300 bytes with the three arguments and two fields; its budget rises to 20,400 bytes, with a dated entry in `docs/01-program/COMPATIBILITY.md`.
+
+### Changed — the interior catalogue index is de-duplicated and checked against the portal's total (#340)
+
+`search_interior_datasets` now keeps one row per dataset slug, so a dataset listed on two listing pages is counted once in `matched`. A new optional field, `stated_total`, carries the figure the portal's listing states; `total_in_catalogue` is, as it always was in the code, the number of rows read, and its description now says so. A `partial_coverage` caveat names both figures when they differ, and says the catalogue was not fully read when the listing page cap ended the crawl. The recorded count of 210 is used only when the portal states no total.
+
+### Fixed — a legacy `.xls` environment workbook is read as `.xls`, and the header flag is documented as what it tests (#294)
+
+`read_environment_inventory` parsed every workbook as `.xlsx`, so a legacy `.xls` link that `list_environment_inventories` offered would have failed as a malformed file. Each workbook is now read in the format its link declares, and the listing tool's description names both formats. The interior `uncertain_header` caveat is documented as what the code tests, a table with a single row; a headerless table of two or more rows is outside the check and is listed under known limitations.
+
+### Old and duplicate documents removed; DOCS-INDEX.md is the one index (#316)
+
+Both whole-repository audits, the archive folder, the generic engineering handbook, three partial indexes, five pointer stubs, the duplicate limitation log, the plan to 1.0.0 and the build playbook are gone from `docs/`; each stays readable with the `git show` command the index gives. The resource-map workflow is now `docs/06-runbooks/resource-map.md`, and what the shared-crates page said that nothing else did is in `crate-boundaries.md`. `docs/00-index/DOCS-INDEX.md` lists every document once, by what the reader wants to do, with one sentence on what each answers, and ends with a table of what was removed.
+
+### The never-published 0.x notes leave the changelog (#317)
+
+Versions 0.1.0 to 0.6.0 were prepared and never published, and no tag or release page exists for them. Their 5,050 lines of notes are replaced by one closing section, `## Earlier versions`, which says so and gives the `git show` command that prints the old notes. The Unreleased and 1.x sections are unchanged.
+
+### Decision records are checked, and one precedence rule decides between documents (#315)
+
+`./scripts/check-docs.sh` now fails when a decision record in `docs/05-architecture/decisions/` does not state its status, its date (or `unknown`) and its owner role. `Claude.md` holds the repository's one rule for which document wins when two disagree: the tree and golden files, then the latest dated portal probe, then accepted decision records, then program policy, then the server specifications. The other statements link to it. The decision-record README lists OAuth 2.1 as an open question and links #57.
+
+### The documentation's diagrams are images (#454)
+
+Six diagrams sit in `docs/assets/diagrams/`, each a Graphviz source beside the SVG rendered from it. `scripts/render-diagrams.sh` holds the one style and renders them, and `./scripts/check-docs.sh` fails when an image no longer matches its source. The README, the user guide and the dependency matrix embed them where they had Mermaid blocks or nothing. `tests/conformance/tests/diagrams.rs` fails on a Mermaid block, on an `<img>` tag, on an image without a description, and on a crate-layers picture that does not draw the graph the manifests declare. `CONTRIBUTING.md` has a section on adding a diagram.
+
+### The README is rewritten and maps every document (#455)
+
+The README opens with a summary table, lists its sections, walks the four steps from install to a first answer, and ends with a table that puts every other document in one of six groups by what the reader wants to do. `docs/00-index/DOCS-INDEX.md` uses the same six groups under the same names. `tests/conformance/tests/documentation_map.rs` fails when the README does not reach a document, when the two name different groups, when a document sits in different groups in the two, or when the index lists a document twice.
+
+### Workflow actions bumped, not exercised (#441, #442, #443, #444)
+
+The GitHub workflow files now name `actions/checkout@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8` and `actions/github-script@v9`: 37 lines in 8 files. GitHub Actions does not run on this account, so no workflow has run with these versions, and the local gate does not execute workflow files.
+
 ### Fixed — region hits of `search_ins_indicators` no longer say `measurable: false` (#262)
 
 `search_ins_indicators` accepts any dimension of a cube, but it described every hit as if it were an indicator. For the region dimension that was wrong. The national key, the regions and the governorates have children, so they were reported as `measurable: false`, and with the line "Source: not stated by the portal", although each is a valid selection that returns values.
