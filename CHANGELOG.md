@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.7.0 — 2026-12-19
+
+A minor version: one tool gains a table preview for assistants that support MCP Apps. No tool was renamed or removed, and no result changed.
+
+- **Table preview.** An assistant that supports MCP Apps can show the rows `read_tabular_resource` returns as a table the person can sort. The tool result is the same for every assistant (#445).
+- **A second capability on five programs.** The programs that list `read_tabular_resource` now declare `resources` and serve one static page. A client that lists resources sees one entry; no portal data is a resource. `tn-ins-mcp`, `tn-environnement-mcp` and `tn-interieur-mcp` are unchanged.
+- **Tool list.** The description of `read_tabular_resource` gains one sentence and the tool gains two `_meta` keys: 210 bytes more in the tool list of each of those five programs.
+- **A third-party script is now inside those programs**, with its notices in `THIRD-PARTY-NOTICES.txt` in the archive and in each bundle.
+- **Not checked:** no assistant has shown the page. It was checked in a headless browser against the MCP Apps SDK's own host code.
+
 ### Added — a table preview for assistants that support MCP Apps (#445)
 
 When an assistant reads a portal file with `read_tabular_resource`, an assistant that supports MCP Apps can now also show the rows as a table. The tool result is unchanged: an assistant without MCP Apps gets the same text and JSON as before.
