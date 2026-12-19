@@ -106,6 +106,9 @@ async fn tool_names_are_unique_within_and_across_servers() {
     // cannot be renamed apart — they would have to be merged into one that fans
     // out across the composed portals, which is a design decision and not a
     // rename. That is the debt this exemption carries.
+    //
+    // What the four `search` tools return is held against the typed tools they mirror
+    // by `search_fetch_consistency.rs`, with its three standing differences (#217).
     let mut seen: BTreeMap<String, &'static str> = BTreeMap::new();
     for surface in surfaces().await {
         for tool in &surface.tools {

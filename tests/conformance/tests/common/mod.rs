@@ -164,7 +164,17 @@ pub(crate) fn single_portal_server(
 /// path and query) is answered with its body. Nothing matched is a 404, which a client reads
 /// as the portal not having the page. Returns the `host:port` it listens on.
 pub(crate) fn serve_routes(routes: Vec<(&'static str, String, &'static str)>) -> String {
+    serve_routes_logged(routes).0
+}
+
+/// [`serve_routes`], also returning every request line the portal was asked, in order, so a
+/// test can say what a tool asked for and not only what it answered.
+pub(crate) fn serve_routes_logged(
+    routes: Vec<(&'static str, String, &'static str)>,
+) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
     use std::io::{Read as _, Write as _};
+    let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = std::sync::Arc::clone(&log);
     let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
     let address = listener.local_addr().expect("address").to_string();
     std::thread::spawn(move || {
@@ -207,6 +217,9 @@ pub(crate) fn serve_routes(routes: Vec<(&'static str, String, &'static str)>) ->
                 have += n;
             }
             let line = text.lines().next().unwrap_or_default();
+            if let Ok(mut seen) = seen.lock() {
+                seen.push(line.to_owned());
+            }
             let answer = routes.iter().find(|(needle, _, _)| line.contains(needle));
             let response = match answer {
                 Some((_, body, content_type)) => format!(
@@ -220,7 +233,7 @@ pub(crate) fn serve_routes(routes: Vec<(&'static str, String, &'static str)>) ->
             let _ = stream.write_all(response.as_bytes());
         }
     });
-    address
+    (address, log)
 }
 
 /// A plain-HTTP client over `address`, never retrying, allowed to reach only it.

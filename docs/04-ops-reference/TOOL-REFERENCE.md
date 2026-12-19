@@ -537,6 +537,17 @@ without both cannot be used from those modes, so every server here offers them.
   because `tn-opendata-mcp` fronts four portals and one slug can exist on two of them with
   different contents. A guessed id is refused. CKAN ids are UUIDs, never slugs, for the same
   reason.
+- **The two return the same facts as the typed tools, with three differences that stay.**
+  `tests/conformance/tests/search_fetch_consistency.rs` asks both sides the same question of one
+  recorded portal answer and fails when the datasets, ids, titles, page links, terms, counts or
+  the Arabic title differ, or when `fetch` of a dataset states a resource, a page or a caveat that
+  `get_dataset_metadata` does not. The differences it pins: `search` on `tn-opendata-mcp` asks each
+  portal for the typed tool's default window (ten datasets) and cannot page, and says so in a
+  `truncated` entry with the portal's total, which the typed tool gives as `total_matched`;
+  `search` on the interior and environment servers has no window and returns every match, where
+  `search_interior_datasets` returns 25 by default and states `matched`; and INS `search` reads the
+  cubes only (as `list_ins_cubes` does), where `search_ins_indicators` searches the indicator
+  dictionary.
 - **These two do not return the envelope.** Their shape is fixed by the client contract, so
   provenance is in each hit and in each document's `metadata`. Each `url` is the record's own
   page, so two hits never share a citation. INS cubes have no page; a fetched cube's text

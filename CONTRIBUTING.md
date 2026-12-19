@@ -61,6 +61,37 @@ When a portal drifts, update in this order:
   [the query-capability table](docs/01-program/QUERY-CAPABILITIES.md), which
   `tests/conformance/tests/query_capabilities.rs` compares with the same schemas.
 
+## Adding or changing a tool
+
+A tool is a public API (`docs/01-program/COMPATIBILITY.md`), and the surface is meant to stay
+small ([ADR-0011](docs/05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
+part 3). For any new tool, and for a change to what an existing one returns, answer these in the
+pull request before the code:
+
+1. **Which layer owns it?** A generic operation tool (any portal, any dataset), a per-source tool
+   for a source that is not CKAN, a task tool bound to one portal, or the `search` and `fetch`
+   adapter. A task tool is allowed only when a pinned or typed contract exists, measured coverage
+   supports a useful answer, and the generic path cannot give the same result.
+2. **Which existing tool could this be?** Name it. If an existing tool answers the question with
+   one more argument, add the argument. If the new tool overlaps one, say what it returns that the
+   other cannot, and which fields they share. The same applies the other way round: a change to
+   `search` or `fetch` changes what a deep-research client sees, so it is made in step with the
+   typed tool it mirrors (`tests/conformance/tests/search_fetch_consistency.rs` fails when the two
+   stop returning the same facts, including the window the portal is asked for and the Arabic
+   matching on the interior server).
+3. **Which verb?** One of `search`, `find`, `get`, `list`, `read`, `describe`, `query`, `fetch`;
+   a new verb needs a recorded reason.
+4. **Which golden files change?** `golden/tool-schemas/<binary>.json` for every binary that serves
+   the tool (the four single-portal ones included), `golden/tool-surface.txt` and
+   `golden/single-portal-surface.txt` for names, `golden/instructions/` if the server's text
+   changes, `golden/recorded-answers/` if a family's answer changes. Read each golden diff; do not
+   copy it blind.
+5. **Which contract fields does it share?** The result envelope, the caveat tags, the `terms`
+   block, the field classes. A new field is a minor change; a removed or retyped one is major.
+6. **Is it documented where it is described?** The tool reference row, the query-capability row and
+   the changelog entry (and, for a removal or retyping, the `Breaking` entry the CI job `contract`
+   asks for).
+
 ## Failure modes we care about most
 
 A server that returns nothing is obvious. A server that returns confidently wrong data is
