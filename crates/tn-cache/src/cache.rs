@@ -81,6 +81,11 @@ struct Inner<T> {
     clock: Arc<dyn Clock>,
     memory: RwLock<HashMap<SafeKey, StoredEntry<T>>>,
     disk: Option<crate::disk::DiskStore>,
+    /// Held while a file is written or deleted, so disk changes happen one at a time and
+    /// each can check memory first: a newer value is never replaced on disk by an older
+    /// one, and a re-inserted key's file is not deleted by an eviction that came before
+    /// it (#280). Taken before the memory lock, never after.
+    disk_changes: tokio::sync::Mutex<()>,
     /// Terminal failures remembered for the policy's negative window, by key (#167).
     negatives: std::sync::Mutex<HashMap<SafeKey, Negative>>,
     /// One gate per key in flight, so concurrent misses collapse into one
@@ -202,6 +207,7 @@ where
                 clock,
                 memory: RwLock::new(HashMap::new()),
                 disk,
+                disk_changes: tokio::sync::Mutex::new(()),
                 negatives: std::sync::Mutex::new(HashMap::new()),
                 refreshing: std::sync::Mutex::new(HashMap::new()),
                 incomplete: AtomicU64::new(0),
@@ -317,6 +323,7 @@ where
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .remove(key);
+        let _changing = self.inner.disk_changes.lock().await;
         self.inner.memory.write().await.remove(key);
         if let Some(disk) = &self.inner.disk {
             disk.remove(key).await?;
@@ -353,13 +360,17 @@ where
         clock: Arc<dyn Clock>,
     ) -> Result<Self, CacheError> {
         let disk = crate::disk::DiskStore::open(dir).await?;
-        let loaded = disk.load_all::<T>().await?;
+        let crate::disk::Loaded {
+            entries: loaded,
+            other_version,
+        } = disk.load_all::<T>().await?;
         let cache = Self::with_parts(policy, Some(disk), clock, None);
 
         let now = cache.inner.clock.now_unix();
         let mut memory = cache.inner.memory.write().await;
         let mut kept = 0_usize;
         let mut expired = 0_usize;
+        let mut expired_keys = Vec::new();
         // Numbered oldest first, so the order entries were written in survives the
         // restart: files come back in whatever order the directory lists them.
         let mut loaded = loaded;
@@ -371,18 +382,32 @@ where
                 kept += 1;
             } else {
                 expired += 1;
+                // Only when the clock says something: at zero (a pre-epoch clock) nothing
+                // is servable, but that is the clock's fault and the files are kept (#286).
+                if crate::entry::clock_is_known(now) {
+                    expired_keys.push(key);
+                }
             }
         }
         // A persisted cache can hold more files than the bound allows -- the bound is new,
         // the directories are not -- and without this the map would start over it and stay
         // there until the first insert. Sweeping here also deletes what the previous run
         // evicted from memory but could not prove it should delete.
-        let evicted = cache.evict(&mut memory);
+        let mut evicted = cache.evict(&mut memory);
         let over_bound = evicted.len();
         drop(memory);
+        // The files of entries too old to serve go too: they were read and decoded again
+        // at every start and would never have been deleted (#286).
+        evicted.extend(expired_keys);
         cache.forget_on_disk(&evicted).await;
 
-        tracing::info!(kept, expired, over_bound, "opened persisted cache");
+        tracing::info!(
+            kept,
+            expired,
+            over_bound,
+            other_version,
+            "opened persisted cache"
+        );
         Ok(cache)
     }
 
@@ -444,13 +469,15 @@ where
         let weight = self.weigh(&value).await;
 
         let mut entry = StoredEntry {
+            format_version: crate::entry::FORMAT_VERSION,
             cached_at_unix: self.inner.clock.now_unix(),
             weight,
             value,
             terms_refs,
             order: 0,
         };
-        let persisted = self.inner.disk.as_ref().map(|_| StoredEntry {
+        let mut persisted = self.inner.disk.as_ref().map(|_| StoredEntry {
+            format_version: crate::entry::FORMAT_VERSION,
             cached_at_unix: entry.cached_at_unix,
             weight: 0,
             value: Arc::clone(&entry.value),
@@ -464,6 +491,11 @@ where
             // the entry inserted here is the newest when eviction runs, whatever other
             // inserts did while this one was weighing.
             entry.order = self.next_order();
+            // The copy to be written carries the same place, so `persist` can tell whether
+            // it is still the entry in memory (#280).
+            if let Some(persisted) = &mut persisted {
+                persisted.order = entry.order;
+            }
             memory.insert(key.clone(), entry);
             self.evict(&mut memory)
         };
@@ -474,9 +506,25 @@ where
     /// Write a published entry to disk. A failure is logged and swallowed: the value is
     /// already served from memory.
     async fn persist(&self, key: &SafeKey, entry: StoredEntry<T>) {
-        if let Some(disk) = &self.inner.disk
-            && let Err(e) = disk.write(key, entry).await
-        {
+        let Some(disk) = &self.inner.disk else {
+            return;
+        };
+        let _changing = self.inner.disk_changes.lock().await;
+        // Only the entry memory still holds is written. One replaced or evicted while this
+        // waited is older than what is there now, or gone: writing it would leave disk with
+        // an older value than memory, or a file nothing owns (#280). The newer entry's own
+        // write follows, and eviction removed the file of one that is gone.
+        let current = self
+            .inner
+            .memory
+            .read()
+            .await
+            .get(key)
+            .is_some_and(|held| held.order == entry.order);
+        if !current {
+            return;
+        }
+        if let Err(e) = disk.write(key, entry).await {
             tracing::warn!(%key, error = %e, "cache entry not persisted; serving from memory");
         }
     }
@@ -533,8 +581,11 @@ where
         let now = self.inner.clock.now_unix();
         let policy = &self.inner.policy;
         let mut dropped = Vec::new();
+        // A clock reading of zero makes every entry unservable, which is the clock's fault:
+        // nothing is dropped for it, so no file is deleted either (#286).
+        let clock_known = crate::entry::clock_is_known(now);
         memory.retain(|key, entry| {
-            let servable = entry.freshness(now, policy).is_some();
+            let servable = !clock_known || entry.freshness(now, policy).is_some();
             if !servable {
                 dropped.push(key.clone());
             }
@@ -593,7 +644,13 @@ where
         let Some(disk) = &self.inner.disk else {
             return;
         };
+        let _changing = self.inner.disk_changes.lock().await;
         for key in keys {
+            // Re-inserted since it was dropped: its file belongs to the new entry, which is
+            // written, or about to be, under this same lock (#280).
+            if self.inner.memory.read().await.contains_key(key) {
+                continue;
+            }
             if let Err(e) = disk.remove(key).await {
                 tracing::warn!(%key, error = %e, "evicted entry left on disk");
             }
@@ -1266,6 +1323,80 @@ mod tests {
         }
         assert!(dir.join(format!("{key}.json")).exists(), "persisted after");
         drop(cache);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    /// Two inserts of one key whose disk writes run in the wrong order leave the newer
+    /// value on disk (#280).
+    #[tokio::test]
+    async fn a_late_write_of_an_older_value_does_not_replace_a_newer_one() {
+        let dir = std::env::temp_dir().join(format!("tn-cache-order-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let policy = CachePolicy::new(Duration::from_secs(60), Duration::from_secs(600));
+        let cache: Cache<u32> = Cache::open(policy, &dir).await.expect("open");
+        let key = tn_mcp_security::validate::cache_key("ordered").expect("key");
+
+        let older = cache
+            .publish(&key, Arc::new(1), Vec::new())
+            .await
+            .expect("persisted");
+        let newer = cache
+            .publish(&key, Arc::new(2), Vec::new())
+            .await
+            .expect("persisted");
+        cache.persist(&key, newer).await;
+        cache.persist(&key, older).await;
+        drop(cache);
+
+        let reopened: Cache<u32> = Cache::open(policy, &dir).await.expect("reopen");
+        assert_eq!(*reopened.get(&key).await.expect("kept").value, 2);
+        drop(reopened);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// An eviction whose file deletion runs after the key was inserted again does not
+    /// delete the new entry's file, and the evicted entry's late write does not bring its
+    /// file back (#280).
+    #[tokio::test]
+    async fn a_late_eviction_does_not_delete_a_reinserted_keys_file() {
+        let dir = std::env::temp_dir().join(format!("tn-cache-evict-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let policy =
+            CachePolicy::new(Duration::from_secs(60), Duration::from_secs(600)).with_max_entries(1);
+        let cache: Cache<u32> = Cache::open(policy, &dir).await.expect("open");
+        let x = tn_mcp_security::validate::cache_key("x-key").expect("key");
+        let y = tn_mcp_security::validate::cache_key("y-key").expect("key");
+
+        // x is written, then y evicts it, then x is inserted again (evicting y).
+        let first_x = cache
+            .publish(&x, Arc::new(1), Vec::new())
+            .await
+            .expect("persisted");
+        let y_entry = cache
+            .publish(&y, Arc::new(5), Vec::new())
+            .await
+            .expect("persisted");
+        let second_x = cache
+            .publish(&x, Arc::new(2), Vec::new())
+            .await
+            .expect("persisted");
+        cache.persist(&x, second_x).await;
+        // The delayed work of the earlier operations, in the worst order.
+        cache.forget_on_disk(std::slice::from_ref(&x)).await;
+        cache.persist(&x, first_x).await;
+        cache.persist(&y, y_entry).await;
+        assert!(
+            dir.join("x-key.json").exists(),
+            "the re-inserted key's file survives"
+        );
+        assert!(
+            !dir.join("y-key.json").exists(),
+            "an evicted entry is not written back"
+        );
+        drop(cache);
+
+        let reopened: Cache<u32> = Cache::open(policy, &dir).await.expect("reopen");
+        assert_eq!(*reopened.get(&x).await.expect("kept").value, 2);
+        drop(reopened);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

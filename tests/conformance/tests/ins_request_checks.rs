@@ -426,3 +426,61 @@ async fn more_indicator_keys_than_the_cap_are_refused_and_the_cap_is_in_the_sche
         "the portal was asked for more than the catalogue"
     );
 }
+
+/// #262: `measurable` and the attribution line are indicator concepts. A region hit is
+/// selectable although it has children, and the region dimension has no `SOURCES` to state,
+/// so it says `measurable: true` and that an attribution does not apply. Both fields stay in
+/// the answer: the output schema has required them since 1.0.0.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_region_hit_is_selectable_and_claims_no_missing_source() {
+    let (base, _) = upstream(recorded).await;
+    let server = server_over(&base).await;
+    let answer = server
+        .search_ins_indicators(Parameters(
+            serde_json::from_value(json!({
+                "cube": "C_NSO", "query": "Gouvernorat de Tunis", "dimension": REGIONS
+            }))
+            .expect("args"),
+        ))
+        .await
+        .expect("a region search")
+        .0;
+    assert!(!answer.data.matches.is_empty());
+    let text = serde_json::to_string(&answer.data).unwrap();
+    assert!(!text.contains("not stated by the portal"), "{text}");
+    assert!(!text.contains("\"unit\""), "{text}");
+    for hit in &answer.data.matches {
+        assert!(!hit.key.is_empty() && !hit.name.is_empty());
+        assert!(hit.measurable, "a region key is a valid selection: {hit:?}");
+        assert_eq!(
+            hit.attribution,
+            tn_ins_client::NO_ATTRIBUTION_OUTSIDE_INDICATORS,
+            "{hit:?}"
+        );
+    }
+}
+
+/// The indicator dimension keeps its hit shape: `measurable` and the attribution line.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_indicator_hit_still_carries_measurable_and_its_attribution() {
+    let (base, _) = upstream(recorded).await;
+    let server = server_over(&base).await;
+    let answer = server
+        .search_ins_indicators(Parameters(
+            serde_json::from_value(json!({"cube": "C_NSO", "query": "agricole"})).expect("args"),
+        ))
+        .await
+        .expect("an indicator search")
+        .0;
+    assert!(!answer.data.matches.is_empty());
+    // The search ranks measurable leaves first and the recorded dictionary holds headings
+    // too, so both values of `measurable` are the portal's own here.
+    for hit in &answer.data.matches {
+        assert!(!hit.attribution.is_empty(), "{hit:?}");
+        assert_ne!(
+            hit.attribution,
+            tn_ins_client::NO_ATTRIBUTION_OUTSIDE_INDICATORS,
+            "an indicator hit carries the portal's attribution line: {hit:?}"
+        );
+    }
+}

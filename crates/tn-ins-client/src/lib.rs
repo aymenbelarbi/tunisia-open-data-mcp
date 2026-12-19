@@ -100,6 +100,6 @@ pub use server::DeepFetchArgs as InsFetchArgs;
 pub use server::derived_field_inventory as ins_field_inventory;
 pub use server::{
     CubeDetail, CubeList, CubeSummary, IndicatorMatch, IndicatorSearch, InsMcpServer,
-    ObservationArgs, ObservationResult, StratifyingDimension,
+    NO_ATTRIBUTION_OUTSIDE_INDICATORS, ObservationArgs, ObservationResult, StratifyingDimension,
 };
 pub use xml::tidy;

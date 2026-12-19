@@ -244,6 +244,12 @@ release notes list it:
 | 2026-12-19 | The contributor guide lists what a tool change touches | #192 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Runbooks no longer fetch a trust certificate over plain HTTP | #254 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Nine small leftovers of the older roadmap | #451 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Region hits of `search_ins_indicators` no longer say `measurable: false` | #262 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The climate tools count only what is in the window and say what they did not read | #283 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The shared paging and size helpers state only what they know | #308 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The disk cache no longer serves entries when the clock reads before 1970 | #286 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Persisted cache entries are versioned, and disk writes cannot go out of order | #280 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Every cache key site is reviewed, listed and guarded: keys name data, never a caller | #368 | every step passed; the counts are in the pull request |
 
 ## What is next
 

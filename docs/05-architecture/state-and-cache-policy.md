@@ -192,9 +192,14 @@ the restart the disk layer exists to survive.
 
 A clock that moves backwards — NTP step, VM snapshot resume — makes entries look *younger*.
 The failure direction is serving something stale slightly longer, never serving something
-that was never written. `SystemClock` returns 0 for a pre-epoch clock, which makes
-everything look maximally old and forces a refetch; a broken clock should cost a request,
-not hand back data of unknown age.
+that was never written. `SystemClock` returns 0 for a pre-epoch clock. A reading of 0 means
+the age of every entry is unknown, so the freshness check serves nothing and the caller
+refetches; a broken clock should cost a request, not hand back data of unknown age (#286).
+Nothing is deleted while the clock reads 0, because the entries are not old, the clock is
+wrong. A backwards step of any other size still makes entries look younger, as above.
+
+When a persisted cache is opened, the files of entries already too old to serve are
+deleted, so they are not read and decoded again at every start (#286).
 
 `ManualClock` is public API, not a test fixture. Testing a twelve-hour crawl TTL should not
 take twelve hours, and should not be done by shortening the TTL until the test no longer
@@ -213,9 +218,32 @@ Entries that no longer decode are skipped with a warning at load rather than fai
 open. A cache is a performance artifact; a schema change should cost one refetch, not a
 process that will not start.
 
+**A persisted entry carries a format version (#280).** Every file holds `format_version`
+beside the stored time and the value. A file with another number is discarded at open,
+counted (`other_version` in the "opened persisted cache" log line) and fetched again, so a
+release that changes the stored type in a way that still decodes, such as a new field with a
+default, cannot load old entries as the new shape. Raise `FORMAT_VERSION` in
+`crates/tn-cache/src/entry.rs` with such a change. A file written before the field existed
+has none and is read as version 1. A file over 64 MiB is skipped from its metadata, without
+being read (see the ownership section above).
+
+**What guards the files is the directory, not a checksum.** ADR-0009 decided it: the cache
+directory is private to the user running the server and refused otherwise, so the entry has
+no hash or MAC. Anyone who can write that directory as that user can already change the
+server, so a checksum would add nothing against them.
+
+**Writes and deletions of entry files go one at a time, and memory decides.** A file is
+written only if the entry it holds is still the one in memory, and an eviction deletes a
+file only if the key has not been inserted again since. So two concurrent inserts of one
+key leave the newer value on disk, and a re-inserted key's file survives the eviction that
+came before it.
+
 ## 7. Cache keys are validated, not trusted
 
-Entry files are named after their key, verbatim — not hashed. A hash would have to stay
+Entry files are named after their key, verbatim — not hashed. Keys that differ only by
+letter case would share one file on a case-insensitive filesystem, so an entry whose key has
+an upper-case letter is kept in memory only and never written (#280); the persisted INS
+catalogue key is lower-case, and a file with an upper-case name is ignored at open. A hash would have to stay
 byte-stable across compiler and dependency upgrades for a persisted cache to remain
 readable, and `DefaultHasher` explicitly does not promise that. Legible filenames also make
 a cache directory inspectable during an incident.
@@ -235,6 +263,36 @@ It rejects anything outside printable ASCII, which covers more than it looks:
 
 The ownership lock is `.owner.lock`, and keys may not begin with a dot — so no entry can
 ever collide with it, without a runtime check.
+
+### Cache keys name data
+
+A key names the data a value holds, never the caller who asked for it (ADR-0008 decision 5).
+That is right because everything cached is public portal data and one process serves one
+operator; a key with a caller in it would also split one value into one copy per caller. Every
+place a key is built was reviewed on 2026-12-19 (#368). Each is data identity, and none takes
+anything from the request's transport, token or client:
+
+| Key | Names |
+|---|---|
+| `interieur-index`, `interieur-index-ar` | The Interior ministry's dataset index, by locale |
+| `interieur-{locale}-{slug}` | One dataset page: the locale and the portal's own slug (without the locale the Arabic page overwrote the French one) |
+| `env-{agency}`, `env-{agency}-sheet-{sheet}` | One agency's workbook, or one sheet of it |
+| `env-workbooks` | The list of published workbooks |
+| `ins-catalogue` | The INS catalogue |
+| `ins-dim-{cube}-{dimension}` | One dimension of one cube |
+| `tabular-{portal}-{resource}`, `tabular-{portal}-{resource}-sheet-{sheet}` | One parsed file, or one sheet of it, of one portal |
+| `pdf-{portal}-{resource}` | One downloaded PDF of one portal |
+| `places-{portal}-{collection}` | One place collection of one portal |
+| `fanout-{portal}-{kind}-{resource}` | One per-resource read of one portal |
+
+The values in a key come from the portal's own identifiers or from arguments that choose which
+data is read (a slug, a resource id, a sheet name), so two callers asking for the same data
+share one entry, which is the point of the cache. `tests/conformance/tests/cache_keys.rs`
+holds the rule: a ledger of every key in the code (a new key without a row fails), a word
+list that fails a key built from a field named for a token, session, user or client address,
+and a check that this table lists every key. A value that depends on the caller needs its own
+decision and a cross-caller test before it is cached. Reconsider the rule if the server ever
+serves more than one operator from one process, which ADR-0008 prohibits.
 
 ## 8. What is not cached
 

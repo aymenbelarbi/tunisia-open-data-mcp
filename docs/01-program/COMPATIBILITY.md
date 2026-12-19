@@ -244,7 +244,12 @@ the same `invalid_arguments` failure, keeping rmcp's words.
 **Schemas state what the code applies**, since M11, and dispatch holds calls to them. Each
 count (`limit`, `pages`) advertises `minimum: 1`, its `maximum` and its `default`, written
 from the `Window` constant the tool uses; a count outside that range is brought inside it
-and the answer carries a `partial_coverage` caveat, so a call that worked still works.
+and the answer carries a `partial_coverage` caveat, so a call that worked still works. A
+result that is not an envelope has no caveats to add to; its notes are put in the result's
+`_meta` under `tn-gov-data/notes`, an array of sentences, and the answer is not changed (#308).
+No tool returns such a result today. A result over the response limit is refused as
+`budget_exceeded`, and the message says it is "more than" the limit in bytes: counting stops
+at the first byte past the limit, so no larger figure is stated.
 Measurements are refused when out of range: latitude and longitude, a distance below
 zero. Years are four digits and climate bounds `YYYY-MM-DD` with an optional time,
 refused otherwise: a climate bound in another shape used to filter silently and wrongly.

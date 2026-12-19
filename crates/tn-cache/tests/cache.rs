@@ -226,6 +226,64 @@ async fn entries_already_past_their_grace_period_are_dropped_at_load() {
     clean(&dir);
 }
 
+#[tokio::test]
+async fn reopening_with_an_expired_entry_removes_its_file() {
+    let dir = scratch("expired-file");
+    let key = validate::cache_key("old").unwrap();
+    let clock = Arc::new(ManualClock::new(1_000));
+    {
+        let cache: Cache<u32> = Cache::open_with_clock(policy(), &dir, clock.clone())
+            .await
+            .unwrap();
+        cache.insert_complete(&key, 42).await.unwrap();
+    }
+    let file = dir.join("old.json");
+    assert!(file.exists(), "the entry should have been persisted");
+
+    clock.advance_secs(100_000);
+    let _reopened: Cache<u32> = Cache::open_with_clock(policy(), &dir, clock.clone())
+        .await
+        .unwrap();
+    assert!(
+        !file.exists(),
+        "the file of an entry too old to serve should be deleted at open"
+    );
+    clean(&dir);
+}
+
+#[tokio::test]
+async fn a_clock_at_zero_does_not_serve_a_persisted_entry_as_fresh() {
+    let dir = scratch("clock-zero");
+    let key = validate::cache_key("catalogue").unwrap();
+    // Earlier than the files' real modification time, or the loader ages them by that.
+    let clock = Arc::new(ManualClock::new(1_000_000_000));
+    {
+        let cache: Cache<u32> = Cache::open_with_clock(policy(), &dir, clock.clone())
+            .await
+            .unwrap();
+        cache.insert_complete(&key, 7).await.unwrap();
+    }
+
+    clock.set(0);
+    let reopened: Cache<u32> = Cache::open_with_clock(policy(), &dir, clock.clone())
+        .await
+        .unwrap();
+    assert!(
+        reopened.get(&key).await.is_none(),
+        "with the clock at the epoch the age is unknown and nothing may be served"
+    );
+    // The clock is wrong, not the entry: its file is kept for when the clock is right.
+    assert!(dir.join("catalogue.json").exists());
+
+    drop(reopened);
+    clock.set(1_000_000_030);
+    let again: Cache<u32> = Cache::open_with_clock(policy(), &dir, clock.clone())
+        .await
+        .unwrap();
+    assert_eq!(*again.get(&key).await.unwrap().value, 7);
+    clean(&dir);
+}
+
 // -------------------------------------------------------- refresh control
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

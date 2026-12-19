@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use tn_mcp_security::SafeKey;
 
-use crate::entry::StoredEntry;
+use crate::entry::{FORMAT_VERSION, StoredEntry};
 use crate::error::CacheError;
 
 /// Name of the ownership lock.
@@ -125,6 +125,15 @@ impl DiskStore {
         key: &SafeKey,
         entry: StoredEntry<T>,
     ) -> Result<(), CacheError> {
+        // Two keys differing only by case would share one file on a case-insensitive
+        // filesystem (macOS, Windows), and the later write would replace the earlier
+        // entry: refused rather than encoded, since nothing persisted uses such a key (#280).
+        if key.as_str().bytes().any(|b| b.is_ascii_uppercase()) {
+            return Err(CacheError::UnpersistableKey {
+                key: key.to_string(),
+                reason: "file names are case-insensitive on some systems; use lower-case keys",
+            });
+        }
         #[cfg(test)]
         let _paused = self.pause.acquire().await;
 
@@ -190,10 +199,9 @@ impl DiskStore {
     /// failing the whole load. A cache is a performance artifact: a value whose
     /// shape changed under a code upgrade should cost one refetch, not prevent
     /// the process from starting.
-    pub(crate) async fn load_all<T: DeserializeOwned>(
-        &self,
-    ) -> Result<Vec<(SafeKey, StoredEntry<T>)>, CacheError> {
+    pub(crate) async fn load_all<T: DeserializeOwned>(&self) -> Result<Loaded<T>, CacheError> {
         let mut entries = Vec::new();
+        let mut other_version = 0_usize;
         let mut read_dir =
             tokio::fs::read_dir(&self.dir)
                 .await
@@ -224,6 +232,13 @@ impl DiskStore {
                 continue;
             };
 
+            // Files this version never writes (see `write`): ignored, so a stale `Foo.json`
+            // cannot be read alongside the `foo.json` that replaced it.
+            if stem.bytes().any(|b| b.is_ascii_uppercase()) {
+                tracing::warn!(file = %file_name, "ignoring cache file whose key has an upper-case letter");
+                continue;
+            }
+
             // Checked before it is read: a file of another user, writable by others, not a
             // regular file or over the cap is not trusted to be what this process wrote.
             if let Some(reason) = crate::private::refuse_entry(&path, self.owner) {
@@ -238,6 +253,21 @@ impl DiskStore {
                     continue;
                 }
             };
+
+            // The version first, so a file in another format is discarded and counted
+            // whether or not it would also have decoded (#280).
+            if let Ok(header) = serde_json::from_slice::<Header>(&bytes)
+                && header.format_version != FORMAT_VERSION
+            {
+                tracing::warn!(
+                    file = %file_name,
+                    found = header.format_version,
+                    expected = FORMAT_VERSION,
+                    "discarding cache entry written in another format"
+                );
+                other_version += 1;
+                continue;
+            }
 
             match serde_json::from_slice::<StoredEntry<T>>(&bytes) {
                 Ok(mut entry) => {
@@ -265,8 +295,26 @@ impl DiskStore {
             }
         }
 
-        Ok(entries)
+        Ok(Loaded {
+            entries,
+            other_version,
+        })
     }
+}
+
+/// What [`DiskStore::load_all`] found.
+pub(crate) struct Loaded<T> {
+    /// The entries that decoded, in the current format.
+    pub(crate) entries: Vec<(SafeKey, StoredEntry<T>)>,
+    /// How many files were in another format and were set aside.
+    pub(crate) other_version: usize,
+}
+
+/// Just the version of an entry file, read before the rest.
+#[derive(serde::Deserialize)]
+struct Header {
+    #[serde(default = "crate::entry::legacy_format_version")]
+    format_version: u32,
 }
 
 impl Drop for DiskStore {

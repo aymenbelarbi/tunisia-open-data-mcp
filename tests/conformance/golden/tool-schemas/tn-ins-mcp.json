@@ -1605,7 +1605,7 @@
       "readOnlyHint": true,
       "title": "Search INS indicators"
     },
-    "description": "Search an INS cube's indicator dictionary by name, ignoring accents. Returns each hit with its numeric key, its full path through the indicator tree — names repeat across branches, so the path is what identifies it — and the source attribution the portal states for it. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Search an INS cube's indicator dictionary by name, ignoring accents. Each hit has its numeric key and full path, which tells repeated names apart. `measurable: false` marks an indicator heading with no numbers; every key of another dimension, such as a region, is selectable. `unit` and attribution apply to indicators. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

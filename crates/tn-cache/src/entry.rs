@@ -95,6 +95,12 @@ impl<T> Cached<T> {
 /// **complete** values.
 #[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct StoredEntry<T> {
+    /// The on-disk format this entry was written in. A file with another number is
+    /// discarded at load, so a release that changes the stored type cannot read an old
+    /// entry as the new shape (#280). Files written before the field existed have none and
+    /// are read as version 1, the shape they have.
+    #[serde(default = "legacy_format_version")]
+    pub(crate) format_version: u32,
     /// When the value was written, in epoch seconds.
     pub(crate) cached_at_unix: u64,
     /// The value, shared: every hit hands out this `Arc`, not a copy (CODE-15).
@@ -114,10 +120,32 @@ pub(crate) struct StoredEntry<T> {
     pub(crate) order: u64,
 }
 
+/// The format entries are written in now. Raise it when the stored shape changes, even in
+/// a way that still decodes (a new field with a default): older files are then discarded
+/// at load and fetched again.
+pub(crate) const FORMAT_VERSION: u32 = 1;
+
+/// What an entry file with no `format_version` is: the shape this field was added to.
+pub(crate) const fn legacy_format_version() -> u32 {
+    1
+}
+
+/// Whether a clock reading says anything about the time. Zero is the reading of a clock
+/// set before the Unix epoch (see [`crate::SystemClock`]).
+pub(crate) const fn clock_is_known(now_unix: u64) -> bool {
+    now_unix > 0
+}
+
 impl<T> StoredEntry<T> {
     /// Classify this entry against a policy, or `None` if it is too old to
     /// serve at all.
     pub(crate) fn freshness(&self, now_unix: u64, policy: &CachePolicy) -> Option<Freshness> {
+        // A clock reading of zero is `SystemClock`'s answer for a time before the Unix
+        // epoch: the age is unknown, so nothing is served (#286). Without this the
+        // subtraction below gave age zero and a persisted entry looked fresh.
+        if !clock_is_known(now_unix) {
+            return None;
+        }
         // Saturating: a clock that moved backwards makes the entry look new
         // rather than producing an enormous age.
         let age = Duration::from_secs(now_unix.saturating_sub(self.cached_at_unix));
@@ -144,6 +172,7 @@ mod tests {
 
     fn entry(at: u64) -> StoredEntry<&'static str> {
         StoredEntry {
+            format_version: FORMAT_VERSION,
             cached_at_unix: at,
             value: Arc::new("v"),
             terms_refs: Vec::new(),
@@ -195,6 +224,12 @@ mod tests {
                 age: Duration::ZERO
             })
         );
+    }
+
+    #[test]
+    fn a_clock_at_the_epoch_serves_nothing() {
+        assert_eq!(entry(1_800_000_000).freshness(0, &policy()), None);
+        assert_eq!(entry(0).freshness(0, &policy()), None);
     }
 
     #[test]

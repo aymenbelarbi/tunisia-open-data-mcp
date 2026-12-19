@@ -38,6 +38,19 @@ pub enum CacheError {
         reason: String,
     },
 
+    /// A key that cannot be given a file of its own on every filesystem (#280).
+    ///
+    /// Keys differing only by letter case are two entries in memory but one file on a
+    /// case-insensitive filesystem, so an entry whose key has an upper-case letter is kept
+    /// in memory only.
+    #[error("cache key {key} has an upper-case letter and is not written to disk: {reason}")]
+    UnpersistableKey {
+        /// The key.
+        key: String,
+        /// Why.
+        reason: &'static str,
+    },
+
     /// The cache directory could not be read or written.
     #[error("cache I/O failed at {path}: {source}")]
     Io {

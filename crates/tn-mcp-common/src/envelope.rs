@@ -206,7 +206,8 @@ pub fn truncate<T>(items: &mut Vec<T>, limit: usize) -> Option<Caveat> {
 ///
 /// # Errors
 ///
-/// [`crate::PastTheEnd`] when `offset` starts no page: see [`crate::check_offset`]. `items`
+/// An invalid-arguments [`crate::ToolFailure`] when `limit` is 0, and when `offset` starts no
+/// page: see [`crate::check_offset`]. `items`
 /// is left as it was.
 ///
 /// # Examples
@@ -227,12 +228,24 @@ pub fn truncate<T>(items: &mut Vec<T>, limit: usize) -> Option<Caveat> {
 ///
 /// let mut items: Vec<u32> = (0..7).collect();
 /// assert!(page(&mut items, 7, 2).is_err());
+///
+/// // A page of nothing never advances, so a zero limit is refused rather than answered.
+/// let mut items: Vec<u32> = (0..7).collect();
+/// assert!(page(&mut items, 0, 0).is_err());
 /// ```
 pub fn page<T>(
     items: &mut Vec<T>,
     offset: usize,
     limit: usize,
-) -> Result<(Option<Caveat>, Option<u32>), crate::PastTheEnd> {
+) -> Result<(Option<Caveat>, Option<u32>), crate::ToolFailure> {
+    // A zero limit returns an empty page whose next offset is the offset itself: a client
+    // that followed it would loop. Every tool takes its limit from a `Window` whose minimum
+    // is 1, so this is unreachable from a tool today; the helper does not rely on that (#308).
+    if limit == 0 {
+        return Err(crate::ToolFailure::invalid_arguments(
+            "`limit` is 0; a page holds at least one item. Nothing was returned.",
+        ));
+    }
     let total = items.len();
     crate::check_offset(offset, total)?;
     items.drain(..offset.min(total));
@@ -642,6 +655,21 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    /// #308: a limit of 0 would return an empty page whose `next_offset` is the offset it
+    /// was given. It is refused, and the items are left alone.
+    #[test]
+    fn a_zero_limit_is_refused_and_never_yields_a_non_advancing_next_offset() {
+        let mut items: Vec<u32> = (0..10).collect();
+        let failure = page(&mut items, 0, 0).expect_err("a zero limit is refused");
+        assert_eq!(failure.kind(), crate::ToolErrorKind::InvalidArguments);
+        assert_eq!(items.len(), 10, "nothing was dropped");
+        // The same at a later offset, where the loop would have been `Some(offset)`.
+        assert!(page(&mut items, 4, 0).is_err());
+        // A limit of 1 advances.
+        let (_, next) = page(&mut items, 0, 1).expect("a page");
+        assert_eq!(next, Some(1));
+    }
 
     /// #184: the annotation is absent when empty and lists path and class when set; the
     /// four classes are exactly the ADR-0001 vocabulary.

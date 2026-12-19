@@ -621,11 +621,16 @@ fn into_range(
     Ok(notes)
 }
 
+/// Where the notes `into_range` made are put in the `_meta` of a successful result that is
+/// not an envelope: a JSON array of sentences. Prefixed like [`crate::ERROR_META_KEY`].
+pub const NOTES_META_KEY: &str = "tn-gov-data/notes";
+
 /// The notes [`into_range`] made, added to a successful answer's caveats.
 ///
 /// Added to the envelope's `caveats` and `warnings` both, and to the text copy, which
 /// is the same JSON: a client reading either half is told. An answer that is not an
-/// envelope, or a failure, is left as it is — a failure says what went wrong itself.
+/// envelope has no caveats, so its notes go under `_meta` at [`NOTES_META_KEY`]; a failure
+/// is left as it is — it says what went wrong itself.
 fn noting(
     result: Result<CallToolResponse, ErrorData>,
     notes: &[String],
@@ -641,7 +646,21 @@ fn noting(
         .as_ref()
         .and_then(serde_json::Value::as_object)
         .is_some_and(|object| object.contains_key("data") && object.contains_key("source"));
-    if complete.is_error == Some(true) || !is_envelope {
+    if complete.is_error == Some(true) {
+        return Ok(CallToolResponse::Complete(complete));
+    }
+    if !is_envelope {
+        // No `caveats` to add to, so the notes ride in `_meta`, where a client that wants
+        // them can read them and the answer itself is not changed (#308).
+        let meta = complete
+            .meta
+            .get_or_insert_with(rmcp::model::MetaObject::new);
+        let list = meta
+            .entry(NOTES_META_KEY.to_owned())
+            .or_insert_with(|| serde_json::Value::Array(Vec::new()));
+        if let serde_json::Value::Array(items) = list {
+            items.extend(notes.iter().cloned().map(serde_json::Value::String));
+        }
         return Ok(CallToolResponse::Complete(complete));
     }
     if let Some(serde_json::Value::Object(envelope)) = complete.structured_content.as_mut() {
@@ -814,8 +833,12 @@ fn within_budget_measured(
     );
     let refused = ToolFailure::new(
         ToolErrorKind::BudgetExceeded,
+        // Not `bytes`: counting stops at the first write past the limit, so it is where the
+        // walk was cut, not how large the result is. A result several times the limit would
+        // read as barely over it, and a caller would narrow too little (#308). The true size
+        // would cost serialising all of it, which the sink exists to avoid.
         format!(
-            "`{tool}` produced {bytes} bytes, over the {} byte limit for one tool call",
+            "`{tool}` produced a result of more than {} bytes, the limit for one tool call",
             budget.max_response_bytes
         ),
     )
@@ -1210,6 +1233,73 @@ mod tests {
             field("suggestion").contains("Narrow"),
             "the model is told what to do next: {payload}"
         );
+    }
+
+    /// #308: a result several times over the budget is counted only up to the point it
+    /// crossed the line. The refusal must not present that stop point as its size.
+    #[test]
+    fn the_budget_refusal_does_not_present_the_stop_point_as_the_size() {
+        let many = CallToolResult::success(
+            (0..2_000)
+                .map(|_| rmcp::model::ContentBlock::text("y".repeat(64)))
+                .collect(),
+        );
+        let stop = serialized_len(&many, 256).expect("measurable");
+        let total = serialized_len(&many, usize::MAX).expect("measurable");
+        assert!(
+            total > 100 * stop,
+            "the fixture is far over: {stop} of {total}"
+        );
+
+        let refused = within_budget(Ok(many.into()), "find_taxi_lines", &tiny());
+        let CallToolResponse::Complete(complete) = refused.expect("a tool error") else {
+            panic!("expected a completed result");
+        };
+        let payload = crate::error::failure_payload(&complete).expect("structured");
+        let message = payload
+            .get("message")
+            .and_then(serde_json::Value::as_str)
+            .expect("a message");
+        assert!(
+            !message.contains(&stop.to_string()),
+            "the stop point {stop} is stated as the size: {message}"
+        );
+        assert!(message.contains("more than 256 bytes"), "{message}");
+    }
+
+    /// #308: a clamped limit on a result that is not an envelope reaches the caller, in the
+    /// result's `_meta`, and not as a partial-coverage caveat.
+    #[test]
+    fn a_clamp_note_on_a_result_that_is_not_an_envelope_is_put_in_meta() {
+        let note = "`limit` was 900, above this tool's maximum of 500, so 500 was used.".to_owned();
+        let mut plain = CallToolResult::success(vec![rmcp::model::ContentBlock::text("[]")]);
+        plain.structured_content = Some(serde_json::json!({ "rows": [] }));
+        let noted = noting(Ok(plain.into()), std::slice::from_ref(&note));
+        let CallToolResponse::Complete(complete) = noted.expect("still a result") else {
+            panic!("expected a completed result");
+        };
+        let notes = complete
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.get(NOTES_META_KEY))
+            .and_then(serde_json::Value::as_array)
+            .expect("the notes are in `_meta`");
+        assert_eq!(notes, &[serde_json::Value::String(note)]);
+        assert_eq!(
+            complete.structured_content,
+            Some(serde_json::json!({ "rows": [] })),
+            "the answer itself is untouched"
+        );
+
+        // An error keeps its own diagnosis and gets no notes.
+        let failed = noting(
+            Ok(CallToolResult::error(vec![]).into()),
+            &["a note".to_owned()],
+        );
+        let CallToolResponse::Complete(failed) = failed.expect("still a result") else {
+            panic!("expected a completed result");
+        };
+        assert!(failed.meta.is_none());
     }
 
     #[test]
