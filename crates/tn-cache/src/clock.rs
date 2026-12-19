@@ -26,9 +26,11 @@ pub struct SystemClock;
 impl Clock for SystemClock {
     /// Returns 0 if the system clock is set before the Unix epoch.
     ///
-    /// Zero makes every entry look maximally old, so the cache refuses to serve
-    /// and refetches. That is the right direction to fail in: a broken clock
-    /// should cost a request, not hand back data whose age is unknown.
+    /// Zero means the age of every entry is unknown, so the cache refuses to serve
+    /// anything and refetches (`StoredEntry::freshness` returns `None` for it). That is
+    /// the right direction to fail in: a broken clock should cost a request, not hand
+    /// back data whose age is unknown. Nothing is deleted while the clock reads zero:
+    /// the entries are not too old, the clock is wrong (#286).
     fn now_unix(&self) -> u64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)

@@ -360,6 +360,7 @@ where
         let mut memory = cache.inner.memory.write().await;
         let mut kept = 0_usize;
         let mut expired = 0_usize;
+        let mut expired_keys = Vec::new();
         // Numbered oldest first, so the order entries were written in survives the
         // restart: files come back in whatever order the directory lists them.
         let mut loaded = loaded;
@@ -371,15 +372,23 @@ where
                 kept += 1;
             } else {
                 expired += 1;
+                // Only when the clock says something: at zero (a pre-epoch clock) nothing
+                // is servable, but that is the clock's fault and the files are kept (#286).
+                if crate::entry::clock_is_known(now) {
+                    expired_keys.push(key);
+                }
             }
         }
         // A persisted cache can hold more files than the bound allows -- the bound is new,
         // the directories are not -- and without this the map would start over it and stay
         // there until the first insert. Sweeping here also deletes what the previous run
         // evicted from memory but could not prove it should delete.
-        let evicted = cache.evict(&mut memory);
+        let mut evicted = cache.evict(&mut memory);
         let over_bound = evicted.len();
         drop(memory);
+        // The files of entries too old to serve go too: they were read and decoded again
+        // at every start and would never have been deleted (#286).
+        evicted.extend(expired_keys);
         cache.forget_on_disk(&evicted).await;
 
         tracing::info!(kept, expired, over_bound, "opened persisted cache");
@@ -533,8 +542,11 @@ where
         let now = self.inner.clock.now_unix();
         let policy = &self.inner.policy;
         let mut dropped = Vec::new();
+        // A clock reading of zero makes every entry unservable, which is the clock's fault:
+        // nothing is dropped for it, so no file is deleted either (#286).
+        let clock_known = crate::entry::clock_is_known(now);
         memory.retain(|key, entry| {
-            let servable = entry.freshness(now, policy).is_some();
+            let servable = !clock_known || entry.freshness(now, policy).is_some();
             if !servable {
                 dropped.push(key.clone());
             }

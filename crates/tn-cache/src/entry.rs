@@ -114,10 +114,22 @@ pub(crate) struct StoredEntry<T> {
     pub(crate) order: u64,
 }
 
+/// Whether a clock reading says anything about the time. Zero is the reading of a clock
+/// set before the Unix epoch (see [`crate::SystemClock`]).
+pub(crate) const fn clock_is_known(now_unix: u64) -> bool {
+    now_unix > 0
+}
+
 impl<T> StoredEntry<T> {
     /// Classify this entry against a policy, or `None` if it is too old to
     /// serve at all.
     pub(crate) fn freshness(&self, now_unix: u64, policy: &CachePolicy) -> Option<Freshness> {
+        // A clock reading of zero is `SystemClock`'s answer for a time before the Unix
+        // epoch: the age is unknown, so nothing is served (#286). Without this the
+        // subtraction below gave age zero and a persisted entry looked fresh.
+        if !clock_is_known(now_unix) {
+            return None;
+        }
         // Saturating: a clock that moved backwards makes the entry look new
         // rather than producing an enormous age.
         let age = Duration::from_secs(now_unix.saturating_sub(self.cached_at_unix));
@@ -195,6 +207,12 @@ mod tests {
                 age: Duration::ZERO
             })
         );
+    }
+
+    #[test]
+    fn a_clock_at_the_epoch_serves_nothing() {
+        assert_eq!(entry(1_800_000_000).freshness(0, &policy()), None);
+        assert_eq!(entry(0).freshness(0, &policy()), None);
     }
 
     #[test]

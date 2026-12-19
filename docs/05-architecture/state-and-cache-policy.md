@@ -192,9 +192,14 @@ the restart the disk layer exists to survive.
 
 A clock that moves backwards — NTP step, VM snapshot resume — makes entries look *younger*.
 The failure direction is serving something stale slightly longer, never serving something
-that was never written. `SystemClock` returns 0 for a pre-epoch clock, which makes
-everything look maximally old and forces a refetch; a broken clock should cost a request,
-not hand back data of unknown age.
+that was never written. `SystemClock` returns 0 for a pre-epoch clock. A reading of 0 means
+the age of every entry is unknown, so the freshness check serves nothing and the caller
+refetches; a broken clock should cost a request, not hand back data of unknown age (#286).
+Nothing is deleted while the clock reads 0, because the entries are not old, the clock is
+wrong. A backwards step of any other size still makes entries look younger, as above.
+
+When a persisted cache is opened, the files of entries already too old to serve are
+deleted, so they are not read and decoded again at every start (#286).
 
 `ManualClock` is public API, not a test fixture. Testing a twelve-hour crawl TTL should not
 take twelve hours, and should not be done by shortening the TTL until the test no longer
