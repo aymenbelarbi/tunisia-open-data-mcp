@@ -275,11 +275,11 @@ required CI — several portals are measurably flaky and would produce false fai
 <!-- derived-fixtures:start -->
 ```text
 fixtures/
-├── ckan/     16 files
+├── ckan/     18 files
 ├── csv/      2 files
 ├── html/     2 files
 ├── http/     1 file
-├── ins/      20 files
+├── ins/      24 files
 ├── offline/  4 files
 ├── pdf/      1 file
 ├── portals/  3 files

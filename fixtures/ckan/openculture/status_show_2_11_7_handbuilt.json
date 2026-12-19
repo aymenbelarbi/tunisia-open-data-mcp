@@ -1,0 +1,22 @@
+{
+ "help": "https://www.openculture.gov.tn/api/3/action/help_show?name=status_show",
+ "success": true,
+ "result": {
+  "ckan_version": "2.11.7",
+  "site_url": "https://www.openculture.gov.tn",
+  "site_description": "OpenData du Ministère Des Affaires Culturelles",
+  "site_title": "Open Culture",
+  "error_emails_to": null,
+  "locale_default": "fr",
+  "extensions": [
+   "datastore",
+   "xloader",
+   "dcat",
+   "dcat_json_interface",
+   "spatial_metadata",
+   "spatial_query",
+   "harvest",
+   "ckan_harvester"
+  ]
+ }
+}
