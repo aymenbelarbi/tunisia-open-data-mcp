@@ -70,8 +70,9 @@ Do not assume DataStore types are meaningful; carry the declared type and the ra
 
 **78 cubes** (on 2026-08-01). Ids are `C_NSO` plus 77 `OBJ<digits>`. Dimension ids are either shared
 (`UNITS`, `RDS_DICT_INDICATORS_NSO`, `RDS_DICT_REGIONS_NSO`) or per-cube (`OBJ<digits>`).
-Elements are bare integers. `Attribution` is mandatory on every data-bearing response —
-make the observation struct unconstructable without it.
+Elements are bare integers. `Attribution` is mandatory on every data-bearing response; it is
+enforced where a series is built (`AttributedSeries::build`) and by the schema test
+`no_tool_can_emit_an_observation_without_attribution`, not by the type of an observation.
 
 `GetData` is **mapped** (2026-08-03), from the schema the portal publishes at
 `http://dataportal.ins.tn/en/Api`. The request is a `<QueryMessage SourceId='…'>` carrying
