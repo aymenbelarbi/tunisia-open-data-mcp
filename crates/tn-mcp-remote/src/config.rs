@@ -351,9 +351,9 @@ impl RemoteConfig {
             token_labels,
             token_file,
             token_reload_interval: TOKEN_RELOAD_INTERVAL,
-            requests_per_second: number(&get, "TN_MCP_RPS", DEFAULT_RPS)?,
-            burst: number(&get, "TN_MCP_BURST", DEFAULT_BURST)?,
-            max_body_bytes: number(&get, "TN_MCP_MAX_BODY_BYTES", DEFAULT_MAX_BODY_BYTES)?,
+            requests_per_second: positive(&get, "TN_MCP_RPS", DEFAULT_RPS)?,
+            burst: positive(&get, "TN_MCP_BURST", DEFAULT_BURST)?,
+            max_body_bytes: positive(&get, "TN_MCP_MAX_BODY_BYTES", DEFAULT_MAX_BODY_BYTES)?,
             allowed_hosts,
             allowed_origins: origins(get("TN_MCP_ALLOWED_ORIGINS").as_deref())?,
             drain_timeout: Duration::from_secs(u64::from(number(
@@ -531,6 +531,24 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// #298: zero for the rate, burst and body size is refused, naming the variable; a
+    /// positive value and an unset one still resolve.
+    #[test]
+    fn zero_for_a_limit_is_refused_naming_the_variable() {
+        let token = ("TN_MCP_TOKEN", "0123456789abcdef0123456789abcdef");
+        for variable in ["TN_MCP_RPS", "TN_MCP_BURST", "TN_MCP_MAX_BODY_BYTES"] {
+            for zero in ["0", " 0 "] {
+                let err = RemoteConfig::resolve(env(&[token, (variable, zero)])).unwrap_err();
+                assert!(
+                    matches!(&err, ConfigError::BadNumber { variable: v, .. } if *v == variable),
+                    "{variable}={zero:?}: {err}"
+                );
+                assert!(err.to_string().contains(variable), "{err}");
+            }
+            assert!(RemoteConfig::resolve(env(&[token, (variable, "5")])).is_ok());
+        }
+    }
 
     /// #297: the body deadline has a default and refuses zero, naming the variable.
     #[test]
@@ -896,7 +914,29 @@ impl Transport {
     /// Read `TN_MCP_TRANSPORT`, defaulting to stdio.
     #[must_use]
     pub fn from_env() -> Self {
-        Self::decide(std::env::var("TN_MCP_TRANSPORT").ok().as_deref())
+        let requested = std::env::var("TN_MCP_TRANSPORT").ok();
+        if let Some(warning) = Self::unrecognised(requested.as_deref()) {
+            tracing::warn!("{warning}");
+        }
+        Self::decide(requested.as_deref())
+    }
+
+    /// A warning, naming the variable, when `requested` is set to something that is
+    /// neither `http` nor `stdio` and so falls back to stdio (#298). A server that starts
+    /// in stdio, sees end of input and exits looks like a healthy restart; this says why.
+    #[must_use]
+    pub fn unrecognised(requested: Option<&str>) -> Option<String> {
+        let value = requested?.trim();
+        if value.is_empty()
+            || value.eq_ignore_ascii_case("http")
+            || value.eq_ignore_ascii_case("stdio")
+        {
+            return None;
+        }
+        Some(format!(
+            "TN_MCP_TRANSPORT is `{value}`, which is neither `http` nor `stdio`; \
+             serving over stdio. Write `http` to serve over HTTP."
+        ))
     }
 
     /// The decision itself, separated from how it is obtained.
@@ -911,7 +951,7 @@ impl Transport {
     /// accident, so a typo costs a confusing startup rather than an open port.
     #[must_use]
     pub fn decide(requested: Option<&str>) -> Self {
-        match requested {
+        match requested.map(str::trim) {
             Some(value) if value.eq_ignore_ascii_case("http") => Self::Http,
             _ => Self::Stdio,
         }
@@ -937,6 +977,35 @@ mod transport_tests {
                 Transport::Http,
                 "{spelling}"
             );
+        }
+    }
+
+    /// #298: a stray space no longer turns `http` into stdio.
+    #[test]
+    fn a_stray_space_does_not_change_the_transport() {
+        for spelling in ["http ", " http", "\thttp\n", " HTTP "] {
+            assert_eq!(
+                Transport::decide(Some(spelling)),
+                Transport::Http,
+                "{spelling:?}"
+            );
+            assert!(Transport::unrecognised(Some(spelling)).is_none());
+        }
+    }
+
+    /// #298: a value that is neither choice says so, naming the variable, and stays stdio.
+    #[test]
+    fn an_unrecognised_value_warns_and_stays_stdio() {
+        for value in ["htp", "streamable", "sse", "1"] {
+            assert_eq!(Transport::decide(Some(value)), Transport::Stdio);
+            let warning = Transport::unrecognised(Some(value)).expect("a warning");
+            assert!(
+                warning.contains("TN_MCP_TRANSPORT") && warning.contains(value),
+                "{warning}"
+            );
+        }
+        for quiet in [None, Some(""), Some("stdio"), Some(" STDIO ")] {
+            assert!(Transport::unrecognised(quiet).is_none(), "{quiet:?}");
         }
     }
 

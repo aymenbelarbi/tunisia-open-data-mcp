@@ -291,7 +291,7 @@ mod tests {
 
     #[test]
     fn a_zero_rate_or_burst_becomes_one_rather_than_nothing() {
-        // Replaces the test of the old `positive` helper in serve.rs: zero means one.
+        // The configuration refuses zero (#298); a limiter built by hand with one still serves.
         let auth = Authenticator::with_labels(&entries(&["a"]));
         let limits = Limits::new(0, 0, auth.len());
         assert!(limits.check("a", &auth).is_ok());
