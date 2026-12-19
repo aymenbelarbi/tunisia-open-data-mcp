@@ -50,7 +50,7 @@ happens: an operator running two servers and tailing both into one file.
 
 ### Stages of a call
 
-Inside the call's span, each stage of the work is a child span named `stage` with a `stage` field, and logs one `stage finished` line at `info` with `duration_us` (a duration under a microsecond is written as 1) when it ends (#170). The stages:
+Inside the call's span, each stage of the work is a child span named `stage` with a `stage` field, and logs one `stage finished` line at `debug` with `duration_us` (a duration under a microsecond is written as 1) when it ends (#170). They are `debug` so that the default `info` log does not grow by half a dozen lines a call; set `RUST_LOG=debug` (rmcp stays held at `info`, see above) to see them. The stages:
 
 | `stage` | What it covers |
 |---|---|

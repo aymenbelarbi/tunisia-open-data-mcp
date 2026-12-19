@@ -66,6 +66,6 @@ pub use drift::{Baseline, BaselineError, DriftSignal};
 pub use logging::{
     LogFormat, RMCP_CEILING, init, init_with, log_startup, untrusted_payloads_allowed,
 };
-pub use metrics::{LatencyBucket, Metrics, MetricsSnapshot, Outcome, ToolStats};
+pub use metrics::{InFlightGuard, LatencyBucket, Metrics, MetricsSnapshot, Outcome, ToolStats};
 pub use parse_slots::{PROCESS_PARSE_SLOTS, ParseSlotGauges};
 pub use stage::{Stage, stage, stage_in, staged};

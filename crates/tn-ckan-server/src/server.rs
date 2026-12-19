@@ -4409,6 +4409,8 @@ pub(crate) mod tests {
         let writer = sink.clone();
         let subscriber = tracing_subscriber::fmt()
             .json()
+            // Stages are written at `debug`, not at the default `info`.
+            .with_max_level(tracing::Level::DEBUG)
             .with_writer(move || writer.clone())
             .finish();
         let _second = tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default());

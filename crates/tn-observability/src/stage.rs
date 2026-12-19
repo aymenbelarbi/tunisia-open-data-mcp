@@ -43,7 +43,7 @@ pub fn stage_in(
     started: Instant,
 ) -> Stage {
     let span =
-        tracing::info_span!(parent: parent, "stage", stage = name, detail = detail.unwrap_or(""));
+        tracing::debug_span!(parent: parent, "stage", stage = name, detail = detail.unwrap_or(""));
     Stage {
         span,
         started,
@@ -62,7 +62,7 @@ impl Stage {
             return;
         }
         let micros = u64::try_from(self.started.elapsed().as_micros()).unwrap_or(u64::MAX);
-        tracing::info!(parent: &self.span, duration_us = micros.max(1), "stage finished");
+        tracing::debug!(parent: &self.span, duration_us = micros.max(1), "stage finished");
     }
 
     /// The stage's span, to instrument a future with.
@@ -117,6 +117,8 @@ mod tests {
         let writer = sink.clone();
         let subscriber = tracing_subscriber::fmt()
             .json()
+            // Stages are written at `debug`, not at the default `info`.
+            .with_max_level(tracing::Level::DEBUG)
             .with_writer(move || writer.clone())
             .finish();
         let _guard = tracing::subscriber::set_default(subscriber);
@@ -135,5 +137,21 @@ mod tests {
             assert!(line["fields"]["duration_us"].as_u64().unwrap() >= 1);
             assert_eq!(line["spans"][0]["name"], "tool_call", "{line}");
         }
+    }
+
+    #[test]
+    fn the_default_info_log_does_not_grow_by_stage_lines() {
+        let sink = Sink::default();
+        let writer = sink.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .json()
+            .with_max_level(tracing::Level::INFO)
+            .with_writer(move || writer.clone())
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+        tracing::callsite::rebuild_interest_cache();
+        tracing::info_span!("tool_call").in_scope(|| stage("parse").finish());
+        let text = String::from_utf8(sink.0.lock().unwrap().clone()).unwrap();
+        assert!(!text.contains("stage finished"), "{text}");
     }
 }

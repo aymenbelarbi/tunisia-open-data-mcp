@@ -275,7 +275,7 @@ where
     span.in_scope(|| {
         tn_observability::stage_in(&Span::current(), "validate", None, validation_began).finish();
     });
-    metrics.call_started(&tool, known);
+    let mut in_flight = metrics.begin_call(&tool, known);
     let started = std::time::Instant::now();
 
     let cancelled = context.request_context.ct.clone();
@@ -346,6 +346,7 @@ where
         classify(&result)
     };
 
+    in_flight.recorded();
     metrics.record_call_sized(&tool, known, outcome, elapsed, response_bytes);
 
     let _entered = span.enter();

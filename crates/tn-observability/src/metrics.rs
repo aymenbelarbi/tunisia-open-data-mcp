@@ -77,6 +77,34 @@ pub struct LatencyBucket {
     pub count: u64,
 }
 
+/// Ends a call's `in_flight` count if the call is dropped unrecorded. See
+/// [`Metrics::begin_call`].
+#[derive(Debug)]
+pub struct InFlightGuard<'a> {
+    metrics: &'a Metrics,
+    key: String,
+    armed: bool,
+}
+
+impl InFlightGuard<'_> {
+    /// The call is about to be recorded, which ends its count itself.
+    pub fn recorded(&mut self) {
+        self.armed = false;
+    }
+}
+
+impl Drop for InFlightGuard<'_> {
+    fn drop(&mut self) {
+        if self.armed {
+            if let Ok(mut tools) = self.metrics.tools.lock() {
+                if let Some(stats) = tools.get_mut(&self.key) {
+                    stats.in_flight = stats.in_flight.saturating_sub(1);
+                }
+            }
+        }
+    }
+}
+
 fn empty_buckets() -> Vec<LatencyBucket> {
     LATENCY_BUCKETS_MS
         .iter()
@@ -333,6 +361,20 @@ impl Metrics {
         }
     }
 
+    /// [`Self::call_started`] as a guard: if the call's future is dropped before it was
+    /// recorded (the task aborted, the runtime shut down), the gauge still falls, so a call
+    /// that never reached [`Self::record_call_sized`] cannot leave `in_flight` raised.
+    /// Call [`InFlightGuard::recorded`] just before recording the call.
+    #[must_use]
+    pub fn begin_call(&self, tool: &str, known: bool) -> InFlightGuard<'_> {
+        self.call_started(tool, known);
+        InFlightGuard {
+            metrics: self,
+            key: if known { tool } else { UNKNOWN_TOOL }.to_owned(),
+            armed: true,
+        }
+    }
+
     /// [`Self::record_call`] with the size of the answer, in serialised bytes.
     pub fn record_call_sized(
         &self,
@@ -577,6 +619,20 @@ mod tests {
             "past 30 s"
         );
         assert_eq!(ToolStats::default().latency_quantile_bound_ms(0.5), None);
+    }
+
+    #[test]
+    fn a_call_dropped_before_it_was_recorded_does_not_leave_in_flight_raised() {
+        let metrics = Metrics::new();
+        let mut finished = metrics.begin_call("t", true);
+        let abandoned = metrics.begin_call("t", true);
+        assert_eq!(metrics.snapshot().tools["t"].in_flight, 2);
+        drop(abandoned);
+        assert_eq!(metrics.snapshot().tools["t"].in_flight, 1);
+        finished.recorded();
+        metrics.record_call_sized("t", true, Outcome::Ok, Duration::from_millis(1), 1);
+        drop(finished);
+        assert_eq!(metrics.snapshot().tools["t"].in_flight, 0);
     }
 
     #[test]
