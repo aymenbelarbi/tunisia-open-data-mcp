@@ -24,6 +24,7 @@ tool list for five minutes.
 - [What no tool does](#what-no-tool-does)
 - [What every result carries](#what-every-result-carries)
 - [Paging](#paging)
+- [Conventions and exceptions](#conventions-and-exceptions)
 - [When a call fails](#when-a-call-fails)
 - [`search` and `fetch`, the generic pair](#search-and-fetch-the-generic-pair)
 - [`tn-opendata-mcp` (20 tools)](#tn-opendata-mcp--open-data-catalogs-20-tools)
@@ -161,6 +162,163 @@ Paging is by offset and keeps no state on the server.
   one reads each portal resource once.
 
 The contract is in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#paging).
+
+## Conventions and exceptions
+
+One vocabulary runs through every tool; the departures are listed by tool. Each statement is
+read from the code or from the schemas under `tests/conformance/golden/tool-schemas/`. The
+two tables at the end of this section are checked against those schemas by
+`tests/conformance/tests/tool_contract_page.rs`
+(`every_golden_tool_has_a_row_and_its_derived_columns_are_current`): it fails when a tool is
+added, removed or changed without this page.
+
+**Arguments.**
+
+- Every input schema refuses an argument it does not declare.
+- A count (`limit`, `pages`) has a minimum of 1, a maximum and a default in its schema. A
+  value outside is brought inside, with a `partial_coverage` caveat.
+- `offset` counts items skipped, from 0. A tool that takes `limit` also takes `offset` and
+  answers with `next_offset`; the PDF reader takes `from_page` and answers with
+  `next_page`. The one capped tool with no way past its cap is `search_ins_indicators`: its
+  tree has seven levels and names repeat across branches, so the remedy is a narrower query
+  (`tests/conformance/tests/paging.rs` names it).
+
+**What `limit` counts is not the same everywhere.** Rows on the DataStore and spreadsheet
+readers, readings on `get_climate_observations`, values summed across series on
+`get_ins_observations`, datasets on both dataset searches, places and lines on the finders,
+and tables on the three `find_*_data` tools, where `offset` counts the candidate resources
+inspected and so advances by more than `returned`. The first table says which for each tool.
+
+**Date ranges are not named the same.** Climate readings take `from` and `to`, each
+`YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`. INS takes `from_year` and
+`to_year`, each four digits. The PDF reader takes `from_page` and `pages`. No other tool
+has a range. A rename is a contract change under the
+[versioning rules](../01-program/COMPATIBILITY.md#semantic-versioning-with-tools-as-api).
+
+**Units and formats.**
+
+- `retrieved_at`, `checked_at` and `map_validated_at` are RFC 3339 in UTC.
+- Distances are kilometres (`within_km` in, `distance_km` out). Coordinates are decimal
+  degrees: latitude -90 to 90, longitude -180 to 180.
+- A climate `value` is a number; its `unit` is the portal's text, `null` when the row states
+  none; `raw_value` is the portal's own text. An INS `unit` is the portal's text, and a
+  money unit also carries `unit_currency` beside it, never instead of it.
+- A file size is `size_bytes`, in bytes. `age_seconds` on a `stale` caveat is in seconds.
+- Source values are verbatim; what this product computed or merged is named in
+  `field_classes`.
+
+**Null and omitted.** The output schema says which one a field is. A field in the schema's
+`required` list is always written, and is `null` when it has no value (a climate reading's
+`unit`). A field not in it is left out when it has no value. The second table lists each
+tool's `data` fields in those groups. `caveats`, `warnings` and `field_classes` are left out
+when empty. A client should read a missing optional field and `null` alike.
+
+**Identifiers.** CKAN datasets and resources are passed as UUIDs together with `portal`,
+because a slug can name different datasets on different portals. `search` and `fetch` ids are
+opaque: copy them. INS takes numeric indicator keys, never names. An Interior `slug`, an
+Environment `agency` and a climate `station` are copied from the listing that names them.
+
+**Departures, by tool.**
+
+- `search` and `fetch` have no envelope, no `limit` and no paging; provenance is in each hit
+  and in `metadata` ([above](#search-and-fetch-the-generic-pair)).
+- `list_portals` has a list for `data`, one item per portal, and never fails.
+- `query_tabular_dataset` has two shapes of `data`, chosen by `outcome`: rows, or a statement
+  that the resource is not in the DataStore with its download link. The groups below pool
+  both.
+- `get_ins_observations` can end a page before `limit` values, at 40 series, and says so.
+- `get_climate_observations` applies `from` and `to` to the rows it fetched, so what it can
+  reach is bounded by the pages it reads. The result states `oldest_observation_read` and
+  `window_start_reached`.
+- An `offset` at or past a known end is refused as `invalid_arguments` (`slice_page_follows_the_past_the_end_rule` in `tn-mcp-common`,
+  `an_offset_past_the_end_is_refused` in `tn-ins-client`,
+  `query_tabular_dataset_refuses_an_offset_past_the_total` in `tn-ckan-server`), and
+  `within_km` without a point is refused rather than ignored
+  (`a_radius_without_a_point_is_refused_not_ignored`).
+
+### Inputs, window, order and continuation, per tool
+
+| Tool | Arguments (**required** in bold) | Window | What `limit` counts | Order | Continuation |
+|---|---|---|---|---|---|
+| `describe_ins_cube` | **`cube`** | none | no `limit` | the portal's order of the cube's dimensions | none |
+| `fetch` on `tn-environnement-mcp` | **`id`** | none | no `limit` | one document | none; a long Environment sheet or PDF returns its default window and the document says how to read the rest |
+| `fetch` on `tn-ins-mcp` | **`id`** | none | no `limit` | one document | none; a long Environment sheet or PDF returns its default window and the document says how to read the rest |
+| `fetch` on `tn-interieur-mcp` | **`id`** | none | no `limit` | one document | none; a long Environment sheet or PDF returns its default window and the document says how to read the rest |
+| `fetch` on `tn-opendata-mcp` | **`id`** | none | no `limit` | one document | none; a long Environment sheet or PDF returns its default window and the document says how to read the rest |
+| `find_agricultural_cooperatives` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
+| `find_crop_production_data` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
+| `find_cultural_events` | `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within_km` | `limit` 1–200, default 50 | places returned | nearest first when a point is given, otherwise by name; ties broken on every field | `next_offset` |
+| `find_cultural_sites` | `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within_km` | `limit` 1–200, default 50 | places returned | nearest first when a point is given, otherwise by name; ties broken on every field | `next_offset` |
+| `find_taxi_lines` | `governorate`, `limit`, `offset`, `query` | `limit` 1–200, default 50 | lines returned | by source resource, then governorate, then description | `next_offset` |
+| `find_transport_stops` | `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within_km` | `limit` 1–200, default 50 | places returned | nearest first when a point is given, otherwise by name; ties broken on every field | `next_offset` |
+| `find_water_resource_data` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
+| `get_administrative_divisions` | `governorate`, `include_delegation_names` | none | no `limit` | the spine dataset's order of the 24 governorates | none; the answer is whole |
+| `get_climate_observations` | `from`, `limit`, `measurement`, `offset`, **`station`**, `to` | `limit` 1–500, default 100 | readings (one row per measurement per hour) | oldest first within the window read | `next_offset` |
+| `get_dataset_metadata` | **`dataset`**, `portal` | none | no `limit` | the portal's order of resources | none |
+| `get_ins_observations` | `cube`, `filters`, `from_year`, **`indicators`**, `limit`, `offset`, `region`, `to_year` | `limit` 1–1000, default 500 | values summed across series; a page also stops at 40 series | series and values as the portal sent them | `next_offset`, a position in the values across series |
+| `get_interior_dataset` | **`slug`** | none | no `limit` | the page's order | none |
+| `get_resource_schema` | `portal`, **`resource_id`** | none | no `limit` | the table's column order | none |
+| `list_climate_stations` | `query` | none | no `limit` | by station name | none |
+| `list_environment_inventories` | none | none | no `limit` | the ministry page's order | none |
+| `list_ins_cubes` | none | none | no `limit` | the portal's order | none |
+| `list_organizations` | `portal` | none | no `limit` | the portal's order | none |
+| `list_portals` | none | none | no `limit` | the registry's fixed order of the four portals | none |
+| `list_themes` | `portal` | none | no `limit` | the portal's order | none |
+| `query_tabular_dataset` | `fields`, `filters`, `limit`, `offset`, `portal`, `query`, **`resource_id`**, `sort` | `limit` 1–500, default 50 | rows returned | the `sort` argument if given, otherwise the DataStore's own order | `next_offset`; absent when the portal reports no total and the page is empty |
+| `read_environment_inventory` | **`agency`**, `limit`, `offset`, `sheet` | `limit` 1–500, default 50 | rows of one sheet | the sheet's row order | `next_offset` |
+| `read_pdf_resource` | `from_page`, `pages`, `portal`, **`resource_id`** | `pages` 1–50, default 10 | `pages` counts pages, not rows | page order | `next_page` for `from_page` |
+| `read_tabular_resource` | `limit`, `offset`, `portal`, **`resource_id`**, `sheet` | `limit` 1–500, default 50 | rows of one sheet | the sheet's row order | `next_offset` |
+| `search_ins_indicators` | `cube`, `dimension`, `limit`, **`query`** | `limit` 1–50, default 10 | indicator hits, up to the cap | shortest name first | none: a narrower query, not a longer list |
+| `search_interior_datasets` | `category`, `dataset_type`, `limit`, `offset`, `producer`, `query` | `limit` 1–200, default 25 | datasets returned | the catalogue's order | `next_offset` |
+| `search_tunisian_open_data` | `datastore_only`, `format`, `limit`, `offset`, `organization`, `portal`, `query`, `spatial_level`, `spatial_name`, `tags`, `temporal_frequency`, `theme` | `limit` 1–50, default 10 | datasets returned | the portal's own ranking; no sort is sent | `next_offset` |
+| `search` on `tn-environnement-mcp` | **`query`** | none | no `limit` | the server's order of hits | none |
+| `search` on `tn-ins-mcp` | **`query`** | none | no `limit` | the server's order of hits | none |
+| `search` on `tn-interieur-mcp` | **`query`** | none | no `limit` | the server's order of hits | none |
+| `search` on `tn-opendata-mcp` | **`query`** | none | no `limit` | the server's order of hits | none |
+
+### Output fields, per tool
+
+The fields of each tool's `data` (of the whole answer for `search` and `fetch`), by the
+schema's own grouping. `outcome` on `query_tabular_dataset` and `get_ins_observations` says
+which of several shapes the answer has, so fields tied to one shape are in the last column.
+
+| Tool | Always present | Present, `null` when empty | May be omitted |
+|---|---|---|---|
+| `describe_ins_cube` | `availability`, `dimensions`, `id`, `name` | none | `description` |
+| `fetch` on `tn-environnement-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
+| `fetch` on `tn-ins-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
+| `fetch` on `tn-interieur-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
+| `fetch` on `tn-opendata-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
+| `find_agricultural_cooperatives` | `datasets_considered`, `datasets_matched`, `inspected`, `next_step`, `portal`, `returned`, `tables` | none | `next_offset` |
+| `find_crop_production_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_step`, `portal`, `returned`, `tables` | none | `next_offset` |
+| `find_cultural_events` | `collection`, `map_validated_at`, `matched`, `places`, `portal`, `resources_read` | none | `next_offset`, `resources_unavailable` |
+| `find_cultural_sites` | `collection`, `map_validated_at`, `matched`, `places`, `portal`, `resources_read` | none | `next_offset`, `resources_unavailable` |
+| `find_taxi_lines` | `governorates`, `lines`, `matched`, `resources_read` | none | `next_offset` |
+| `find_transport_stops` | `collection`, `map_validated_at`, `matched`, `places`, `portal`, `resources_read` | none | `next_offset`, `resources_unavailable` |
+| `find_water_resource_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_step`, `portal`, `returned`, `tables` | none | `next_offset` |
+| `get_administrative_divisions` | `deeper_levels`, `disagreements`, `governorates`, `sources`, `sources_unavailable`, `total_governorates` | `delegations_counted_total`, `delegations_listed_total`, `imadas_total` | none |
+| `get_climate_observations` | `matched`, `measurements`, `observations`, `station`, `unparseable_values` | none | `next_offset`, `oldest_observation_read`, `window_start_reached` |
+| `get_dataset_metadata` | `id`, `name`, `page_url`, `portal`, `queryable_resource_count`, `resources`, `tags`, `themes`, `title` | none | `created`, `last_modified`, `license`, `notes`, `notes_ar`, `organization`, `spatial_geo_level`, `spatial_geo_name`, `temporal_end_date`, `temporal_frequency`, `temporal_start_date`, `title_ar` |
+| `get_ins_observations` | `count`, `cube`, `indicator_dimension`, `outcome`, `series` | none | `declared_period`, `next_offset`, `source_status`, `stratified_by` |
+| `get_interior_dataset` | `files`, `metadata`, `published_totals`, `slug`, `source_page`, `tables`, `title` | none | none |
+| `get_resource_schema` | `fields`, `has_schema`, `portal`, `resource` | none | none |
+| `list_climate_stations` | `matched`, `stations` | none | none |
+| `list_environment_inventories` | `count`, `source_page`, `workbooks` | none | none |
+| `list_ins_cubes` | `count`, `cubes` | none | none |
+| `list_organizations` | `count`, `organizations`, `portal` | none | none |
+| `list_portals` | `available`, `base_url`, `bulk_export`, `dataset_count`, `dataset_count_measured`, `datastore_coverage`, `datastore_coverage_note`, `datastore_installed`, `id`, `notes`, `plaintext_http`, `reachability`, `title` | none | `checked_at`, `ckan_version`, `unavailable_reason` |
+| `list_themes` | `count`, `portal`, `themes` | none | none |
+| `query_tabular_dataset` | `outcome` | none | `columns`, `download_url`, `format`, `next_offset`, `next_step`, `reason`, `returned`, `rows`, `total` |
+| `read_environment_inventory` | `agency`, `column_types`, `columns`, `returned`, `rows`, `total_rows` | none | `next_offset`, `sheet`, `sheets` |
+| `read_pdf_resource` | `from_page`, `pages`, `portal`, `resource_id`, `returned`, `source_url`, `total_pages` | none | `next_page` |
+| `read_tabular_resource` | `columns`, `format`, `header_confidence`, `portal`, `resource_id`, `returned`, `rows`, `source_url`, `total_rows_parsed` | none | `next_offset`, `sheet`, `sheets` |
+| `search_ins_indicators` | `cube`, `dimension`, `dimension_size`, `matches`, `total_matched` | none | none |
+| `search_interior_datasets` | `available_categories`, `available_producers`, `available_types`, `datasets`, `matched`, `returned`, `source_page`, `total_in_catalogue` | none | `next_offset` |
+| `search_tunisian_open_data` | `datasets`, `portal`, `returned`, `total_matched` | none | `next_offset`, `spellings_searched` |
+| `search` on `tn-environnement-mcp` | `results` | none | `caveats`, `source_status` |
+| `search` on `tn-ins-mcp` | `results` | none | `caveats`, `source_status` |
+| `search` on `tn-interieur-mcp` | `results` | none | `caveats`, `source_status` |
+| `search` on `tn-opendata-mcp` | `results` | none | `caveats`, `source_status` |
 
 ## When a call fails
 

@@ -96,6 +96,10 @@ conformance test that fails when the line that sets it is removed:
 
 ## Paging
 
+The per-tool meaning of `limit`, the order of each answer and the departures from the shared
+conventions are in the
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#conventions-and-exceptions).
+
 Paging is offset-based and stateless: the answer is rebuilt on every call and `next_offset`
 says where the next window starts ([ADR-0006](../05-architecture/decisions/ADR-0006-result-paging-completeness-and-failure-semantics.md)).
 Every paged tool follows one rule for an `offset` that starts no page, written once in
