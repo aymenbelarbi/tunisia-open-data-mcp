@@ -59,6 +59,13 @@ are needed; only the second is a test.
   breaking is decided against [COMPATIBILITY.md](COMPATIBILITY.md), not by the test. A
   new single-portal binary or a new tool family joins `common::BINARIES` or the list in
   `recorded_answers.rs`.
+- The release comparison (#202). `tests/conformance/tests/contract_change.rs` drives
+  `scripts/check-contract-change.sh` on a throwaway git repository, as `release_tag.rs` drives
+  the tag check: a removal with a `Breaking` entry passes and without one fails, a deprecation
+  needs a `Deprecated` entry, a removal that was never deprecated fails, and no earlier release
+  is reported as SKIPPED rather than as a pass. The comparison is
+  `tests/conformance/src/contract.rs` (binary `contract-diff`). The CI job `contract` runs the
+  script on every change, so the local gate does.
 - Documentation guards. `tests/conformance/tests/documented_counts.rs`,
   `archive_readme.rs`, `derived_docs.rs` and `decisions_live.rs` hold the prose to the
   tree: tool and program counts, cited source paths, the specs' status blocks against the

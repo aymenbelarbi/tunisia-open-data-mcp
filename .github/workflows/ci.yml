@@ -230,6 +230,24 @@ jobs:
       # accumulated across seven crates before anything looked.
       - run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
 
+  contract:
+    name: Contract changes have a changelog entry
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The commit of the last release is read from history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # The golden contract record now against the one at the last release in CHANGELOG.md:
+      # every removed tool, removed or retyped argument and newly deprecated tool needs a
+      # `### Breaking` or `### Deprecated` entry (docs/01-program/COMPATIBILITY.md). With no
+      # earlier release to compare with it prints SKIPPED and does not fail.
+      - run: ./scripts/check-contract-change.sh --skip-ok
+
   msrv:
     name: MSRV (1.89)
     runs-on: ubuntu-latest

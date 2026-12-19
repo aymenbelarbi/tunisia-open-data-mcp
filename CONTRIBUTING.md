@@ -239,7 +239,13 @@ cannot be reviewed for correctness anyway.
   `./scripts/check-commit-refs.sh` over the pushed range and fails on a commit that does
   neither; run it before pushing, with no arguments, to check what you have not pushed.
 - Update `CHANGELOG.md` for anything user-visible.
-- Tool name and schema changes are **API changes**: they need a migration note.
+- Tool name and schema changes are **API changes**: they need a migration note. A removed tool,
+  a removed or retyped argument or output field, an argument that became required and a tool
+  newly marked deprecated each need a `### Breaking` or `### Deprecated` entry in
+  `CHANGELOG.md` that names the binary and the item in backticks and says what replaces it;
+  `./scripts/check-contract-change.sh` (the CI job `contract`) compares the golden contract
+  record with the last release and fails without it. The marker text, the minimum period and the
+  entry format are in [COMPATIBILITY.md § Deprecation convention](docs/01-program/COMPATIBILITY.md#deprecation-convention).
 
 ## Reporting portal drift
 

@@ -39,6 +39,7 @@
 // through six files to be unwrapped at each one.
 #![allow(clippy::expect_used)]
 
+pub mod contract;
 pub mod drift;
 pub mod requests;
 
