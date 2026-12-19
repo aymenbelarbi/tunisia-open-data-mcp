@@ -153,7 +153,7 @@ conformance test that fails when the line that sets it is removed:
   since M11 it carries structure and no prose: every `description` and `title` keyword is
   dropped, and the caveat union is the list of its six tags. The prose was written for
   maintainers (Rust paths among it) and made the bundled server's tool list 136 KB;
-  `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 94,300 bytes for the bundled server on 2026-12-19) and fails on any Rust path
+  `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 94,500 bytes for the bundled server on 2026-12-19) and fails on any Rust path
   in what a client is sent. What fields mean is in tool descriptions, the server's
   instructions, the README, the
   [tool reference](../04-ops-reference/TOOL-REFERENCE.md#what-every-result-carries), and each
@@ -176,7 +176,9 @@ conformance test that fails when the line that sets it is removed:
   which adds 44 to 480 bytes per program (94,204 bytes for the bundled server); the budgets rose
   by 50 to 150 bytes above that. A schema that only adds a bound is a tightening for a caller
   that sent more than 256 characters, 16 entries or 16 filters, and no recorded legitimate call
-  did. Earlier raises, each with its measurement, are in the comment above `LIST_BUDGET`.
+  did. 2026-12-19, #214: the `fields` and `sort` descriptions of `query_tabular_dataset` state the
+  grammar and the refusal, 218 bytes on each of the five programs that list the tool (94,422 bytes
+  for the bundled server); their budgets rose by 78 to 117 bytes above that. Earlier raises, each with its measurement, are in the comment above `LIST_BUDGET`.
 
 ## Paging
 

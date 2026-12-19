@@ -402,3 +402,22 @@ async fn capabilities_are_read_from_a_status_show_served_by_the_portal() {
         assert!(portal.requests()[0].contains("/status_show"), "{label}");
     }
 }
+
+/// A malformed filter is refused by the client itself: the fake portal records no
+/// request at all (#214).
+#[tokio::test]
+async fn a_malformed_filter_makes_no_request() {
+    let portal = Fake::answering(envelope(serde_json::json!({}))).await;
+    let client = portal.client(with_datastore());
+
+    let error = client
+        .package_search(&tn_ckan_client::SearchQuery::default().filter("a:b) OR (c:d"))
+        .await
+        .expect_err("unbalanced");
+    assert!(
+        matches!(error, CkanError::InvalidArgument { .. }),
+        "{error:?}"
+    );
+
+    assert!(portal.requests().is_empty(), "{:?}", portal.requests());
+}

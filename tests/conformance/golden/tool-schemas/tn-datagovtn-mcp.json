@@ -1905,7 +1905,7 @@
       "additionalProperties": false,
       "properties": {
         "fields": {
-          "description": "Columns to return. Empty or absent returns all.",
+          "description": "Columns to return, each a column of the resource. One that is not is refused, with the\nreal columns named. Empty or absent returns all.",
           "items": {
             "maxLength": 256,
             "type": "string"
@@ -1979,7 +1979,7 @@
           "type": "string"
         },
         "sort": {
-          "description": "Sort expression, such as `annee desc`.",
+          "description": "Sort keys, `column`, `column asc` or `column desc`, separated by commas, such as\n`annee desc, mois`. A column the resource lacks is refused, with the real ones named.",
           "maxLength": 256,
           "type": [
             "string",

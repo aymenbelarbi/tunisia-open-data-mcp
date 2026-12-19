@@ -281,7 +281,10 @@ async fn a_governorate_is_found_under_every_name_it_goes_by() {
     let alone = |name: &'static str| {
         let client = &client;
         let query = tn_ckan_client::SearchQuery {
-            filters: vec![format!("spatial_geoName:\"{name}\"")],
+            filters: vec![
+                tn_ckan_client::FilterClause::new(format!("spatial_geoName:\"{name}\""))
+                    .expect("balanced"),
+            ],
             rows: 0,
             ..tn_ckan_client::SearchQuery::default()
         };

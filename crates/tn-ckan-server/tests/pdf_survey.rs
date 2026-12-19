@@ -45,7 +45,7 @@ async fn how_many_national_catalog_pdfs_have_a_text_layer() {
 
     let found = client
         .package_search(&SearchQuery {
-            filters: vec!["res_format:PDF".to_owned()],
+            filters: vec![tn_ckan_client::FilterClause::new("res_format:PDF").expect("balanced")],
             rows: 60,
             ..SearchQuery::default()
         })

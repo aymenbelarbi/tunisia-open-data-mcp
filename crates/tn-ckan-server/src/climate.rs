@@ -546,11 +546,7 @@ async fn station_index(
     clean: &mut Sanitiser,
 ) -> Result<StationIndex, ToolFailure> {
     let found = client
-        .package_search(&SearchQuery {
-            q: Some(STATION_QUERY.to_owned()),
-            rows: STATION_SEARCH_ROWS,
-            ..SearchQuery::default()
-        })
+        .package_search(&SearchQuery::solr_text(STATION_QUERY).rows(STATION_SEARCH_ROWS))
         .await?;
     // The search is one request of at most `STATION_SEARCH_ROWS` datasets. When the portal
     // reports more than it returned, the stations past the limit are invisible, and a

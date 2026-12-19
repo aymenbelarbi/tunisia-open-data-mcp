@@ -195,6 +195,18 @@ has not been measured; see `docs/05-architecture/ins-request-checks.md`.
 The same API also disagrees with itself about where `SourceId` goes: an *attribute* of
 `<QueryMessage>` for `GetData`, a *child element* for `GetDimensionElements`.
 
+### Free text in a catalogue search reaches Solr as query syntax
+
+`search_tunisian_open_data` (and the `find_*` tools, which search the same way) send the model's
+`query` to the portal's Solr index as written, so `AND`, `OR`, a leading `-` and quotation marks
+act as operators. Whether plain words should be escaped by default, with the operators behind an
+explicit mode, is not decided; `SearchQuery::solr_text` in `tn-ckan-client` is the one named way
+to send raw text, and a unit test pins that it is sent unchanged. Filter clauses are not free
+text: each goes through `FilterClause::new`, which refuses unbalanced quotes and brackets, and
+`facet.field` is written as JSON. `query_tabular_dataset` checks `sort` and `fields` against the
+resource's own columns before it sends the query, at the cost of one extra DataStore request when
+either is given; a column the portal added a moment ago may be refused until the next call.
+
 ## Coverage limitations
 
 ### The servers show the current view only
