@@ -174,6 +174,10 @@ release notes list it:
 | 2026-12-19 | The INS disk cache and the remote token file are checked for owner, mode and size before use | #320 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Every successful tool result is cleaned of hidden and control characters at dispatch | #335 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | Remote mode refuses plaintext portals by default | #371 | every step passed; the counts are in the pull request |
+| 2026-12-19 | INS answers are checked against what was asked, and an invented dimension id is refused | #261 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Monthly INS data is pinned by tests, border text is kept, and the year bounds are stated as whole years | #263 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | INS catalogue descriptions keep characters written as XML entity or numeric references | #342 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Get_ins_observations takes at most 20 indicator keys, stated in the schema | #363 (stays open) | every step passed; the counts are in the pull request |
 
 ## What is next
 
