@@ -96,6 +96,7 @@ them moved to `CONTRIBUTING.md`.
 - DATA-MODEL-REFERENCE.md
 - KNOWN-LIMITATIONS.md
 - PERFORMANCE.md — the offline performance harness: the command, what it measures, the committed baselines, the heaviest legal call per tool with its CPU and memory budgets, and what is not measured
+- RESPONSE-SIZES.md — serialised response bytes per tool and envelope part on the recorded fixtures, with the command that regenerates the table
 - RELEASE.md — cutting a release, and verifying one
 - TOOL-REFERENCE.md — every tool by server: what it does, its arguments and limits, what every result carries, paging and failures
 - USER-GUIDE.md — background for a first-time user: what MCP is, why these servers read files, and one question followed through a recorded session

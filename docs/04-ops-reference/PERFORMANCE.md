@@ -188,4 +188,5 @@ means a real change, a single one on a busy machine does not.
 
 The harness reports numbers. It sets no latency or regression threshold: the owner sets any budget from
 the baselines above, and the byte limits that already exist (the 1 MiB response limit, the 32 MiB
-download limit, the parser limits) are enforced, not measured here.
+download limit, the parser limits) are enforced, not measured here. Response size by tool and envelope
+part is in [RESPONSE-SIZES.md](RESPONSE-SIZES.md).

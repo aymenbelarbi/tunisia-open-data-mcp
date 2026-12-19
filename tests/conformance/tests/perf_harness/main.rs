@@ -27,6 +27,7 @@ mod portal;
 mod probe;
 mod report;
 mod run;
+mod sizes;
 mod worst;
 
 /// The measuring tests share one process, and CPU time and resident memory are
@@ -142,6 +143,65 @@ async fn every_served_tool_is_measured_or_named_as_not() {
             "`{tool}` is measured but no server serves it"
         );
     }
+}
+
+// ----------------------------------------------------------------------- 364: sizes
+
+const SIZES_JSON: &str = "response-sizes.json";
+const SIZES_DOC: &str = "docs/04-ops-reference/RESPONSE-SIZES.md";
+const SIZES_BEGIN: &str = "<!-- response-sizes:begin -->";
+const SIZES_END: &str = "<!-- response-sizes:end -->";
+
+/// Rewrite the committed size table and the table in the document:
+/// `cargo test -p tn-conformance --test perf_harness -- --ignored write_response_sizes`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "rewrites tests/conformance/perf/response-sizes.json and the table in RESPONSE-SIZES.md"]
+async fn write_response_sizes() {
+    let _only = ONE_AT_A_TIME.lock().await;
+    let mut table = sizes::table().await;
+    table["date"] = serde_json::json!(report::today());
+    table["commit"] = serde_json::json!(report::commit());
+    let mut text = serde_json::to_string_pretty(&table).expect("renders");
+    text.push('\n');
+    let target = perf_dir().join(SIZES_JSON);
+    std::fs::write(&target, text).unwrap_or_else(|e| panic!("write {}: {e}", target.display()));
+    let doc_path = crate::root().join(SIZES_DOC);
+    let doc = std::fs::read_to_string(&doc_path).expect("the document");
+    let (head, rest) = doc.split_once(SIZES_BEGIN).expect("begin marker");
+    let (_, tail) = rest.split_once(SIZES_END).expect("end marker");
+    let rewritten = format!(
+        "{head}{SIZES_BEGIN}\n{}{SIZES_END}{tail}",
+        sizes::markdown(&table)
+    );
+    std::fs::write(doc_path, rewritten).expect("write the document");
+}
+
+/// The sizes are bytes of scrubbed JSON, so they are the same on every run: a fresh
+/// measurement equals the committed table, and the document carries exactly that table.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_response_size_table_is_current() {
+    let _only = ONE_AT_A_TIME.lock().await;
+    let fresh = sizes::table().await;
+    let committed: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(perf_dir().join(SIZES_JSON)).expect("the committed table"),
+    )
+    .expect("JSON");
+    assert_eq!(
+        fresh["rows"], committed["rows"],
+        "a response size changed. Regenerate with `cargo test -p tn-conformance --test \
+         perf_harness -- --ignored write_response_sizes` and read the diff."
+    );
+    let doc = std::fs::read_to_string(crate::root().join(SIZES_DOC)).expect("the document");
+    let between = doc
+        .split_once(SIZES_BEGIN)
+        .and_then(|(_, rest)| rest.split_once(SIZES_END))
+        .map(|(table, _)| table.trim().to_owned())
+        .expect("the markers are in the document");
+    assert_eq!(
+        between,
+        sizes::markdown(&committed).trim(),
+        "the table in {SIZES_DOC} is not the committed one; regenerate it"
+    );
 }
 
 // ---------------------------------------------------------------------- 241: budgets

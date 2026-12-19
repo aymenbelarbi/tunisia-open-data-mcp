@@ -1,0 +1,352 @@
+{
+  "commit": "68cebcc93215a64fe26039122dd05b5149b05d21",
+  "date": "2026-12-19",
+  "rows": [
+    {
+      "bytes": {
+        "caveats": 34,
+        "data": 1797,
+        "other": 0,
+        "source": 360,
+        "structured": 2338,
+        "text_mirror": 2338,
+        "warnings": 105,
+        "whole_result": 4918
+      },
+      "server_family": "ckan",
+      "tool": "search_tunisian_open_data",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 395,
+        "data": 2495,
+        "other": 0,
+        "source": 488,
+        "structured": 3872,
+        "text_mirror": 3872,
+        "warnings": 452,
+        "whole_result": 8042
+      },
+      "server_family": "ckan",
+      "tool": "get_dataset_metadata",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 34,
+        "data": 719,
+        "other": 0,
+        "source": 356,
+        "structured": 1256,
+        "text_mirror": 1256,
+        "warnings": 105,
+        "whole_result": 2696
+      },
+      "server_family": "ckan",
+      "tool": "list_themes",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 215,
+        "data": 0,
+        "other": 1400,
+        "source": 0,
+        "structured": 1655,
+        "text_mirror": 1655,
+        "warnings": 0,
+        "whole_result": 3480
+      },
+      "server_family": "ckan",
+      "tool": "search",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 860,
+        "other": 0,
+        "source": 211,
+        "structured": 1090,
+        "text_mirror": 1090,
+        "warnings": 0,
+        "whole_result": 2338
+      },
+      "server_family": "ckan",
+      "tool": "list_portals",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 94,
+        "data": 14030,
+        "other": 0,
+        "source": 338,
+        "structured": 14737,
+        "text_mirror": 14737,
+        "warnings": 233,
+        "whole_result": 31036
+      },
+      "server_family": "ins",
+      "tool": "list_ins_cubes",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 94,
+        "data": 605,
+        "other": 0,
+        "source": 338,
+        "structured": 1312,
+        "text_mirror": 1312,
+        "warnings": 233,
+        "whole_result": 2832
+      },
+      "server_family": "ins",
+      "tool": "describe_ins_cube",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 599,
+        "data": 106,
+        "other": 0,
+        "source": 338,
+        "structured": 1794,
+        "text_mirror": 1794,
+        "warnings": 709,
+        "whole_result": 3764
+      },
+      "server_family": "ins",
+      "tool": "search_ins_indicators",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 140,
+        "data": 679,
+        "other": 347,
+        "source": 337,
+        "structured": 1859,
+        "text_mirror": 1859,
+        "warnings": 297,
+        "whole_result": 4002
+      },
+      "server_family": "ins",
+      "tool": "get_ins_observations",
+      "window": "limit 1"
+    },
+    {
+      "bytes": {
+        "caveats": 140,
+        "data": 1039,
+        "other": 347,
+        "source": 337,
+        "structured": 2219,
+        "text_mirror": 2219,
+        "warnings": 297,
+        "whole_result": 4778
+      },
+      "server_family": "ins",
+      "tool": "get_ins_observations",
+      "window": "limit 5"
+    },
+    {
+      "bytes": {
+        "caveats": 94,
+        "data": 1925,
+        "other": 347,
+        "source": 337,
+        "structured": 2995,
+        "text_mirror": 2995,
+        "warnings": 233,
+        "whole_result": 6458
+      },
+      "server_family": "ins",
+      "tool": "get_ins_observations",
+      "window": "limit 15"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 0,
+        "other": 5413,
+        "source": 0,
+        "structured": 5425,
+        "text_mirror": 5425,
+        "warnings": 0,
+        "whole_result": 11478
+      },
+      "server_family": "ins",
+      "tool": "search",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 34,
+        "data": 1518,
+        "other": 0,
+        "source": 426,
+        "structured": 2125,
+        "text_mirror": 2125,
+        "warnings": 105,
+        "whole_result": 4510
+      },
+      "server_family": "environment",
+      "tool": "list_environment_inventories",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 34,
+        "data": 1212,
+        "other": 0,
+        "source": 426,
+        "structured": 1819,
+        "text_mirror": 1819,
+        "warnings": 105,
+        "whole_result": 3870
+      },
+      "server_family": "environment",
+      "tool": "read_environment_inventory",
+      "window": "limit 1"
+    },
+    {
+      "bytes": {
+        "caveats": 34,
+        "data": 6469,
+        "other": 0,
+        "source": 426,
+        "structured": 7076,
+        "text_mirror": 7076,
+        "warnings": 105,
+        "whole_result": 14568
+      },
+      "server_family": "environment",
+      "tool": "read_environment_inventory",
+      "window": "limit 10"
+    },
+    {
+      "bytes": {
+        "caveats": 34,
+        "data": 36545,
+        "other": 0,
+        "source": 426,
+        "structured": 37152,
+        "text_mirror": 37152,
+        "warnings": 105,
+        "whole_result": 75779
+      },
+      "server_family": "environment",
+      "tool": "read_environment_inventory",
+      "window": "limit 63"
+    },
+    {
+      "bytes": {
+        "caveats": 0,
+        "data": 0,
+        "other": 645,
+        "source": 0,
+        "structured": 657,
+        "text_mirror": 657,
+        "warnings": 0,
+        "whole_result": 1454
+      },
+      "server_family": "environment",
+      "tool": "search",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 172,
+        "data": 579,
+        "other": 0,
+        "source": 546,
+        "structured": 1568,
+        "text_mirror": 1568,
+        "warnings": 229,
+        "whole_result": 3344
+      },
+      "server_family": "interior",
+      "tool": "search_interior_datasets",
+      "window": "limit 1"
+    },
+    {
+      "bytes": {
+        "caveats": 172,
+        "data": 1784,
+        "other": 0,
+        "source": 546,
+        "structured": 2773,
+        "text_mirror": 2773,
+        "warnings": 229,
+        "whole_result": 5862
+      },
+      "server_family": "interior",
+      "tool": "search_interior_datasets",
+      "window": "limit 5"
+    },
+    {
+      "bytes": {
+        "caveats": 172,
+        "data": 3403,
+        "other": 0,
+        "source": 546,
+        "structured": 4392,
+        "text_mirror": 4392,
+        "warnings": 229,
+        "whole_result": 9234
+      },
+      "server_family": "interior",
+      "tool": "search_interior_datasets",
+      "window": "limit 10"
+    },
+    {
+      "bytes": {
+        "caveats": 748,
+        "data": 56089,
+        "other": 0,
+        "source": 594,
+        "structured": 58272,
+        "text_mirror": 58272,
+        "warnings": 799,
+        "whole_result": 119014
+      },
+      "server_family": "interior",
+      "tool": "get_interior_dataset",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 700,
+        "data": 10997,
+        "other": 44,
+        "source": 579,
+        "structured": 13120,
+        "text_mirror": 13120,
+        "warnings": 741,
+        "whole_result": 27876
+      },
+      "server_family": "interior",
+      "tool": "get_administrative_divisions",
+      "window": "recorded answer"
+    },
+    {
+      "bytes": {
+        "caveats": 349,
+        "data": 0,
+        "other": 2,
+        "source": 0,
+        "structured": 374,
+        "text_mirror": 374,
+        "warnings": 0,
+        "whole_result": 840
+      },
+      "server_family": "interior",
+      "tool": "search",
+      "window": "recorded answer"
+    }
+  ],
+  "unit": "bytes of compact JSON"
+}
