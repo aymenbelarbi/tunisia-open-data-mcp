@@ -264,12 +264,25 @@ ever collide with it, without a runtime check.
 
 ## 9. Refresh triggers
 
-TTL expiry, an operator command, or a **drift signal** — a mapped `resource_id` that no
-longer resolves, a resource that stops being `datastore_active`, a scraper whose selectors
-match zero elements, or a rising count of discarded partial refreshes —
-`Cache::incomplete_records()` for one cache, and `cache_incomplete_refreshes` in the process
-counters, which `/readyz` reports. Each means the cache is describing a world that no
-longer exists.
+A cache entry is refreshed in exactly one way: it expires, and the next call that needs it
+refreshes it. If that refresh fails, a stale complete value still inside its grace period is
+served, labelled stale with its age (section 3); a value past `ttl + max_stale` is not served
+(ADR-0010, #187).
+
+There is no operator refresh command and no drift-triggered invalidation.
+`Cache::invalidate` exists, but its one caller outside `tn-cache`
+(`crates/tn-ckan-server/src/places.rs`) only drops a places listing that came back
+incomplete, so the next call reads again; neither an operator nor a drift signal reaches it. To force a refresh an operator restarts
+the server (memory caches start empty) or, for INS, stops it and deletes the `TN_INS_CACHE_DIR`
+directory.
+
+A **drift signal** (a mapped `resource_id` that no longer resolves, a resource that stops
+being `datastore_active`, a scraper whose selectors match zero elements, or a rising count of
+discarded partial refreshes, `Cache::incomplete_records()` for one cache and
+`cache_incomplete_refreshes` in the process counters, which `/readyz` reports) is report
+only. It tells an operator that a cache may describe a world that no longer exists; it does
+not touch any entry. A refresh that finds fewer items than expected is discarded and the
+previous value is kept.
 
 ## 10. How long one refresh may take
 
@@ -326,3 +339,22 @@ held in memory only, and `invalidate` clears one.
 A parse that passes its deadline still cannot be stopped and keeps its slot until it ends;
 remembering the failure keeps the next call from starting another. Parsing in a separate
 process is the owner decision recorded in #68 (item 13) and is not made here.
+
+## 12. Single-flight: one refresh per key
+
+Rule: every upstream read that concurrent identical calls can reach goes through
+`Cache::get_or_refresh` (or `get_or_refresh_remembering`), so that at most one refresh runs
+per key at a time. This covers a new cache site and every fan-out tool: a tool that reads one
+item per station, table or line makes one cached, single-flighted read per item (the fan-out
+row in section 4), never an unshared request per call. A read that bypasses the cache is
+allowed only where section 8 says the data is not cached, and the conformance guard
+`tests/conformance/tests/one_implementation.rs` fails a tool that uses the lower-level
+primitive instead.
+
+How it behaves: callers that arrive while a refresh for the key is running wait for its lock
+and then read the value it published; they do not start a refresh of their own. A failure is
+shared the same way: the waiters receive the one refresh's failure and no second upstream
+attempt is made on their behalf (the next call after the failure may refresh again, or, for a
+remembered failure, section 11 applies). The tests that show it are
+`concurrent_misses_collapse_into_one_upstream_refresh` and
+`concurrent_failures_collapse_into_one_upstream_attempt` in `crates/tn-cache/tests/cache.rs`.

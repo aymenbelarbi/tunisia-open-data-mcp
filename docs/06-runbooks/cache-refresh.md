@@ -99,11 +99,17 @@ index and raise a warning. (No server is built for registre, which 502s.)
 
 ## Refresh triggers
 
-- Scheduled TTL expiry.
-- Operator action: restart the server, or delete the `TN_INS_CACHE_DIR` directory. There is no refresh command or tool.
+- Expiry: the next call after a value's freshness window refreshes it. If the refresh fails, a
+  stale complete value inside its grace period is served, labelled stale with its age.
+- Operator action: restart the server, or stop it and delete the `TN_INS_CACHE_DIR` directory.
+  There is no refresh command or tool, and nothing invalidates an entry on request.
 - **Drift signal** — a mapped `resource_id` no longer resolves, a resource stops being
-  `datastore_active`, or a scraper's selectors match zero elements. These indicate the
-  cache is describing a world that no longer exists.
+  `datastore_active`, or a scraper's selectors match zero elements. A drift signal is
+  **report only**: it is logged and counted, and it does not refresh or invalidate any cache.
+  It tells you the cache may be describing a world that no longer exists; act on it by hand.
+
+Concurrent identical calls share one refresh per key (single-flight), failures included; see
+[`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md#12-single-flight-one-refresh-per-key).
 
 ## After a refresh
 
