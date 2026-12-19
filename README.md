@@ -493,8 +493,9 @@ It is not legal advice and no qualified lawyer has reviewed it.
 Only one sample record per CKAN portal was checked, so the spread of licences across their
 datasets is not established. What the tools return: for the four CKAN portals, the licence
 each record states (in `get_dataset_metadata`, and in the `terms` of each search hit). For
-Interior and Environment, the footer statement above, as the register holds it. For INS,
-no licence at all. Every answer relays its source's terms in `source.terms`, and the
+Interior, the licence title and link from its footer. For Environment, `stated: false`
+(its footer is a copyright notice that names no licence, and the notice itself is not
+returned). For INS, a `null` licence, because its terms are not established. Every answer relays its source's terms in `source.terms`, and the
 [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) records what
 each publisher states and where and when it was read. Every entry in it is still
 unreviewed. Re-read the terms pages and update the register and this table when a portal
