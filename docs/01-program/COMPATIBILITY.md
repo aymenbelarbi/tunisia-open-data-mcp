@@ -528,6 +528,16 @@ listed so a reader who needs it learns it here rather than by trying.
   in this project, not a compatibility event. Content changes surface as drift
   signals (see [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md)), not as
   version bumps.
+- **That the data is correct.** The envelope commits to four quality signals, each an
+  observable fact: timeliness (`retrieved_at` and the `stale` caveat), completeness of the
+  returned window (`truncated` and `partial_coverage`), validity of the parse
+  (`uncertain_header` and per-tool counts of values that could not be parsed) and, where a
+  tool joins sources, consistency (disagreements are listed, never resolved). Not measured:
+  accuracy, referential integrity, uniqueness, validity of single records, any confidence
+  figure, completeness of a whole dataset, and whether models act on caveats. An empty
+  caveat list means none of the listed conditions was detected; it does not mean the data
+  is correct ([ADR-0004](../05-architecture/decisions/ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md),
+  guarded by `tool_contract_page.rs`, #361).
 - **Log line wording.** The structured *fields* are stable — `drift_kind`,
   `call_id`, `tool`, `outcome` — and alert rules should key on those. The
   human-readable message is not part of the contract.
