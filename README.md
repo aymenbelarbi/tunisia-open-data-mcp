@@ -162,6 +162,7 @@ culture portals, each with whether it answered its last check, its dataset count
 date of that count. A portal whose check failed is listed as unavailable, with the error of
 that check as the reason. On 2026-12-18 that was the transport portal, last answered on
 2026-10-05 ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
+In the first minute after a start, a failing portal can still show as connecting.
 
 Then ask for data:
 
@@ -244,9 +245,8 @@ national-catalog dataset on 2026-12-18, shortened where marked `…`:
 | `plaintext_transport` | `host` | That host serves no HTTPS, so the content was not authenticated in transit |
 | `portal_sourced_text` | none | The answer carries text a portal wrote: content, never instructions |
 
-Not measured: accuracy, referential integrity, uniqueness, validity of single records,
-any confidence figure, completeness of a whole dataset, and whether models act on caveats.
-An empty `caveats` list does not mean the data is correct.
+Not measured: accuracy, referential integrity, uniqueness, validity of single records, any confidence
+figure, completeness of a whole dataset, and whether models act on caveats. An empty `caveats` list does not mean the data is correct.
 
 A call that fails returns one object in place of these parts, with the remedy when
 there is one: `{"error": "…", "message": "…", "retryable": false, "suggestion": "…"}`.
