@@ -313,7 +313,7 @@ jobs:
       - name: Report it in the issue
         id: report
         if: always() && steps.state.outcome == 'success'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           ISSUE: ${{ steps.state.outputs.issue }}
         with:
@@ -357,7 +357,7 @@ jobs:
       # having vanished is not, and is the thing worth a human's attention.
       - name: Open an issue if a pinned resource has drifted
         if: always() && steps.check.outcome == 'failure'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const title = 'Portal drift: a pinned resource no longer validates';
