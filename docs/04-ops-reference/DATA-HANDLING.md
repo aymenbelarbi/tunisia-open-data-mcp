@@ -1,0 +1,89 @@
+# Data Handling
+
+What the servers keep, log and cache, and which controls an operator must provide. It describes
+what the code does on the date below; it is not a legal opinion, and nothing here says what a
+law requires. Questions that need a qualified legal review are listed under
+[Flagged for review](#flagged-for-review). Written 2026-12-19 and awaiting review by the
+Security Owner.
+
+The servers keep no account, no query history and no stored result. They relay portal rows as
+published; the application does not decide whether a row may be relayed
+([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md),
+[register of 2026-12-18](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md)). The controls
+themselves are described in [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md), the log lines
+in [`OBSERVABILITY.md`](OBSERVABILITY.md) and the cache lifetimes in
+[`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md); this page says which
+of them hold what, and is not a second copy of them.
+
+## What is kept, by data class
+
+| Data class | Kept by the application? | Where | How long | Application control | Assumed from the operator |
+|---|---|---|---|---|---|
+| Tool arguments (search terms, identifiers) | No. Forwarded to the portal named by the tool, held in memory for the call, never written to the application log | The portal receives them (a search term in a request, in the clear for the two plaintext portals) | The call | No argument field is logged (`tests/conformance/tests/log_content.rs`, [below](#how-this-page-is-kept-true)); remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` | The portal's own log retention is the portal's. With `TN_LOG_UNTRUSTED=1` the MCP library logs whole requests at `debug`: do not set it without deciding where those logs go |
+| Results (rows, text, files) | No. Returned to the caller; portal data held for reuse only as the cache row says | The caller's client; in-memory caches | The call | Results are scrubbed of hidden characters at dispatch; results are never logged, only their size is counted | What the client and the model host keep |
+| Error reasons | Not stored. Returned to the caller and written to the log, clipped to 300 characters | The log line `tool call failed`; the caller | Log retention | Clipping and one-line shape (`crates/tn-mcp-common/src/instrument.rs::a_long_reason_is_clipped_on_a_character_boundary`). A reason **can quote a value the caller sent**, such as a mistyped identifier or search term, and a 4xx excerpt of the portal's reply | Treat the logs as holding fragments of what callers typed |
+| Application logs and remote-edge events | The process writes to standard error and keeps nothing | Wherever the operator sends standard error | Operator-defined | Fields are listed [below](#fields-the-application-logs); edge events carry no row content, tool name, argument, token or portal payload; tokens appear only as labels | **Set a retention period and an access rule** and an owner for the log; the application has no rotation or deletion |
+| Caches | Yes, public portal data and metadata | In memory, per server process; one opt-in directory on disk for the INS catalogue (metadata only) when `TN_INS_CACHE_DIR` is set | Per surface: minutes to 24 hours plus a stated grace; observations and DataStore rows are never cached ([`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md)). Disk entries are served for 24 hours plus 12 hours of grace; removing the directory removes them | Keys are validated; the directory must belong to the server user and not be writable by others (`crates/tn-cache/tests/private_dir.rs::a_directory_other_users_can_write_to_is_refused`). Caches are shared by every caller of the process and hold no caller identity | The directory's disk encryption and backups |
+| Metrics counters | Yes, counts and timings only | In memory; one snapshot is logged at shutdown; the full `/readyz` report shows process-wide counters in remote mode | The process | No caller identity, argument or result in any counter; unknown tool names fold into one bucket | Who may read the full `/readyz` report: only a holder of a valid token, unless the operator sets `TN_MCP_READYZ_DETAIL=1`, which shows it to anyone who can reach the port |
+| Bearer tokens | Held in memory from `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE`; the application writes no copy | The operator's environment or token file | Until removed from the file or the process stops | Constant-time comparison; never logged, only labels; `Debug` prints a count (`crates/tn-mcp-remote/src/tokens.rs::debug_never_prints_a_token`); the file is refused when group- or world-writable or over 64 KiB | Secret storage, file permissions, rotation, and key management for anything stored at rest |
+
+## Fields the application logs
+
+Every field a call or a remote-edge event writes. A test (`log_content.rs`) runs a real call and
+fails when a field is logged that is not named here. None holds an argument, a result row or a
+token.
+
+| Field | Where | Holds |
+|---|---|---|
+| `server`, `tool` | the span of every call | The server's name and the tool called |
+| `call_id` | the span of every call | `<pid>-<sequence>`, to tie lines of one call together |
+| `boot` | the span of every call; edge events | The time the process started, in Unix seconds |
+| `outcome`, `duration_ms` | the call's closing line | The result class and how long it took |
+| `kind`, `reason` | the line `tool call failed` | The error tag and the message the model read, cut at 300 characters; **may quote what a caller sent** |
+| `host`, `attempt`, `delay_ms`, `error` | the line `retrying portal request` | The portal's host, the attempt number, the wait and the transport error, which names the host and status and, for a 4xx, a redacted excerpt of the portal's reply |
+| `stage`, `detail`, `duration_us` | `debug` stage lines | A step of the call, its host (never a path or argument) and its time |
+| `event`, `server`, `bind`, `auth`, `tokens`, `rps`, `endpoint`, `origins` | the `startup` event | Configuration the operator set |
+| `token`, `peer`, `status`, `reason` | the `request` event | The token **label**, the peer address as the server sees it (a proxy's, behind one), the response status |
+| `refused_from_peer_this_minute`, `lines_left_out` | `auth_refused` | Counts of refusals and of lines not written |
+| `bucket`, `retry_after_seconds`, `refused_to_peer_this_minute` | `rate_limited` | Which limit was spent and counts |
+
+The MCP library's own lines (targets beginning `rmcp`) are held at `info`, where they name protocol methods and no argument or result; at `debug` they would carry whole requests and results, which is why `TN_LOG_UNTRUSTED=1` is an operator decision ([`OBSERVABILITY.md`](OBSERVABILITY.md)).
+
+## What the operator must provide
+
+The application cannot provide these; a deployment that needs them provides them in front of or
+around the process. This page does not design the deployment.
+
+1. **Log retention and access.** Decide how long standard error is kept, who reads it and who
+   deletes it. The recommended maximum is for the owner to choose and is not set here.
+2. **Treat peer addresses and token labels as log content you hold.** Remote-mode lines carry
+   them. Whether they are personal data is a question for qualified review, not decided here.
+3. **Transport security and who may reach the port**: TLS termination, per-address limits and the
+   open or closed state of `/readyz` ([`DEPLOYMENT.md`](DEPLOYMENT.md)).
+4. **Secret storage** for the token file or variable, its mode, and its rotation
+   ([`DEPLOYMENT.md`](DEPLOYMENT.md#token-rotation-and-compromise)).
+5. **Encryption at rest and backups** for the log destination and, if `TN_INS_CACHE_DIR` is set,
+   that directory. The application stores nothing else on disk.
+6. **Whether to enable `TN_LOG_UNTRUSTED=1`.** It lifts the ceiling on the MCP library's request
+   and result logging; with it, arguments and results reach the log.
+
+## What a portal sees
+
+The server's requests carry the search term or identifier and a user agent naming this project
+and its version. The two plaintext portals receive them in the clear unless refused. The portal
+may log them; this project does not control that.
+
+## How this page is kept true
+
+`tests/conformance/tests/log_content.rs` sends a distinctive string through a real client and
+server and fails if it appears in the captured log on the success path, or on the failure path
+anywhere but the clipped `reason`; it also fails when a call or edge event logs a field that
+the section above does not name.
+
+## Flagged for review
+
+Not decided here and for a qualified legal review: whether peer addresses, token labels or the
+text of a failure reason are personal data in a given deployment; any retention period or
+notification duty; whether relaying a given portal column is permitted
+([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)). Open:
+the Security Owner's review of this page and the recommended maximum log retention.

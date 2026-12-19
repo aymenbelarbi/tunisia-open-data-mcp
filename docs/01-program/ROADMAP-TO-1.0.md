@@ -189,6 +189,14 @@ release notes list it:
 | 2026-12-19 | Place filters match by code and whole words, and say how they matched | #228 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Name comparison handles Unicode variants, no-break spaces and the Tunisian gaf | #229 | every step passed; the counts are in the pull request |
 | 2026-12-19 | **Version 1.5.0 is cut**: the workspace version, the changelog section and the README say 1.5.0; the stricter place filter carries a migration note | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Accepted security positions are written down and pinned | #372 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Threat model added | #225 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Data-handling statement | #226 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Security incidents in the incident runbook | #227 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Failure paths of search, fetch and the schema tool are tested by behaviour, with no test that counts source text | #265 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The partial-answer, caveat and row-reading branches of the CKAN tools are tested offline | #306 | every step passed; the counts are in the pull request |
+| 2026-12-19 | CKAN and INS client call paths are tested over a local portal; the recorder keeps off the committed fixtures | #276 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | The contract-change check finds the previous release on `main` | #427 | every step passed; the counts are in the pull request |
 
 ## What is next
 

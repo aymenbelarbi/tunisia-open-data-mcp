@@ -167,6 +167,19 @@ mod tests {
         assert!(!c.scheming, "openculture has no scheming_datasets");
     }
 
+    /// The current release, beside the 2016 one above. Hand-built (not recorded): see
+    /// `fixtures/offline/README.md`, which says how a maintainer replaces it.
+    #[test]
+    fn openculture_is_now_the_2_11_7_release() {
+        let c = caps_from(include_str!(
+            "../../../fixtures/ckan/openculture/status_show_2_11_7_handbuilt.json"
+        ));
+        assert_eq!(c.ckan_version.as_deref(), Some("2.11.7"));
+        assert!(c.datastore && c.xloader && !c.datapusher);
+        assert!(c.dcat_bulk && c.spatial);
+        assert!(!c.scheming, "the stand-in extension list has no scheming");
+    }
+
     #[test]
     fn agridata_reports_no_version_yet_is_fully_capable() {
         let c = caps_from(include_str!(

@@ -6,13 +6,23 @@
 //! every parser then agrees with the belief instead of the portal.
 //!
 //! ```sh
+//! # Writes to a scratch directory (printed at the end) and leaves `fixtures/ins` alone:
 //! cargo test -p tn-ins-client --features live-tests --test record_fixtures -- --ignored --nocapture
+//! # Replaces the committed fixtures, which tests assert on, and only when asked to:
+//! TN_RECORD_OVERWRITE_FIXTURES=1 cargo test -p tn-ins-client --features live-tests \
+//!     --test record_fixtures -- --ignored --nocapture
 //! ```
+//!
+//! These runs contact `dataportal.ins.tn`, through the same rate-limited client the server
+//! uses; nothing else in the test suite does unless it is run with the feature on.
 
 #![cfg(feature = "live-tests")]
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::print_stdout)]
 
 use tn_ins_client::{InsClient, Operation};
+
+#[path = "support/recorder_destination.rs"]
+mod recorder_destination;
 
 const CUBE: &str = "C_NSO";
 const INDICATOR: &str = "27523489";
@@ -30,13 +40,11 @@ fn selection(cube: &str, indicator: &str) -> String {
     .replace("{cube}", cube)
 }
 
+/// The directory this run writes to: scratch, unless `TN_RECORD_OVERWRITE_FIXTURES=1`.
 fn fixtures() -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/ins")
-        .canonicalize()
-        .unwrap_or_else(|_| {
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/ins")
-        })
+    let overwrite = std::env::var(recorder_destination::OVERWRITE_VARIABLE).ok();
+    let directory = recorder_destination::destination(overwrite.as_deref());
+    directory.canonicalize().unwrap_or(directory)
 }
 
 #[tokio::test]
@@ -44,7 +52,7 @@ fn fixtures() -> std::path::PathBuf {
 async fn record() {
     let client = InsClient::new().expect("client");
     if client.structure().await.is_err() {
-        println!("portal not answering; not overwriting fixtures with failures");
+        println!("portal not answering; writing nothing");
         return;
     }
 
@@ -116,4 +124,15 @@ async fn record() {
     }
 
     println!("\nFixtures under {}", directory.display());
+    if directory
+        != recorder_destination::committed()
+            .canonicalize()
+            .unwrap_or_default()
+    {
+        println!(
+            "The committed fixtures were not touched. Compare, then copy what should replace \
+             them, or rerun with {}=1.",
+            recorder_destination::OVERWRITE_VARIABLE
+        );
+    }
 }

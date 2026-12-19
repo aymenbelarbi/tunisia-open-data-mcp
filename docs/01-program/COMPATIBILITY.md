@@ -235,7 +235,7 @@ arguments is in the [tool reference](../04-ops-reference/TOOL-REFERENCE.md).
 | Tool | One source down | Several sources, some down | Test |
 |---|---|---|---|
 | `search` (`tn-opendata-mcp`) | not applicable | the hits of the portals that answered, the others named in `source_status` (`failed`, `timed_out`) and a `partial_coverage` caveat; none answered is a retryable `portal_unavailable` | `search_names_the_portal_that_failed_beside_the_one_that_answered`, `search_names_the_portal_that_timed_out_beside_the_one_that_answered` |
-| `list_portals` | the portal is listed as unavailable with its reason | never fails | `list_portals_reports_downed_portals_as_partial_coverage` |
+| `list_portals` | the portal is listed as unavailable with its reason | never fails | `list_portals_names_a_portal_that_did_not_answer_as_partial_coverage` |
 | `get_ins_observations` | `portal_unavailable` | an indicator with no series among several is named in `source_status` (`no_data`) and a caveat; all empty is an outcome of its own | `an_indicator_with_no_series_among_several_is_named` |
 | `get_administrative_divisions` | the join needs the governorate list: a source missing governorates is refused | answers from the datasets that respond; a dataset that did not answer is named and its total is absent, never zero | `a_dataset_that_did_not_answer_is_named_and_the_other_three_still_join`, `a_source_that_joins_to_nothing_is_absent_rather_than_zero` |
 | `list_climate_stations` | `portal_unavailable` | a station whose vocabulary query failed is still listed and counted with the kind of failure | `a_station_that_failed_is_named_with_the_kind_of_failure` |
@@ -649,7 +649,8 @@ script checks:
 `scripts/check-contract-change.sh` does the comparison. It reads the last release from the
 `## vX.Y.Z` headings of `CHANGELOG.md` (not from git tags, which are the owner's step and may not
 exist), finds that release's commit as the tag `vX.Y.Z` or else the newest commit whose subject
-starts `Cut version X.Y.Z`, compares the golden contract record at that commit
+starts `Cut version X.Y.Z` (on the development branch) or `Version X.Y.Z` (the squash merge that
+lands the release on `main`), compares the golden contract record at that commit
 (`tests/conformance/golden/`: the tool objects of all eight binaries, and each `instructions`
 string) with the record now, and requires the entries above for each removed tool, removed or
 retyped argument or output field, newly required argument and newly deprecated tool. Added tools

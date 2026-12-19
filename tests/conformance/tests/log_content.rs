@@ -1,0 +1,280 @@
+//! What a call writes to the application log, and what the data-handling page says it writes (#226).
+//!
+//! A distinctive search string sent through a real client and a real server must appear nowhere
+//! in the captured log on the success path, and on the failure path only inside the clipped
+//! `reason` of the failure line. Every field the call logs must be named on the page, so a new
+//! field cannot be added without saying what it holds.
+
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use rmcp::model::{CallToolRequestParams, CallToolResult};
+use rmcp::service::{RunningService, ServiceExt as _};
+use rmcp::{RoleClient, ServiceError};
+use tn_ckan_server::{CkanMcpServer, PortalRegistry};
+use tn_conformance::root;
+use tn_observability::Metrics;
+
+const CANARY: &str = "CANARY-7f3a91-zebra-quartz";
+const PAGE: &str = "docs/04-ops-reference/DATA-HANDLING.md";
+
+async fn connect() -> RunningService<RoleClient, ()> {
+    let (server_io, client_io) = tokio::io::duplex(16 * 1024);
+    let server = CkanMcpServer::with_metrics(
+        "tn-opendata-mcp",
+        Arc::new(PortalRegistry::connect(&[]).await),
+        Arc::new(Metrics::new()),
+    );
+    tokio::spawn(async move {
+        if let Ok(running) = server.serve(server_io).await {
+            let _ = running.waiting().await;
+        }
+    });
+    ().serve(client_io).await.expect("client handshake")
+}
+
+async fn call(
+    client: &RunningService<RoleClient, ()>,
+    tool: &'static str,
+    arguments: &[(&str, &str)],
+) -> Result<CallToolResult, ServiceError> {
+    let mut map = serde_json::Map::new();
+    for (name, value) in arguments {
+        map.insert((*name).into(), (*value).into());
+    }
+    client
+        .call_tool(CallToolRequestParams::new(tool).with_arguments(map))
+        .await
+}
+
+/// Everything logged while `run` runs, as JSON lines, at every level.
+async fn logged<F: std::future::Future>(run: F) -> (F::Output, String) {
+    #[derive(Clone, Default)]
+    struct Sink(Arc<std::sync::Mutex<Vec<u8>>>);
+    impl std::io::Write for Sink {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let sink = Sink::default();
+    let writer = sink.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .json()
+        .with_span_list(true)
+        .with_writer(move || writer.clone())
+        .finish();
+    // See `instrumentation.rs::logged` for why a second dispatcher is kept alive.
+    let _second = tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default());
+    let _guard = tracing::subscriber::set_default(subscriber);
+    tracing::callsite::rebuild_interest_cache();
+    let output = run.await;
+    let text = String::from_utf8_lossy(
+        &sink
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner),
+    )
+    .into_owned();
+    (output, text)
+}
+
+fn events(log: &str) -> Vec<serde_json::Value> {
+    log.lines()
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .collect()
+}
+
+/// Every field name a logged event or one of its spans carries.
+fn field_names(log: &str) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    for event in events(log) {
+        // The MCP library's own lines are held at `info` in production and are described
+        // on the page by a sentence, not field by field.
+        if event
+            .get("target")
+            .and_then(|t| t.as_str())
+            .is_some_and(|t| t.starts_with("rmcp"))
+        {
+            continue;
+        }
+        if let Some(fields) = event.get("fields").and_then(|f| f.as_object()) {
+            names.extend(fields.keys().filter(|k| *k != "message").cloned());
+        }
+        for span in event
+            .get("spans")
+            .and_then(|s| s.as_array())
+            .into_iter()
+            .flatten()
+        {
+            if let Some(fields) = span.as_object() {
+                names.extend(fields.keys().filter(|k| *k != "name").cloned());
+            }
+        }
+    }
+    names
+}
+
+#[tokio::test]
+async fn a_search_string_is_not_logged_on_the_success_path() {
+    let ((), log) = logged(async {
+        let client = connect().await;
+        let _ = call(&client, "search_tunisian_open_data", &[("query", CANARY)]).await;
+        let ok = call(&client, "list_portals", &[]).await.expect("answered");
+        assert_ne!(ok.is_error, Some(true));
+        client.cancel().await.ok();
+    })
+    .await;
+    assert!(!log.is_empty(), "nothing was captured");
+    let leaking: Vec<&str> = log
+        .lines()
+        .filter(|l| l.contains(CANARY) && !l.contains("tool call failed"))
+        .collect();
+    assert!(
+        leaking.is_empty(),
+        "the search string reached the log outside a failure reason:\n{leaking:#?}"
+    );
+}
+
+#[tokio::test]
+async fn a_search_string_on_the_failure_path_is_only_in_the_clipped_reason() {
+    let ((), log) = logged(async {
+        let client = connect().await;
+        let result = call(
+            &client,
+            "get_dataset_metadata",
+            &[("portal", CANARY), ("dataset", CANARY)],
+        )
+        .await
+        .expect("a tool error");
+        assert_eq!(result.is_error, Some(true));
+        client.cancel().await.ok();
+    })
+    .await;
+    let mut quoted = 0;
+    for event in events(&log) {
+        let text = event.to_string();
+        if !text.contains(CANARY) {
+            continue;
+        }
+        quoted += 1;
+        assert_eq!(
+            event.pointer("/fields/message"),
+            Some(&"tool call failed".into()),
+            "the string reached a line other than the failure line: {text}"
+        );
+        // Only the `reason` field may hold it, and that field is clipped.
+        let mut without_reason = event.clone();
+        if let Some(fields) = without_reason
+            .get_mut("fields")
+            .and_then(|f| f.as_object_mut())
+        {
+            fields.remove("reason");
+        }
+        assert!(
+            !without_reason.to_string().contains(CANARY),
+            "the string is outside the `reason` field: {text}"
+        );
+        let reason = event
+            .pointer("/fields/reason")
+            .and_then(|r| r.as_str())
+            .expect("a reason");
+        assert!(
+            reason.chars().count() <= 301,
+            "the reason is not clipped: {} characters",
+            reason.chars().count()
+        );
+    }
+    assert!(
+        quoted > 0,
+        "the failure never quoted the string, so nothing was checked"
+    );
+}
+
+#[tokio::test]
+async fn every_field_a_call_logs_is_named_on_the_data_handling_page() {
+    let ((), log) = logged(async {
+        let client = connect().await;
+        let _ = call(&client, "list_portals", &[]).await;
+        let _ = call(
+            &client,
+            "get_dataset_metadata",
+            &[("portal", "x"), ("dataset", "y")],
+        )
+        .await;
+        client.cancel().await.ok();
+    })
+    .await;
+    let page = std::fs::read_to_string(root().join(PAGE)).unwrap_or_else(|e| panic!("{PAGE}: {e}"));
+    let table = page
+        .split("## Fields the application logs")
+        .nth(1)
+        .unwrap_or_else(|| panic!("{PAGE} has no `Fields the application logs` section"));
+    let names = field_names(&log);
+    assert!(
+        names.contains("tool") && names.contains("outcome"),
+        "{names:?}"
+    );
+    for name in names {
+        assert!(
+            table.contains(&format!("`{name}`")),
+            "a call logs the field `{name}`, which {PAGE} does not list"
+        );
+    }
+}
+
+#[test]
+fn every_field_of_the_edge_events_is_named_on_the_page() {
+    let observability =
+        std::fs::read_to_string(root().join("docs/04-ops-reference/OBSERVABILITY.md"))
+            .expect("OBSERVABILITY.md");
+    let events = observability
+        .split("### Security events of the remote edge")
+        .nth(1)
+        .expect("the edge events section")
+        .split("\n### ")
+        .next()
+        .expect("section body");
+    let page = std::fs::read_to_string(root().join(PAGE)).unwrap_or_else(|e| panic!("{PAGE}: {e}"));
+    let table = page
+        .split("## Fields the application logs")
+        .nth(1)
+        .expect("fields section");
+    let mut seen = 0;
+    for row in events.lines().filter(|l| l.starts_with("| `")) {
+        // The last cell lists the fields; every backticked word in it is a field name.
+        let cell = row.trim_end_matches('|').rsplit('|').next().unwrap_or("");
+        // Values in parentheses (`status` (`401`)) are not field names.
+        let mut bare = String::new();
+        let mut depth = 0_u32;
+        for ch in cell.chars() {
+            match ch {
+                '(' => depth += 1,
+                ')' => depth = depth.saturating_sub(1),
+                _ if depth == 0 => bare.push(ch),
+                _ => {}
+            }
+        }
+        for name in bare.split('`').skip(1).step_by(2) {
+            seen += 1;
+            assert!(
+                table.contains(&format!("`{name}`")),
+                "the edge event field `{name}` is not on {PAGE}"
+            );
+        }
+    }
+    assert!(seen >= 8, "too few edge fields were read ({seen})");
+}

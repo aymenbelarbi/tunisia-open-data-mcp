@@ -357,6 +357,46 @@ fn no_earlier_release_is_reported_as_skipped_and_not_as_a_pass() {
 }
 
 #[test]
+fn a_squash_merge_subject_is_the_baseline_when_there_is_no_tag() {
+    // On `main` a release lands as a squash merge titled `Version X.Y.Z: …`; the `Cut version`
+    // subject exists only on the branch it was merged from (#427).
+    let repo = Repo::new();
+    repo.golden(&[OLD, NEW]);
+    repo.changelog(&log("", &["1.0.0"]));
+    repo.commit("Version 1.0.0: the first release (#9)");
+    repo.golden(&[NEW]);
+    let (code, out) = repo.run(&[]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("tool removed: `old_tool`"), "{out}");
+
+    // Another version's commit is not this release's, and a dot in the version is a dot.
+    let repo = Repo::new();
+    repo.golden(&[OLD]);
+    repo.changelog(&log("", &["1.0.0"]));
+    repo.commit("Version 1.0.01: something else");
+    repo.changelog(&log("x", &["1.0.0"]));
+    repo.commit("Version 1x0y0: not a version");
+    let (code, out) = repo.run(&[]);
+    assert_eq!(code, 3, "{out}");
+    assert!(out.contains("SKIPPED"), "{out}");
+
+    // A line of a message body that starts the same way is not a release commit.
+    repo.changelog(&log("y", &["1.0.0"]));
+    repo.git(&["add", "-A"]);
+    repo.git(&[
+        "commit",
+        "-q",
+        "-m",
+        "Write notes",
+        "-m",
+        "Version 1.0.0: is described in the notes",
+    ]);
+    let (code, out) = repo.run(&[]);
+    assert_eq!(code, 3, "{out}");
+    assert!(out.contains("SKIPPED"), "{out}");
+}
+
+#[test]
 fn a_tag_is_the_baseline_when_one_exists() {
     let repo = Repo::new();
     repo.golden(&[OLD, NEW]);

@@ -2,7 +2,25 @@
 
 ## Unreleased
 
-Nothing yet.
+### Fixed — the contract-change check finds the previous release on `main` (#427)
+
+On `main` a release lands as a squash merge titled `Version X.Y.Z: …`, and the check looked only for a tag or a `Cut version X.Y.Z` subject, which exists only on the development branch. Without tags, the 1.5.0 release run on `main` therefore skipped the comparison with 1.4.0 and its manifest says "NOT COMPARED". `scripts/check-contract-change.sh` now accepts either subject, reads subjects only (never message bodies), matches the version's dots literally, and still prefers a tag. Run by hand at the 1.5.0 commit, the comparison with 1.4.0 passes: one reworded description, nothing owed.
+
+### Accepted security positions are written down and pinned (#372)
+
+The security model, `SECURITY.md` and `CODEOWNERS` now state the positions ADR-0009 accepted: portal content is not verified beyond the channel and destination, the disk cache relies on a private directory with no stored hash, malware and anomaly detection are out of scope, review of security-sensitive files rests on one maintainer, and argument length limits are decided but not yet enforced. `CODEOWNERS` lists the sensitive paths. A conformance test fails if any of these statements is removed.
+
+### Threat model added (#225)
+
+`docs/01-program/THREAT-MODEL.md` lists the assets, threat actors, trust boundaries and abuse cases for every published tool, with the control and the test for each, and states that resources and prompts are not offered. Prompt injection and the malicious token holder are recorded as residual risks. The document awaits sign-off by the Security Owner. A conformance test fails when a tool or capability type has no row or a cited test does not exist.
+
+### Data-handling statement (#226)
+
+`docs/04-ops-reference/DATA-HANDLING.md` says what the servers keep, log and cache for tool arguments, results, error reasons, logs, caches, metrics and bearer tokens, lists every logged field, and names what an operator must provide (log retention and access, transport, secret storage, encryption at rest). A test sends a distinctive search string through a real call and fails if it reaches the log outside the clipped failure reason, or if a logged field is missing from the page.
+
+### Security incidents in the incident runbook (#227)
+
+The incident runbook gains a security class and procedures for token compromise (remove the token's line from the token file; no restart needed), a vulnerable dependency or release, and advisory publication, with a table of who is told what. Any duty to notify is left to a qualified legal review. The leak procedure in the deployment guide now points at the `info` event that carries the token label.
 
 ## v1.5.0 — 2026-12-19
 

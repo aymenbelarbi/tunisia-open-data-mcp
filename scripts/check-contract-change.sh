@@ -18,7 +18,9 @@
 # "The last release" is read from the changelog's `## vX.Y.Z` headings, not from git tags: this
 # repository's tags are the owner's step and none may exist. The commit of that release is the
 # tag `vX.Y.Z` when there is one, else the newest commit whose subject starts `Cut version
-# X.Y.Z`. When neither exists the comparison cannot be made, and the script says so:
+# X.Y.Z` (the branch's commit) or `Version X.Y.Z` (the squash merge that lands it on `main`,
+# where the first subject does not exist). Only subjects are read, never message bodies. When
+# none exists the comparison cannot be made, and the script says so:
 #
 #   exit 0  compared, nothing is owed
 #   exit 1  compared, a change has no entry (the reasons are printed)
@@ -76,9 +78,11 @@ COMMIT=""
 if git rev-parse -q --verify "refs/tags/v$BASELINE^{commit}" >/dev/null 2>&1; then
   COMMIT="$(git rev-parse "refs/tags/v$BASELINE^{commit}")"
 else
-  COMMIT="$(git log -1 --format=%H -E --grep="^Cut version $BASELINE([ :]|\$)" 2>/dev/null || true)"
+  BASELINE_RE="$(printf '%s' "$BASELINE" | sed 's/\./\\./g')"
+  COMMIT="$(git log --format='%H %s' 2>/dev/null |
+    grep -E -m 1 "^[0-9a-f]+ (Cut version|Version) $BASELINE_RE([ :]|\$)" | cut -d ' ' -f 1 || true)"
 fi
-[ -n "$COMMIT" ] || skipped "no tag v$BASELINE and no commit whose subject starts 'Cut version $BASELINE' in this clone"
+[ -n "$COMMIT" ] || skipped "no tag v$BASELINE and no commit whose subject starts 'Cut version $BASELINE' or 'Version $BASELINE' in this clone"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/contract-change.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT

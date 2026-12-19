@@ -1,0 +1,45 @@
+{
+  "help": "https://catalog.agridata.tn/api/3/action/help_show?name=package_search",
+  "success": true,
+  "result": {
+    "count": 812,
+    "sort": "score desc, metadata_modified desc",
+    "facets": {
+      "res_format": {
+        "CSV": 500,
+        "csv": 12,
+        "XLSX": 776,
+        "PDF": 40
+      }
+    },
+    "results": [],
+    "search_facets": {
+      "res_format": {
+        "type": "facet",
+        "title": "res_format",
+        "items": [
+          {
+            "count": 776,
+            "display_name": "XLSX",
+            "name": "XLSX"
+          },
+          {
+            "count": 500,
+            "display_name": "CSV",
+            "name": "CSV"
+          },
+          {
+            "count": 40,
+            "display_name": "PDF",
+            "name": "PDF"
+          },
+          {
+            "count": 12,
+            "display_name": "csv",
+            "name": "csv"
+          }
+        ]
+      }
+    }
+  }
+}

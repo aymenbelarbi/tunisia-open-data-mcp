@@ -12,6 +12,7 @@ had already drifted or died before any code was written.
 | **SEV1** | Wrong data returned as if correct | Stale rows served as live; a partial crawl presented as complete; a mis-parsed table returned as tidy |
 | **SEV2** | A portal is unavailable | Upstream down, TLS pin expired, endpoint moved |
 | **SEV3** | Degraded but correct | Elevated retries, slow refresh, one of the four CKAN portals unavailable |
+| **SEC** | A security incident, handled beside the SEV level of its effect | A leaked or misused bearer token, a vulnerable dependency or release, a report received through the advisory channel |
 
 **Silent-wrong-answer beats loud-failure in severity.** A server that returns nothing is
 obvious; a server that returns confidently wrong statistics is not.
@@ -21,7 +22,11 @@ obvious; a server that returns confidently wrong statistics is not.
 1. **Identify the portal and tool** from the structured logs — every event carries both.
 2. **Reproduce with a smoke test** (`docs/06-runbooks/smoke-tests.md`). This separates
    "our code broke" from "the portal changed".
-3. **Check the known-limitations list** (`docs/04-ops-reference/KNOWN-LIMITATIONS.md`)
+3. **If it is a security incident** (a token seen where it should not be, an unexplained
+   spike of requests under one label, a report through
+   [`SECURITY.md`](../../SECURITY.md)), stop here and go to [Security incidents](#security-incidents):
+   containment comes before diagnosis, and nothing is posted publicly before the advisory step.
+4. **Check the known-limitations list** (`docs/04-ops-reference/KNOWN-LIMITATIONS.md`)
    before treating anything as novel. registre 502s, interieur TCP resets and INS transient
    DNS failures are documented, expected, and handled by retry.
 
@@ -78,6 +83,106 @@ For a *dead* portal, follow the MCP-08 precedent: park the server, document the 
 with evidence, route users to the national catalog if it carries the content, and record a
 re-check trigger. Do not leave a server pointed at a host that cannot answer.
 
+## Security incidents
+
+These are application-level steps for the mechanisms that exist today. They do not design a
+deployment. Where an operator's layer in front (a proxy, a firewall) can do the same thing
+faster, use it as well. The remote edge is built as decided in
+[ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md):
+static bearer tokens, one per client application, each with a label.
+
+### Token compromise
+
+A token that leaks lets its holder spend the portals' capacity through this server; it exposes
+no private data, because the servers hold none. The cost of a leak is capacity, and the cost of
+the cure is that the holder is refused until it has a new token.
+
+1. **Identify the label.** Every request that passed authentication is an event with
+   `event="request"` and `token=<label>` at `info` ([`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md#security-events-of-the-remote-edge)),
+   where the operator kept the logs. If the leaked value is known, find its line in the token
+   file. If nothing identifies it, treat every label as suspect and rotate all.
+2. **Contain by removing the line.** Delete the token's line from the file named by
+   `TN_MCP_TOKEN_FILE` and save it. The server re-reads the file when its modification time or
+   size changes, checks it at most every five seconds, and refuses a removed token from the next
+   request; the bound is 30 seconds, with no restart and no connection dropped
+   ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#token-rotation-and-compromise);
+   `crates/tn-mcp-remote/tests/edge.rs::a_token_removed_from_the_file_is_refused_without_a_restart`).
+   A file that fails the checks changes nothing: the old set stays in force and one warning
+   `token file not reloaded` says why, so **read the log for `token file reloaded` and the
+   labels now accepted**, or send one request with the old token and expect `401`.
+3. **If the tokens came from `TN_MCP_TOKEN`**, a restart is the only way: the whole set is read
+   once. Every connected client is interrupted and, with one shared token, all are locked out
+   until they hold the new one. Move the deployment to a token file at the next change.
+4. **Issue the holder a new token** on a new line with a new label, as in the rotation steps.
+   Never reuse the label of a removed token, so that older log lines stay attributable.
+5. **Look at what the token did** in the retained logs: request counts by `token`, `peer` and
+   `status`. Refusals are sampled, so the counters (`auth_failures`, `rate_limited`) are the
+   total and the lines are examples. If the logs were not kept, say so in the record.
+6. **Record** the label, the time of the report, of containment and of the check, and what was
+   found.
+
+Per-label rate buckets limit what one token can spend while this goes on; they do not stop it.
+
+### Abuse of capacity without a leak
+
+A caller that holds a valid token and is simply too heavy shows as `rate_limited` events under
+one label. Remove or replace that label as above. The edge does not read request bodies and
+detects no extraction (ADR-0007 item 5), so a caller reading many pages inside its limit is not
+an incident the application can see. A request flood that never authenticates is counted in
+`auth_failures`, sampled in the log, and is for the layer in front to cut by address.
+
+There is no public mode to close: it was removed before the first release, and a start that
+sets `TN_MCP_AUTH=public` or `TN_MCP_PUBLIC_ACK` is refused.
+
+### A vulnerable dependency or release
+
+1. **Assess exposure.** What does the advisory reach, in this tree? Read the lockfile and the
+   advisory floors (`tests/conformance/tests/security_floors.rs`), run `cargo audit` and
+   `cargo deny` as the gate does ([`local-gate.md`](local-gate.md)), and decide which servers and
+   modes are affected. Nothing local runs on a timer, so advisories published after a merge appear
+   only when someone runs the scan.
+2. **Fix on a branch, privately if the report came privately.** Raise the dependency floor and its
+   entry in `security_floors.rs`, or patch the code, with a regression test.
+3. **Release the fix** through the local route ([`release-local.md`](release-local.md)). Only the
+   latest release receives fixes ([`SECURITY.md`](../../SECURITY.md)).
+4. **Withdraw an affected release** when it is dangerous to keep available: mark it a
+   pre-release or delete the GitHub release and its assets; the tag stays
+   ([`release-local.md`](release-local.md#withdrawing-a-release)). Say why in the advisory.
+5. **Tell operators** what to do: upgrade to the named version, and rotate tokens if the flaw
+   could have exposed them.
+
+### Advisory publication
+
+Reports arrive through GitHub Security Advisories ([`SECURITY.md`](../../SECURITY.md)).
+
+1. Acknowledge within the window `SECURITY.md` states.
+2. Reproduce on a fixture or a local server, never against a live portal.
+3. Fix privately in the advisory's own workspace where possible, release, then publish the
+   advisory with the affected and fixed versions, the cause in one paragraph and the credit the
+   reporter asked for.
+4. Add the entry to `CHANGELOG.md` and, if a dependency was behind it, to the accepted or
+   closed advisories in [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md).
+
+A triage timeline for reports (time to first assessment, time to a fix) is for the Security
+Owner to set; it is not written here and not in `SECURITY.md` until set.
+
+### Who is told what, and when
+
+| Event | Told | What | When |
+|---|---|---|---|
+| Token containment done | The holder of the token, privately | That the token was removed, the new one, and why | After containment; the owner sets any deadline |
+| A token leak that exposed other operators' tokens | Operators of the affected deployments | Which labels, what to rotate | The owner sets the timeline |
+| Vulnerable release withdrawn | Everyone, through the advisory and the release page | Affected and fixed versions, what to do | With the fixed release |
+| Report received | The reporter | Acknowledgement, then the outcome | Within the window in `SECURITY.md` |
+| Anything that touches a legal duty to notify | **Not decided here** | See below | n/a |
+
+**Duty to notify.** The servers keep no accounts and no stored user data
+([`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md)), but peer addresses and token labels
+are in the logs an operator keeps. Whether any notification duty applies, and to whom, comes from
+a qualified legal review, not from this runbook. That question is open and has no recorded
+answer; the owner is the Security Owner. Until there is one, do not write a notification
+statement in an advisory or a message, and do not state that none is required.
+
 ## Communication
 
 - SEV1: state plainly what data was wrong, over what window, and which tools were affected.
@@ -92,3 +197,33 @@ re-check trigger. Do not leave a server pointed at a host that cannot answer.
 - Update `KNOWN-LIMITATIONS.md` if a new constraint was discovered.
 - Record the change in the changelog.
 - Prefer small, reviewable fixes over broad rewrites under pressure.
+
+## Tabletop record: a leaked token, 2026-12-19
+
+A desk exercise run by an agent on the documents and the code of release 1.4.0, not an exercise
+with people. Scenario: the token labelled `ci-bot` is posted in a public issue. The steps are
+those of [Token compromise](#token-compromise).
+
+| Step | Result | Time |
+|---|---|---|
+| Find the label | The `request` events carry `token`, `peer` and `status` at `info`, so a retained log answers it. The deployment guide named a debug-level line instead | n/a |
+| Remove the line, save the file | `crates/tn-mcp-remote/tests/edge.rs::a_token_removed_from_the_file_is_refused_without_a_restart` shows the token refused with `401` and another token still served, with no restart; the test allows up to ten seconds | The design bound is 30 seconds; the test does not measure it |
+| Confirm | `token file reloaded` lists the labels now accepted; a request with the old token returns `401` | n/a |
+| Rotation of a token given in `TN_MCP_TOKEN` | Restart only; every client is interrupted | Operator-dependent |
+
+Gaps found, and what was done about each:
+
+1. The deployment guide's leak procedure said to look for a `debug`-level line that needs
+   `RUST_LOG=tn_mcp_remote=debug`; the `info` event already carries the label. Corrected in
+   [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#token-rotation-and-compromise).
+2. Attribution after the fact needs logs the operator kept; the application keeps none. Written as
+   an operator duty in [`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md).
+3. No measured containment time exists. Not measured here; a person running the exercise on a
+   real deployment should time it.
+4. There is no per-token usage count in the metrics, only the log events; counting by label means
+   reading the logs. Not changed.
+5. The triage timeline and the notification question are for the Security Owner and a qualified
+   legal review. Open.
+
+**Open:** a tabletop with the owner and an operator, which is the part of the acceptance criteria
+an agent cannot do.

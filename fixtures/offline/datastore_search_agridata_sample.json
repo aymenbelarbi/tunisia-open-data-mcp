@@ -1,0 +1,57 @@
+{
+  "help": "https://catalog.agridata.tn/api/3/action/help_show?name=datastore_search",
+  "success": true,
+  "result": {
+    "resource_id": "c7b11fad-3da8-4f67-a8da-c7ef33cd1233",
+    "fields": [
+      {
+        "id": "_id",
+        "type": "int"
+      },
+      {
+        "id": "Date",
+        "type": "timestamp"
+      },
+      {
+        "id": "nom_fr",
+        "type": "text"
+      },
+      {
+        "id": "unite",
+        "type": "text"
+      },
+      {
+        "id": "valeur",
+        "type": "numeric"
+      }
+    ],
+    "records": [
+      {
+        "_id": 1,
+        "Date": "2026-08-02T08:00:00",
+        "nom_fr": "Vitesse du vent",
+        "unite": "m/s",
+        "valeur": "0.7"
+      },
+      {
+        "_id": 2,
+        "Date": "2026-08-02T08:00:00",
+        "nom_fr": "Rayonnement solaire‮ (fdp.exe)",
+        "unite": "W/m2",
+        "valeur": "481.0"
+      },
+      {
+        "_id": 3,
+        "Date": "2026-08-02T08:00:00",
+        "nom_fr": null,
+        "unite": "",
+        "valeur": null
+      }
+    ],
+    "_links": {
+      "start": "/api/3/action/datastore_search?resource_id=c7b11fad-3da8-4f67-a8da-c7ef33cd1233",
+      "next": "/api/3/action/datastore_search?offset=3&resource_id=c7b11fad-3da8-4f67-a8da-c7ef33cd1233"
+    },
+    "total": 25
+  }
+}

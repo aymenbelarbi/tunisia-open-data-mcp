@@ -302,9 +302,10 @@ Rotating without a window in which a client is refused:
 
 If a token leaks:
 
-1. Find the holder from the label. Every accepted request logs `request authenticated`
-   with `token=<label>` at debug level (`RUST_LOG=tn_mcp_remote=debug`), and a reload logs
-   the labels that remain.
+1. Find the holder from the label. Every request that passed authentication is a `request`
+   event with `token=<label>` at `info` ([`OBSERVABILITY.md`](OBSERVABILITY.md#security-events-of-the-remote-edge)),
+   if you kept the logs, and a reload logs the labels that remain. The full procedure is in
+   [`incident-response.md`](../06-runbooks/incident-response.md#token-compromise).
 2. Delete that line from the file and save it.
 3. Check the log for `token file reloaded` listing the labels without it, or send one
    request with the old token and expect `401`.

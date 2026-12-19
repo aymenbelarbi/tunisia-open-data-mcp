@@ -114,6 +114,8 @@ had no `kind` or `reason`, and retries were logged at `debug`, below the default
 
 ### What is never logged
 
+The data-handling reading of these lines, and the list of every field, is in [`DATA-HANDLING.md`](DATA-HANDLING.md).
+
 Secrets, and full raw untrusted payloads. Portal text reaches the model through
 `ResultEnvelope` with a `PortalSourcedText` caveat, not through the log.
 

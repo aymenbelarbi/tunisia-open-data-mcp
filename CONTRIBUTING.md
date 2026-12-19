@@ -241,6 +241,26 @@ the live culture portal and names the file to edit when one drifts; run it when 
 tool starts returning nothing. `deep_research_live` shows that an id `search` hands out is
 one `fetch` takes back, which no offline test can.
 
+## Recording fixtures (opt-in)
+
+Some fixtures are recordings of a portal's real answer. Recording contacts the portal, so it
+is deliberate, rate limited by the same client the servers use, and gated like a live suite
+(`live-tests` and `#[ignore]`). The INS recorder writes to a scratch directory under the
+system temporary directory and leaves `fixtures/ins` unchanged; it replaces the committed
+fixtures only when `TN_RECORD_OVERWRITE_FIXTURES=1` is set:
+
+```sh
+cargo test -p tn-ins-client --features live-tests --test record_fixtures -- --ignored --nocapture
+TN_RECORD_OVERWRITE_FIXTURES=1 cargo test -p tn-ins-client --features live-tests \
+    --test record_fixtures -- --ignored --nocapture
+```
+
+The CKAN portals have no recorder: a recording is one `curl` of `status_show` or a
+`package_search` with `rows=1`, the body kept unchanged and dated in the fixture's provenance
+note (`fixtures/offline/README.md`, `fixtures/ins/README.md`). A fixture written by hand says
+so in its name (`_handbuilt`) and in that note, because a hand-built fixture records what its
+author believed the portal sends.
+
 ## Commit size, as measured rather than as wished
 
 A change passes review when it is correct, tested and documented — not when it compiles.

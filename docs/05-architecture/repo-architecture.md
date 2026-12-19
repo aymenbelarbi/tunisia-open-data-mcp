@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-17 scripts, 8 workflows, 60 conformance suites.
+17 scripts, 8 workflows, 64 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -220,6 +220,7 @@ tests/
         ├── instrumentation.rs
         ├── interieur_soft_404.rs
         ├── live_gating.rs
+        ├── log_content.rs
         ├── one_implementation.rs
         ├── paging.rs
         ├── parked_live.rs
@@ -245,10 +246,13 @@ tests/
         ├── sbom.rs
         ├── search_fetch_consistency.rs
         ├── security_floors.rs
+        ├── security_positions.rs
+        ├── security_runbook.rs
         ├── single_portal.rs
         ├── source_terms.rs
         ├── stamp_resource_map.rs
         ├── terms_register.rs
+        ├── threat_model.rs
         ├── tool_contract_page.rs
         └── workflow_hygiene.rs
 ```
@@ -271,11 +275,12 @@ required CI — several portals are measurably flaky and would produce false fai
 <!-- derived-fixtures:start -->
 ```text
 fixtures/
-├── ckan/     16 files
+├── ckan/     18 files
 ├── csv/      2 files
 ├── html/     2 files
 ├── http/     1 file
-├── ins/      20 files
+├── ins/      24 files
+├── offline/  4 files
 ├── pdf/      1 file
 ├── portals/  3 files
 ├── tls/      11 files

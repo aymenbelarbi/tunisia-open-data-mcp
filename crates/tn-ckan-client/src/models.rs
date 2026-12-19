@@ -456,6 +456,40 @@ mod tests {
         }
     }
 
+    /// The 2.5.3 fixture and the hand-built 2.11.7 one differ in the members CKAN dropped
+    /// and added between them; both must read, and the resources must read the same way.
+    #[test]
+    fn openculture_package_search_reads_in_both_its_versions() {
+        for (label, raw) in [
+            (
+                "2.5.3 (recorded)",
+                include_str!("../../../fixtures/ckan/openculture/package_search_rows1.json"),
+            ),
+            (
+                "2.11.7 (hand-built)",
+                include_str!(
+                    "../../../fixtures/ckan/openculture/package_search_rows1_2_11_7_handbuilt.json"
+                ),
+            ),
+        ] {
+            let env: CkanEnvelope<PackageSearchResult> =
+                serde_json::from_str(raw).unwrap_or_else(|e| panic!("{label}: {e}"));
+            let package = env
+                .result
+                .and_then(|r| r.results.into_iter().next())
+                .unwrap_or_else(|| panic!("{label}: one package"));
+            assert!(!package.title.is_empty(), "{label}");
+            assert!(!package.resources.is_empty(), "{label}");
+            assert!(
+                package
+                    .resources
+                    .iter()
+                    .all(|r| !r.id.is_empty() && !r.url.is_empty()),
+                "{label}"
+            );
+        }
+    }
+
     #[test]
     fn arabic_siblings_are_plain_strings_not_language_dicts() {
         let raw = include_str!("../../../fixtures/ckan/data-gov-tn/package_search_rows1.json");
