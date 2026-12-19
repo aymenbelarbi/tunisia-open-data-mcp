@@ -207,7 +207,7 @@
       "readOnlyHint": true,
       "title": "List environment inventories"
     },
-    "description": "List the seven data inventories published by Tunisia's Ministry of Environment, one per agency (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Each is a spreadsheet cataloguing what data that agency holds. Returns an error rather than an empty list if the ministry's page changes shape. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "List the seven data inventories published by Tunisia's Ministry of Environment, one per agency (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Each is a spreadsheet (.xlsx, or legacy .xls) cataloguing what data that agency holds. Returns an error rather than an empty list if the ministry's page changes shape. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
