@@ -245,7 +245,7 @@ jobs:
         shell: bash
         run: ./scripts/package-release.sh "${{ matrix.target }}" "${{ needs.verify.outputs.version }}" dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.target }}
           path: dist/*
@@ -285,7 +285,7 @@ jobs:
           find . -name '*.cdx.json' -not -path './sbom/*' -exec cp {} sbom/ \;
           ./scripts/merge-sbom.sh sbom sbom/workspace.cdx.json
           ls -l sbom
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: sbom/*
