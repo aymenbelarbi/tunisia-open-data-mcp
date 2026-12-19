@@ -700,6 +700,7 @@ pub async fn read_tabular(
 
     // Every text cell in a file downloaded from a government portal, plus the
     // sheet and column names the file declares.
+    let sanitising = tn_observability::stage("sanitise");
     let mut clean = Sanitiser::new(Budget::default());
     let window: Vec<Vec<serde_json::Value>> =
         tn_mcp_common::slice_page(&table.rows, offset, limit)?
@@ -727,6 +728,7 @@ pub async fn read_tabular(
         .collect();
     // After the last field has been through, not before.
     caveats.extend(text_caveats(&clean));
+    sanitising.finish();
 
     let result = TabularResult {
         portal: profile.id,
@@ -1081,9 +1083,11 @@ pub async fn read_pdf(
     // returns and, until 2026-08-04, the only one that carried the label
     // without the treatment: the caveat said "untrusted" and the pages were
     // forwarded exactly as `lopdf` produced them.
+    let sanitising = tn_observability::stage("sanitise");
     let mut clean = Sanitiser::new(Budget::default());
     let pages: Vec<String> = text.pages.iter().map(|p| clean.text(p)).collect();
     caveats.extend(text_caveats(&clean));
+    sanitising.finish();
 
     let result = PdfResult {
         portal: profile.id,

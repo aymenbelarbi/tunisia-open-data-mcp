@@ -422,6 +422,22 @@ impl PortalClient {
         url: &Url,
         body: Option<(&'static str, String)>,
     ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
+        // One stage for the whole request, attempts, waits and rate-limit queue included;
+        // the retries inside log their own lines. Named by host, never by path (#170).
+        let host = url.host_str().unwrap_or_default().to_owned();
+        tn_observability::staged(
+            "upstream_fetch",
+            Some(&host),
+            self.send_with_retry_inner(url, body),
+        )
+        .await
+    }
+
+    async fn send_with_retry_inner(
+        &self,
+        url: &Url,
+        body: Option<(&'static str, String)>,
+    ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
         let host = self.allowlist.check(url)?;
 
         // Decided by the **URL's host** wherever the family knows that host, rather than

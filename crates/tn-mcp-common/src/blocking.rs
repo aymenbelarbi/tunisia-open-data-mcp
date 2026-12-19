@@ -156,7 +156,8 @@ where
     F: FnOnce() -> Result<T, ToolFailure> + Send + 'static,
     T: Send + 'static,
 {
-    within(what, PARSE_DEADLINE, &SLOTS, work).await
+    // The stage covers the wait for a slot and the parse, which is what the caller waits.
+    tn_observability::staged("parse", None, within(what, PARSE_DEADLINE, &SLOTS, work)).await
 }
 
 /// [`off_the_workers`] for a parser with an error type of its own.
