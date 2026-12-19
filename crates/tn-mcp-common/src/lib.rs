@@ -60,16 +60,19 @@ pub use rmcp;
 pub mod admission;
 pub mod backstop;
 pub mod blocking;
+pub mod date;
 
 pub mod discovery;
 pub mod error;
 pub mod filters;
 pub mod id;
 pub mod instrument;
+pub mod number;
 pub mod portable;
 pub mod progress;
 pub mod surface;
 pub mod terms;
+pub mod value_state;
 
 mod envelope;
 mod governorates;

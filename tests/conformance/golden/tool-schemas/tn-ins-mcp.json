@@ -769,6 +769,20 @@
                             "number",
                             "null"
                           ]
+                        },
+                        "value_state": {
+                          "enum": [
+                            "missing",
+                            "empty",
+                            "not_applicable",
+                            "suppressed",
+                            "unknown",
+                            null
+                          ],
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [

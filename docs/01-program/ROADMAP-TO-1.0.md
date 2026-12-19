@@ -205,6 +205,13 @@ release notes list it:
 | 2026-12-19 | The README rewritten in plain words, shorter, with a guard on its length | #431 | every step passed; the counts are in the pull request |
 | 2026-12-19 | A table that lost columns to the column cap asks for a caveat | #268 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Eight documents edited into plain words | #432 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The deployment guide and the observability reference edited into plain words | #434 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Numbers and dates are read by one shared parser in every crate | #314 | every step passed; the counts are in the pull request |
+| 2026-12-19 | An INS point with no value says why, and a page records which value states each source shows | #358 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | A glossary and a crosswalk, with a test that every output term is defined | #359 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Test: the MCP wire behaviour inherited from the SDK is pinned over raw HTTP | #172 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Test: a second MCP client and the single-portal binaries are covered | #173 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Documentation: protocol-feature support and client-capability behaviour, checked by tests | #174 | every step passed; the counts are in the pull request |
 
 ## What is next
 

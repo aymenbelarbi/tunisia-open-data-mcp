@@ -1,0 +1,68 @@
+# Glossary
+
+The words the tools' answers use as values, and the first source words the product refuses to
+translate for the caller. ADR-0002 item 5 adopts external standards by reference and keeps this
+file small: it defines the interface's own vocabulary, and lists source terms as `source-only`
+where the product passes a word through and does not claim to know what it means.
+
+No entry is a legal or statistical definition. A definition here says what the product does with
+the word. Where two source words may name the same thing, [`crosswalk.md`](crosswalk.md) says how
+they relate and never merges them.
+
+`tests/conformance/tests/glossary.rs` collects every enumerated value in the output schemas of
+all tools (`tests/conformance/golden/tool-schemas/`) and fails when one has no row in the first
+table for its field or no row in the second table. Portal identifiers (the `portal` field and an
+`id` in a portal list) are named in [`portal-matrix.md`](portal-matrix.md) and are not listed here.
+
+## Interface terms
+
+`Field` is the output field the value appears in. `Defined in` is the document that states the
+rule. `Authority` is `this project` for a word the interface defines. `Retrieved` is the date the
+entry was written or last checked against the schema.
+
+| Term | Field | Meaning | Defined in | Authority | Retrieved |
+|---|---|---|---|---|---|
+| `stale` | `caveat` | Served from the cache because the portal did not answer a refresh in time. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `truncated` | `caveat` | More rows exist upstream than were returned. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `uncertain_header` | `caveat` | The header row of a spreadsheet could not be identified with confidence. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `partial_coverage` | `caveat` | Something is missing from the answer; the caveat's `detail` says what. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `plaintext_transport` | `caveat` | The host serves no HTTPS, so the content was not authenticated in transit. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `portal_sourced_text` | `caveat` | The answer carries free text the portal wrote. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `source` | `class` | A field value the portal published, passed through. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `transformed` | `class` | A field value read from the portal's text by this product, the text kept beside it. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `calculated` | `class` | A field value this product computed. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `merged` | `class` | A field value this product joined from more than one source. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `data` | `outcome` | An INS selection answered with values. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `rows` | `outcome` | A DataStore query answered with rows. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `not_queryable` | `outcome` | The resource is not in the DataStore; the answer carries its download link. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `outside_range` | `outcome` | The selection has data, but not for the years asked; the answer says which years have it. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `no_such_selection` | `outcome` | The selection has no data at all: a wrong element, a grouping node or a missing cube. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `connecting` | `reachability` | A portal's first check has not finished. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `available` | `reachability` | The portal answered its last check. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `unavailable` | `reachability` | The portal did not answer its last check. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `refused` | `reachability` | The portal is not contacted: it serves no HTTPS and this deployment refuses plaintext. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `answered` | `status` | A source answered with data. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `no_data` | `status` | A source answered and had nothing for the question. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `failed` | `status` | A source ended with an error. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `timed_out` | `status` | A source ran out of time. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `refused` | `status` | A source refused the request. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `annual` | `frequency` | An INS series with one value per year. | `docs/07-reference/value-conventions.md` | this project | 2026-12-19 |
+| `monthly` | `frequency` | An INS series with one value per month. | `docs/07-reference/value-conventions.md` | this project | 2026-12-19 |
+| `measured` | `kind` | A DataStore coverage figure that was counted, with its date. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `unsampled` | `kind` | A DataStore coverage figure that was never measured; no figure is guessed. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
+| `missing` | `value_state` | No field, no row, or a JSON null. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
+| `empty` | `value_state` | Present and blank. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
+| `not_applicable` | `value_state` | The source documents the marker as not applicable. Not emitted yet. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
+| `suppressed` | `value_state` | The source documents the marker as withheld. Not emitted yet. | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
+| `unknown` | `value_state` | A marker the source writes and does not explain (`n/a`, `-`). | `docs/07-reference/value-states.md` | this project | 2026-12-19 |
+
+## Source-only terms
+
+A source word the product returns as written. Its meaning is the source institution's; no
+definition for it was found in this repository, and none is assumed.
+
+| Term | Where it appears | Source | Definition reference | Retrieved |
+|---|---|---|---|---|
+| `Température` | `observations[].measurement` of the stations that label in French | agridata climate stations (`nom_fr`) | none published with the data | 2026-12-19 |
+| `HC Air temperature` | `observations[].measurement` of the stations that label in English | agridata climate stations (`nom_fr`) | none published with the data | 2026-12-19 |
+| `délégation` | the Interior ministry's administrative-division datasets | Interior ministry open-data portal | none read; the decrees that fix the current count were not found | 2026-12-19 |

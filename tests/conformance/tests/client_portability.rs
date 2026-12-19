@@ -48,6 +48,8 @@
 use serde_json::{Map, Value};
 use tn_conformance::surfaces;
 
+mod common;
+
 /// JSON Schema keywords a caller must not need to understand to call a tool.
 ///
 /// Each entry names the class of client it is here for, because a guard whose
@@ -113,7 +115,7 @@ fn schema_value(schema: &Map<String, Value>) -> Value {
 async fn every_input_schema_is_in_the_subset_every_client_reads() {
     let mut offenders = Vec::new();
 
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let schema = schema_value(&tool.input_schema);
             for (keyword, why) in REFUSED_IN_INPUT {
@@ -145,7 +147,7 @@ async fn every_input_schema_is_in_the_subset_every_client_reads() {
 async fn no_schema_in_either_direction_carries_an_unresolvable_pointer() {
     let mut offenders = Vec::new();
 
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let Some(schema) = tool.output_schema.as_ref() else {
                 continue;
@@ -177,7 +179,7 @@ async fn no_schema_in_either_direction_carries_an_unresolvable_pointer() {
 /// name is one the model is told about but cannot call.
 #[tokio::test]
 async fn every_tool_name_is_a_plain_identifier_within_sixty_four_characters() {
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let name = tool.name.as_ref();
             assert!(
@@ -208,7 +210,7 @@ async fn every_tool_name_is_a_plain_identifier_within_sixty_four_characters() {
 /// several clients refuse outright, since arguments arrive as a JSON object.
 #[tokio::test]
 async fn every_tool_describes_itself_and_takes_an_object() {
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let described = tool
                 .description
@@ -340,7 +342,7 @@ const CAVEAT_UNION: &str = "$.properties.caveats.items";
 #[tokio::test]
 async fn every_output_union_is_one_we_chose() {
     let mut found = Vec::new();
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let Some(schema) = tool.output_schema.as_ref() else {
                 continue;
@@ -387,7 +389,7 @@ async fn every_output_union_is_one_we_chose() {
 async fn every_input_schema_is_closed_and_uses_only_standard_keywords() {
     const STANDARD_FORMATS: &[&str] = &["date", "date-time", "uri", "email"];
     let mut offenders = Vec::new();
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let at = format!("{} / {}", surface.server, tool.name);
             let schema = schema_value(&tool.input_schema);
@@ -457,7 +459,7 @@ fn stated_window(text: &str) -> Option<(u64, u64, u64)> {
 async fn every_count_states_its_window_in_the_schema() {
     let mut offenders = Vec::new();
     let mut checked = 0;
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let schema = schema_value(&tool.input_schema);
             let Some(properties) = schema.get("properties").and_then(Value::as_object) else {
@@ -500,7 +502,7 @@ async fn every_count_states_its_window_in_the_schema() {
 #[tokio::test]
 async fn value_formats_are_stated_in_the_schema() {
     let mut found = std::collections::BTreeMap::new();
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             if let Some(properties) = schema_value(&tool.input_schema)
                 .get("properties")

@@ -1435,6 +1435,11 @@
               "minimum": 0,
               "type": "integer"
             },
+            "unreadable_dates": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
             "window_start_reached": {
               "type": [
                 "boolean",
@@ -1447,7 +1452,8 @@
             "observations",
             "matched",
             "measurements",
-            "unparseable_values"
+            "unparseable_values",
+            "unreadable_dates"
           ],
           "type": "object"
         },

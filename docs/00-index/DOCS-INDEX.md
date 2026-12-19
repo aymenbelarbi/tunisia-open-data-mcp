@@ -59,12 +59,16 @@ names, and what did not.
 - 07-reference/data-model-catalog.md — the response shapes each portal returns
 - 07-reference/limitation-log.md — dated log of limitations as they were found and resolved
 - 07-reference/CLIENT-VERIFICATION.md — dated log of which client products were run against these servers; no run is recorded yet, and the "Tested." label in COMPATIBILITY.md needs a row here
+- 07-reference/SECOND-CLIENT-RUN.md — one non-rmcp client (TypeScript SDK 1.32.3) run against the stdio binary and the HTTP edge: how to re-run it, the recorded output and what it found; a pre-release step, not a CI job
 - 07-reference/HOSTED-CLIENT-CREDENTIALS.md — which hosted MCP clients accept a static header credential: the question, what the server needs, and a findings table that is still entirely "Not read" because no vendor page could be read
 - 07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md — dated register of portal datasets and columns that may hold person-level data, from recorded fixtures: method, coverage, what was not examined; no legal conclusion
 - 07-reference/reuse-conditions-register.md — what each served source and allowlisted host states about reuse of its data, where it was read, and its review status (the register itself is `crates/tn-mcp-common/data/reuse-conditions.json`)
 - 07-reference/fold-rules.md — the comparison rules of `fold`: every Unicode normalisation and letter rule, each marked lossless or lossy, with the gaf policy
 - 07-reference/gazetteer.md — the governorate gazetteer: the file, its columns, where the institute's and ISO codes come from, what is out of scope (delegations), which results carry the codes, and how to update it
 - 07-reference/value-conventions.md — the data-semantics reference: each tool's result family; per family the type model, null and empty rules, number reading (digit grouping, ambiguous `1,234`), precision, dates (Excel serials, patterns seen), units and currency, each tied to code and a test; what is done at parse time, at call time and never; the Africa/Tunis UTC+1 assumption; no per-client quotas, tenants or billing; all values as published
+- 07-reference/value-states.md — the five value states (`missing`, `empty`, `not_applicable`, `suppressed`, `unknown`), which the code emits, and for each source family the recorded fixture that shows a state or `not observed`; checked by a conformance test
+- 07-reference/glossary.md — the interface's own vocabulary (every enumerated value in an output schema) with its field and defining document, plus the first source-only terms; checked by a conformance test
+- 07-reference/crosswalk.md — how two institutions' words relate (`exact`, `broader`, `narrower`, `related`, `not-equivalent`), with evidence and a `reviewed` or `unresolved` status; first entries: the climate temperature vocabularies and the two Interior delegation datasets
 
 ## Engineering handbook
 

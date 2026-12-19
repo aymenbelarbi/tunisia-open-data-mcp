@@ -80,7 +80,7 @@ async fn contracts() -> Vec<Contract> {
 async fn every_tool_name_is_lowercase_snake_case() {
     // The SEP allows `[A-Za-z0-9_.-]`; this family narrows to snake_case so the
     // catalogue reads as one surface rather than three.
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let name = tool.name.as_ref();
             assert!(
@@ -143,7 +143,7 @@ async fn every_tool_description_helps_a_model_choose() {
     // A description is the only thing a model has when picking between tools,
     // and this corpus needs the caveats stated up front — which resource types
     // are readable, which portal holds what.
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let description = tool.description.as_ref().unwrap_or_else(|| {
                 panic!("{}: `{}` has no description", surface.server, tool.name)
@@ -188,7 +188,7 @@ async fn every_tool_description_helps_a_model_choose() {
 /// `read_only.rs` checks the behaviour; this checks what is advertised about it.
 #[tokio::test]
 async fn every_tool_is_annotated_read_only_and_titled() {
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         let mut titles = std::collections::BTreeSet::new();
         for tool in &surface.tools {
             let at = format!("{} / {}", surface.server, tool.name);
@@ -268,7 +268,7 @@ async fn combining_tools_declare_a_source_status_in_their_output() {
 
 #[tokio::test]
 async fn every_tool_declares_both_schemas() {
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let input = serde_json::to_value(&tool.input_schema).expect("input schema");
             assert_eq!(
@@ -779,11 +779,28 @@ fn differences(
 /// INS search and series outputs and `match_kind` to taxi lines: 93,228, 23,643 and 19,425
 /// bytes. `tn-opendata-mcp` 93,150 to 93,350, `tn-ins-mcp` 23,550 to 23,700,
 /// `tn-interieur-mcp` 19,400 to 19,500.
+///
+/// Raised again for #314, which adds `unreadable_dates` to climate observations: 93,433
+/// bytes. `tn-opendata-mcp` 93,350 to 93,500.
+///
+/// Raised again for #358, which adds the optional `value_state` to INS points: 23,790 bytes.
+/// `tn-ins-mcp` 23,700 to 23,850.
+///
+/// The four single-portal binaries were added in #173 at the sizes they had: 73,424
+/// (`tn-agridata-mcp`), 49,563 (`tn-datagovtn-mcp`), 59,580 (`tn-transport-mcp`) and 59,470
+/// bytes (`tn-openculture-mcp`), each with about a hundred bytes of room, as the others have.
+///
+/// `tn-agridata-mcp` carries the climate tool, so #314's `unreadable_dates` reaches it too:
+/// 73,509 bytes once both changes are in. `tn-agridata-mcp` 73,500 to 73,600.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 93_350),
-    ("tn-ins-mcp", 23_700),
+    ("tn-opendata-mcp", 93_500),
+    ("tn-ins-mcp", 23_850),
     ("tn-environnement-mcp", 12_250),
     ("tn-interieur-mcp", 19_500),
+    ("tn-agridata-mcp", 73_600),
+    ("tn-datagovtn-mcp", 49_600),
+    ("tn-transport-mcp", 59_650),
+    ("tn-openculture-mcp", 59_550),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).
@@ -793,7 +810,7 @@ const LIST_BUDGET: &[(&str, usize)] = &[
 #[tokio::test]
 async fn every_tool_list_fits_its_budget() {
     let mut over = Vec::new();
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         let size = serde_json::to_string(&surface.tools)
             .expect("serialises")
             .len();
@@ -802,6 +819,7 @@ async fn every_tool_list_fits_its_budget() {
             .find(|(server, _)| *server == surface.server)
             .map(|(_, budget)| *budget)
             .unwrap_or_else(|| panic!("{} has no budget here", surface.server));
+
         eprintln!("{}: {size} bytes of {budget}", surface.server);
         if size > budget {
             over.push(format!("{}: {size} bytes, budget {budget}", surface.server));
@@ -835,7 +853,7 @@ async fn nothing_advertised_names_a_rust_path() {
         }
     }
     let mut offenders = Vec::new();
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let value = serde_json::to_value(tool).expect("serialises");
             let mut found = Vec::new();

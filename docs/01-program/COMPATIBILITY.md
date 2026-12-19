@@ -52,6 +52,78 @@ cache hints at `2026-07-28`, where they exist, and their absence at the four bef
 It also sends an `initialize` naming `2026-07-28` to every server and asserts it is met
 at `2025-11-25`.
 
+**Oldest revision served: `2024-11-05`.** There is no floor: the servers keep answering
+every revision the pinned SDK lists, and a revision is retired only when the SDK stops
+listing it or a defect in handling it cannot be fixed, which is a major release
+([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
+decision 8). `the_stated_oldest_revision_is_the_first_one_the_suite_simulates` in
+`tests/conformance/tests/client_capabilities.rs` ties the revision written here to the first
+entry of `REVISIONS` in `client_simulation.rs`.
+
+## Protocol feature support
+
+Current behaviour, not a roadmap: a row says what a client observes today, and a feature
+marked "declined for v1" is a decision about version 1
+([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
+decision 5), to be reconsidered only if a measured benefit for real clients is recorded. The
+rows for the capabilities are the register in
+[`SECURITY-MODEL.md`](SECURITY-MODEL.md#capability-register-374); adding a capability means
+changing both. A method of a feature the server does not offer is answered JSON-RPC
+`-32601` ("method not found"), at every revision and on every server.
+
+| Feature | Side | Status | What a client observes | Tests |
+|---|---|---|---|---|
+| `initialize` | server | supported | Answered at the client's own revision from `2024-11-05` to `2025-11-25`; an `initialize` naming `2026-07-28` is answered at `2025-11-25` | `every_server_negotiates_down_to_the_first_revision`, `every_revision_the_sdk_knows_is_simulated` |
+| `server/discover` | server | supported | The `2026-07-28` handshake, stateless: the revisions served, `tools`, and `ttlMs` and `cacheScope` hints | `a_modern_client_is_told_the_surface_is_cacheable`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
+| `ping` | both | supported | Answered with an empty result | `every_method_of_a_declined_feature_is_method_not_found` |
+| `tools` | server | supported | `tools/list` and `tools/call`; the only capability declared, without `listChanged` | `only_the_tools_capability_is_declared`, `the_capability_register_matches_what_is_declared_and_called` |
+| `tools/list_changed` | server | not supported | No notification and no subscription: the list can change across a deploy, and a client may act on a cached list for the five minutes `ttlMs` says | `only_the_tools_capability_is_declared`, `a_tool_list_is_complete_and_public_for_five_minutes` |
+| `pagination` | server | supported | A list is always complete in one page: no `nextCursor`, `resultType: complete` | `a_tool_list_is_complete_and_public_for_five_minutes` |
+| `resources` | server | declined for v1 | `resources/list`, `resources/templates/list`, `resources/read`, `resources/subscribe` and `resources/unsubscribe` answer `-32601` | `an_unadvertised_method_is_not_found`, `every_method_of_a_declined_feature_is_method_not_found` |
+| `prompts` | server | declined for v1 | `prompts/list` and `prompts/get` answer `-32601` | `an_unadvertised_method_is_not_found`, `every_method_of_a_declined_feature_is_method_not_found` |
+| `completions` | server | declined for v1 | `completion/complete` answers `-32601` | `every_method_of_a_declined_feature_is_method_not_found` |
+| `tasks` | server | declined for v1 | `tasks/get`, `tasks/list`, `tasks/result` and `tasks/cancel` answer `-32601`; a call is answered when it finishes or is cut at the ten-minute deadline | `every_method_of_a_declined_feature_is_method_not_found` |
+| `logging` | server | deprecated, not supported | `logging/setLevel` answers `-32601`; logs go to the operator, never to the client | `every_method_of_a_declined_feature_is_method_not_found` |
+| `progress` | server | supported | `notifications/progress` every five seconds, only for a request that carries a progress token | `a_long_call_reports_progress_before_its_result` |
+| `cancellation` | server | supported | A cancelled call, or a closed connection, stops the call; over HTTP a `notifications/cancelled` is answered `202` and ignored | `a_call_the_client_cancels_is_dropped`, `closing_the_connection_cancels_a_call_that_has_not_answered` |
+| `experimental` | both | not supported | The server declares none; a client's experimental capabilities are ignored | `the_capability_register_matches_what_is_declared_and_called`, `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
+| `extensions` | both | not supported | The server declares none, the tasks extension included; a client's are ignored | `the_capability_register_matches_what_is_declared_and_called`, `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
+| `sampling` | client | deprecated, not supported | The server never sends `sampling/createMessage`, whatever the client declares | `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
+| `elicitation` | client | not supported | The server never asks the user anything; arguments come with the call | `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
+| `roots` | client | deprecated, not supported | The server never sends `roots/list` and reads no client file location | `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
+
+`sampling`, `roots` and `logging` are deprecated in the `2026-07-28` revision. The table is
+checked by `the_feature_table_has_a_row_for_every_feature_that_matters`,
+`every_capability_a_server_declares_has_a_supported_row` and `every_test_the_table_names_exists`
+(all in `tests/conformance/tests/client_capabilities.rs`): a row is needed for each
+capability a server declares, each row of the register, each client capability the suite's
+capable client declares and each feature in the test's list of the specification's, and
+every test a row names must exist. The list is written by hand and is read again when the
+specification changes.
+
+## Client capability behaviour
+
+How the servers treat clients that differ, in the order a client author meets it:
+
+- **Tools only.** Nothing a server offers depends on what the client declares: the tool
+  list and every tool result are the same for a client declaring no capability and one
+  declaring all of them, at every revision. No server reads the client's identity or its
+  capabilities.
+- **The text is always complete.** A successful result is fully readable from `content`
+  alone; `structuredContent` repeats it for clients that read it. A client that reads only
+  text, as a `2024-11-05` one does, loses nothing.
+- **`structuredContent` on success only.** A failure is a tool result with `isError`, text
+  and `_meta`, with no `structuredContent` (`a_tool_error_carries_no_structured_content`;
+  see [Errors](#errors)).
+- **Progress only on request.** `notifications/progress` is sent only for a request that
+  carries a progress token and only after five seconds; a client that sends none is never
+  sent one.
+- **No server-initiated request.** A server never sends sampling, elicitation or roots
+  requests, nor a `ping`, whatever the client declares
+  (`a_client_declaring_every_capability_gets_the_same_results_and_no_request`).
+- **Nothing is subscribed.** There is no `listChanged` and no subscription; a client that
+  wants a fresh tool list asks again after `ttlMs`.
+
 ## What a client is told besides the tools
 
 Three things every server says on every revision that has them, each checked by a
@@ -461,6 +533,8 @@ without the client in the room:
   `tools/call` at every protocol revision the SDK knows, reading only `content` and never
   `structuredContent`, because that is what an old client can see.
 
+A second implementation is run by hand: `tests/second-client/run.mjs` drives the TypeScript SDK through `initialize`, `tools/list` and one `tools/call` over stdio and over HTTP ([record](../07-reference/SECOND-CLIENT-RUN.md)); it backs no label below.
+
 What neither can check is a specific product's behaviour. So the column below is
 about *evidence*, not about quality. "Tested." appears only beside a link to a dated row in
 the [client verification log](../07-reference/CLIENT-VERIFICATION.md), and
@@ -503,7 +577,9 @@ does, the same for every tool because all three live in `tn_mcp_common::dispatch
   client's timeouts and retries, and fills the cache, so the next caller asking for the same
   file is answered from it. A closed connection does the same as the notification. In remote mode a call is stopped by closing the HTTP connection that carries it, whether
   it has answered nothing yet or is streaming progress; rmcp cancels it on disconnect either
-  way. A `notifications/cancelled` sent there arrives as a request of its own, which the
+  way (the request's cancellation token fires, which every tool's dispatch watches; checked
+  over a raw socket by `closing_the_connection_cancels_a_call_that_has_not_answered` in
+  `crates/tn-mcp-remote/tests/wire.rs`, which sees the call end within ten seconds of the close). A `notifications/cancelled` sent there arrives as a request of its own, which the
   stateless transport cannot tie to a call: it is answered `202` and otherwise ignored.
 - **A deadline.** A call still running after ten minutes is answered as unavailable and
   stopped, whatever the client asked, with the same exception for a cache refresh in flight.
@@ -511,6 +587,29 @@ does, the same for every tool because all three live in `tn_mcp_common::dispatch
 `tests/conformance/tests/instrumentation.rs` checks all three over a real client and server:
 a slow call reports progress with the phase it set, a quick one reports nothing, a cancelled
 one is dropped, and one past its deadline is answered.
+
+### Wire behaviour pinned over raw HTTP
+
+The edge's HTTP answers are mostly the SDK's, not this repository's. They are pinned by
+`crates/tn-mcp-remote/tests/wire.rs`, which talks to the real edge with a plain HTTP client
+and a raw socket, written against `rmcp` 3.12.1 (observed 2026-12-19). An SDK upgrade that
+changes one of them fails a test; read that as a change to judge, then update the value.
+
+| Request | Status and answer | Test |
+|---|---|---|
+| `2026-07-28` request without an `Mcp-Method` header, or with one that names another method | `400`, JSON-RPC `-32020` | `a_modern_request_without_the_method_header_is_32020_with_status_400`, `a_method_header_that_contradicts_the_body_is_32020_with_status_400` |
+| `MCP-Protocol-Version` header that disagrees with the version in the request's `_meta` | `400`, `-32020` | `a_version_header_that_contradicts_the_body_is_32020_with_status_400` |
+| `_meta` without its required fields | `400`, `-32602` | `a_request_missing_its_required_meta_fields_is_32602_with_status_400` |
+| a revision the SDK does not know, in header and body | `400`, `-32022` with `data.requested` and `data.supported` | `an_unsupported_version_is_32022_with_the_supported_list_and_status_400` |
+| an unknown revision in the header alone | `400`, plain text, not JSON-RPC | `an_unsupported_version_in_the_header_alone_is_a_400_without_a_json_rpc_body` |
+| an unknown method | `200` for a legacy request, `404` for a `2026-07-28` one, `-32601` naming the method | `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` |
+| `GET` or `DELETE` on `/mcp` | `405` with `Allow: POST` | `get_and_delete_on_the_endpoint_are_405` |
+| any request | no `Mcp-Session-Id` header; one the client sends is ignored; the first request needs no earlier one | `no_answer_carries_a_session_id`, `a_session_id_the_client_supplies_is_ignored`, `a_call_is_served_without_any_earlier_request` |
+| `tools/call`, `tools/list`, `server/discover` at `2026-07-28` | `resultType: complete`; `_meta["io.modelcontextprotocol/serverInfo"]` on `server/discover` only (the specification says SHOULD) | `a_modern_call_result_carries_result_type_complete`, `a_modern_list_result_carries_result_type_complete`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
+| a client that closes the connection during a call | the call's cancellation token fires and the call ends | `closing_the_connection_cancels_a_call_that_has_not_answered` |
+
+Turning the SDK's legacy session mode on in the edge's configuration makes the `405`, session-header and
+legacy-initialize tests fail (shown in a scratch run on 2026-12-19).
 
 ### Two boundaries, stated rather than discovered
 

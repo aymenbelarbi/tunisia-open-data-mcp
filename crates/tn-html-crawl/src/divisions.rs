@@ -653,7 +653,7 @@ fn counts(
         .iter()
         .filter_map(|row| {
             let name = row.get(name_at)?.trim();
-            let count = row.get(count_at)?.trim().parse().ok()?;
+            let count = tn_mcp_common::number::parse_count(row.get(count_at)?)?;
             (!name.is_empty()).then(|| (name.to_owned(), count))
         })
         .collect();
@@ -676,7 +676,7 @@ fn listed_delegations(
         .iter()
         .filter_map(|row| {
             let name = row.get(name_at)?.trim();
-            let count = row.get(count_at)?.trim().parse().ok()?;
+            let count = tn_mcp_common::number::parse_count(row.get(count_at)?)?;
             let names = split_delegations(row.get(list_at)?);
             (!name.is_empty()).then(|| (name.to_owned(), count, names))
         })
@@ -715,8 +715,8 @@ fn capitals_of(detail: &DatasetDetail) -> Result<Vec<Capital>, CrawlError> {
             let name = row.get(name_at)?.trim();
             Some(Capital {
                 name: (!name.is_empty()).then_some(name)?.to_owned(),
-                latitude: row.get(lat_at)?.trim().replace(',', ".").parse().ok()?,
-                longitude: row.get(lon_at)?.trim().replace(',', ".").parse().ok()?,
+                latitude: tn_mcp_common::number::parse_decimal(row.get(lat_at)?)?,
+                longitude: tn_mcp_common::number::parse_decimal(row.get(lon_at)?)?,
             })
         })
         .collect();
@@ -767,6 +767,19 @@ mod tests {
     const COUNTED: &str = include_str!("../fixtures/interieur-delegations-counted-2026-08-17.html");
     const IMADAS: &str = include_str!("../fixtures/interieur-imadas-counted-2026-08-17.html");
     const CAPS: &str = include_str!("../fixtures/interieur-capitals-2026-08-17.html");
+
+    /// Counts and capital coordinates read through the shared grammar (#314).
+    #[test]
+    fn counts_and_coordinates_read_through_the_shared_grammar() {
+        use tn_mcp_common::number::{parse_count, parse_decimal};
+        assert_eq!(parse_count("24"), Some(24));
+        assert_eq!(parse_count(" 264 "), Some(264));
+        assert_eq!(parse_count("2 640"), Some(2640));
+        assert_eq!(parse_count("24,5"), None);
+        assert_eq!(parse_decimal("36,8065"), Some(36.8065));
+        assert_eq!(parse_decimal("10.1815"), Some(10.1815));
+        assert_eq!(parse_decimal("NaN"), None);
+    }
 
     fn recorded() -> [DatasetDetail; 4] {
         let base = InterieurClient::base().expect("base");

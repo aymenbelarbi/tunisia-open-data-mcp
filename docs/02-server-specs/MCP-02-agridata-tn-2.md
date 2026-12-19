@@ -40,7 +40,8 @@ text upstream — including the numbers.
   `window_start_reached`; a window the ceiling did not reach is flagged `false` with a
   `window_not_reached` caveat, never presented as complete (#188). The ceiling of 5 pages is
   provisional. Values the portal stores as non-numeric text are excluded and counted in
-  `unparseable_values`.
+  `unparseable_values`; rows whose `Date` is not a readable date are counted in
+  `unreadable_dates`. `from` and `to` are compared as dates, not as text (#314).
 - `list_climate_stations`, `find_crop_production_data`, `find_water_resource_data` and
   `find_agricultural_cooperatives` read one DataStore resource per item. Those reads share a cache
   (10 minutes fresh, no grace period) with single-flight, never more than 4 in flight, and a
@@ -203,7 +204,7 @@ pub struct Observation {
 ```
 
 `Observations` wraps the rows with `station`, `matched`, `next_offset`, `measurements`,
-`unparseable_values`, `oldest_observation_read` and `window_start_reached`
+`unparseable_values`, `unreadable_dates`, `oldest_observation_read` and `window_start_reached`
 (`crates/tn-ckan-server/src/climate.rs`). The crop and water record types were not built; the
 finder tools return tables and their columns (§ 0.1).
 

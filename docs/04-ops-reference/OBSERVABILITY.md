@@ -7,7 +7,7 @@ Implemented in `crates/tn-observability`, wired into every server through
 
 ## Logging
 
-**Always stderr.** Not a preference — every server speaks JSON-RPC over stdio,
+Logs always go to stderr. Every server speaks JSON-RPC over stdio,
 so stdout carries the protocol stream and a stray log line there corrupts the
 session. There is no option to change it, because an option would eventually be
 set.
@@ -20,17 +20,17 @@ set.
 
 The default follows the destination: an operator watching a terminal gets
 readable lines, a container gets parseable ones, and neither has to configure
-anything. Under `json`, structured fields survive as real keys — which is what
+anything. Under `json`, structured fields survive as real keys, which is what
 makes the alert rule below possible.
 
 ### rmcp is held at `info`
 
 At `debug`, the MCP library logs every request it receives and every result it sends,
-whole — and a tool result is portal text, untrusted and possibly carrying control
+whole, and a tool result is portal text, untrusted and possibly carrying control
 characters. Until 2026-12-08, `RUST_LOG=debug` for a diagnosis wrote those payloads into
 the logs (SEC-26). A second filter now sits beside `RUST_LOG`, and a line is written only
-when both allow it: the `rmcp` targets stop at `info` however `RUST_LOG` is spelled —
-`debug`, `rmcp=trace`, `rmcp::service=debug`, a span filter. This family's own targets
+when both allow it: the `rmcp` targets stop at `info` however `RUST_LOG` is spelled
+(`debug`, `rmcp=trace`, `rmcp::service=debug`, a span filter). This family's own targets
 follow `RUST_LOG` as before.
 
 `TN_LOG_UNTRUSTED=1` (exactly `1`) lifts the ceiling, for a protocol diagnosis that needs
@@ -45,8 +45,8 @@ attributable to the call that caused it. Without this, two concurrent calls
 interleave and the log stops distinguishing "the portal was slow" from
 "`read_tabular_resource` was slow".
 
-`call_id` is `<pid>-<sequence>`. The pid disambiguates the case that actually
-happens: an operator running two servers and tailing both into one file. The span also
+`call_id` is `<pid>-<sequence>`. The pid separates the lines in the case that
+happens in practice: an operator running two servers and tailing both into one file. The span also
 carries `boot`, the boot identifier described below, so the `tool call` line says which run
 of the process it belongs to.
 
@@ -102,13 +102,13 @@ the client withdrew is `info` with `outcome: cancelled`; a failure is `tool call
 | Field | What it holds |
 |---|---|
 | `outcome` | `tool_error` (the model read it) or `protocol_error` (the client was refused) |
-| `kind` | The error tag the model read — `portal_unavailable`, `budget_exceeded`, `not_found`, … — or `protocol_<code>` for a JSON-RPC error, or `unstructured` for a tool error without this family's payload. rmcp's own refusal of arguments it cannot deserialise is reshaped into `invalid_arguments` before it is logged, so `unstructured` is only what a future SDK might say |
+| `kind` | The error tag the model read (`portal_unavailable`, `budget_exceeded`, `not_found`, …), or `protocol_<code>` for a JSON-RPC error, or `unstructured` for a tool error without this family's payload. rmcp's own refusal of arguments it cannot deserialise is reshaped into `invalid_arguments` before it is logged, so `unstructured` is only what a future SDK might say |
 | `reason` | The message the model read, cut at 300 characters |
 | `duration_ms` | How long the call ran |
 
 Each retry of a portal request is `retrying portal request` at `info`, with `host`,
-`attempt`, `delay_ms` and `error`. Retries are bounded by the retry policy — five attempts
-for most hosts — so this cannot flood, and it is how a portal answering on its fourth
+`attempt`, `delay_ms` and `error`. Retries are bounded by the retry policy (five attempts
+for most hosts), so this cannot flood, and it is how a portal answering on its fourth
 attempt is told apart from one answering on its first. Until 2026-12-08 the failure line
 had no `kind` or `reason`, and retries were logged at `debug`, below the default filter.
 
@@ -121,10 +121,10 @@ Secrets, and full raw untrusted payloads. Portal text reaches the model through
 
 ## Metrics
 
-Counters live in-process. They are **logged as one structured event on shutdown** —
-`"metrics snapshot"`, with the whole snapshot as JSON — because in stdio mode there is no
-port to scrape, and a session that answered two hundred calls would otherwise take its
-latency distribution to the grave. In remote mode `/readyz` also reports them while the
+Counters live in-process. They are **logged as one structured event on shutdown**
+(`"metrics snapshot"`, with the whole snapshot as JSON), because in stdio mode there is no
+port to scrape, and a session that answered two hundred calls would otherwise end without
+anyone seeing its latency distribution. In remote mode `/readyz` also reports them while the
 process runs (see [`DEPLOYMENT.md`](DEPLOYMENT.md)).
 
 Per tool: `ok`, `tool_errors`, `protocol_errors`, `cancelled`, `total_micros`, `max_micros`,
@@ -135,7 +135,7 @@ its error answer, a protocol error 0) and a latency histogram. Process-wide:
 | Counter | Counts | Fed by |
 |---|---|---|
 | `upstream_retries` | retries of portal requests: one per attempt that failed and was tried again, so a request answered on its fourth attempt adds three | every HTTP client a server builds, through `tn-http`'s transport observer |
-| `upstream_failures` | portal requests the portal did not serve, after their retries: unreachable, a server error or "too many requests" every time, or a certificate this client refuses. Not a 4xx — a dataset id a model guessed is the portal answering — and not a redirect this client refused | the same |
+| `upstream_failures` | portal requests the portal did not serve, after their retries: unreachable, a server error or "too many requests" every time, or a certificate this client refuses. Not a 4xx (a dataset id a model guessed is the portal answering), and not a redirect this client refused | the same |
 | `cache_hits` | cache lookups answered from a fresh entry, without waiting on a portal | every cache a server builds, through `Cache::counted_in` |
 | `cache_misses` | cache lookups that needed a refresh, whether or not it succeeded | the same |
 | `cache_stale_served` | answers served from an entry past its age because its refresh failed; each carried a `Stale` caveat | the same |
@@ -150,7 +150,7 @@ its error answer, a protocol error 0) and a latency histogram. Process-wide:
 | `tool_calls_refused_busy` | calls refused at once because `TN_MCP_MAX_IN_FLIGHT`, or one portal's share of it (`TN_MCP_MAX_IN_FLIGHT_PER_PORTAL`), was reached (#161); each is a retryable `budget_exceeded` that no portal saw | the same |
 | `download_bytes_held` | bytes of downloaded spreadsheets held in memory from the end of the download to the end of the parse: a gauge | the same |
 | `download_bytes_peak` | the most `download_bytes_held` has been since startup | the same |
-| `uptime_seconds` | — | — |
+| `uptime_seconds` | seconds since the process started | the process clock |
 
 **Until 2026-12-08 the upstream and cache counters were never fed** (CODE-09). They were
 published at shutdown and, in remote mode, the readiness report said nothing of them; the
@@ -158,12 +158,12 @@ hit ratio an operator read was always empty and the retry count always zero, aga
 portals that retry constantly. Each server now hands its `Metrics` to every client and cache
 it builds, and a test per server fails if one of them does not report.
 
-Three deliberate choices:
+Four choices were made on purpose:
 
 - **The two error counters are separate.** A protocol error means *this client
   is broken*, or this server is; a tool error means *the portal or the request was*.
-  An argument a tool refuses is a tool error, `invalid_arguments`, since M11 — the
-  model is told how to fix it — so `protocol_errors` now counts only unknown tool
+  An argument a tool refuses is a tool error, `invalid_arguments`, since M11 (the
+  model is told how to fix it), so `protocol_errors` now counts only unknown tool
   names and server bugs. (rmcp answers arguments it cannot deserialise as a tool
   error of its own; since M11 that is reshaped into `invalid_arguments`, and logged
   as such, before anything records it.) Counting them
@@ -197,12 +197,12 @@ mode renders its process-wide counters into `/readyz`.
 
 ## Portal drift
 
-The signal worth alerting on, and the reason this crate exists.
+Portal drift is the signal worth alerting on, and the reason this crate exists.
 
 Five of nine documented endpoints had drifted or died before a line of code was
-written (2026-08). Drift is not an edge case here; it is the weather. It is also the
+written (2026-08), so drift here is the normal condition. It is also the
 *quiet* failure: a portal that goes down produces an error the model reports,
-while a portal that silently drops `ckanext-scheming` keeps answering — with
+while a portal that silently drops `ckanext-scheming` keeps answering with
 different data, and no exception anywhere.
 
 | `drift_kind` | Meaning | Emitted today by | Why it is a wrong-answer risk |
@@ -220,7 +220,7 @@ drift_kind exists AND level >= WARN
 ```
 
 That is the whole rule. `drift_kind` is on every drift event and is stable
-across rewordings. New signals are covered automatically. Every kind in the table above
+across rewordings, so a new signal is covered without changing the rule. Every kind in the table above
 has a production emitter, which `tests/conformance/tests/drift_signals_emitted.rs` checks.
 A portal repairing its certificate chain is not reported: nothing here probes the chain
 without the pin, so the pin is removed by a person who notices.
@@ -236,7 +236,7 @@ each portal's extension list is persisted:
 | `XDG_STATE_HOME` / `LOCALAPPDATA` / `HOME` | Fall back to `<state>/tn-gov-data-mcp/drift-baseline.json` |
 | `TN_DRIFT_ACCEPT` | Set to `1` for one run to accept the changes that run reports as the new baseline (see below) |
 
-With none of these set, cross-restart drift is simply not detected. That is
+With none of these set, cross-restart drift is not detected. That is
 deliberate: these are stdio servers spawned by a desktop client, and guessing at
 a writable path would be worse than the missing signal.
 
@@ -260,8 +260,7 @@ portal. A portal seen for the first time is recorded, never reported.
 Two rules the implementation enforces:
 
 - **A first observation is never drift.** A fresh install alarming on every
-  portal teaches an operator to mute the alert, which is the only failure mode
-  that matters.
+  portal teaches an operator to mute the alert, and a muted alert reports nothing.
 - **Unavailable portals are not observed.** Recording an unreachable portal as
   having no extensions would fire a false "everything removed" now and a false
   "everything added" when it came back. A portal is observed when its check succeeds:
@@ -269,19 +268,18 @@ Two rules the implementation enforces:
   never observed in that process, because nothing checked it again.
 
 Delete the baseline file to re-baseline. A *corrupt* baseline is reported rather
-than silently reset — a silent reset would report no drift forever, which looks
+than silently reset: a silent reset would report no drift forever, which looks
 exactly like a portal that never changes.
 
 ## Tracing
 
 Distributed tracing is not enabled. The spans are here and carry correlation
 IDs, so an exporter is a subscriber layer away, but a stdio server invoked by a
-desktop client has no second hop to trace. It earns its cost in remote mode, not
-before.
+desktop client has no second hop to trace. Tracing is worth its cost only in remote mode.
 
 ## Audit
 
 Operations that touch untrusted input are logged with enough detail to
-troubleshoot — host, tool, call id, outcome, duration — and never with secrets
+troubleshoot (host, tool, call id, outcome, duration) and never with secrets
 or full raw payloads. `tn_mcp_security::Redacted` and `redact_url` exist so a
 URL with a query string cannot reach the log by accident.

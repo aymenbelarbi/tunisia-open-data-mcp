@@ -387,15 +387,13 @@ pub fn parse_series(xml: &str) -> Result<Series, InsError> {
             Ok(Event::End(e)) if e.name().as_ref() == b"Set" => {
                 if let Some(mut observation) = pending.take() {
                     observation.raw_value = text.trim().to_owned();
-                    // Finite only. Rust reads `NaN`, `inf` and `infinity` as numbers, and
-                    // serde writes a non-finite number as `null`, so the value and its text
-                    // both vanished from the answer (review CORR-02). Not a number here
-                    // means `raw_value` carries what the portal sent.
-                    observation.value = observation
-                        .raw_value
-                        .parse::<f64>()
-                        .ok()
-                        .filter(|v| v.is_finite());
+                    // The shared grammar (#314): finite only, so `NaN`, `inf` and `infinity`
+                    // (which Rust's own parser accepts, and which serde writes as `null`, so
+                    // the value and its text both vanished: review CORR-02) are no value; a
+                    // comma decimal and space-grouped thousands read; an ambiguous `1,234`
+                    // is no value rather than 1.234. No value means `raw_value` carries what
+                    // the portal sent.
+                    observation.value = tn_mcp_common::number::parse_number(&observation.raw_value);
                     series.observations.push(observation);
                 }
                 text.clear();
@@ -1290,6 +1288,10 @@ pub struct Point {
     /// cannot be read is reported, not dropped.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub raw_value: Option<String>,
+    /// Why there is no `value` when the text is blank (`empty`) or a bare marker such as `n/a`
+    /// (`unknown`); absent for a value and for other text. ADR-0002 item 8.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value_state: Option<tn_mcp_common::value_state::ValueState>,
 }
 
 impl AttributedLine {
@@ -1443,6 +1445,11 @@ impl AttributedSeries {
                 period_end: bounds.map(|(_, end)| end),
                 value,
                 raw_value: value.is_none().then(|| clean.text(&observation.raw_value)),
+                value_state: if value.is_none() {
+                    tn_mcp_common::value_state::classify_text(&observation.raw_value)
+                } else {
+                    None
+                },
             };
 
             // The key is the one the region dimension itself uses; the gazetteer's INS codes
@@ -1971,6 +1978,68 @@ mod attribution_tests {
         );
         let json = serde_json::to_string(&attributed).unwrap();
         assert!(json.contains("\"raw_value\":\"NaN\""), "{json}");
+    }
+
+    /// The shared number grammar reads INS values (#314): a comma decimal and a space
+    /// grouping read, an ambiguous `1,234` and a percent cell are no value and keep their
+    /// text, and a plain portal value is read as before.
+    #[test]
+    fn ins_values_read_under_the_shared_grammar() {
+        let xml = sets(&[
+            ("YEARS:2000", "9031580.0000000000"),
+            ("YEARS:2001", "47,5"),
+            ("YEARS:2002", "4 069 681"),
+            ("YEARS:2003", "1,234"),
+            ("YEARS:2004", "12%"),
+        ]);
+        let attributed =
+            AttributedSeries::build(parse_series(&xml).unwrap(), DIM, &known()).unwrap();
+        let points: Vec<(Option<f64>, Option<String>)> = attributed
+            .series()
+            .iter()
+            .flat_map(|line| line.points().iter().map(|p| (p.value, p.raw_value.clone())))
+            .collect();
+        assert_eq!(
+            points,
+            [
+                (Some(9_031_580.0), None),
+                (Some(47.5), None),
+                (Some(4_069_681.0), None),
+                (None, Some("1,234".to_owned())),
+                (None, Some("12%".to_owned())),
+            ]
+        );
+    }
+
+    /// A point with no value says why when the source's text says so (#358): a blank is
+    /// `empty`, a bare `n/a` or `-` is `unknown`, and nothing is `not_applicable` or
+    /// `suppressed`. An ordinary value and other text carry no state.
+    #[test]
+    fn a_point_with_no_value_carries_its_state() {
+        let xml = sets(&[
+            ("YEARS:2000", "12.5"),
+            ("YEARS:2001", ""),
+            ("YEARS:2002", "n/a"),
+            ("YEARS:2003", "-"),
+            ("YEARS:2004", "x"),
+        ]);
+        let attributed =
+            AttributedSeries::build(parse_series(&xml).unwrap(), DIM, &known()).unwrap();
+        let states: Vec<Option<&str>> = attributed
+            .series()
+            .iter()
+            .flat_map(|line| {
+                line.points()
+                    .iter()
+                    .map(|p| p.value_state.map(|s| s.as_str()))
+            })
+            .collect();
+        assert_eq!(
+            states,
+            [None, Some("empty"), Some("unknown"), Some("unknown"), None]
+        );
+        let json = serde_json::to_string(&attributed).unwrap();
+        assert!(json.contains("\"value_state\":\"empty\""), "{json}");
     }
 
     /// Paging across series of unequal length: a page that ends mid-series, a page that

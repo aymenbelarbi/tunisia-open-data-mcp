@@ -257,3 +257,61 @@ pub(crate) fn fixture(path: &str) -> String {
     std::fs::read_to_string(tn_conformance::root().join("fixtures").join(path))
         .unwrap_or_else(|e| panic!("fixture {path}: {e}"))
 }
+
+/// The four recommended servers and the four single-portal binaries, as the suites that
+/// check every advertised tool read them (#173).
+///
+/// `tn_conformance::surfaces()` builds the first four; the single-portal ones are built here
+/// over a client that cannot reach anything, and list what the binary lists
+/// (`CkanMcpServer::advertised_for`, the filter the binary itself applies). A tool a binary
+/// advertises is checked for annotations, schema subset and list size like any other.
+pub(crate) async fn all_surfaces() -> Vec<tn_conformance::Surface> {
+    let mut all = tn_conformance::surfaces().await;
+    for (name, portal) in BINARIES {
+        let server = single_portal_server(name, portal);
+        let mut tools = tn_ckan_server::CkanMcpServer::advertised_for(&[portal]);
+        tools.sort_by(|a, b| a.name.cmp(&b.name));
+        all.push(tn_conformance::Surface {
+            server: name,
+            tools,
+            info: server.get_info(),
+        });
+    }
+    all
+}
+
+/// As [`connect`], for a client that is more than a [`ClientConfig`]: one that answers the
+/// requests a server sends, so a test can see whether any arrives (#174). `handler` names its
+/// own revision in `get_info`; `version` says which handshake to perform.
+pub(crate) async fn connect_handler<S, H>(
+    server: S,
+    handler: H,
+    version: ProtocolVersion,
+) -> RunningService<RoleClient, H>
+where
+    S: ServerHandler + Send + 'static,
+    H: rmcp::handler::client::ClientHandler,
+{
+    let (server_io, client_io) = tokio::io::duplex(1024 * 1024);
+    tokio::spawn(async move {
+        if let Ok(running) = server.serve(server_io).await {
+            let _ = running.waiting().await;
+        }
+    });
+    if version.has_initialize() {
+        handler
+            .serve(client_io)
+            .await
+            .expect("the initialize handshake completes")
+    } else {
+        handler
+            .serve_with_lifecycle(
+                client_io,
+                ClientLifecycleMode::Discover {
+                    preferred_versions: vec![version],
+                },
+            )
+            .await
+            .expect("server/discover completes")
+    }
+}
