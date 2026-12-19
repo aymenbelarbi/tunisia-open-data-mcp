@@ -241,10 +241,10 @@ Environment `agency` and a climate `station` are copied from the listing that na
 | Tool | Arguments (**required** in bold) | Window | What `limit` counts | Order | Continuation |
 |---|---|---|---|---|---|
 | `describe_ins_cube` | **`cube`** | none | no `limit` | the portal's order of the cube's dimensions | none |
-| `fetch` on `tn-environnement-mcp` | **`id`** | none | no `limit` | one document | none; a long Environment sheet or PDF returns its default window and the document says how to read the rest |
-| `fetch` on `tn-ins-mcp` | **`id`** | none | no `limit` | one document | none; a long Environment sheet or PDF returns its default window and the document says how to read the rest |
-| `fetch` on `tn-interieur-mcp` | **`id`** | none | no `limit` | one document | none; a long Environment sheet or PDF returns its default window and the document says how to read the rest |
-| `fetch` on `tn-opendata-mcp` | **`id`** | none | no `limit` | one document | none; a long Environment sheet or PDF returns its default window and the document says how to read the rest |
+| `fetch` on `tn-environnement-mcp` | **`id`** | none | no `limit` | one document | none; a long sheet returns its default window and a caveat names the `read_environment_inventory` call that reads the rest |
+| `fetch` on `tn-ins-mcp` | **`id`** | none | no `limit` | one document | none; the document is one cube description, whole |
+| `fetch` on `tn-interieur-mcp` | **`id`** | none | no `limit` | one document | none; the document is one dataset page, whole |
+| `fetch` on `tn-opendata-mcp` | **`id`** | none | no `limit` | one document | none; a long table or PDF resource returns its default window and the document says how to read the rest |
 | `find_agricultural_cooperatives` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
 | `find_crop_production_data` | `limit`, `offset`, `query` | `limit` 1–25, default 10 | tables returned; `offset` counts the candidate resources inspected | candidates in a fixed order (dataset, resource id); within a page the largest table first | `next_offset`, which advances by the resources inspected, not by `returned` |
 | `find_cultural_events` | `limit`, `near_latitude`, `near_longitude`, `offset`, `query`, `within_km` | `limit` 1–200, default 50 | places returned | nearest first when a point is given, otherwise by name; ties broken on every field | `next_offset` |
