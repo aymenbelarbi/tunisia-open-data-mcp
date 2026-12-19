@@ -421,3 +421,30 @@ async fn a_malformed_filter_makes_no_request() {
 
     assert!(portal.requests().is_empty(), "{:?}", portal.requests());
 }
+
+#[tokio::test]
+async fn an_id_that_is_not_a_name_or_uuid_is_refused_without_a_request() {
+    let portal = Fake::answering(serde_json::json!({ "success": true, "result": {} })).await;
+    let client = portal.client(with_datastore());
+    for bad in ["", "../status_show", "a/b", "a?id=1", "A B", "x%2Fy"] {
+        let error = client.package_show(bad).await.expect_err("refused");
+        assert!(
+            matches!(error, CkanError::InvalidArgument { .. }),
+            "`{bad}`: {error:?}"
+        );
+    }
+    // A resource id is a UUID only; a dataset slug is not one.
+    for bad in [
+        "",
+        "../x",
+        "referentiel-national-d-arret",
+        "7940df8b-7f90-4b59-83e4",
+    ] {
+        let error = client.resource_show(bad).await.expect_err("refused");
+        assert!(
+            matches!(error, CkanError::InvalidArgument { .. }),
+            "`{bad}`: {error:?}"
+        );
+    }
+    assert!(portal.requests().is_empty(), "no request was made");
+}

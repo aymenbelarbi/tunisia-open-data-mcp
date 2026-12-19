@@ -935,13 +935,11 @@ const INTERIOR_FIXTURES: &str = "crates/tn-html-crawl/fixtures";
 /// The placeholder dataset: its French page says to read the Arabic one, which is fetched.
 const PLACEHOLDER_SLUG: &str = "secteurs-territoriaux-par-gouvernorat-et-delegation";
 
+/// Poisons the listing's text but not its links: a slug that is not `[a-z0-9-]` is dropped by
+/// the parser (#341), so a poisoned slug never reaches a tool. That refusal is tested in
+/// `tn-html-crawl`; this sweep poisons what still reaches the model, the row text.
 fn poison_interior(html: &str) -> String {
-    poison_markup(html, true, &|element, name, value| {
-        element == "a"
-            && name == "href"
-            && value.starts_with("/fr/catalog/")
-            && !value.contains("/export/")
-    })
+    poison_markup(html, true, &|_, _, _| false)
 }
 
 fn interior_page(path: &str) -> String {

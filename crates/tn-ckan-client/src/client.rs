@@ -260,19 +260,27 @@ impl CkanClient {
         self.call("package_search", &params).await
     }
 
-    /// `package_show` — full metadata for one dataset.
+    /// `package_show` — full metadata for one dataset, by name or UUID.
+    ///
+    /// The id is checked before any request, so it cannot reshape the path or the query.
     ///
     /// # Errors
-    /// See [`CkanError`].
+    /// [`CkanError::InvalidArgument`] for an id that is neither a CKAN name nor a UUID;
+    /// otherwise see [`CkanError`].
     pub async fn package_show(&self, id: &str) -> Result<Package, CkanError> {
+        checked_id(tn_mcp_security::validate::ckan_name_or_uuid(id))?;
         self.call("package_show", &[("id", id)]).await
     }
 
     /// `resource_show` — metadata for one resource, including `datastore_active`.
     ///
+    /// The id must be a resource UUID and is checked before any request.
+    ///
     /// # Errors
-    /// See [`CkanError`].
+    /// [`CkanError::InvalidArgument`] for an id that is not a UUID; otherwise see
+    /// [`CkanError`].
     pub async fn resource_show(&self, id: &str) -> Result<crate::models::Resource, CkanError> {
+        checked_id(tn_mcp_security::validate::ckan_uuid(id))?;
         self.call("resource_show", &[("id", id)]).await
     }
 
@@ -655,6 +663,13 @@ impl DatastoreQuery {
         }
         params
     }
+}
+
+/// Turn a validator's refusal into the client's own error.
+fn checked_id(checked: Result<&str, tn_mcp_security::SecurityError>) -> Result<(), CkanError> {
+    checked.map(|_| ()).map_err(|e| CkanError::InvalidArgument {
+        what: e.to_string(),
+    })
 }
 
 #[cfg(test)]

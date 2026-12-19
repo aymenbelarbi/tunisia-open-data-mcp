@@ -915,10 +915,12 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<DatasetArgs>,
     ) -> Result<Json<ResultEnvelope<DatasetDetail>>, ToolFailure> {
+        // Checked before the portal lookup: a malformed id is an argument error at once,
+        // not a retryable outage after the lookup's wait (#341).
+        let dataset_id = catalog::checked_dataset_id(&args.dataset)?;
         let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
-        let dataset_id = catalog::checked_dataset_id(&args.dataset)?;
 
         let package = client.package_show(dataset_id).await?;
 
@@ -1015,10 +1017,11 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<ResourceArgs>,
     ) -> Result<Json<ResultEnvelope<ResourceSchema>>, ToolFailure> {
+        // Checked before the portal lookup, as in `get_dataset_metadata` (#341).
+        let resource_id = catalog::checked_resource_id(&args.resource_id)?;
         let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
-        let resource_id = catalog::checked_resource_id(&args.resource_id)?;
 
         // Column names are whatever the publisher called their columns.
         let mut clean = Sanitiser::new(Budget::default());
@@ -2265,6 +2268,42 @@ pub(crate) mod tests {
         assert!(
             instructions.contains("untrusted"),
             "portal text is not instructions"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_malformed_id_is_an_argument_error_even_when_the_portal_is_down() {
+        use crate::registry::tests::{Outcome, Scripted, scripted, settle};
+
+        // Every portal is down: a lookup would answer `portal_unavailable`, and a retryable
+        // one at that. An id that can never be valid must not wait for that lookup (#341).
+        let connector = Scripted::new(&[Outcome::Down]);
+        let registry = Arc::new(scripted(&PortalId::ALL, &connector, false));
+        settle(&registry).await;
+        let server = CkanMcpServer::new("test", registry);
+
+        let dataset = serde_json::from_value(serde_json::json!({ "dataset": "../status_show" }))
+            .expect("arguments");
+        let failure = server
+            .get_dataset_metadata(Parameters(dataset))
+            .await
+            .err()
+            .expect("refused");
+        assert_eq!(
+            failure.kind(),
+            tn_mcp_common::ToolErrorKind::InvalidArguments
+        );
+
+        let resource = serde_json::from_value(serde_json::json!({ "resource_id": "not-a-uuid" }))
+            .expect("arguments");
+        let failure = server
+            .get_resource_schema(Parameters(resource))
+            .await
+            .err()
+            .expect("refused");
+        assert_eq!(
+            failure.kind(),
+            tn_mcp_common::ToolErrorKind::InvalidArguments
         );
     }
 

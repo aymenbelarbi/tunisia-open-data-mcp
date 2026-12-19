@@ -20,8 +20,9 @@ all-features = true
 
 [dependencies]
 tn-mcp-common = { workspace = true, optional = true }
-# Sanitisation for the error path: CKAN's own message reaches the model.
-tn-mcp-security = { workspace = true, optional = true }
+# Sanitisation for the error path (CKAN's own message reaches the model), and the one
+# definition of a CKAN name and id that the client checks before building a request (#341).
+tn-mcp-security.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -39,7 +40,7 @@ live-tests = []
 
 # See `tn-http`'s `mcp` feature; this one enables it transitively so the two
 # mappings cannot be pulled in separately and drift apart.
-mcp = ["dep:tn-mcp-common", "dep:tn-mcp-security", "tn-http/mcp"]
+mcp = ["dep:tn-mcp-common", "tn-http/mcp"]
 
 [lints]
 workspace = true

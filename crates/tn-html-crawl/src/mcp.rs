@@ -112,6 +112,10 @@ pub(crate) fn to_failure(error: &CrawlError, finding_a_slug: &str) -> ToolFailur
                  route is checked."
             )),
 
+        CrawlError::InvalidArgument { .. } => {
+            ToolFailure::new(ToolErrorKind::InvalidArguments, message)
+        }
+
         CrawlError::BadSelector { .. } | CrawlError::Url(_) => {
             ToolFailure::new(ToolErrorKind::Internal, message)
         }

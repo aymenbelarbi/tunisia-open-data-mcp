@@ -61,6 +61,14 @@ pub enum CrawlError {
         detail: String,
     },
 
+    /// An identifier was refused before any request was made: it is not the shape the
+    /// portal's addresses are built from, so it could reshape the path (#341).
+    #[error("{what}")]
+    InvalidArgument {
+        /// What was wrong, in words a caller can act on.
+        what: String,
+    },
+
     /// A URL could not be built.
     #[error("could not build a URL: {0}")]
     Url(#[from] url::ParseError),

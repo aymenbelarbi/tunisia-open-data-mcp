@@ -647,12 +647,7 @@ impl InterieurMcpServer {
         // Slugs are `[a-z0-9-]`, the shape `get_interior_dataset` checks. Checked
         // here first, so a key no `search` issued is refused with `fetch`'s remedy
         // rather than that tool's, which names `search_interior_datasets`.
-        if id.key().is_empty()
-            || !id
-                .key()
-                .chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-        {
+        if !crate::interieur::is_dataset_slug(id.key()) {
             return Err(id.not_issued("its key is not a dataset slug"));
         }
 
@@ -1330,11 +1325,7 @@ impl InterieurMcpServer {
         // Slugs are `[a-z0-9-]` on all 210 measured rows. Anything else is a
         // caller error, and letting it through would build a URL that the
         // portal answers with its home page.
-        if slug.is_empty()
-            || !slug
-                .chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-        {
+        if !crate::interieur::is_dataset_slug(slug) {
             return Err(ToolFailure::new(
                 ToolErrorKind::InvalidArguments,
                 format!(
