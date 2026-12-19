@@ -44,6 +44,7 @@ struct Contract {
     server: String,
     tools: Vec<rmcp::model::Tool>,
     instructions: String,
+    capabilities: serde_json::Value,
 }
 
 /// All eight shipped binaries: the four recommended servers, then the four single-portal
@@ -56,6 +57,7 @@ async fn contracts() -> Vec<Contract> {
         .map(|s| Contract {
             server: s.server.to_owned(),
             tools: s.tools,
+            capabilities: serde_json::to_value(&s.info.capabilities).expect("serialises"),
             instructions: s.info.instructions.unwrap_or_default(),
         })
         .collect();
@@ -64,6 +66,8 @@ async fn contracts() -> Vec<Contract> {
         all.push(Contract {
             server: name.to_owned(),
             tools: server.tool_router_surface(),
+            capabilities: serde_json::to_value(&server.get_info().capabilities)
+                .expect("serialises"),
             instructions: server.get_info().instructions.unwrap_or_default(),
         });
     }
@@ -871,4 +875,109 @@ async fn every_server_describes_itself_and_links_to_the_project() {
             surface.server
         );
     }
+}
+
+// ------------------------------------------------------------ capability register
+
+/// Rows of the register in `SECURITY-MODEL.md`: capability name and whether it is `declared`.
+fn capability_register() -> BTreeMap<String, bool> {
+    let text =
+        std::fs::read_to_string(tn_conformance::root().join("docs/01-program/SECURITY-MODEL.md"))
+            .expect("the security model");
+    text.split("## Capability register")
+        .nth(1)
+        .expect("a capability register section")
+        .lines()
+        .skip_while(|l| !l.starts_with("| Capability |"))
+        .skip(2)
+        .take_while(|l| l.starts_with('|'))
+        .map(|l| {
+            let cells: Vec<&str> = l.split('|').map(str::trim).collect();
+            let status = cells[2];
+            assert!(
+                status == "declared" || status == "declined",
+                "register status `{status}` is neither declared nor declined"
+            );
+            (cells[1].trim_matches('`').to_owned(), status == "declared")
+        })
+        .collect()
+}
+
+/// ADR-0011 decision 6, the tripwire. A capability beyond tools, or a server-to-client
+/// request (sampling, elicitation, roots), appears only with a register row that says
+/// `declared`. Checked against what all eight binaries advertise and against the source.
+#[tokio::test]
+async fn the_capability_register_matches_what_is_declared_and_called() {
+    let register = capability_register();
+    let mut problems = Vec::new();
+
+    let mut declared_anywhere = std::collections::BTreeSet::new();
+    for contract in contracts().await {
+        let caps = contract.capabilities.as_object().expect("an object");
+        for (name, value) in caps {
+            if value.is_null() {
+                continue;
+            }
+            declared_anywhere.insert(name.clone());
+            if register.get(name) != Some(&true) {
+                problems.push(format!(
+                    "{} declares `{name}`, which the register does not mark declared",
+                    contract.server
+                ));
+            }
+        }
+    }
+    for (name, declared) in &register {
+        if *declared && !declared_anywhere.contains(name) {
+            problems.push(format!(
+                "the register says `{name}` is declared and no binary does"
+            ));
+        }
+    }
+
+    // (what the source must not contain, the register row it needs)
+    let calls: &[(&str, &str)] = &[
+        ("enable_prompts", "prompts"),
+        ("enable_resources", "resources"),
+        ("enable_completions", "completions"),
+        ("enable_logging", "logging"),
+        ("enable_tasks", "tasks"),
+        ("enable_experimental", "experimental"),
+        ("enable_sampling", "sampling"),
+        ("enable_elicitation", "elicitation"),
+        ("enable_roots", "roots"),
+        ("create_message", "sampling"),
+        ("CreateMessageRequest", "sampling"),
+        ("elicit", "elicitation"),
+        ("ElicitRequest", "elicitation"),
+        ("list_roots", "roots"),
+        ("ListRootsRequest", "roots"),
+    ];
+    let root = tn_conformance::root();
+    let mut files = Vec::new();
+    for dir in ["crates", "servers"] {
+        tn_conformance::rust_sources(&root.join(dir), &mut files);
+    }
+    assert!(
+        files.len() > 50,
+        "the source walk found {} files",
+        files.len()
+    );
+    for file in files {
+        let text = std::fs::read_to_string(&file).expect("source");
+        for (needle, row) in calls {
+            if text.contains(needle) && register.get(*row) != Some(&true) {
+                problems.push(format!(
+                    "{} uses `{needle}` but the register row `{row}` is not declared",
+                    tn_conformance::relative(&file, &root)
+                ));
+            }
+        }
+    }
+
+    assert!(
+        problems.is_empty(),
+        "\nSee the capability register in docs/01-program/SECURITY-MODEL.md (ADR-0011 decision 6):\n{}",
+        problems.join("\n")
+    );
 }
