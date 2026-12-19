@@ -51,12 +51,11 @@ pub(crate) fn attr(event: &quick_xml::events::BytesStart<'_>, name: &str) -> Str
     event
         .attributes()
         .flatten()
-        .find(|a| a.key.as_ref() == name.as_bytes())
+        .find(|a| a.key.as_ref() == name)
         .map(|a| {
-            let raw = String::from_utf8_lossy(&a.value);
-            quick_xml::escape::unescape(&raw)
+            quick_xml::escape::unescape(&a.value)
                 .map(std::borrow::Cow::into_owned)
-                .unwrap_or_else(|_| raw.into_owned())
+                .unwrap_or_else(|_| a.value.to_string())
         })
         .unwrap_or_default()
 }

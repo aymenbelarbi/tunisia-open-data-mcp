@@ -195,9 +195,7 @@ fn reference_text(reference: &quick_xml::events::BytesRef<'_>) -> Result<String,
         operation: OP,
         detail,
     };
-    let name = reference
-        .decode()
-        .map_err(|e| malformed(format!("a reference that cannot be decoded: {e}")))?;
+    let name: &str = reference;
     if reference.is_char_ref() {
         return match reference.resolve_char_ref() {
             Ok(Some(c)) => Ok(c.to_string()),
@@ -207,7 +205,7 @@ fn reference_text(reference: &quick_xml::events::BytesRef<'_>) -> Result<String,
             ))),
         };
     }
-    quick_xml::escape::resolve_xml_entity(&name)
+    quick_xml::escape::resolve_xml_entity(name)
         .map(str::to_owned)
         .ok_or_else(|| {
             malformed(format!(
@@ -248,13 +246,13 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
 
         match event {
             Event::Start(e) | Event::Empty(e) => match e.name().as_ref() {
-                b"Structure" => {
+                "Structure" => {
                     // The portal answers HTTP 200 even for failures, so the
                     // body's status is the only real signal.
                     xml::check_status(&xml::attr(&e, "Status"), OP)?;
                     root_checked = true;
                 }
-                b"Source" => {
+                "Source" => {
                     if let Some(cube) = current.take() {
                         cubes.push(cube);
                     }
@@ -267,7 +265,7 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
                         declared_period: None,
                     });
                 }
-                b"Dimension" => {
+                "Dimension" => {
                     if let Some(cube) = current.as_mut() {
                         cube.dimensions.push(Dimension {
                             id: xml::attr(&e, "Id"),
@@ -278,15 +276,15 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
                         });
                     }
                 }
-                b"Description" => {
+                "Description" => {
                     in_description = true;
                     collected.clear();
                 }
-                b"StartYear" => {
+                "StartYear" => {
                     year_field = Some(YearField::Start);
                     collected.clear();
                 }
-                b"FinishYear" => {
+                "FinishYear" => {
                     year_field = Some(YearField::Finish);
                     collected.clear();
                 }
@@ -297,20 +295,16 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
             // the declared years are therefore read whole, from every one of them, and the
             // years are parsed when their element ends (#342).
             Event::Text(t) if year_field.is_some() || in_description => {
-                let text = t.xml10_content().map_err(|e| InsError::Malformed {
-                    operation: OP,
-                    detail: e.to_string(),
-                })?;
-                collected.push_str(&text);
+                collected.push_str(&t.xml10_content());
             }
             Event::CData(c) if year_field.is_some() || in_description => {
-                collected.push_str(&String::from_utf8_lossy(&c.into_inner()));
+                collected.push_str(&c.into_inner());
             }
             Event::GeneralRef(r) if year_field.is_some() || in_description => {
                 collected.push_str(&reference_text(&r)?);
             }
             Event::End(e) => match e.name().as_ref() {
-                b"StartYear" | b"FinishYear" => {
+                "StartYear" | "FinishYear" => {
                     // The portal writes Finish before Start, so neither position
                     // nor order can be relied on — only the element names.
                     if let (Some(which), Some(value), Some(cube)) = (
@@ -329,7 +323,7 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
                     }
                     collected.clear();
                 }
-                b"Description" => {
+                "Description" => {
                     in_description = false;
                     let description = std::mem::take(&mut collected);
                     // The first Description after a Source belongs to the cube;
@@ -341,7 +335,7 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
                         cube.description = Some(description.trim().to_owned());
                     }
                 }
-                b"Source" => {
+                "Source" => {
                     if let Some(cube) = current.take() {
                         cubes.push(cube);
                     }

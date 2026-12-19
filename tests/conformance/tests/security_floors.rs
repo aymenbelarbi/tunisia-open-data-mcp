@@ -47,6 +47,37 @@ const FLOORS: &[(&str, &str, &str)] = &[
     ),
 ];
 
+/// The crates that parse portal bytes, at the line this workspace keeps them on (#304).
+///
+/// No advisory is open against any of them, so these are not advisory floors: each is the
+/// release the lockfile holds, kept so a merge or a careless `cargo update --precise` cannot
+/// take it back. The advisory scan stays the cover for new advisories; the floor is what also
+/// fails offline. `quick-xml` is also required to be a single version (see below).
+/// The reasons for each line are in `docs/01-program/COMPATIBILITY.md`, "Parser dependencies".
+const PARSER_FLOORS: &[(&str, &str, &str)] = &[
+    (
+        "quick-xml",
+        "0.42.0",
+        "the line calamine uses: one XML parser in the tree",
+    ),
+    (
+        "scraper",
+        "0.29.0",
+        "the HTML parser of the interior and environment crawlers",
+    ),
+    (
+        "lopdf",
+        "0.42.0",
+        "the line pdf-extract 0.12.1 takes; held, not moved",
+    ),
+    ("pdf-extract", "0.12.1", "the latest release"),
+    (
+        "weezl",
+        "0.1.12",
+        "the LZW decoder lopdf runs, which pdf_guard models",
+    ),
+];
+
 /// Crates removed on purpose, with the reason they must not come back unnoticed.
 const ABSENT: &[(&str, &str)] = &[
     (
@@ -119,6 +150,45 @@ fn no_locked_version_is_below_the_release_that_fixed_its_advisory() {
         "Cargo.lock has gone back below a fixed release:\n  {}\n\nRun `cargo update -p <crate>` \
          and find what pinned the old version.",
         below.join("\n  ")
+    );
+}
+
+#[test]
+fn the_parser_crates_are_on_the_lines_the_compatibility_document_records() {
+    let locked = locked();
+    let mut wrong = Vec::new();
+    for (krate, floor, why) in PARSER_FLOORS {
+        let versions: Vec<&String> = locked
+            .iter()
+            .filter(|(n, _)| n == krate)
+            .map(|(_, v)| v)
+            .collect();
+        assert!(!versions.is_empty(), "{krate} is not in Cargo.lock");
+        for version in versions {
+            if numbers(version) < numbers(floor) {
+                wrong.push(format!("{krate} {version} < {floor} ({why})"));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "a parser crate went back below the line the repository keeps it on:\n  {}",
+        wrong.join("\n  ")
+    );
+}
+
+#[test]
+fn the_tree_holds_one_xml_parser() {
+    let copies: Vec<String> = locked()
+        .into_iter()
+        .filter(|(n, _)| n == "quick-xml")
+        .map(|(_, v)| v)
+        .collect();
+    assert_eq!(
+        copies.len(),
+        1,
+        "two copies of quick-xml double the surface to patch: {copies:?}; `cargo tree -d` names \
+         what holds the older one"
     );
 }
 

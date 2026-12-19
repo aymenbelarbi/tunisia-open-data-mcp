@@ -524,18 +524,18 @@ pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsErro
             // produces an `End`, so it must be closed here rather than waiting
             // for one that never arrives.
             Event::Empty(e) => {
-                if e.name().as_ref() == b"Element" {
+                if e.name().as_ref() == "Element" {
                     admit(stack.len() + 1)?;
                     let leaf = element_from(&e);
                     match stack.last_mut() {
                         Some(parent) => parent.children.push(leaf),
                         None => roots.push(leaf),
                     }
-                } else if e.name().as_ref() == b"Attribute" {
+                } else if e.name().as_ref() == "Attribute" {
                     if let Some(a) = xml::opt_attr(&e, "Id") {
                         attributes.push(a);
                     }
-                } else if e.name().as_ref() == b"Dimension" {
+                } else if e.name().as_ref() == "Dimension" {
                     xml::check_status(&xml::attr(&e, "Status"), OP)?;
                     root_seen = true;
                     id = xml::opt_attr(&e, "Id");
@@ -543,24 +543,24 @@ pub fn parse_dimension_elements(body: &str) -> Result<DimensionElements, InsErro
                 }
             }
             Event::Start(e) => match e.name().as_ref() {
-                b"Dimension" => {
+                "Dimension" => {
                     xml::check_status(&xml::attr(&e, "Status"), OP)?;
                     root_seen = true;
                     id = xml::opt_attr(&e, "Id");
                     name = xml::opt_attr(&e, "Name").map(|n| xml::tidy(&n));
                 }
-                b"Attribute" => {
+                "Attribute" => {
                     if let Some(a) = xml::opt_attr(&e, "Id") {
                         attributes.push(a);
                     }
                 }
-                b"Element" => {
+                "Element" => {
                     admit(stack.len() + 1)?;
                     stack.push(element_from(&e));
                 }
                 _ => {}
             },
-            Event::End(e) if e.name().as_ref() == b"Element" => {
+            Event::End(e) if e.name().as_ref() == "Element" => {
                 if let Some(done) = stack.pop() {
                     match stack.last_mut() {
                         Some(parent) => parent.children.push(done),

@@ -1038,3 +1038,44 @@ empties. It does not fail the scan: whether to raise the MSRV is a decision, mad
 On 2026-12-08 nothing was held back. `ci_parity.rs` fails if the job stops doing this
 (SEC-28).
 
+## Parser dependencies
+
+The crates that parse portal bytes, and what is decided about each (#304). Decided on
+2026-12-19 by the AI agent working on this repository, under the owner's delegation of
+2026-12-13; the owner can reverse it. Floors are in
+`tests/conformance/tests/security_floors.rs`.
+
+| Crate | Locked | Line and reason |
+|---|---|---|
+| `quick-xml` | 0.42.0 | The INS client moved from 0.41 to 0.42, the line `calamine` 0.40 uses, so the tree holds one XML parser instead of two (`cargo tree -d` lists none, and a test fails if a second copy returns). 0.42 hands names and attribute values as `str`, and character data without a decoding error; the INS parsers were changed to match and the INS fixtures, the offline calls and a replay of the XML fuzz corpus pass. |
+| `scraper` | 0.29.0 | Taken from 0.27; no source change was needed in the HTML crawlers, and their fixtures pass. |
+| `lopdf` | 0.42.0 | Held. `pdf-extract` 0.12.1, the latest release, takes `lopdf ^0.42`, and a loaded document is handed to it, so 0.48 cannot be used here. |
+| `pdf-extract` | 0.12.1 | The latest release. |
+| `weezl` | 0.1.12 | Held for the same reason: `pdf_guard` models the LZW decoder `lopdf` 0.42 runs, which is `weezl` 0.1. Taking 0.2 would add a second copy and model a decoder that is not the one running. Moves with `lopdf`. |
+
+**The PDF parser: pin.** Options considered. *Pin* (chosen): stay on `lopdf` 0.42 and
+`pdf-extract` 0.12.1; PDF support and every parse guard are unchanged, because the guard
+constants are measured for `lopdf` 0.42. *Patch*: fork `pdf-extract` onto a newer `lopdf`; PDF
+support is kept, but the guard's measured constants (`crates/tn-tabular/src/pdf_guard.rs`) have
+to be measured again for the new `lopdf`, and a fork is a crate this repository would maintain.
+*Replace*: another extractor; none of equal coverage is known, and the 419 PDF resources of
+the national catalogue that carry a text layer would be at risk. The pin is lower risk now
+because a PDF is read in a worker process that is killed at its limits
+([`parser-worker.md`](../05-architecture/parser-worker.md)). Reconsider if `pdf-extract`
+publishes a release on a newer `lopdf`, or if an advisory without a fix lands on `lopdf` 0.42,
+`pdf-extract` 0.12.1 or `ttf-parser`.
+
+**Coverage: floors beside the scan.** Options considered. *Scan only*: the weekly
+cargo-audit and cargo-deny scan covers every crate with no list to keep, but it needs the
+advisory database and a network and, with GitHub Actions not running on this account, it runs
+when the maintainer runs it. *Floors only*: fails offline on every `cargo test`, but covers
+only known advisories. Chosen: keep the scan, which `./scripts/ci-local.sh` runs where
+`cargo-deny` is installed, and add one floor per parser crate at the line above. No advisory
+is open against any of them, so these floors are lines held, not advisory fixes; the existing
+floors keep their meaning. When the release scan gates publishing (#55), reconsider whether
+the parser floors are still worth keeping.
+
+**Dependabot pull requests #84 to #91** could not be read or closed from here (no GitHub
+access in this work); they are left to be merged, superseded or closed by the owner. The
+bumps above supersede any of them that proposed `quick-xml`, `scraper` or `weezl` 0.2.
+
