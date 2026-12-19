@@ -179,6 +179,7 @@ release notes list it:
 | 2026-12-19 | INS catalogue descriptions keep characters written as XML entity or numeric references | #342 | every step passed; the counts are in the pull request |
 | 2026-12-19 | `get_ins_observations` takes at most 20 indicator keys, stated in the schema | #363 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | **Version 1.4.0 is cut**: the workspace version, the changelog section and the README say 1.4.0; two tightened behaviours carry migration notes | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
+| 2026-12-19 | The culture tool description separates rows surveyed from places returned | #264 | every step passed; the counts are in the pull request |
 
 ## What is next
 
