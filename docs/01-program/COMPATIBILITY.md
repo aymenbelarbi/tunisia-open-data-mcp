@@ -503,7 +503,9 @@ does, the same for every tool because all three live in `tn_mcp_common::dispatch
   client's timeouts and retries, and fills the cache, so the next caller asking for the same
   file is answered from it. A closed connection does the same as the notification. In remote mode a call is stopped by closing the HTTP connection that carries it, whether
   it has answered nothing yet or is streaming progress; rmcp cancels it on disconnect either
-  way. A `notifications/cancelled` sent there arrives as a request of its own, which the
+  way (the request's cancellation token fires, which every tool's dispatch watches; checked
+  over a raw socket by `closing_the_connection_cancels_a_call_that_has_not_answered` in
+  `crates/tn-mcp-remote/tests/wire.rs`, which sees the call end within ten seconds of the close). A `notifications/cancelled` sent there arrives as a request of its own, which the
   stateless transport cannot tie to a call: it is answered `202` and otherwise ignored.
 - **A deadline.** A call still running after ten minutes is answered as unavailable and
   stopped, whatever the client asked, with the same exception for a cache refresh in flight.
@@ -511,6 +513,29 @@ does, the same for every tool because all three live in `tn_mcp_common::dispatch
 `tests/conformance/tests/instrumentation.rs` checks all three over a real client and server:
 a slow call reports progress with the phase it set, a quick one reports nothing, a cancelled
 one is dropped, and one past its deadline is answered.
+
+### Wire behaviour pinned over raw HTTP
+
+The edge's HTTP answers are mostly the SDK's, not this repository's. They are pinned by
+`crates/tn-mcp-remote/tests/wire.rs`, which talks to the real edge with a plain HTTP client
+and a raw socket, written against `rmcp` 3.12.1 (observed 2026-12-19). An SDK upgrade that
+changes one of them fails a test; read that as a change to judge, then update the value.
+
+| Request | Status and answer | Test |
+|---|---|---|
+| `2026-07-28` request without an `Mcp-Method` header, or with one that names another method | `400`, JSON-RPC `-32020` | `a_modern_request_without_the_method_header_is_32020_with_status_400`, `a_method_header_that_contradicts_the_body_is_32020_with_status_400` |
+| `MCP-Protocol-Version` header that disagrees with the version in the request's `_meta` | `400`, `-32020` | `a_version_header_that_contradicts_the_body_is_32020_with_status_400` |
+| `_meta` without its required fields | `400`, `-32602` | `a_request_missing_its_required_meta_fields_is_32602_with_status_400` |
+| a revision the SDK does not know, in header and body | `400`, `-32022` with `data.requested` and `data.supported` | `an_unsupported_version_is_32022_with_the_supported_list_and_status_400` |
+| an unknown revision in the header alone | `400`, plain text, not JSON-RPC | `an_unsupported_version_in_the_header_alone_is_a_400_without_a_json_rpc_body` |
+| an unknown method | `200` for a legacy request, `404` for a `2026-07-28` one, `-32601` naming the method | `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` |
+| `GET` or `DELETE` on `/mcp` | `405` with `Allow: POST` | `get_and_delete_on_the_endpoint_are_405` |
+| any request | no `Mcp-Session-Id` header; one the client sends is ignored; the first request needs no earlier one | `no_answer_carries_a_session_id`, `a_session_id_the_client_supplies_is_ignored`, `a_call_is_served_without_any_earlier_request` |
+| `tools/call`, `tools/list`, `server/discover` at `2026-07-28` | `resultType: complete`; `_meta["io.modelcontextprotocol/serverInfo"]` on `server/discover` only (the specification says SHOULD) | `a_modern_call_result_carries_result_type_complete`, `a_modern_list_result_carries_result_type_complete`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
+| a client that closes the connection during a call | the call's cancellation token fires and the call ends | `closing_the_connection_cancels_a_call_that_has_not_answered` |
+
+Turning the SDK's legacy session mode on in the edge's configuration makes the `405`, session-header and
+legacy-initialize tests fail (shown in a scratch run on 2026-12-19).
 
 ### Two boundaries, stated rather than discovered
 
