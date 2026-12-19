@@ -55,18 +55,19 @@
 //!
 //! # Not in scope
 //!
-//! TLS termination, per-client rate limiting, OAuth 2.1 and multi-tenant
+//! TLS termination, per-address rate limiting, OAuth 2.1 and multi-tenant
 //! isolation are all deliberately absent. Each is a decision with a reason, and
 //! the reasons are recorded once, in `docs/01-program/TRANSPORTS.md` — the same
 //! document this module cites above for the stdio default. In short: TLS and
-//! per-client limits belong to the proxy in front, which owns the certificate
-//! and knows who the client is; the limit here is global because that is what
-//! protects the portals. Multi-tenancy is blocked by the single-owner cache
+//! per-address limits belong to the proxy in front, which owns the certificate
+//! and knows who the client is; the limits here are per token label, behind one
+//! for the whole server, because that is what protects the portals (`limits.rs`). Multi-tenancy is blocked by the single-owner cache
 //! rule rather than merely unimplemented.
 
 pub mod auth;
 pub mod config;
 pub mod health;
+pub mod limits;
 pub mod refusals;
 pub mod reload;
 pub mod runtime;

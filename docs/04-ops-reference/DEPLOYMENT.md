@@ -130,7 +130,7 @@ removed before the first release (ADR-0001, ADR-0007), and a start with
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` allowlist; DNS-rebinding protection |
 | `TN_MCP_ALLOWED_ORIGINS` | none | Browser origins accepted. A request to `/mcp` carrying any other `Origin` is refused with `403` (after the token check: without a valid token it is `401` first), so with none set every browser page is refused; a request without an `Origin` (every client that is not a browser page) is not affected, and the probes do not check it. Each entry must be `null` or a scheme, host and port, or `:*` for any port — `https://app.example.org:443` — and the server refuses to start on any other, which the edge would otherwise drop without a word. **Listing an origin is necessary, not sufficient**: the edge answers no CORS preflight, so a page on another origin also needs a proxy in front that does. Until 2026-12-08 an unset list switched the check off |
-| `TN_MCP_RPS` | `10` | Global requests per second |
+| `TN_MCP_RPS` | `10` | Requests per second for each token, and (times the number of tokens) for the whole server. See [Rate limits](#rate-limits) |
 | `TN_MCP_BURST` | `20` | Requests allowed at once |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Oversized POSTs get `413` |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
@@ -275,11 +275,28 @@ knows the real client address, and a second certificate story would be one more
 thing to let expire — there is already one pinned certificate in this project to
 keep track of.
 
-For the same reason the rate limit is **global, not per client**. Behind a proxy
-every request appears to come from the proxy, and trusting `X-Forwarded-For`
-without knowing the hop count is a spoofing vector. Per-client limits belong at
-the layer that knows who the client is; the global limit here is what protects
-the portals.
+For the same reason the rate limit is never keyed by the peer address: behind a proxy
+every request appears to come from the proxy, and trusting `X-Forwarded-For` without
+knowing the hop count is a spoofing vector. Limits per client address belong at the layer
+that knows who the client is.
+
+#### Rate limits
+
+The key is the **token label** (see [Token rotation and compromise](#token-rotation-and-compromise)).
+
+- Every token has its own bucket of `TN_MCP_RPS` requests a second with a burst of
+  `TN_MCP_BURST`. A holder that spends its bucket gets `429` with `Retry-After`; the other
+  tokens are untouched.
+- Behind the per-token buckets is one bucket for the whole server, the same rate and burst
+  times the number of tokens, so it is the ceiling for every holder together. With one
+  token the two are the same size.
+- At most 1024 tokens' buckets are kept; a label beyond that shares one. A reload that
+  removes a token drops its bucket.
+- Every authenticated request is charged, `initialize` and `tools/list` included. Telling a
+  tool call from the rest would mean reading the request body at the edge, which version 1
+  does not do. The per-host limits in the HTTP client are what protect a portal.
+- The `rate limited` log line names the token (`token=<label>`), which bucket was empty
+  (`bucket=caller` or `server`) and how many times that token has been refused.
 
 ### Connecting a hosted client
 

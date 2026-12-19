@@ -32,12 +32,9 @@
 //! that can actually drop packets.
 
 use std::convert::Infallible;
-use std::num::NonZeroU32;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use governor::clock::Clock as _;
-use governor::{DefaultDirectRateLimiter, Quota, RateLimiter};
 use http::{Method, Request, Response, StatusCode};
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt as _, Full};
@@ -56,6 +53,7 @@ use tower_service::Service as _;
 use crate::auth::Authenticator;
 use crate::config::RemoteConfig;
 use crate::health::{HealthReport, PortalReporter};
+use crate::limits::Limits;
 use crate::refusals::{Decision, Kind, RefusalLog};
 
 /// The body type rmcp's service returns, which everything here must match.
@@ -94,7 +92,7 @@ pub const READY_PATH: &str = "/readyz";
 struct Edge<S> {
     server: String,
     authenticator: Authenticator,
-    limiter: Arc<DefaultDirectRateLimiter>,
+    limits: Arc<Limits>,
     refusals: Arc<RefusalLog>,
     metrics: Arc<Metrics>,
     portals: PortalReporter,
@@ -112,7 +110,7 @@ impl<S> Clone for Edge<S> {
         Self {
             server: self.server.clone(),
             authenticator: self.authenticator.clone(),
-            limiter: Arc::clone(&self.limiter),
+            limits: Arc::clone(&self.limits),
             refusals: Arc::clone(&self.refusals),
             metrics: Arc::clone(&self.metrics),
             portals: self.portals.clone(),
@@ -208,11 +206,12 @@ where
 
     let edge = Edge {
         server: name.to_owned(),
-        authenticator: Authenticator::with_labels(&config.token_entries()),
-        limiter: Arc::new(RateLimiter::direct(
-            Quota::per_second(positive(config.requests_per_second))
-                .allow_burst(positive(config.burst)),
+        limits: Arc::new(Limits::new(
+            config.requests_per_second,
+            config.burst,
+            config.tokens.len(),
         )),
+        authenticator: Authenticator::with_labels(&config.token_entries()),
         refusals: Arc::new(RefusalLog::new()),
         metrics: Arc::clone(&metrics),
         portals,
@@ -461,11 +460,8 @@ where
     // The label, never the token: it says which holder this was.
     tracing::debug!(token = %label, "request authenticated");
 
-    if let Err(denied) = edge.limiter.check() {
-        let after = denied
-            .wait_time_from(governor::clock::DefaultClock::default().now())
-            .as_secs()
-            .max(1);
+    if let Err(denied) = edge.limits.check(&label, &edge.authenticator) {
+        let after = denied.retry_after;
         edge.metrics.record_rate_limited();
         if let Decision::Log {
             in_window,
@@ -477,6 +473,8 @@ where
             tracing::warn!(
                 retry_after_seconds = after,
                 token = %label,
+                bucket = denied.scope.as_str(),
+                refused_for_token_total = denied.caller_total,
                 %peer,
                 refused_to_peer_this_minute = in_window,
                 lines_left_out = suppressed,
@@ -545,14 +543,6 @@ fn origin_policy(allowed: &[String]) -> String {
     }
 }
 
-/// A rate of at least one.
-///
-/// Zero would mean "serve nothing", which nobody configures on purpose and
-/// which `governor` cannot express anyway.
-fn positive(value: u32) -> NonZeroU32 {
-    NonZeroU32::new(value).unwrap_or(NonZeroU32::MIN)
-}
-
 /// Resolve when the process is asked to stop.
 ///
 /// `SIGTERM` as well as `SIGINT`, because an orchestrator sends the first and
@@ -589,12 +579,6 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
-
-    #[test]
-    fn a_zero_rate_becomes_one_rather_than_nothing() {
-        assert_eq!(positive(0), NonZeroU32::MIN);
-        assert_eq!(positive(7).get(), 7);
-    }
 
     #[test]
     fn the_startup_line_says_which_origins_are_served() {

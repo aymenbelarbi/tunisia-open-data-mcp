@@ -386,7 +386,7 @@ It serves plain HTTP, so clients reach it through a proxy that adds HTTPS. Its s
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Listen address |
 | `TN_MCP_ALLOWED_HOSTS` | loopback names | The names clients may address the server by (the `Host` header). Set it to the hostname clients use, or their requests are refused |
 | `TN_MCP_ALLOWED_ORIGINS` | none | Web pages allowed to call the server from a browser, written `https://app.example.org:443`. A request from any other origin gets 403 |
-| `TN_MCP_RPS`, `TN_MCP_BURST` | `10`, `20` | Requests per second and burst allowance, across the whole server, not per client |
+| `TN_MCP_RPS`, `TN_MCP_BURST` | `10`, `20` | Requests per second and burst allowance for each token, and the same times the number of tokens for the whole server |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Largest request body (4 MiB) |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Time given to calls in flight at shutdown |
 | `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full report of `/readyz`, the readiness endpoint, to callers without a token |

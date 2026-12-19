@@ -1007,3 +1007,41 @@ async fn repeated_refusals_are_sampled_and_nobody_is_blocked() {
     let other = client_from("127.0.0.4");
     assert_eq!(post_as(&other, &url, Some(TOKEN)).await.status(), 200);
 }
+
+// ------------------------------------------------------------------ per-caller limits (#249)
+
+#[tokio::test]
+async fn one_tokens_flood_leaves_another_tokens_requests_succeeding() {
+    let tokens = format!("alice={TOKEN},bob={OTHER}");
+    let (url, metrics) = start(config(&[
+        ("TN_MCP_TOKEN", tokens.as_str()),
+        ("TN_MCP_RPS", "1"),
+        ("TN_MCP_BURST", "2"),
+    ]))
+    .await;
+
+    let mut limited = 0;
+    for _ in 0..12 {
+        if post(&url, Some(TOKEN)).await.status() == 429 {
+            limited += 1;
+        }
+    }
+    assert!(limited >= 8, "alice was refused only {limited} times of 12");
+
+    // Bob's own budget is whole, and the server ceiling still has room for it.
+    assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
+    assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
+    assert_eq!(metrics.snapshot().rate_limited, limited);
+}
+
+#[tokio::test]
+async fn a_single_token_still_has_the_one_global_budget() {
+    let (url, _metrics) = start(config(&[("TN_MCP_RPS", "1"), ("TN_MCP_BURST", "2")])).await;
+    let mut ok = 0;
+    for _ in 0..6 {
+        if post(&url, Some(TOKEN)).await.status() == 200 {
+            ok += 1;
+        }
+    }
+    assert!((2..=3).contains(&ok), "{ok} requests passed a burst of 2");
+}

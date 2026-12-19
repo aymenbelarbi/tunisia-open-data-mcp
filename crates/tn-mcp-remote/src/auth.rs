@@ -61,6 +61,9 @@ impl TokenSet {
 pub struct Authenticator {
     /// The accepted tokens. Swapped whole, never edited in place.
     tokens: Arc<RwLock<Arc<TokenSet>>>,
+    /// Counts swaps, so a holder of derived state (the rate-limit buckets) can tell the
+    /// tokens changed.
+    generation: Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl std::fmt::Debug for Authenticator {
@@ -130,6 +133,7 @@ impl Authenticator {
     pub fn with_labels(entries: &[TokenEntry]) -> Self {
         Self {
             tokens: Arc::new(RwLock::new(Arc::new(TokenSet::from_entries(entries)))),
+            generation: Arc::new(std::sync::atomic::AtomicU64::new(1)),
         }
     }
 
@@ -143,7 +147,17 @@ impl Authenticator {
         };
         let same = guard.entries == new.entries;
         *guard = new;
+        if !same {
+            self.generation
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
         !same
+    }
+
+    /// A number that changes whenever the set of tokens does.
+    #[must_use]
+    pub fn generation(&self) -> u64 {
+        self.generation.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     fn current(&self) -> Arc<TokenSet> {
