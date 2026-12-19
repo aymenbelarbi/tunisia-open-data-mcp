@@ -4445,6 +4445,105 @@ pub(crate) mod tests {
             portal.status
         );
     }
+    /// #161: the real spreadsheet read path, driven through a real client against a fake
+    /// portal, holds no more downloaded bytes than the file-permit ceiling however many
+    /// distinct files are asked for at once. Twelve different resources of about 1 MiB are
+    /// read together; each downloads (canned) and parses, and the process's gauge of bytes
+    /// held between download and the end of the parse must never exceed the permits times the
+    /// file size. Without the permit taken in `read_tabular` the gauge never moves and the
+    /// first assertion fails; with the permit but no cap it would reach twelve files.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    #[allow(clippy::panic, clippy::indexing_slicing)]
+    async fn resident_download_bytes_stay_under_the_ceiling_on_the_real_read_path() {
+        use rmcp::service::ServiceExt as _;
+        use tn_mcp_common::admission::DEFAULT_MAX_FILES_HELD;
+
+        const DATASET: &str = "11111111-1111-4111-8111-111111111111";
+        const CALLERS: usize = 12;
+        // About 1 MiB: 'row,value' lines of fixed width.
+        let mut csv = String::from("a,b\n");
+        while csv.len() < 1024 * 1024 {
+            csv.push_str("12345678,abcdefgh\n");
+        }
+        let size = csv.len() as u64;
+
+        let files: Vec<(String, String)> = (0..CALLERS)
+            .map(|i| {
+                (
+                    format!("bbbbbbbb-0000-4000-8000-{i:012}"),
+                    format!("https://data.example.invalid/f{i}.csv"),
+                )
+            })
+            .collect();
+        let resources: Vec<serde_json::Value> = files
+            .iter()
+            .map(|(id, url)| {
+                serde_json::json!({
+                    "id": id, "name": "f", "format": "CSV", "url": url, "package_id": DATASET,
+                })
+            })
+            .collect();
+        let package = serde_json::json!({
+            "id": DATASET, "name": "x", "title": "X", "resources": resources,
+        });
+        let base = portal_of_resources(package, resources).await;
+        let clients = [(
+            PortalId::DataGovTn,
+            loopback_client_with(&base, tn_ckan_client::Capabilities::default()),
+        )]
+        .into_iter()
+        .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+        for (_, url) in &files {
+            server.downloads.serve_canned(url, csv.clone().into_bytes());
+        }
+        let (server_io, client_io) = tokio::io::duplex(64 * 1024);
+        tokio::spawn(async move {
+            if let Ok(running) = server.serve(server_io).await {
+                let _ = running.waiting().await;
+            }
+        });
+        let client = ().serve(client_io).await.expect("handshake");
+
+        let mut calls = Vec::new();
+        for (id, _) in &files {
+            let peer = client.peer().clone();
+            let serde_json::Value::Object(arguments) =
+                serde_json::json!({ "resource_id": id, "limit": 1 })
+            else {
+                unreachable!("an object")
+            };
+            calls.push(tokio::spawn(async move {
+                peer.call_tool(
+                    rmcp::model::CallToolRequestParams::new("read_tabular_resource")
+                        .with_arguments(arguments),
+                )
+                .await
+                .expect("answered")
+            }));
+        }
+        for call in calls {
+            let result = call.await.expect("joined");
+            assert_ne!(result.is_error, Some(true), "{result:?}");
+        }
+
+        let gauges = &tn_observability::PROCESS_ADMISSION;
+        let ceiling = DEFAULT_MAX_FILES_HELD as u64 * size;
+        let peak = gauges.download_bytes_peak();
+        assert!(
+            peak >= size,
+            "the read path never counted a download as held (peak {peak})"
+        );
+        assert!(
+            peak <= ceiling,
+            "{CALLERS} callers held {peak} bytes at once, over {DEFAULT_MAX_FILES_HELD} files \
+             of {size} bytes = {ceiling}"
+        );
+        assert_eq!(gauges.download_bytes(), 0, "bytes still counted as held");
+    }
+
     /// A spreadsheet read from a recorded fixture logs a span per stage, each with a duration
     /// (#170): validating the arguments, fetching from the portal, parsing, sanitising, and
     /// serialising and size-checking the answer. A whole call through a real client and the
