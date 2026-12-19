@@ -29,6 +29,12 @@ tokio = { workspace = true, features = ["rt", "sync", "macros"] }
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 
+[[test]]
+# Its own `main`: each case runs in a copy of the test executable, so its memory peak is its
+# own (#370).
+name = "xml_cost"
+harness = false
+
 [features]
 # Live portal probes. Excluded from required CI: this portal is slow and
 # rate-sensitive, and a probe round can take minutes.

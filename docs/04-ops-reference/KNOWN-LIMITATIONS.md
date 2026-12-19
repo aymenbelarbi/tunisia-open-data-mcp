@@ -267,19 +267,25 @@ which is now read. The charges are measured constants for lopdf 0.42; the
 guard's module documentation (`crates/tn-tabular/src/pdf_guard.rs`) lists what it does not
 model, chiefly CPU time and `cff-parser`.
 
-**CPU time is bounded for the caller, not for the process.** pdf-extract decodes a form again
-each time it is drawn, so a file can spend minutes inside the memory budget. Every parse runs
-on the blocking pool, two at a time, and the caller is answered after 30 s
-(`tn_mcp_common::off_the_workers`). A thread cannot be killed, though: the abandoned parse
-runs on, holding one of the two slots, until it ends. Interim containment (#321): the slots held
-and the parses abandoned among them are counted (`parse_slots_held` and `parses_abandoned` in the
-metrics snapshot, [`OBSERVABILITY.md`](OBSERVABILITY.md)), and once two abandoned parses hold both
-slots a new read is refused at once, with a retryable `budget_exceeded` error that says every slot
-is held by an abandoned parse, instead of after waiting 30 s. A slot held by a caller who is still
-waiting is waited for as before. The bound is two, the slot count (`MAX_ABANDONED_PARSES`); keeping
-a slot free for live callers would mean a lower number, which the owner sets after measuring how
-long pathological files run. Ending the parse outright needs a separate process, an owner decision
-(#68), and remains the lasting fix.
+**CPU time is bounded for the caller, and for the two formats with confirmed blow-ups, for the
+process.** pdf-extract decodes a form again each time it is drawn, so a file can spend minutes
+inside the memory budget. Legacy XLS and PDF files are therefore parsed in a worker process,
+the server's own executable run again in a hidden mode, which the parent kills at 28 s or when
+it passes 512 MiB resident; the call fails with `budget_exceeded`, the slot is free again and
+the server keeps serving ([`parser-worker.md`](../05-architecture/parser-worker.md), #369,
+with the measurements behind the ceiling, #370). The ceiling is polled, not enforced by the
+kernel, and the macOS and Windows memory readers are not exercised by the repository's checks;
+each read costs a process start of about 15 ms. Every other parse (XLSX, CSV, the statistics
+XML, the HTML pages) still runs on the blocking pool, two at a time, and the caller is answered
+after 30 s (`tn_mcp_common::off_the_workers`). A thread cannot be killed, though: such a parse
+runs on, holding one of the two slots, until it ends. Interim containment (#321): the slots
+held and the parses abandoned among them are counted (`parse_slots_held` and `parses_abandoned`
+in the metrics snapshot, [`OBSERVABILITY.md`](OBSERVABILITY.md)), and once two abandoned parses
+hold both slots a new read is refused at once, with a retryable `budget_exceeded` error that
+says every slot is held by an abandoned parse, instead of after waiting 30 s. A slot held by a
+caller who is still waiting is waited for as before. The bound is two, the slot count
+(`MAX_ABANDONED_PARSES`); keeping a slot free for live callers would mean a lower number, which
+the owner sets after measuring how long pathological files run.
 
 ### Most of the national catalog is not row-queryable
 Only **192 of 5,157 resources (3.7%)** on data.gov.tn are `datastore_active` (every resource, enumerated 2026-08-17, superseding a 971-resource sample that read 7.5%). The
@@ -376,8 +382,9 @@ long string named by 60,000 cells in under a megabyte, was a 2.6 GB table and is
 within 300 MiB. Legitimate workbooks are far under it.
 **What this does not bound for XLS:** calamine decodes a shared formula into every cell
 that uses it, while it opens the file and before the cap is checked. A small XLS built that
-way can still use more memory than its size suggests. That stays with the owner's decision
-on keeping XLS (#68).
+way can still use more memory than its size suggests. A file that does
+this is stopped by the worker's memory ceiling and fails the call
+([`parser-worker.md`](../05-architecture/parser-worker.md)).
 
 ### Three CKAN versions, two of which do not report their version
 2.11.7 (openculture) / 2.9.7 (data.gov.tn) / 2.10.4 (agridata). `status_show` omits

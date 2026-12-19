@@ -344,8 +344,11 @@ the bound nothing is remembered, so the map cannot grow with the keys callers ch
 held in memory only, and `invalidate` clears one.
 
 A parse that passes its deadline still cannot be stopped and keeps its slot until it ends;
-remembering the failure keeps the next call from starting another. Parsing in a separate
-process is the owner decision recorded in #68 (item 13) and is not made here.
+remembering the failure keeps the next call from starting another. That holds for the parsers
+that run in-process. Legacy XLS and PDF run in a worker process that is killed at its limit
+(`took longer than N s and its worker process was stopped`, or `used N MiB of memory ...`),
+which is the same non-retryable `budget_exceeded` and is remembered the same way
+([`parser-worker.md`](parser-worker.md)).
 
 ## 12. Single-flight: one refresh per key
 

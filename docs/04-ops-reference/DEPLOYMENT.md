@@ -428,6 +428,17 @@ The metrics snapshot reports `tool_calls_in_flight`, `tool_calls_refused_busy`,
 `download_bytes_held` and `download_bytes_peak` ([`OBSERVABILITY.md`](OBSERVABILITY.md)). A value that is not
 a positive whole number is ignored, with a warning, and the default is used.
 
+## The parse worker
+
+The CKAN binaries read a legacy XLS file or a PDF in a child process: the same executable started
+with the hidden argument `--tn-parse-worker`. While such a file is read, the process list shows a
+second, short-lived process with that name, for typically well under a second; it holds up to
+512 MiB and is killed at 28 seconds or past that memory, and the tool call then fails with
+`budget_exceeded` while the server keeps serving. Nothing needs configuring, and the executable
+must stay in place while the server runs: replacing the file under a running server (an upgrade
+without a restart) makes the next legacy XLS or PDF read fail with an internal error until the
+server is restarted. Details and the measurements: [`parser-worker.md`](../05-architecture/parser-worker.md).
+
 ## Packaging notes
 
 - The native binary is the primary artifact. Every release so far ships one Linux x86_64 archive;

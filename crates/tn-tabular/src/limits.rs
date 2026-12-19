@@ -6,7 +6,7 @@
 //! much memory this process allocates".
 
 /// Bounds applied to every parse.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct IngestLimits {
     /// Largest accepted input, before any decompression.
     pub max_input_bytes: u64,

@@ -2556,7 +2556,11 @@ dependencies = [
 name = "tn-ckan-server"
 version = "1.5.1"
 dependencies = [
+ "cfb",
+ "encoding_rs",
+ "flate2",
  "futures",
+ "lopdf",
  "reqwest",
  "rmcp",
  "schemars",
@@ -2785,6 +2789,7 @@ dependencies = [
  "anyhow",
  "serde_json",
  "tn-ckan-server",
+ "tn-tabular",
 ]
 
 [[package]]

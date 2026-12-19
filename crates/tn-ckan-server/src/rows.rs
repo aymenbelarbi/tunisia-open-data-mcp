@@ -703,8 +703,12 @@ pub async fn read_tabular(
                 held.holding(bytes.len());
                 let table = tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
                     let _held = held;
-                    tn_tabular::parse_sheet(&bytes, format, &parse_with, wanted.as_deref())
-                        .map_err(ToolFailure::from)
+                    tn_tabular::isolation::parse_sheet_isolated(
+                        &bytes,
+                        format,
+                        &parse_with,
+                        wanted.as_deref(),
+                    )
                 })
                 .await?;
                 Ok::<_, ToolFailure>(ParsedFile::new(table, &url, format).with_terms(terms))
@@ -1104,20 +1108,17 @@ pub async fn read_pdf(
     let limits = IngestLimits::default().with_max_rows(pages);
     let file_at = redact_url(&url);
     tn_mcp_common::progress::phase("extracting the PDF's text");
+    // Every refusal is a fact about the document, not a fault in the request — the
+    // scanned-image case included, which is why it reaches the model as readable text
+    // rather than an opaque protocol error. A document that would expand past the budget,
+    // or that a worker could not finish, is a budget refusal, as for a spreadsheet.
     let text = tn_mcp_common::off_the_workers("reading the PDF", move || {
-        tn_tabular::extract_pdf_pages(&file.bytes[..], &limits, from_page).map_err(|e| {
-            // Every one of these is a fact about the document, not a fault in the
-            // request — including the scanned-image case, which is why it reaches
-            // the model as readable text rather than an opaque protocol error. A
-            // document that would expand past the budget is a budget refusal, as
-            // the same thing is for a spreadsheet.
-            let kind = match e {
-                tn_tabular::PdfError::DecompressionBomb { .. } => ToolErrorKind::BudgetExceeded,
-                _ => ToolErrorKind::UnsupportedResource,
-            };
-            ToolFailure::new(kind, e.to_string())
-                .suggesting(format!("The file itself is at {file_at}."))
-        })
+        tn_tabular::isolation::extract_pdf_pages_isolated(
+            &file.bytes[..],
+            &limits,
+            from_page,
+            &file_at,
+        )
     })
     .await?;
 
