@@ -161,6 +161,12 @@ release notes list it:
 | 2026-12-19 | A data-semantics reference states how numbers, nulls, dates and units behave for every tool | #234 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The tool reference lists what each tool does to the data; the decision on a transformations list is recorded | #185 | every step passed; the counts are in the pull request |
 | 2026-12-19 | **Version 1.3.0 is cut**: the workspace version, the changelog section and the README say 1.3.0 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
+| 2026-12-19 | The tool reference page described each tool's arguments, which are required, and their bounds and defaults in hand-written tables that no test compared with the | #239 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The INS documents disagreed with the code in three ways. The limits and data-model documents said dimension ids are never taken from a tool argument, although g | #253 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Figures quoted in tool descriptions, instructions, caveats and the tool reference were dated but nothing checked that they still matched their source. The CKAN  | #264 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | The client table in COMPATIBILITY.md called Claude Desktop and Cursor Tested with no version, system, date or server commit behind it. Both cells now read Expec | #175 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Ready-made configurations now exist for every client named as a v1 target. New in examples/: generic-stdio/ with an mcp.json and the one-line form for clients t | #190 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | The question was which hosted MCP clients accept a static header credential. docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md now answers it for two families from | #367 (stays open) | every step passed; the counts are in the pull request |
 
 ## What is next
 

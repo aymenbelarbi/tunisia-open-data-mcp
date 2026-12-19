@@ -2,7 +2,31 @@
 
 ## Unreleased
 
-Nothing yet.
+### The tool reference's argument tables are checked against the tool schemas (#239)
+
+`docs/04-ops-reference/TOOL-REFERENCE.md` describes each tool's arguments, which are required, and their bounds and defaults in hand-written tables. A new conformance test in `tests/conformance/tests/tool_contract_page.rs` compares every per-server row with the golden schemas: argument names, required flags, minimum, maximum, default and item caps. It fails naming the tool and the argument, and it fails when a tool has no row. A second test refuses an argument table in the README, which no longer holds one. `CONTRIBUTING.md` says where to update when a schema changes. Defaults stated only in prose, which the schemas do not carry, are not compared.
+
+### INS documentation matches the code (#253)
+
+The limits and data-model documents no longer say that dimension ids are never taken from a tool argument: `get_ins_observations` accepts other dimensions in `filters`, and every id is checked against the cube's declared dimensions before a request is sent, so an unknown id is refused instead of returning the whole 29 MB cube. A test now proves a refused call sends no `GetData` request. `TN_INS_CACHE_DIR` is documented everywhere as keeping the cube catalogue only; the indicator dictionary stays in memory. The crate documentation states six tools and where attribution is enforced.
+
+### Quoted statistics are bound to their measurements (#264)
+
+The figures that tool descriptions, server instructions and result caveats quote (the DataStore coverage percentages, the 1,452 culture rows, the 10,902 stops, the 23 of 35 PDF sample, the agricultural survey counts and the interior dataset count) are now each recomputed from the profile, resource map or constant they come from, and a test fails when the text and its source differ. The agricultural "not reconciled" caveat is built from its survey constants. The interior instructions now date the claim that the newest dataset is from 2022 (measured 2026-08-17). No figure changed.
+
+The tool reference's `find_taxi_lines` row now says what the survey shows: 1,251 lines on 2026-08-03, with 19 governorates having a file and 13 of those files holding lines (it used to say "across 19 governorates"). The culture row says the 1,452 rows are rows surveyed, not all of which map. Both rows are checked against their sources by a test.
+
+### Client support claims need a dated record (#175)
+
+The client table in `COMPATIBILITY.md` no longer says "Tested." for Claude Desktop and Cursor: both read "Expected to work, no dated test recorded", because no run of either product is recorded. A new log, `docs/07-reference/CLIENT-VERIFICATION.md`, holds the dated rows a "Tested." label needs, and a conformance test fails on a "Tested." cell without one. No client has been run from the machine that keeps the repository, and the log says so.
+
+### Client configurations for every v1 target (#190)
+
+`examples/` now has a folder for each client the project names as a target: Claude Desktop, Cursor, any other stdio client (new `generic-stdio/`) and a hosted bearer-token connector (`hosted/` now says what the connector must be given). A conformance test parses every configuration file under `examples/` and checks that it starts a program that ships. No client product has been run with these files, and the client verification log says so.
+
+### Which hosted clients accept a static header credential (#367)
+
+`docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md` records, from vendor pages read on 2026-12-19, that Claude's custom connector accepts an API key sent as an `Authorization: Bearer` header, and that ChatGPT's developer-mode page is unclear on the point. The other client families are marked "Not read". The `COMPATIBILITY.md` hosted row and `examples/hosted/` carry the date.
 
 ## v1.3.0 — 2026-12-19
 
