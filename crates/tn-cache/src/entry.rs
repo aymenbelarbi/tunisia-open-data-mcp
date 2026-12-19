@@ -95,6 +95,12 @@ impl<T> Cached<T> {
 /// **complete** values.
 #[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct StoredEntry<T> {
+    /// The on-disk format this entry was written in. A file with another number is
+    /// discarded at load, so a release that changes the stored type cannot read an old
+    /// entry as the new shape (#280). Files written before the field existed have none and
+    /// are read as version 1, the shape they have.
+    #[serde(default = "legacy_format_version")]
+    pub(crate) format_version: u32,
     /// When the value was written, in epoch seconds.
     pub(crate) cached_at_unix: u64,
     /// The value, shared: every hit hands out this `Arc`, not a copy (CODE-15).
@@ -112,6 +118,16 @@ pub(crate) struct StoredEntry<T> {
     /// numbered as they load, oldest write first.
     #[serde(skip)]
     pub(crate) order: u64,
+}
+
+/// The format entries are written in now. Raise it when the stored shape changes, even in
+/// a way that still decodes (a new field with a default): older files are then discarded
+/// at load and fetched again.
+pub(crate) const FORMAT_VERSION: u32 = 1;
+
+/// What an entry file with no `format_version` is: the shape this field was added to.
+pub(crate) const fn legacy_format_version() -> u32 {
+    1
 }
 
 /// Whether a clock reading says anything about the time. Zero is the reading of a clock
@@ -156,6 +172,7 @@ mod tests {
 
     fn entry(at: u64) -> StoredEntry<&'static str> {
         StoredEntry {
+            format_version: FORMAT_VERSION,
             cached_at_unix: at,
             value: Arc::new("v"),
             terms_refs: Vec::new(),

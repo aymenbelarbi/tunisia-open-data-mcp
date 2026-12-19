@@ -218,9 +218,32 @@ Entries that no longer decode are skipped with a warning at load rather than fai
 open. A cache is a performance artifact; a schema change should cost one refetch, not a
 process that will not start.
 
+**A persisted entry carries a format version (#280).** Every file holds `format_version`
+beside the stored time and the value. A file with another number is discarded at open,
+counted (`other_version` in the "opened persisted cache" log line) and fetched again, so a
+release that changes the stored type in a way that still decodes, such as a new field with a
+default, cannot load old entries as the new shape. Raise `FORMAT_VERSION` in
+`crates/tn-cache/src/entry.rs` with such a change. A file written before the field existed
+has none and is read as version 1. A file over 64 MiB is skipped from its metadata, without
+being read (see the ownership section above).
+
+**What guards the files is the directory, not a checksum.** ADR-0009 decided it: the cache
+directory is private to the user running the server and refused otherwise, so the entry has
+no hash or MAC. Anyone who can write that directory as that user can already change the
+server, so a checksum would add nothing against them.
+
+**Writes and deletions of entry files go one at a time, and memory decides.** A file is
+written only if the entry it holds is still the one in memory, and an eviction deletes a
+file only if the key has not been inserted again since. So two concurrent inserts of one
+key leave the newer value on disk, and a re-inserted key's file survives the eviction that
+came before it.
+
 ## 7. Cache keys are validated, not trusted
 
-Entry files are named after their key, verbatim — not hashed. A hash would have to stay
+Entry files are named after their key, verbatim — not hashed. Keys that differ only by
+letter case would share one file on a case-insensitive filesystem, so an entry whose key has
+an upper-case letter is kept in memory only and never written (#280); the persisted INS
+catalogue key is lower-case, and a file with an upper-case name is ignored at open. A hash would have to stay
 byte-stable across compiler and dependency upgrades for a persisted cache to remain
 readable, and `DefaultHasher` explicitly does not promise that. Legible filenames also make
 a cache directory inspectable during an incident.
