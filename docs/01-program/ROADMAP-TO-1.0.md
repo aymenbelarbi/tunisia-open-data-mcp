@@ -142,6 +142,14 @@ release notes list it:
 | 2026-12-19 | The remote edge's rate limit is kept per token, with a server-wide ceiling behind it | #249 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Every drift signal in the operations reference is now emitted, and the interior server reports markup changes | #205 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | A parse that outlives its caller is counted, and a full set of such parses is reported at once | #321 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The documents and the binaries' own notes said the bundled server can answer from a sibling portal or fall back between portals when one is down. No code does t | #156 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Integrators could not learn what limit counts, how answers are ordered or which fields may be missing without reading scattered text. The tool reference now has | #215 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Nothing stated in one place which operations each tool supports, where they run or which cap applies, and the same argument name means different things on diffe | #216 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The README Licence section generalised the stated terms and named no per-source values. It now has a table with one row per served source: the licence value fou | #182 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Section 9 of the cache policy and the cache-refresh runbook promised an operator refresh command and refresh on drift signals, neither of which exists in code.  | #187 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The remote edge limits the total time a request body may take to arrive | #297 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The remote edge refuses zero limits, trims the transport value and pauses after accept failures | #298 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The hosted example ships no token, and the server refuses placeholder tokens | #248 | every step passed; the counts are in the pull request |
 
 ## What is next
 
