@@ -115,7 +115,9 @@ pub enum StartupError {
 /// [`ConfigError`] if, and only if, `TN_MCP_TRANSPORT` asks for HTTP and the
 /// rest of the configuration will not support it.
 pub fn preflight() -> Result<(), ConfigError> {
-    if Transport::from_env() == Transport::Http {
+    // Decided without `from_env`, which warns about an unrecognised value: the serve path
+    // reads it again and warns once there (#298).
+    if Transport::decide(std::env::var("TN_MCP_TRANSPORT").ok().as_deref()) == Transport::Http {
         RemoteConfig::from_env()?;
     }
     Ok(())
