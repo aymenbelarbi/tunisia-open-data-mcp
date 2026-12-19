@@ -6,10 +6,13 @@ The question ([ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-ident
 the remote mode of these servers understands. The answer has to come from the vendors' own
 documentation, read on a stated date.
 
-**State on 2026-12-19: not answered.** The pages could not be read. This record was written
-from the repository alone, with no network access to any vendor's documentation, and states no
-vendor behaviour. Every row below says "Not read" and none says "accepts" or "refuses". Where
-this document and a vendor's current page differ, the page wins.
+**State on 2026-12-19: partly answered.** Two vendor pages were read on that date: Claude's
+custom-connector page (accepts an API key sent as `Authorization: Bearer`) and OpenAI's
+developer-mode page for ChatGPT (unclear: it says to pick an authentication mechanism and
+describes only OAuth). The OpenAI API guide for remote MCP tools was also read on that date; it
+passes an `authorization` field it describes as an OAuth access token, which is a request
+parameter for developers and not a connector setting, so it is not a row. The rows marked "Not
+read" were not read. Where this document and a vendor's current page differ, the page wins.
 
 ## What the server needs from a client
 
@@ -27,18 +30,18 @@ sending the operator through an OAuth sign-in.
 
 One row per hosted client family. A row is filled only by reading the vendor's documentation
 page and writing down the address, the date read and the sentence that decides the answer.
-"Not read" is the only honest entry until then.
+"Not read" is the only honest entry until a page has been read.
 
 | Client family | Static header credential | Page read | Date read | Deciding sentence |
 |---|---|---|---|---|
-| Claude, custom connector | Not read | none | none | none |
-| ChatGPT, connector or developer mode | Not read | none | none | none |
+| Claude, custom connector | Accepts | https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp | 2026-12-19 | "If you chose 'API key,' paste the key and choose how to send it under Send as. 'Authorization: Bearer' adds 'Bearer' for you." |
+| ChatGPT, connector or developer mode | Unclear | https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta | 2026-12-19 | "Pick the authentication mechanism, if applicable." The page names no static header or API key option; only OAuth is described. |
 | A deep-research client | Not read | none | none | none |
 | An agent platform that hosts MCP servers | Not read | none | none | none |
 
 ## To finish this
 
-Someone with network access reads each vendor's current MCP or connector page, then replaces
+Someone reads the vendor's current MCP or connector page for each remaining "Not read" row, then replaces
 "Not read" with `Accepts`, `Refuses` or `Unclear`, and fills the page address, the date and the
 quoted sentence. The client table in
 [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients) then carries the date of that read

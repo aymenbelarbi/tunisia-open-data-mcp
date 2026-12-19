@@ -99,8 +99,8 @@ version, so this folder names no menu path. What the connector needs from this s
   issued for that client application.
 
 A client that offers only an OAuth sign-in cannot connect: it is not a v1 target. Which
-hosted clients let you set a static header at all has not been read from vendor
-documentation; see
+hosted clients let you set a static header at all was read from two vendors' pages on
+2026-12-19 (Claude: yes; ChatGPT: unclear) and not read for the rest; see
 [`HOSTED-CLIENT-CREDENTIALS.md`](../../docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md). No
 hosted client has been run against this server; the
 [client verification log](../../docs/07-reference/CLIENT-VERIFICATION.md#hosted) says so.
