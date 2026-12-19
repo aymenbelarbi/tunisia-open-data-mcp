@@ -26,6 +26,18 @@ pub enum CacheError {
         owner: String,
     },
 
+    /// The cache directory is not private to the user running the server (#320).
+    ///
+    /// Another user's directory, or one other users can write to, could hold planted
+    /// entries that would be served as portal data.
+    #[error("cache directory {dir} is not safe to use: {reason}")]
+    UnsafeDirectory {
+        /// The refused directory.
+        dir: PathBuf,
+        /// What is wrong with it, and the fix.
+        reason: String,
+    },
+
     /// The cache directory could not be read or written.
     #[error("cache I/O failed at {path}: {source}")]
     Io {

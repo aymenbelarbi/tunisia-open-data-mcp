@@ -308,10 +308,7 @@ impl RemoteConfig {
     /// default token is not an option this function offers, and neither is serving
     /// without one.
     pub fn from_env() -> Result<Self, ConfigError> {
-        Self::resolve_with(
-            |key| std::env::var(key).ok(),
-            |path| std::fs::read_to_string(path).map_err(|e| e.to_string()),
-        )
+        Self::resolve_with(|key| std::env::var(key).ok(), crate::tokens::read_checked)
     }
 
     /// [`Self::from_env`] with the environment injected.

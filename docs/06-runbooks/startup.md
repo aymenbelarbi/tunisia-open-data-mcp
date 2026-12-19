@@ -33,7 +33,9 @@ opens its disk cache at startup when `TN_INS_CACHE_DIR` is set: it takes an oper
 lock on `.owner.lock` (`DiskStore::open`), so a second process on the same directory gets
 `CacheError::AlreadyOwned`, logs a warning and runs from memory rather than corrupting the
 first one's state. The kernel releases the lock when its process ends, however it ends, so a
-crash leaves nothing to delete by hand. The other servers cache in memory.
+crash leaves nothing to delete by hand. It also checks the directory first: one that belongs
+to another user, or that group or others can write to, is refused and the server runs from
+memory (`DEPLOYMENT.md`, "The cache directory is checked"). The other servers cache in memory.
 
 **Resource maps are not checked at startup.** The openculture and transport maps
 (`crates/tn-ckan-server/resources/*.toml`) are compiled in and validated against the live

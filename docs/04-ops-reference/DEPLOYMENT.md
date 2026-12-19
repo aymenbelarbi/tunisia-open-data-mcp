@@ -70,7 +70,7 @@ Shared by both modes:
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included; unset, it stops at `info` whatever `RUST_LOG` says. See [OBSERVABILITY.md](OBSERVABILITY.md) |
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal fingerprints persist; see `OBSERVABILITY.md` |
 | `TN_DRIFT_ACCEPT` | unset | Set to `1` for one start to record the capability changes it reports as the new baseline; until then a reported change is reported again at every start |
-| `TN_INS_CACHE_DIR` | unset | `tn-ins-mcp` only: persist the catalogue of INS cubes (78 on 2026-08-01) across restarts |
+| `TN_INS_CACHE_DIR` | unset | `tn-ins-mcp` only: persist the catalogue of INS cubes (78 on 2026-08-01) across restarts. The directory must belong to the user running the server and not be writable by others; see [The cache directory is checked](#the-cache-directory-is-checked) |
 | `TN_MCP_TRANSPORT` | `stdio` | `http` selects remote mode |
 
 An unrecognised `TN_MCP_TRANSPORT` falls back to **stdio**. That direction is
@@ -101,6 +101,27 @@ over a portal that has been taken down once already in this project by
 unthrottled requests, and refreshing is an operator's decision about staleness,
 not an answer to a user's question.
 
+#### The cache directory is checked
+
+A directory the server creates is made `0700`. One that already exists is checked when it is
+opened (ADR-0009, decision 6; a private directory is the control, no hash is stored):
+
+- **Refused**: a directory that belongs to another user, or that its group or other users can
+  write to. The INS server logs `cannot use the disk cache; continuing in memory` with the
+  reason and runs without persistence. Fix: `chmod 700 "$TN_INS_CACHE_DIR"` and make sure the
+  server's user owns it.
+- **Used, with a warning**: a directory others can read but not write (a `0755` one made
+  before this check existed). `chmod 700` it.
+- **Entry files skipped**, with a warning and without being deleted: one that is a link or not
+  a regular file, belongs to another user, is writable by group or others, or is over
+  64 MiB. A skipped entry costs one refetch.
+- **The stored write time is not taken at its word.** An entry ages from the older of the time
+  written inside it and its file's modification time, so a file forged to say it was written
+  just now is not served as fresh once its file is old.
+
+The checks need Unix permissions. On Windows only the file type and size apply, and the
+directory's access control is the operator's to set.
+
 ## Remote mode
 
 ### Required
@@ -126,7 +147,7 @@ removed before the first release (ADR-0001, ADR-0007), and a start with
 | Variable | Default | Notes |
 |---|---|---|
 | `TN_MCP_TOKEN` | *required* unless the next is set | Comma-separated; every listed token is accepted. At least 32 characters and 8 different ones each: `openssl rand -hex 32`. A token containing a known placeholder text (`replace-me`, `change-me`, `your-token` and similar) is refused, and the error does not print it; `examples/hosted/env.example` ships with no token value, and a test keeps it so |
-| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated; a line may be `label=token`, and blank lines, `#` comment lines and a leading byte-order mark are skipped. Read at startup and again whenever the file changes (see [Token rotation](#token-rotation-and-compromise)). Keeps them out of the environment, where `docker inspect` and `/proc/<pid>/environ` show them. Setting this and `TN_MCP_TOKEN` is refused |
+| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated; a line may be `label=token`, and blank lines, `#` comment lines and a leading byte-order mark are skipped. Read at startup and again whenever the file changes (see [Token rotation](#token-rotation-and-compromise)). Keeps them out of the environment, where `docker inspect` and `/proc/<pid>/environ` show them. Setting this and `TN_MCP_TOKEN` is refused. The file is checked at start and at every reload: see [The token file is checked](#the-token-file-is-checked) |
 | `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full `/readyz` report to callers without a token; see [Endpoints](#endpoints) |
 | `TN_MCP_AUTH` | `bearer` | The only value. `public` (removed) and anything else refuse to start |
 | `TN_MCP_PUBLIC_ACK` | unset | Removed with public mode. Setting it refuses to start, with a message that says why |
@@ -232,6 +253,18 @@ in [`OBSERVABILITY.md`](OBSERVABILITY.md)) and after that one in a hundred is, e
 saying how many were left out (`lines_left_out`); the counters still count every refusal. **Nobody is blocked** for failing authentication: behind a reverse
 proxy the peer address is the proxy's, and refusing it would lock out every client behind
 it. Find a prober in the log, then block its address at the proxy or the firewall.
+
+### The token file is checked
+
+`TN_MCP_TOKEN_FILE` is held to the same checks when it is read at start and each time it is
+read again. It is **refused** when it is not a regular file, is over 64 KiB, can be written by
+its group or by other users (whoever can add a line can mint a token), or belongs to a user who
+is neither the one running the server nor root. At start the server does not start; on a reload
+the previous tokens stay in force and one warning gives the reason. It is **used with a
+warning** when other users can read it, since container secrets are often mounted `0444`;
+`chmod 600` it where you can. Ownership is checked where `/proc` names the process's user
+(Linux); on other systems the writable and size checks still apply, and none of them apply
+where there are no Unix permissions.
 
 ### Token rotation and compromise
 

@@ -38,6 +38,8 @@ On Linux and macOS the error names the process that holds the lock, read from th
 Windows it says only "another process": the holder's lock covers the file's bytes, and
 Windows refuses other handles' reads of a locked range.
 
+The directory must also be the server user's alone to write (#320, ADR-0009 decision 6): a directory of another user or one that group or others can write to is refused at open, an entry file that is not a regular file, belongs to another user, is writable by others or is over 64 MiB is skipped, and an entry ages from the older of its stored time and its file's modification time. `docs/04-ops-reference/DEPLOYMENT.md` describes each.
+
 The kernel releases the lock when the process ends, however it ends, so a crash leaves
 nothing behind to clear. Until 2026-12-07 ownership was the lock file's *existence*,
 removed on drop, and this section promised that a crash would make the next start fail

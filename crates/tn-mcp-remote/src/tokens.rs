@@ -123,6 +123,97 @@ pub fn parse(text: &str) -> Result<Vec<TokenEntry>, ConfigError> {
     Ok(entries)
 }
 
+/// The largest token file read, in bytes. A token is about 70 bytes, so this holds hundreds;
+/// a larger file is a mistake or a planted one (#320).
+pub const MAXIMUM_FILE_BYTES: u64 = 64 * 1024;
+
+/// What a look at the token file's metadata found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FileCheck {
+    /// Nothing to say.
+    Fine,
+    /// Usable, but worth a warning: readable by other users. Docker and Kubernetes secrets
+    /// are often mounted `0444` and owned by root, so this is a warning, not a refusal.
+    Warn(String),
+}
+
+/// Judge a token file by its metadata, at start-up and at every reload (#320, ADR-0007).
+///
+/// Refused: not a regular file, larger than [`MAXIMUM_FILE_BYTES`], writable by its group or
+/// by everyone (whoever can add a line can mint a token), and, where the platform says who
+/// the process is, owned by neither that user nor root. Warned: readable by group or others.
+/// Without Unix permissions only the file type and size are checked.
+///
+/// # Errors
+///
+/// The reason, without any token, when the file must not be used.
+pub fn check_file(meta: &std::fs::Metadata) -> Result<FileCheck, String> {
+    if !meta.is_file() {
+        return Err("the token file is not a regular file".to_owned());
+    }
+    if meta.len() > MAXIMUM_FILE_BYTES {
+        return Err(format!(
+            "the token file is {} bytes, over the {MAXIMUM_FILE_BYTES} byte limit",
+            meta.len()
+        ));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+        let mode = meta.permissions().mode() & 0o777;
+        if mode & 0o022 != 0 {
+            return Err(format!(
+                "the token file has mode {mode:03o}, so users other than its owner can change \
+                 the tokens; run `chmod 600` on it"
+            ));
+        }
+        if let Some(me) = process_uid()
+            && meta.uid() != me
+            && meta.uid() != 0
+        {
+            return Err(format!(
+                "the token file belongs to user {}, who is neither the user running the \
+                 server ({me}) nor root",
+                meta.uid()
+            ));
+        }
+        if mode & 0o044 != 0 {
+            return Ok(FileCheck::Warn(format!(
+                "the token file has mode {mode:03o}, readable by other users; run `chmod 600` on it"
+            )));
+        }
+    }
+    Ok(FileCheck::Fine)
+}
+
+/// Who this process is, where `/proc` says (Linux). The workspace forbids `unsafe`, so
+/// `geteuid` is not called; elsewhere the owner check is skipped.
+#[cfg(unix)]
+fn process_uid() -> Option<u32> {
+    use std::os::unix::fs::MetadataExt as _;
+    std::fs::metadata("/proc/self").ok().map(|m| m.uid())
+}
+
+/// Read the token file for start-up: checked by [`check_file`], then read, at most
+/// [`MAXIMUM_FILE_BYTES`] of it. A warning is logged, never a token.
+///
+/// # Errors
+///
+/// The reason the file may not be used, as text for [`ConfigError::TokenFile`].
+pub fn read_checked(path: &str) -> Result<String, String> {
+    use std::io::Read as _;
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let meta = file.metadata().map_err(|e| e.to_string())?;
+    if let FileCheck::Warn(warning) = check_file(&meta)? {
+        tracing::warn!(path, "{warning}");
+    }
+    let mut text = String::new();
+    file.take(MAXIMUM_FILE_BYTES + 1)
+        .read_to_string(&mut text)
+        .map_err(|e| e.to_string())?;
+    Ok(text)
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
@@ -218,5 +309,96 @@ mod tests {
     fn debug_never_prints_a_token() {
         let rendered = format!("{:?}", parse(A).unwrap());
         assert!(!rendered.contains(A), "{rendered}");
+    }
+    /// A token file is checked for type, size, who may write it and who owns it, at start-up
+    /// and on reload alike (#320, ADR-0007).
+    #[cfg(unix)]
+    mod file_checks {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        use super::super::{FileCheck, MAXIMUM_FILE_BYTES, check_file, read_checked};
+
+        const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+        fn file(name: &str, mode: u32, body: &str) -> std::path::PathBuf {
+            let dir = std::env::temp_dir().join(format!(
+                "tn-tokens-{}-{name}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            ));
+            std::fs::create_dir_all(&dir).unwrap();
+            let path = dir.join("tokens");
+            std::fs::write(&path, body).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+            path
+        }
+
+        fn meta(path: &std::path::Path) -> std::fs::Metadata {
+            std::fs::metadata(path).unwrap()
+        }
+
+        #[test]
+        fn an_owner_only_file_is_fine() {
+            let path = file("fine", 0o600, TOKEN);
+            assert_eq!(check_file(&meta(&path)), Ok(FileCheck::Fine));
+            assert_eq!(read_checked(path.to_str().unwrap()).unwrap(), TOKEN);
+        }
+
+        #[test]
+        fn a_file_others_can_read_is_used_with_a_warning() {
+            for mode in [0o640, 0o604, 0o644] {
+                let path = file("readable", mode, TOKEN);
+                assert!(
+                    matches!(check_file(&meta(&path)), Ok(FileCheck::Warn(w)) if w.contains("readable by other users")),
+                    "{mode:o}"
+                );
+                assert!(read_checked(path.to_str().unwrap()).is_ok(), "{mode:o}");
+            }
+        }
+
+        #[test]
+        fn a_file_others_can_write_is_refused_at_start() {
+            for mode in [0o620, 0o602, 0o666] {
+                let path = file("writable", mode, TOKEN);
+                let reason = read_checked(path.to_str().unwrap()).unwrap_err();
+                assert!(
+                    reason.contains("can change the tokens"),
+                    "{mode:o}: {reason}"
+                );
+                assert!(!reason.contains(TOKEN));
+            }
+        }
+
+        #[test]
+        fn an_oversized_file_is_refused_and_not_read() {
+            let big = "x".repeat(usize::try_from(MAXIMUM_FILE_BYTES).unwrap() + 1);
+            let path = file("big", 0o600, &big);
+            let reason = read_checked(path.to_str().unwrap()).unwrap_err();
+            assert!(reason.contains("byte limit"), "{reason}");
+        }
+
+        #[test]
+        fn a_directory_is_not_a_token_file() {
+            let dir = file("dir", 0o600, TOKEN).parent().unwrap().to_path_buf();
+            assert!(
+                check_file(&meta(&dir))
+                    .unwrap_err()
+                    .contains("not a regular file")
+            );
+        }
+
+        #[test]
+        fn a_file_of_another_ordinary_user_is_refused() {
+            let path = file("foreign", 0o600, TOKEN);
+            if std::os::unix::fs::chown(&path, Some(54_321), None).is_err() {
+                eprintln!("skipped: cannot chown here");
+                return;
+            }
+            let reason = check_file(&meta(&path)).unwrap_err();
+            assert!(reason.contains("belongs to user 54321"), "{reason}");
+        }
     }
 }

@@ -159,7 +159,9 @@ Keep declared coverage, actual coverage, and availability flags separate.
   not a file, because `Cache::open` takes a single-owner lockfile inside it. Unset, the
   catalogue lives in memory and is refetched on the next start; it is opt-in so a
   stdio server spawned by a desktop client does not scatter state through a home
-  directory uninvited.
+  directory uninvited. The directory is created `0700`; an existing one that belongs to another
+  user or that group or others can write to is refused and the catalogue stays in memory
+  (ADR-0009; `docs/04-ops-reference/DEPLOYMENT.md`).
 
 `TN_INS_BASE_URL`, `TN_INS_RPS` and `TN_INS_CATALOGUE_CACHE_PATH` were specified and are **not implemented**:
 the portal host is a compiled security control and the rate limit is a portal profile in `tn-http`, and the cache path became

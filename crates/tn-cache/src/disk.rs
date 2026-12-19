@@ -56,6 +56,8 @@ static WRITES: AtomicU64 = AtomicU64::new(0);
 #[derive(Debug)]
 pub(crate) struct DiskStore {
     dir: PathBuf,
+    /// The user the directory and its entry files must belong to.
+    owner: crate::private::Owner,
     /// Holding it holds the lock.
     lock: File,
     /// A test holds the one permit to keep writes from finishing.
@@ -67,12 +69,13 @@ impl DiskStore {
     /// Take ownership of `dir`, creating it if necessary.
     pub(crate) async fn open(dir: impl AsRef<Path>) -> Result<Self, CacheError> {
         let dir = dir.as_ref().to_path_buf();
-        tokio::fs::create_dir_all(&dir)
-            .await
-            .map_err(|source| CacheError::Io {
-                path: dir.clone(),
-                source,
-            })?;
+        // Created owner-only, then held to the same standard whether it was just made or
+        // was already there (#320, ADR-0009 decision 6).
+        crate::private::create_private_dir(&dir).map_err(|source| CacheError::Io {
+            path: dir.clone(),
+            source,
+        })?;
+        let owner = crate::private::check_dir(&dir)?;
 
         // Local, small and once per process: done in place rather than handed to
         // a blocking thread.
@@ -96,6 +99,7 @@ impl DiskStore {
         remove_stray_staging_files(&dir);
         Ok(Self {
             dir,
+            owner,
             lock,
             #[cfg(test)]
             pause: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
@@ -220,6 +224,13 @@ impl DiskStore {
                 continue;
             };
 
+            // Checked before it is read: a file of another user, writable by others, not a
+            // regular file or over the cap is not trusted to be what this process wrote.
+            if let Some(reason) = crate::private::refuse_entry(&path, self.owner) {
+                tracing::warn!(file = %file_name, %reason, "ignoring cache file that is not safe to read");
+                continue;
+            }
+
             let bytes = match tokio::fs::read(&path).await {
                 Ok(b) => b,
                 Err(source) => {
@@ -229,7 +240,21 @@ impl DiskStore {
             };
 
             match serde_json::from_slice::<StoredEntry<T>>(&bytes) {
-                Ok(entry) => entries.push((key, entry)),
+                Ok(mut entry) => {
+                    // The stored time is the file's own claim. A file cannot have been
+                    // written before its modification time says, so a stored time later
+                    // than that is a forgery or a copy, and the older of the two ages it.
+                    if let Some(written) = crate::private::modified_unix(&path)
+                        && written < entry.cached_at_unix
+                    {
+                        tracing::warn!(
+                            file = %file_name,
+                            "cache entry claims a write time later than its file's; aging it by the file's"
+                        );
+                        entry.cached_at_unix = written;
+                    }
+                    entries.push((key, entry));
+                }
                 Err(source) => {
                     tracing::warn!(
                         file = %file_name,

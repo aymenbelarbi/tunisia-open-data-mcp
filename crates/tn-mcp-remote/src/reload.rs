@@ -69,8 +69,11 @@ impl TokenFileWatcher {
 
     /// Look at the file once, and reload it if it changed.
     pub async fn poll(&mut self) -> Outcome {
-        let stamp = match tokio::fs::metadata(&self.path).await {
-            Ok(meta) => (meta.modified().ok(), meta.len()),
+        let (meta, stamp) = match tokio::fs::metadata(&self.path).await {
+            Ok(meta) => {
+                let stamp = (meta.modified().ok(), meta.len());
+                (meta, stamp)
+            }
             Err(e) => {
                 // Do not forget the old stamp: a file that comes back unchanged is not news.
                 return self.refuse(format!("cannot look at the token file: {}", e.kind()), None);
@@ -78,6 +81,12 @@ impl TokenFileWatcher {
         };
         if self.stamp == Some(stamp) {
             return Outcome::Unchanged;
+        }
+        // The same ownership, permission and size checks as at start (#320, ADR-0007).
+        match tokens::check_file(&meta) {
+            Ok(tokens::FileCheck::Fine) => {}
+            Ok(tokens::FileCheck::Warn(warning)) => tracing::warn!("{warning}"),
+            Err(reason) => return self.refuse(reason, Some(stamp)),
         }
         let text = match tokio::fs::read_to_string(&self.path).await {
             Ok(text) => text,
@@ -215,6 +224,49 @@ mod tests {
         assert!(matches!(watcher.poll().await, Outcome::Kept { .. }));
         assert_eq!(watcher.poll().await, Outcome::Unchanged);
         assert!(auth.check(Some(&bearer(A))).is_ok());
+    }
+
+    /// A reload applies the start-up checks: a file others can write, or an oversized one, is
+    /// not read and the last good set stays (#320).
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_file_that_fails_the_start_up_checks_is_not_reloaded() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let dir = tempdir();
+        let path = dir.join("tokens");
+        std::fs::write(&path, format!("{A}\n")).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let auth = Authenticator::with_labels(&tokens::parse(A).unwrap());
+        let mut watcher = TokenFileWatcher::new(auth.clone(), &path);
+        let _ = watcher.poll().await;
+
+        // Writable by others, holding a valid new set.
+        std::fs::write(&path, format!("{B}\n")).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o666)).unwrap();
+        let outcome = watcher.poll().await;
+        assert!(
+            matches!(&outcome, Outcome::Kept { reason } if reason.contains("can change the tokens")),
+            "{outcome:?}"
+        );
+        assert!(auth.check(Some(&bearer(A))).is_ok());
+        assert!(auth.check(Some(&bearer(B))).is_err());
+
+        // Oversized.
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let big = format!("{B}\n{}", "#".repeat(70_000));
+        std::fs::write(&path, big).unwrap();
+        let outcome = watcher.poll().await;
+        assert!(
+            matches!(&outcome, Outcome::Kept { reason } if reason.contains("byte limit")),
+            "{outcome:?}"
+        );
+        assert!(auth.check(Some(&bearer(A))).is_ok());
+
+        // Back inside the rules, the new set is taken.
+        std::fs::write(&path, format!("{B}\n")).unwrap();
+        assert_eq!(watcher.poll().await, Outcome::Reloaded { tokens: 1 });
+        assert!(auth.check(Some(&bearer(B))).is_ok());
     }
 
     fn tempdir() -> std::path::PathBuf {

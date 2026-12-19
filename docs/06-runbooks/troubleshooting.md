@@ -53,7 +53,18 @@ sections after this one are for an operator or a developer looking at a portal.
 |---|---|---|
 | The server refuses to start | No token in `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE`, a token that is too short, or an entry in `TN_MCP_ALLOWED_ORIGINS` that is not `null` or a scheme, host and port | `export TN_MCP_TOKEN=$(openssl rand -hex 32)`; write origins as `https://app.example.org:443`, or `:*` for any port |
 | Every request to a hosted server is refused, while `/readyz` answers | `TN_MCP_ALLOWED_HOSTS` is still loopback only | Set it to the hostname clients use ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md)) |
+| The server refuses to start naming `TN_MCP_TOKEN_FILE`, or logs `token file not reloaded` with a mode, an owner or a size | The file can be written by its group or others, belongs to another user, or is over 64 KiB | `chmod 600` the file and give it to the server's user (or root) ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#the-token-file-is-checked)) |
 | A client's connection is closed after ten seconds | The connection made no request in that time, or stopped sending a request or reading a response for that long | An MCP client does not do this. A browser page calling the server also needs a proxy that answers CORS preflights, which the server does not |
+
+## INS: `cannot use the disk cache; continuing in memory`
+
+The INS server logs this at start when `TN_INS_CACHE_DIR` names a directory that belongs to
+another user or that group or other users can write to, or that another process holds. The
+catalogue is then kept in memory only and fetched again at each start. For a directory
+that is refused, `chmod 700` it and make the server's user its owner
+([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#the-cache-directory-is-checked)). A line
+`ignoring cache file that is not safe to read` names one entry that was skipped for its owner,
+mode, type or size.
 
 ## "This server is busy": calls refused at once
 
