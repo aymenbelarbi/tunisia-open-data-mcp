@@ -4451,7 +4451,9 @@ pub(crate) mod tests {
     /// read together; each downloads (canned) and parses, and the process's gauge of bytes
     /// held between download and the end of the parse must never exceed the permits times the
     /// file size. Without the permit taken in `read_tabular` the gauge never moves and the
-    /// first assertion fails; with the permit but no cap it would reach twelve files.
+    /// first assertion fails; with the permit but no cap it would reach twelve files. The
+    /// client is unpaced: at the default four requests a second the callers reach the permit
+    /// one at a time and the ceiling is never approached, whatever the cap.
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     #[allow(clippy::panic, clippy::indexing_slicing)]
     async fn resident_download_bytes_stay_under_the_ceiling_on_the_real_read_path() {
@@ -4460,6 +4462,8 @@ pub(crate) mod tests {
 
         const DATASET: &str = "11111111-1111-4111-8111-111111111111";
         const CALLERS: usize = 12;
+        // The test says nothing unless more callers ask than there are permits.
+        assert!(DEFAULT_MAX_FILES_HELD < CALLERS);
         // About 1 MiB: 'row,value' lines of fixed width.
         let mut csv = String::from("a,b\n");
         while csv.len() < 1024 * 1024 {
@@ -4489,7 +4493,7 @@ pub(crate) mod tests {
         let base = portal_of_resources(package, resources).await;
         let clients = [(
             PortalId::DataGovTn,
-            loopback_client_with(&base, tn_ckan_client::Capabilities::default()),
+            loopback_client_unpaced(&base, tn_ckan_client::Capabilities::default()),
         )]
         .into_iter()
         .collect();
