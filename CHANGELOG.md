@@ -2,7 +2,21 @@
 
 ## Unreleased
 
-Nothing yet.
+### Added — the server refuses excess work at once instead of queueing it, and bounds the downloaded files it holds (#161)
+
+- **Why.** Nothing capped the tool calls in flight, a portal that never answered held one connection per caller for up to ten minutes, and a spreadsheet was fully downloaded before its caller asked for a parsing slot, so ten callers asking for ten large files held ten buffers while two were parsed.
+- **What a caller sees.** A call that arrives when the server already has `TN_MCP_MAX_IN_FLIGHT` calls running (default 32), or `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` for the same portal (default 16), fails at once with a retryable `budget_exceeded` error that names the limit; the tool does not run and no portal is contacted. A spreadsheet or PDF read waits up to 15 s for one of `TN_MCP_MAX_FILES_HELD` places (default 4) before it downloads, and is refused, retryable, if none comes free. A request that waits more than 20 s for a portal's rate limit now fails with a retryable error instead of queueing until its whole time budget; it is not counted against the portal.
+- **What an operator sees.** The metrics snapshot reports `tool_calls_in_flight`, `tool_calls_refused_busy`, `download_bytes_held` and `download_bytes_peak`. The defaults are first guesses, to be tuned after measuring a real deployment. The spreadsheet parser no longer copies the downloaded bytes a second time.
+
+### Added — per-stage spans, per-tool response bytes and in-flight calls, and an ordered cumulative latency histogram (#170)
+
+- **Why.** A tool call logged one span, so an operator could tell which tool was slow and not which part of it; the metrics had no size or concurrency series; and the latency histogram was a map whose keys serialised out of numeric order, with per-bucket counts a Prometheus exporter could not use.
+- **What an operator sees.** With `RUST_LOG=debug` (they are not written at the default `info`, so the log does not grow), each call logs a `stage finished` line with `duration_us` for its `validate`, `upstream_fetch` (host only), `parse`, `sanitise`, `serialise` and `size_check` stages. Each tool's metrics gain `in_flight`, `response_bytes_total` and `response_bytes_max`. `latency_buckets_ms` is now an ordered list of `{le_ms, count}` with cumulative counts (this changes the shape of that metrics field, which is read by no tool). `docs/04-ops-reference/OBSERVABILITY.md` says how P50, P95 and P99 are read from the buckets and how far to trust them.
+
+### Fixed — the drift baseline is written safely by several processes, and a reported change stays reported (#240)
+
+- **Why.** Every CKAN binary on a machine shares one baseline file, each loads the whole file and saves it back, so two started together could lose each other's portals or collide on one staging name, and a failed write left its staging file. A capability change was also recorded in the same call that reported it, so one warning line nobody read made it the new normal.
+- **What an operator sees.** The baseline is updated under an advisory lock (`drift-baseline.json.lock`, waited for at most two seconds, then skipped with a warning), through a staging file of its own that is flushed, renamed and removed on failure; stray staging files are cleared by the next update. A portal whose extensions differ from the accepted baseline is now reported at every start until you accept it, with one start under `TN_DRIFT_ACCEPT=1` (or by deleting the file). A change is counted once per process, not at each five-minute re-check. The update runs off the async workers. See `docs/04-ops-reference/OBSERVABILITY.md`.
 
 ## v1.2.0 — 2026-12-19
 
