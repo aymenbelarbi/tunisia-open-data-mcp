@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Fixed — text a client or a portal sent can no longer forge a log line (#222)
+
+In the human log format, a value recorded as written was written exactly as it came. The tool name of a call is such a value, and it is logged before it is checked against the tool list. A client that sent a tool name holding a line break got a second log line the server never wrote, and a terminal escape in the name reached the operator's terminal.
+
+- **Now:** the human format writes every field of an event and of a span on one line. Control characters, line and paragraph separators and hidden formatting characters (bidirectional overrides, zero-width spaces, tag characters) are written as escapes such as `\n` and `\u{1b}`. The list of hidden characters is the one the result sanitiser uses. This covers text from a portal quoted in an error as well.
+- **The tool name** is also cut at 96 characters before it is logged.
+- **The JSON format** was not affected: it encodes every string.
+- **What an operator sees:** in the human format on a terminal, field names are no longer shown in italics. Values look as before unless they held such characters.
+- The rule is in `docs/01-program/SECURITY-MODEL.md`, in the threats table.
+- **One new edge between crates:** `tn-observability` now depends on `tn-mcp-security`, for that one list. `docs/05-architecture/dependency-matrix.md` records it.
+
+### Added — every tool is classed as platform or domain (#356)
+
+The product-boundary decision (ADR-0001, decision 4) asked for a table that classes each tool, and for a test that keeps it true. Both now exist.
+
+- **The table:** `tests/conformance/golden/tool-classes.txt`, one line per tool name. A platform tool takes a `portal` argument and works on any portal of its kind, or is the shared `search` and `fetch` pair; `list_portals` is classed platform because it lists the values of that argument. Every other tool is a domain tool, bound to one source.
+- **The test:** `tests/conformance/tests/tool_classes.rs` fails when a tool of the published surface has no class, when a line names a tool that no longer exists, and when a class contradicts the tool's recorded arguments.
+- **For a reader:** `docs/04-ops-reference/TOOL-REFERENCE.md` names the platform tools.
+- No tool changed, and no tool is nominated as strategic: that nomination is the Product Owner's.
+
+### Fixed — two conformance tests no longer leave a gap or a stray directory (#311)
+
+- **The refusal test no longer writes in the working tree.** It created `servers/tn-a-binary-with-no-tool-count/` and removed it at the end. `servers/*` is a workspace glob, so a run interrupted between the two left a directory that broke the next `cargo` command. The test now runs a copy of the generator on a copy of the files it reads, in the system temporary directory. A control render on the unchanged copy comes first and must equal the committed document.
+- **The live-test guard sees attributes with arguments.** It compared whole lines with `#[test]` and `#[tokio::test]`, so `#[tokio::test(flavor = "multi_thread")]` was not a test to it. No live test uses that form today. The guard now reports it, and counts `#[ignore]` on the same line, above or below the test attribute.
+
 ### Fixed — an INS document that hides a DOCTYPE behind a long comment is refused (#259)
 
 The INS client refuses any XML document that declares a DTD. The check read only the start of the document: its first 256 bytes, or up to the first `>` when that came later. A `<!DOCTYPE` placed after a longer comment passed it.

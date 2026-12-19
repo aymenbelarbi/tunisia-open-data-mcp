@@ -14,21 +14,122 @@
 //! would have been a fitting way to ship it. `die` now signals the top-level
 //! shell, which traps it.
 //!
-//! # Why this is its own file
+//! # Why this runs on a copy
 //!
 //! The only way to make a *subshell* refusal happen is to make the tree
-//! momentarily wrong, and every other test in `derived_docs.rs` renders that
-//! same tree. Run together in one binary they race: the fixpoint and staleness
-//! checks see the scratch directory and fail for the wrong reason. Cargo runs
-//! test targets one at a time, so a separate target is the isolation — stated
-//! here rather than hidden behind a mutex, because the requirement is real and
-//! a future test added to this file inherits it.
+//! momentarily wrong. This test used to do that in the working tree itself: it
+//! created `servers/tn-a-binary-with-no-tool-count/` and removed it on the
+//! straight path. `servers/*` is a workspace member glob, so a run interrupted
+//! between the two left a directory that broke the next `cargo` command and
+//! made every server-counting test report a ninth server.
+//!
+//! The generator finds its root from its own location, so a copy of the script
+//! beside a copy of the files it reads is a complete tree for it. The copy
+//! lives in the system temporary directory, a guard removes it, and an
+//! interrupted run leaves the working tree as it was. A control render on the
+//! unchanged copy comes first: it proves the copy holds everything the
+//! generator reads, so the refusal that follows has one cause.
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
+use std::path::{Path, PathBuf};
+
 use tn_conformance::{bash, posix_path, root};
 
-/// The original reproduction, exactly.
+/// The document the generator is asked to render.
+const TARGET: &str = "docs/05-architecture/repo-architecture.md";
+
+/// A copy of the files the generator reads, removed when the test ends.
+struct ScratchTree(PathBuf);
+
+impl Drop for ScratchTree {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Copies the files directly inside `from` whose name ends in `suffix`.
+fn copy_files(from: &Path, to: &Path, suffix: &str) {
+    std::fs::create_dir_all(to).expect("scratch directory");
+    for entry in std::fs::read_dir(from).expect("a directory of the repository") {
+        let path = entry.expect("a directory entry").path();
+        let name = path.file_name().expect("a file name").to_owned();
+        if path.is_file() && name.to_string_lossy().ends_with(suffix) {
+            std::fs::copy(&path, to.join(&name)).expect("a file is copied");
+        }
+    }
+}
+
+/// Copies `Cargo.toml` out of each directory under `from`, keeping the layout.
+fn copy_manifests(from: &Path, to: &Path) {
+    for entry in std::fs::read_dir(from).expect("a directory of the repository") {
+        let dir = entry.expect("a directory entry").path();
+        let manifest = dir.join("Cargo.toml");
+        if manifest.is_file() {
+            let target = to.join(dir.file_name().expect("a directory name"));
+            std::fs::create_dir_all(&target).expect("scratch directory");
+            std::fs::copy(&manifest, target.join("Cargo.toml")).expect("a manifest is copied");
+        }
+    }
+}
+
+/// Copies a directory and everything under it.
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).expect("scratch directory");
+    for entry in std::fs::read_dir(from).expect("a directory of the repository") {
+        let path = entry.expect("a directory entry").path();
+        let target = to.join(path.file_name().expect("a file name"));
+        if path.is_dir() {
+            copy_tree(&path, &target);
+        } else {
+            std::fs::copy(&path, &target).expect("a file is copied");
+        }
+    }
+}
+
+/// Builds the copy: the script, and every file it derives a document from.
+fn scratch_tree() -> ScratchTree {
+    let root = root();
+    let tree = ScratchTree(
+        std::env::temp_dir().join(format!("tn-inventory-refusal-{}", std::process::id())),
+    );
+    let _ = std::fs::remove_dir_all(&tree.0);
+    let at = |relative: &str| (root.join(relative), tree.0.join(relative));
+
+    for (directory, suffix) in [
+        ("scripts", ""),
+        (".github/workflows", ".yml"),
+        ("tests/conformance/tests", ".rs"),
+        ("tests/conformance/golden", ".txt"),
+        ("docs/05-architecture", ".md"),
+        ("docs/03-build-playbook", ".md"),
+    ] {
+        let (from, to) = at(directory);
+        copy_files(&from, &to, suffix);
+    }
+    for directory in ["crates", "servers"] {
+        let (from, to) = at(directory);
+        copy_manifests(&from, &to);
+    }
+    // The fixture inventory counts the files under each directory.
+    let (from, to) = at("fixtures");
+    copy_tree(&from, &to);
+    tree
+}
+
+/// Runs the copy of the generator, writing nothing.
+fn render(tree: &ScratchTree) -> std::process::Output {
+    bash()
+        .arg(posix_path(
+            &tree.0.join("scripts/regenerate-inventories.sh"),
+        ))
+        .arg("--stdout")
+        .arg(TARGET)
+        .output()
+        .expect("the generator runs")
+}
+
+/// The original reproduction, on a copy of the tree.
 ///
 /// `--stdout` is the mode that matters, and the trigger has to be one whose
 /// `die` fires from *inside* a substitution. A binary absent from the golden
@@ -43,12 +144,23 @@ use tn_conformance::{bash, posix_path, root};
 /// passed against the broken script, which is why it is not the test here.
 #[test]
 fn a_refusal_exits_non_zero_rather_than_printing_and_carrying_on() {
-    let ghost = root().join("servers/tn-a-binary-with-no-tool-count");
+    let tree = scratch_tree();
+
+    let control = render(&tree);
     assert!(
-        !ghost.exists(),
-        "{} already exists; this test creates and removes it",
-        ghost.display()
+        control.status.success(),
+        "the generator refused the unchanged copy, so the copy is missing a file it reads \
+         and the refusal below would prove nothing. stderr: {}",
+        String::from_utf8_lossy(&control.stderr)
     );
+    assert_eq!(
+        String::from_utf8_lossy(&control.stdout),
+        std::fs::read_to_string(root().join(TARGET)).expect("the committed document"),
+        "the copy renders a different document from the working tree, so it is not the \
+         same input"
+    );
+
+    let ghost = tree.0.join("servers/tn-a-binary-with-no-tool-count");
     std::fs::create_dir_all(&ghost).expect("scratch server directory");
     // The dependency set of both `tn-environnement-mcp` and `tn-interieur-mcp`,
     // so the fallback finds two candidates and must refuse rather than pick.
@@ -60,16 +172,7 @@ fn a_refusal_exits_non_zero_rather_than_printing_and_carrying_on() {
     )
     .expect("scratch manifest");
 
-    let out = bash()
-        .arg(posix_path(
-            &root().join("scripts/regenerate-inventories.sh"),
-        ))
-        .arg("--stdout")
-        .arg("docs/05-architecture/repo-architecture.md")
-        .output()
-        .expect("the generator runs");
-
-    std::fs::remove_dir_all(&ghost).expect("the scratch directory is removed again");
+    let out = render(&tree);
 
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);

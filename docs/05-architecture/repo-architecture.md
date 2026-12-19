@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-19 scripts, 8 workflows, 72 conformance suites.
+19 scripts, 8 workflows, 73 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -68,7 +68,7 @@ one-portal server crate that would exist only for symmetry.
 | Crate | Owns | Depends on (internal) |
 |---|---|---|
 | `tn-mcp-security` | Payload caps, portal-text sanitisation, cache-key validation and log redaction. Security decisions live here, never in the model. | — |
-| `tn-observability` | Structured logging to stderr, per-tool metrics, call identifiers, and the portal-drift signals a server emits when a portal changes under it. | — |
+| `tn-observability` | Structured logging to stderr, per-tool metrics, call identifiers, and the portal-drift signals a server emits when a portal changes under it. | `tn-mcp-security` |
 | `tn-cache` | Memory and disk caches with a single-owner refresh lock, complete-versus-partial publication, and explicit staleness rules. Values are shared, never copied, and a cache can be bounded in bytes as well as in entries. | `tn-mcp-security`, `tn-observability` |
 | `tn-mcp-common` | Shared MCP glue for the Tunisia open-data servers: the protocol-versus-tool error taxonomy, result envelopes and caveats, server identity, accent folding for portal text, and the instrumented dispatch every tool call passes through. | `tn-mcp-security`, `tn-observability` |
 | `tn-http` | Shared HTTP client: host and port allowlist, public-address check on resolution, pinned TLS intermediates, retry with backoff, per-portal rate limiting. | `tn-mcp-common`, `tn-mcp-security`, `tn-observability` |
@@ -260,6 +260,7 @@ tests/
         ├── table_preview.rs
         ├── terms_register.rs
         ├── threat_model.rs
+        ├── tool_classes.rs
         ├── tool_contract_page.rs
         ├── value_states.rs
         └── workflow_hygiene.rs
