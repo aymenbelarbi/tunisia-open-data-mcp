@@ -49,7 +49,7 @@ use tn_mcp_security::{Budget, Sanitiser};
 use crate::error::CrawlError;
 use crate::interieur::{
     DatasetSummary, EXPECTED_DATASETS, HOST, InterieurClient, LISTING_PAGE, LISTING_PAGES, Locale,
-    MAX_LISTING_PAGES, ROWS_PER_PAGE, parse_detail_in, parse_listing, stated_total,
+    MAX_LISTING_PAGES, ROWS_PER_PAGE, is_soft_404, parse_detail_in, parse_listing, stated_total,
 };
 
 const INSTRUCTIONS: &str = "\
@@ -865,10 +865,19 @@ impl InterieurMcpServer {
         let cached = self
             .pages
             .get_or_refresh(&key, || async move {
-                client
+                let html = client
                     .dataset_page_in(locale, &wanted)
                     .await
-                    .map_err(to_failure)
+                    .map_err(to_failure)?;
+                // Checked here, inside the refresh, so a refused page is an error from
+                // the refresh and nothing is stored: the home page answered for a wrong
+                // or unpublished slug must not stay cached under that slug (#293).
+                if is_soft_404(&html) {
+                    return Err(to_failure(CrawlError::SoftNotFound {
+                        describing: "a dataset page",
+                    }));
+                }
+                Ok(html)
             })
             .await?;
 

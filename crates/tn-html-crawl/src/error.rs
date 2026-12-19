@@ -40,7 +40,9 @@ pub enum CrawlError {
     ///
     /// A crawler that misses this records the home page as whatever it asked
     /// for. That is worse than an error, because it is an error that looks like
-    /// data, so this is a hard failure and the response is never cached.
+    /// data, so this is a hard failure and the response is never cached: the check runs
+    /// inside the cache refresh, so nothing is stored under the requested slug
+    /// (`an_unknown_slug_leaves_nothing_in_the_page_cache`).
     #[error(
         "{describing}: the portal answered 200 with its home page, which is what it returns \
          for a route it does not recognise — the dataset or page asked for does not exist"

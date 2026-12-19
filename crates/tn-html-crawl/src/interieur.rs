@@ -205,15 +205,40 @@ pub const FRENCH_PLACEHOLDER: &str = "La version française n'est pas encore dis
 /// navigation is rooted at `/pages/`; a real listing or detail page is rooted
 /// at `/datas/` or `/catalog/` and never emits `/pages/` at all.
 ///
-/// The separation is total rather than statistical — **79 occurrences on every
-/// soft-404 in the corpus, and exactly 0 on every real page**, which is why
-/// this is a boolean and not a score. Body length, link count, language and
-/// title were all measured first and all fail: the soft-404 is a legitimate
-/// Arabic listing by every one of them.
+/// The separation is total rather than statistical — **79 anchors rooted at
+/// `/pages/` on every soft-404 in the corpus, and exactly 0 on every real
+/// page**, which is why this is a boolean and not a score. Body length, link
+/// count, language and title were all measured first and all fail: the soft-404
+/// is a legitimate Arabic listing by every one of them.
+///
+/// # Why anchors and not the string
+///
+/// The first version tested whether the page's text contained `/pages/`. A real
+/// dataset description or listing cell that merely *mentions* the string then
+/// became "the dataset does not exist" (#293). What identifies the home page is
+/// its navigation: at least `SOFT_404_NAV_ANCHORS` (10) `<a href>` elements whose
+/// path starts with `/pages/`. Text, a handful of links, or an `href` elsewhere
+/// in the page do not qualify.
 #[must_use]
 pub fn is_soft_404(html: &str) -> bool {
-    html.contains("/pages/")
+    let Ok(anchors) = Selector::parse("a[href]") else {
+        return false;
+    };
+    Html::parse_document(html)
+        .select(&anchors)
+        .filter(|a| {
+            a.value()
+                .attr("href")
+                .is_some_and(|h| h.trim_start().starts_with("/pages/"))
+        })
+        .take(SOFT_404_NAV_ANCHORS)
+        .count()
+        >= SOFT_404_NAV_ANCHORS
 }
+
+/// How many navigation anchors rooted at `/pages/` make a page the portal's
+/// home page. The recorded home page has 79; no real page has one.
+const SOFT_404_NAV_ANCHORS: usize = 10;
 
 /// The total the portal states in its own paginator, if it says one.
 ///
@@ -1228,6 +1253,64 @@ mod tests {
             matches!(refused, CrawlError::SoftNotFound { .. }),
             "{refused:?}"
         );
+    }
+
+    /// #293: the home page is identified by its navigation anchors, so a real
+    /// page that merely quotes `/pages/` is not refused.
+    #[test]
+    fn a_real_detail_page_that_quotes_the_marker_is_still_a_dataset() {
+        let quoted = DETAIL.replacen("</td>", " voir /pages/categorie:1 </td>", 1);
+        assert!(quoted.contains("/pages/"));
+        assert!(!is_soft_404(&quoted));
+        let detail = parse_detail(&quoted, "recorded", &base()).expect("still a dataset");
+        assert!(!detail.title.is_empty());
+    }
+
+    #[test]
+    fn a_real_listing_page_with_the_marker_in_a_cell_still_parses() {
+        let quoted = LISTING.replacen("</td>", " /pages/categorie:1 </td>", 1);
+        assert!(quoted.contains("/pages/"));
+        let rows = parse_listing(&quoted).expect("still a listing");
+        assert_eq!(rows.len(), ROWS_PER_PAGE);
+    }
+
+    /// The structural check is true for the recorded home page and false for
+    /// every other recorded interior fixture.
+    #[test]
+    fn the_soft_404_check_separates_every_recorded_fixture() {
+        let fixtures: [(&str, &str, bool); 12] = [
+            ("soft-404", SOFT_404, true),
+            ("listing", LISTING, false),
+            (
+                "listing-ar",
+                include_str!("../fixtures/interieur-listing-ar-2026-12-11.html"),
+                false,
+            ),
+            ("detail", DETAIL, false),
+            ("untagged", UNTAGGED, false),
+            ("totals", TOTALS, false),
+            ("thead", THEAD, false),
+            ("placeholder", PLACEHOLDER, false),
+            ("arabic", ARABIC, false),
+            (
+                "capitals",
+                include_str!("../fixtures/interieur-capitals-2026-08-17.html"),
+                false,
+            ),
+            (
+                "counted",
+                include_str!("../fixtures/interieur-delegations-counted-2026-08-17.html"),
+                false,
+            ),
+            (
+                "imadas",
+                include_str!("../fixtures/interieur-imadas-counted-2026-08-17.html"),
+                false,
+            ),
+        ];
+        for (name, html, expected) in fixtures {
+            assert_eq!(is_soft_404(html), expected, "{name}");
+        }
     }
 
     #[test]
