@@ -12,7 +12,8 @@ the repository for a day when runners are available, but they are not the route 
 | Produced | Not produced |
 | --- | --- |
 | One archive per target that was built **and** smoke-tested on the release machine | An archive for any target that was not both (the manifest lists each, with the reason) |
-| `SHA256SUMS` and one `.sha256` per archive | Build-provenance attestations: they need Actions |
+| `SHA256SUMS` and one `.sha256` per archive and per bundle | Build-provenance attestations: they need Actions |
+| From 1.6.0: one MCP Bundle (`.mcpb`) per server, for each Linux target that passed the smoke test, where `npx` is installed ([BUNDLES.md](../04-ops-reference/BUNDLES.md)) | Bundles for macOS and Windows; signed bundles |
 | `sbom/workspace.cdx.json`, the merged software bill of materials of the commit, and one document per workspace member | A container image, unless it can be built, run and pushed from this machine; for 1.0.0 none is provided |
 | `release-notes.md`, the file for the release page (at most 125,000 characters), and, when the changelog section is longer than that, `release-notes-full.md` with the whole section | |
 | `release-manifest.txt`: commit, gate result, targets built and not built, and whether the run is releasable | |
@@ -38,6 +39,9 @@ from source, and the README says so. No archive is claimed that was not built an
   is recorded as not built, with the compiler Cargo could not find.
 - `unshare` (util-linux) for the smoke test, which runs with no network. Without it the
   script falls back to a proxy address that refuses every connection and says so.
+- For the bundles: `python3`, and `npx`, which comes with Node.js. The first run downloads
+  the packaging tool `@anthropic-ai/mcpb` from the npm registry at the version
+  `scripts/package-mcpb.sh` pins. Without `npx` the run still succeeds and packs no bundle.
 
 ## The command
 
@@ -96,7 +100,9 @@ Open `release-manifest.txt` in the output folder.
 2. `releasable:` says `yes`. A real run that came out short exits 1 and says why.
 3. `built and smoke-tested:` lists the targets that will be attached, and `not built:` lists
    the rest with the reason. The README's platform table must match the first list.
-4. `archives/` holds only the archives of the first list, `SHA256SUMS`, and the checksums.
+4. `archives/` holds only the archives of the first list, the bundles listed under
+   `bundles`, `SHA256SUMS`, and the checksums. `bundles not packed:` gives the reason for
+   each bundle that is missing; a missing bundle does not make the run short.
 5. `release page notes:` names the file for the release page. `release-notes.md` is always
    the file to pass to `gh release create`: it holds the changelog section when that fits a
    page, otherwise a short file (what the release is, the files, how it was checked, where the
@@ -115,6 +121,9 @@ gh release create v1.0.0 --title v1.0.0 --notes-file dist/release-1.0.0/release-
   dist/release-1.0.0/archives/SHA256SUMS dist/release-1.0.0/sbom/*.cdx.json \
   dist/release-1.0.0/release-manifest.txt dist/release-1.0.0/release-notes-full.md
 ```
+
+From 1.6.0, add `dist/release-<version>/archives/*.mcpb` to the files: the bundles go up
+beside the archive, and their checksums are already in `SHA256SUMS`.
 
 `--notes-file` takes `release-notes.md`, which the script keeps within the 125,000 characters a
 release page takes (`gh release create` refuses more). The 1.0.0 changelog section alone was

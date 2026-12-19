@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-17 scripts, 8 workflows, 70 conformance suites.
+18 scripts, 8 workflows, 71 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -224,6 +224,7 @@ tests/
         ├── interieur_soft_404.rs
         ├── live_gating.rs
         ├── log_content.rs
+        ├── mcpb_bundles.rs
         ├── one_implementation.rs
         ├── paging.rs
         ├── parked_live.rs
@@ -319,6 +320,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 | `drift-complete.sh` | Whether a portal-drift run finished every suite it set out to run. Prints `true` or |
 | `drift-unreachable.sh` | Lists the portal hosts a portal-drift log shows as unreachable, one per line. |
 | `merge-sbom.sh` | Merge the per-crate CycloneDX documents into one that covers the whole archive. |
+| `package-mcpb.sh` | Pack one server as an MCP Bundle (.mcpb): one file an assistant can install. |
 | `package-release.sh` | Build and archive the release binaries for one target. |
 | `readme-for-archive.sh` | Rewrite README.md for the copy that ships *inside* a release archive. |
 | `regenerate-inventories.sh` | Rewrite the derived inventory regions of the architecture docs from the tree. |

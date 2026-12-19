@@ -443,6 +443,8 @@ server is restarted. Details and the measurements: [`parser-worker.md`](../05-ar
 
 - The native binary is the primary artifact. Every release so far ships one Linux x86_64 archive;
   other platforms build from source ([RELEASE.md](RELEASE.md#what-a-release-produces)).
+- From 1.6.0 the four servers are also packed as MCP Bundles, one file an assistant installs
+  directly, for Linux x86_64 only ([BUNDLES.md](BUNDLES.md)).
 - The OCI image is optional and mainly useful for remote servers. The `Dockerfile` exists;
   it copies a directory `oci/<arch>/` of unpacked musl binaries, which the release workflow's
   `image` job lays out. No release so far has published an image.

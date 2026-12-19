@@ -87,6 +87,7 @@ them moved to `CONTRIBUTING.md`.
 
 ## Ops/reference docs
 
+- BUNDLES.md — MCP Bundles: installing a server from one file, building one, and how a bundle is checked
 - DEPLOYMENT.md — installing, and remote mode
 - OPERATIONS.md
 - OBSERVABILITY.md — logs, metrics, drift signals

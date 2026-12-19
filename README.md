@@ -99,6 +99,14 @@ To build another server, name it, as in `--bin tn-ins-mcp`; `cargo build --relea
 them all. On Windows there is no `install` step: the program is
 `target\release\tn-opendata-mcp.exe`, and step 2 takes its full path.
 
+### Option C — open a bundle
+
+From version 1.6.0 a release also carries one `.mcpb` file per server: an MCP Bundle, which
+an assistant that supports bundles installs from the file itself, in place of steps 1 and 2.
+So far the bundles are built for Linux on Intel or AMD only, none is signed, and none was
+tried in a real assistant here. [`BUNDLES.md`](docs/04-ops-reference/BUNDLES.md) says how to
+check one, what it can do on your computer and how to build one for another system.
+
 ## 2. Connect it to your assistant
 
 The assistant needs one entry that says "run this program": no credential and no port.
