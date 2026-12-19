@@ -53,8 +53,11 @@ ignore = [
 ]
 
 [licenses]
-# Apache-2.0 project. Permissive licences only — no copyleft in a distributed
-# static binary.
+# Apache-2.0 project. Permissive licences, and one copyleft licence: MPL-2.0, whose
+# terms attach to the files it covers. Four crates carry it, all reached through the
+# HTML reader's `scraper` dependency: `cssparser`, `cssparser-macros`, `dtoa-short`
+# and `selectors`. They are used unmodified. No other copyleft licence is allowed,
+# so a GPL or LGPL dependency fails this check.
 allow = [
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",

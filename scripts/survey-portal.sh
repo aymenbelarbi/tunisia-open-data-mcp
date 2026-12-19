@@ -32,6 +32,7 @@ export PORTAL
 
 python3 <<'PYEOF'
 import collections
+import datetime
 import json
 import subprocess
 import sys
@@ -128,7 +129,9 @@ for shape, count in shapes.most_common(6):
 json.dump(
     {
         "portal": PORTAL,
-        "surveyed": "2026-08-03",
+        # The day this run was made, in UTC: a fixed date here would stamp every later
+        # survey with the day the script was written.
+        "surveyed": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
         "gathered_by": "scripts/survey-portal.sh (curl)",
         "provenance_caveat": (
             "Fetched through an intercepting TLS proxy: the chain was not "
