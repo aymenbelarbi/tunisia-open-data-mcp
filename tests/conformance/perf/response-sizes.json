@@ -1,5 +1,5 @@
 {
-  "commit": "68cebcc93215a64fe26039122dd05b5149b05d21",
+  "commit": "699e8d0d879a616f1df007ff6f1311ac2fbef4d5",
   "date": "2026-12-19",
   "rows": [
     {
@@ -305,13 +305,13 @@
     {
       "bytes": {
         "caveats": 748,
-        "data": 56089,
+        "data": 56106,
         "other": 0,
         "source": 594,
-        "structured": 58272,
-        "text_mirror": 58272,
+        "structured": 58289,
+        "text_mirror": 58289,
         "warnings": 799,
-        "whole_result": 119014
+        "whole_result": 119050
       },
       "server_family": "interior",
       "tool": "get_interior_dataset",

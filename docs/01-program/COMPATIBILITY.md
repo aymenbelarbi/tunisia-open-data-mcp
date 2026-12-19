@@ -178,7 +178,10 @@ conformance test that fails when the line that sets it is removed:
   that sent more than 256 characters, 16 entries or 16 filters, and no recorded legitimate call
   did. 2026-12-19, #214: the `fields` and `sort` descriptions of `query_tabular_dataset` state the
   grammar and the refusal, 218 bytes on each of the five programs that list the tool (94,422 bytes
-  for the bundled server); their budgets rose by 78 to 117 bytes above that. Earlier raises, each with its measurement, are in the comment above `LIST_BUDGET`.
+  for the bundled server); their budgets rose by 78 to 117 bytes above that. 2026-12-19, #279: the row window of `get_interior_dataset` (three
+  arguments in, `next_offset` and `rows_total` out, two descriptions) takes `tn-interieur-mcp` from
+  19,553 to 20,300 bytes; its budget rose from 19,650 to 20,400. Earlier raises, each with its
+  measurement, are in the comment above `LIST_BUDGET`.
 
 ## Paging
 
@@ -328,7 +331,7 @@ arguments is in the [tool reference](../04-ops-reference/TOOL-REFERENCE.md).
 | `search` (`tn-opendata-mcp`) | not applicable | the hits of the portals that answered, the others named in `source_status` (`failed`, `timed_out`) and a `partial_coverage` caveat; none answered is a retryable `portal_unavailable` | `search_names_the_portal_that_failed_beside_the_one_that_answered`, `search_names_the_portal_that_timed_out_beside_the_one_that_answered` |
 | `list_portals` | the portal is listed as unavailable with its reason | never fails | `list_portals_names_a_portal_that_did_not_answer_as_partial_coverage` |
 | `get_ins_observations` | `portal_unavailable` | an indicator with no series among several is named in `source_status` (`no_data`) and a caveat; all empty is an outcome of its own | `an_indicator_with_no_series_among_several_is_named` |
-| `get_administrative_divisions` | the join needs the governorate list: a source missing governorates is refused | answers from the datasets that respond; a dataset that did not answer is named and its total is absent, never zero | `a_dataset_that_did_not_answer_is_named_and_the_other_three_still_join`, `a_source_that_joins_to_nothing_is_absent_rather_than_zero` |
+| `get_administrative_divisions` | the join needs the governorate list: a source missing governorates is refused | answers from the datasets that respond; a dataset that did not answer, or whose page changed shape, is named with the reason and its total is absent, never zero (#279) | `a_dataset_that_did_not_answer_is_named_and_the_other_three_still_join`, `a_source_whose_shape_changed_is_left_out_like_one_that_did_not_answer`, `a_source_that_joins_to_nothing_is_absent_rather_than_zero` |
 | `list_climate_stations` | `portal_unavailable` | a station whose vocabulary query failed is still listed and counted with the kind of failure | `a_station_that_failed_is_named_with_the_kind_of_failure` |
 | `get_climate_observations` | `portal_unavailable` | a later page that fails ends the paging; the rows already read are kept and the failure named | `a_failed_older_page_keeps_the_rows_read_and_names_the_failure` |
 | `find_taxi_lines` | `portal_unavailable` | resources that did not answer are counted in a caveat with the kind of failure | `a_taxi_line_that_failed_is_counted_with_the_kind_of_failure` |

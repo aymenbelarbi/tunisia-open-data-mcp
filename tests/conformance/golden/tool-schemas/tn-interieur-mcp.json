@@ -207,7 +207,7 @@
       "readOnlyHint": true,
       "title": "Get administrative divisions"
     },
-    "description": "Tunisia's administrative hierarchy from the interior ministry's own datasets: all 24 governorates with their delegation counts, imada (territorial sector) counts, delegation names, and capital coordinates. The portal publishes two delegation datasets that disagreed on 2026-08-17 — 264 against 274 — so both figures are returned with the dataset that states each, and the per-governorate differences are listed. Do not quote a single delegation total without saying which dataset it came from. If one of the four source datasets does not answer, the rest are still returned: `sources` names what was read, `sources_unavailable` names what was not, and that dataset's totals are absent rather than zero. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Tunisia's administrative hierarchy from the interior ministry's own datasets: all 24 governorates with their delegation counts, imada (territorial sector) counts, delegation names, and capital coordinates. The portal publishes two delegation datasets that disagreed on 2026-08-17 — 264 against 274 — so both figures are returned with the dataset that states each, and the per-governorate differences are listed. Do not quote a single delegation total without saying which dataset it came from. If a source dataset does not answer or its page changed shape, the rest are still returned: `sources` names what was read, `sources_unavailable` what was not and why, and its totals are absent rather than zero. Only if none can be read is the call refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -649,15 +649,43 @@
       "readOnlyHint": true,
       "title": "Get an interior ministry dataset"
     },
-    "description": "Read one interior-ministry dataset by slug: its metadata and its data tables, returned with the column names exactly as the portal publishes them. Every dataset has its own schema, so nothing is renamed or normalised. A slug the portal does not know is refused rather than returned as empty. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Read one interior-ministry dataset by slug: its metadata and its data tables, returned with the column names exactly as the portal publishes them. Every dataset has its own schema, so nothing is renamed or normalised. A long table is cut at `limit` rows, with `next_offset` to continue. A slug the portal does not know is refused rather than returned as empty. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "limit": {
+          "default": 1000,
+          "description": "Rows per table, 1–5000. Defaults to 1000. A longer table is cut and `next_offset` set.",
+          "maximum": 5000,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Rows to skip in each table: the last `next_offset`.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "slug": {
           "description": "The dataset's slug, from `search_interior_datasets`.",
           "maxLength": 256,
           "type": "string"
+        },
+        "table": {
+          "description": "Read only the table with this `tables[].index`. Absent: every table.",
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [
@@ -731,6 +759,14 @@
               },
               "type": "array"
             },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
             "published_totals": {
               "items": {
                 "items": {
@@ -768,11 +804,17 @@
                       "type": "array"
                     },
                     "type": "array"
+                  },
+                  "rows_total": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "index",
                   "columns",
+                  "rows_total",
                   "rows"
                 ],
                 "type": "object"

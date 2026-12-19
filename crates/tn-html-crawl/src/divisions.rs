@@ -260,6 +260,26 @@ pub struct Divisions {
 }
 
 impl Divisions {
+    /// Governorates whose parsed delegation names do not number what
+    /// [`DELEGATIONS_LISTED`] states for them: `(name, stated, parsed)`.
+    ///
+    /// Empty when that dataset did not answer, since nothing was parsed to compare. A
+    /// mismatch means the prose column was split wrongly (a separator this module does not
+    /// know, or a name this module cut in two) or the portal's own figures disagree with its
+    /// prose; either way the names for that governorate are not to be trusted as a list
+    /// (#279).
+    #[must_use]
+    pub fn name_count_mismatches(&self) -> Vec<(String, u32, usize)> {
+        self.governorates
+            .iter()
+            .filter_map(|row| {
+                let stated = row.delegations_listed?;
+                (usize::try_from(stated).ok()? != row.delegation_names.len())
+                    .then(|| (row.name.clone(), stated, row.delegation_names.len()))
+            })
+            .collect()
+    }
+
     /// Slugs holding the levels below the governorate, and what each holds.
     ///
     /// Returned to callers so "this tool did not give me imada names" is
@@ -288,6 +308,53 @@ impl Divisions {
             ),
         ]
     }
+}
+
+/// The sources that can be read, and those that answered in a shape this module cannot read.
+///
+/// One partial-failure rule for both ways a source can fail (#279): a source that did not
+/// answer and a source that answered with a changed header, a lost row or a missing table
+/// are both **left out**, each named with its reason, and the others still join. A caller
+/// that wants the strict behaviour calls [`assemble`] directly, which refuses the whole call
+/// on the first unreadable source.
+///
+/// The second element holds one `(slug, error)` per source set aside, in [`SOURCES`] order.
+/// The reason must stay visible to the caller, because a portal redesign that silently
+/// dropped a source's figures is the failure this crate exists to refuse.
+#[must_use]
+pub(crate) fn readable<'a>(sources: Sources<'a>) -> (Sources<'a>, Vec<(&'static str, CrawlError)>) {
+    let mut set_aside: Vec<(&'static str, CrawlError)> = Vec::new();
+    let mut keep = |slug: &'static str,
+                    detail: Option<&'a DatasetDetail>,
+                    check: &dyn Fn(&DatasetDetail) -> Result<(), CrawlError>| {
+        let detail = detail?;
+        match check(detail) {
+            Ok(()) => Some(detail),
+            Err(error) => {
+                set_aside.push((slug, error));
+                None
+            }
+        }
+    };
+    let listed = keep(DELEGATIONS_LISTED, sources.listed, &|d| {
+        listed_delegations(d).map(drop)
+    });
+    let counted = keep(DELEGATIONS_COUNTED, sources.counted, &|d| {
+        counts(d, DELEGATIONS_COUNTED, "Gouvernorat", "Nombre").map(drop)
+    });
+    let imadas = keep(IMADAS_COUNTED, sources.imadas, &|d| {
+        counts(d, IMADAS_COUNTED, "Gouvernorat", "Nombre").map(drop)
+    });
+    let capitals = keep(CAPITALS, sources.capitals, &|d| capitals_of(d).map(drop));
+    (
+        Sources {
+            listed,
+            counted,
+            imadas,
+            capitals,
+        },
+        set_aside,
+    )
 }
 
 /// Join whichever of the four datasets answered into one hierarchy.
@@ -688,12 +755,31 @@ fn listed_delegations(
 /// Split the prose delegation column into names.
 ///
 /// The portal writes them as `A – B – C.` using an en dash, with a full stop at
-/// the end. Both hyphen forms are accepted because **one** of the 24 rows uses
-/// the ASCII one, and a split that missed it would report that governorate as
-/// having a single very long delegation. (An earlier version of this comment
-/// said five. Counted: one.)
+/// the end. The ASCII hyphen is accepted **only as a separator**, that is when
+/// whitespace stands on both sides of it, because **one** of the 24 rows uses it
+/// that way (`Ariana Ville - Soukra - Raouède.`) and a split that missed it would
+/// report that governorate as having a single very long delegation. A hyphen
+/// inside a name (`Sidi Bou-Said`) has no space around it and is kept: cutting it
+/// would turn one delegation into two and make the names disagree with the stated
+/// count, which the tool now checks and reports (#279). (An earlier version of
+/// this comment said five. Counted: one.)
 fn split_delegations(cell: &str) -> Vec<String> {
-    cell.split(['–', '—', '-'])
+    let chars: Vec<char> = cell.chars().collect();
+    let mut parts: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for (at, &c) in chars.iter().enumerate() {
+        let spaced = at > 0
+            && chars.get(at - 1).is_some_and(|p| p.is_whitespace())
+            && chars.get(at + 1).is_some_and(|n| n.is_whitespace());
+        if matches!(c, '–' | '—') || (c == '-' && spaced) {
+            parts.push(std::mem::take(&mut current));
+        } else {
+            current.push(c);
+        }
+    }
+    parts.push(current);
+    parts
+        .iter()
         .map(|part| part.trim().trim_end_matches('.').trim())
         .filter(|part| !part.is_empty())
         .map(str::to_owned)
@@ -1101,6 +1187,45 @@ mod tests {
         assert_eq!(
             split_delegations("Kébili Sud – Kébili Nord – Douz nord."),
             vec!["Kébili Sud", "Kébili Nord", "Douz nord"]
+        );
+    }
+
+    /// #279: a hyphen inside a name is not a separator; one between spaces is.
+    #[test]
+    fn a_hyphen_inside_a_delegation_name_keeps_the_name_whole() {
+        assert_eq!(
+            split_delegations("Sidi Bou-Said – La Marsa - Carthage."),
+            vec!["Sidi Bou-Said", "La Marsa", "Carthage"]
+        );
+        assert_eq!(split_delegations("Ben-Arous."), vec!["Ben-Arous"]);
+    }
+
+    /// #279: on the recorded page a hyphenated name is kept whole and the counts still agree;
+    /// a cell whose separator the splitter cannot see yields a named mismatch instead of a
+    /// silently shorter list.
+    #[test]
+    fn names_that_do_not_number_the_stated_count_are_reported_by_governorate() {
+        let base = InterieurClient::base().expect("base");
+        let read = |html: &str| {
+            let mut pages = recorded();
+            pages[0] = parse_detail(html, DELEGATIONS_LISTED, &base).expect("listed");
+            assemble(all_four(&pages)).expect("assembles")
+        };
+        assert!(built().name_count_mismatches().is_empty());
+
+        let hyphenated = read(&LISTED.replace("Sidi Thabet", "Sidi-Thabet"));
+        let ariana = hyphenated
+            .governorates
+            .iter()
+            .find(|g| g.name.contains("Ariana"))
+            .expect("Ariana");
+        assert!(ariana.delegation_names.iter().any(|n| n == "Sidi-Thabet"));
+        assert!(hyphenated.name_count_mismatches().is_empty());
+
+        let merged = read(&LISTED.replace("Soukra – Raouède", "Soukra / Raouède"));
+        assert_eq!(
+            merged.name_count_mismatches(),
+            vec![("Ariana".to_owned(), 7, 6)]
         );
     }
 

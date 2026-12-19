@@ -83,6 +83,10 @@ Current view only: these tools read what the portal publishes now. They keep no 
 /// a caller a reason to filter rather than about bytes.
 const SEARCH_ROWS: Window = Window::new(25, 200);
 
+/// Rows of each table `get_interior_dataset` returns unasked, and the most it returns in one
+/// call. A table with more rows is answered in windows, with `next_offset` to continue (#279).
+const DATASET_ROWS: Window = Window::new(1000, 5000);
+
 /// Arguments to `get_administrative_divisions`.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DivisionArgs {
@@ -225,6 +229,16 @@ pub struct DatasetArgs {
     /// The dataset's slug, from `search_interior_datasets`.
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub slug: String,
+    /// Read only the table with this `tables[].index`. Absent: every table.
+    #[serde(default)]
+    pub table: Option<usize>,
+    /// Rows per table, 1–5000. Defaults to 1000. A longer table is cut and `next_offset` set.
+    #[serde(default)]
+    #[schemars(transform = DATASET_ROWS.schema())]
+    pub limit: Option<u32>,
+    /// Rows to skip in each table: the last `next_offset`.
+    #[serde(default)]
+    pub offset: Option<u32>,
 }
 
 /// One dataset in a search result.
@@ -286,6 +300,8 @@ pub struct PublishedTable {
     pub index: usize,
     /// Column names as the portal wrote them. Empty cells stay empty.
     pub columns: Vec<String>,
+    /// Data rows on the page, before any window.
+    pub rows_total: usize,
     /// The rows, as text. Nothing is parsed into numbers or dates: the
     /// catalogue mixes comma decimals, Arabic script and blank cells, and
     /// guessing a type would be inventing one.
@@ -314,6 +330,9 @@ pub struct InteriorDatasetDetail {
     pub metadata: Vec<MetadataField>,
     /// The dataset's tables. Most datasets publish exactly one.
     pub tables: Vec<PublishedTable>,
+    /// The `offset` that continues a cut table; absent when none was cut.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<u32>,
     /// The rows of the separate totals table the ministry prints beside the data on
     /// about a third of pages (`Total | 8924 | 1208 | 12495`), cell by cell, as
     /// published. Its columns are the data table's. Empty when the page has none.
@@ -660,6 +679,7 @@ impl InterieurMcpServer {
         let detail = self
             .get_interior_dataset(Parameters(DatasetArgs {
                 slug: id.key().to_owned(),
+                ..DatasetArgs::default()
             }))
             .await?
             .0;
@@ -1050,9 +1070,10 @@ impl InterieurMcpServer {
             delegation datasets that disagreed on 2026-08-17 — 264 against 274 — so both figures are returned \
             with the dataset that states each, and the per-governorate differences are listed. \
             Do not quote a single delegation total without saying which dataset it came from. \
-            If one of the four source datasets does not answer, the rest are still returned: \
-            `sources` names what was read, `sources_unavailable` names what was not, and that \
-            dataset's totals are absent rather than zero."
+            If a source dataset does not answer or its page changed shape, the rest are still \
+            returned: `sources` names what was read, `sources_unavailable` what was not and why, \
+            and its totals are absent rather than zero. Only if none can be read is the call \
+            refused."
     )]
     pub async fn get_administrative_divisions(
         &self,
@@ -1088,8 +1109,30 @@ impl InterieurMcpServer {
         let capitals = capitals.map(|(detail, _)| detail);
 
         let mut clean = Sanitiser::new(Budget::default());
-        let (sources, unavailable) =
+        let (sources, mut unavailable) =
             division_sources(&listed, &counted, &imadas, &capitals, &mut clean);
+        let not_fetched = unavailable.len();
+
+        // **One rule for both ways a source can fail** (#279): a source that did not answer
+        // and one that answered in a shape this join cannot read are both left out and named
+        // in `sources_unavailable` with the reason, and the other sources still join. The
+        // reason stays visible, and a changed page is signalled as drift, once per distinct
+        // set of pages (#205).
+        let (sources, set_aside) = crate::divisions::readable(sources);
+        if let Some((_, first)) = set_aside.first() {
+            let detail = set_aside
+                .iter()
+                .map(|(_, e)| e.to_string())
+                .collect::<Vec<_>>()
+                .join(" | ");
+            self.signal_shape_once(first, DIVISION_DATASETS, "interieur-divisions", &detail);
+        }
+        for (slug, error) in &set_aside {
+            unavailable.push(format!(
+                "`{slug}` (its page answered but its shape changed: {})",
+                clean.text(&error.to_string())
+            ));
+        }
 
         // **The refusal must not be in the wrong words, and it was.**
         //
@@ -1108,7 +1151,7 @@ impl InterieurMcpServer {
         // answered and `assemble` still refused, that is drift, and
         // `to_failure`'s wording for it is the right one.
         let divisions = crate::divisions::assemble(sources).map_err(|error| {
-            if unavailable.len() == crate::divisions::SOURCES.len() {
+            if not_fetched == crate::divisions::SOURCES.len() {
                 ToolFailure::new(
                     ToolErrorKind::PortalUnavailable,
                     format!(
@@ -1124,15 +1167,23 @@ impl InterieurMcpServer {
                 )
             } else {
                 // Some datasets answered and the join still refused: drift in the pages'
-                // columns, signalled once per distinct set of pages read (#205).
-                self.signal_shape_once(
-                    &error,
-                    DIVISION_DATASETS,
-                    "interieur-divisions",
-                    &error.to_string(),
-                );
+                // columns, signalled once per distinct set of pages read (#205). When every
+                // page that answered was set aside above, that signal has been sent and the
+                // first of those errors is the one worth reporting.
+                let reported = match set_aside.first() {
+                    Some((_, first)) => first,
+                    None => {
+                        self.signal_shape_once(
+                            &error,
+                            DIVISION_DATASETS,
+                            "interieur-divisions",
+                            &error.to_string(),
+                        );
+                        &error
+                    }
+                };
                 crate::mcp::to_failure(
-                    &error,
+                    reported,
                     "This tool joins four fixed datasets and the slugs are built in, not \
                      something you passed.",
                 )
@@ -1253,6 +1304,29 @@ impl InterieurMcpServer {
                 });
             }
         }
+        // The names the prose column yielded against the count the same row states (#279).
+        // Reported whether or not the caller asked for the names: the count is the tool's own.
+        let mismatches = divisions.name_count_mismatches();
+        if !mismatches.is_empty() {
+            let named: Vec<String> = mismatches
+                .iter()
+                .map(|(name, stated, parsed)| {
+                    format!(
+                        "{} (states {stated}, {parsed} names read)",
+                        clean.text(name)
+                    )
+                })
+                .collect();
+            caveats.push(Caveat::PartialCoverage {
+                detail: format!(
+                    "the delegation names of {} governorate(s) do not number the count the \
+                     same dataset states for them: {}. The prose column was probably split \
+                     wrongly there, so do not treat those lists as complete.",
+                    mismatches.len(),
+                    named.join("; ")
+                ),
+            });
+        }
         if !unavailable.is_empty() {
             caveats.push(Caveat::PartialCoverage {
                 detail: format!(
@@ -1314,8 +1388,9 @@ impl InterieurMcpServer {
         ),
         description = "Read one interior-ministry dataset by slug: its metadata and its data tables, \
             returned with the column names exactly as the portal publishes them. Every dataset has \
-            its own schema, so nothing is renamed or normalised. A slug the portal does not know is \
-            refused rather than returned as empty."
+            its own schema, so nothing is renamed or normalised. A long table is cut at \
+            `limit` rows, with `next_offset` to continue. A slug the portal does not know is refused \
+            rather than returned as empty."
     )]
     pub async fn get_interior_dataset(
         &self,
@@ -1335,6 +1410,8 @@ impl InterieurMcpServer {
             )
             .suggesting("Get a slug from `search_interior_datasets`."));
         }
+        let limit = DATASET_ROWS.resolve_usize(args.limit);
+        let offset = args.offset.unwrap_or(0) as usize;
 
         let (french, french_age) = self.detail(slug).await?;
 
@@ -1381,8 +1458,29 @@ impl InterieurMcpServer {
         let mut clean = Sanitiser::new(Budget::default());
         let mut caveats = Vec::new();
 
-        let tables: Vec<PublishedTable> = parsed
+        // The tables the caller asked for, and the window over their rows (#279). An offset
+        // is refused only when it starts no page of *any* returned table, so a short table
+        // beside a long one does not make the long one unreadable.
+        let selected: Vec<&crate::interieur::DataTable> = parsed
             .tables
+            .iter()
+            .filter(|table| args.table.is_none_or(|wanted| table.index == wanted))
+            .collect();
+        if let (true, Some(wanted)) = (selected.is_empty(), args.table) {
+            return Err(ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                format!(
+                    "this dataset has no table with index {wanted}; it has {} table(s)",
+                    parsed.tables.len()
+                ),
+            )
+            .suggesting("Leave `table` out to read every table, or use an index from 0."));
+        }
+        let longest = selected.iter().map(|t| t.rows.len()).max().unwrap_or(0);
+        tn_mcp_common::check_offset(offset, longest)?;
+        let mut next_offset: Option<u32> = None;
+
+        let tables: Vec<PublishedTable> = selected
             .iter()
             .map(|table| {
                 if table.repeated_cells > 0 {
@@ -1458,11 +1556,34 @@ impl InterieurMcpServer {
                         ),
                     });
                 }
+                let total = table.rows.len();
+                let start = offset.min(total);
+                let end = start.saturating_add(limit).min(total);
+                if let Some(next) = tn_mcp_common::next_offset(offset, end - start, total) {
+                    next_offset = Some(next_offset.map_or(next, |held| held.min(next)));
+                    caveats.push(Caveat::Truncated {
+                        returned: end - start,
+                        limit,
+                    });
+                    caveats.push(Caveat::PartialCoverage {
+                        detail: format!(
+                            "table {} has {total} rows and this result holds rows {} to {end} \
+                             (counting from 1); the rest is not here. Call again with `offset` \
+                             {end} (and `table` {}) to continue",
+                            table.index,
+                            start + 1,
+                            table.index
+                        ),
+                    });
+                }
                 PublishedTable {
                     index: table.index,
                     columns: table.header.iter().map(|c| clean.text(c)).collect(),
+                    rows_total: total,
                     rows: table
                         .rows
+                        .get(start..end)
+                        .unwrap_or_default()
                         .iter()
                         .map(|row| row.iter().map(|c| clean.text(c)).collect())
                         .collect(),
@@ -1482,6 +1603,7 @@ impl InterieurMcpServer {
                 })
                 .collect(),
             tables,
+            next_offset,
             published_totals: parsed
                 .totals
                 .iter()
@@ -2196,6 +2318,7 @@ mod tests {
             let outcome = server
                 .get_interior_dataset(Parameters(DatasetArgs {
                     slug: bad.to_owned(),
+                    ..Default::default()
                 }))
                 .await;
             let Err(failure) = outcome else {

@@ -857,11 +857,16 @@ fn differences(
 /// (`tn-agridata-mcp`), 50,344 (`tn-datagovtn-mcp`), 60,409 (`tn-transport-mcp`) and 60,283
 /// (`tn-openculture-mcp`); their budgets rose by 78 to 117 bytes above that. The dated entry
 /// is in `docs/01-program/COMPATIBILITY.md`.
+///
+/// Raised again for #279, which gives `get_interior_dataset` a row window (`table`, `limit`,
+/// `offset` in, `next_offset` and `rows_total` out) and rewrites two descriptions. The
+/// sentences were cut to what a caller needs; the three arguments and two fields are the
+/// feature. `tn-interieur-mcp` 19,650 to 20,400 (20,300 bytes).
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 94_500),
     ("tn-ins-mcp", 24_100),
     ("tn-environnement-mcp", 12_350),
-    ("tn-interieur-mcp", 19_650),
+    ("tn-interieur-mcp", 20_400),
     ("tn-agridata-mcp", 74_500),
     ("tn-datagovtn-mcp", 50_450),
     ("tn-transport-mcp", 60_500),
