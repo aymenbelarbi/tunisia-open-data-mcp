@@ -4,7 +4,7 @@
 
 ### The CKAN server instructions name TSV, and the README says which client steps were not run (#411)
 
-The instructions a model reads on connect said `read_tabular_resource` reads CSV, XLSX and XLS files; they now name TSV too, which the tool has always read. The README says that the client menu paths and the `claude mcp add` flags were read from the vendors' documentation and not run, and no longer quotes a first-build time that was never measured. The dated audit records and the old setup note point at the reorganised README.
+The instructions a model reads on connect said `read_tabular_resource` reads CSV, XLSX and XLS files; they now name TSV too, which the tool has always read. The README says that the client menu paths and the `claude mcp add` flags were written from the vendors' documentation and not run, and no longer quotes a first-build time that was never measured. The dated audit records and the old setup note point at the reorganised README.
 
 ### The golden contract record pins all eight binaries, their instructions and one recorded answer per tool family (#201)
 

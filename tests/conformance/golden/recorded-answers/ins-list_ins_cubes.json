@@ -28,7 +28,7 @@
           "name": "Socio-économique"
         },
         {
-          "description": "Projections de la population 2014-2044 par tranches d'âges et sexe.brDe 2016 à 2020, la projection est disponible au niveau gouvernorat.",
+          "description": "Projections de la population 2014-2044 par tranches d'âges et sexe.<br>De 2016 à 2020, la projection est disponible au niveau gouvernorat.",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6943069",
@@ -664,7 +664,7 @@
           "name": "Raccordement des logement"
         },
         {
-          "description": "Répartition de logement par gouvernorat, milieubrgéographique, type, nombre de pièces, superficie et nombre de ménage.",
+          "description": "Répartition de logement par gouvernorat, milieu<br>géographique, type, nombre de pièces, superficie et nombre de ménage.",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ5156609",

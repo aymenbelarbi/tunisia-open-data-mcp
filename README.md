@@ -126,10 +126,10 @@ Windows write the full path with doubled backslashes, as JSON requires:
 Then quit the assistant completely and reopen it. Closing the window is not enough on macOS.
 
 Ready-made files, and where each assistant keeps its file on each operating system, are in
-[`examples/`](examples/). The menu paths and the `claude mcp add` flags above were read from
-the vendors' documentation on 2026-12-19 and not run
-([log](docs/07-reference/CLIENT-VERIFICATION.md)). To run one server for several people over the network instead,
-see [remote mode](#remote-mode).
+[`examples/`](examples/). The menu paths and the `claude mcp add` flags above were written
+from the vendors' documentation and, as of 2026-12-19, not run on a real client
+([log](docs/07-reference/CLIENT-VERIFICATION.md)). To run one server for several people over
+the network instead, see [remote mode](#remote-mode).
 
 ## 3. Check that it works
 

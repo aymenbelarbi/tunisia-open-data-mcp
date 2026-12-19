@@ -212,7 +212,7 @@
       "additionalProperties": false,
       "properties": {
         "governorate": {
-          "description": "Governorate to restrict to, e.g. `Sfax` or `صفاقس`: French, Arabic or a common\nLatin spelling. Anything that is not a governorate's name is matched as a\nsubstring, case-insensitively.\n\nTaken from the resource title, not from the rows: the data itself does\nnot name its governorate.",
+          "description": "Governorate to restrict to, e.g. `Sfax` or `صفاقس`: French, Arabic, a common Latin\nspelling, or an ISO 3166-2:TN code (`TN-61`). Each line says in `match_kind` how it\nmatched. A name that is not a governorate matches only by whole words, so `Tunisie`\nis not `Tunis`.\n\nTaken from the resource title, not from the rows: the data itself does\nnot name its governorate.",
           "type": [
             "string",
             "null"
@@ -291,6 +291,24 @@
                     "type": "boolean"
                   },
                   "governorate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "ins_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "iso_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "match_kind": {
                     "type": [
                       "string",
                       "null"
