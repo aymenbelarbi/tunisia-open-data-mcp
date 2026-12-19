@@ -401,6 +401,11 @@ fn checked_projection(
     fields: Option<&[String]>,
     known: &[String],
 ) -> Result<Option<String>, ToolFailure> {
+    if known.is_empty() {
+        // A portal that reported no columns cannot be checked against; leave both to it
+        // rather than refuse every column.
+        return Ok(sort.map(unescape_column));
+    }
     if let Some(fields) = fields {
         for field in fields {
             let column = unescape_column(field);
@@ -1783,6 +1788,13 @@ mod tests {
     )]
 
     use super::*;
+
+    #[test]
+    fn a_portal_that_reports_no_columns_is_not_refused_every_column() {
+        let sort = checked_projection(Some("Date desc"), Some(&["Date".to_owned()]), &[])
+            .expect("nothing to check against");
+        assert_eq!(sort.as_deref(), Some("Date desc"));
+    }
 
     #[test]
     fn a_column_name_with_control_characters_survives_the_round_trip() {
