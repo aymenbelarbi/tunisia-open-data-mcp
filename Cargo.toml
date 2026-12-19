@@ -44,7 +44,7 @@ futures = "0.3"
 # --- serialisation ---------------------------------------------------------
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-quick-xml = { version = "0.41", features = ["serialize"] }
+quick-xml = { version = "0.42", features = ["serialize"] }
 
 # --- http ------------------------------------------------------------------
 # Server side. All four already arrive with reqwest, so remote mode adds no new
