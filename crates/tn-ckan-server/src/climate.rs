@@ -753,7 +753,10 @@ fn as_bound(value: &str) -> Option<String> {
     ["dddd", "dddd-dd", "dddd-dd-dd", "dddd-dd-dd dd:dd:dd"]
         .iter()
         .any(|pattern| shape(&value, pattern))
+        // The right shape is not enough: `2019-13` or `2019-02-30` would be dropped by the
+        // date comparison, so the window would filter nothing and say nothing.
         .then_some(value)
+        .filter(|value| read_date(value).is_ok())
 }
 
 /// The `from` and `to` bounds as compared, or the refusal of one that is not a date.
@@ -1169,6 +1172,24 @@ mod tests {
         ] {
             assert!(as_bound(bad).is_none(), "{bad}");
         }
+    }
+
+    /// A bound of the right shape but not a real date is refused, not silently dropped: the
+    /// window is compared as dates now, and a bound that cannot be read would filter nothing
+    /// and say nothing (#314 review).
+    #[test]
+    fn a_bound_that_is_not_a_real_date_is_refused() {
+        for bad in [
+            "2019-13",
+            "2019-02-30",
+            "2019-00-10",
+            "2019-06-31",
+            "2019-01-01 25:00:00",
+            "2019-01-01 12:60:00",
+        ] {
+            assert!(as_bound(bad).is_none(), "{bad}");
+        }
+        assert!(as_bound("2020-02-29").is_some());
     }
 
     /// The window is checked trimmed, filtered on what was checked, and in order.
