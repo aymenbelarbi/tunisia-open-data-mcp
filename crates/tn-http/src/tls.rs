@@ -412,6 +412,46 @@ pub fn pinned_certificate_expiring_soon() -> bool {
     pinned_certificate_remaining_life().is_ok_and(|left| left < EXPIRY_WARNING_WINDOW)
 }
 
+/// The proxy variables that are set to something, by name: the ones reqwest reads when
+/// the client is built (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, each in both cases).
+/// `lookup` gives a variable's value. Values are never returned: a proxy URL may hold
+/// credentials.
+fn proxy_variables_set(lookup: impl Fn(&str) -> Option<String>) -> Vec<&'static str> {
+    [
+        "HTTP_PROXY",
+        "http_proxy",
+        "HTTPS_PROXY",
+        "https_proxy",
+        "ALL_PROXY",
+        "all_proxy",
+    ]
+    .into_iter()
+    .filter(|name| lookup(name).is_some_and(|value| !value.trim().is_empty()))
+    .collect()
+}
+
+/// Say once per process that a proxy variable is in effect, and what that does to the
+/// address check (#287).
+///
+/// With a proxy the proxy resolves the portal's name, so `PublicOnly` is not consulted
+/// (`tests/proxy_bypass.rs` shows it). The allowlist still applies to every name and
+/// redirect hop; filtering the addresses behind it is the proxy's to do.
+fn warn_if_a_proxy_is_in_effect() {
+    static SAID: std::sync::Once = std::sync::Once::new();
+    SAID.call_once(|| {
+        let set = proxy_variables_set(|name| std::env::var(name).ok());
+        if !set.is_empty() {
+            tracing::warn!(
+                variables = %set.join(", "),
+                "an HTTP proxy is configured for portal requests: the proxy resolves the portals' \
+                 names, so this process's check that a portal name does not resolve to a \
+                 loopback, private or other non-public address does not run; the proxy must \
+                 filter egress by address"
+            );
+        }
+    });
+}
+
 /// Build a `reqwest` client for the given profile.
 ///
 /// # Two of the three HTTPS profiles use the platform verifier
@@ -547,6 +587,7 @@ pub(crate) fn build_client(
         attempt.error(HttpError::RedirectedOffAllowlist { from, to })
     });
 
+    warn_if_a_proxy_is_in_effect();
     let builder = reqwest::Client::builder()
         .user_agent(user_agent)
         .connect_timeout(connect_timeout)
@@ -588,6 +629,30 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    #[test]
+    fn proxy_variables_are_named_when_set_to_something_and_never_valued() {
+        let env = |pairs: &'static [(&'static str, &'static str)]| {
+            move |name: &str| {
+                pairs
+                    .iter()
+                    .find(|(k, _)| *k == name)
+                    .map(|(_, v)| (*v).to_owned())
+            }
+        };
+        assert!(proxy_variables_set(env(&[])).is_empty());
+        assert!(
+            proxy_variables_set(env(&[("HTTPS_PROXY", "  "), ("NO_PROXY", "x")])).is_empty(),
+            "an empty value is no proxy, and NO_PROXY is not one"
+        );
+        assert_eq!(
+            proxy_variables_set(env(&[
+                ("https_proxy", "http://user:secret@10.0.0.1:3128"),
+                ("ALL_PROXY", "socks5://10.0.0.2:1080"),
+            ])),
+            ["https_proxy", "ALL_PROXY"]
+        );
+    }
 
     #[test]
     fn pinned_pem_parses_to_exactly_one_certificate() {

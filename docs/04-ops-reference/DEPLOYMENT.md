@@ -82,7 +82,11 @@ A server reads two more things from the environment, in both modes:
 
 - **Proxy variables.** The HTTP client honours `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and
   `NO_PROXY` (and their lower-case forms), so where the portals are reached only through an
-  outbound proxy, set them for the server. No setting turns this off.
+  outbound proxy, set them for the server. No setting turns this off. With a proxy variable
+  set, the proxy resolves the portals' names and the server's own check that a name does not
+  resolve to a loopback, private or other non-public address does not run: the proxy must
+  filter egress by address, and the server logs a warning once, naming the variables, when it
+  starts with one set ([`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md#proxy-environment-variables-bypass-the-address-check-287)).
 - **The state folder.** When `TN_DRIFT_BASELINE` is unset, the file is
   `tn-gov-data-mcp/drift-baseline.json` under `XDG_STATE_HOME`, else under `LOCALAPPDATA`,
   else under `$HOME/.local/state`.
