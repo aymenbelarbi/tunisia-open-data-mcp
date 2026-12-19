@@ -1211,6 +1211,52 @@ mod tests {
         assert!(text.contains("Total"), "{text}");
     }
 
+    /// The upper bound is in the shared check, so every source is held to it, not only the counted one.
+    #[test]
+    fn an_extra_row_is_refused_in_the_listed_and_capital_sources_too() {
+        let base = InterieurClient::base().expect("base");
+        let mut listed = parse_detail(LISTED, DELEGATIONS_LISTED, &base).expect("listed");
+        let table = listed.tables.first_mut().expect("a table");
+        let mut extra = table.rows.first().expect("a row").clone();
+        for cell in &mut extra {
+            cell.clear();
+        }
+        let name_at = table
+            .header
+            .iter()
+            .position(|h| h.contains("Gouvernorat"))
+            .expect("name column");
+        extra[name_at] = "Total".to_owned();
+        let at = table
+            .header
+            .iter()
+            .position(|h| h.contains("Nbre"))
+            .expect("count column");
+        extra[at] = "274".to_owned();
+        let list_at = table
+            .header
+            .iter()
+            .position(|h| h.contains("légations"))
+            .expect("list column");
+        extra[list_at] = "A - B".to_owned();
+        table.rows.push(extra);
+        let error = listed_delegations(&listed).expect_err("25 rows");
+        assert!(format!("{error}").contains("Total"), "{error}");
+
+        let mut caps = parse_detail(CAPS, CAPITALS, &base).expect("capitals");
+        let table = caps.tables.first_mut().expect("a table");
+        let mut extra = table.rows.first().expect("a row").clone();
+        let name_at = table
+            .header
+            .iter()
+            .position(|h| h.contains("Chef-lieu"))
+            .expect("name column");
+        extra[name_at] = "Total".to_owned();
+        table.rows.push(extra);
+        let error = capitals_of(&caps).expect_err("25 rows");
+        assert!(format!("{error}").contains("Total"), "{error}");
+    }
+
     /// A source that has lost rows is refused rather than returned short.
     #[test]
     fn a_source_missing_governorates_is_refused_rather_than_returned_short() {
