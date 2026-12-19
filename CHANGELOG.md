@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+### Fixed — region hits of `search_ins_indicators` no longer say `measurable: false` (#262)
+
+`search_ins_indicators` accepts any dimension of a cube, but it gave every hit the shape of an indicator. For the region dimension that was wrong. The national key, the regions and the governorates have children, so they were reported as `measurable: false`, and with the line "Source: not stated by the portal", although each is a valid selection that returns values.
+
+- **Now:** a hit in the indicator dimension is unchanged. A hit in any other dimension carries `key`, `name`, `path` and, for a governorate, `ins_code` and `iso_code`, and no `measurable`, `attribution` or `unit`.
+- **Output schema:** `measurable` and `attribution` are no longer required fields of a hit. A client that read them for indicator hits sees no change; one that read them for region hits finds them absent.
+- The tool description says which fields apply to which dimension.
+
+### Fixed — the climate tools count only what is in the window and say what they did not read (#283)
+
+Three statements in the answers of `get_climate_observations` and `list_climate_stations` were not accurate.
+
+- **Unparseable readings:** a bad `valeur` outside `from` and `to` raised `unparseable_values` and the "left out" caveat, and the caveat's denominator was every row read. Now only rows inside the window are counted, and the caveat names the rows of the window ("1 of 3 rows of this station inside the requested window").
+- **Stations left unread:** the station search is one request of 100 datasets. When the portal reports more datasets than it returned, both tools now add a partial-coverage caveat, and a "no climate station matches" error says the index was cut. The portal listed 17 stations at the last survey, so nothing is cut today.
+- **Time zone of the bounds:** the portal does not state the zone of the station `Date` values, and no recorded fixture settles it. `from`, `to` and `observed_at` are the portal's own clock times. A bound ending in `Z` is still accepted but is not converted, and the answer now carries a caveat that says so. The `from` description and the tool description state this.
+
+### Fixed — the shared paging and size helpers state only what they know (#308)
+
+Three small traps in the code every server shares. None changed a tool result before.
+
+- **A zero limit:** the shared `page` helper, given a limit of 0, returned an empty page whose `next_offset` was the offset it was given, which a client following it would repeat forever. It now refuses a limit of 0 as `invalid_arguments`. Every tool already takes its limit from a window with a minimum of 1, so no call reached this.
+- **The size in a refusal:** when a result was over the response limit, the `budget_exceeded` message gave the number of bytes at the point where counting stopped, so a result several times too large read as barely over. The message now says the result is "more than" the limit in bytes.
+- **A clamped limit on a result that is not an envelope:** the note that a `limit` was brought inside its range was added only to envelopes. For any other successful result it is now put in the result's `_meta` under `tn-gov-data/notes`. No tool returns such a result today. Envelopes still carry the note as a `partial_coverage` caveat.
+
+### The disk cache no longer serves entries when the clock reads before 1970 (#286)
+
+A server whose system clock read before the Unix epoch treated every persisted cache entry as brand new and served it without a stale caveat. The cache now serves nothing while the clock reads zero and the data is fetched again. Files of entries already too old to serve are deleted when the cache is opened, instead of being read at every start.
+
+### Persisted cache entries are versioned, and disk writes cannot go out of order (#280)
+
+Entries in the on-disk cache now record a format version; a file in another version is discarded at start and fetched again. A cache key with an upper-case letter is kept in memory only, so two keys differing by case never share a file. A delayed write or eviction can no longer leave an older value on disk or delete the file of a key that was inserted again.
+
 ### Changed — nine small leftovers of the older roadmap (#451)
 
 - **One checksum command, for one archive or all of them.** The release-note preambles, `docs/04-ops-reference/RELEASE.md` and the notes script now give `sha256sum -c --ignore-missing SHA256SUMS` and the `shasum -a 256` form for macOS. Without `--ignore-missing` the check failed for anyone who downloaded one archive, because `SHA256SUMS` lists them all. The `shasum` line was run with `shasum` 6.04 on Linux, not on a Mac.
