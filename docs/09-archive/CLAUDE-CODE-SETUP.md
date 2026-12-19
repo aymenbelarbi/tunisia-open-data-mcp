@@ -6,13 +6,15 @@
 > *"portal-specific base URL and cache variables"* as environment, and **there are none** —
 > every base URL is a compiled-in constant behind the host allowlist, precisely so that a
 > portal address cannot be repointed by configuration. The fourteen variables that do exist
-> are documented in [README § 10](../../README.md#10-configuration) and
+> are documented in [README, Configuration](../../README.md#configuration) and
 > [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md), and a conformance guard now fails the
 > build if the code reads one that neither documents.
 >
-> Prerequisites and the build flow are in [README § 4](../../README.md#4-install) and
-> [§ 14](../../README.md#14-for-developers); the working-directory rules it states are in
+> Prerequisites and the build flow are in [README, Install](../../README.md#1-install) and
+> [For developers](../../README.md#for-developers); the working-directory rules it states are in
 > [`Claude.md`](../../Claude.md), which is kept current.
+>
+> The README was reorganised on 2026-12-19 (#405); the section numbers this note used were replaced by the headings linked here.
 
 ## Purpose
 This document explains how to prepare the environment so Claude Code can build and test the Tunisia MCP family consistently.

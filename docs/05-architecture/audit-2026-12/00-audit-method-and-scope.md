@@ -1,5 +1,7 @@
 # Audit method and scope
 
+> The README was reorganised on 2026-12-19 (#405). The section numbers (`§ N`) and line numbers it is cited by below are those of the text of the audit date, and are kept as written. Install and connect steps are now in README sections 1 to 4, the tool and portal overview in `## The tools you will use most` and `## The portals`, configuration and remote mode under `## Configuration`, and per-tool detail in [`TOOL-REFERENCE.md`](../../04-ops-reference/TOOL-REFERENCE.md).
+
 > **After the audit (2026-12-13).** The repository owner delegated the open decisions to the AI agent working on this repository. All thirteen decision records are now decided; their statuses and what each leaves open are in [`../decisions/README.md`](../decisions/README.md). The documents in this folder describe the audit as it was run at commit `ce34489` and are not rewritten: where they say a record is proposed or a decision is open, read the decision record for the current answer. Progress on the backlog is in [`../../01-program/ROADMAP-TO-1.0.md`](../../01-program/ROADMAP-TO-1.0.md).
 
 

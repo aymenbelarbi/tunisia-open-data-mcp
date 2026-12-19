@@ -87,7 +87,7 @@ cargo build --release --bin tn-opendata-mcp     # ends with a "Finished `release
 sudo install -m 755 target/release/tn-opendata-mcp /usr/local/bin/
 ```
 
-The first build takes a few minutes. It fetches the compiler version the repository pins
+The first build is slow; its time has not been measured. It fetches the compiler version the repository pins
 (1.94; the oldest supported is 1.89) and builds the current code: the last release plus the
 changes listed under *Unreleased* in [`CHANGELOG.md`](CHANGELOG.md). On Linux on 2026-12-18,
 building all eight programs left 0.8 GB in `target/`; once the program is installed
@@ -126,7 +126,9 @@ Windows write the full path with doubled backslashes, as JSON requires:
 Then quit the assistant completely and reopen it. Closing the window is not enough on macOS.
 
 Ready-made files, and where each assistant keeps its file on each operating system, are in
-[`examples/`](examples/). To run one server for several people over the network instead,
+[`examples/`](examples/). The menu paths and the `claude mcp add` flags above were read from
+the vendors' documentation on 2026-12-19 and not run
+([log](docs/07-reference/CLIENT-VERIFICATION.md)). To run one server for several people over the network instead,
 see [remote mode](#remote-mode).
 
 ## 3. Check that it works

@@ -1,5 +1,7 @@
 # Architecture audit, December 2026
 
+> The README was reorganised on 2026-12-19 (#405). The section numbers (`§ N`) and line numbers it is cited by below are those of the text of the audit date, and are kept as written. Install and connect steps are now in README sections 1 to 4, the tool and portal overview in `## The tools you will use most` and `## The portals`, configuration and remote mode under `## Configuration`, and per-tool detail in [`TOOL-REFERENCE.md`](../../04-ops-reference/TOOL-REFERENCE.md).
+
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 An evidence-based audit of the Tunisian open government data MCP servers in this repository: what exists, how it is built, what is decided and what is not, and what should change. Repository `aymenbelarbi/tn-gov-data-mcp`, commit `ce34489844a60e6f81ae974727da98f8d1a5994b`. The snapshot was taken on 2026-12-11 and the audit ran until 2026-12-13.
