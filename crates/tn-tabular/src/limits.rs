@@ -54,6 +54,11 @@ impl Default for IngestLimits {
     /// still bounding a hostile input.
     fn default() -> Self {
         Self {
+            // Twice the HTTP client's default ceiling on one response body
+            // (`DEFAULT_MAX_RESPONSE_BYTES` in tn-http, 32 MiB). With that default the
+            // download ceiling binds first; this one is reached only by a caller that
+            // raised the HTTP ceiling or passes bytes it did not download. The two are
+            // set apart on purpose: this crate does not depend on tn-http.
             max_input_bytes: 64 * 1024 * 1024,
             max_uncompressed_bytes: 256 * 1024 * 1024,
             max_compression_ratio: 200,

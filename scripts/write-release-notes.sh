@@ -67,7 +67,7 @@ if [ "$(chars "$PAGE")" -gt "$LIMIT" ]; then
     echo "The release was built by \`scripts/release-local.sh\` on a maintainer's machine, after the local gate"
     echo "(\`scripts/ci-local.sh\`) passed on the commit. Every server in each archive was started with no"
     echo "network, answered \`initialize\` and \`tools/list\`, and exited when its input closed."
-    echo "\`sha256sum -c SHA256SUMS\` checks the download. There is no build-provenance attestation."
+    echo "\`sha256sum -c --ignore-missing SHA256SUMS\` checks the download (\`shasum -a 256\` in its place on macOS). There is no build-provenance attestation."
     echo
     echo "## Installing"
     echo

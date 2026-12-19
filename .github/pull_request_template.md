@@ -37,6 +37,8 @@
   - [ ] Remote edge change: the edge tests pass (`cargo test -p tn-mcp-remote --locked`)
   - [ ] Parser change: the matching fuzz target is named above and will be run locally
         before the release (`fuzz/README.md`)
+- [ ] New or altered guard (a test or a check script): shown failing once, then passing, with
+      both outputs under Evidence ([Proving a guard](../CONTRIBUTING.md#proving-a-guard))
 - [ ] Docs updated if behaviour, endpoints or limitations changed
 - [ ] `CHANGELOG.md` updated if user-visible
 

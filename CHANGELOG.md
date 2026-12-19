@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed — nine small leftovers of the older roadmap (#451)
+
+- **One checksum command, for one archive or all of them.** The release-note preambles, `docs/04-ops-reference/RELEASE.md` and the notes script now give `sha256sum -c --ignore-missing SHA256SUMS` and the `shasum -a 256` form for macOS. Without `--ignore-missing` the check failed for anyone who downloaded one archive, because `SHA256SUMS` lists them all. The `shasum` line was run with `shasum` 6.04 on Linux, not on a Mac.
+- **The docs check anchors its refuted-endpoint patterns.** `data.transport.tn/api/3` also matched the real host `catalogue-data.transport.tn`, so a document citing the real host needed a marker comment. It no longer does, and the stale marker is gone from the decisions index.
+- **The changelog says which versions were never published.** The headings of v0.1.0 to v0.6.0 each carry a line: no tag and no release page exist for them (checked 2026-12-19).
+- **`CONTRIBUTING.md` gains "Proving a guard"** (show a new guard failing once, then passing), and the pull request template asks for both outputs. It also records the README's 500-line limit and the guard that fails at 490.
+- **The user guide gains "Citing what you found"**: which fields of an answer make a citation, one worked citation, and three limits.
+- **Three stale statements corrected:** `Claude.md`'s evidence rule now agrees with the family manifest (the latest re-verification wins); the agridata specification no longer says a closed issue is tracking something; a comment explains why the parse cap (64 MiB) is twice the download cap (32 MiB).
+
 ### Fixed — runbooks no longer fetch a trust certificate over plain HTTP (#254)
 
 Two runbooks told an operator to download the intermediate certificate for `*.data.gov.tn` from `http://crt.sectigo.com`, convert it and add it to `/tmp/bundle-fixed.pem`. Every later `curl --cacert` trusted that file. Someone on the network path could replace the download, and another local user could create the file first.
@@ -3712,6 +3721,8 @@ consult if a runner ever existed to run it.
 
 ## v0.6.0 — 2026-09-03
 
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
+
 ### Added — `missing_docs = "deny"`, and the thirty-nine it reported are written
 
 I measured this lint last commit and argued against enabling it: 37 of the 39 items are
@@ -5520,6 +5531,8 @@ the document next to it gets it right, is this project's signature defect with a
 unusually clear victim: a reader deciding whether to build against that portal.
 
 ## v0.5.0 — 2026-08-20
+
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
 
 Everything below was previously under `## Unreleased`, which had grown to 1,471 lines
 across 53 sections on top of a v0.4.0 that was never published. The theme, if there is
@@ -7384,6 +7397,8 @@ earlier in this release, caught for the third time this session.
 
 ## v0.4.0 — 2026-08-16, the shippable release
 
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
+
 ### Fixed — the README inside every archive said the release did not exist
 
 `package-release.sh` copied the repository README into every archive, and the repository
@@ -7824,6 +7839,8 @@ tool when they drift.
 
 ## v0.3.0 — 2026-08-06, the measurement release
 
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
+
 **Six portals were throttled at one guessed number. Four have now been measured, and one
 of them changed.**
 
@@ -8070,6 +8087,8 @@ the whole finding, and it belongs upstream alongside the TLS-chain report.
   `every_prescribed_tool_has_a_recorded_outcome`.
 
 ## v0.2.0 — 2026-08-06
+
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
 
 **Twenty-three tools across six Tunisian government portals**, up from fifteen, plus five
 security fixes each of which was a control this project already claimed to have.
@@ -8419,6 +8438,8 @@ and recorded — `3 tools` matching inside `13 tools`, and `one tools` matching 
   being measured rather than merely noted.
 
 ## v0.1.0 — 2026-08-03
+
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
 
 First release. Fifteen tools across six Tunisian government portals, from three server
 programs, distributed as static binaries for five targets with SLSA provenance and a

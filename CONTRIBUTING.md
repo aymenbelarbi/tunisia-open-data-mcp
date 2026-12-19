@@ -179,6 +179,23 @@ GitHub Actions is not counted on; a green run there adds a signal and replaces n
 each workflow is replaced by locally, and what no local run covers, is in
 [`docs/06-runbooks/local-gate.md`](docs/06-runbooks/local-gate.md).
 
+## Proving a guard
+
+A guard is a test or a check script that exists to fail when a rule is broken. A guard
+nobody has seen fail proves nothing: it may match the wrong text, or no text at all.
+
+When a change adds or alters a guard, show it failing once:
+
+1. Break what it guards in the smallest way: rename the heading, delete the row, put the old value back.
+2. Run the guard alone and keep the failing output.
+3. Undo the break and run the guard again, so the tree you commit is the one that passes.
+4. Paste both outputs in the pull request, under Evidence.
+
+This is how an empty guard was found here. The rule that a tool description must be long
+enough to help a model choose (`every_tool_description_helps_a_model_choose` in
+`protocol.rs`) passed a two-word description, because it counted a sentence the server
+appends to every description. Breaking a description on purpose showed it (#192).
+
 ## Workflow
 
 Seven commands, and all seven run on every commit. The first six are the six
@@ -285,6 +302,7 @@ the reason the list above is now derived from `ci.yml` rather than from memory.
 | Time | Parsers run on the blocking pool, two at a time: a parse waits at most 30 s for a slot, then runs at most 30 s before it is abandoned. A call the client cancels is stopped, and any call is stopped after 10 minutes, which can cut short an INS request still retrying |
 | Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `tests/conformance/tests/client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test; `tests/conformance/tests/remote_lifecycle.rs` does the same for both lifecycles over real HTTP. `tools/list` and `server/discover` are cacheable by anyone for five minutes; tool errors are text, never `structuredContent` |
 | Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
+| README length | `README.md` has a working limit of 500 lines. `the_readme_keeps_headroom_under_its_length_limit` in `documented_tree.rs` fails at 490, so a change moves detail only an operator or a contributor needs into a linked document; it never deletes a fact to fit |
 
 ## Running a live suite
 

@@ -269,3 +269,33 @@ Each is described in
 in the README, under "How to read an answer". To run the session yourself, use the prompts in
 [`examples/prompts/flagship-path.md`](../../examples/prompts/flagship-path.md) or the
 command-line requests in [`examples/cli/`](../../examples/cli/).
+
+## Citing what you found
+
+Every answer carries what a citation needs. Ask the assistant to quote these five parts
+with any figure it reports:
+
+| Part of the citation | Where it is in the answer |
+|---|---|
+| Title | `data.title` on a dataset; on a file, a table or a statistical cube, the name the tool returned for it |
+| Publisher | `source.terms.producer`; `null` when the source names none |
+| Address | `source.url`, the exact call or file that was read |
+| Date read | `source.retrieved_at`; for an answer served from a cache, the time the cached copy was fetched |
+| Licence the source states | `source.terms.licence`; `null` when each record states its own, so read the record |
+
+Built from the answer shown in the README under "How to read an answer", a citation reads:
+
+> Institut National du Patrimoine, "Statistiques des revenus des visites des musées en
+> 2018", national open-data catalog (`data-gov-tn`), read on 2026-12-18 at
+> `https://catalog.data.gov.tn/api/3/action/package_show?id=987a03fc-e505-4e8a-acd2-5de181daa2d3`.
+> Licence stated by the source: `other-open`.
+
+Three limits apply to every citation:
+
+- **The licence is what the source states.** `terms_review_status: "unreviewed"` means
+  nobody qualified has reviewed those terms, and the answer never says what reuse is
+  permitted.
+- **A missing publisher stays missing.** When `producer` is `null`, write that the source
+  names no producer. Do not let the assistant fill one in.
+- **Caveats belong in the citation.** If `caveats` holds `partial_coverage`, say so beside
+  the figure; the `warnings` sentence gives the wording.
