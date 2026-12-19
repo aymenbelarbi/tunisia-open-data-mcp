@@ -232,6 +232,12 @@ release notes list it:
 | 2026-12-19 | **Version 1.6.0 is cut**: a minor version with MCP Bundles, the parser worker, two optional result fields and the rewritten README; the workspace version, the changelog section and the README say 1.6.0 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
 | 2026-12-19 | A table preview for assistants that support MCP Apps | #445 | every step passed; the counts are in the pull request |
 | 2026-12-19 | **Version 1.7.0 is cut**: a minor version that adds the table preview; the workspace version, the changelog section and the README say 1.7.0 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
+| 2026-12-19 | An INS document that hides a DOCTYPE behind a long comment is refused | #259 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Why the CKAN client offers no SQL query | #218 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The guard against `curl -k` now catches `curl -sk` | #246 | every step passed; the counts are in the pull request |
+| 2026-12-19 | A tool schema that refers to itself cannot crash a server at start | #334 | every step passed; the counts are in the pull request |
+| 2026-12-19 | An INS cube that declares only one year no longer reports a year 0 | #282 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Get_ins_observations takes at most 20 indicator keys, stated in the schema | #363 | every step passed; the counts are in the pull request |
 
 ## What is next
 
