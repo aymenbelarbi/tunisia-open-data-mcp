@@ -193,9 +193,9 @@ release notes list it:
 | 2026-12-19 | Threat model added | #225 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Data-handling statement | #226 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Security incidents in the incident runbook | #227 | every step passed; the counts are in the pull request |
-| 2026-12-19 | The failure paths of search, fetch and the schema tool were guarded by a test that counted source text and by one whose name claimed coverage it lacked. The cou | #265 | every step passed; the counts are in the pull request |
-| 2026-12-19 | The messages that tell a caller a source stopped answering, a schema drifted, a vocabulary query failed or rows were never retrieved existed only in source, so  | #306 | every step passed; the counts are in the pull request |
-| 2026-12-19 | The CKAN and INS client crates had integration tests that were live-only and ignored, so envelope handling, capability gating, local column projection and INS s | #276 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Failure paths of search, fetch and the schema tool are tested by behaviour, with no test that counts source text | #265 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The partial-answer, caveat and row-reading branches of the CKAN tools are tested offline | #306 | every step passed; the counts are in the pull request |
+| 2026-12-19 | CKAN and INS client call paths are tested over a local portal; the recorder keeps off the committed fixtures | #276 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | The contract-change check finds the previous release on `main` | #427 | every step passed; the counts are in the pull request |
 
 ## What is next
