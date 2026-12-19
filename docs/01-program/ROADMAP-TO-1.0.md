@@ -226,6 +226,8 @@ release notes list it:
 | 2026-12-19 | Legacy XLS and PDF files are read in a worker process | #369 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Measured memory and time of the crafted XLS, PDF and nested XML inputs, and the worker's ceiling | #370 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Parser crates brought to one XML parser and the current HTML parser, with the held ones recorded | #304 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | A PDF the worker cannot finish is refused from memory for a minute | #437 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The twelve open Dependabot pull requests are settled | #438 | every step passed; the counts are in the pull request |
 
 ## What is next
 

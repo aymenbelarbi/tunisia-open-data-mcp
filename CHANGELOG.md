@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Fixed — a PDF the worker cannot finish is refused from memory for a minute (#437)
+
+The text of a held PDF is extracted on every call, for the pages asked for. A document that ran the worker to its time limit or its memory ceiling therefore cost a worker process and a parsing slot, for up to 28 seconds, each time the same pages were asked for. A spreadsheet did not have this gap.
+
+- **What changed.** `read_pdf` in `crates/tn-ckan-server/src/rows.rs` keeps an extraction refusal that will repeat with the held file, by the pages asked for, for the cache's 60-second window. The same pages get the same error back without an extraction. Other pages are still tried, and so is a call that found no parsing slot.
+- **Bound.** At most 16 page windows are remembered for one file, the oldest going first, and they go when the held file does.
+- **Test.** `a_pdf_refusal_that_repeats_is_remembered_for_the_pages_asked` counts how often the extraction runs: once for the same pages asked twice, twice for other pages, for a retryable refusal, with no window, and after the window.
+- **Documents.** `docs/06-runbooks/troubleshooting.md` no longer says a PDF is parsed again on every call.
+
+### Changed — the twelve open Dependabot pull requests are settled (#438)
+
+Twelve update proposals had been open since 2026-12-07 with no check run on any of them, because GitHub Actions starts no job on this repository. Each is now applied here, replaced or declined.
+
+- **Dependency updates applied.** `Cargo.lock` and `fuzz/Cargo.lock` take rmcp 3.16.0, tokio 1.54.2, hyper 1.13.1, hyper-util 0.1.22, rustls 0.23.49, tracing 0.1.45 and tracing-subscriber 0.3.24; `Cargo.lock` also takes zip 9.10.0. The tests that pin what the remote edge answers over raw HTTP pass on rmcp 3.16.0 with no answer changed.
+- **Six action versions in `.github/workflows/release.yml`.** `actions/attest-build-provenance` v4, `actions/attest-sbom` v4, `docker/login-action` v4, `docker/setup-buildx-action` v4, `docker/setup-qemu-action` v4 and `docker/build-push-action` v7. They were chosen from each action's release notes; no runner executed the workflow with them. `docs/04-ops-reference/RELEASE.md`, section "Action versions", records what the notes say and the two checks left for the first real run.
+- **Two updates declined and held.** `lopdf` 0.48 and `weezl` 0.2 cannot be used with `pdf-extract` 0.12.1. `.github/dependabot.yml` now ignores minor and major updates of both crates in the workspace and in `fuzz/`; patch releases still arrive. A test fails if the rule is removed.
+
 ### Fixed — comments and one settings row that no longer matched the code (#300)
 
 - **`TN_MCP_READYZ_DETAIL`.** `docs/04-ops-reference/DEPLOYMENT.md` and the settings table in `crates/tn-mcp-remote/src/config.rs` said `1` shows the full readiness report. The code accepts `1`, `true` or `yes`; both now say so.
