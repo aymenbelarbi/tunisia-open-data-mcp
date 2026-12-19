@@ -1,0 +1,45 @@
+# Every tool of the family, classed as `platform` or `domain`: `<tool> <class>`, sorted.
+#
+# The rule is decision 4 of
+# docs/05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md:
+#
+#   platform  takes a `portal` argument and works on any portal of its kind,
+#             or is the shared `search` and `fetch` pair
+#   domain    bound to one source
+#
+# `list_portals` takes no `portal` argument because it is where the values of
+# that argument come from; it is classed `platform` for that reason.
+#
+# tests/conformance/tests/tool_classes.rs fails when a tool of
+# golden/tool-surface.txt has no line here, when a line names a tool that no
+# longer exists, and when a class disagrees with the tool's recorded schema.
+# No tool is nominated as strategic: that nomination is the Product Owner's.
+describe_ins_cube domain
+fetch platform
+find_agricultural_cooperatives domain
+find_crop_production_data domain
+find_cultural_events domain
+find_cultural_sites domain
+find_taxi_lines domain
+find_transport_stops domain
+find_water_resource_data domain
+get_administrative_divisions domain
+get_climate_observations domain
+get_dataset_metadata platform
+get_ins_observations domain
+get_interior_dataset domain
+get_resource_schema platform
+list_climate_stations domain
+list_environment_inventories domain
+list_ins_cubes domain
+list_organizations platform
+list_portals platform
+list_themes platform
+query_tabular_dataset platform
+read_environment_inventory domain
+read_pdf_resource platform
+read_tabular_resource platform
+search platform
+search_ins_indicators domain
+search_interior_datasets domain
+search_tunisian_open_data platform

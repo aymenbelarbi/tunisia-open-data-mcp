@@ -71,6 +71,16 @@ words and their titles are French and Arabic: on 2026-12-11 the national catalog
 nothing for `water`, 128 datasets for `eau` and 43 for `مياه`. Each server's instructions
 and every `query` argument tell the assistant to translate an English query first.
 
+**Platform tools and domain tools.** Each tool has a class, recorded in
+`tests/conformance/golden/tool-classes.txt`. A platform tool takes a `portal` argument and
+works on any CKAN portal the program serves: `search_tunisian_open_data`,
+`get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`,
+`read_tabular_resource`, `read_pdf_resource`, `list_organizations` and `list_themes`. The
+shared pair `search` and `fetch`, and `list_portals`, which lists the values of that
+argument, are platform tools too. Every other tool is a domain tool: it is bound to one
+source, such as the INS statistics, the climate stations or the interior ministry's pages.
+A test fails when a tool has no class or a class that its arguments contradict.
+
 ## What no tool does
 
 | Not supported | Why |
