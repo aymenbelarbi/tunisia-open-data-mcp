@@ -20,12 +20,14 @@ pub(crate) fn root() -> std::path::PathBuf {
         .expect("the workspace root resolves")
 }
 
+mod budgets;
 mod cases;
 mod measure;
 mod portal;
 mod probe;
 mod report;
 mod run;
+mod worst;
 
 /// The measuring tests share one process, and CPU time and resident memory are
 /// process-wide, so only one runs at a time.
@@ -35,14 +37,24 @@ fn perf_dir() -> std::path::PathBuf {
     crate::root().join("tests/conformance/perf")
 }
 
-async fn document(iterations: usize) -> serde_json::Value {
+async fn document(iterations: usize, worst_runs: usize, edge: bool) -> serde_json::Value {
     let mut document = measure::everything(iterations).await;
     document["environment"] = report::environment(iterations);
+    document["worst_cases"] = tokio::task::spawn_blocking(move || {
+        let mut rows = worst::run_all(worst_runs, false);
+        if edge {
+            rows.extend(worst::run_all(worst_runs, true));
+        }
+        serde_json::Value::Array(rows)
+    })
+    .await
+    .expect("the worst-case runner finishes");
     document
 }
 
 /// Write the full report: `PERF_OUT=<file> cargo test -p tn-conformance --test perf_harness
-/// -- --ignored report --nocapture`. `PERF_ITERATIONS` sets the iterations per case (default 15).
+/// -- --ignored report --nocapture`. `PERF_ITERATIONS` (default 15), `PERF_EDGE=1` adds the
+/// two at-the-limit parses.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "writes the report; see docs/04-ops-reference/PERFORMANCE.md"]
 async fn report() {
@@ -51,7 +63,7 @@ async fn report() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(15);
-    let document = document(iterations).await;
+    let document = document(iterations, 3, std::env::var("PERF_EDGE").is_ok()).await;
     println!("{}", report::markdown(&document));
     if let Ok(path) = std::env::var("PERF_OUT") {
         let mut text = serde_json::to_string_pretty(&document).expect("renders");
@@ -130,4 +142,90 @@ async fn every_served_tool_is_measured_or_named_as_not() {
             "`{tool}` is measured but no server serves it"
         );
     }
+}
+
+// ---------------------------------------------------------------------- 241: budgets
+
+/// The measurement of the default set, taken once for the tests that read it.
+async fn light_set() -> &'static Vec<serde_json::Value> {
+    static SET: tokio::sync::OnceCell<Vec<serde_json::Value>> = tokio::sync::OnceCell::const_new();
+    SET.get_or_init(|| async {
+        let _only = ONE_AT_A_TIME.lock().await;
+        tokio::task::spawn_blocking(|| worst::run_all(1, false))
+            .await
+            .expect("the runner finishes")
+    })
+    .await
+}
+
+/// The default-run half of the budget: every heaviest-call case except the two inputs at the
+/// edge of the parser limits, which take tens of seconds in a debug build and run in
+/// `the_edge_of_the_limits_stays_within_budget`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_heaviest_calls_stay_within_their_recorded_budgets() {
+    let measured = light_set().await;
+    let found = budgets::violations(measured, &budgets::load(), report::profile());
+    assert!(
+        found.is_empty(),
+        "a heaviest-call case is over its budget (tests/conformance/perf/budgets.json):\n{}",
+        found.join("\n")
+    );
+}
+
+/// The check fails when a budget is exceeded: the same measurements against budgets cut to a
+/// hundredth.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_deliberately_lowered_budget_is_reported_as_exceeded() {
+    let measured = light_set().await;
+    let lowered = budgets::lowered(&budgets::load(), 0.01);
+    let found = budgets::violations(measured, &lowered, report::profile());
+    assert!(
+        found
+            .iter()
+            .any(|v| v.starts_with("pdf-200-pages") && v.contains("CPU")),
+        "the 200-page PDF reads for hundreds of milliseconds, which a budget of a hundredth must catch: {found:?}"
+    );
+    assert!(
+        found.iter().any(|v| v.contains("peak resident growth")),
+        "no case reported memory over a lowered budget: {found:?}"
+    );
+}
+
+/// Every case has a budget in every profile, and no budget is for a case that is gone.
+#[test]
+fn every_case_has_a_budget_and_every_budget_a_case() {
+    let budgets = budgets::load();
+    for profile in ["debug", "release"] {
+        let recorded: std::collections::BTreeSet<&str> = budgets
+            .pointer(&format!("/profiles/{profile}"))
+            .and_then(serde_json::Value::as_object)
+            .map(|m| m.keys().map(String::as_str).collect())
+            .unwrap_or_default();
+        let cases: std::collections::BTreeSet<&str> = worst::CASES.iter().map(|c| c.id).collect();
+        assert_eq!(
+            recorded, cases,
+            "the {profile} budgets and the cases differ"
+        );
+    }
+}
+
+/// The two inputs at the edge of the parser limits against their budgets. Opt-in: a debug
+/// build needs half a minute for each, a release build a few seconds.
+/// `cargo test -p tn-conformance --release --test perf_harness -- --ignored the_edge`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "parses 29 MB and 100,000-row files; see docs/04-ops-reference/PERFORMANCE.md"]
+async fn the_edge_of_the_limits_stays_within_budget() {
+    let _only = ONE_AT_A_TIME.lock().await;
+    let measured = tokio::task::spawn_blocking(|| worst::run_all(1, true))
+        .await
+        .expect("the runner finishes");
+    let found = budgets::violations(&measured, &budgets::load(), report::profile());
+    assert!(found.is_empty(), "over budget:\n{}", found.join("\n"));
+}
+
+/// The child process of the worst-case runner: runs the case named by `PERF_CASE`, if any.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "started by the worst-case runner with PERF_CASE set; does nothing without it"]
+async fn worst_case_child() {
+    worst::child().await;
 }

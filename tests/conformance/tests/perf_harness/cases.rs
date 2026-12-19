@@ -144,7 +144,7 @@ pub(crate) const UNMEASURED: &[(&str, &str)] = &[
     ),
     (
         "read_tabular_resource",
-        "the file download is allowed only to the portals' own hosts and cannot be pointed at a loopback socket; the parse is not driven by this harness",
+        "the file download is allowed only to the portals' own hosts and cannot be pointed at a loopback socket; the parser is measured directly in the worst-case set",
     ),
     ("read_pdf_resource", "as read_tabular_resource"),
     (

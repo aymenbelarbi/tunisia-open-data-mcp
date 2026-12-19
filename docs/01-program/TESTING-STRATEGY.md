@@ -29,7 +29,8 @@ resident memory. It contacts no portal and enables no live-test feature. Its cou
 test fails when they move (`a_second_run_reproduces_every_count_and_the_baseline_holds`); its timings
 are ranges and are never asserted. The command, the committed baseline
 (`tests/conformance/perf/`) and what the numbers do and do not say are in
-[PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md). A concurrency or soak test that drives a server past
+[PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md). One thing built on it is a test: the budget
+for the heaviest legal call per tool (#241, `the_heaviest_calls_stay_within_their_recorded_budgets`). A concurrency or soak test that drives a server past
 what one operator would send is still absent, for the same reason as above.
 
 ### What a survey is, and what it is not

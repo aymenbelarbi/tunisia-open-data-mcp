@@ -2020,7 +2020,7 @@
     "list_organizations": "no recorded `organization_list` answer in fixtures/",
     "query_tabular_dataset": "no recorded `datastore_search` answer for the national catalogue in fixtures/",
     "read_pdf_resource": "as read_tabular_resource",
-    "read_tabular_resource": "the file download is allowed only to the portals' own hosts and cannot be pointed at a loopback socket; the parse is not driven by this harness"
+    "read_tabular_resource": "the file download is allowed only to the portals' own hosts and cannot be pointed at a loopback socket; the parser is measured directly in the worst-case set"
   },
   "workflows": [
     {
@@ -2462,6 +2462,228 @@
       },
       "transport": "http",
       "workflow": "from the dataset listing to one dataset page"
+    }
+  ],
+  "worst_cases": [
+    {
+      "call": "the recorded ANGED inventory workbook (23 KB), parsed",
+      "cpu_ms": 0.0,
+      "id": "xlsx-largest-recorded",
+      "input_bytes": 22923,
+      "note": "",
+      "parse_ms": 1.11,
+      "peak_rss_growth_kib": 2632,
+      "tool": "read_environment_inventory"
+    },
+    {
+      "call": "the recorded hostile XLS whose one cell is a long way from the origin: refused before expansion",
+      "cpu_ms": 0.0,
+      "id": "xls-far-cell-refused",
+      "input_bytes": 5632,
+      "note": "workbook's sheets span 16777216 cell(s), blanks included, more than the 5000000-cell grid this server expands",
+      "parse_ms": 0.01,
+      "peak_rss_growth_kib": 1736,
+      "tool": "read_tabular_resource"
+    },
+    {
+      "call": "PDF, 200 pages of text built in memory, from page 1 with the default window",
+      "cpu_ms": 53.33,
+      "id": "pdf-200-pages",
+      "input_bytes": 402845,
+      "note": "",
+      "parse_ms": 54.95,
+      "peak_rss_growth_kib": 3756,
+      "tool": "read_pdf_resource"
+    },
+    {
+      "call": "the widest window (limit 50) over a 50-row recorded-shape answer",
+      "cpu_ms": 3.33,
+      "id": "tool-search_tunisian_open_data",
+      "input_bytes": 229407,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 3520,
+      "tool": "search_tunisian_open_data"
+    },
+    {
+      "call": "the recorded package record",
+      "cpu_ms": 0.0,
+      "id": "tool-get_dataset_metadata",
+      "input_bytes": 5756,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 1360,
+      "tool": "get_dataset_metadata"
+    },
+    {
+      "call": "the recorded group list",
+      "cpu_ms": 0.0,
+      "id": "tool-list_themes",
+      "input_bytes": 803,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 1160,
+      "tool": "list_themes"
+    },
+    {
+      "call": "generic search over the recorded catalogue answer",
+      "cpu_ms": 0.0,
+      "id": "tool-search-ckan",
+      "input_bytes": 5242,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 1328,
+      "tool": "search"
+    },
+    {
+      "call": "the portal registry, no request",
+      "cpu_ms": 0.0,
+      "id": "tool-list_portals",
+      "input_bytes": 0,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 580,
+      "tool": "list_portals"
+    },
+    {
+      "call": "the recorded 78-cube catalogue",
+      "cpu_ms": 0.0,
+      "id": "tool-list_ins_cubes",
+      "input_bytes": 67236,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 2156,
+      "tool": "list_ins_cubes"
+    },
+    {
+      "call": "C_NSO, the cube with the most dimensions",
+      "cpu_ms": 0.0,
+      "id": "tool-describe_ins_cube",
+      "input_bytes": 67236,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 1668,
+      "tool": "describe_ins_cube"
+    },
+    {
+      "call": "a query scanning the largest recorded dimension (236 KB of XML)",
+      "cpu_ms": 6.67,
+      "id": "tool-search_ins_indicators",
+      "input_bytes": 303203,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 2808,
+      "tool": "search_ins_indicators"
+    },
+    {
+      "call": "20 indicators, the most a call may name, no region filter",
+      "cpu_ms": 6.67,
+      "id": "tool-get_ins_observations",
+      "input_bytes": 472783,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 4440,
+      "tool": "get_ins_observations"
+    },
+    {
+      "call": "generic search over the recorded catalogue",
+      "cpu_ms": 0.0,
+      "id": "tool-search-ins",
+      "input_bytes": 67236,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 1860,
+      "tool": "search"
+    },
+    {
+      "call": "the recorded ministry page",
+      "cpu_ms": 0.0,
+      "id": "tool-list_environment_inventories",
+      "input_bytes": 41580,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 2252,
+      "tool": "list_environment_inventories"
+    },
+    {
+      "call": "ANGED, the widest window",
+      "cpu_ms": 6.67,
+      "id": "tool-read_environment_inventory",
+      "input_bytes": 64503,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 3576,
+      "tool": "read_environment_inventory"
+    },
+    {
+      "call": "generic search over the recorded page",
+      "cpu_ms": 3.33,
+      "id": "tool-search-environment",
+      "input_bytes": 41580,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 1984,
+      "tool": "search"
+    },
+    {
+      "call": "the recorded listing, the widest window",
+      "cpu_ms": 3.33,
+      "id": "tool-search_interior_datasets",
+      "input_bytes": 51944,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 2944,
+      "tool": "search_interior_datasets"
+    },
+    {
+      "call": "the largest recorded detail page",
+      "cpu_ms": 13.33,
+      "id": "tool-get_interior_dataset",
+      "input_bytes": 161970,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 5072,
+      "tool": "get_interior_dataset"
+    },
+    {
+      "call": "all governorates with delegation names (four pages, 392 KB)",
+      "cpu_ms": 23.33,
+      "id": "tool-get_administrative_divisions",
+      "input_bytes": 391879,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 4816,
+      "tool": "get_administrative_divisions"
+    },
+    {
+      "call": "generic search over the recorded listing",
+      "cpu_ms": 0.0,
+      "id": "tool-search-interior",
+      "input_bytes": 51944,
+      "note": "",
+      "parse_ms": null,
+      "peak_rss_growth_kib": 2332,
+      "tool": "search"
+    },
+    {
+      "call": "CSV, 100,000 rows by 49 columns (4.9 million cells, 29 MB), parsed with the default limits",
+      "cpu_ms": 1263.33,
+      "id": "csv-at-the-cell-cap",
+      "input_bytes": 28855796,
+      "note": "",
+      "parse_ms": 1228.19,
+      "peak_rss_growth_kib": 303180,
+      "tool": "read_tabular_resource"
+    },
+    {
+      "call": "XLSX, 100,000 rows by 10 numeric columns, one sheet",
+      "cpu_ms": 580.0,
+      "id": "xlsx-at-the-row-cap",
+      "input_bytes": 3314655,
+      "note": "",
+      "parse_ms": 576.5,
+      "peak_rss_growth_kib": 42456,
+      "tool": "read_tabular_resource"
     }
   ]
 }

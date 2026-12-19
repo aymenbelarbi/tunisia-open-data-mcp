@@ -1,0 +1,187 @@
+{
+  "status": "proposed from the first measurements of 2026-12-19; the Technical Lead and Security Owner confirm or replace each figure",
+  "rule": "cpu_ms is four times the CPU time measured, rounded up to 50 ms, at least 200 ms and never more than 30000 ms, the parse run limit the server enforces; peak_rss_growth_kib is twice the peak resident growth measured, rounded up to a MiB, at least 32 MiB",
+  "measured_at": "tests/conformance/perf/baseline-2026-12-19-debug.json and baseline-2026-12-19-release.json",
+  "profiles": {
+    "debug": {
+      "xlsx-largest-recorded": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "xls-far-cell-refused": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "pdf-200-pages": {
+        "cpu_ms": 3150,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search_tunisian_open_data": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-get_dataset_metadata": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-list_themes": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search-ckan": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-list_portals": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-list_ins_cubes": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-describe_ins_cube": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search_ins_indicators": {
+        "cpu_ms": 300,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-get_ins_observations": {
+        "cpu_ms": 400,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search-ins": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-list_environment_inventories": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-read_environment_inventory": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search-environment": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search_interior_datasets": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-get_interior_dataset": {
+        "cpu_ms": 550,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-get_administrative_divisions": {
+        "cpu_ms": 1550,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search-interior": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "csv-at-the-cell-cap": {
+        "cpu_ms": 30000,
+        "peak_rss_growth_kib": 623616
+      },
+      "xlsx-at-the-row-cap": {
+        "cpu_ms": 30000,
+        "peak_rss_growth_kib": 92160
+      }
+    },
+    "release": {
+      "xlsx-largest-recorded": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "xls-far-cell-refused": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "pdf-200-pages": {
+        "cpu_ms": 250,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search_tunisian_open_data": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-get_dataset_metadata": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-list_themes": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search-ckan": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-list_portals": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-list_ins_cubes": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-describe_ins_cube": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search_ins_indicators": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-get_ins_observations": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search-ins": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-list_environment_inventories": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-read_environment_inventory": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search-environment": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search_interior_datasets": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-get_interior_dataset": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-get_administrative_divisions": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "tool-search-interior": {
+        "cpu_ms": 200,
+        "peak_rss_growth_kib": 32768
+      },
+      "csv-at-the-cell-cap": {
+        "cpu_ms": 5100,
+        "peak_rss_growth_kib": 607232
+      },
+      "xlsx-at-the-row-cap": {
+        "cpu_ms": 2350,
+        "peak_rss_growth_kib": 84992
+      }
+    }
+  }
+}

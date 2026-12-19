@@ -4,7 +4,7 @@ An offline harness measures what this code does with a recorded portal answer: h
 takes, how many requests it makes upstream, how many bytes it downloads and returns, how much CPU time
 and memory it uses, and what a protocol handshake costs. It measures **this code on recorded
 fixtures**, not end-to-end latency to a live portal, and it states no target: it reports numbers and
-leaves any budget to the owner. Why load is not tested against a target is in
+leaves any budget to the owner (see "Budgets"). Why load is not tested against a target is in
 `01-program/TESTING-STRATEGY.md`.
 
 ## Running it
@@ -12,13 +12,16 @@ leaves any budget to the owner. Why load is not tested against a target is in
 ```
 # the report: tables on stdout, the whole document as JSON in PERF_OUT
 PERF_OUT=/tmp/perf.json cargo test -p tn-conformance --release --test perf_harness -- --ignored report --nocapture
+
+# the same, with the two inputs at the parser limits (a 29 MB CSV and a 100,000-row workbook)
+PERF_EDGE=1 PERF_OUT=/tmp/perf.json cargo test -p tn-conformance --release --test perf_harness -- --ignored report --nocapture
 ```
 
 `PERF_ITERATIONS` sets how many fresh servers each case is run on (default 15; the baselines use 15) and
 `PERF_DATE` overrides the date written into the document. Use `--release` for timings: a debug build
-is ten to thirty times slower on the parsers, and the default tests run in whichever profile
+is ten to thirty times slower on the parsers, and the default tests below run in whichever profile
 `cargo test` was given. The harness is Linux only (it reads `/proc/self`); elsewhere CPU time and
-memory read `n/a`. No network is used: every portal is a socket on
+memory read `n/a` and the budget tests do not apply. No network is used: every portal is a socket on
 `127.0.0.1` answering from files in the repository, and no live-test feature is enabled.
 
 ## What it runs
@@ -34,6 +37,7 @@ memory read `n/a`. No network is used: every portal is a socket on
 - **Eight identical calls at once** on one connection, for three tools, to show whether concurrent
   callers share an upstream request.
 - **Connect and `tools/list` cost per protocol revision**, with the size of the tool list.
+- **The heaviest legal call per tool**, each in its own process (see "Budgets").
 
 The workload is in `tests/conformance/tests/perf_harness/cases.rs`.
 
@@ -63,7 +67,8 @@ other load on it; they are compared on one runner or as ranges.
 `tests/conformance/perf/baseline-2026-12-19-release.json` and `baseline-2026-12-19-debug.json` hold the
 full documents, each with its date, the commit the work tree was at, the build profile, the iteration
 count and the processor count. Both were taken on a shared four-processor build machine on 2026-12-19
-at commit `68cebcc` plus the change that added the harness, with 15 iterations per case. The release file is the one to read for timings. To replace a baseline after a
+at commit `68cebcc` plus the change that added the harness, with 15 iterations per case and the edge
+inputs included. The release file is the one to read for timings. To replace a baseline after a
 deliberate change, run the commands above and copy the output over the file; the count test then
 holds the new counts.
 
@@ -114,13 +119,70 @@ fails when a served tool is in neither list.
 | `list_organizations` | no recorded `organization_list` answer in fixtures/ |
 | `query_tabular_dataset` | no recorded `datastore_search` answer for the national catalogue in fixtures/ |
 | `read_pdf_resource` | as read_tabular_resource |
-| `read_tabular_resource` | the file download is allowed only to the portals' own hosts and cannot be pointed at a loopback socket; the parse is not driven by this harness |
+| `read_tabular_resource` | the file download is allowed only to the portals' own hosts and cannot be pointed at a loopback socket; the parser is measured directly in the worst-case set |
 
 The name and distance filtering of the `find_*` tools, which scan a whole resource in memory, is
 therefore not in the baseline; the INS indicator search over the largest recorded dimension is
 (`search_ins_indicators`, whose repeated call, a scan of the cached dimension, takes a couple of
 milliseconds in a release build). Live latency to the portals is a separate, manual, opt-in
 characterisation and is not covered.
+
+## The heaviest legal call per tool, and its budget
+
+For each tool the harness runs the heaviest call it accepts on the recorded fixtures: the widest
+window, the most indicators a call may name, the largest recorded page, and for the file readers an
+input at the edge of the parser limits (`IngestLimits::default()` and the 32 MiB download cap). Each
+case runs in a child process of the test binary, so its peak memory is its own, and records the child's
+CPU time and peak resident growth. The file readers are run at the parser directly: the download of
+`read_tabular_resource` and `read_pdf_resource` is allowed only to the portals' own hosts and cannot be
+pointed at a loopback socket, and the cost of those tools is the parse. The inputs that are built in
+memory are a CSV of 100,000 rows by 49 columns (4.9 million cells, 28.9 MB), an XLSX of 100,000 rows
+by 10 numeric columns (3.3 MB), and a 200-page text PDF (403 KB). A hostile XLS recorded in the
+repository (one cell far from the origin) is included to show the refusal is cheap.
+
+| Case | Tool | Release CPU ms | Release peak KiB | Debug CPU ms | Debug peak KiB |
+|---|---|---|---|---|---|
+| `csv-at-the-cell-cap` | `read_tabular_resource` | 1263 | 303180 | 14097 | 311456 |
+| `xlsx-at-the-row-cap` | `read_tabular_resource` | 580 | 42456 | 9103 | 45728 |
+| `pdf-200-pages` | `read_pdf_resource` | 53 | 3756 | 783 | 9240 |
+| `xlsx-largest-recorded` | `read_environment_inventory` | 0 | 2632 | 13 | 13548 |
+| `xls-far-cell-refused` | `read_tabular_resource` | 0 | 1736 | 0 | 9964 |
+
+Every other case, one per remaining tool, took at most 24 ms of CPU in the release build (at most
+384 ms in the debug build) and grew peak memory by at most 5,072 KiB (release) or 6,920 KiB (debug).
+CPU values are means over three runs in ticks of 10 ms, so a value under 10 ms is a mean of ticks.
+All the cases, measured and budgeted, are in `tests/conformance/perf/budgets.json` and the baselines.
+
+**How they relate to the deadline.** A call is answered within the 600-second tool deadline
+(`TOOL_DEADLINE`, ADR-0012). Within it, a file parse waits at most 30 seconds for one of two parse slots
+and runs at most 30 seconds (`PARSE_DEADLINE`, `crates/tn-mcp-common/src/blocking.rs`), the 60-second
+parse allowance the deadline's budget assumes. The heaviest parse measured, the CSV at the cell cap, used
+1.3 seconds of CPU in a release build, under five percent of the 30-second run limit, and 14 seconds in a
+debug build, which is why the file readers' edge cases run in a release build. No budget is set above
+the 30-second parse limit, since a parse that long is cut off.
+
+**Budgets.** `tests/conformance/perf/budgets.json` holds a budget per case and per build profile. The
+figures are a proposal derived mechanically from the numbers above, because no owner decision on them
+exists yet: CPU is four times the measured value rounded up to 50 ms with a floor of 200 ms (ticks are
+10 ms and a shared machine varies) and a ceiling of 30,000 ms; peak growth is twice the measured value
+rounded up to a MiB with a floor of 32 MiB. The Technical Lead and the Security Owner confirm or
+replace them; a budget changed in the file takes effect on the next run.
+
+**Where it runs.** Two tests are in the default run of `cargo test -p tn-conformance`:
+`the_heaviest_calls_stay_within_their_recorded_budgets` runs every case but the two at the parser edge
+and fails when one exceeds its budget for the profile the tests were built in, and
+`a_deliberately_lowered_budget_is_reported_as_exceeded` runs the same measurements against budgets cut to
+a hundredth and asserts that the check reports them. The two edge cases are
+`the_edge_of_the_limits_stays_within_budget`, ignored by default because a debug build needs about
+half a minute for each:
+`cargo test -p tn-conformance --release --test perf_harness -- --ignored the_edge`. A case over its
+budget is a finding to investigate (a regression, or a budget that needs the owner), and an input that
+exceeds the budget is to be reproduced as a regression case and opened as its own issue; this document
+does not widen into parser isolation (#68).
+
+**Margins and flakiness.** CPU time and resident memory vary with the machine and its load, so the
+budgets carry a fourfold margin on CPU and twofold on memory; a repeated failure on a quiet machine
+means a real change, a single one on a busy machine does not.
 
 ## Thresholds
 
