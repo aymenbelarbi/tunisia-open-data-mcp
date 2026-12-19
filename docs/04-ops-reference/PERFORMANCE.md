@@ -195,6 +195,53 @@ does not widen into parser isolation (#70).
 budgets carry a fourfold margin on CPU and twofold on memory; a repeated failure on a quiet machine
 means a real change, a single one on a busy machine does not.
 
+## INS indicator search and key lookup
+
+Decision (2026-12-19, #198): key lookup changed, search left as a scan. Naming the coordinates of
+an observation answer now uses a key map built once per dimension per call
+(`DimensionElements::key_index`), which takes a 14,400-coordinate answer on a 7,361-element
+dimension from 560 ms to under 1 ms. Indicator search still folds every name on every query; after
+two allocation cuts it takes about 8.5 ms on a 7,361-element tree, which is not worth a stored
+folded-name list.
+
+Measured on 2026-12-19 on a shared build machine (Intel Xeon Processor, 4 cores, 15 GiB of memory,
+other builds running), release profile, at commit `4217844` plus the change, 21 runs per figure,
+offline. The trees are the recorded region dimension (`fixtures/ins/dimension_regions.xml`, 2,374
+elements, the recorded dimension with the most elements) and a synthetic tree of 7,361 elements
+built in the test, the size of the live indicator dimension, which no recorded fixture reaches.
+Command:
+`cargo test -p tn-ins-client --release --test lookup_cost -- --ignored report --nocapture`
+(`crates/tn-ins-client/tests/lookup_cost.rs`).
+
+| Dimension | Operation | Before, min / median / max ms | After, min / median / max ms |
+|---|---|---|---|
+| regions (2,374) | search, any of four query shapes | 0.87 / 0.89 to 1.03 / 13.0 | 0.58 / 0.61 to 0.64 / 8.7 |
+| synthetic (7,361) | search, exact name (1 match) | 16.5 / 16.6 / 22.8 | 8.8 / 11.2 / 13.6 |
+| synthetic (7,361) | search, prefix, contains or accented (6,095 matches) | 18.3 / 23.5 to 24.2 / 31.6 | 8.4 / 8.5 to 8.6 / 12.7 |
+| regions (2,374) | name 360 coordinates | 2.58 / 2.63 / 6.73 | 0.09 / 0.09 / 0.13 |
+| regions (2,374) | name 14,400 coordinates | 130.5 / 141.0 / 155.4 | 0.30 / 0.33 / 4.48 |
+| synthetic (7,361) | name 360 coordinates | 9.57 / 13.8 / 17.9 | 0.44 / 0.48 / 4.58 |
+| synthetic (7,361) | name 14,400 coordinates | 556.4 / 639.8 / 722.2 | 0.77 / 0.83 / 5.06 |
+
+"Before" for coordinates is one walk of the tree per observation, as the observation handler did;
+"after" is the key map. 360 coordinates is a realistic answer (a few indicators over a few years
+and regions); 14,400 is a large one. The search changes are two: the answer's match records
+(cloned attribution, joined path) are built for the hits returned, not for every hit, and the
+text fold that compares names makes one intermediate string instead of three.
+
+Share of a call: the harness's recorded `search_ins_indicators` call (baseline above) spends about
+2.7 ms parsing the 236 KB dimension and answers a repeated call from the cache in about 1.8 ms at
+the median; against the statistics portal, whose requests are allowed 180 seconds per attempt, the
+8.5 ms scan is not a material share. The coordinate walk was: 560 ms of one worker's time per
+large answer, without yielding.
+
+Guard: `naming_coordinates_does_not_grow_with_the_dimension` in
+`crates/tn-ins-client/tests/lookup_cost.rs` names 20,000 coordinates on a 736-element and on a
+7,360-element tree in one process and fails if the larger takes four times the smaller or more
+(a walk per key reads about ten; the key map reads about one). `the_index_agrees_with_a_walk` in
+the same file holds the key map to the walk's answer for every key. Allocation counts are not
+reported: the workspace forbids `unsafe`, so no counting allocator is installed.
+
 ## Thresholds
 
 The harness reports numbers. It sets no latency or regression threshold: the owner sets any budget from

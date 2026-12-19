@@ -1181,9 +1181,11 @@ impl InsMcpServer {
                 continue;
             };
             labels_age = labels_age.older(age);
+            // One index per dimension, not one walk of the tree per observation (#198).
+            let index = dimension_elements.key_index();
             for observation in &series.observations {
                 if let Some(key) = observation.coordinates.get(dimension)
-                    && let Some(element) = dimension_elements.by_key(key)
+                    && let Some(element) = index.get(key.as_str())
                 {
                     labels.insert((dimension.clone(), key.clone()), element.name.clone());
                 }

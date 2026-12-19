@@ -185,13 +185,11 @@ pub fn no_match_caveat(query: &str) -> Option<crate::Caveat> {
 #[must_use]
 pub fn fold(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars().flat_map(normalise).collect::<Vec<char>>();
-    // Spaces from the pre-pass can lead or trail: trimmed here, as the original did.
-    let trimmed = {
-        let s: String = chars.drain(..).collect();
-        s.trim().to_owned()
-    };
-    for c in trimmed.chars().flat_map(char::to_lowercase) {
+    // Spaces from the pre-pass can lead or trail: trimmed here, as the original did. One
+    // intermediate string, borrowed when trimmed: `fold` runs twice per element on every
+    // indicator search (#198).
+    let normalised: String = text.chars().flat_map(normalise).collect();
+    for c in normalised.trim().chars().flat_map(char::to_lowercase) {
         let mapped = match c {
             'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
             'é' | 'è' | 'ê' | 'ë' => 'e',
