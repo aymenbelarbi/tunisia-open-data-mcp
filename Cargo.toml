@@ -44,7 +44,9 @@ futures = "0.3"
 # --- serialisation ---------------------------------------------------------
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-quick-xml = { version = "0.41", features = ["serialize"] }
+# 0.42: the line calamine 0.40 uses, so the tree holds one XML parser (#304). Held by
+# tests/conformance/tests/security_floors.rs.
+quick-xml = { version = "0.42", features = ["serialize"] }
 
 # --- http ------------------------------------------------------------------
 # Server side. All four already arrive with reqwest, so remote mode adds no new
@@ -103,7 +105,10 @@ pdf-extract = { version = "0.12", default-features = false }
 # can be measured under a budget *before* lopdf inflates it (SEC-02, CODE-02).
 # All three were already in Cargo.lock through pdf-extract; none is a new crate.
 # `lopdf` must stay on the version pdf-extract uses, since a `Document` loaded here
-# is handed to it.
+# is handed to it; `pdf-extract` 0.12.1 is the latest release and takes `lopdf ^0.42`. `weezl`
+# stays on 0.1 for the same reason: `pdf_guard` models the LZW decoder lopdf runs, which is
+# weezl 0.1 (0.2 would be a second copy and a different decoder). See
+# docs/01-program/COMPATIBILITY.md, "Parser dependencies".
 lopdf = { version = "0.42", default-features = false }
 flate2 = "1"
 weezl = "0.1"
@@ -111,7 +116,7 @@ csv = "1"
 encoding_rs = "0.8"
 
 # --- html ------------------------------------------------------------------
-scraper = "0.27"
+scraper = "0.29"
 
 # --- observability ---------------------------------------------------------
 tracing = "0.1"

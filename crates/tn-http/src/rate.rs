@@ -264,6 +264,11 @@ impl RateProfile {
             // and warms a server-side cache. That inflates the knee threshold,
             // which means run 2's "no knee" is a lenient verdict rather than a
             // clean one. See `KNOWN-LIMITATIONS.md`.
+            //
+            // The figures above are unrecorded: they were read from the output of
+            // the two runs of 2026-08-06, which was not committed as a fixture.
+            // They are quoted here, in `tests/portal_characterisation.rs` and in
+            // the changelog, and nothing in the repository can reproduce them.
             "www.environnement.gov.tn" => Self {
                 requests_per_second: CONSERVATIVE_RPS,
                 burst: CONSERVATIVE_BURST,

@@ -499,3 +499,55 @@ fn the_local_run_covers_the_security_scan_and_is_named_as_the_gate() {
         "the template's first check must ask for the local result: {first_check}"
     );
 }
+
+/// The pull-request template asks for the security review of each change class (#376).
+///
+/// ADR-0011, item 7, names four classes of change and what each must show, and says the
+/// template gets a matching item. The template held two security lines and neither named a
+/// class, so a new outbound host or a parser change passed review on the general checks
+/// alone. This compares the template and `CONTRIBUTING.md` with the four classes, so a class
+/// cannot be dropped from one of them, or added to the decision's list here, unnoticed.
+#[test]
+fn the_template_asks_for_the_security_review_of_each_change_class() {
+    /// Each class, and the words that say what it must show.
+    const CLASSES: &[(&str, &str)] = &[
+        ("New or changed tool", "--test sanitisation"),
+        ("New outbound host", "allowlist change is named"),
+        ("Remote edge change", "cargo test -p tn-mcp-remote --locked"),
+        ("Parser change", "fuzz target"),
+    ];
+    let root = tn_conformance::root();
+    let template =
+        std::fs::read_to_string(root.join(".github/pull_request_template.md")).expect("template");
+    let contributing = std::fs::read_to_string(root.join(CONTRIBUTING)).expect("CONTRIBUTING.md");
+
+    let mut missing = Vec::new();
+    for (class, shows) in CLASSES {
+        // In the template each class is a checkbox of its own, so it can be ticked alone.
+        let boxed = template
+            .lines()
+            .any(|line| line.trim_start().starts_with("- [ ]") && line.contains(class));
+        if !boxed {
+            missing.push(format!("the template has no checkbox line for `{class}`"));
+        }
+        for (name, text) in [("the template", &template), (CONTRIBUTING, &contributing)] {
+            let flat = collapse_whitespace(text);
+            if !flat.contains(&collapse_whitespace(class))
+                || !flat.contains(&collapse_whitespace(shows))
+            {
+                missing.push(format!("{name} must name `{class}` and say `{shows}`"));
+            }
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "ADR-0011 item 7 asks for a security review by change class:\n  {}",
+        missing.join("\n  ")
+    );
+    assert!(
+        template.contains("ADR-0011")
+            && contributing.contains("## Security review by change class"),
+        "the template must cite ADR-0011 and CONTRIBUTING.md must keep its `Security review by \
+         change class` section"
+    );
+}

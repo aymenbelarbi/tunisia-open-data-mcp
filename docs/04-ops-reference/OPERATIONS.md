@@ -43,6 +43,7 @@ tool call ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)).
   pinned resource answers.
 
 ## Maintenance policy
-- Prefer small, reviewable fixes.
+- Size a fix as [`CONTRIBUTING.md`](../../CONTRIBUTING.md#commit-size-as-measured-rather-than-as-wished)
+  says: one coherent unit per commit, bounded by the unit and not by a line count.
 - Re-run live checks only when necessary, by hand: they are not part of the local gate.
 - Keep maintenance changes documented in the changelog.

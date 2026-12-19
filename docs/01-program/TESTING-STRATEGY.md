@@ -5,24 +5,35 @@
 2. Integration tests for live portal behavior.
 3. Contract tests using recorded fixtures.
 4. Conformance tests for MCP protocol shapes.
-5. Failure-path tests. **Load testing is deliberately absent — see below.**
+5. Failure-path tests. **Load is measured offline, not asserted at a target — see below.**
 6. Security-oriented negative tests.
 
-### Rung 5 is half done, on purpose
+### Rung 5: failure paths are tested, load is measured offline
 
 Failure paths are covered: retry and backoff in `tn-http`, `PortalRegistry` degrading a
 dead portal to `Unavailable` rather than refusing to start, and `crates/tn-mcp-remote/tests/edge.rs`
 over the remote edge's rate, body and auth limits.
 
-**Load is not tested at all**, and that is a decision rather than an omission. There is no
-deployment to size against, so any throughput figure would be a number with no target
-beside it — decoration that reads as assurance. The bounds that matter are enforced instead
-of measured: per-portal rate limiting, per-call row and byte budgets, and a global request-rate
-and burst cap in remote mode.
+**Load is not tested against a target**, and that is a decision rather than an omission. There is
+no deployment to size against, so a throughput figure would be a number with no target beside it:
+decoration that reads as assurance. The bounds that matter are enforced: per-portal rate
+limiting, per-call row and byte budgets, and in remote mode one token bucket per token label with
+one bucket for the whole server behind them (`crates/tn-mcp-remote/src/limits.rs`; per-client-address
+limits are left to the layer in front, see `TRANSPORTS.md`).
 
-This paragraph exists because the pyramid above implied coverage that did not exist. Same
-reasoning that deleted the six empty `tests/{contract,integration,load,…}/` directories: a
-name that implies coverage is worse than an admission that there is none.
+What exists instead is a **measurement**, not a load test: an offline harness
+(`tests/conformance/tests/perf_harness/`, #147) that runs each tool and four representative workflows
+against loopback portals serving recorded fixtures, over the in-memory pipe and over Streamable HTTP,
+and reports latency percentiles, upstream requests, bytes downloaded, rows, CPU time and peak
+resident memory. It contacts no portal and enables no live-test feature. Its counts are exact and a
+test fails when they move (`a_second_run_reproduces_every_count_and_the_baseline_holds`); its timings
+are ranges and are never asserted. The command, the committed baseline
+(`tests/conformance/perf/`) and what the numbers do and do not say are in
+[PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md). Two things built on it are tests: the budget
+for the heaviest legal call per tool (#241, `the_heaviest_calls_stay_within_their_recorded_budgets`)
+and the response-size table ([RESPONSE-SIZES.md](../04-ops-reference/RESPONSE-SIZES.md), #364,
+`the_response_size_table_is_current`). A concurrency or soak test that drives a server past
+what one operator would send is still absent, for the same reason as above.
 
 ### What a survey is, and what it is not
 

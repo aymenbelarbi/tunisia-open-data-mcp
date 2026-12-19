@@ -47,6 +47,37 @@ const FLOORS: &[(&str, &str, &str)] = &[
     ),
 ];
 
+/// The crates that parse portal bytes, at the line this workspace keeps them on (#304).
+///
+/// No advisory is open against any of them, so these are not advisory floors: each is the
+/// release the lockfile holds, kept so a merge or a careless `cargo update --precise` cannot
+/// take it back. The advisory scan stays the cover for new advisories; the floor is what also
+/// fails offline. `quick-xml` is also required to be a single version (see below).
+/// The reasons for each line are in `docs/01-program/COMPATIBILITY.md`, "Parser dependencies".
+const PARSER_FLOORS: &[(&str, &str, &str)] = &[
+    (
+        "quick-xml",
+        "0.42.0",
+        "the line calamine uses: one XML parser in the tree",
+    ),
+    (
+        "scraper",
+        "0.29.0",
+        "the HTML parser of the interior and environment crawlers",
+    ),
+    (
+        "lopdf",
+        "0.42.0",
+        "the line pdf-extract 0.12.1 takes; held, not moved",
+    ),
+    ("pdf-extract", "0.12.1", "the latest release"),
+    (
+        "weezl",
+        "0.1.12",
+        "the LZW decoder lopdf runs, which pdf_guard models",
+    ),
+];
+
 /// Crates removed on purpose, with the reason they must not come back unnoticed.
 const ABSENT: &[(&str, &str)] = &[
     (
@@ -120,6 +151,94 @@ fn no_locked_version_is_below_the_release_that_fixed_its_advisory() {
          and find what pinned the old version.",
         below.join("\n  ")
     );
+}
+
+#[test]
+fn the_parser_crates_are_on_the_lines_the_compatibility_document_records() {
+    let locked = locked();
+    let mut wrong = Vec::new();
+    for (krate, floor, why) in PARSER_FLOORS {
+        let versions: Vec<&String> = locked
+            .iter()
+            .filter(|(n, _)| n == krate)
+            .map(|(_, v)| v)
+            .collect();
+        assert!(!versions.is_empty(), "{krate} is not in Cargo.lock");
+        for version in versions {
+            if numbers(version) < numbers(floor) {
+                wrong.push(format!("{krate} {version} < {floor} ({why})"));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "a parser crate went back below the line the repository keeps it on:\n  {}",
+        wrong.join("\n  ")
+    );
+}
+
+#[test]
+fn the_tree_holds_one_xml_parser() {
+    let copies: Vec<String> = locked()
+        .into_iter()
+        .filter(|(n, _)| n == "quick-xml")
+        .map(|(_, v)| v)
+        .collect();
+    assert_eq!(
+        copies.len(),
+        1,
+        "two copies of quick-xml double the surface to patch: {copies:?}; `cargo tree -d` names \
+         what holds the older one"
+    );
+}
+
+/// The two PDF crates held on purpose are held in Dependabot's file too.
+///
+/// Without the rule Dependabot proposes `lopdf` 0.48 and `weezl` 0.2 every week (it did, in
+/// #350 and #352), and merging either would break the build or model the wrong decoder.
+/// Both Cargo entries need it: the fuzz workspace has its own lockfile.
+#[test]
+fn dependabot_holds_the_pdf_crates_the_compatibility_document_holds() {
+    let text =
+        std::fs::read_to_string(root().join(".github/dependabot.yml")).expect("dependabot.yml");
+    let cargo_entries: Vec<&str> = text
+        .split("  - package-ecosystem: ")
+        .filter(|entry| entry.starts_with("cargo"))
+        .collect();
+    assert_eq!(
+        cargo_entries.len(),
+        2,
+        "expected one Cargo entry for the workspace and one for fuzz/"
+    );
+    let held = ["lopdf", "weezl"];
+    let mut missing = Vec::new();
+    for entry in cargo_entries {
+        let directory = entry
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("directory: "))
+            .unwrap_or("?");
+        for krate in held {
+            let rule = format!("- dependency-name: {krate}");
+            if !entry.lines().any(|l| l.trim() == rule) {
+                missing.push(format!("{krate} in the entry for {directory}"));
+            }
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "Dependabot is not told to hold: {}. The reason is in \
+         docs/01-program/COMPATIBILITY.md, \"Parser dependencies\"; remove the rule only \
+         when that decision changes.",
+        missing.join(", ")
+    );
+    let document = std::fs::read_to_string(root().join("docs/01-program/COMPATIBILITY.md"))
+        .expect("COMPATIBILITY.md");
+    for krate in held {
+        assert!(
+            document.contains(&format!("| `{krate}` |")),
+            "COMPATIBILITY.md no longer records `{krate}`, but Dependabot still holds it"
+        );
+    }
 }
 
 #[test]

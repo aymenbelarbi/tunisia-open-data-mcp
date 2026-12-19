@@ -23,6 +23,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -703,8 +704,12 @@ pub async fn read_tabular(
                 held.holding(bytes.len());
                 let table = tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
                     let _held = held;
-                    tn_tabular::parse_sheet(&bytes, format, &parse_with, wanted.as_deref())
-                        .map_err(ToolFailure::from)
+                    tn_tabular::isolation::parse_sheet_isolated(
+                        &bytes,
+                        format,
+                        &parse_with,
+                        wanted.as_deref(),
+                    )
                 })
                 .await?;
                 Ok::<_, ToolFailure>(ParsedFile::new(table, &url, format).with_terms(terms))
@@ -1005,6 +1010,97 @@ pub struct HeldPdf {
     /// Kept as text: it was parsed with `Url::parse` before it was stored.
     url: String,
     terms: tn_mcp_common::terms::SourceTerms,
+    /// Not stored with the file: a held file starts with no refusal remembered.
+    #[serde(skip)]
+    refusals: Refusals,
+}
+
+/// The extraction refusals of one held PDF that will repeat, by the pages asked for (#437).
+///
+/// The file is held, and its text is extracted on every call, for the pages asked for. A
+/// document the worker cannot finish therefore cost a worker process and a parsing slot,
+/// for up to the run limit, each time the same pages were asked for. A refusal that will
+/// repeat is kept here for the cache's negative window, and the same pages get it back
+/// without an extraction. Kept with the held file, so it goes when the file does.
+#[derive(Debug, Default)]
+struct Refusals(std::sync::Mutex<Vec<Refusal>>);
+
+#[derive(Debug)]
+struct Refusal {
+    from_page: usize,
+    pages: usize,
+    until: std::time::Instant,
+    failure: ToolFailure,
+}
+
+impl Refusals {
+    /// The windows remembered for one file; the oldest goes first.
+    const MAX: usize = 16;
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, Vec<Refusal>> {
+        // Held only for the few lines below, none of which can panic.
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn recall(&self, from_page: usize, pages: usize) -> Option<ToolFailure> {
+        let now = std::time::Instant::now();
+        let mut kept = self.lock();
+        kept.retain(|refusal| refusal.until > now);
+        kept.iter()
+            .find(|refusal| refusal.from_page == from_page && refusal.pages == pages)
+            .map(|refusal| refusal.failure.clone())
+    }
+
+    fn keep(&self, from_page: usize, pages: usize, failure: &ToolFailure, window: Duration) {
+        if window.is_zero() {
+            return;
+        }
+        let now = std::time::Instant::now();
+        let mut kept = self.lock();
+        kept.retain(|refusal| {
+            refusal.until > now && !(refusal.from_page == from_page && refusal.pages == pages)
+        });
+        if kept.len() >= Self::MAX {
+            kept.remove(0);
+        }
+        kept.push(Refusal {
+            from_page,
+            pages,
+            until: now + window,
+            failure: failure.clone(),
+        });
+    }
+}
+
+/// Run `extract` for these pages of `file`, unless the same pages were refused within
+/// `window` in a way that will repeat; then that refusal is returned and nothing runs.
+///
+/// What repeats is what [`failure_repeats`] says: a budget refusal that is not retryable
+/// (the worker stopped at its time or memory limit, a document over the parse budget) and
+/// an unsupported document. A call that found no parsing slot is tried again.
+async fn extract_remembering<F, Fut>(
+    file: &HeldPdf,
+    from_page: usize,
+    pages: usize,
+    window: Duration,
+    extract: F,
+) -> Result<tn_tabular::PdfText, ToolFailure>
+where
+    F: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = Result<tn_tabular::PdfText, ToolFailure>>,
+{
+    if let Some(refused) = file.refusals.recall(from_page, pages) {
+        return Err(refused);
+    }
+    let outcome = extract().await;
+    if let Err(failure) = &outcome
+        && failure_repeats(failure)
+    {
+        file.refusals.keep(from_page, pages, failure, window);
+    }
+    outcome
 }
 
 impl HeldPdf {
@@ -1091,6 +1187,7 @@ pub async fn read_pdf(
             bytes,
             url: url.to_string(),
             terms,
+            refusals: Refusals::default(),
         })
     })
     .await?;
@@ -1104,19 +1201,20 @@ pub async fn read_pdf(
     let limits = IngestLimits::default().with_max_rows(pages);
     let file_at = redact_url(&url);
     tn_mcp_common::progress::phase("extracting the PDF's text");
-    let text = tn_mcp_common::off_the_workers("reading the PDF", move || {
-        tn_tabular::extract_pdf_pages(&file.bytes[..], &limits, from_page).map_err(|e| {
-            // Every one of these is a fact about the document, not a fault in the
-            // request — including the scanned-image case, which is why it reaches
-            // the model as readable text rather than an opaque protocol error. A
-            // document that would expand past the budget is a budget refusal, as
-            // the same thing is for a spreadsheet.
-            let kind = match e {
-                tn_tabular::PdfError::DecompressionBomb { .. } => ToolErrorKind::BudgetExceeded,
-                _ => ToolErrorKind::UnsupportedResource,
-            };
-            ToolFailure::new(kind, e.to_string())
-                .suggesting(format!("The file itself is at {file_at}."))
+    // Every refusal is a fact about the document, not a fault in the request — the
+    // scanned-image case included, which is why it reaches the model as readable text
+    // rather than an opaque protocol error. A document that would expand past the budget,
+    // or that a worker could not finish, is a budget refusal, as for a spreadsheet, and is
+    // remembered for these pages as a spreadsheet's is for the file (#437).
+    let (held, remembered_for) = (Arc::clone(&file), files.policy().negative_window());
+    let text = extract_remembering(&file, from_page, pages, remembered_for, || {
+        tn_mcp_common::off_the_workers("reading the PDF", move || {
+            tn_tabular::isolation::extract_pdf_pages_isolated(
+                &held.bytes[..],
+                &limits,
+                from_page,
+                &file_at,
+            )
         })
     })
     .await?;
@@ -1607,6 +1705,7 @@ mod tests {
                     bytes: b"%PDF-1.4 a file".to_vec(),
                     url: "https://example.test/a.pdf".to_owned(),
                     terms: tn_mcp_common::terms::SourceTerms::for_portal("opendata"),
+                    refusals: Refusals::default(),
                 })
             })
             .await
@@ -1756,6 +1855,92 @@ mod tests {
             }
             assert_eq!(runs.load(Ordering::SeqCst), expected_runs, "{name}");
         }
+    }
+
+    /// #437: the text of a held PDF is extracted on every call, so a document the worker
+    /// cannot finish cost a worker each time. A refusal that will repeat is now returned
+    /// for the same pages without running the extraction again; other pages, a refusal
+    /// that may not repeat, and a call after the window still run it.
+    #[tokio::test]
+    async fn a_pdf_refusal_that_repeats_is_remembered_for_the_pages_asked() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        fn held() -> HeldPdf {
+            HeldPdf {
+                bytes: b"%PDF-1.4 a file".to_vec(),
+                url: "https://example.test/a.pdf".to_owned(),
+                terms: tn_mcp_common::terms::SourceTerms::for_portal("opendata"),
+                refusals: Refusals::default(),
+            }
+        }
+        async fn refused(
+            file: &HeldPdf,
+            from_page: usize,
+            window: Duration,
+            runs: &AtomicUsize,
+            failure: ToolFailure,
+        ) -> ToolFailure {
+            extract_remembering(file, from_page, 5, window, || async {
+                runs.fetch_add(1, Ordering::SeqCst);
+                Err(failure)
+            })
+            .await
+            .unwrap_err()
+        }
+        let minute = Duration::from_secs(60);
+        let stopped = || ToolFailure::new(ToolErrorKind::BudgetExceeded, "worker stopped");
+
+        // The same pages twice: the extraction runs once and both calls get the refusal.
+        let (file, runs) = (held(), AtomicUsize::new(0));
+        for _ in 0..2 {
+            let failure = refused(&file, 1, minute, &runs, stopped()).await;
+            assert_eq!(failure.message(), "worker stopped");
+            assert_eq!(failure.kind(), ToolErrorKind::BudgetExceeded);
+        }
+        assert_eq!(runs.load(Ordering::SeqCst), 1, "the same pages ran twice");
+
+        // Other pages of the same file are a different question.
+        refused(&file, 6, minute, &runs, stopped()).await;
+        assert_eq!(runs.load(Ordering::SeqCst), 2, "other pages were not tried");
+
+        // No parsing slot is not a fact about the document: it is tried again.
+        let (file, runs) = (held(), AtomicUsize::new(0));
+        for _ in 0..2 {
+            refused(&file, 1, minute, &runs, stopped().retryable()).await;
+        }
+        assert_eq!(
+            runs.load(Ordering::SeqCst),
+            2,
+            "a retryable refusal was kept"
+        );
+
+        // A policy that remembers nothing keeps nothing.
+        let (file, runs) = (held(), AtomicUsize::new(0));
+        for _ in 0..2 {
+            refused(&file, 1, Duration::ZERO, &runs, stopped()).await;
+        }
+        assert_eq!(runs.load(Ordering::SeqCst), 2, "kept with no window");
+
+        // After the window the pages are read again.
+        let (file, runs) = (held(), AtomicUsize::new(0));
+        refused(&file, 1, Duration::from_millis(20), &runs, stopped()).await;
+        tokio::time::sleep(Duration::from_millis(40)).await;
+        refused(&file, 1, Duration::from_millis(20), &runs, stopped()).await;
+        assert_eq!(runs.load(Ordering::SeqCst), 2, "kept past its window");
+
+        // A success is not kept, and the bound holds.
+        let file = held();
+        let text = extract_remembering(&file, 1, 5, minute, || async { Ok(window(1, 1, 1, &[])) })
+            .await
+            .expect("the text");
+        assert_eq!(text.first_page, 1);
+        assert!(file.refusals.lock().is_empty(), "a success was kept");
+        for from_page in 1..=(Refusals::MAX + 4) {
+            file.refusals.keep(from_page, 5, &stopped(), minute);
+        }
+        assert_eq!(file.refusals.lock().len(), Refusals::MAX);
+        assert!(file.refusals.recall(1, 5).is_none(), "the oldest was kept");
+        assert!(file.refusals.recall(Refusals::MAX + 4, 5).is_some());
     }
 
     #[tokio::test]

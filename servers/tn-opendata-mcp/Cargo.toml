@@ -15,6 +15,8 @@ tn-ckan-server.workspace = true
 [dev-dependencies]
 # `first_response.rs` reads the binary's JSON-RPC answers.
 serde_json.workspace = true
+# `worker_mode.rs` runs the binary as the parse worker it becomes with a hidden argument (#369).
+tn-tabular = { workspace = true, features = ["mcp"] }
 
 [lints]
 workspace = true

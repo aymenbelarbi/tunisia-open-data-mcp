@@ -3,16 +3,14 @@
 //! # Why not the `metrics` crate
 //!
 //! `metrics` + `metrics-exporter-prometheus` is the reflex, and it would be the
-//! wrong reflex today. Every binary in this family speaks stdio: there is no
-//! socket to mount a `/metrics` scrape endpoint on, so the exporter would be
-//! dead weight and the facade indirection would buy nothing. What remains —
-//! counters and a bucketed histogram — is the two hundred lines below.
+//! wrong reflex here. Over stdio, the default transport, there is no socket to
+//! mount a `/metrics` scrape endpoint on, so the exporter would be dead weight
+//! and the facade indirection would buy nothing. What remains (counters and a
+//! bucketed histogram) is the code below.
 //!
-//! When remote mode lands ([#35]) it will have an HTTP surface, and
-//! [`Metrics::snapshot`] is deliberately a plain serialisable value so it can be
-//! rendered into whatever that surface wants without touching this module.
-//!
-//! [#35]: https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/35
+//! Remote mode does have an HTTP surface. [`Metrics::snapshot`] is a plain
+//! serialisable value, and `tn-mcp-remote` renders its process-wide counters
+//! into the `/readyz` report without touching this module.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -717,7 +715,7 @@ mod tests {
     }
 
     #[test]
-    fn the_snapshot_is_serialisable_because_remote_mode_will_need_it() {
+    fn the_snapshot_is_serialisable_because_remote_mode_renders_it() {
         let metrics = Metrics::new();
         metrics.record_call("list_themes", true, Outcome::Ok, Duration::from_millis(12));
         metrics.record_upstream_retry();

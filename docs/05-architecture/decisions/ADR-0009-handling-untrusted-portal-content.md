@@ -103,7 +103,7 @@ Decided on 2026-12-13 by the AI agent working on this repository, under the owne
 
 **What stays open.**
 
-- The worker's memory ceiling and start-up cost: not measured; a measurement issue produces them. Whether a memory reader works on all three systems without `unsafe` code is settled by the worker issue.
+- The worker's memory ceiling and start-up cost: measured on 2026-12-19 (#370) and set to 512 MiB, with about 15 ms to start a worker; see [`parser-worker.md`](../parser-worker.md). The worker is built without `unsafe` code (#369). Its memory reader is exercised on Linux only; the macOS (`ps`) and Windows (`tasklist`) readers follow the tools' documented output and are unverified in the repository's checks.
 - Whether the portals publish checksums or plan a secure connection: only the publishers can say. Repository settings were not read.
 
 Status: ACCEPTED IN PART. Everything is decided, including a worker process for legacy XLS and PDF. The worker's memory ceiling waits for a measurement. The fallback, both formats off by default, applies only if the worker cannot bound memory on Linux, macOS and Windows.

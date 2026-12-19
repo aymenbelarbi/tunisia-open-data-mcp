@@ -290,7 +290,7 @@ impl RemoteConfig {
     /// |---|---|
     /// | `TN_MCP_TOKEN` | *required* unless `TN_MCP_TOKEN_FILE` is set, comma-separated |
     /// | `TN_MCP_TOKEN_FILE` | unset; a file holding the tokens, comma- or line-separated |
-    /// | `TN_MCP_READYZ_DETAIL` | unset; `1` shows the full `/readyz` report to anyone |
+    /// | `TN_MCP_READYZ_DETAIL` | unset; `1`, `true` or `yes` shows the full `/readyz` report to anyone |
     /// | `TN_MCP_AUTH` | `bearer`, the only value; `public` is refused, it was removed |
     /// | `TN_MCP_BIND` | `127.0.0.1:8080` |
     /// | `TN_MCP_RPS` | `10` |

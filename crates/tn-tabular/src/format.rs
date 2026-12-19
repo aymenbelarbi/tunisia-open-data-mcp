@@ -8,7 +8,7 @@ use std::fmt;
 use crate::error::TabularError;
 
 /// A format this crate can read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum TabularFormat {
     /// Office Open XML workbook. A zip container, hence the decompression limits.
     Xlsx,

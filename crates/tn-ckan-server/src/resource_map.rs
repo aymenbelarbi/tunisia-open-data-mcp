@@ -123,7 +123,8 @@ pub enum MapError {
     /// A mapping names a field the code does not know.
     #[error(
         "resource map for {portal}: resource {resource_id} maps unknown field `{field}`; \
-         known fields are name, latitude, longitude, venue, category"
+         known fields are {known}",
+        known = known_fields()
     )]
     UnknownField {
         /// Which portal's map.
@@ -133,6 +134,14 @@ pub enum MapError {
         /// The unknown key.
         field: String,
     },
+}
+
+/// The keys a map may use, as the unknown-field message lists them.
+///
+/// Built from [`Field::ALL`], not typed out: the message once named five fields while the
+/// enum had eight, so a maintainer who mistyped `year` was told it did not exist.
+fn known_fields() -> String {
+    Field::ALL.map(Field::as_str).join(", ")
 }
 
 impl ResourceMap {
@@ -671,6 +680,48 @@ mod tests {
         // And it names what the valid keys are, so the fix does not need a
         // trip to the source.
         assert!(err.to_string().contains("longitude"), "{err}");
+    }
+
+    /// The message lists every field, and a new field cannot be added without it.
+    ///
+    /// The match below has no wildcard arm, so a new variant of `Field` stops this test
+    /// compiling until it is counted here; the count is then compared with `Field::ALL`,
+    /// which is what the message is built from.
+    #[test]
+    fn the_unknown_field_message_lists_every_field() {
+        const fn fields_counted(field: Field) -> usize {
+            match field {
+                Field::Name
+                | Field::NameFallback
+                | Field::Latitude
+                | Field::Longitude
+                | Field::Venue
+                | Field::Category
+                | Field::Year
+                | Field::Place => 8,
+            }
+        }
+        assert_eq!(
+            Field::ALL.len(),
+            fields_counted(Field::Name),
+            "Field::ALL does not hold every variant of Field"
+        );
+        let message = MapError::UnknownField {
+            portal: "openculture",
+            resource_id: "abc".to_owned(),
+            field: "yaer".to_owned(),
+        }
+        .to_string();
+        for field in Field::ALL {
+            let key = field.as_str();
+            assert!(
+                message
+                    .split("known fields are ")
+                    .nth(1)
+                    .is_some_and(|list| list.split(", ").any(|listed| listed == key)),
+                "the unknown-field message does not list `{key}`: {message}"
+            );
+        }
     }
 
     #[test]

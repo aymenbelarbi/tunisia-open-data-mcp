@@ -360,31 +360,31 @@ pub fn parse_series(xml: &str) -> Result<Series, InsError> {
 
     loop {
         match reader.read_event() {
-            Ok(Event::Start(e)) if e.name().as_ref() == b"Series" => {
+            Ok(Event::Start(e)) if e.name().as_ref() == "Series" => {
                 let state = crate::xml::attr(&e, "State");
                 crate::xml::check_status(&state, "GetData")?;
                 root_seen = true;
             }
-            Ok(Event::Empty(e)) if e.name().as_ref() == b"Series" => {
+            Ok(Event::Empty(e)) if e.name().as_ref() == "Series" => {
                 // `<Series State="Success"/>` — a well-formed nothing.
                 let state = crate::xml::attr(&e, "State");
                 crate::xml::check_status(&state, "GetData")?;
                 return Ok(series);
             }
-            Ok(Event::Start(e)) if e.name().as_ref() == b"Set" => {
+            Ok(Event::Start(e)) if e.name().as_ref() == "Set" => {
                 pending = Some(observation_from(&e));
                 text.clear();
             }
-            Ok(Event::Empty(e)) if e.name().as_ref() == b"Set" => {
+            Ok(Event::Empty(e)) if e.name().as_ref() == "Set" => {
                 // A `<Set/>` with no text is a coordinate with no value: kept,
                 // with `value: None`, because "the portal listed this cell and
                 // gave nothing" is different from "this cell was not mentioned".
                 series.observations.push(observation_from(&e));
             }
             Ok(Event::Text(t)) if pending.is_some() => {
-                text.push_str(&t.xml10_content().unwrap_or_default());
+                text.push_str(&t.xml10_content());
             }
-            Ok(Event::End(e)) if e.name().as_ref() == b"Set" => {
+            Ok(Event::End(e)) if e.name().as_ref() == "Set" => {
                 if let Some(mut observation) = pending.take() {
                     observation.raw_value = text.trim().to_owned();
                     // The shared grammar (#314): finite only, so `NaN`, `inf` and `infinity`
@@ -423,11 +423,11 @@ fn observation_from(event: &quick_xml::events::BytesStart<'_>) -> Observation {
     let mut period = Period::parse("");
 
     for attribute in event.attributes().flatten() {
-        let key = String::from_utf8_lossy(attribute.key.as_ref()).into_owned();
-        let raw = String::from_utf8_lossy(&attribute.value);
-        let value = quick_xml::escape::unescape(&raw)
+        let key = attribute.key.as_ref().to_owned();
+        let raw = &attribute.value;
+        let value = quick_xml::escape::unescape(raw)
             .map(std::borrow::Cow::into_owned)
-            .unwrap_or_else(|_| raw.into_owned());
+            .unwrap_or_else(|_| raw.to_string());
 
         if key == "Period" {
             period = Period::parse(&value);
@@ -463,19 +463,19 @@ pub fn parse_borders(xml: &str) -> Result<DataBorders, InsError> {
     loop {
         match reader.read_event() {
             Ok(Event::Start(e)) => match e.name().as_ref() {
-                b"Borders" => {
+                "Borders" => {
                     // `Status`, not `State`. `GetData` uses the other one.
                     let status = crate::xml::attr(&e, "Status");
                     crate::xml::check_status(&status, "GetDataBorders")?;
                     root_seen = true;
                 }
-                b"Start" => field = Some("start"),
-                b"Finish" => field = Some("finish"),
+                "Start" => field = Some("start"),
+                "Finish" => field = Some("finish"),
                 _ => {}
             },
             Ok(Event::Text(t)) => {
                 if let Some(which) = field.take() {
-                    let text = t.xml10_content().unwrap_or_default().trim().to_owned();
+                    let text = t.xml10_content().trim().to_owned();
                     if which == "start" {
                         start = Some(text);
                     } else {

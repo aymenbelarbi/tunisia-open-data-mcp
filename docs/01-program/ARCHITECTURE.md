@@ -40,10 +40,9 @@ Each of these is true today and lives in one place:
 | One HTTP client | `tn-http` | Host allowlist, pinned TLS intermediates, per-host rate and retry. Nothing else in the workspace opens a socket to a portal. |
 | Read-only | everywhere | No write operation exists to be disabled. `tests/conformance/tests/read_only.rs` checks it where it can actually run. |
 
-## What varies by portal, and only these
+## What varies by portal
 
-Everything portal-specific is a value looked up by host or by `PortalId`, never a branch
-copied into a server:
+Most of what is portal-specific is a value looked up by host or by `PortalId`:
 
 | What varies | Where it is looked up |
 |---|---|
@@ -52,6 +51,34 @@ copied into a server:
 | Rate and retry budgets | `RateProfile::for_host` and `RetryPolicy::for_host`. Both carry evidence at the point of definition; a host with a budget must be one the family contacts, and a guard fails the build otherwise |
 | The TLS profile | `TlsProfile::for_host`. One portal needs a pinned intermediate, two serve no HTTPS at all, the rest take the default |
 | Pinned resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml`, committed rather than cached, revalidated by a live test |
+
+The rest is code that names one portal. A task tool is bound to the portal whose data it
+reads, a table says which tools a server may list, and one function recognises which portal
+a copied dataset came from. The next section lists every such place.
+
+### Where a new CKAN portal is added
+
+A fifth CKAN portal touches each place below. `tests/conformance/tests/portal_places.rs`
+fails when a source file names a CKAN portal outside its tests and is missing from this
+table, and when a file or a name in the table no longer exists.
+
+| Place | What it holds | What a new portal adds |
+|---|---|---|
+| `crates/tn-ckan-server/src/profile.rs` | `PortalId` and `PortalProfile::of` | A variant, its entry in `PortalId::ALL` and its name; a profile with the base address, the dataset count and the date it was counted, and the measured DataStore coverage |
+| `crates/tn-http/src/allowlist.rs` | `API_HOSTS` and `RESOURCE_HOSTS` | Its API host, and every host its files are downloaded from |
+| `crates/tn-http/src/rate.rs` | `RateProfile::for_host` | Its request rate with the evidence for it. A host with no entry gets the conservative default |
+| `crates/tn-http/src/retry.rs` | `RetryPolicy::for_host` | A retry budget of its own, only if the default does not suit it |
+| `crates/tn-http/src/tls.rs` | `TlsProfile::for_host` | A profile, only if its certificate chain does not verify against the platform store or it serves no HTTPS |
+| `crates/tn-mcp-common/data/reuse-conditions.json` | The reuse conditions each result carries | An entry for its hosts |
+| `crates/tn-ckan-server/src/server.rs` | `PORTAL_TOOLS` | Each task tool that can answer only from this portal, so that a server without the portal does not list the tool |
+| `crates/tn-ckan-server/src/catalog.rs` | `harvested_from` | Its hosts, if the national catalog holds copies of its datasets |
+| `crates/tn-ckan-server/src/agri.rs`, `crates/tn-ckan-server/src/climate.rs`, `crates/tn-ckan-server/src/places.rs`, `crates/tn-ckan-server/src/taxi.rs` | The task tools; each names its portal as `PortalId` | A module for its own task tools, if it has any |
+| `crates/tn-ckan-server/resources/openculture.toml`, `crates/tn-ckan-server/resources/transport.toml` | The pinned resource maps | A map of its own, if a task tool reads pinned resources |
+| `servers/tn-agridata-mcp/src/main.rs`, `servers/tn-openculture-mcp/src/main.rs`, `servers/tn-transport-mcp/src/main.rs`, `servers/tn-datagovtn-mcp/src/main.rs` | One program per portal, each a call to `run_binary` | A program of its own. The bundle `tn-opendata-mcp` serves `PortalId::ALL` and needs no change |
+| `tests/conformance/src/lib.rs` | `SINGLE_PORTAL_BINARIES` | The new program's name |
+| `tests/conformance/tests/common/mod.rs` | `BINARIES` | The new program and its portal |
+| `tests/conformance/tests/protocol.rs` | `LIST_BUDGET` | The size budget of the new program's tool list |
+| `tests/conformance/golden/single-portal-surface.txt` | The tool names each single-portal program lists | The new program's tools, with golden files beside it under `tool-schemas/` and `instructions/` |
 
 ## The four server implementations
 

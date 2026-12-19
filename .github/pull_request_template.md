@@ -27,6 +27,15 @@
 - [ ] Each commit message references its issue (`#NN`), or says `[no-issue]` and why
 - [ ] No write operations added to any portal client
 - [ ] No `danger_accept_invalid_certs` or equivalent TLS bypass
+- [ ] **Security review for the class of this change** (ADR-0011, item 7). Tick every line
+      that applies, and write "no class applies" under this list when none does:
+  - [ ] New or changed tool: golden files updated and each diff read, the overlap questions
+        in `CONTRIBUTING.md` answered, and the sanitisation tests pass
+        (`cargo test -p tn-conformance --locked --test sanitisation --test sanitisation_behaviour --test sanitisation_behaviour_others`)
+  - [ ] New outbound host: the allowlist change is named above, with the evidence for it
+  - [ ] Remote edge change: the edge tests pass (`cargo test -p tn-mcp-remote --locked`)
+  - [ ] Parser change: the matching fuzz target is named above and will be run locally
+        before the release (`fuzz/README.md`)
 - [ ] Docs updated if behaviour, endpoints or limitations changed
 - [ ] `CHANGELOG.md` updated if user-visible
 

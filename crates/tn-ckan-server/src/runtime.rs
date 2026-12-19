@@ -115,6 +115,12 @@ pub async fn serve(
 ///
 /// [`RunError`]: as [`serve`], plus a runtime that could not be built.
 pub fn run_binary(name: &'static str, portals: &[PortalId]) -> Result<(), RunError> {
+    // A re-run of this executable to parse one legacy XLS or PDF file: do that and nothing
+    // else (#369).
+    if tn_tabular::isolation::run_worker_if_requested() {
+        return Ok(());
+    }
+    tn_tabular::isolation::enable_worker_isolation();
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()

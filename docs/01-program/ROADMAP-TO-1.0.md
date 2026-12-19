@@ -212,6 +212,22 @@ release notes list it:
 | 2026-12-19 | Test: the MCP wire behaviour inherited from the SDK is pinned over raw HTTP | #172 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Test: a second MCP client and the single-portal binaries are covered | #173 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Documentation: protocol-feature support and client-capability behaviour, checked by tests | #174 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The deployment guide states the request rates the code applies | #251 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Four places where reference documents contradicted each other or the code | #252 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The pull request template asks for the security review of each change class | #376 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The survey script dates its own runs, and the licence comment names the one copyleft licence allowed | #250 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The certificate file's header names the hosts and the test that exist | #290 | every step passed; the counts are in the pull request |
+| 2026-12-19 | An offline performance harness measures each tool's latency, upstream requests, bytes and memory on the recorded fixtures | #147 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The heaviest legal call of each tool is measured for CPU time and peak memory and held to a recorded budget | #241 | every step passed; the counts are in the pull request |
+| 2026-12-19 | A table of response size per tool and envelope part on the recorded fixtures, with its regenerating command | #364 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Comments and one settings row that no longer matched the code | #300 | every step passed; the counts are in the pull request |
+| 2026-12-19 | An error message, a policy sentence and a request count that did not match the code | #307 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The architecture document lists every place a new CKAN portal touches | #207 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Legacy XLS and PDF files are read in a worker process | #369 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Measured memory and time of the crafted XLS, PDF and nested XML inputs, and the worker's ceiling | #370 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Parser crates brought to one XML parser and the current HTML parser, with the held ones recorded | #304 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | A PDF the worker cannot finish is refused from memory for a minute | #437 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The twelve open Dependabot pull requests are settled | #438 | every step passed; the counts are in the pull request |
 
 ## What is next
 

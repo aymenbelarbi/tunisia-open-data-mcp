@@ -63,6 +63,8 @@
 mod error;
 
 mod format;
+#[cfg(feature = "mcp")]
+pub mod isolation;
 mod limits;
 /// Conversion into the MCP tool-error taxonomy. Enabled by the `mcp` feature.
 #[cfg(feature = "mcp")]

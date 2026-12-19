@@ -101,7 +101,7 @@ pub enum PdfError {
 }
 
 /// Text extracted from one PDF.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PdfText {
     /// Pages, in document order from [`Self::first_page`], each already trimmed.
     ///

@@ -92,6 +92,22 @@ pull request before the code:
    the changelog entry (and, for a removal or retyping, the `Breaking` entry the CI job `contract`
    asks for).
 
+## Security review by change class
+
+Four kinds of change need a named check in the pull request
+([ADR-0011](docs/05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
+item 7). The pull-request template asks for each, and a test keeps the two lists the same.
+
+| The change | What the pull request shows |
+|---|---|
+| New or changed tool | The golden files are updated and each diff was read, the questions under [Adding or changing a tool](#adding-or-changing-a-tool) are answered, and the sanitisation tests pass: `cargo test -p tn-conformance --locked --test sanitisation --test sanitisation_behaviour --test sanitisation_behaviour_others` |
+| New outbound host | The allowlist change is named, with the evidence for it |
+| Remote edge change | The edge tests pass: `cargo test -p tn-mcp-remote --locked` |
+| Parser change | The matching fuzz target is named, and it is run locally before the release ([`fuzz/README.md`](fuzz/README.md)) |
+
+A change in none of these classes says so. An external penetration test is required before a
+hosted endpoint is offered to anyone but its operator, and not before.
+
 ## Failure modes we care about most
 
 A server that returns nothing is obvious. A server that returns confidently wrong data is

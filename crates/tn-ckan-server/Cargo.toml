@@ -49,6 +49,18 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util"
 # first version of that suite reported eight dead hosts when what it had
 # measured was its own refusal to try.
 reqwest = { workspace = true }
+# `worker_isolation.rs` builds the hostile PDFs and workbooks it feeds the parse worker with
+# the generators in `tn-tabular`'s tests (#369, #370), which use these four.
+lopdf.workspace = true
+flate2.workspace = true
+encoding_rs.workspace = true
+cfb.workspace = true
+
+[[test]]
+# Its own `main`: the test executable is the parse worker it starts, so no path to a binary is
+# guessed (#369).
+name = "worker_isolation"
+harness = false
 
 [features]
 # Live portal tests. Excluded from required CI: several portals are measurably

@@ -340,7 +340,7 @@ jobs:
       # Keyless, via the workflow's OIDC identity. Verifiable with
       # `gh attestation verify` and no key for us to lose or rotate.
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: "staging/*.tar.gz,staging/*.zip"
 
@@ -349,8 +349,11 @@ jobs:
       # 2026-08-16 — omitted the 31 crates the two HTML-crawling binaries bring
       # with them. A scanner reading that SBOM would have called the archive
       # clean of a CVE whose code was inside it.
+      # `actions/attest-sbom` is deprecated from its version 4 in favour of
+      # `actions/attest`, and still works as a wrapper around it. The move is left
+      # until a runner can execute this workflow (see RELEASE.md, "Action versions").
       - name: Attest SBOM
-        uses: actions/attest-sbom@v2
+        uses: actions/attest-sbom@v4
         with:
           subject-path: "staging/*.tar.gz,staging/*.zip"
           sbom-path: sbom/workspace.cdx.json
@@ -460,9 +463,9 @@ jobs:
             ls "$out"
           done
 
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -491,7 +494,7 @@ jobs:
       # is pushed and no portal is contacted. A published image whose clients
       # cannot verify a chain starts normally and fails only at first use.
       - name: Build the image locally for the smoke check
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile
@@ -504,7 +507,7 @@ jobs:
         run: ./scripts/smoke-image-trust.sh tn-gov-data-mcp:smoke
 
       - id: push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile
@@ -512,7 +515,7 @@ jobs:
           push: true
           tags: ${{ steps.tags.outputs.value }}
 
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-name: ghcr.io/${{ github.repository }}
           subject-digest: ${{ steps.push.outputs.digest }}

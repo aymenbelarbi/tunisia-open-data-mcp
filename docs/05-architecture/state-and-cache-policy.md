@@ -260,8 +260,11 @@ ever collide with it, without a runtime check.
   its failure kind, in the result's caveat. The agridata inspection stops reading schemas
   once `limit` tables are collected. Row queries and observation reads are live.
 - **Anything partial.** Not a policy — there is no API for it.
-- **Resource maps** (`resources.toml`). Committed to git and validated at startup, not
-  fetched.
+- **Resource maps** (`crates/tn-ckan-server/resources/openculture.toml` and `transport.toml`).
+  Committed to git and compiled in, not fetched. They are not checked at startup: a tool
+  compares a mapped resource with the portal when it is called, and the check that every
+  mapped resource still resolves is a live test
+  ([`startup.md`](../06-runbooks/startup.md)).
 - **Secrets.** This family reads public data and holds no credentials. If a deployment adds
   authentication at the MCP edge, those credentials stay out of the cache and out of logs
   (`tn_mcp_security::Redacted`).
@@ -341,8 +344,11 @@ the bound nothing is remembered, so the map cannot grow with the keys callers ch
 held in memory only, and `invalidate` clears one.
 
 A parse that passes its deadline still cannot be stopped and keeps its slot until it ends;
-remembering the failure keeps the next call from starting another. Parsing in a separate
-process is the owner decision recorded in #68 (item 13) and is not made here.
+remembering the failure keeps the next call from starting another. That holds for the parsers
+that run in-process. Legacy XLS and PDF run in a worker process that is killed at its limit
+(`took longer than N s and its worker process was stopped`, or `used N MiB of memory ...`),
+which is the same non-retryable `budget_exceeded` and is remembered the same way
+([`parser-worker.md`](parser-worker.md)).
 
 ## 12. Single-flight: one refresh per key
 

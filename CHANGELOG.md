@@ -2,6 +2,105 @@
 
 ## Unreleased
 
+### Fixed — a PDF the worker cannot finish is refused from memory for a minute (#437)
+
+The text of a held PDF is extracted on every call, for the pages asked for. A document that ran the worker to its time limit or its memory ceiling therefore cost a worker process and a parsing slot, for up to 28 seconds, each time the same pages were asked for. A spreadsheet did not have this gap.
+
+- **What changed.** `read_pdf` in `crates/tn-ckan-server/src/rows.rs` keeps an extraction refusal that will repeat with the held file, by the pages asked for, for the cache's 60-second window. The same pages get the same error back without an extraction. Other pages are still tried, and so is a call that found no parsing slot.
+- **Bound.** At most 16 page windows are remembered for one file, the oldest going first, and they go when the held file does.
+- **Test.** `a_pdf_refusal_that_repeats_is_remembered_for_the_pages_asked` counts how often the extraction runs: once for the same pages asked twice, twice for other pages, for a retryable refusal, with no window, and after the window.
+- **Documents.** `docs/06-runbooks/troubleshooting.md` no longer says a PDF is parsed again on every call.
+
+### Changed — the twelve open Dependabot pull requests are settled (#438)
+
+Twelve update proposals had been open since 2026-12-07 with no check run on any of them, because GitHub Actions starts no job on this repository. Each is now applied here, replaced or declined.
+
+- **Dependency updates applied.** `Cargo.lock` and `fuzz/Cargo.lock` take rmcp 3.16.0, tokio 1.54.2, hyper 1.13.1, hyper-util 0.1.22, rustls 0.23.49, tracing 0.1.45 and tracing-subscriber 0.3.24; `Cargo.lock` also takes zip 9.10.0. The tests that pin what the remote edge answers over raw HTTP pass on rmcp 3.16.0 with no answer changed.
+- **Six action versions in `.github/workflows/release.yml`.** `actions/attest-build-provenance` v4, `actions/attest-sbom` v4, `docker/login-action` v4, `docker/setup-buildx-action` v4, `docker/setup-qemu-action` v4 and `docker/build-push-action` v7. They were chosen from each action's release notes; no runner executed the workflow with them. `docs/04-ops-reference/RELEASE.md`, section "Action versions", records what the notes say and the two checks left for the first real run.
+- **Two updates declined and held.** `lopdf` 0.48 and `weezl` 0.2 cannot be used with `pdf-extract` 0.12.1. `.github/dependabot.yml` now ignores minor and major updates of both crates in the workspace and in `fuzz/`; patch releases still arrive. A test fails if the rule is removed.
+
+### Fixed — comments and one settings row that no longer matched the code (#300)
+
+- **`TN_MCP_READYZ_DETAIL`.** `docs/04-ops-reference/DEPLOYMENT.md` and the settings table in `crates/tn-mcp-remote/src/config.rs` said `1` shows the full readiness report. The code accepts `1`, `true` or `yes`; both now say so.
+- **Metrics in remote mode.** `crates/tn-observability` said every binary speaks stdio, so there is nowhere to serve counters, and that remote mode would come later. Remote mode exists and serves them in `/readyz`; the module documentation and the manifest comment now say that.
+- **What text cleaning removes.** The comment on `Budget::sanitize_text` listed a few characters. The code removes every control character but newline and tab and every character `is_hidden_format` defines; the comment now points to that one list and names the five invisible characters kept for Arabic text.
+- **Already true.** The README says `search` and `fetch` have a different shape. The remote no-token message says authentication cannot be disabled, which is now correct: public mode was removed before the first release.
+
+### Fixed — an error message, a policy sentence and a request count that did not match the code (#307)
+
+- **The unknown-field error of a resource map** listed five field names; the code knows eight, so a maintainer who mistyped `year` or `place` was told the valid keys without them. The list is now built from `Field::ALL`, and the test `the_unknown_field_message_lists_every_field` stops compiling when a field is added without being counted.
+- **`docs/05-architecture/state-and-cache-policy.md`** said the resource maps are validated at startup. Nothing checks them at startup: a tool compares a mapped resource with the portal when it is called. The document now says that and names the two files.
+- **`docs/04-ops-reference/ENDPOINT-REFERENCE.md`** gave `search_tunisian_open_data` as one request. With a `format` argument it costs two: the first asks the portal how it spells its formats.
+
+### Changed — the architecture document lists every place a new CKAN portal touches (#207)
+
+`docs/01-program/ARCHITECTURE.md` said everything portal-specific was a value looked up by host or by `PortalId`, "never a branch copied into a server". The code also has a table of tools tied to one portal, a function that recognises which portal a copied dataset came from, and four tool modules that name their portal.
+
+- **The section "What varies by portal"** now says that most of it is a looked-up value and the rest is code that names one portal.
+- **A new section, "Where a new CKAN portal is added",** lists each place with what it holds and what a fifth portal would add there: the profile, the host allowlists, the rate, retry and TLS profiles, the reuse conditions, the table of portal-bound tools, the task-tool modules, the pinned maps, the per-portal programs, and the conformance lists and golden files.
+- **Kept complete by a test.** `tests/conformance/tests/portal_places.rs` fails when a file or a name in the table no longer exists, and when a source file names a sector portal outside its tests without being in the table. Removing one file from the table and misspelling one name made both checks fail.
+- **Already true.** The document states no hand-written count of `rmcp` references, and `docs/05-architecture/dependency-matrix.md` names the crates that depend on `rmcp` directly.
+
+### Legacy XLS and PDF files are read in a worker process (#369)
+
+A legacy XLS workbook or a PDF is now parsed by the server's own executable started again in a hidden worker mode, and the worker is killed after 28 seconds or when it passes 512 MiB of memory. A file that makes the parser run away, or aborts its allocation, now fails that one call with `budget_exceeded` and frees the parsing slot; the server keeps serving. Results and refusals are unchanged for every file that reads. Each such read costs about 15 ms more to start. The memory reader is checked on Linux; the macOS and Windows readers are not run by the repository's checks. XLSX, CSV, the statistics XML and the HTML pages stay in the server process. See `docs/05-architecture/parser-worker.md`.
+
+### Measured memory and time of the crafted XLS, PDF and nested XML inputs, and the worker's ceiling (#370)
+
+`docs/05-architecture/parser-worker.md` records the memory and time of the crafted workbooks, PDFs and XML bodies of the code review under the current guards: every crafted file is refused in under 300 MiB, the largest workbook the guards admit peaks at 263 MiB, and starting a worker costs about 15 ms. The worker's memory ceiling, 512 MiB, is set from that table, and a test fails if the document and the constant disagree.
+
+### Parser crates brought to one XML parser and the current HTML parser, with the held ones recorded (#304)
+
+The INS client now reads XML with quick-xml 0.42, the line calamine already uses, so the dependency tree holds one XML parser instead of two, and the HTML crawlers use scraper 0.29. lopdf 0.42, pdf-extract 0.12.1 and weezl 0.1 stay where they are, because pdf-extract 0.12.1 is the latest release and takes lopdf 0.42; the choice to pin, and the reasons and the trigger to reconsider, are in `docs/01-program/COMPATIBILITY.md`, "Parser dependencies". A conformance test now fails if a parser crate goes back below these lines or a second quick-xml returns. Results are unchanged on every recorded fixture.
+
+### Fixed — the deployment guide states the request rates the code applies (#251)
+
+`docs/04-ops-reference/DEPLOYMENT.md` said the HTTP client held each portal to "2–4 requests per second". No code path used that range.
+
+- **What it says now.** Each portal host is held to 5 requests a second, except `catalog.data.gov.tn` at 10 and `dataportal.ins.tn` at 2, with a link to the rate table and its evidence in `docs/04-ops-reference/ENDPOINT-REFERENCE.md`.
+- **Kept true by a test.** `tests/conformance/tests/documented_rates.rs` compares every row of that rate table, and the sentence in the deployment guide, with `tn_http::RateProfile::for_host`. It fails when a document and the code disagree, and when a third host departs from the default without the guide naming it. A wrong rate planted in either document made it fail.
+- **Also checked.** `docs/01-program/COMPATIBILITY.md` has no sentence saying that only the INS server caches; its failure-semantics section says what is cached and what is not.
+
+### Fixed — four places where reference documents contradicted each other or the code (#252)
+
+- **`docs/07-reference/RECON-2026-08.md`** still marked the interior portal's dataset page address as unknown. It now says the pattern was settled when `tn-interieur-mcp` was built, gives it, and points to `docs/04-ops-reference/KNOWN-LIMITATIONS.md`.
+- **`docs/04-ops-reference/OPERATIONS.md`** said "Prefer small, reviewable fixes", which `CONTRIBUTING.md` had already withdrawn as a rule the history does not follow. It now gives the rule as practised (one coherent unit per commit) and links to it.
+- **`README.md`** names where the last live probe of each portal is recorded: `docs/04-ops-reference/PORTAL-MATRIX.md`. It already said that no test contacts a portal.
+- **`docs/01-program/COMPATIBILITY.md`** no longer says "the fourteen" of variables that were never built; the heading above the sentence carries the count.
+
+### Added — the pull request template asks for the security review of each change class (#376)
+
+ADR-0011, item 7, names four classes of change and what a pull request must show for each. The template had two security lines and named no class.
+
+- **The template** (`.github/pull_request_template.md`) has one item with a checkbox per class: a new or changed tool (golden files read, overlap questions answered, sanitisation tests passing), a new outbound host (the allowlist change named with its evidence), a remote edge change (the edge tests pass), and a parser change (the matching fuzz target named, and run locally before the release).
+- **`CONTRIBUTING.md`** has a section, "Security review by change class", with the same four rows and the commands.
+- **Kept in step by a test.** `the_template_asks_for_the_security_review_of_each_change_class` in `tests/conformance/tests/ci_parity.rs` fails when either document drops a class. Removing one checkbox from the template made it fail.
+
+### Fixed — the survey script dates its own runs, and the licence comment names the one copyleft licence allowed (#250)
+
+- **`scripts/survey-portal.sh`** wrote `"surveyed": "2026-08-03"` into every survey it produced, whatever the day. It now writes the UTC date of the run.
+- **`deny.toml`** said "no copyleft" above a list that allows MPL-2.0. The comment now says MPL-2.0 is the one copyleft licence allowed and names the four dependencies that carry it (`cssparser`, `cssparser-macros`, `dtoa-short` and `selectors`, all reached through the HTML reader's `scraper` dependency). The list of allowed licences did not change, and `cargo deny check licenses` still passes.
+
+### Fixed — the certificate file's header names the hosts and the test that exist (#290)
+
+The header of `crates/tn-http/assets/tuntrust-services-ca.pem` explains why the file exists. Two of its statements were out of date.
+
+- **The hosts.** It said the anchor served two hosts. The code routes three to it: `catalog.agridata.tn`, `catalogue-data.transport.tn` and `www.marchespublics.gov.tn`, a download host found on 2026-08-16. The header now lists all three and names the test that holds the list.
+- **The test.** It cited `tuntrust_live.rs`, a file that does not exist. It now names `agridata_verifies_through_the_vendored_tuntrust_anchor` in `crates/tn-http/tests/live_tls.rs`, and says that this is a live test, so nothing in the default run notices a change of chain.
+- **Unrecorded figures.** The comment on the environment host's rate in `crates/tn-http/src/rate.rs` quotes latency figures from two runs on 2026-08-06 whose output was never committed. The comment now says so.
+
+### Added — an offline performance harness measures each tool's latency, upstream requests, bytes and memory on the recorded fixtures (#147)
+
+`cargo test -p tn-conformance --test perf_harness -- --ignored report --nocapture` runs the tools and four representative workflows against loopback portals that serve the repository's recorded fixtures and count what they are asked, over the in-memory pipe and over Streamable HTTP. It prints latency percentiles, upstream requests, bytes downloaded, response bytes, rows, CPU time and peak resident memory, repeated-call and eight-caller behaviour, and the handshake and tool-list cost per protocol revision. No portal is contacted. A dated baseline is committed under `tests/conformance/perf/`; a default test fails when a count in it moves, and timings are ranges that are never asserted. No tool output changes. `docs/04-ops-reference/PERFORMANCE.md` has the command and how to read the numbers, and `TESTING-STRATEGY.md` now says what load measurement exists and states the remote edge's limits correctly (one bucket per token label and one for the whole server).
+
+### Added — the heaviest legal call of each tool is measured for CPU time and peak memory and held to a recorded budget (#241)
+
+The performance harness now runs, per tool, the heaviest call the tool accepts on the recorded fixtures (a 29 MB CSV at the cell cap, a 100,000-row workbook, a 200-page PDF, the widest windows, twenty indicators in one call), each in its own process, and records user plus system CPU time and peak resident growth. `tests/conformance/perf/budgets.json` holds a budget per case and build profile; the test `the_heaviest_calls_stay_within_their_recorded_budgets` fails when a case exceeds it, and `a_deliberately_lowered_budget_is_reported_as_exceeded` shows the check fails against a lowered budget. The two inputs at the parser limits run as the opt-in `the_edge_of_the_limits_stays_within_budget`. The budgets are proposals derived from the first measurements, for the Technical Lead and Security Owner to confirm; `PERFORMANCE.md` states how they relate to the 600-second call deadline and the 30-second parse limit. No tool output changes.
+
+### Added — a table of response size per tool and envelope part on the recorded fixtures, with its regenerating command (#364)
+
+`docs/04-ops-reference/RESPONSE-SIZES.md` lists, for each tool the fixtures can drive, the serialised bytes of the whole result, the text mirror, the structured content and its `data`, `source`, `caveats` and `warnings`, at up to three window sizes for the paged tools. `cargo test -p tn-conformance --test perf_harness -- --ignored write_response_sizes` regenerates the table and `tests/conformance/perf/response-sizes.json`; the test `the_response_size_table_is_current` fails when a size or the document's table differs from a fresh measurement. It is the input a per-tool response budget needs. No tool output changes.
+
 ### Changed — the deployment guide and the observability reference edited into plain words (#434)
 
 `docs/04-ops-reference/DEPLOYMENT.md` and `docs/04-ops-reference/OBSERVABILITY.md` got the same hand edit as the eight documents of #432, 39 wording edits in all.

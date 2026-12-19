@@ -111,17 +111,21 @@ impl Budget {
     /// - Caps length at [`max_text_chars`](Self::max_text_chars), on a
     ///   character boundary.
     /// - Drops control characters other than newline and tab.
-    /// - Drops bidirectional overrides (`U+202A`–`U+202E`, `U+2066`–`U+2069`),
-    ///   which can make a string render in a different order from the one it
-    ///   reads in.
-    /// - Drops `U+200B` and `U+FEFF`.
+    /// - Drops every hidden formatting character, as [`crate::is_hidden_format`]
+    ///   defines the set for the whole family: the bidirectional embeddings,
+    ///   overrides and isolates, which can make a string render in a different
+    ///   order from the one it reads in; `U+200B` and `U+FEFF`; tag characters,
+    ///   variation selectors, the soft hyphen, fillers and the other ranges
+    ///   listed there. That function is the one list; this comment does not
+    ///   repeat it in full.
     ///
-    /// Arabic content is routine in this corpus, so two things are deliberately
-    /// **kept**: the bidi *algorithm* needs no explicit override characters to
-    /// lay out Arabic correctly, and `U+200C`/`U+200D` (ZWNJ and ZWJ) are
-    /// meaningful for Arabic and Persian shaping. Stripping those would corrupt
-    /// legitimate text — this is why the filter is a named list rather than
-    /// "remove anything unusual".
+    /// Arabic content is routine in this corpus, so some invisible characters
+    /// are deliberately **kept**: the bidi *algorithm* needs no explicit
+    /// override characters to lay out Arabic correctly, and `U+200C`/`U+200D`
+    /// (ZWNJ and ZWJ), the marks `U+200E`/`U+200F` and the Arabic letter mark
+    /// `U+061C` are ordinary content in Arabic and Persian. Stripping those
+    /// would corrupt legitimate text, which is why the filter is a named list
+    /// and not "remove anything unusual".
     ///
     /// # Examples
     ///
