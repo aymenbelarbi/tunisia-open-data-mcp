@@ -838,7 +838,7 @@ impl InsMcpServer {
             first. An empty result is never ambiguous: it reports either that data exists outside \
             the years requested — naming the years that do exist — or that the selection has no data \
             at all. When several indicators are asked for and some return no series, each is named \
-            in `source_status` (`no_data`, `source_absent`) and in a caveat."
+            in `source_status` (`no_data`, `source_absent`) and in a caveat. Whole years only; a monthly cube returns every month of them."
     )]
     pub async fn get_ins_observations(
         &self,
@@ -992,6 +992,10 @@ impl InsMcpServer {
         // The portal drops a constraint it does not understand. Compared here, on the raw
         // series, so the ids are the portal's; cleaned where the caveat is written.
         let mismatch = series.compare_with_request(&selection, period_years);
+        let series_is_monthly = series
+            .observations
+            .iter()
+            .any(|o| o.period.frequency == crate::observations::Frequency::Monthly);
 
         // # Which dimensions the answer is actually split across
         //
@@ -1278,6 +1282,14 @@ impl InsMcpServer {
         }
         if let Some(caveat) = absent_caveat {
             envelope = envelope.with_caveat(caveat);
+        }
+        if period.is_some() && series_is_monthly {
+            envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                detail: "this cube reports monthly values; the window is in whole years, so \
+                         every month of the years asked for is returned. Month bounds are not \
+                         supported: pick the months from the points' periods (`m.yyyy`)."
+                    .to_owned(),
+            });
         }
         if let Some(caveat) = mismatch_caveat {
             envelope = envelope.with_caveat(caveat);
@@ -1690,7 +1702,9 @@ fn year(name: &str, value: Option<&str>) -> Result<Option<i64>, ToolFailure> {
         Ok(value.parse().ok())
     } else {
         Err(ToolFailure::invalid_arguments(format!(
-            "`{name}` is `{value}`; it must be a year, as four digits"
+            "`{name}` is `{value}`; it must be a year, as four digits (`yyyy`). Month bounds such as \
+             `3.2014` are not supported: the window is in whole years, and a monthly cube \
+             returns every month of the years asked for"
         ))
         .suggesting("For example `from_year: \"2014\"`."))
     }

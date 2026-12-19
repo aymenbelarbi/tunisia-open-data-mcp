@@ -84,7 +84,8 @@ use crate::xml::reject_dtd;
 pub enum Frequency {
     /// `YEARS:2000`.
     Annual,
-    /// `MONTHS:…`. Documented by the portal; not yet observed here.
+    /// `MONTHS:…`. Documented by the portal; not yet observed here. Pinned only by
+    /// hand-built fixtures (`getdata_monthly_handbuilt.xml`, #263).
     Monthly,
     /// Anything else, kept as sent.
     ///
@@ -307,12 +308,24 @@ pub enum Outcome {
 }
 
 /// A `GetDataBorders` response: the period a selection covers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
 pub struct DataBorders {
-    /// First period with data.
+    /// Year of the first period with data.
     pub start: i64,
-    /// Last period with data.
+    /// Year of the last period with data.
     pub finish: i64,
+    /// The first period exactly as the portal wrote it: `2000`, or `m.yyyy` for a monthly
+    /// cube. `start` is the year read from it.
+    pub start_raw: String,
+    /// The last period exactly as the portal wrote it.
+    pub finish_raw: String,
+}
+
+/// The year in a borders value: a plain integer, or the year of an `m.yyyy` label.
+fn border_year(raw: &str) -> Option<i64> {
+    raw.parse()
+        .ok()
+        .or_else(|| period_key(raw).map(|(year, _)| i64::from(year)))
 }
 
 impl DataBorders {
@@ -444,8 +457,8 @@ pub fn parse_borders(xml: &str) -> Result<DataBorders, InsError> {
     let mut reader = quick_xml::Reader::from_str(xml);
     reader.config_mut().trim_text(true);
 
-    let mut start = None;
-    let mut finish = None;
+    let mut start: Option<String> = None;
+    let mut finish: Option<String> = None;
     let mut field: Option<&'static str> = None;
     let mut root_seen = false;
 
@@ -464,11 +477,11 @@ pub fn parse_borders(xml: &str) -> Result<DataBorders, InsError> {
             },
             Ok(Event::Text(t)) => {
                 if let Some(which) = field.take() {
-                    let parsed = t.xml10_content().unwrap_or_default().trim().parse().ok();
+                    let text = t.xml10_content().unwrap_or_default().trim().to_owned();
                     if which == "start" {
-                        start = parsed;
+                        start = Some(text);
                     } else {
-                        finish = parsed;
+                        finish = Some(text);
                     }
                 }
             }
@@ -491,7 +504,26 @@ pub fn parse_borders(xml: &str) -> Result<DataBorders, InsError> {
     crate::xml::require_root(root_seen, "Borders", "GetDataBorders")?;
 
     match (start, finish) {
-        (Some(start), Some(finish)) => Ok(DataBorders { start, finish }),
+        (Some(start_raw), Some(finish_raw)) => {
+            // The text is kept as sent. A value that reads as neither form is refused with
+            // that text, not dropped: the borders say what exists, and a guess would not.
+            let years = (border_year(&start_raw), border_year(&finish_raw));
+            let (Some(start), Some(finish)) = years else {
+                return Err(InsError::Malformed {
+                    operation: "GetDataBorders",
+                    detail: format!(
+                        "<Start> `{start_raw}` and <Finish> `{finish_raw}` are not both a year \
+                         (`yyyy`) or a month and year (`m.yyyy`)"
+                    ),
+                });
+            };
+            Ok(DataBorders {
+                start,
+                finish,
+                start_raw,
+                finish_raw,
+            })
+        }
         _ => Err(InsError::Malformed {
             operation: "GetDataBorders",
             detail: "response carried no <Start>/<Finish> pair".to_owned(),
@@ -1001,6 +1033,88 @@ mod tests {
         let period = Period::parse("2001");
         assert_eq!(period.label, "2001");
         assert_eq!(period.raw, "2001");
+    }
+
+    // ------------------------------------------------------------ monthly (#263)
+    //
+    // The fixtures below are hand-built, not recorded: the portal documents monthly data
+    // and none has been observed (the portal refused this network on 2026-12-11). They
+    // pin what this code does with the documented forms, which is not evidence of what the
+    // portal sends.
+
+    const MONTHLY: &str = include_str!("../../../fixtures/ins/getdata_monthly_handbuilt.xml");
+    const MONTHLY_BORDERS: &str =
+        include_str!("../../../fixtures/ins/getdataborders_monthly_handbuilt.xml");
+    const MONTHLY_BORDERS_YEARS: &str =
+        include_str!("../../../fixtures/ins/getdataborders_monthly_years_handbuilt.xml");
+
+    #[test]
+    fn the_monthly_series_fixture_keeps_its_labels_and_reads_as_monthly() {
+        let series = parse_series(MONTHLY).expect("the hand-built response parses");
+        assert_eq!(series.len(), 6);
+        assert!(
+            series
+                .observations
+                .iter()
+                .all(|o| o.period.frequency == Frequency::Monthly)
+        );
+        let labels: Vec<&str> = series
+            .observations
+            .iter()
+            .map(|o| o.period.label.as_str())
+            .collect();
+        assert_eq!(
+            labels,
+            ["12.2019", "1.2020", "2.2019", "10.2019", "2.2020", "3.2019"],
+            "labels as the portal sent them"
+        );
+        assert_eq!(
+            series.observations.first().map(|o| o.period.raw.as_str()),
+            Some("MONTHS:12.2019")
+        );
+    }
+
+    #[test]
+    fn the_monthly_request_matches_the_hand_built_one() {
+        let recorded = include_str!("../../../fixtures/ins/getdata_monthly_handbuilt.request.xml");
+        let built = Selection::new("C_NSO")
+            .with("RDS_DICT_INDICATORS_NSO", "27523489")
+            .with("RDS_DICT_REGIONS_NSO", "0")
+            .get_data_request(Some(("2019", "2020")));
+        assert_eq!(built, recorded.trim());
+    }
+
+    #[test]
+    fn monthly_borders_keep_their_text_and_give_the_year() {
+        let borders = parse_borders(MONTHLY_BORDERS).expect("month-form borders parse");
+        assert_eq!(
+            (borders.start_raw.as_str(), borders.finish_raw.as_str()),
+            ("1.2019", "3.2020")
+        );
+        assert_eq!((borders.start, borders.finish), (2019, 2020));
+        assert!(!borders.is_empty());
+    }
+
+    #[test]
+    fn year_form_borders_of_a_monthly_cube_keep_their_text_too() {
+        let borders = parse_borders(MONTHLY_BORDERS_YEARS).expect("year-form borders parse");
+        assert_eq!(
+            (borders.start_raw.as_str(), borders.finish_raw.as_str()),
+            ("2019", "2020")
+        );
+        assert_eq!((borders.start, borders.finish), (2019, 2020));
+    }
+
+    #[test]
+    fn a_border_in_neither_form_is_refused_with_its_text() {
+        let err = parse_borders(
+            r#"<Borders Status="Success"><Start>Q1 2019</Start><Finish>2020</Finish></Borders>"#,
+        )
+        .unwrap_err();
+        let InsError::Malformed { detail, .. } = &err else {
+            panic!("got {err:?}");
+        };
+        assert!(detail.contains("Q1 2019"), "{detail}");
     }
 
     #[test]
@@ -1749,6 +1863,24 @@ mod attribution_tests {
         let attributed =
             AttributedSeries::build(parse_series(&xml).unwrap(), DIM, &known()).unwrap();
         assert_eq!(periods(&attributed), ["2.2014", "10.2014", "1.2015"]);
+    }
+
+    #[test]
+    fn the_monthly_series_is_ordered_oldest_first_by_year_then_month() {
+        let attributed = AttributedSeries::build(
+            parse_series(include_str!(
+                "../../../fixtures/ins/getdata_monthly_handbuilt.xml"
+            ))
+            .unwrap(),
+            DIM,
+            &known(),
+        )
+        .unwrap();
+        assert_eq!(
+            periods(&attributed),
+            ["2.2019", "3.2019", "10.2019", "12.2019", "1.2020", "2.2020"],
+            "as text 10.2019 sorts before 2.2019 and 1.2020 before 2.2019"
+        );
     }
 
     /// A label this code cannot read as a date leaves the portal's order alone, rather

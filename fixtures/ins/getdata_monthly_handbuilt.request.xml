@@ -1,0 +1,1 @@
+<QueryMessage SourceId='C_NSO'><Period From='2019' To='2020' Frequency='Y|M'></Period><DataWhere><Dimension Id='RDS_DICT_INDICATORS_NSO'><Element>27523489</Element></Dimension><Dimension Id='RDS_DICT_REGIONS_NSO'><Element>0</Element></Dimension></DataWhere></QueryMessage>

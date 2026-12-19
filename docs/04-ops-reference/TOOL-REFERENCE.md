@@ -674,6 +674,12 @@ on `C_NSO`, omitting `region` returned the national total; on `OBJ6943049` the s
 returned all 31 regions. When that happens the result names the expanded dimension in
 `stratified_by` and carries a caveat. Name a key to be certain.
 
+**Monthly cubes: whole-year bounds only.** `from_year` and `to_year` take `yyyy`; a bound such
+as `3.2014` is refused with a message that says so. A cube that reports monthly values returns
+every month of the years asked for, oldest first by year and month, each period as the portal
+wrote it (`m.yyyy`), and the result carries a `partial_coverage` caveat saying the window was
+in whole years. No monthly response has been recorded: see `docs/02-server-specs/MCP-03-ins-dataportal-3.md`.
+
 **The answer is checked against the request.** Each observation's region, indicator and
 `filters` coordinates must be among the keys asked for, and its period inside the years asked
 for. When the portal returns something else, a `partial_coverage` caveat names the dimension

@@ -1,4 +1,5 @@
-//! What INS returns is checked against what was asked (#261).
+//! What INS returns is checked against what was asked (#261), and the monthly path is
+//! exercised end to end on hand-built fixtures (#263).
 //!
 //! The Prognoz portal drops a constraint it does not understand, so the answer to a
 //! request can hold coordinates or periods nobody asked for. These tests serve this
@@ -302,5 +303,90 @@ async fn an_answer_that_matches_the_request_carries_no_request_caveat() {
         request_check_caveats(&answer).is_empty(),
         "{:?}",
         answer.caveats
+    );
+}
+
+/// An upstream that answers `GetData` with the hand-built monthly fixture.
+async fn monthly_upstream() -> String {
+    let (base, _) = upstream(|asked: &Asked| {
+        let operation = asked.path.rsplit('/').next().unwrap_or_default();
+        if operation == "GetData" {
+            return (
+                "200 OK",
+                XML,
+                fixture("fixtures/ins/getdata_monthly_handbuilt.xml").into_bytes(),
+            );
+        }
+        recorded(asked)
+    })
+    .await;
+    base
+}
+
+/// A yearly window over a monthly cube returns every month of those years, and the answer
+/// says so: the tool takes no month bounds. The points come back oldest first by year and
+/// month.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_yearly_window_that_returned_monthly_points_says_so() {
+    let base = monthly_upstream().await;
+    let server = server_over(&base).await;
+    let answer = observations(
+        &server,
+        json!({"cube": "C_NSO", "indicators": [INDICATOR], "region": "0",
+               "from_year": "2019", "to_year": "2020"}),
+    )
+    .await;
+    let periods: Vec<&str> = answer.data.series.series()[0]
+        .points()
+        .iter()
+        .map(|p| p.period.as_str())
+        .collect();
+    assert_eq!(
+        periods,
+        ["2.2019", "3.2019", "10.2019", "12.2019", "1.2020", "2.2020"]
+    );
+    assert!(
+        answer.caveats.iter().any(|c| matches!(
+            c,
+            tn_mcp_common::Caveat::PartialCoverage { detail }
+                if detail.contains("monthly") && detail.contains("whole years")
+        )),
+        "{:?}",
+        answer.caveats
+    );
+    assert!(
+        request_check_caveats(&answer).is_empty(),
+        "the months are inside the years asked for: {:?}",
+        answer.caveats
+    );
+}
+
+/// A month-form bound is refused with the supported form named, before any portal request.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_month_bound_is_refused_naming_the_supported_form() {
+    let (base, asked) = upstream(recorded).await;
+    let server = server_over(&base).await;
+    let failure = server
+        .get_ins_observations(Parameters(
+            serde_json::from_value(json!({
+                "cube": "C_NSO", "indicators": [INDICATOR], "from_year": "3.2019"
+            }))
+            .expect("args"),
+        ))
+        .await
+        .err()
+        .expect("a month bound is refused");
+    let message = failure.to_string();
+    assert!(
+        message.contains("3.2019") && message.contains("whole years") && message.contains("yyyy"),
+        "{message}"
+    );
+    assert!(
+        asked
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|(path, _)| path.ends_with("GetStructure")),
+        "the portal was asked for more than the catalogue"
     );
 }

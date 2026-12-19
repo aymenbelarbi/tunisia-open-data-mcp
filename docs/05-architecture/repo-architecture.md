@@ -270,7 +270,7 @@ fixtures/
 ├── csv/      2 files
 ├── html/     2 files
 ├── http/     1 file
-├── ins/      15 files
+├── ins/      20 files
 ├── pdf/      1 file
 ├── portals/  3 files
 ├── tls/      11 files

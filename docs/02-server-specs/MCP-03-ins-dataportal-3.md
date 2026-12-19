@@ -51,6 +51,26 @@ Satisfied, but **not** from the observation response — `GetData` carries no `S
 which is fetched during search and therefore known before any value is requested. That
 makes the invariant structural rather than a step someone must remember.
 
+### Monthly data: unobserved, and what is pinned instead (2026-12-19)
+
+The portal documents annual and monthly data. No monthly `GetData` or `GetDataBorders`
+response has been recorded: every INS operation was refused from the development network on
+2026-12-11 (`docs/07-reference/REVERIFY-2026-12-11.md`), and recording is an opt-in live
+step that was not run. `fixtures/ins/getdata_monthly_handbuilt.xml`,
+`getdataborders_monthly_handbuilt.xml` and `getdataborders_monthly_years_handbuilt.xml` are
+**hand-built** from the documented forms (`MONTHS:m.yyyy`; borders as `m.yyyy` or as years)
+and say so inside the file. They pin what this code does with those forms: period labels
+kept as sent, the monthly frequency, oldest-first ordering by year then month, borders text
+kept in `start_raw` and `finish_raw` beside the year, and a border that reads as neither
+form refused with its text. They are not evidence of what the portal sends.
+
+Decision (Technical Lead, 2026-12-19): the tool accepts whole-year bounds only. A month
+bound is refused with a message naming `yyyy`, the tool description says so, and a window
+over a monthly cube returns every month of its years with a `partial_coverage` caveat. The
+monthly code is kept because the portal documents it; Reconsider if a recording shows the
+portal serves no monthly data, when the monthly variant and the `Y|M` mask should go.
+Open: a live recording of one monthly indicator and its borders, run by the owner.
+
 ### One hazard the spec did not anticipate
 
 An unrecognised `<Dimension Id>` is **not rejected** — the portal drops the constraint and
