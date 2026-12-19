@@ -915,7 +915,7 @@ mod accent_variant_tests {
             bad.is_empty(),
             "{} {:?}",
             bad.len(),
-            &bad[..bad.len().min(30)]
+            bad.iter().take(30).collect::<Vec<_>>()
         );
     }
 }
