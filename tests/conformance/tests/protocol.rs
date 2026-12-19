@@ -779,8 +779,11 @@ fn differences(
 /// INS search and series outputs and `match_kind` to taxi lines: 93,228, 23,643 and 19,425
 /// bytes. `tn-opendata-mcp` 93,150 to 93,350, `tn-ins-mcp` 23,550 to 23,700,
 /// `tn-interieur-mcp` 19,400 to 19,500.
+///
+/// Raised again for #314, which adds `unreadable_dates` to climate observations: 93,433
+/// bytes. `tn-opendata-mcp` 93,350 to 93,500.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 93_350),
+    ("tn-opendata-mcp", 93_500),
     ("tn-ins-mcp", 23_700),
     ("tn-environnement-mcp", 12_250),
     ("tn-interieur-mcp", 19_500),

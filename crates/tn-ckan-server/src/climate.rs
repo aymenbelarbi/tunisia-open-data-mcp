@@ -77,6 +77,7 @@ use std::sync::Arc;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use tn_ckan_client::{CkanClient, DatastoreQuery, SearchQuery};
+use tn_mcp_common::date::{Timestamp, read_date};
 use tn_mcp_common::{Caveat, ResultEnvelope, ToolErrorKind, ToolFailure, Window};
 use tn_mcp_security::{Budget, Sanitiser};
 
@@ -293,6 +294,9 @@ pub struct Observations {
     /// because the alternative is a number that silently means less than the
     /// caller thinks it does.
     pub unparseable_values: usize,
+    /// Rows whose `Date` is not a date in a shape read (`YYYY-MM-DD`, optionally with a
+    /// time). Left out when `from` or `to` is given; a caveat says so (#314).
+    pub unreadable_dates: usize,
     /// The oldest observation date read from the station for this call, in the portal's
     /// `YYYY-MM-DD HH:MM:SS` form, before `from`, `to` and `measurement` windows were
     /// applied to the rows. It states how far back the answer reaches (#188). Absent when
@@ -307,12 +311,19 @@ pub struct Observations {
     pub window_start_reached: Option<bool>,
 }
 
-/// The oldest `Date` among rows, as the portal wrote it. Text comparison is chronological
-/// for the portal's `YYYY-MM-DD HH:MM:SS` form.
+/// The oldest `Date` among rows, as the portal wrote it, compared as dates.
+///
+/// A row whose date cannot be read as one only counts when no row has a date that can.
 fn oldest_read(rows: &[serde_json::Map<String, serde_json::Value>]) -> Option<String> {
-    rows.iter()
-        .filter_map(|r| r.get("Date").and_then(serde_json::Value::as_str))
-        .min()
+    let dates = || {
+        rows.iter()
+            .filter_map(|r| r.get("Date").and_then(serde_json::Value::as_str))
+    };
+    dates()
+        .filter_map(|d| Some((read_date(d).ok()?.start, d)))
+        .min_by_key(|(at, _)| *at)
+        .map(|(_, d)| d)
+        .or_else(|| dates().min())
         .map(str::to_owned)
 }
 
@@ -424,33 +435,78 @@ fn observation_from_row(
     })
 }
 
-/// Whether `observed_at` falls inside `[from, to]`.
+/// Whether `observed_at` falls inside `[from, to]`, compared as dates.
 ///
-/// Text comparison, which is exact for `YYYY-MM-DD HH:MM:SS` because that
-/// format sorts chronologically. A bare `YYYY-MM-DD` in `to` is extended to the
-/// end of that day, so `to: "2026-08-02"` includes 2026-08-02 23:00 rather than
-/// silently excluding all but midnight.
+/// Both sides are read with the shared date reader (`tn_mcp_common::date`) and compared as
+/// instants on the portal's wall-clock, so the `T` and space separators, a trailing `Z`
+/// and a fractional second are one thing. A `from` means the start of its year, month or
+/// day; a `to` means the end of it, so `to: "2026-08-02"` includes 2026-08-02 23:00 and
+/// `to: "2026-02"` includes the 28th or 29th. A row whose date cannot be read is outside
+/// any window it is asked about, and inside none-given.
 fn within(observed_at: &str, from: Option<&str>, to: Option<&str>) -> bool {
-    if let Some(from) = from
-        && observed_at < from
+    if from.is_none() && to.is_none() {
+        return true;
+    }
+    let Ok(at) = read_date(observed_at) else {
+        return false;
+    };
+    let bound = |text: &str| read_date(text).ok();
+    if let Some(from) = from.and_then(bound)
+        && at.start < from.start
     {
         return false;
     }
-    if let Some(to) = to {
-        // A short `to` means the whole of its year, month or day. The month end is
-        // written as day 31 whatever the month: as text it sorts after every real day
-        // of that month and before the next.
-        let inclusive = match to.len() {
-            4 => format!("{to}-12-31 23:59:59"),
-            7 => format!("{to}-31 23:59:59"),
-            10 => format!("{to} 23:59:59"),
-            _ => to.to_owned(),
-        };
-        if observed_at > inclusive.as_str() {
-            return false;
-        }
+    if let Some(to) = to.and_then(bound)
+        && at.start > to.end()
+    {
+        return false;
     }
     true
+}
+
+/// The readings of `records` inside `[from, to]`, the count of rows whose `valeur` was not a
+/// number, and the count of rows whose `Date` is not a date in a shape that is read.
+///
+/// Counted, not skipped: a station that starts emitting `NULL` or a sentinel, or dates as
+/// `02/08/2026`, shows up as a number a reader can react to.
+fn windowed(
+    records: &[serde_json::Map<String, serde_json::Value>],
+    from: Option<&str>,
+    to: Option<&str>,
+    clean: &mut Sanitiser,
+) -> (Vec<Observation>, usize, usize) {
+    let mut readings = Vec::new();
+    let mut unparseable = 0_usize;
+    let mut unreadable_dates = 0_usize;
+    for row in records {
+        match observation_from_row(row, clean) {
+            Some(observation) => {
+                if read_date(&observation.observed_at).is_err() {
+                    unreadable_dates += 1;
+                }
+                if within(&observation.observed_at, from, to) {
+                    readings.push(observation);
+                }
+            }
+            None => unparseable += 1,
+        }
+    }
+    (readings, unparseable, unreadable_dates)
+}
+
+/// Sort key for an observation date: readable dates in time order, then the rest.
+fn date_key(text: &str) -> (bool, Option<Timestamp>) {
+    let read = read_date(text).ok().map(|d| d.start);
+    (read.is_none(), read)
+}
+
+/// Whether the date `oldest` is before the start of the bound `from`, as dates. When
+/// `oldest` cannot be read it is compared as text, as it always was.
+fn starts_before(oldest: &str, from: &str) -> bool {
+    match (read_date(oldest), read_date(from)) {
+        (Ok(oldest), Ok(from)) => oldest.start < from.start,
+        _ => oldest < from,
+    }
 }
 
 /// Every climate station on the portal, with its queryable resource.
@@ -739,8 +795,8 @@ pub(crate) fn bounds(
     let from = checked("from", bound(&args.from))?;
     let to = checked("to", bound(&args.to))?;
     if let (Some(start), Some(end)) = (&from, &to)
-        && start.as_str() > end.as_str()
-        && !start.starts_with(end.as_str())
+        && let (Ok(first), Ok(last)) = (read_date(start), read_date(end))
+        && first.start > last.end()
     {
         return Err(ToolFailure::invalid_arguments(format!(
             "`from` {start} is after `to` {end}"
@@ -900,7 +956,7 @@ pub async fn observations(
             .collect();
         while !exhausted
             && pages_read < MAX_PAGES_PER_STATION
-            && oldest_read(&records).is_none_or(|oldest| oldest.as_str() >= from)
+            && oldest_read(&records).is_none_or(|oldest| !starts_before(&oldest, from))
         {
             let offset = pages_read.saturating_mul(ROWS_PER_STATION);
             // A later page that does not answer ends the paging; the rows already read are
@@ -932,30 +988,21 @@ pub async fn observations(
     // `Some` only when a window start was asked for: whether the rows read reach back past it.
     let window_start_reached = from
         .as_deref()
-        .map(|from| exhausted || oldest.as_deref().is_some_and(|o| o < from));
+        .map(|from| exhausted || oldest.as_deref().is_some_and(|o| starts_before(o, from)));
 
-    let mut readings = Vec::new();
-    let mut unparseable = 0_usize;
-    for row in &records {
-        match observation_from_row(row, &mut clean) {
-            Some(observation) => {
-                if within(&observation.observed_at, from.as_deref(), to.as_deref()) {
-                    readings.push(observation);
-                }
-            }
-            // Counted, not skipped. A station that starts emitting `NULL` or a
-            // sentinel should show up as a number a reader can react to.
-            None => unparseable += 1,
-        }
-    }
+    let (mut readings, unparseable, unreadable_dates) =
+        windowed(&records, from.as_deref(), to.as_deref(), &mut clean);
 
     // Oldest first: a time series reads forwards, even though the portal was
     // asked for newest first so that the row cap keeps recent data. Ties broken down to
     // the unit and value, so a station that repeats a reading sorts the same way on every
     // call and `next_offset` names the same row (review CORR-01).
     readings.sort_by(|a, b| {
-        a.observed_at
-            .cmp(&b.observed_at)
+        // As dates, so a `T` row and a space row of the same moment are neighbours; a row
+        // whose date cannot be read sorts after the readable ones, by its text.
+        date_key(&a.observed_at)
+            .cmp(&date_key(&b.observed_at))
+            .then_with(|| a.observed_at.cmp(&b.observed_at))
             .then_with(|| a.measurement.cmp(&b.measurement))
             .then_with(|| a.unit.cmp(&b.unit))
             .then_with(|| a.value.total_cmp(&b.value))
@@ -985,6 +1032,7 @@ pub async fn observations(
             next_offset,
             measurements: present,
             unparseable_values: unparseable,
+            unreadable_dates,
             oldest_observation_read: oldest_clean.clone(),
             window_start_reached,
         },
@@ -1024,6 +1072,21 @@ pub async fn observations(
     }
     if let Some(caveat) = truncated {
         result = result.with_caveat(caveat);
+    }
+    if unreadable_dates > 0 {
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{unreadable_dates} of {} rows from this station had a `Date` that is not a \
+                 date in a shape this tool reads (`YYYY-MM-DD`, optionally with ` HH:MM:SS`); \
+                 they cannot be placed against `from` and `to`{}",
+                records.len(),
+                if from.is_some() || to.is_some() {
+                    " and were left out"
+                } else {
+                    " and come last, in the order of their text"
+                }
+            ),
+        });
     }
     if unparseable > 0 {
         result = result.with_caveat(Caveat::PartialCoverage {
@@ -1262,6 +1325,145 @@ mod tests {
             .await
             .expect_err("past the end");
         assert_eq!(past.kind(), ToolErrorKind::InvalidArguments);
+    }
+
+    /// An inclusive `to` includes the last moment of its period for every shape the bound
+    /// check accepts, and for every separator the portal's own dates might use (#314).
+    #[test]
+    fn an_inclusive_to_includes_the_last_moment_of_every_bound_shape() {
+        let last = |to: &str, observed: &str| within(observed, None, Some(to));
+        for (to, inside, outside) in [
+            ("2019", "2019-12-31 23:59:59", "2020-01-01 00:00:00"),
+            ("2019-02", "2019-02-28 23:59:59", "2019-03-01 00:00:00"),
+            ("2020-02", "2020-02-29 23:59:59", "2020-03-01 00:00:00"),
+            ("2019-06-30", "2019-06-30 23:59:59", "2019-07-01 00:00:00"),
+            (
+                "2019-06-30 08:00:00",
+                "2019-06-30 08:00:00",
+                "2019-06-30 08:00:01",
+            ),
+        ] {
+            assert!(last(to, inside), "{to} should include {inside}");
+            assert!(!last(to, outside), "{to} should exclude {outside}");
+            // The same moments written with `T`, which as text sorts after the space.
+            let inside_t = inside.replacen(' ', "T", 1);
+            let outside_t = outside.replacen(' ', "T", 1);
+            assert!(last(to, &inside_t), "{to} should include {inside_t}");
+            assert!(!last(to, &outside_t), "{to} should exclude {outside_t}");
+        }
+        // A bound written with `T` (the form `as_bound` reads as the space form) works too.
+        assert!(within(
+            "2019-06-30 23:00:00",
+            None,
+            Some("2019-06-30T23:00:00")
+        ));
+        // A row whose date is not a date is outside any window, and counts as none-given.
+        assert!(!within("30/06/2019", None, Some("2019")));
+        assert!(!within("30/06/2019", Some("2019"), None));
+        assert!(within("30/06/2019", None, None));
+    }
+
+    /// A row with an unexpected date shape is counted in the output and in a caveat, and is
+    /// left out of a windowed answer (#314).
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_row_with_an_unexpected_date_shape_is_counted() {
+        let search = serde_json::json!({
+            "success": true,
+            "result": { "count": 1, "results": [{
+                "name": "station-climatique-tunis-carthage",
+                "title": "Station climatique Tunis Carthage",
+                "resources": [{
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "url": "http://example.invalid/r.csv",
+                    "datastore_active": true,
+                }],
+            }]},
+        });
+        let dates = [
+            "2026-08-03 00:00:00",
+            "2026-08-02T23:00:00",
+            "2026-08-02 12:00:00",
+            "02/08/2026 10:00",
+        ];
+        let records: Vec<serde_json::Value> = dates
+            .iter()
+            .enumerate()
+            .map(|(i, date)| {
+                serde_json::json!({
+                    "_id": i + 1,
+                    "Date": date,
+                    "nom_fr": "Température",
+                    "unite": "°C",
+                    "valeur": "21,5",
+                })
+            })
+            .collect();
+        let rows = serde_json::json!({
+            "success": true,
+            "result": {
+                "fields": [
+                    { "id": "_id", "type": "int" },
+                    { "id": "Date", "type": "text" },
+                    { "id": "nom_fr", "type": "text" },
+                    { "id": "unite", "type": "text" },
+                    { "id": "valeur", "type": "text" },
+                ],
+                "records": records,
+                "total": 4,
+            },
+        });
+        let base = crate::server::tests::routing_portal(vec![
+            ("package_search", search.to_string()),
+            ("datastore_search", rows.to_string()),
+        ])
+        .await;
+        let client = Arc::new(crate::server::tests::loopback_client_with(
+            &base,
+            tn_ckan_client::Capabilities {
+                datastore: true,
+                ..tn_ckan_client::Capabilities::default()
+            },
+        ));
+        let call = |to: Option<&str>| ObservationArgs {
+            station: "Tunis".to_owned(),
+            measurement: None,
+            from: None,
+            to: to.map(str::to_owned),
+            limit: None,
+            offset: None,
+        };
+
+        let windowed = observations(&client, &call(Some("2026-08-02")))
+            .await
+            .expect("an answer");
+        assert_eq!(windowed.data.unreadable_dates, 1);
+        assert_eq!(
+            windowed
+                .data
+                .observations
+                .iter()
+                .map(|o| o.observed_at.as_str())
+                .collect::<Vec<_>>(),
+            ["2026-08-02 12:00:00", "2026-08-02T23:00:00"],
+            "the last day is whole, and the odd row is out"
+        );
+        assert!(
+            format!("{:?}", windowed.caveats).contains("not a date in a shape"),
+            "{:?}",
+            windowed.caveats
+        );
+
+        let open = observations(&client, &call(None)).await.expect("an answer");
+        assert_eq!(open.data.unreadable_dates, 1);
+        assert_eq!(open.data.observations.len(), 4);
+        assert_eq!(
+            open.data
+                .observations
+                .last()
+                .map(|o| o.observed_at.as_str()),
+            Some("02/08/2026 10:00"),
+            "unreadable dates come last"
+        );
     }
 
     fn observation_from_row(

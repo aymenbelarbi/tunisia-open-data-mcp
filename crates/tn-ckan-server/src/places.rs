@@ -286,7 +286,9 @@ fn coordinate(value: Option<&serde_json::Value>) -> Option<f64> {
                 return None;
             }
             // Decimal first — the common case, and cheaper.
-            if let Ok(decimal) = text.replace(',', ".").parse::<f64>() {
+            // A coordinate is a decimal by its nature, so the shared decimal reading is
+            // used: a comma is the point, and `NaN` or `inf` is not a place.
+            if let Some(decimal) = tn_mcp_common::number::parse_decimal(text) {
                 return Some(decimal);
             }
             parse_dms(text)
@@ -338,12 +340,13 @@ fn parse_dms(text: &str) -> Option<f64> {
             Some(last) if !closers.iter().any(|c| c.contains(&last)) => segment,
             _ => return None,
         };
-        let number = number.trim().replace(',', ".");
-        let allowed = |c: char| c.is_ascii_digit() || c == '.' || (seen == 0 && c == '-');
+        let number = number.trim();
+        let allowed =
+            |c: char| c.is_ascii_digit() || c == '.' || c == ',' || (seen == 0 && c == '-');
         if number.is_empty() || !number.chars().all(allowed) {
             return None;
         }
-        let value = number.parse::<f64>().ok().filter(|v| v.is_finite())?;
+        let value = tn_mcp_common::number::parse_decimal(number)?;
         *values.get_mut(seen)? = value;
         seen += 1;
     }
@@ -1276,6 +1279,19 @@ mod tests {
         )
         .expect("maps");
         assert_eq!(both.name, "Bardo Musee National");
+    }
+
+    /// A coordinate reads through the shared decimal reader (#314): a comma is the point, a
+    /// non-finite or percent text is no place, and a leading zero in a minute is fine.
+    #[test]
+    fn a_coordinate_text_reads_through_the_shared_decimal_reader() {
+        let read = |text: &str| coordinate(Some(&serde_json::Value::from(text)));
+        assert_eq!(read("36,8"), Some(36.8));
+        assert_eq!(read("36,123"), Some(36.123));
+        assert_eq!(read("NaN"), None);
+        assert_eq!(read("inf"), None);
+        assert_eq!(read("36%"), None);
+        assert!(read("36°05'03,5\"N").is_some_and(|d| (d - 36.084_306).abs() < 1e-5));
     }
 
     #[test]

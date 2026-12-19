@@ -387,15 +387,13 @@ pub fn parse_series(xml: &str) -> Result<Series, InsError> {
             Ok(Event::End(e)) if e.name().as_ref() == b"Set" => {
                 if let Some(mut observation) = pending.take() {
                     observation.raw_value = text.trim().to_owned();
-                    // Finite only. Rust reads `NaN`, `inf` and `infinity` as numbers, and
-                    // serde writes a non-finite number as `null`, so the value and its text
-                    // both vanished from the answer (review CORR-02). Not a number here
-                    // means `raw_value` carries what the portal sent.
-                    observation.value = observation
-                        .raw_value
-                        .parse::<f64>()
-                        .ok()
-                        .filter(|v| v.is_finite());
+                    // The shared grammar (#314): finite only, so `NaN`, `inf` and `infinity`
+                    // (which Rust's own parser accepts, and which serde writes as `null`, so
+                    // the value and its text both vanished: review CORR-02) are no value; a
+                    // comma decimal and space-grouped thousands read; an ambiguous `1,234`
+                    // is no value rather than 1.234. No value means `raw_value` carries what
+                    // the portal sent.
+                    observation.value = tn_mcp_common::number::parse_number(&observation.raw_value);
                     series.observations.push(observation);
                 }
                 text.clear();
@@ -1971,6 +1969,37 @@ mod attribution_tests {
         );
         let json = serde_json::to_string(&attributed).unwrap();
         assert!(json.contains("\"raw_value\":\"NaN\""), "{json}");
+    }
+
+    /// The shared number grammar reads INS values (#314): a comma decimal and a space
+    /// grouping read, an ambiguous `1,234` and a percent cell are no value and keep their
+    /// text, and a plain portal value is read as before.
+    #[test]
+    fn ins_values_read_under_the_shared_grammar() {
+        let xml = sets(&[
+            ("YEARS:2000", "9031580.0000000000"),
+            ("YEARS:2001", "47,5"),
+            ("YEARS:2002", "4 069 681"),
+            ("YEARS:2003", "1,234"),
+            ("YEARS:2004", "12%"),
+        ]);
+        let attributed =
+            AttributedSeries::build(parse_series(&xml).unwrap(), DIM, &known()).unwrap();
+        let points: Vec<(Option<f64>, Option<String>)> = attributed
+            .series()
+            .iter()
+            .flat_map(|line| line.points().iter().map(|p| (p.value, p.raw_value.clone())))
+            .collect();
+        assert_eq!(
+            points,
+            [
+                (Some(9_031_580.0), None),
+                (Some(47.5), None),
+                (Some(4_069_681.0), None),
+                (None, Some("1,234".to_owned())),
+                (None, Some("12%".to_owned())),
+            ]
+        );
     }
 
     /// Paging across series of unequal length: a page that ends mid-series, a page that

@@ -19,7 +19,9 @@ authors.workspace = true
 all-features = true
 
 [dependencies]
-tn-mcp-common = { workspace = true, optional = true }
+# The shared number and date grammar (`tn_mcp_common::number`), which cell reading and
+# column typing use, so the MCP layer on top (`mcp` feature) shares one rule with them.
+tn-mcp-common.workspace = true
 # JSON is MCP's wire format, so it arrives with the `mcp` feature rather than
 # with the parser: a consumer that only reads spreadsheets gets neither.
 serde_json = { workspace = true, optional = true }
@@ -44,7 +46,7 @@ zip.workspace = true
 [features]
 # Off by default: a consumer that only parses spreadsheets should not compile
 # the MCP SDK. See `tn-http`'s `mcp` feature.
-mcp = ["dep:tn-mcp-common", "dep:serde_json", "dep:tn-mcp-security"]
+mcp = ["dep:serde_json", "dep:tn-mcp-security"]
 
 [lints]
 workspace = true

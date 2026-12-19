@@ -1,6 +1,7 @@
 //! The parsed table and its cells.
 
 use serde::{Deserialize, Serialize};
+use tn_mcp_common::number::{NumberRead, Reject, parse_number, read_number};
 
 /// One cell value.
 ///
@@ -44,10 +45,7 @@ impl Cell {
         match self {
             Self::Integer(i) => Some(*i as f64),
             Self::Float(f) => Some(*f),
-            Self::Text(s) => match read_number(s) {
-                NumberRead::Number { value, .. } => Some(value),
-                NumberRead::Ambiguous | NumberRead::NotNumber => None,
-            },
+            Self::Text(s) => parse_number(s),
             Self::Null | Self::Boolean(_) => None,
         }
     }
@@ -57,145 +55,13 @@ impl Cell {
     /// [`Self::as_f64`] returns nothing for it; the text is kept as published.
     #[must_use]
     pub fn is_ambiguous_number(&self) -> bool {
-        matches!(self, Self::Text(s) if read_number(s) == NumberRead::Ambiguous)
+        matches!(self, Self::Text(s) if read_number(s).reject() == Some(Reject::Ambiguous))
     }
 
     /// Whether the cell holds nothing.
     #[must_use]
     pub fn is_null(&self) -> bool {
         matches!(self, Self::Null) || matches!(self, Self::Text(s) if s.trim().is_empty())
-    }
-}
-
-/// A number written with spaces between its thousands: `1 234`, `12 345,5`.
-///
-/// Space, no-break space (U+00A0) and narrow no-break space (U+202F) all occur in French
-/// and Arabic-locale exports. The groups must be the shape of thousands, one to three
-/// digits and then groups of exactly three, so `2020 2021` is not read as one number.
-/// `None` when the text has no such separator or is not shaped like that.
-fn strip_thousands(text: &str) -> Option<String> {
-    const SEPARATORS: [char; 3] = [' ', '\u{a0}', '\u{202f}'];
-    if !text.contains(SEPARATORS) {
-        return None;
-    }
-    let (integer, rest) = match text.find([',', '.']) {
-        Some(at) => text.split_at(at),
-        None => (text, ""),
-    };
-    let unsigned = integer.strip_prefix(['-', '+']).unwrap_or(integer);
-    let mut groups = unsigned.split(SEPARATORS);
-    let first = groups.next()?;
-    if first.is_empty() || first.len() > 3 || !first.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    let mut digits = first.to_owned();
-    for group in groups {
-        if group.len() != 3 || !group.bytes().all(|b| b.is_ascii_digit()) {
-            return None;
-        }
-        digits.push_str(group);
-    }
-    let sign = &integer[..integer.len() - unsigned.len()];
-    Some(format!("{sign}{digits}{rest}"))
-}
-
-/// How a piece of text reads as a number under the one grammar this crate uses.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) enum NumberRead {
-    /// A number. `whole` is true when it was written with no decimal separator and fits an
-    /// `i64`, so a column of these is an integer column.
-    Number {
-        /// The value.
-        value: f64,
-        /// Written without a decimal separator, and exactly representable as an integer.
-        whole: bool,
-    },
-    /// Digits and separators that can be read two ways (`1,234`, `1.234,5`, `1,234,567`).
-    /// Not resolved here: the text stays text and the caller is told.
-    Ambiguous,
-    /// Not a number: other characters, an exponent, `NaN`, `inf`, a code with a leading
-    /// zero such as `01`.
-    NotNumber,
-}
-
-/// The numeric grammar for text cells.
-///
-/// An optional sign, digits, at most one decimal separator (`.` or `,`), and optionally
-/// grouping of thousands with a space, no-break space or narrow no-break space. Nothing
-/// else is a number: `NaN`, `inf`, `1E3` and `12%` are text, and so is a string of digits
-/// with a leading zero, which is a code (`01`, `007`).
-///
-/// A lone comma followed by exactly three digits after one to three (`1,234`) is
-/// ambiguous between a thousands separator and a decimal comma, and so are numbers that mix
-/// or repeat `.` and `,` as separators (`1.234,5`, `1,234,567`). They are [`NumberRead::Ambiguous`].
-/// A space-grouped number fixes the reading: `1 234,5` is 1234.5.
-pub(crate) fn read_number(text: &str) -> NumberRead {
-    let t = text.trim();
-    let grouped = strip_thousands(t);
-    let spaced = grouped.is_some();
-    let t = grouped.as_deref().unwrap_or(t);
-    let unsigned = t.strip_prefix(['-', '+']).unwrap_or(t);
-    if unsigned.is_empty()
-        || !unsigned
-            .bytes()
-            .all(|b| b.is_ascii_digit() || b == b',' || b == b'.')
-        || !unsigned.bytes().any(|b| b.is_ascii_digit())
-    {
-        return NumberRead::NotNumber;
-    }
-    let commas = unsigned.bytes().filter(|b| *b == b',').count();
-    let dots = unsigned.bytes().filter(|b| *b == b'.').count();
-    if (commas > 0 && dots > 0) || commas > 1 || dots > 1 {
-        // Several separators: only a thousands shape is worth flagging.
-        let mut groups: Vec<&str> = unsigned.split([',', '.']).collect();
-        let first = groups.remove(0);
-        let last = groups.pop().unwrap_or_default();
-        let digits = |g: &str| g.bytes().all(|b| b.is_ascii_digit());
-        let mixed = commas > 0 && dots > 0;
-        let shaped = (1..=3).contains(&first.len())
-            && !first.starts_with('0')
-            && digits(first)
-            && groups.iter().all(|g| g.len() == 3 && digits(g))
-            && digits(last)
-            && (last.len() == 3 || (mixed && !last.is_empty()));
-        return if shaped && !spaced {
-            NumberRead::Ambiguous
-        } else {
-            NumberRead::NotNumber
-        };
-    }
-    let (integer, fraction) = match unsigned.find([',', '.']) {
-        Some(at) => (
-            &unsigned[..at],
-            Some((&unsigned[at..=at], &unsigned[at + 1..])),
-        ),
-        None => (unsigned, None),
-    };
-    if integer.len() > 1 && integer.starts_with('0') {
-        return NumberRead::NotNumber;
-    }
-    if let Some((separator, digits)) = fraction {
-        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
-            return NumberRead::NotNumber;
-        }
-        if separator == ","
-            && !spaced
-            && digits.len() == 3
-            && (1..=3).contains(&integer.len())
-            && !integer.starts_with('0')
-        {
-            return NumberRead::Ambiguous;
-        }
-    } else if integer.is_empty() || !integer.bytes().all(|b| b.is_ascii_digit()) {
-        return NumberRead::NotNumber;
-    }
-    let normalised = t.replace(',', ".");
-    match normalised.parse::<f64>() {
-        Ok(value) if value.is_finite() => NumberRead::Number {
-            value,
-            whole: fraction.is_none() && normalised.parse::<i64>().is_ok(),
-        },
-        _ => NumberRead::NotNumber,
     }
 }
 
@@ -469,7 +335,7 @@ pub(crate) fn infer_column_type(values: impl Iterator<Item = Cell>) -> ColumnTyp
                 match read_number(t) {
                     NumberRead::Number { whole: true, .. } => {}
                     NumberRead::Number { .. } => all_int = false,
-                    NumberRead::Ambiguous | NumberRead::NotNumber => {
+                    NumberRead::Rejected(_) => {
                         all_int = false;
                         all_num = false;
                     }
