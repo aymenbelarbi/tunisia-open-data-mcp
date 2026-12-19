@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-17 scripts, 8 workflows, 68 conformance suites.
+17 scripts, 8 workflows, 69 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -229,6 +229,7 @@ tests/
         ├── parked_live.rs
         ├── pinned_intermediate.rs
         ├── place_resolution.rs
+        ├── portal_places.rs
         ├── protocol.rs
         ├── provenance.rs
         ├── query_capabilities.rs
