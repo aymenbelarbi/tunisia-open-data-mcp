@@ -24,7 +24,6 @@ use std::path::PathBuf;
 use tn_conformance::{bash, bsd_tools_path, posix_path, root};
 
 const ARCHITECTURE: &str = "docs/05-architecture/repo-architecture.md";
-const SHARED_CRATES: &str = "docs/03-build-playbook/RUST-SHARED-CRATES.md";
 
 /// Every document the generator writes, and the regions each carries.
 ///
@@ -35,22 +34,19 @@ const SHARED_CRATES: &str = "docs/03-build-playbook/RUST-SHARED-CRATES.md";
 ///
 /// `every_target_the_generator_declares_is_checked_here` holds the paths to the
 /// script's own `TARGETS`, so a document added there cannot arrive unchecked.
-const TARGETS: &[(&str, &[&str])] = &[
-    (
-        ARCHITECTURE,
-        &[
-            "stamp",
-            "crates",
-            "binaries",
-            "tools",
-            "fixtures",
-            "tests",
-            "scripts",
-            "workflows",
-        ],
-    ),
-    (SHARED_CRATES, &["crates-brief"]),
-];
+const TARGETS: &[(&str, &[&str])] = &[(
+    ARCHITECTURE,
+    &[
+        "stamp",
+        "crates",
+        "binaries",
+        "tools",
+        "fixtures",
+        "tests",
+        "scripts",
+        "workflows",
+    ],
+)];
 
 fn generator() -> PathBuf {
     root().join("scripts/regenerate-inventories.sh")

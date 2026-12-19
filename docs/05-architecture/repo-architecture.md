@@ -383,7 +383,7 @@ maintainers; specs sit with whoever last probed the portal.
 
 ## 14. Work order
 
-1. Read [`docs/00-index/00-MCP-FAMILY-MANIFEST.md`](../00-index/00-MCP-FAMILY-MANIFEST.md).
+1. Read [`Claude.md`](../../Claude.md) for the layout and the rules of the documents.
 2. Read [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) before trusting any
    endpoint claim.
 3. Read the target spec in `docs/02-server-specs/`.
@@ -415,8 +415,8 @@ server — is reachable only from `history/pre-2026-08-17`. The two histories do
 by a single commit.
 
 Nothing is lost by ignoring it: `main` supersedes it entirely in content, and the only files
-unique to that branch are four `.gitkeep` placeholders and two documents that now live in
-`09-archive/`. What it holds is the **record** — 98 granular commits, in a
+unique to that branch are four `.gitkeep` placeholders and two documents that later lived in
+`09-archive/` (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`). What it holds is the **record** — 98 granular commits, in a
 conventional-commit style this repository no longer uses, which is part of why it reads as
 foreign.
 

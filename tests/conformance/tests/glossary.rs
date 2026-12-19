@@ -27,7 +27,7 @@ const GLOSSARY: &str = "docs/07-reference/glossary.md";
 const CROSSWALK: &str = "docs/07-reference/crosswalk.md";
 const RELATIONS: [&str; 5] = ["exact", "broader", "narrower", "related", "not-equivalent"];
 const STATUSES: [&str; 2] = ["reviewed", "unresolved"];
-/// Identifiers of portals, not vocabulary: see `docs/07-reference/portal-matrix.md`.
+/// Identifiers of portals, not vocabulary: see `docs/04-ops-reference/PORTAL-MATRIX.md`.
 const IDENTIFIER_FIELDS: [&str; 2] = ["portal", "id"];
 
 fn cells(line: &str) -> Vec<String> {

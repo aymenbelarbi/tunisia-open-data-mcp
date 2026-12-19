@@ -685,7 +685,7 @@ Arabic. Nine of them are pinned in
 [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml) with the
 spellings the portal uses, verified against the portal on 2026-08-03. How a pinned map is
 revalidated is in
-[`RESOURCE-MAP-WORKFLOW.md`](../03-build-playbook/RESOURCE-MAP-WORKFLOW.md).
+[`resource-map.md`](../06-runbooks/resource-map.md).
 
 ### Copies in the national catalog
 

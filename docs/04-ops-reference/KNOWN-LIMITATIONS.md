@@ -63,7 +63,7 @@ whatever the host.
 **It reaches further than those two portals.** The national catalog is HTTPS but harvests
 the sector portals, so a resource listed on `catalog.data.gov.tn` frequently downloads
 from `http://www.openculture.gov.tn/…`. A caller reading a file from the "secure" portal
-can therefore still be reading it in the clear. `read_tabular_resource` reports the host
+can therefore still be reading it in the clear. Since 2026-08-03 `read_tabular_resource` reports the host
 it fetched, not the portal that listed the resource: see
 [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md) § Transport confidentiality for
 the defect this corrects and how it is now prevented.
@@ -467,6 +467,15 @@ taxi lines [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md) cites, and the 136-dataset c
 2026-10-05. `portal-drift.yml` counts the weeks in #66 and from the third labels the issue P1; it needs a
 runner, so until Actions runs again the count moves when someone runs the live suites
 ([`incident-response.md`](../06-runbooks/incident-response.md)).
+
+### MCP-03 INS — refused every request from the development network on 2026-12-11
+
+On **2026-12-11** every INS operation answered `IncorrectRequest` from this project's
+development network, and the portal's home page answered 403, while the weekly run of
+2026-12-07 had read data from GitHub's runners. Either INS changed its API or it treats some
+networks differently; the record does not settle which, and the client was not changed.
+Until a later run decides it, `get_ins_observations` may answer `upstream_rejected`
+([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 2).
 
 ### MCP-08 industrie — dead
 **HTTP 503 on every path**, with a 798-byte generic maintenance page: no `<title>`, no

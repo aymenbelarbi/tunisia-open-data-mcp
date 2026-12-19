@@ -34,7 +34,7 @@ while IFS= read -r doc; do
   if [ "$lines" -lt 3 ]; then
     err "$doc has $lines non-blank lines — write it or remove it from the index"
   fi
-done < <(find docs -name '*.md' -not -path 'docs/09-archive/*')
+done < <(find docs -name '*.md')
 
 # --- 3. The evidence document must exist and stay current -------------------
 echo "==> Evidence document"
@@ -74,7 +74,7 @@ check_refuted 'Contenu/Open-Data'                           'Contenu/Open-Data' 
 
 # --- 5. Index files must not name documents that do not exist ---------------
 echo "==> Index integrity"
-for index in docs/00-index/DOCS-INDEX.md docs/00-index/00-MCP-FAMILY-MANIFEST.md; do
+for index in docs/00-index/DOCS-INDEX.md; do
   [ -f "$index" ] || continue
   while IFS= read -r name; do
     if [ -z "$(find docs -name "$name" -print -quit)" ]; then
@@ -89,8 +89,8 @@ done
 # 530-line MCP-Server-Engineering-Handbook.md and five reference documents sat
 # unreachable from DOCS-INDEX.md for two milestones, and nothing said so.
 #
-# Matching is by basename, mirroring the forward check. `09-archive/` is exempt
-# because it holds superseded material on purpose.
+# Matching is by basename, mirroring the forward check. No directory is exempt:
+# superseded material is removed, and stays readable in git history.
 echo "==> Index completeness"
 INDEX="docs/00-index/DOCS-INDEX.md"
 if [ -f "$INDEX" ]; then
@@ -98,9 +98,9 @@ if [ -f "$INDEX" ]; then
   while IFS= read -r doc; do
     name=$(basename "$doc")
     if ! printf '%s\n' "$indexed" | grep -qxF "$name"; then
-      err "$doc is not named in $INDEX — add it, or move it to docs/09-archive/"
+      err "$doc is not named in $INDEX — add it, or remove the file"
     fi
-  done < <(find docs -name '*.md' -not -path 'docs/09-archive/*')
+  done < <(find docs -name '*.md')
 fi
 
 # --- 6. Relative markdown links must resolve --------------------------------

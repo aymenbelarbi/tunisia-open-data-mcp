@@ -1,6 +1,6 @@
 //! The committed resource map, and checking it still matches the portal.
 //!
-//! `RESOURCE-MAP-WORKFLOW.md` sets four rules. Each shapes something here:
+//! `docs/06-runbooks/resource-map.md` sets four rules. Each shapes something here:
 //!
 //! | Rule | How |
 //! |---|---|
@@ -270,7 +270,7 @@ pub enum ResourceHealth {
     Intact,
     /// The resource itself is gone.
     ///
-    /// The failure `RESOURCE-MAP-WORKFLOW.md` singles out. A tool must say this
+    /// The failure `docs/06-runbooks/resource-map.md` singles out. A tool must say this
     /// rather than return an empty list, which reads as "there are no museums".
     Missing,
     /// The resource exists but a mapped column does not.
@@ -574,7 +574,7 @@ mod tests {
 
     #[test]
     fn a_vanished_resource_is_reported_as_missing_not_as_empty() {
-        // The rule `RESOURCE-MAP-WORKFLOW.md` singles out. Returning an empty
+        // The rule `docs/06-runbooks/resource-map.md` singles out. Returning an empty
         // list here would read as "Tunisia has no classified monuments".
         let map = ResourceMap::openculture().unwrap();
         let monuments = map.get("f776cced-8bd4-410c-a464-079f57b5b1c9").unwrap();

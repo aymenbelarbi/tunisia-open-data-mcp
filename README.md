@@ -433,7 +433,7 @@ The threat model, each control and the test that holds it are in
 |---|---|
 | use the servers | [`USER-GUIDE.md`](docs/04-ops-reference/USER-GUIDE.md), [`TOOL-REFERENCE.md`](docs/04-ops-reference/TOOL-REFERENCE.md), [`KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md) |
 | run one for other people | [`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md), [`OBSERVABILITY.md`](docs/04-ops-reference/OBSERVABILITY.md) (logs, metrics, portal-drift alerts), [`DATA-HANDLING.md`](docs/04-ops-reference/DATA-HANDLING.md) (what is kept, logged and cached, and what the operator provides), [`RELEASE.md`](docs/04-ops-reference/RELEASE.md) (cutting a release and verifying a download), the runbooks in [`docs/06-runbooks/`](docs/06-runbooks/) (startup, smoke tests, incidents) |
-| change the code | [`docs/01-program/README.md`](docs/01-program/README.md) (the reading order), [`ARCHITECTURE.md`](docs/01-program/ARCHITECTURE.md), [`SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md), [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md), [`TESTING-STRATEGY.md`](docs/01-program/TESTING-STRATEGY.md), the [engineering handbook](docs/MCP-Server-Engineering-Handbook.md) |
+| change the code | [`ARCHITECTURE.md`](docs/01-program/ARCHITECTURE.md), [`SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md), [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md), [`TESTING-STRATEGY.md`](docs/01-program/TESTING-STRATEGY.md) |
 | know a portal | its specification in [`docs/02-server-specs/`](docs/02-server-specs/), and the measured facts in [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md) |
 | find anything else | [`DOCS-INDEX.md`](docs/00-index/DOCS-INDEX.md), which lists every document |
 
@@ -455,7 +455,7 @@ names the issue it serves. [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules,
 
 The code is 11 library crates in `crates/`, 8 binaries in `servers/` and the conformance
 suite in `tests/conformance/`. Open work is in
-[`ROADMAP-TO-1.0.md`](docs/01-program/ROADMAP-TO-1.0.md); what changed is in
+[the issues](../../issues); what changed is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licence

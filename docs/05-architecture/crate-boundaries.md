@@ -49,18 +49,15 @@ regenerated from the tree. This section states the *rules* and does not repeat t
 
 | Folder | For |
 |---|---|
-| `00-index/` | The index and the family manifest |
+| `00-index/` | The documentation index, `DOCS-INDEX.md`: the one list of documents |
 | `01-program/` | Cross-family policy: architecture, security model, compatibility, transports, testing strategy |
 | `02-server-specs/` | One spec per portal, `MCP-01` … `MCP-10` |
-| `03-build-playbook/` | Implementation guidance that applies across more than one MCP. Not procedures — those are `06-runbooks/` — and not rules a contributor must follow, which are `CONTRIBUTING.md` |
 | `04-ops-reference/` | Deployment, observability, release, known limitations |
-| `05-architecture/` | Repo-wide technical decisions too large for `ARCHITECTURE.md`: the layout, crate boundaries, dependency rules, cache policy, decision records and the dated audit |
+| `05-architecture/` | Repo-wide technical decisions too large for `ARCHITECTURE.md`: the layout, crate boundaries, dependency rules, cache policy and the decision records |
 | `06-runbooks/` | Procedures a human executes |
 | `07-reference/` | Measured evidence and the compact lookups derived from it |
-| `09-archive/` | Superseded material, kept discoverable and clearly inactive |
 
-`docs/MCP-Server-Engineering-Handbook.md` sits at the top of `docs/`, outside these folders.
-There is no `08-generated/`: derived inventories are marked regions inside the documents
+No document sits at the top of `docs/`, outside these folders. There is no `08-generated/`: derived inventories are marked regions inside the documents
 that need them, rewritten by `scripts/regenerate-inventories.sh`, and diagrams are mermaid
 blocks inside the document that needs them, so a diagram cannot drift from its prose or
 outlive it.
@@ -69,8 +66,42 @@ outlive it.
 - Stable human-facing docs go under `docs/`, and every one of them must be named in
   `docs/00-index/DOCS-INDEX.md` — `scripts/check-docs.sh` fails both an index entry with
   no file and a file with no index entry.
-- Deprecated or replaced files go under `docs/09-archive/`, which is the only directory
-  exempt from the index check.
+- A superseded document is removed, not archived; git history keeps it, and the index's
+  Removed documents table names the commit to read it from. No directory is exempt from
+  the index check.
 - Build output goes to `target/` and `dist/`, neither committed.
 - Root should stay minimal and high-trust.
 - Per-MCP specs should never be buried inside portal code folders.
+
+## 9. What the shared crates are, and why
+
+The crate list with each crate's responsibility and its dependency edges is
+[`repo-architecture.md`](./repo-architecture.md) § 4.1, regenerated from the tree. Four
+changes from the crate list the specifications first proposed, each driven by something
+measured:
+
+- **`tn-file-ingest` became `tn-tabular`.** Only 3.7% of the national catalog is
+  DataStore-queryable, so reading XLSX and CSV resources is the primary row-access path,
+  not a fallback, and the crate is a core dependency rather than a Tier-3 concern.
+- **`tn-http` was added.** The family needs one place that owns the pinned intermediates,
+  the retry policy for the measurably flaky hosts, and the deliberate plaintext-HTTP
+  exception for the two portals that serve no TLS. Spread across portal clients, those
+  decisions would drift.
+- **`tn-ckan-server` was added.** Four portals differ only by base URL, capability set and
+  notes, so the tool surface is written once and parameterised by a profile. It lives in
+  `crates/` rather than `servers/` so the binaries can depend on it.
+- **`tn-mcp-remote` was added.** Streamable HTTP, edge authentication and health probes are
+  identical across every binary, and whether authentication can be turned off must never
+  vary by server.
+
+`tn-validation` was never built: input sanitation and identifier shapes are in
+`tn-mcp-security`, next to the redaction and budget code that shares its threat model.
+There is deliberately no `sqlguard` crate: `datastore_search_sql` is never called, so there
+is no SQL surface to guard. Not opening a surface is a stronger position than guarding one.
+
+Design rules for a shared crate:
+
+- It must not contain portal-specific business rules; portal-specific data shapes belong in
+  the server crates.
+- It exposes a small, stable API.
+- A rule that applies to more than one MCP and is stable belongs in a shared crate.

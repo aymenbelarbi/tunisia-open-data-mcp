@@ -178,7 +178,8 @@ back opens one labelled `msrv-held-back` (see `COMPATIBILITY.md`).
 The Security scan reported these from 2026-09-02 and nobody read it for seven weeks
 (CI-03, now an issue on failure). Two commits closed every one: the dependency upgrade
 and the MSRV raise to 1.89 that calamine's second fix needed. Reachability is the
-audit's verdict of 2026-11-27 (`docs/07-reference/AUDIT-2026-11-27.md`, SEC-03 to SEC-07).
+audit's verdict of 2026-11-27 (`docs/07-reference/AUDIT-2026-11-27.md`, removed; see Removed documents in
+`docs/00-index/DOCS-INDEX.md`; SEC-03 to SEC-07).
 `tests/conformance/tests/security_floors.rs` fails if `Cargo.lock` goes back below any
 fix.
 

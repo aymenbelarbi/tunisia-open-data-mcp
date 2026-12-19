@@ -6,13 +6,11 @@ an entry names a document that does not exist. The two directions catch differen
 mistakes, and only having the first one is how a 530-line handbook stayed unreachable
 from this file for two milestones.
 
-`docs/09-archive/` is exempt — it holds superseded material deliberately.
+No directory is exempt. A removed document stays readable in git history.
 
 ## Index files
 
 - 00-index/DOCS-INDEX.md — this file
-- 00-index/00-MCP-FAMILY-MANIFEST.md — the ten portals and their spec numbers
-- 00-index/Documentation-Tree-Summary.md — what lives in each numbered directory
 
 ## Program-level docs
 
@@ -24,7 +22,6 @@ from this file for two milestones.
 - COMPATIBILITY.md — protocol version, tools-as-API versioning, breaking-change procedure
 - QUERY-CAPABILITIES.md — the filter, sort, projection, range, paging and search each tool offers, where each runs and the cap
 - TESTING-STRATEGY.md — what is tested where, and what live tests are for
-- ROADMAP-TO-1.0.md — the plan to version 1.0: the rules of work, the order, the checkpoints reached and what only a person can do
 
 ## Server specs
 
@@ -52,12 +49,6 @@ names, and what did not.
 - 07-reference/REVERIFY-2026-12-11.md — the portal facts re-measured four months on: new
   counts, transport dark since 2026-10-12, openculture upgraded to CKAN 2.11.7, INS refusing
   every request from the development network, and the weekly drift runs tabulated
-- 07-reference/AUDIT-2026-11-27.md — the read-only whole-repository audit of 2026-11-27, and the first CI verdict on main since August that followed it: 203 findings with evidence, each assigned to one roadmap milestone (M7–M21)
-- 07-reference/portal-matrix.md — the M0 portal comparison; superseded by
-  `04-ops-reference/PORTAL-MATRIX.md`, kept for its dated first-contact record
-- 07-reference/endpoint-catalog.md — every endpoint probed, with verdicts
-- 07-reference/data-model-catalog.md — the response shapes each portal returns
-- 07-reference/limitation-log.md — dated log of limitations as they were found and resolved
 - 07-reference/CLIENT-VERIFICATION.md — dated log of which client products were run against these servers; no run is recorded yet, and the "Tested." label in COMPATIBILITY.md needs a row here
 - 07-reference/SECOND-CLIENT-RUN.md — one non-rmcp client (TypeScript SDK 1.32.3) run against the stdio binary and the HTTP edge: how to re-run it, the recorded output and what it found; a pre-release step, not a CI job
 - 07-reference/HOSTED-CLIENT-CREDENTIALS.md — which hosted MCP clients accept a static header credential: the question, what the server needs, and a findings table that is still entirely "Not read" because no vendor page could be read
@@ -69,21 +60,6 @@ names, and what did not.
 - 07-reference/value-states.md — the five value states (`missing`, `empty`, `not_applicable`, `suppressed`, `unknown`), which the code emits, and for each source family the recorded fixture that shows a state or `not observed`; checked by a conformance test
 - 07-reference/glossary.md — the interface's own vocabulary (every enumerated value in an output schema) with its field and defining document, plus the first source-only terms; checked by a conformance test
 - 07-reference/crosswalk.md — how two institutions' words relate (`exact`, `broader`, `narrower`, `related`, `not-equivalent`), with evidence and a `reviewed` or `unresolved` status; first entries: the climate temperature vocabularies and the two Interior delegation datasets
-
-## Engineering handbook
-
-- MCP-Server-Engineering-Handbook.md — how these servers are built and why: the tool-design
-  rules, the error taxonomy, the envelope, and the failure modes that produced them
-
-## Build/playbook docs
-
-- RUST-SHARED-CRATES.md — the eleven library crates and what each owns
-- RESOURCE-MAP-WORKFLOW.md — pinning upstream resources, and revalidating when they drift
-
-The five `CLAUDE-CODE-*` documents that used to sit here were the instructions for building
-this family, and the build finished. Four are in `09-archive/`, each naming what superseded
-it; the checklist became `06-runbooks/after-pushing.md`, and the one measured claim among
-them moved to `CONTRIBUTING.md`.
 
 ## Ops/reference docs
 
@@ -113,36 +89,6 @@ Repo-wide technical decisions too large for `ARCHITECTURE.md`.
 - 05-architecture/state-and-cache-policy.md — where state lives, and what callers are told about its age
 - 05-architecture/parser-worker.md — legacy XLS and PDF parsed in a worker process: how it is killed, the measurements and the memory ceiling
 - 05-architecture/ins-request-checks.md — what INS returns is checked against what was asked: dimension ids, returned coordinates and periods, empty dimension answers
-
-## Architecture audit, December 2026
-
-A dated record of an architecture audit of the whole repository: 252 questions answered
-against one commit, with the evidence for each answer. It describes the repository as it
-was on that date and is not kept current; the documents above are.
-
-- 05-architecture/audit-2026-12/README.md — where to start: summary, document map and how to read the status fields
-- 05-architecture/audit-2026-12/00-audit-method-and-scope.md — what was inspected, how answers were checked, and what was not assessed
-- 05-architecture/audit-2026-12/01-product-boundary-and-value-proposition.md — category 1: product boundary and value proposition
-- 05-architecture/audit-2026-12/02-capability-architecture-and-mcp-surface.md — category 2: capability architecture and MCP surface design
-- 05-architecture/audit-2026-12/03-source-integration-and-data-acquisition.md — category 3: source integration and data acquisition
-- 05-architecture/audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md — category 4: canonical data model and semantic interoperability
-- 05-architecture/audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md — category 5: data quality, provenance, temporal meaning, and usage rights
-- 05-architecture/audit-2026-12/06-data-representation-query-model-and-analytical-execution.md — category 6: data representation, query model, and analytical execution
-- 05-architecture/audit-2026-12/07-workflow-orchestration-results-and-failure-semantics.md — category 7: workflow orchestration, results, and failure semantics
-- 05-architecture/audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md — category 8: MCP protocol, client interoperability, and developer experience
-- 05-architecture/audit-2026-12/09-evolution-versioning-and-extensibility.md — category 9: evolution, versioning, and extensibility
-- 05-architecture/audit-2026-12/10-commercial-access-entitlements-and-usage-accounting.md — category 10: commercial access, entitlements, and usage accounting
-- 05-architecture/audit-2026-12/11-security-architecture.md — category 11: security architecture
-- 05-architecture/audit-2026-12/12-performance-architecture.md — category 12: performance architecture
-- 05-architecture/audit-2026-12/architecture-risk-register.md — architecture risks with likelihood, impact and the issue tracking each
-- 05-architecture/audit-2026-12/code-review.md — repository-wide code review: confirmed findings by severity
-- 05-architecture/audit-2026-12/coverage-traceability.md — every question mapped to its category document, issues and the earlier audit
-- 05-architecture/audit-2026-12/current-state-architecture.md — the system as built at the audited commit, with diagrams
-- 05-architecture/audit-2026-12/github-roadmap.md — the milestones and issues the audit opened or reused, in sequence
-- 05-architecture/audit-2026-12/quality-assessment.md — thirteen quality attributes rated from the evidence
-- 05-architecture/audit-2026-12/question-register.csv — one row per question, for filtering and sorting
-- 05-architecture/audit-2026-12/target-architecture.md — the recommended direction, and the decisions it depends on
-- 05-architecture/audit-2026-12/tech-debt-register.md — technical debt scored by impact, risk and effort, with a phased plan
 
 ## Architecture decision records
 
@@ -175,4 +121,5 @@ Decisions the audit proposed, all decided on 2026-12-13. Each record states its 
 - 06-runbooks/after-pushing.md — the local gate is the verdict on a commit: the check to make
   before pushing, and what a local run cannot see
 - 06-runbooks/local-gate.md — the local run that decides a merge, and what replaces each workflow
+- 06-runbooks/resource-map.md — pinning upstream resources, and revalidating when they drift
 - 06-runbooks/release-local.md — building, checking and packaging a release without GitHub Actions

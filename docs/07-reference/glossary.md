@@ -12,7 +12,7 @@ they relate and never merges them.
 `tests/conformance/tests/glossary.rs` collects every enumerated value in the output schemas of
 all tools (`tests/conformance/golden/tool-schemas/`) and fails when one has no row in the first
 table for its field or no row in the second table. Portal identifiers (the `portal` field and an
-`id` in a portal list) are named in [`portal-matrix.md`](portal-matrix.md) and are not listed here.
+`id` in a portal list) are named in [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) and are not listed here.
 
 ## Interface terms
 

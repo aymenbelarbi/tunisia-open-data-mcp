@@ -102,7 +102,6 @@ fn scratch_tree() -> ScratchTree {
         ("tests/conformance/tests", ".rs"),
         ("tests/conformance/golden", ".txt"),
         ("docs/05-architecture", ".md"),
-        ("docs/03-build-playbook", ".md"),
     ] {
         let (from, to) = at(directory);
         copy_files(&from, &to, suffix);

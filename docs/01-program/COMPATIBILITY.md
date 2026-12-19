@@ -9,8 +9,7 @@ What this family promises not to break, and what it does when it must.
 
 > **Canonical location.** This document used to exist twice: a stub here and the real
 > policy under `04-ops-reference/`. Five structural documents pointed at the stub, so the
-> content moved here and [`../04-ops-reference/COMPATIBILITY.md`](../04-ops-reference/COMPATIBILITY.md)
-> is now a pointer.
+> content moved here; the pointer left under `04-ops-reference/` was removed on 2026-12-19.
 
 ## Protocol version
 

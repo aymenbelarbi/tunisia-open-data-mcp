@@ -39,8 +39,8 @@ fn no_example_sends_initialize_naming_the_revision_that_removed_it() {
     let mut offending = Vec::new();
     for path in &documents {
         let shown = relative(path, &root);
-        // The audit quotes the defect it found, and the archive is history.
-        if shown.contains("09-archive") || shown.contains("AUDIT-") || shown == "CHANGELOG.md" {
+        // The changelog is history.
+        if shown == "CHANGELOG.md" {
             continue;
         }
         let text = std::fs::read_to_string(path).expect("readable");

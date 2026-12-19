@@ -6,20 +6,20 @@ This file is the repository-aligned source of truth for how the MCP family docs 
 
 ## Repository contract
 The repository is a monorepo rooted at `tn-gov-data-mcp/` with top-level code, docs, fixtures, and release assets separated cleanly.
-The core doc tree is `docs/00-index/`, `docs/01-program/`, `docs/02-server-specs/`, `docs/03-build-playbook/`, `docs/04-ops-reference/`, `docs/05-architecture/`, `docs/06-runbooks/`, and `docs/07-reference/`, plus `docs/09-archive/` when something is superseded.
+The doc tree is `docs/00-index/`, `docs/01-program/`, `docs/02-server-specs/`, `docs/04-ops-reference/`, `docs/05-architecture/`, `docs/06-runbooks/`, and `docs/07-reference/`. There is no build-playbook folder and no archive folder: a superseded document is removed, and git history keeps it.
 The server specs live only in `docs/02-server-specs/`, and the per-MCP markdown files must stay there rather than in portal code folders or ad hoc locations.
 
-Every document under `docs/` must be named in `docs/00-index/DOCS-INDEX.md`. `scripts/check-docs.sh` enforces both directions — an index entry with no file, and a file with no index entry — with `docs/09-archive/` exempt.
+Every document under `docs/` must be named in `docs/00-index/DOCS-INDEX.md`, the only index. `scripts/check-docs.sh` enforces both directions — an index entry with no file, and a file with no index entry — and no directory is exempt. A removed document is listed in the index's Removed documents table with the commit that still holds it.
 
 ## File placement rules
 - Root only for high-trust repo files such as `README.md`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODEOWNERS`, `.gitignore`, and `.editorconfig`.
 - Design and implementation docs go in `docs/`.
 - MCP spec files go in `docs/02-server-specs/`.
-- Build guidance that spans more than one MCP goes in `docs/03-build-playbook/`. Operational
-  procedures go in `docs/06-runbooks/`, and rules a contributor must follow go in
-  `CONTRIBUTING.md` — not into a playbook, which is where they stopped being read.
+- Design that spans more than one MCP goes in `docs/01-program/` (policy) or
+  `docs/05-architecture/` (structure and decision records). Operational procedures go in
+  `docs/06-runbooks/`, and rules a contributor must follow go in `CONTRIBUTING.md`.
 - Operational and runbook material goes in `docs/04-ops-reference/`, `docs/06-runbooks/`, and `docs/07-reference/`.
-- Superseded drafts go in `docs/09-archive/`, which holds the drafts the build no longer follows.
+- A superseded document is removed with `git rm`, not archived, and added to the Removed documents table of `docs/00-index/DOCS-INDEX.md`.
 - No generated folder exists in the doc tree (there is no `docs/08-generated/`); the only generated text is the marked `<!-- derived-* -->` regions that `scripts/regenerate-inventories.sh` rewrites inside documents (see the inventories rule below). Diagrams are mermaid blocks inside the document that needs them, so they cannot drift from their prose.
 
 ## Canonical MCP spec files
@@ -99,7 +99,7 @@ Always include links to any portal docs pages, API info pages, or public dataset
 An endpoint may be labelled "Confirmed" or "Verified" only if it is backed by a live probe
 recorded in `docs/07-reference/RECON-2026-08.md` or in a re-verification that followed it
 (`docs/07-reference/REVERIFY-2026-08-17.md`, `docs/07-reference/REVERIFY-2026-12-11.md`).
-Where they disagree, the latest re-verification wins, as the family manifest says;
+Where they disagree, the latest re-verification wins over RECON and over any earlier one;
 `docs/04-ops-reference/ENDPOINT-REFERENCE.md` is the derived summary, and the per-MCP
 specs derive from them.
 
@@ -130,7 +130,7 @@ When adding or revising a spec:
 2. Verify the MCP tier and portal type.
 3. Verify the exact endpoint family.
 4. Write the spec in `docs/02-server-specs/`.
-5. Put implementation guidance in `docs/03-build-playbook/` only if it applies across multiple MCPs.
+5. Put guidance that applies across multiple MCPs in `docs/01-program/` or `docs/05-architecture/`, not in a spec.
 6. Put generated assets elsewhere, never inside the spec directory.
 
 ## Conflict rule
