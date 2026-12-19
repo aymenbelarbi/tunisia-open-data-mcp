@@ -333,6 +333,18 @@ where
     };
     let result = in_family_shape(result, &tool, &accepted);
     let result = noting(result, &adjusted);
+    // The backstop of #335: whatever the tool did, no hidden or control character leaves
+    // in a successful result.
+    let result = result.map(|mut response| {
+        if crate::backstop::scrub(&mut response) {
+            metrics.record_result_scrubbed();
+            tracing::warn!(
+                tool = %tool,
+                "the dispatch-level scrub changed a tool result; the tool did not clean all of its portal text"
+            );
+        }
+        response
+    });
     // Before the outcome is classified, so a refused oversize result is counted
     // as the tool error it becomes rather than as the success it was.
     let (result, response_bytes) =

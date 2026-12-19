@@ -58,6 +58,7 @@
 pub use rmcp;
 
 pub mod admission;
+pub mod backstop;
 pub mod blocking;
 
 pub mod discovery;

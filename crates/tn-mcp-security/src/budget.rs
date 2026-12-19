@@ -166,7 +166,7 @@ impl Budget {
 /// Whether a character is removed by [`Budget::sanitize_text`]: every hidden formatting
 /// character, which [`crate::is_hidden_format`] defines for the whole family, and every
 /// control character but the two that are structure in a description field.
-fn is_neutralised(ch: char) -> bool {
+pub(crate) fn is_neutralised(ch: char) -> bool {
     match ch {
         '\n' | '\t' => false,
         c => crate::is_hidden_format(c) || c.is_control(),

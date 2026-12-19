@@ -258,6 +258,10 @@ pub struct MetricsSnapshot {
     /// Distinct drift signals emitted since startup. Any non-zero value here
     /// deserves a look; see [`crate::drift`].
     pub drift_signals: u64,
+    /// Successful tool results the dispatch-level backstop changed: a hidden-format or
+    /// control character was still in one after the tool's own sanitising. Any non-zero
+    /// value means a tool, or a path in one, relies on the backstop (#335).
+    pub results_scrubbed: u64,
     /// Requests the remote edge refused for want of a valid bearer token. Always 0 in
     /// stdio mode, which has no edge.
     pub auth_failures: u64,
@@ -311,6 +315,7 @@ pub struct Metrics {
     cache_stale_served: AtomicU64,
     cache_incomplete_refreshes: AtomicU64,
     drift_signals: AtomicU64,
+    results_scrubbed: AtomicU64,
     auth_failures: AtomicU64,
     rate_limited: AtomicU64,
 }
@@ -335,6 +340,7 @@ impl Metrics {
             cache_stale_served: AtomicU64::new(0),
             cache_incomplete_refreshes: AtomicU64::new(0),
             drift_signals: AtomicU64::new(0),
+            results_scrubbed: AtomicU64::new(0),
             auth_failures: AtomicU64::new(0),
             rate_limited: AtomicU64::new(0),
         }
@@ -435,6 +441,12 @@ impl Metrics {
         self.drift_signals.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// The dispatch-level backstop changed a successful result. Called by
+    /// `tn-mcp-common`.
+    pub fn record_result_scrubbed(&self) {
+        self.results_scrubbed.fetch_add(1, Ordering::Relaxed);
+    }
+
     /// The remote edge refused a request for want of a valid bearer token. Called by
     /// `tn-mcp-remote`.
     pub fn record_auth_failure(&self) {
@@ -464,6 +476,7 @@ impl Metrics {
             cache_stale_served: self.cache_stale_served.load(Ordering::Relaxed),
             cache_incomplete_refreshes: self.cache_incomplete_refreshes.load(Ordering::Relaxed),
             drift_signals: self.drift_signals.load(Ordering::Relaxed),
+            results_scrubbed: self.results_scrubbed.load(Ordering::Relaxed),
             auth_failures: self.auth_failures.load(Ordering::Relaxed),
             rate_limited: self.rate_limited.load(Ordering::Relaxed),
             parse_slots_held: crate::PROCESS_PARSE_SLOTS.held(),

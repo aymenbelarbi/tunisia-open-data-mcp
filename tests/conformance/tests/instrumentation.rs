@@ -130,6 +130,24 @@ mod bloat {
             Json("x".repeat(OVERSIZE_CHARS))
         }
 
+        /// Hostile portal text, returned with no `Sanitiser` anywhere near it: what the
+        /// dispatch-level backstop (#335) has to catch for a tool that forgot.
+        #[tool(
+            name = "return_hostile",
+            description = "Returns unsanitised hostile text."
+        )]
+        pub(crate) async fn return_hostile(
+            &self,
+        ) -> Json<std::collections::BTreeMap<String, String>> {
+            Json(std::collections::BTreeMap::from([
+                (
+                    "title\u{202E}".to_owned(),
+                    "bidi\u{202E} tag\u{E0049} zero\u{200B} bell\u{7} bom\u{FEFF}".to_owned(),
+                ),
+                ("arabic".to_owned(), "سوق\u{200D}الدواب".to_owned()),
+            ]))
+        }
+
         /// A result well inside the budget, as the control.
         #[tool(name = "return_a_little", description = "Returns a small result.")]
         pub(crate) async fn return_a_little(&self) -> Json<String> {
@@ -315,6 +333,38 @@ async fn a_result_over_the_response_budget_is_refused_at_dispatch() {
     let stats = stats(&metrics, "return_too_much");
     assert_eq!(stats.ok, 0);
     assert_eq!(stats.tool_errors, 1);
+
+    client.cancel().await.ok();
+}
+
+/// #335: a tool that never touches the sanitiser still returns scrubbed output, in the
+/// text block and in the structured content, keys included; the Arabic joiner stays; and the
+/// change is counted.
+#[tokio::test]
+async fn a_tool_that_skips_its_sanitiser_is_scrubbed_at_dispatch() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+
+    let result = call(&client, "return_hostile", serde_json::Map::new())
+        .await
+        .expect("a successful call");
+    assert_ne!(result.is_error, Some(true));
+    let wire = serde_json::to_string(&result).unwrap();
+    for c in ["\u{202E}", "\u{E0049}", "\u{200B}", "\u{7}", "\u{FEFF}"] {
+        assert!(!wire.contains(c), "{c:?} reached the client: {wire}");
+    }
+    for escaped in [
+        "\\u202e", "\\u202E", "\\u0007", "\\ue0049", "\\ufeff", "\\u200b",
+    ] {
+        assert!(
+            !wire.contains(escaped),
+            "{escaped} reached the client: {wire}"
+        );
+    }
+    let structured = result.structured_content.expect("structured content");
+    assert_eq!(structured["title"], "bidi tag zero bell bom");
+    assert_eq!(structured["arabic"], "سوق\u{200D}الدواب");
+    assert_eq!(metrics.snapshot().results_scrubbed, 1);
 
     client.cancel().await.ok();
 }
