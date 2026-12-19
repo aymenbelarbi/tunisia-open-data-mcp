@@ -42,6 +42,16 @@ text upstream — including the numbers.
   provisional. Values the portal stores as non-numeric text are excluded and counted in
   `unparseable_values`; rows whose `Date` is not a readable date are counted in
   `unreadable_dates`. `from` and `to` are compared as dates, not as text (#314).
+  `unparseable_values` counts only rows inside the window, and its caveat states the rows of the
+  window as the denominator (#283).
+- The zone of the station `Date` values is **not established**: no recorded fixture or portal
+  document states it and the values carry no offset. Bounds are compared as the clock time
+  written; a trailing `Z` is accepted, not converted, and the answer carries a caveat. Chosen
+  over refusing `Z` so callers who pass it keep working; reconsider if a live check settles the
+  zone (#283).
+- The station search is one request of 100 datasets. When the portal's reported total is larger,
+  both climate tools add a partial-coverage caveat and a "station not found" error says the
+  index was cut (#283).
 - `list_climate_stations`, `find_crop_production_data`, `find_water_resource_data` and
   `find_agricultural_cooperatives` read one DataStore resource per item. Those reads share a cache
   (10 minutes fresh, no grace period) with single-flight, never more than 4 in flight, and a

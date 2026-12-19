@@ -137,6 +137,20 @@ station, across two firmware families that share no name: eight stations report
 station vocabulary as uniform is wrong; the first version of `get_climate_observations` did,
 and refused fifteen real measurements (#40).
 
+### The time zone of the climate station `Date` values is not stated
+
+No recorded fixture and no portal document says whether the station `Date` values
+(`2026-08-03 18:00:00`, sometimes with a `T`) are UTC or Africa/Tunis; the values carry no
+offset. `get_climate_observations` therefore compares `from` and `to` with them as the clock
+time written, never converts, and returns `observed_at` as published. A bound written with a
+trailing `Z` is accepted (the input pattern allows it) and compared the same way; the result
+carries a caveat that it was not converted. If the portal records in Africa/Tunis, a UTC window
+is shifted by the offset; this was not measured, because a live check is opt-in only (#283).
+
+The station search behind both climate tools is one request of 100 datasets (17 stations were
+counted on 2026-08). When the portal reports more datasets than it returned, the results carry a
+caveat saying so, and a station that is not found says the index was cut.
+
 ### Agridata's crop and water tables share almost nothing
 
 **309 distinct schemas across 360 DataStore resources**, measured 2026-08-03 over everything

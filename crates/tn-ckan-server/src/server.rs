@@ -647,7 +647,8 @@ impl CkanMcpServer {
             returns no observations and says what it does record. Without `from` one page of at \
             most 2,000 rows, the newest, is read; with `from` the tool reads back at most 5 pages \
             and reports `oldest_observation_read` and `window_start_reached`, so a window that \
-            starts earlier is stated as not reached rather than answered as complete."
+            starts earlier is stated as not reached rather than answered as complete. Bounds and \
+            `observed_at` are the portal's own clock times; `Z` is not converted."
     )]
     pub async fn get_climate_observations(
         &self,

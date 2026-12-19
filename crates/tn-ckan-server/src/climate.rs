@@ -162,14 +162,10 @@ pub struct ObservationArgs {
     #[serde(default)]
     pub measurement: Option<String>,
 
-    /// Earliest observation to return, `YYYY-MM-DD` or a full
-    /// `YYYY-MM-DD HH:MM:SS`.
-    ///
-    /// Compared as text, which is exact for this format because it sorts
-    /// chronologically. Filtering happens here, not upstream: the DataStore has
-    /// no comparison operators, so a `from` older than the newest page is reached by
-    /// reading older pages, at most 5 pages in one call.
-    /// The result states `oldest_observation_read` and `window_start_reached`.
+    /// Earliest observation, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`, as the portal's own clock
+    /// time (it states no zone): a trailing `Z` is not converted. Filtered here, not upstream,
+    /// so a `from` older than the newest page is reached by reading older pages, at most 5 per
+    /// call. The result states `oldest_observation_read` and `window_start_reached`.
     #[serde(default)]
     #[schemars(pattern(r"^\d{4}(-\d{2}(-\d{2}([ T]\d{2}:\d{2}:\d{2}Z?)?)?)?$"))]
     pub from: Option<String>,
@@ -464,34 +460,60 @@ fn within(observed_at: &str, from: Option<&str>, to: Option<&str>) -> bool {
     true
 }
 
+/// What [`windowed`] found in the rows read.
+struct Windowed {
+    readings: Vec<Observation>,
+    /// Rows of the window whose `valeur` was not a number, or that lacked a field.
+    unparseable: usize,
+    /// Rows whose `Date` is not a date in a shape that is read.
+    unreadable_dates: usize,
+    /// Rows the window holds, readable or not: the denominator of `unparseable`.
+    in_window: usize,
+}
+
 /// The readings of `records` inside `[from, to]`, the count of rows whose `valeur` was not a
 /// number, and the count of rows whose `Date` is not a date in a shape that is read.
 ///
 /// Counted, not skipped: a station that starts emitting `NULL` or a sentinel, or dates as
-/// `02/08/2026`, shows up as a number a reader can react to.
+/// `02/08/2026`, shows up as a number a reader can react to. An unreadable `valeur` is
+/// counted only for a row inside the window (#283): a row whose date places it outside
+/// `[from, to]` is not part of the answer, so a bad reading there is not the caller's
+/// concern. A row whose date cannot be read cannot be placed, so when its reading is bad
+/// too it is counted.
 fn windowed(
     records: &[serde_json::Map<String, serde_json::Value>],
     from: Option<&str>,
     to: Option<&str>,
     clean: &mut Sanitiser,
-) -> (Vec<Observation>, usize, usize) {
-    let mut readings = Vec::new();
-    let mut unparseable = 0_usize;
-    let mut unreadable_dates = 0_usize;
+) -> Windowed {
+    let mut found = Windowed {
+        readings: Vec::new(),
+        unparseable: 0,
+        unreadable_dates: 0,
+        in_window: 0,
+    };
     for row in records {
         match observation_from_row(row, clean) {
             Some(observation) => {
                 if read_date(&observation.observed_at).is_err() {
-                    unreadable_dates += 1;
+                    found.unreadable_dates += 1;
                 }
                 if within(&observation.observed_at, from, to) {
-                    readings.push(observation);
+                    found.in_window += 1;
+                    found.readings.push(observation);
                 }
             }
-            None => unparseable += 1,
+            None => {
+                // Placed by its date alone, which a bad reading does not spoil.
+                let placed = text(row, "Date", clean).filter(|d| read_date(d).is_ok());
+                if placed.as_deref().is_none_or(|date| within(date, from, to)) {
+                    found.unparseable += 1;
+                    found.in_window += 1;
+                }
+            }
         }
     }
-    (readings, unparseable, unreadable_dates)
+    found
 }
 
 /// Sort key for an observation date: readable dates in time order, then the rest.
@@ -517,14 +539,19 @@ fn starts_before(oldest: &str, from: &str) -> bool {
 async fn station_index(
     client: &CkanClient,
     clean: &mut Sanitiser,
-) -> Result<Vec<(Station, String)>, ToolFailure> {
+) -> Result<StationIndex, ToolFailure> {
     let found = client
         .package_search(&SearchQuery {
             q: Some(STATION_QUERY.to_owned()),
-            rows: 100,
+            rows: STATION_SEARCH_ROWS,
             ..SearchQuery::default()
         })
         .await?;
+    // The search is one request of at most `STATION_SEARCH_ROWS` datasets. When the portal
+    // reports more than it returned, the stations past the limit are invisible, and a
+    // station that is absent from the index would be reported as not existing (#283).
+    let unread =
+        (found.count > found.results.len() as u64).then_some((found.count, found.results.len()));
 
     let mut stations = Vec::new();
     for package in &found.results {
@@ -554,7 +581,31 @@ async fn station_index(
     }
 
     stations.sort_by(|a, b| a.0.name.cmp(&b.0.name));
-    Ok(stations)
+    Ok(StationIndex { stations, unread })
+}
+
+/// How many datasets one station search asks for.
+const STATION_SEARCH_ROWS: u32 = 100;
+
+/// The stations found, and whether the search was cut short.
+struct StationIndex {
+    stations: Vec<(Station, String)>,
+    /// `(reported total, datasets read)` when the portal reported more datasets than the
+    /// search returned.
+    unread: Option<(u64, usize)>,
+}
+
+impl StationIndex {
+    /// The sentence that says the index may be missing stations, when it is cut.
+    fn cut_sentence(&self) -> Option<String> {
+        self.unread.map(|(total, read)| {
+            format!(
+                "the station search reported {total} datasets and this tool reads at most \
+                 {STATION_SEARCH_ROWS} ({read} were returned), so stations past that limit are \
+                 not listed here and a station that is not found may exist"
+            )
+        })
+    }
 }
 
 /// Collapse `(nom_fr, unite)` pairs into one [`Measurement`] per name.
@@ -638,8 +689,10 @@ pub async fn list_stations(
     let mut clean = Sanitiser::new(Budget::default());
 
     let needle = args.query.as_deref().map(fold);
-    let matches: Vec<(Station, String)> = station_index(client, &mut clean)
-        .await?
+    let index = station_index(client, &mut clean).await?;
+    let index_cut = index.cut_sentence();
+    let matches: Vec<(Station, String)> = index
+        .stations
         .into_iter()
         .filter(|(s, _)| {
             needle.as_ref().is_none_or(|needle| {
@@ -706,6 +759,9 @@ pub async fn list_stations(
             .and_then(tn_mcp_common::no_match_caveat)
     {
         result = result.with_caveat(hint);
+    }
+    if let Some(detail) = index_cut {
+        result = result.with_caveat(Caveat::PartialCoverage { detail });
     }
     if !unreadable.is_empty() {
         let named: Vec<String> = unreadable
@@ -808,6 +864,25 @@ pub(crate) fn bounds(
     Ok((from, to))
 }
 
+/// The caveat for a bound written with a trailing `Z`, which is accepted but not converted.
+///
+/// No recorded fixture or document states the time zone of the station `Date` values, so a
+/// `Z` cannot be turned into the portal's clock; the bound is compared as the clock time
+/// written, and the caller is told, rather than refused (#283).
+fn utc_mark_sentence(args: &ObservationArgs) -> Option<String> {
+    let marked = [args.from.as_deref(), args.to.as_deref()]
+        .into_iter()
+        .flatten()
+        .any(|b| b.trim().ends_with('Z'));
+    marked.then(|| {
+        "a bound ended in `Z` (UTC) and was not converted: `from` and `to` are compared with \
+         the portal's own `Date` values as the clock time written, and the time zone of those \
+         values is not stated by the portal. Hours near the edge of the window may be \
+         shifted by the zone difference"
+            .to_owned()
+    })
+}
+
 /// Read observations from one station.
 ///
 /// # Errors
@@ -821,7 +896,9 @@ pub async fn observations(
     let (from, to) = bounds(args)?;
     let mut clean = Sanitiser::new(Budget::default());
 
-    let index = station_index(client, &mut clean).await?;
+    let station_search = station_index(client, &mut clean).await?;
+    let index_cut = station_search.cut_sentence();
+    let index = station_search.stations;
     let needle = fold(args.station.trim());
     if needle.is_empty() {
         return Err(
@@ -840,7 +917,11 @@ pub async fn observations(
         [] => {
             return Err(ToolFailure::new(
                 ToolErrorKind::NotFound,
-                format!("no climate station matches `{}`", args.station),
+                format!(
+                    "no climate station matches `{}`{}",
+                    args.station,
+                    index_cut.map_or_else(String::new, |cut| format!(" ({cut})"))
+                ),
             )
             .suggesting(format!(
                 "There are {} stations. Call list_climate_stations to see them.",
@@ -993,8 +1074,12 @@ pub async fn observations(
         .as_deref()
         .map(|from| exhausted || oldest.as_deref().is_some_and(|o| starts_before(o, from)));
 
-    let (mut readings, unparseable, unreadable_dates) =
-        windowed(&records, from.as_deref(), to.as_deref(), &mut clean);
+    let Windowed {
+        mut readings,
+        unparseable,
+        unreadable_dates,
+        in_window,
+    } = windowed(&records, from.as_deref(), to.as_deref(), &mut clean);
 
     // Oldest first: a time series reads forwards, even though the portal was
     // asked for newest first so that the row cap keeps recent data. Ties broken down to
@@ -1076,6 +1161,12 @@ pub async fn observations(
     if let Some(caveat) = truncated {
         result = result.with_caveat(caveat);
     }
+    if let Some(detail) = index_cut {
+        result = result.with_caveat(Caveat::PartialCoverage { detail });
+    }
+    if let Some(detail) = utc_mark_sentence(args) {
+        result = result.with_caveat(Caveat::PartialCoverage { detail });
+    }
     if unreadable_dates > 0 {
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
@@ -1094,9 +1185,13 @@ pub async fn observations(
     if unparseable > 0 {
         result = result.with_caveat(Caveat::PartialCoverage {
             detail: format!(
-                "{unparseable} of {} rows from this station had a `valeur` that is not a \
-                 number and were left out",
-                records.len()
+                "{unparseable} of {in_window} rows of this station{} had a `valeur` that is \
+                 not a number and were left out",
+                if from.is_some() || to.is_some() {
+                    " inside the requested window"
+                } else {
+                    ""
+                }
             ),
         });
     }
@@ -1484,6 +1579,203 @@ mod tests {
                 .map(|o| o.observed_at.as_str()),
             Some("02/08/2026 10:00"),
             "unreadable dates come last"
+        );
+    }
+
+    /// One station, served with the given rows and a station search that reports `count`
+    /// datasets in total.
+    async fn one_station(count: u64, rows: &[(&str, &str)]) -> Arc<CkanClient> {
+        let search = serde_json::json!({
+            "success": true,
+            "result": { "count": count, "results": [{
+                "name": "station-climatique-tunis-carthage",
+                "title": "Station climatique Tunis Carthage",
+                "resources": [{
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "url": "http://example.invalid/r.csv",
+                    "datastore_active": true,
+                }],
+            }]},
+        });
+        let records: Vec<serde_json::Value> = rows
+            .iter()
+            .enumerate()
+            .map(|(i, (date, value))| {
+                serde_json::json!({
+                    "_id": i + 1, "Date": date, "nom_fr": "Température",
+                    "unite": "°C", "valeur": value,
+                })
+            })
+            .collect();
+        let rows = serde_json::json!({
+            "success": true,
+            "result": {
+                "fields": [
+                    { "id": "_id", "type": "int" },
+                    { "id": "Date", "type": "text" },
+                    { "id": "nom_fr", "type": "text" },
+                    { "id": "unite", "type": "text" },
+                    { "id": "valeur", "type": "text" },
+                ],
+                "records": records,
+                "total": records.len(),
+            },
+        });
+        let base = crate::server::tests::routing_portal(vec![
+            ("package_search", search.to_string()),
+            ("datastore_search", rows.to_string()),
+        ])
+        .await;
+        Arc::new(crate::server::tests::loopback_client_with(
+            &base,
+            tn_ckan_client::Capabilities {
+                datastore: true,
+                ..tn_ckan_client::Capabilities::default()
+            },
+        ))
+    }
+
+    fn window(from: Option<&str>, to: Option<&str>) -> ObservationArgs {
+        ObservationArgs {
+            station: "Tunis".to_owned(),
+            measurement: None,
+            from: from.map(str::to_owned),
+            to: to.map(str::to_owned),
+            limit: None,
+            offset: None,
+        }
+    }
+
+    fn caveat_text<T>(result: &ResultEnvelope<T>) -> String {
+        format!("{:?}", result.caveats)
+    }
+
+    /// #283 (CR U03-F07): a bad reading outside `from`/`to` is not counted and not
+    /// announced; one inside is, against the rows of the window.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn an_unparseable_reading_is_counted_only_inside_the_window() {
+        let client = one_station(
+            1,
+            &[
+                ("2026-08-03 12:00:00", "N/A"),
+                ("2026-08-02 12:00:00", "21,5"),
+                ("2026-08-02 11:00:00", "22"),
+                ("2026-08-02 10:00:00", "-"),
+            ],
+        )
+        .await;
+
+        // The only bad rows are on 3 and 2 August at 10:00; the window is the 3rd alone.
+        let outside = observations(
+            &client,
+            &window(Some("2026-08-02 11:00:00"), Some("2026-08-02 12:30:00")),
+        )
+        .await
+        .expect("an answer");
+        assert_eq!(outside.data.unparseable_values, 0, "{:?}", outside.caveats);
+        assert!(
+            !caveat_text(&outside).contains("left out"),
+            "{:?}",
+            outside.caveats
+        );
+
+        let inside = observations(&client, &window(Some("2026-08-02"), Some("2026-08-02")))
+            .await
+            .expect("an answer");
+        assert_eq!(inside.data.unparseable_values, 1);
+        assert!(
+            caveat_text(&inside).contains("1 of 3 rows"),
+            "denominator is the rows of the window: {:?}",
+            inside.caveats
+        );
+
+        // No window: every row read is in it.
+        let open = observations(&client, &window(None, None))
+            .await
+            .expect("an answer");
+        assert_eq!(open.data.unparseable_values, 2);
+        assert!(
+            caveat_text(&open).contains("2 of 4 rows"),
+            "{:?}",
+            open.caveats
+        );
+    }
+
+    /// #283 (CR U03-F06): a station search that reports more datasets than it returned
+    /// says so, so a missing station is not read as an absent one.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_station_search_cut_at_its_read_limit_says_so() {
+        let cut = one_station(140, &[("2026-08-02 12:00:00", "21")]).await;
+        let result = observations(&cut, &window(None, None))
+            .await
+            .expect("an answer");
+        let text = caveat_text(&result);
+        assert!(text.contains("140") && text.contains("100"), "{text}");
+
+        let whole = one_station(1, &[("2026-08-02 12:00:00", "21")]).await;
+        let result = observations(&whole, &window(None, None))
+            .await
+            .expect("an answer");
+        assert!(
+            !caveat_text(&result).contains("station search"),
+            "{:?}",
+            result.caveats
+        );
+
+        // A station that is not in the part that was read is named as possibly unread.
+        let mut args = window(None, None);
+        args.station = "Kairouan".to_owned();
+        let failure = observations(&cut, &args)
+            .await
+            .expect_err("not in the part read");
+        assert!(failure.to_string().contains("140"), "{failure}");
+    }
+
+    /// #283 (CR U03-F05): a bound written with a trailing `Z` is compared as the portal's own
+    /// clock, not converted, and the answer says so. The zone of the portal's `Date` values is
+    /// not established by any recorded fixture or document.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_bound_marked_utc_is_compared_as_written_and_the_answer_says_so() {
+        let client = one_station(
+            1,
+            &[("2026-08-02 13:00:00", "21"), ("2026-08-02 12:00:00", "20")],
+        )
+        .await;
+        let marked = observations(&client, &window(Some("2026-08-02T13:00:00Z"), None))
+            .await
+            .expect("an answer");
+        // Compared as written: 13:00 on the portal's clock, not 12:00 or 14:00.
+        assert_eq!(
+            marked
+                .data
+                .observations
+                .iter()
+                .map(|o| o.observed_at.as_str())
+                .collect::<Vec<_>>(),
+            ["2026-08-02 13:00:00"]
+        );
+        let text = caveat_text(&marked);
+        assert!(
+            text.contains("not converted") && text.contains("UTC"),
+            "{text}"
+        );
+
+        let plain = observations(&client, &window(Some("2026-08-02 13:00:00"), None))
+            .await
+            .expect("an answer");
+        assert!(
+            !caveat_text(&plain).contains("not converted"),
+            "{:?}",
+            plain.caveats
+        );
+    }
+
+    #[test]
+    fn the_bound_documentation_states_the_time_zone_convention() {
+        let from = tn_mcp_common::documented::<ObservationArgs>("from").expect("documented");
+        assert!(
+            from.contains("portal's own") && from.contains("Z"),
+            "the `from` description does not state the zone convention: {from}"
         );
     }
 
