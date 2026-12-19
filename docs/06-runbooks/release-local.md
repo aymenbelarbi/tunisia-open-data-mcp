@@ -301,3 +301,23 @@ What the run showed:
   or removed.
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
+
+## The 1.7.0 run on 2026-12-19
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `d977e2e`.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.7.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,978 tests passed, 0 failed. The x86_64 archive was built (52,276,315 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. Four bundles were packed, one per server (5,415,811 to 7,256,115 bytes). `SHA256SUMS` verified for the archive and the four bundles. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- The archive and each of the four bundles carry `THIRD-PARTY-NOTICES.txt`, the notices for
+  the script file embedded in the table preview page (#445). It was checked by listing the
+  archive and each bundle.
+- The manifest says `tool contract: compared with the previous release; every change has its
+  changelog entry`.
+- A minor version: the table preview and the `resources` capability on the programs that
+  list `read_tabular_resource`. No tool was renamed or removed.
+- The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
+  #55 carries the commit, the checksum and the commands for each.
