@@ -774,3 +774,36 @@ fn the_not_measured_list_is_stated_wherever_the_decision_says() {
         }
     }
 }
+
+// ---- The current-view-only limit is stated (#373, ADR-0010 option H1) -----------------------
+
+/// The limit is stated in every binary's golden instructions (the tool text a client is
+/// sent), in the README, in the tool reference and in the known limitations. Removing the
+/// statement from any of them fails here.
+#[test]
+fn the_current_view_only_limit_is_stated_to_users_and_clients() {
+    let dir = root().join("tests/conformance/golden/instructions");
+    let mut seen = 0;
+    for entry in fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        let text = tn_conformance::collapse_whitespace(&fs::read_to_string(&path).unwrap());
+        assert!(
+            text.contains("current view only") && text.contains("as-known-at"),
+            "{} no longer states the current-view-only limit",
+            path.display()
+        );
+        seen += 1;
+    }
+    assert_eq!(seen, 8, "one instructions golden per binary");
+    for (path, needle) in [
+        ("README.md", "as-known-at"),
+        (PAGE, "They keep no history"),
+        (
+            "docs/04-ops-reference/KNOWN-LIMITATIONS.md",
+            "### The servers show the current view only",
+        ),
+    ] {
+        let text = fs::read_to_string(root().join(path)).unwrap();
+        assert!(text.contains(needle), "{path} lost `{needle}`");
+    }
+}

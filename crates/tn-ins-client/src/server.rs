@@ -53,7 +53,9 @@ years that do exist — or that the selection does not exist at all.
 translate an English query before searching, `chômage` rather than `unemployment`, \
 `superficie irriguée` rather than `irrigated area`.
 
-The portal serves no HTTPS, so every response carries a plaintext-transport caveat.";
+The portal serves no HTTPS, so every response carries a plaintext-transport caveat.
+
+Current view only: these tools read what the portal publishes now. They keep no earlier versions, and there are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result.";
 
 /// A cube in `list_ins_cubes`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]

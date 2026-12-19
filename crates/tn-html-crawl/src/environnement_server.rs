@@ -38,7 +38,9 @@ word.
 
 If the ministry redesigns its page, this server reports a shape-change error rather than \
 an empty list, because zero workbooks means the page changed and not that the agencies \
-withdrew their data.";
+withdrew their data.
+
+Current view only: these tools read what the portal publishes now. They keep no earlier versions, and there are no revision, validity-period or as-known-at queries; keep the answer envelope if you need to reproduce a result.";
 
 /// One workbook in the listing.
 #[derive(Debug, Clone, Serialize, JsonSchema)]

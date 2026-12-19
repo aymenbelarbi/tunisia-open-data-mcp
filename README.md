@@ -297,7 +297,7 @@ Where the data comes from, and how much each portal held on the date it was coun
 - The dataset counts add up to about 4,800. Up to 407 of those are counted twice: on
   2026-12-11 the national catalog held that many copies of datasets from the culture,
   transport and agriculture portals.
-- The servers read what a portal publishes now. They keep no history of earlier versions.
+- The servers read what a portal publishes now. They keep no history: no earlier versions or as-known-at queries ([why](docs/04-ops-reference/KNOWN-LIMITATIONS.md#the-servers-show-the-current-view-only)).
 - Most resources are files, not queryable tables: 192 of the national catalog's 5,157
   resources were queryable on 2026-08-17. The servers download and read the files.
 - Not covered: the business register and the industry portal, which publish almost nothing
