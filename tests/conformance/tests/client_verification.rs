@@ -140,3 +140,31 @@ fn a_client_section_that_says_not_verified_holds_no_row() {
         );
     }
 }
+
+/// A finding about a hosted client is either "Not read" with nothing filled in, or it carries
+/// the page and the date it was read. A verdict without a date is a claim without evidence.
+#[test]
+fn a_hosted_client_finding_has_a_date_or_says_not_read() {
+    let text = read("docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md");
+    let rows: Vec<Vec<&str>> = text
+        .lines()
+        .skip_while(|l| !l.starts_with("| Client family"))
+        .skip(2)
+        .take_while(|l| l.starts_with('|'))
+        .map(|l| l.trim_matches('|').split('|').map(str::trim).collect())
+        .collect();
+    assert!(!rows.is_empty(), "the findings table is missing");
+    for row in rows {
+        assert_eq!(row.len(), 5, "five columns: {row:?}");
+        if row[1] == "Not read" {
+            assert_eq!(&row[2..], ["none", "none", "none"], "{row:?}");
+        } else {
+            assert!(
+                ["Accepts", "Refuses", "Unclear"].contains(&row[1])
+                    && is_date(row[3])
+                    && row[2].starts_with("http"),
+                "a verdict needs a page address and a date read: {row:?}"
+            );
+        }
+    }
+}
