@@ -1862,6 +1862,9 @@ fn window(
 }
 
 #[cfg(test)]
+mod request_ceilings;
+
+#[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 

@@ -2155,6 +2155,9 @@ impl CkanMcpServer {
 }
 
 #[cfg(test)]
+mod request_ceilings;
+
+#[cfg(test)]
 pub(crate) mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
