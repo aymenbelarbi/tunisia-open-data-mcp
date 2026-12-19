@@ -217,6 +217,9 @@ pub fn fold(text: &str) -> String {
                 out.push_str("ae");
                 continue;
             }
+            // A combining mark that lowercasing itself makes: `İ` lowercases to `i` and U+0307.
+            // Dropped here too so that a second fold changes nothing.
+            '\u{0300}'..='\u{036F}' => continue,
             // Arabic vowel marks, the superscript alef and tatweel carry no letter.
             '\u{064B}'..='\u{065F}' | '\u{0670}' | '\u{0640}' => continue,
             'أ' | 'إ' | 'آ' | 'ٱ' => 'ا',
@@ -890,5 +893,29 @@ mod accent_variant_tests {
     fn a_word_with_no_accentable_letter_has_no_variants() {
         assert!(accent_variants("").is_empty());
         assert!(accent_variants("SMSA").is_empty());
+    }
+
+    /// #229: no single character, alone or between letters or before a combining accent, changes
+    /// when folded a second time (`İ` lowercases to a letter and a combining dot).
+    #[test]
+    fn every_char_folds_idempotently() {
+        let mut bad = Vec::new();
+        for u in 0u32..0x2FFFF {
+            if let Some(c) = char::from_u32(u) {
+                for s in [c.to_string(), format!("a{c}b"), format!("{c}\u{0301}")] {
+                    let once = fold(&s);
+                    if fold(&once) != once {
+                        bad.push(format!("U+{u:04X}"));
+                        break;
+                    }
+                }
+            }
+        }
+        assert!(
+            bad.is_empty(),
+            "{} {:?}",
+            bad.len(),
+            &bad[..bad.len().min(30)]
+        );
     }
 }
