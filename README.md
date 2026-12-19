@@ -469,12 +469,12 @@ It is not legal advice and no qualified lawyer has reviewed it.
 
 | Source | Licence value observed | Where it was read | Observation date | Terms |
 |---|---|---|---|---|
-| `data-gov-tn` | `licence-nationale-de-données-publiques-ouvertes` on a sample record; `other-open` on a harvested record | `fixtures/ckan/data-gov-tn/` | not recorded | [national licence (PDF)](https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf) |
-| `agridata` | `licence-nationale-de-données-publiques-ouvertes` on a sample record | `fixtures/ckan/agridata/` | not recorded | [national licence (PDF)](https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf) |
-| `transport` | `other-at` ("Other (Attribution)") on a sample record | `fixtures/ckan/transport/` | not recorded | none read |
-| `openculture` | `other-open` ("Autre (Ouvert)") on a sample record | `fixtures/ckan/openculture/` | not recorded | none read |
+| `data-gov-tn` | `licence-nationale-de-données-publiques-ouvertes` on a sample record; `other-open` on a harvested record | `fixtures/ckan/data-gov-tn/` | not recorded; the sample has been in the repository since 2026-12-08, the harvested record since 2026-12-11 | [national licence (PDF)](https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf) |
+| `agridata` | `licence-nationale-de-données-publiques-ouvertes` on a sample record | `fixtures/ckan/agridata/` | not recorded; in the repository since 2026-12-08 | [national licence (PDF)](https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf) |
+| `transport` | `other-at` ("Other (Attribution)") on a sample record | `fixtures/ckan/transport/` | not recorded; in the repository since 2026-12-08 | none read |
+| `openculture` | `other-open` ("Autre (Ouvert)") on a sample record | `fixtures/ckan/openculture/` | not recorded; in the repository since 2026-12-08 | none read |
 | `interieur` | "licence Creative Commons Attribution 3.0 non transposé", "sauf mention contraire" (unless stated otherwise) | page footer, `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html` | 2026-08-15 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/deed.fr) |
-| `environnement` | "Tous droits réservés" (all rights reserved); no reuse licence stated | page footer, `fixtures/html/environnement_open_data.html` | not recorded | [open-data page](https://www.environnement.gov.tn/open-data) |
+| `environnement` | "Tous droits réservés" (all rights reserved); no reuse licence stated | page footer, `fixtures/html/environnement_open_data.html` | not recorded; in the repository since 2026-12-08 | [open-data page](https://www.environnement.gov.tn/open-data) |
 | `ins` | not established: the institute's [conditions of use](https://www.ins.tn/conditions-utilisation) were not read, and whether they cover the data portal is unknown | none | none | [conditions of use](https://www.ins.tn/conditions-utilisation) |
 
 One sample record per CKAN portal was checked, so the spread of licences across a portal's
