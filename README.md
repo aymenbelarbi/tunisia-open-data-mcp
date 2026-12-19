@@ -18,7 +18,7 @@ Questions it answers:
 - "What does this PDF report on the agriculture portal say?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.2.0 was built and checked on 2026-12-19; 1.0.0, the first
+**Release status.** Version 1.3.0 was built and checked on 2026-12-19; 1.0.0, the first
 release, on 2026-12-18.
 Its release page may not be published yet: publishing the page is a step the repository
 owner performs. [Install](#1-install) says what to do in both cases.
@@ -43,7 +43,7 @@ one page, with a diagram of how a question becomes an answer.
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.2.0, download the archive for
+Look at the [Releases page](../../releases). If it lists v1.3.0, download the archive for
 your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
 been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
@@ -59,7 +59,7 @@ In the folder holding both downloaded files, check the archive, unpack it and in
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tn-gov-data-mcp-1.2.0-x86_64-unknown-linux-musl   # the archive's name, without .tar.gz
+A=tn-gov-data-mcp-1.3.0-x86_64-unknown-linux-musl   # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
@@ -357,6 +357,7 @@ configure every server; [remote mode](#remote-mode) has its own, further down.
 | `TN_DRIFT_BASELINE` | a file in the user's state folder | File recording each portal's shape, to detect a change between runs |
 | `TN_DRIFT_ACCEPT` | unset | `1` for one start: accept the portal changes it reports as the new normal (otherwise they are reported again at every start) |
 | `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only: a directory that keeps the cube catalogue across restarts |
+| `TN_MCP_MAX_IN_FLIGHT`, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL`, `TN_MCP_MAX_FILES_HELD` | `32`, `16`, `4` | Tool calls in flight (all, and for one portal), and downloaded files held at once; the excess is refused with a retryable error |
 
 A server reads two more things from the environment. Its HTTP client honours the standard
 proxy variables (`HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY`, `NO_PROXY`): set them where the
@@ -373,25 +374,23 @@ variables start it, on `127.0.0.1:8080`:
 TN_MCP_TRANSPORT=http TN_MCP_TOKEN="$(openssl rand -hex 32)" tn-opendata-mcp
 ```
 
-It serves plain HTTP, so clients reach it through a proxy that adds HTTPS. Its settings:
+It serves plain HTTP, so clients reach it through a proxy that adds HTTPS. The settings an
+operator decides:
 
 | Variable | Default | Effect |
 |---|---|---|
 | `TN_MCP_TOKEN` | none: required unless the next one is set | The tokens clients send, comma-separated. Each needs at least 32 characters, at least 8 of them different |
 | `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated (`label=token` names one), read in place of `TN_MCP_TOKEN` and re-read when it changes, so a removed token is refused within seconds. Setting both refuses to start |
-| `TN_MCP_AUTH` | `bearer` | The only value. Any other refuses to start, and so does setting `TN_MCP_PUBLIC_ACK`, which belonged to a removed mode |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Listen address |
 | `TN_MCP_ALLOWED_HOSTS` | loopback names | The names clients may address the server by (the `Host` header). Set it to the hostname clients use, or their requests are refused |
 | `TN_MCP_ALLOWED_ORIGINS` | none | Web pages allowed to call the server from a browser, written `https://app.example.org:443`. A request from any other origin gets 403 |
-| `TN_MCP_RPS`, `TN_MCP_BURST` | `10`, `20` | Requests per second and burst allowance for each token, and the same times the number of tokens for the whole server |
-| `TN_MCP_MAX_IN_FLIGHT`, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL`, `TN_MCP_MAX_FILES_HELD` | `32`, `16`, `4` | Tool calls in flight (all, and for one portal), and downloaded files held at once; the excess is refused with a retryable error |
-| `TN_MCP_MAX_BODY_BYTES` | `4194304` | Largest request body (4 MiB) |
-| `TN_MCP_BODY_SECONDS` | `30` | Total time a request body may take to arrive; zero is refused |
-| `TN_MCP_DRAIN_SECONDS` | `20` | Time given to calls in flight at shutdown |
-| `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full report of `/readyz`, the readiness endpoint, to callers without a token |
 
-Remote mode has no OAuth and no mode without a token. What each setting guards against,
-the fixed limits and the endpoints are in
+The limits have working defaults: `TN_MCP_RPS` and `TN_MCP_BURST` (10 requests a second and a
+burst of 20, for each token), `TN_MCP_MAX_BODY_BYTES`, `TN_MCP_BODY_SECONDS`,
+`TN_MCP_DRAIN_SECONDS` and `TN_MCP_READYZ_DETAIL`. `TN_MCP_AUTH` has one value, `bearer`, and
+`TN_MCP_PUBLIC_ACK` belonged to a removed mode: setting it, or any other `TN_MCP_AUTH`,
+refuses to start. There is no OAuth and no mode without a token. Every setting, what it
+guards against, the fixed limits and the endpoints are in
 [`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md); logs and metrics are in
 [`OBSERVABILITY.md`](docs/04-ops-reference/OBSERVABILITY.md); an environment to copy and two
 commands that prove a deployment works are in [`examples/hosted/`](examples/hosted/).

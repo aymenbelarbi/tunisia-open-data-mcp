@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.3.0 — 2026-12-19
+
+Everything merged after the 1.2.0 cut. A server now refuses excess work at once instead of
+queueing it: three settings cap the tool calls in flight, the calls in flight for one
+portal and the downloaded files held, and a refused call gets a retryable `budget_exceeded`
+error. Each tool call logs per-stage timings at debug level, and the metrics gain response
+sizes, in-flight calls and an ordered latency histogram. The drift baseline is safe to share
+between processes. In remote mode a call that is running when the server is asked to stop is
+answered instead of aborted, and every request leaves one structured security event. The
+tool reference says which output fields the interface owns and what each tool does to the
+data, and a data-semantics reference states how numbers, nulls, dates and units behave.
+
+No tool was renamed or removed and no tool argument or result schema changed since 1.2.0.
+Every server gained three admission settings with working defaults, and a call can now be
+refused as busy where it used to wait, so this is a minor version under
+[`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md). It is built and checked like the
+releases before it, by `scripts/release-local.sh`; the gate every change in it passed is
+`./scripts/ci-local.sh` on the exact commit.
+
 ### Fixed — a call running when the server is asked to stop is answered instead of aborted (#299)
 
 Shutdown used to cancel the protocol layer first and wait for connections second, so a tool call already running was aborted at once and its client got a 500; the drain window of `TN_MCP_DRAIN_SECONDS` drained nothing. The server now stops accepting, gives running requests the window, and cancels only what is left when it ends. New tests drive this and the rest of the edge over a real socket: malformed, prefix and wrong-length credentials, concurrent clients holding valid and invalid tokens, and the drain timeout. `serve_until` is a new public function that takes the shutdown trigger as a future; `serve_on` is unchanged.

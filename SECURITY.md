@@ -81,4 +81,4 @@ allowlist and why responses are validated by content type and payload shape, not
 
 ## Supported versions
 
-Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18); the latest is 1.2.0 (2026-12-19).
+Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18); the latest is 1.3.0 (2026-12-19).
