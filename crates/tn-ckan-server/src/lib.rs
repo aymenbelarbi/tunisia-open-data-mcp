@@ -89,7 +89,7 @@ pub use resource_map::{
 pub use rows::{
     Downloads, HeldPdf, ParsedFile, PdfArgs, PdfResult, QueryArgs, QueryColumn, QueryOutcome,
     QueryResult, ReadArgs, TabularColumn, TabularResult, parsed_file_cache, pdf_file_cache,
-    read_pdf, read_tabular,
+    read_pdf, read_tabular, resource_routing_hints,
 };
 pub use runtime::{RunError, init_tracing, run_binary, serve};
 pub use server::{
