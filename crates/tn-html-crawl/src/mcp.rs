@@ -20,6 +20,40 @@ use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::CrawlError;
 
+/// Turn a markup change into a drift signal, once, where the page was read.
+///
+/// The one place the shape-change observation is written, shared by the environment
+/// server's discovery and the interior server's listing, dataset and division reads
+/// (#205): the signal is `SelectorMatchedNothing`, the counter is the server's own
+/// `drift_signals`, and the caller then records the incomplete refresh against the cache
+/// that kept its last complete value. Returns the `(found, expected, selector)` the caller
+/// words its incomplete-refresh reason with, or `None` for any other error, which is not
+/// drift. The selector is cut to 200 characters: it can embed a page's own header cells.
+pub(crate) fn signal_shape_change(
+    error: &CrawlError,
+    page: &str,
+    metrics: &tn_observability::Metrics,
+) -> Option<(usize, usize, String)> {
+    let CrawlError::ShapeChanged {
+        selector,
+        found,
+        expected,
+        ..
+    } = error
+    else {
+        return None;
+    };
+    let selector: String = selector.chars().take(200).collect();
+    tn_observability::DriftSignal::SelectorMatchedNothing {
+        page: page.to_owned(),
+        selector: selector.clone(),
+        expected: *expected,
+        found: *found,
+    }
+    .emit(metrics);
+    Some((*found, *expected, selector))
+}
+
 /// Map a crawl failure onto the tool taxonomy.
 ///
 /// `finding_a_slug` is the suggestion attached to a soft 404 — the one piece

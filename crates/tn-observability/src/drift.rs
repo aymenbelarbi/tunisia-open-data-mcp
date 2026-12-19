@@ -102,14 +102,6 @@ pub enum DriftSignal {
         /// Days until the vendored certificate expires.
         days_remaining: u64,
     },
-    /// `catalog.data.gov.tn` served a chain that builds without the pin.
-    ///
-    /// Good news, and actionable: the upstream defect is fixed and both the
-    /// vendored asset and `TlsProfile::Pinned` can be deleted.
-    PinnedCertificateNoLongerNeeded {
-        /// The host that started presenting a complete chain.
-        host: String,
-    },
 }
 
 impl DriftSignal {
@@ -123,21 +115,10 @@ impl DriftSignal {
             Self::DatastoreDeactivated { .. } => "datastore_deactivated",
             Self::SelectorMatchedNothing { .. } => "selector_matched_nothing",
             Self::PinnedCertificateExpiring { .. } => "pinned_certificate_expiring",
-            Self::PinnedCertificateNoLongerNeeded { .. } => "pinned_certificate_no_longer_needed",
         }
     }
 
-    /// Whether this signal reports something getting *worse*.
-    ///
-    /// [`Self::PinnedCertificateNoLongerNeeded`] is drift too, but it is an
-    /// upstream repair. Paging someone at 03:00 because a certificate chain
-    /// was fixed is how alerts get muted.
-    #[must_use]
-    pub const fn is_degradation(&self) -> bool {
-        !matches!(self, Self::PinnedCertificateNoLongerNeeded { .. })
-    }
-
-    /// Log this signal at a level matching its severity, and count it.
+    /// Log this signal at `warn`, and count it.
     ///
     /// One event, with `drift_kind` always present, so a single alert rule
     /// (`drift_kind` exists AND level >= WARN) covers every case including ones
@@ -147,19 +128,11 @@ impl DriftSignal {
         let detail = serde_json::to_string(self)
             .unwrap_or_else(|_| format!("{{\"kind\":\"{}\"}}", self.kind()));
 
-        if self.is_degradation() {
-            tracing::warn!(
-                drift_kind = self.kind(),
-                drift_detail = %detail,
-                "portal drift detected"
-            );
-        } else {
-            tracing::info!(
-                drift_kind = self.kind(),
-                drift_detail = %detail,
-                "portal drift detected (upstream repair)"
-            );
-        }
+        tracing::warn!(
+            drift_kind = self.kind(),
+            drift_detail = %detail,
+            "portal drift detected"
+        );
     }
 }
 
@@ -536,9 +509,6 @@ mod tests {
                 found: 0,
             },
             DriftSignal::PinnedCertificateExpiring { days_remaining: 3 },
-            DriftSignal::PinnedCertificateNoLongerNeeded {
-                host: "catalog.data.gov.tn".to_owned(),
-            },
         ];
 
         let mut kinds = std::collections::BTreeSet::new();
@@ -555,19 +525,6 @@ mod tests {
             );
         }
         assert_eq!(kinds.len(), signals.len());
-    }
-
-    #[test]
-    fn an_upstream_repair_is_not_a_degradation() {
-        // Paging someone because a broken certificate chain was fixed is how
-        // an alert gets muted.
-        assert!(
-            !DriftSignal::PinnedCertificateNoLongerNeeded {
-                host: "catalog.data.gov.tn".to_owned(),
-            }
-            .is_degradation()
-        );
-        assert!(DriftSignal::PinnedCertificateExpiring { days_remaining: 3 }.is_degradation());
     }
 
     #[test]

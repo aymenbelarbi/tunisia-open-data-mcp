@@ -60,7 +60,7 @@ use rmcp::ServerHandler;
 use rmcp::ServiceExt as _;
 use rmcp::service::ServerInitializeError;
 use rmcp::transport::stdio;
-use tn_observability::Metrics;
+use tn_observability::{DriftSignal, Metrics};
 
 use crate::config::{ConfigError, RemoteConfig, Transport};
 use crate::health::PortalReporter;
@@ -164,6 +164,10 @@ where
     // four portal handshakes on the way to the same refusal.
     preflight()?;
 
+    // Every binary, not only the CKAN ones: `*.interieur.gov.tn` is on the pinned TLS
+    // profile too, and a pin that expires unnoticed takes each of them offline (#205).
+    check_pinned_certificate(&metrics);
+
     // This crate's version, not the binary's. They are the same string: every
     // manifest in the workspace takes `version.workspace = true`, and
     // `tn-ckan-server`'s runtime has reported it this way for five of these
@@ -190,4 +194,81 @@ where
     metrics.log_snapshot();
     tracing::info!(?reason, server = name, "stopped");
     Ok(())
+}
+
+/// Warn if the vendored Sectigo intermediate is nearing expiry.
+///
+/// It expires in 2036, so this should never fire. It is here because a pin that expires
+/// unnoticed takes every host on the pinned TLS profile offline at the same moment, with a
+/// TLS error that looks like the portal's fault rather than ours. Called by [`run`], so
+/// each of the eight binaries checks it at startup.
+pub fn check_pinned_certificate(metrics: &Metrics) {
+    signal_pinned_certificate(
+        metrics,
+        tn_http::pinned_certificate_remaining_life(),
+        tn_http::pinned_certificate_expiring_soon(),
+    );
+}
+
+/// [`check_pinned_certificate`] over a given outcome, so a test can feed it a pin that is
+/// about to expire or has.
+fn signal_pinned_certificate(
+    metrics: &Metrics,
+    remaining: Result<std::time::Duration, tn_http::HttpError>,
+    expiring_soon: bool,
+) {
+    match remaining {
+        Ok(remaining) if expiring_soon => {
+            DriftSignal::PinnedCertificateExpiring {
+                days_remaining: remaining.as_secs() / (24 * 60 * 60),
+            }
+            .emit(metrics);
+        }
+        Ok(_) => {}
+        Err(e) => {
+            // Already expired. `tn-http` reports this as an error rather than a warning,
+            // and it is actionable: replace the asset.
+            tracing::error!(error = %e, "the pinned intermediate is no longer valid");
+            DriftSignal::PinnedCertificateExpiring { days_remaining: 0 }.emit(metrics);
+        }
+    }
+}
+
+#[cfg(test)]
+mod pinned_certificate_tests {
+    #![allow(clippy::expect_used)]
+
+    use std::time::Duration;
+
+    use super::*;
+
+    #[test]
+    fn a_healthy_pin_is_silent() {
+        let metrics = Metrics::new();
+        check_pinned_certificate(&metrics);
+        assert_eq!(metrics.snapshot().drift_signals, 0);
+    }
+
+    #[test]
+    fn an_expiring_or_expired_pin_is_a_drift_signal() {
+        let metrics = Metrics::new();
+        signal_pinned_certificate(&metrics, Ok(Duration::from_secs(5 * 86_400)), true);
+        assert_eq!(metrics.snapshot().drift_signals, 1);
+        signal_pinned_certificate(
+            &metrics,
+            Err(tn_http::HttpError::PinnedCertificate("expired".to_owned())),
+            true,
+        );
+        assert_eq!(metrics.snapshot().drift_signals, 2);
+    }
+
+    /// The interior binary starts through `run`, which makes the check: shown by the
+    /// source, because `run` binds a transport and cannot be called from a test.
+    #[test]
+    fn run_makes_the_check_for_every_binary() {
+        let source = include_str!("runtime.rs");
+        let run = source.split("pub async fn run<S>(").nth(1).expect("run");
+        let body = run.split("\n}\n").next().expect("body");
+        assert!(body.contains("check_pinned_certificate(&metrics);"));
+    }
 }

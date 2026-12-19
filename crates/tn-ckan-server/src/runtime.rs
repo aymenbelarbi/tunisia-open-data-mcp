@@ -21,7 +21,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use tn_ckan_client::Capabilities;
-use tn_observability::{Baseline, DriftSignal, Metrics};
+use tn_observability::{Baseline, Metrics};
 
 use crate::profile::{PortalId, PortalProfile};
 use crate::registry::{OnAvailable, PortalRegistry, Watchers};
@@ -62,8 +62,8 @@ pub async fn serve(
     // for. See `tn_mcp_remote::preflight`.
     tn_mcp_remote::preflight()?;
 
+    // The pinned-certificate expiry check is `tn_mcp_remote::run`'s, for every binary.
     let metrics = Arc::new(Metrics::new());
-    check_pinned_certificate(&metrics);
 
     let registry = Arc::new(PortalRegistry::start_watched(
         portals,
@@ -199,30 +199,6 @@ fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
             }
         },
     ))
-}
-
-/// Warn if the vendored Sectigo intermediate is nearing expiry.
-///
-/// It expires in 2036, so this should never fire. It is here because a pin that
-/// expires unnoticed takes `catalog.data.gov.tn` and `registre.data.gov.tn`
-/// offline at the same moment, with a TLS error that looks like the portals'
-/// fault rather than ours.
-fn check_pinned_certificate(metrics: &Metrics) {
-    match tn_http::pinned_certificate_remaining_life() {
-        Ok(remaining) if tn_http::pinned_certificate_expiring_soon() => {
-            DriftSignal::PinnedCertificateExpiring {
-                days_remaining: remaining.as_secs() / (24 * 60 * 60),
-            }
-            .emit(metrics);
-        }
-        Ok(_) => {}
-        Err(e) => {
-            // Already expired. `tn-http` reports this as an error rather than
-            // a warning, and it is actionable: replace the asset.
-            tracing::error!(error = %e, "the pinned intermediate is no longer valid");
-            DriftSignal::PinnedCertificateExpiring { days_remaining: 0 }.emit(metrics);
-        }
-    }
 }
 
 /// Install the standard logging setup.

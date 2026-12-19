@@ -691,20 +691,10 @@ impl EnvironnementMcpServer {
                 // once a failure began to be shared with every caller waiting on it,
                 // one redesign observed once counted once per caller (found by
                 // review, 2026-12-08).
-                if let Err(CrawlError::ShapeChanged {
-                    selector,
-                    found,
-                    expected,
-                    ..
-                }) = &discovered
+                if let Err(error) = &discovered
+                    && let Some((found, expected, selector)) =
+                        crate::mcp::signal_shape_change(error, OPEN_DATA_PAGE, &metrics)
                 {
-                    tn_observability::DriftSignal::SelectorMatchedNothing {
-                        page: OPEN_DATA_PAGE.to_owned(),
-                        selector: selector.clone(),
-                        expected: *expected,
-                        found: *found,
-                    }
-                    .emit(&metrics);
                     // And a partial refresh, discarded: the last complete list of
                     // workbooks is kept, and `cache_incomplete_refreshes` counts it.
                     cache.record_incomplete(

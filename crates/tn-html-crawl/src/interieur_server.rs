@@ -322,6 +322,9 @@ pub struct MetadataField {
 /// This portal's token in a document id.
 const PORTAL: &str = "interieur";
 
+/// What a drift signal names for the four-dataset division join.
+const DIVISION_DATASETS: &str = "https://opendata.interieur.gov.tn/fr/datas/view (four datasets)";
+
 /// The one argument `search` takes.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepSearchArgs {
@@ -350,8 +353,14 @@ pub struct InterieurMcpServer {
     index: Arc<Cache<Vec<DatasetSummary>>>,
     pages: Arc<Cache<String>>,
     metrics: Arc<tn_observability::Metrics>,
+    /// Page bodies whose markup change has already been signalled, so a page read many
+    /// times counts once (#205). Bounded: cleared when it passes [`SIGNALLED_PAGES`].
+    shape_signalled: Arc<std::sync::Mutex<std::collections::HashSet<u64>>>,
     tool_router: ToolRouter<Self>,
 }
+
+/// How many distinct changed pages are remembered before the memory is cleared.
+const SIGNALLED_PAGES: usize = 512;
 
 impl std::fmt::Debug for InterieurMcpServer {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -419,8 +428,28 @@ impl InterieurMcpServer {
                 .counted_in(Arc::clone(&metrics)),
             ),
             metrics,
+            shape_signalled: Arc::default(),
             tool_router: Self::tool_router(),
         }
+    }
+
+    /// Signal a markup change found after the refresh, once per distinct failure. The four
+    /// division pages are cached raw and joined on every call, so signalling on every failed
+    /// join would count one redesign once per request. Returns whether the signal was emitted.
+    fn signal_shape_once(&self, error: &CrawlError, page: &str, key: &str, detail: &str) -> bool {
+        use std::hash::{Hash as _, Hasher as _};
+        if !matches!(error, CrawlError::ShapeChanged { .. }) {
+            return false;
+        }
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        (key, detail).hash(&mut hasher);
+        let fresh = self.shape_signalled.lock().is_ok_and(|mut seen| {
+            if seen.len() >= SIGNALLED_PAGES {
+                seen.clear();
+            }
+            seen.insert(hasher.finish())
+        });
+        fresh && crate::mcp::signal_shape_change(error, page, &self.metrics).is_some()
     }
 
     /// This server's counters.
@@ -720,6 +749,9 @@ impl InterieurMcpServer {
             Locale::Arabic => "interieur-index-ar",
         })?;
         let client = Arc::clone(&self.client);
+        let metrics = Arc::clone(&self.metrics);
+        let index = (*self.index).clone();
+        let refreshed_key = key.clone();
 
         tn_mcp_common::progress::phase(match locale {
             Locale::French => "reading the ministry's dataset list",
@@ -762,12 +794,32 @@ impl InterieurMcpServer {
                         // size it had when page one loaded.
                         pages = stated.div_ceil(ROWS_PER_PAGE).min(MAX_LISTING_PAGES);
                     }
-                    all.extend(
-                        tn_mcp_common::off_the_workers("parsing a listing page", move || {
-                            parse_listing(&html).map_err(to_failure)
-                        })
-                        .await?,
-                    );
+                    let parsed = tn_mcp_common::off_the_workers_keeping(
+                        "parsing a listing page",
+                        move || parse_listing(&html),
+                    )
+                    .await?;
+                    match parsed {
+                        Ok(rows) => all.extend(rows),
+                        Err(error) => {
+                            // Observed here, inside the refresh, which runs once per crawl
+                            // however many callers wait on it (#205). A listing that no
+                            // longer parses is a redesign, and the last complete index is
+                            // kept.
+                            if let Some((found, expected, selector)) =
+                                crate::mcp::signal_shape_change(&error, LISTING_PAGE, &metrics)
+                            {
+                                index.record_incomplete(
+                                    &refreshed_key,
+                                    &format!(
+                                        "listing page {page}: {found} of {expected} expected \
+                                         rows found by `{selector}`"
+                                    ),
+                                );
+                            }
+                            return Err(to_failure(error));
+                        }
+                    }
                 }
                 Ok::<_, ToolFailure>(all)
             })
@@ -1054,6 +1106,14 @@ impl InterieurMcpServer {
                      those slugs to see what it is serving for them.",
                 )
             } else {
+                // Some datasets answered and the join still refused: drift in the pages'
+                // columns, signalled once per distinct set of pages read (#205).
+                self.signal_shape_once(
+                    &error,
+                    DIVISION_DATASETS,
+                    "interieur-divisions",
+                    &error.to_string(),
+                );
                 crate::mcp::to_failure(
                     &error,
                     "This tool joins four fixed datasets and the slugs are built in, not \

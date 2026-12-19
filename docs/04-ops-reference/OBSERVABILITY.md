@@ -141,11 +141,10 @@ different data, and no exception anywhere.
 | `drift_kind` | Meaning | Emitted today by | Why it is a wrong-answer risk |
 |---|---|---|---|
 | `ckan_capabilities_changed` | A portal's extension list changed since the last startup | The CKAN servers, when a portal's check answers | `scheming` gone means non-vanilla fields stop arriving; `spatial` gone means geographic filters silently match nothing |
-| `mapped_resource_missing` | A resource id in a committed resource map (`crates/tn-ckan-server/resources/*.toml`) no longer resolves | Defined; no server emits it yet. The `find_*` place tools name the missing resource in their answer, and the `resource_map_live` suite finds it by hand ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)) | A working domain tool becomes one that always fails |
-| `datastore_deactivated` | A resource stopped being `datastore_active` | Defined; no server emits it yet | Row queries degrade to file download: different data, different shape |
-| `selector_matched_nothing` | A scraper found fewer files than expected on a page | `tn-environnement-mcp`, when the open-data page lists fewer workbooks than expected | Zero workbooks means a redesign, not a withdrawal |
-| `pinned_certificate_expiring` | The vendored Sectigo intermediate is near `notAfter` | Every CKAN server, at startup | Expiry takes two portals offline at once, with an error that looks like their fault |
-| `pinned_certificate_no_longer_needed` | A `*.data.gov.tn` chain built without the pin | Defined; no server emits it yet | Not a degradation: upstream repaired it, and the pin can go |
+| `mapped_resource_missing` | A resource id in a committed resource map (`crates/tn-ckan-server/resources/*.toml`) no longer resolves | The CKAN servers' `find_*` place tools, when the portal refuses a pinned resource's rows and a following `resource_show` says the resource does not exist. Other tools that read a mapped resource do not emit it; the `resource_map_live` suite finds those by hand ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)) | A working domain tool becomes one that always fails |
+| `datastore_deactivated` | A resource stopped being `datastore_active` | The same `find_*` place tools, when the portal refuses a pinned resource's rows and `resource_show` says it is no longer a DataStore table | Row queries degrade to file download: different data, different shape |
+| `selector_matched_nothing` | A scraper found fewer files or rows than expected on a page | `tn-environnement-mcp`, when the open-data page lists fewer workbooks than expected; `tn-interieur-mcp`, when a listing page parses to no rows or the four division datasets cannot be joined. Each also counts an incomplete refresh when it keeps a previous complete list, once per refresh however many callers wait | Zero workbooks means a redesign, not a withdrawal |
+| `pinned_certificate_expiring` | The vendored Sectigo intermediate is near `notAfter` | Every binary, at startup (`tn_mcp_remote::run`): `*.interieur.gov.tn` is on the pinned profile as well | Expiry takes two portals offline at once, with an error that looks like their fault |
 
 ### The alert rule
 
@@ -154,9 +153,10 @@ drift_kind exists AND level >= WARN
 ```
 
 That is the whole rule. `drift_kind` is on every drift event and is stable
-across rewordings, and the one signal that is *good* news
-(`pinned_certificate_no_longer_needed`) is logged at `info` so it never pages
-anyone. New signals are covered automatically.
+across rewordings. New signals are covered automatically. Every kind in the table above
+has a production emitter, which `tests/conformance/tests/drift_signals_emitted.rs` checks.
+A portal repairing its certificate chain is not reported: nothing here probes the chain
+without the pin, so the pin is removed by a person who notices.
 
 ### Cross-restart comparison
 
