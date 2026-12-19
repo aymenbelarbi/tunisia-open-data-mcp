@@ -181,6 +181,10 @@ pub struct RemoteConfig {
     /// headers of a request may take to arrive. [`SLOW_CLIENT_TIMEOUT`] unless a test
     /// changes it.
     pub slow_client_timeout: Duration,
+    /// How long a request body may take to arrive whole, counted from the end of its
+    /// headers (#297). Server work after the body is in is not counted.
+    /// [`DEFAULT_BODY_SECONDS`] seconds unless `TN_MCP_BODY_SECONDS` or a test changes it.
+    pub body_timeout: Duration,
 }
 
 /// How many connections remote mode keeps open at once.
@@ -204,6 +208,15 @@ pub const TOKEN_RELOAD_INTERVAL: Duration = Duration::from_secs(5);
 /// one dribbling headers a byte at a time is the slow-loris pattern, not a slow network.
 pub const SLOW_CLIENT_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// Default total time for a request body to arrive, in seconds.
+///
+/// The idle limit ([`SLOW_CLIENT_TIMEOUT`]) cuts off a body that stops; this cuts off one
+/// that trickles. Thirty seconds lets the 4 MiB default body arrive at about 140 KiB/s, far
+/// below any link a client of this server uses, and a normal request is a few kilobytes. A
+/// first value, not a measured one: the owner sets it after seeing real request sizes and
+/// durations, with `TN_MCP_BODY_SECONDS`.
+pub const DEFAULT_BODY_SECONDS: u32 = 30;
+
 impl std::fmt::Debug for RemoteConfig {
     /// Never prints the tokens.
     ///
@@ -222,6 +235,7 @@ impl std::fmt::Debug for RemoteConfig {
             .field("drain_timeout", &self.drain_timeout)
             .field("max_connections", &self.max_connections)
             .field("slow_client_timeout", &self.slow_client_timeout)
+            .field("body_timeout", &self.body_timeout)
             .finish()
     }
 }
@@ -261,6 +275,7 @@ impl RemoteConfig {
     /// | `TN_MCP_ALLOWED_HOSTS` | loopback only |
     /// | `TN_MCP_ALLOWED_ORIGINS` | none: every request carrying an `Origin` is refused |
     /// | `TN_MCP_DRAIN_SECONDS` | `20` |
+    /// | `TN_MCP_BODY_SECONDS` | `30`; how long a request body may take to arrive, zero refused |
     ///
     /// # Errors
     ///
@@ -348,6 +363,11 @@ impl RemoteConfig {
             )?)),
             max_connections: MAX_CONNECTIONS,
             slow_client_timeout: SLOW_CLIENT_TIMEOUT,
+            body_timeout: Duration::from_secs(u64::from(positive(
+                &get,
+                "TN_MCP_BODY_SECONDS",
+                DEFAULT_BODY_SECONDS,
+            )?)),
             readyz_detail: get("TN_MCP_READYZ_DETAIL")
                 .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
         })
@@ -486,11 +506,53 @@ where
     }
 }
 
+/// [`number`], but zero is refused with the same error: a limit of zero is never what
+/// the operator meant, and the edge would either coerce it or fail every request.
+fn positive<T>(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+    default: T,
+) -> Result<T, ConfigError>
+where
+    T: std::str::FromStr + Default + PartialEq,
+{
+    let value = number(get, variable, default)?;
+    if value == T::default() {
+        return Err(ConfigError::BadNumber {
+            variable,
+            value: get(variable).unwrap_or_default(),
+        });
+    }
+    Ok(value)
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// #297: the body deadline has a default and refuses zero, naming the variable.
+    #[test]
+    fn the_body_deadline_has_a_default_and_refuses_zero() {
+        let token = ("TN_MCP_TOKEN", "0123456789abcdef0123456789abcdef");
+        let config = RemoteConfig::resolve(env(&[token])).expect("defaults");
+        assert_eq!(config.body_timeout, Duration::from_secs(30));
+        let set =
+            RemoteConfig::resolve(env(&[token, ("TN_MCP_BODY_SECONDS", " 90 ")])).expect("set");
+        assert_eq!(set.body_timeout, Duration::from_secs(90));
+        let zero = RemoteConfig::resolve(env(&[token, ("TN_MCP_BODY_SECONDS", "0")])).unwrap_err();
+        assert!(
+            matches!(
+                &zero,
+                ConfigError::BadNumber {
+                    variable: "TN_MCP_BODY_SECONDS",
+                    ..
+                }
+            ),
+            "{zero}"
+        );
+    }
 
     const GOOD: &str = "0123456789abcdef0123456789abcdef";
 

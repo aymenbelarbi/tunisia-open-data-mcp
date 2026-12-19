@@ -99,6 +99,8 @@ struct Edge<S> {
     mcp: StreamableHttpService<S, LocalSessionManager>,
     /// How long a request body may go without a frame arriving.
     slow_client_timeout: std::time::Duration,
+    /// How long a request body may take to arrive whole.
+    body_timeout: std::time::Duration,
     /// Whether `/readyz` shows its full report to anyone. See `RemoteConfig::readyz_detail`.
     readyz_detail: bool,
 }
@@ -116,6 +118,7 @@ impl<S> Clone for Edge<S> {
             portals: self.portals.clone(),
             mcp: self.mcp.clone(),
             slow_client_timeout: self.slow_client_timeout,
+            body_timeout: self.body_timeout,
             readyz_detail: self.readyz_detail,
         }
     }
@@ -217,6 +220,7 @@ where
         portals,
         mcp,
         slow_client_timeout: config.slow_client_timeout,
+        body_timeout: config.body_timeout,
         readyz_detail: config.readyz_detail,
     };
 
@@ -486,9 +490,12 @@ where
 
     // The body is timed from here: headers arrived in time, which is all hyper checks,
     // and a client that then sends nothing held its connection for ever (M10 review).
+    // The body also has a total deadline, so a client sending a byte just inside the idle
+    // limit cannot hold its connection for the whole of a large body (#297).
     let limit = edge.slow_client_timeout;
+    let total = edge.body_timeout;
     edge.mcp
-        .call(request.map(|body| crate::slow::TimedBody::new(body, limit)))
+        .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)))
         .await
         .unwrap_or_else(|never| match never {})
 }

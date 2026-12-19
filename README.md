@@ -388,6 +388,7 @@ It serves plain HTTP, so clients reach it through a proxy that adds HTTPS. Its s
 | `TN_MCP_ALLOWED_ORIGINS` | none | Web pages allowed to call the server from a browser, written `https://app.example.org:443`. A request from any other origin gets 403 |
 | `TN_MCP_RPS`, `TN_MCP_BURST` | `10`, `20` | Requests per second and burst allowance for each token, and the same times the number of tokens for the whole server |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Largest request body (4 MiB) |
+| `TN_MCP_BODY_SECONDS` | `30` | Total time a request body may take to arrive; zero is refused |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Time given to calls in flight at shutdown |
 | `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full report of `/readyz`, the readiness endpoint, to callers without a token |
 

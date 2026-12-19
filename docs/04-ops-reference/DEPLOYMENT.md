@@ -133,6 +133,7 @@ removed before the first release (ADR-0001, ADR-0007), and a start with
 | `TN_MCP_RPS` | `10` | Requests per second for each token, and (times the number of tokens) for the whole server. See [Rate limits](#rate-limits) |
 | `TN_MCP_BURST` | `20` | Requests allowed at once |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Oversized POSTs get `413` |
+| `TN_MCP_BODY_SECONDS` | `30` | Total time a request body may take to arrive, counted from the end of its headers. Zero is refused. The ten-second limit below still applies to each pause; this one stops a client that sends a byte every few seconds. Server work after the body is in is not counted. The default is a first value, not a measured one: set it from real request sizes and durations |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
 
 Two limits are fixed rather than set, because a limit that has to be found and set is one
@@ -147,7 +148,9 @@ most deployments do not have:
   a response the client goes ten seconds without reading. An HTTP/1 keep-alive connection
   idle for ten seconds between requests is closed the same way; the client simply opens
   another. An HTTP/2 connection is pinged after twenty seconds of quiet and closed if the
-  ping goes unanswered for ten more. A tool call that runs for minutes is unaffected: none
+  ping goes unanswered for ten more. A request body also has a total deadline
+  (`TN_MCP_BODY_SECONDS`, 30 by default): one that keeps sending just inside the ten seconds
+  is cut off when the deadline runs out, not when the body ends (#297). A tool call that runs for minutes is unaffected: none
   of these waits on the client while the server works. Until 2026-12-08 none of these had a
   limit, and until 2026-12-09 a partial preface, a body that never came and a response
   nobody read still held their connection for ever (SEC-17, M10 review).
