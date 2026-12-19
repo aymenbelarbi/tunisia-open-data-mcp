@@ -66,6 +66,8 @@ names, and what did not.
 - 07-reference/gazetteer.md — the governorate gazetteer: the file, its columns, where the institute's and ISO codes come from, what is out of scope (delegations), which results carry the codes, and how to update it
 - 07-reference/value-conventions.md — the data-semantics reference: each tool's result family; per family the type model, null and empty rules, number reading (digit grouping, ambiguous `1,234`), precision, dates (Excel serials, patterns seen), units and currency, each tied to code and a test; what is done at parse time, at call time and never; the Africa/Tunis UTC+1 assumption; no per-client quotas, tenants or billing; all values as published
 - 07-reference/value-states.md — the five value states (`missing`, `empty`, `not_applicable`, `suppressed`, `unknown`), which the code emits, and for each source family the recorded fixture that shows a state or `not observed`; checked by a conformance test
+- 07-reference/glossary.md — the interface's own vocabulary (every enumerated value in an output schema) with its field and defining document, plus the first source-only terms; checked by a conformance test
+- 07-reference/crosswalk.md — how two institutions' words relate (`exact`, `broader`, `narrower`, `related`, `not-equivalent`), with evidence and a `reviewed` or `unresolved` status; first entries: the climate temperature vocabularies and the two Interior delegation datasets
 
 ## Engineering handbook
 
