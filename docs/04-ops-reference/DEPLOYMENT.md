@@ -11,7 +11,7 @@ install, and stdio is the default with no configuration at all.
 ### Local stdio
 
 Claude Desktop, Cursor, developer machines. The client launches the binary and
-speaks JSON-RPC over its stdin and stdout. This is the default — no environment
+speaks JSON-RPC over its stdin and stdout. This is the default: no environment
 variable selects it.
 
 ```json
@@ -53,7 +53,7 @@ two processes must not share a cache directory.
    [RELEASE.md](RELEASE.md#verifying-a-download)), or build it from source with `cargo build --release --bin <server>`.
    macOS and Windows have no archive.
 2. Put it on `PATH`, or configure the client with an explicit path.
-3. Set any environment variables you need — none are required for stdio.
+3. Set any environment variables you need. None are required for stdio.
 4. Register the server in the client configuration.
 5. Smoke test: the server should start and answer `tools/list` even with every
    portal down.
@@ -93,7 +93,7 @@ A server reads two more things from the environment, in both modes:
 desktop client should not scatter state uninvited, and the cache takes a
 single-owner lock, so a fixed default path would make a *second* copy of the
 server fail to start. When the lock is already held the server logs a warning
-and runs from memory — nothing is corrupted, because it simply does not write.
+and runs from memory. Nothing is corrupted, because it does not write.
 
 To refresh: delete the directory, or wait for the 24-hour TTL. There is
 deliberately **no refresh tool**. A tool would hand a model an operational lever
@@ -135,7 +135,7 @@ export TN_MCP_TOKEN="$(openssl rand -hex 32)"
 and keyless, so it is tempting to conclude there is nothing to protect. There is:
 this is a caching, retrying, rate-limited front end to fragile ministry
 websites, and left open it is a convenient amplifier pointed at them. Tokens
-shorter than 32 characters are refused too — a guessable token is worse than an
+shorter than 32 characters are refused too: a guessable token is worse than an
 obvious hole, because the deployment looks solved and nobody audits it again.
 
 There is no way to serve without one. An earlier design had a public mode; it was
@@ -153,7 +153,7 @@ removed before the first release (ADR-0001, ADR-0007), and a start with
 | `TN_MCP_PUBLIC_ACK` | unset | Removed with public mode. Setting it refuses to start, with a message that says why |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` allowlist; DNS-rebinding protection |
-| `TN_MCP_ALLOWED_ORIGINS` | none | Browser origins accepted. A request to `/mcp` carrying any other `Origin` is refused with `403` (after the token check: without a valid token it is `401` first), so with none set every browser page is refused; a request without an `Origin` (every client that is not a browser page) is not affected, and the probes do not check it. Each entry must be `null` or a scheme, host and port, or `:*` for any port — `https://app.example.org:443` — and the server refuses to start on any other, which the edge would otherwise drop without a word. **Listing an origin is necessary, not sufficient**: the edge answers no CORS preflight, so a page on another origin also needs a proxy in front that does. Until 2026-12-08 an unset list switched the check off |
+| `TN_MCP_ALLOWED_ORIGINS` | none | Browser origins accepted. A request to `/mcp` carrying any other `Origin` is refused with `403` (after the token check: without a valid token it is `401` first), so with none set every browser page is refused; a request without an `Origin` (every client that is not a browser page) is not affected, and the probes do not check it. Each entry must be `null` or a scheme, host and port, or `:*` for any port (for example `https://app.example.org:443`), and the server refuses to start on any other, which the edge would otherwise drop without a word. **Listing an origin is necessary, not sufficient**: the edge answers no CORS preflight, so a page on another origin also needs a proxy in front that does. Until 2026-12-08 an unset list switched the check off |
 | `TN_MCP_RPS` | `10` | Zero is refused at start, as is zero for the next two (it used to be read as one). Requests per second for each token, and (times the number of tokens) for the whole server. See [Rate limits](#rate-limits) |
 | `TN_MCP_BURST` | `20` | Requests allowed at once |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Oversized POSTs get `413` |
@@ -172,11 +172,11 @@ most deployments do not have:
   doubling to one second while it keeps failing, and logs the first failure and then one
   in twenty (#298).
 - **Ten seconds to make progress.** A connection that has made no request ten seconds after
-  it opened is closed, whatever it sent — nothing, a few bytes of the HTTP/2 preface, an
+  it opened is closed, whatever it sent: nothing, a few bytes of the HTTP/2 preface, or an
   HTTP/2 preface with no stream. So is a request whose headers take longer than that to
   arrive (the slow-loris pattern), a request body that goes ten seconds without a byte, and
   a response the client goes ten seconds without reading. An HTTP/1 keep-alive connection
-  idle for ten seconds between requests is closed the same way; the client simply opens
+  idle for ten seconds between requests is closed the same way; the client opens
   another. An HTTP/2 connection is pinged after twenty seconds of quiet and closed if the
   ping goes unanswered for ten more. A request body also has a total deadline
   (`TN_MCP_BODY_SECONDS`, 30 by default): one that keeps sending just inside the ten seconds
@@ -185,14 +185,14 @@ most deployments do not have:
   limit, and until 2026-12-09 a partial preface, a body that never came and a response
   nobody read still held their connection for ever (SEC-17, M10 review).
 
-**What the limits do not stop.** A client that does make progress — a request every few
-seconds on each of its connections, or HTTP/2 connections whose streams it keeps open —
+**What the limits do not stop.** A client that does make progress (a request every few
+seconds on each of its connections, or HTTP/2 connections whose streams it keeps open)
 can still hold all 512, and the probes share them: an orchestrator's health check is
 refused while they are full. Without a token it takes the probes, which are
 open by design. A deployment reachable from the internet needs a proxy in front that
 limits connections per client; this server cannot tell clients apart behind one.
 
-Two defaults are worth explaining:
+The reasons behind two of the defaults:
 
 - **The bind is loopback.** Exposing the port to a network should be something
   someone typed. When you do, a warning is logged saying so.
@@ -207,7 +207,7 @@ Two defaults are worth explaining:
 |---|---|---|
 | `POST/GET/DELETE /mcp` | required | The MCP endpoint |
 | `GET /healthz` | none | Liveness |
-| `GET /readyz` | none for the status | Readiness. The full report — version, auth mode, portal, call, upstream-request and cache detail — only to a caller that may use `/mcp` (a valid token), or to anyone with `TN_MCP_READYZ_DETAIL=1`; everyone else gets `{"status": …}` alone, because the version says which advisories apply |
+| `GET /readyz` | none for the status | Readiness. The full report (version, auth mode, portal, call, upstream-request and cache detail) goes only to a caller that may use `/mcp` (a valid token), or to anyone with `TN_MCP_READYZ_DETAIL=1`; everyone else gets `{"status": …}` alone, because the version says which advisories apply |
 
 Probes are unauthenticated and unthrottled on purpose: an orchestrator does not
 carry a bearer token, and a rate-limited liveness probe will eventually restart
@@ -215,9 +215,9 @@ a healthy process under load. Neither body reveals more than `list_portals`
 already returns to any caller.
 
 **Readiness does not depend on the portals.** `/readyz` reports `ok` as long as
-the process can serve MCP, even with every ministry unreachable. Gating on
-portal availability would mean that during an outage a rolling deploy brings up
-a pod that never becomes ready while the old pod is drained anyway — turning a
+the process can serve MCP, even with every ministry unreachable. Making readiness
+depend on portal availability would mean that during an outage a rolling deploy brings up
+a pod that never becomes ready while the old pod is drained anyway, which turns a
 partial outage into a total one. It also contradicts the rest of the design:
 these servers keep answering precisely so a model or an operator can ask *why*
 data is missing. Availability is in the response body, where a dashboard can
@@ -235,8 +235,8 @@ The body also carries the process-wide counters from
 by outcome, `upstream` (`retries`, `failures`) and `cache` (`hits`, `misses`,
 `stale_served`, `incomplete_refreshes`) and `parsing` (`slots_held`, `abandoned`: the two parsing
 slots and those held by a parse whose caller was answered at the deadline). `upstream.failures` counts requests a portal did
-not serve — unreachable, server errors or rate limiting past the retries, a refused
-certificate — and not a 404 for an id a model guessed, which is the portal answering. A
+not serve (unreachable, server errors or rate limiting past the retries, a refused
+certificate). It does not count a 404 for an id a model guessed, which is the portal answering. A
 rising count with every portal reported available is a portal failing calls between its
 checks. A portal with three requests in a row that got no answer, and no answer between
 them, is marked unavailable for that reason and checked again five minutes later.
@@ -319,7 +319,7 @@ file is watched: with `TN_MCP_TOKEN` the same steps need a restart.
 Terminate TLS at a reverse proxy or ingress. This server does not, deliberately:
 deployments of this shape already have a proxy that renews certificates and
 knows the real client address, and a second certificate story would be one more
-thing to let expire — there is already one pinned certificate in this project to
+thing to let expire. There is already one pinned certificate in this project to
 keep track of.
 
 For the same reason the rate limit is never keyed by the peer address: behind a proxy
@@ -347,8 +347,8 @@ The key is the **token label** (see [Token rotation and compromise](#token-rotat
 
 ### Connecting a hosted client
 
-A client that runs somewhere else — a connector configured in a web interface
-rather than a binary on your laptop — needs four things to line up. Three of them
+A client that runs somewhere else (a connector configured in a web interface
+rather than a binary on your laptop) needs four things to line up. Three of them
 fail loudly. The fourth is the one that costs an afternoon.
 
 ```sh
@@ -364,7 +364,7 @@ Terminate TLS at a proxy in front, forward to `TN_MCP_BIND`, and give the client
 
 **`TN_MCP_ALLOWED_HOSTS` is the one to get right first.** It defaults to loopback
 because a default that accepted any `Host` would be a DNS-rebinding hole in every
-local install — the direction is correct. But it means a hosted deployment that
+local install. The direction is correct, but it means a hosted deployment that
 does not set it refuses every request, and the refusal says nothing about
 hostnames. `/readyz` still answers, the process looks healthy, and the logs are
 quiet. It reads exactly like a routing problem.
@@ -372,12 +372,12 @@ quiet. It reads exactly like a routing problem.
 | Forgotten | What you see | Fix |
 |---|---|---|
 | `TN_MCP_ALLOWED_HOSTS` | Every `/mcp` request refused; `/healthz` and `/readyz` fine; nothing in the log names the cause | Add the hostname clients send, with the port if they send one |
-| `TN_MCP_BIND` left at loopback | Proxy cannot connect at all — connection refused, not a status | Bind to the interface the proxy reaches |
+| `TN_MCP_BIND` left at loopback | Proxy cannot connect at all: connection refused, not a status | Bind to the interface the proxy reaches |
 | `TN_MCP_TRANSPORT` | No port open; the process serves stdio and waits | Set it to `http`; an unrecognised value falls back to stdio, with a warning naming the variable (surrounding spaces are ignored) |
 | The token, client side | `401` with `WWW-Authenticate: Bearer` | Configure the credential in the client |
 | TLS | The client refuses a plaintext URL before it sends anything | Terminate at the proxy; this server does not |
 
-Two more that are not forgettable, only unwelcome:
+Two kinds of client cannot connect at all:
 
 - **A client that requires OAuth cannot connect.** There is no OAuth here. If
   the client's only other option is no authentication at all, it cannot reach
@@ -404,10 +404,9 @@ the way out. A call that is running when the signal arrives is answered, not abo
 **Multi-tenancy.** Do not host several tenants in one process. The cache design
 forbids it: `state-and-cache-policy.md` requires one cache volume per server
 with a single owner, so two tenants would share a cache with no isolation
-between them. Shared hosting needs a design pass first — and one cache volume
+between them. Shared hosting needs a design pass first, and one cache volume
 per replica, never a shared directory, which would break the single-owner
 refresh rule.
-
 
 ### Admission limits
 
