@@ -290,6 +290,16 @@ mod tests {
     }
 
     #[test]
+    fn a_zero_rate_or_burst_becomes_one_rather_than_nothing() {
+        // Replaces the test of the old `positive` helper in serve.rs: zero means one.
+        let auth = Authenticator::with_labels(&entries(&["a"]));
+        let limits = Limits::new(0, 0, auth.len());
+        assert!(limits.check("a", &auth).is_ok());
+        let denied = limits.check("a", &auth).unwrap_err();
+        assert!(denied.retry_after >= 1);
+    }
+
+    #[test]
     fn the_table_of_callers_has_a_bound() {
         let auth = Authenticator::with_labels(&entries(&["a"]));
         let limits = Limits::new(10, 20, auth.len());
