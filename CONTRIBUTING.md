@@ -61,12 +61,13 @@ When a portal drifts, update in this order:
   [the query-capability table](docs/01-program/QUERY-CAPABILITIES.md), which
   `tests/conformance/tests/query_capabilities.rs` compares with the same schemas.
 
-## Adding or changing a tool
+## Adding or renaming a tool
 
 A tool is a public API (`docs/01-program/COMPATIBILITY.md`), and the surface is meant to stay
 small ([ADR-0011](docs/05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
-part 3). For any new tool, and for a change to what an existing one returns, answer these in the
-pull request before the code:
+part 3). For any new tool, for a rename, and for a change to what an existing tool returns, answer
+these in the pull request before the code. The two lists after the questions say which files the
+change touches and how to word the tool.
 
 1. **Which layer owns it?** A generic operation tool (any portal, any dataset), a per-source tool
    for a source that is not CKAN, a task tool bound to one portal, or the `search` and `fetch`
@@ -92,6 +93,56 @@ pull request before the code:
    the changelog entry (and, for a removal or retyping, the `Breaking` entry the CI job `contract`
    asks for).
 
+### What a tool change touches
+
+A new tool, a rename, or a changed description or schema touches each file below. The test named
+beside a file fails when the file is missed. A golden test prints what it saw and how to accept
+it; read the difference before you accept it.
+
+| What changes | Where it is recorded | What fails when it is missed |
+|---|---|---|
+| The tool's name | `tests/conformance/golden/tool-surface.txt` | `the_tool_surface_matches_the_golden_record` in `tests/conformance/tests/protocol.rs` |
+| Its name on a single-portal program | `tests/conformance/golden/single-portal-surface.txt` | `the_single_portal_surfaces_match_the_golden_record` in `tests/conformance/tests/single_portal.rs` |
+| Its title, description and schemas | `tests/conformance/golden/tool-schemas/`, one file for every program that serves the tool | `the_tool_schemas_match_the_golden_record` in `tests/conformance/tests/protocol.rs` |
+| The server's instructions, when they name the tool | `tests/conformance/golden/instructions/` | `the_server_instructions_match_the_golden_record` in `tests/conformance/tests/protocol.rs` |
+| Its class, platform or domain | `tests/conformance/golden/tool-classes.txt` | `every_tool_has_one_class_and_no_class_names_a_tool_that_is_gone` in `tests/conformance/tests/tool_classes.rs` |
+| Its entry in the sanitisation ledger | the ledger in `tests/conformance/tests/sanitisation.rs` | `every_published_tool_has_an_entry` in `tests/conformance/tests/sanitisation.rs` |
+| Its row in the README | `README.md` | `every_tool_the_family_serves_appears_in_the_readme` in `tests/conformance/tests/documented_counts.rs` |
+| Its rows in the tool reference | `docs/04-ops-reference/TOOL-REFERENCE.md` | `every_golden_tool_has_a_row_and_its_derived_columns_are_current` in `tests/conformance/tests/tool_contract_page.rs` |
+| A tool count a document states | `README.md` and `docs/` | `every_document_that_states_a_tool_count_states_a_real_one` in `tests/conformance/tests/documented_counts.rs` |
+| The size of the tool list | the budget in `tests/conformance/tests/protocol.rs` | `every_tool_list_fits_its_budget` in `tests/conformance/tests/protocol.rs`. A budget rises only with a dated entry in `docs/01-program/COMPATIBILITY.md`. |
+| The changelog | `CHANGELOG.md`, under `## Unreleased` | `./scripts/check-contract-change.sh`, for a removed tool, a removed or retyped field and a newly required argument. An addition needs an entry too, and no test asks for it. |
+
+A rename removes one name and adds another, so it is a breaking change. The old name stays for at
+least one minor release, marked deprecated, before it is removed in a major one:
+`docs/01-program/COMPATIBILITY.md`, "Breaking-change procedure" and "Deprecation convention".
+
+### Rules for names, descriptions and arguments
+
+The description is all a model has when it chooses between tools. A rule marked **test** fails
+the build. A rule marked **convention** has no test, so the reviewer checks it.
+
+| Rule | Held by |
+|---|---|
+| A name is lowercase snake case, 3 to 64 characters. | **test:** `every_tool_name_is_lowercase_snake_case` in `tests/conformance/tests/protocol.rs` |
+| A name is unique across the servers. `search` and `fetch` are shared on purpose. | **test:** `tool_names_are_unique_within_and_across_servers` in `tests/conformance/tests/protocol.rs` |
+| A name starts with an allowed verb (question 3). | **test:** `every_tool_name_starts_with_an_allowed_verb` in `tests/conformance/tests/protocol.rs` |
+| A description has at least 80 characters of its own, no doubled space and no space at either end. The sentence about source terms that the server appends does not count. | **test:** `every_tool_description_helps_a_model_choose` in `tests/conformance/tests/protocol.rs` |
+| The first sentence of a description says what the tool returns. | **convention** |
+| A description says when to prefer the tool over its nearest sibling, and names the sibling. | **convention** |
+| A tool has a title and declares that it only reads. | **test:** `every_tool_is_annotated_read_only_and_titled` in `tests/conformance/tests/protocol.rs` |
+| A tool declares an input schema and an output schema. | **test:** `every_tool_declares_both_schemas` in `tests/conformance/tests/protocol.rs` |
+| An input schema refuses unknown arguments and uses standard keywords only. | **test:** `every_input_schema_is_closed_and_uses_only_standard_keywords` in `tests/conformance/tests/client_portability.rs` |
+| A count argument states its minimum, maximum and default, in the schema as well as in the text. | **test:** `every_count_states_its_window_in_the_schema` in `tests/conformance/tests/client_portability.rs` |
+| A year, a date, a coordinate or a filter value states the format it accepts. | **test:** `value_formats_are_stated_in_the_schema` in `tests/conformance/tests/client_portability.rs` |
+| A figure measured on a portal carries the date it was measured. | **test:** `every_figure_a_server_states_says_when_it_was_measured` in `tests/conformance/tests/dated_figures.rs` |
+| A description holds at most one such figure. | **convention** |
+| No text a client sees names a Rust path. | **test:** `nothing_advertised_names_a_rust_path` in `tests/conformance/tests/protocol.rs` |
+| An example appears only where a value's format is not obvious. | **convention** |
+
+`tests/conformance/tests/contributor_guide.rs` holds this section in place: the heading, both
+tables, and every test the tables name.
+
 ## Security review by change class
 
 Four kinds of change need a named check in the pull request
@@ -100,7 +151,7 @@ item 7). The pull-request template asks for each, and a test keeps the two lists
 
 | The change | What the pull request shows |
 |---|---|
-| New or changed tool | The golden files are updated and each diff was read, the questions under [Adding or changing a tool](#adding-or-changing-a-tool) are answered, and the sanitisation tests pass: `cargo test -p tn-conformance --locked --test sanitisation --test sanitisation_behaviour --test sanitisation_behaviour_others` |
+| New or changed tool | The golden files are updated and each diff was read, the questions under [Adding or renaming a tool](#adding-or-renaming-a-tool) are answered, and the sanitisation tests pass: `cargo test -p tn-conformance --locked --test sanitisation --test sanitisation_behaviour --test sanitisation_behaviour_others` |
 | New outbound host | The allowlist change is named, with the evidence for it |
 | Remote edge change | The edge tests pass: `cargo test -p tn-mcp-remote --locked` |
 | Parser change | The matching fuzz target is named, and it is run locally before the release ([`fuzz/README.md`](fuzz/README.md)) |

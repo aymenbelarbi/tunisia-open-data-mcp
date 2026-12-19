@@ -138,23 +138,39 @@ async fn tool_names_are_unique_within_and_across_servers() {
 
 // -------------------------------------------------------------- descriptions
 
+/// What the tool's author wrote: the description without the sentence about source terms.
+///
+/// `tn_mcp_common::advertised` appends that sentence, 183 characters long, to every tool
+/// whose answer carries terms (#178). Measured with it, a description of two words passed
+/// the length rule below, so the rule could not fail for any such tool (#192).
+fn authored(description: &str) -> &str {
+    description
+        .strip_suffix(tn_mcp_common::surface::TERMS_SENTENCE)
+        .map_or(description, str::trim_end)
+}
+
 #[tokio::test]
 async fn every_tool_description_helps_a_model_choose() {
     // A description is the only thing a model has when picking between tools,
     // and this corpus needs the caveats stated up front — which resource types
     // are readable, which portal holds what.
+    let mut with_terms = 0;
     for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let description = tool.description.as_ref().unwrap_or_else(|| {
                 panic!("{}: `{}` has no description", surface.server, tool.name)
             });
+            let authored = authored(description);
+            if authored.len() < description.len() {
+                with_terms += 1;
+            }
 
             assert!(
-                description.len() >= 80,
-                "{}: `{}` has a {}-character description; too terse to choose from",
+                authored.len() >= 80,
+                "{}: `{}` has a {}-character description of its own; too terse to choose from",
                 surface.server,
                 tool.name,
-                description.len()
+                authored.len()
             );
             assert!(
                 !description.contains("  "),
@@ -170,6 +186,24 @@ async fn every_tool_description_helps_a_model_choose() {
             );
         }
     }
+    assert!(
+        with_terms > 0,
+        "no description ended with the sentence about source terms, so `authored` measured \
+         nothing: the sentence changed place or wording, and the length rule is back to \
+         counting it"
+    );
+}
+
+/// The length rule counts the author's words, not the appended sentence.
+#[test]
+fn the_length_rule_does_not_count_the_appended_sentence() {
+    let terse = format!("List INS cubes. {}", tn_mcp_common::surface::TERMS_SENTENCE);
+    assert!(
+        terse.len() >= 80,
+        "the case must be one the old rule passed"
+    );
+    assert_eq!(authored(&terse), "List INS cubes.");
+    assert_eq!(authored("No sentence appended."), "No sentence appended.");
 }
 
 // -------------------------------------------------------------- annotations

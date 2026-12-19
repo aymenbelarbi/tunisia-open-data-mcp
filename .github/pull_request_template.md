@@ -29,8 +29,9 @@
 - [ ] No `danger_accept_invalid_certs` or equivalent TLS bypass
 - [ ] **Security review for the class of this change** (ADR-0011, item 7). Tick every line
       that applies, and write "no class applies" under this list when none does:
-  - [ ] New or changed tool: golden files updated and each diff read, the overlap questions
-        in `CONTRIBUTING.md` answered, and the sanitisation tests pass
+  - [ ] New, renamed or changed tool: every file in
+        [Adding or renaming a tool](../CONTRIBUTING.md#adding-or-renaming-a-tool) is updated,
+        each golden diff was read, the six questions there are answered, and the sanitisation tests pass
         (`cargo test -p tn-conformance --locked --test sanitisation --test sanitisation_behaviour --test sanitisation_behaviour_others`)
   - [ ] New outbound host: the allowlist change is named above, with the evidence for it
   - [ ] Remote edge change: the edge tests pass (`cargo test -p tn-mcp-remote --locked`)
@@ -45,5 +46,8 @@
 - [ ] Additive only — new optional fields or new tools
 - [ ] **Breaking** — tool renamed, input made required, or output schema changed.
       Migration note included.
+
+A tool change follows [Adding or renaming a tool](../CONTRIBUTING.md#adding-or-renaming-a-tool):
+the files it touches, and the rules for names, descriptions and arguments.
 
 ## Related issues
