@@ -55,8 +55,7 @@ been published yet: use [Option B](#option-b--build-from-source).
 | macOS, Windows | none: [build from source](#option-b--build-from-source) |
 
 An archive holds every program, statically linked, so it runs on any Linux distribution.
-In the folder that holds both downloaded files, check the archive, unpack it and install
-the server:
+In the folder holding both downloaded files, check the archive, unpack it and install it:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
@@ -69,9 +68,8 @@ Without `sudo`, copy `$A/tn-opendata-mcp` to a folder of your own, such as `~/.l
 and give step 2 its full path. The other programs install the same way.
 
 The checksum is the only proof that an archive arrived intact. A release also carries a
-CycloneDX SBOM, the list of every dependency compiled into the programs. A release built on
-a maintainer's machine, as 1.0.0 and 1.1.0 were, carries no build-provenance attestation and no
-container image.
+CycloneDX SBOM, the list of every dependency compiled into the programs. Releases built on a
+maintainer's machine, as all so far, carry no build-provenance attestation or container image.
 
 ### Option B — build from source
 
@@ -102,8 +100,7 @@ elsewhere, that folder can be deleted.
 
 ## 2. Connect it to your assistant
 
-The assistant needs one entry that says "run this program". There is no credential and no
-port.
+The assistant needs one entry that says "run this program": no credential and no port.
 
 ```json
 {
@@ -166,8 +163,7 @@ date of that count. A portal whose check failed is listed as unavailable, with t
 that check as the reason. On 2026-12-18 that was the transport portal, which last answered
 on 2026-10-05
 ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
-In the first minute after the assistant starts, a portal that is failing can still show as
-connecting.
+In the first minute after a start, a failing portal can still show as connecting.
 
 Then ask for data:
 
@@ -388,6 +384,7 @@ It serves plain HTTP, so clients reach it through a proxy that adds HTTPS. Its s
 | `TN_MCP_ALLOWED_ORIGINS` | none | Web pages allowed to call the server from a browser, written `https://app.example.org:443`. A request from any other origin gets 403 |
 | `TN_MCP_RPS`, `TN_MCP_BURST` | `10`, `20` | Requests per second and burst allowance for each token, and the same times the number of tokens for the whole server |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Largest request body (4 MiB) |
+| `TN_MCP_BODY_SECONDS` | `30` | Total time a request body may take to arrive; zero is refused |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Time given to calls in flight at shutdown |
 | `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full report of `/readyz`, the readiness endpoint, to callers without a token |
 
@@ -411,9 +408,8 @@ commands that prove a deployment works are in [`examples/hosted/`](examples/host
 - **Nothing needs a key.** The portals are public, so the servers need and store no
   account, key or password. Remote mode has one secret, its token, which the operator
   supplies.
-- **Requests go only to the portals.** Outbound requests are held to a list of the
-  portals' hosts and the hosts their files are stored on, and every redirect is checked
-  against it.
+- **Requests go only to the portals.** Outbound requests are held to a list of the portals'
+  hosts and the hosts storing their files, and every redirect is checked against it.
 
 The threat model, each control and the test that holds it are in
 [`SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md). To report a vulnerability, see
@@ -476,10 +472,24 @@ cargo test --workspace --locked      # the tests; none contacts a portal (live s
 The code is Apache-2.0: see [`LICENSE`](LICENSE).
 
 The data belongs to the agencies that publish it. Each source states its own terms, and this
-software makes no claim about what any of them permits. The stated terms vary: a national
-open public data licence, a placeholder such as `other-open` or `other-at`, a Creative
-Commons Attribution 3.0 footer, or "all rights reserved". Every answer relays its source's
-terms in `source.terms`, and the
-[reuse-conditions register](docs/07-reference/reuse-conditions-register.md) records what
-each publisher states and where and when it was read. Every entry in it is still
-unreviewed.
+software makes no claim about what any of them permits. This section lists what each
+publisher states, read from the recorded fixtures on 2026-12-19; no portal was contacted.
+It is not legal advice and no qualified lawyer has reviewed it.
+
+| Source | Licence value observed | Where it was read | Observation date | Terms |
+|---|---|---|---|---|
+| `data-gov-tn` | `licence-nationale-de-données-publiques-ouvertes` on a sample record; `other-open` on a harvested record | `fixtures/ckan/data-gov-tn/` | not recorded | [national licence (PDF)](https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf) |
+| `agridata` | `licence-nationale-de-données-publiques-ouvertes` on a sample record | `fixtures/ckan/agridata/` | not recorded | [national licence (PDF)](https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf) |
+| `transport` | `other-at` ("Other (Attribution)") on a sample record | `fixtures/ckan/transport/` | not recorded | none read |
+| `openculture` | `other-open` ("Autre (Ouvert)") on a sample record | `fixtures/ckan/openculture/` | not recorded | none read |
+| `interieur` | "licence Creative Commons Attribution 3.0 non transposé", "sauf mention contraire" (unless stated otherwise) | page footer, `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html` | 2026-08-15 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/deed.fr) |
+| `environnement` | "Tous droits réservés" (all rights reserved); no reuse licence stated | page footer, `fixtures/html/environnement_open_data.html` | not recorded | [open-data page](https://www.environnement.gov.tn/open-data) |
+| `ins` | not established: the institute's [conditions of use](https://www.ins.tn/conditions-utilisation) were not read, and whether they cover the data portal is unknown | none | none | [conditions of use](https://www.ins.tn/conditions-utilisation) |
+
+One sample record per CKAN portal was checked, so the spread of licences across a portal's
+datasets is not established. The tools return what each source states, in `source.terms`:
+the record's own licence on the four CKAN portals, the footer's licence title and link for
+Interior, `stated: false` for Environment (its footer is a copyright notice naming no
+licence) and a `null` licence for INS. The
+[reuse-conditions register](docs/07-reference/reuse-conditions-register.md) records where
+and when each was read; every entry in it is still unreviewed.

@@ -102,6 +102,17 @@ pub enum ConfigError {
         /// What is required.
         minimum: usize,
     },
+    /// A token that is a known placeholder, such as the one in an example file.
+    #[error(
+        "a token in TN_MCP_TOKEN or TN_MCP_TOKEN_FILE contains `{marker}`, which marks a \
+         placeholder from an example file or a template, not a secret. A value anyone can read \
+         in a repository grants access to this server. Generate a real one with \
+         `openssl rand -hex 32`."
+    )]
+    PlaceholderToken {
+        /// Which known placeholder text it contains.
+        marker: &'static str,
+    },
     /// Two tokens carry the same label.
     #[error(
         "the label `{label}` is used by two tokens. A label names one holder in the logs, so \
@@ -126,6 +137,19 @@ pub const MINIMUM_TOKEN_LENGTH: usize = 32;
 /// a random token has — 32 hex characters drawn at random use about 14 of the 16 — and
 /// far above what a typed or patterned one does.
 pub const MINIMUM_DISTINCT_TOKEN_CHARACTERS: usize = 8;
+
+/// Text no real token contains, found in the placeholders of example files and templates
+/// (#248). Compared in lower case. A safety net only: the example ships no token at all, and
+/// a random hex token cannot contain any of these.
+pub const PLACEHOLDER_TOKEN_MARKERS: [&str; 7] = [
+    "replace-me",
+    "replace_me",
+    "change-me",
+    "change_me",
+    "changeme",
+    "your-token",
+    "your_token",
+];
 
 /// Everything remote mode reads from the environment.
 #[derive(Clone)]
@@ -181,6 +205,10 @@ pub struct RemoteConfig {
     /// headers of a request may take to arrive. [`SLOW_CLIENT_TIMEOUT`] unless a test
     /// changes it.
     pub slow_client_timeout: Duration,
+    /// How long a request body may take to arrive whole, counted from the end of its
+    /// headers (#297). Server work after the body is in is not counted.
+    /// [`DEFAULT_BODY_SECONDS`] seconds unless `TN_MCP_BODY_SECONDS` or a test changes it.
+    pub body_timeout: Duration,
 }
 
 /// How many connections remote mode keeps open at once.
@@ -204,6 +232,15 @@ pub const TOKEN_RELOAD_INTERVAL: Duration = Duration::from_secs(5);
 /// one dribbling headers a byte at a time is the slow-loris pattern, not a slow network.
 pub const SLOW_CLIENT_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// Default total time for a request body to arrive, in seconds.
+///
+/// The idle limit ([`SLOW_CLIENT_TIMEOUT`]) cuts off a body that stops; this cuts off one
+/// that trickles. Thirty seconds lets the 4 MiB default body arrive at about 140 KiB/s, far
+/// below any link a client of this server uses, and a normal request is a few kilobytes. A
+/// first value, not a measured one: the owner sets it after seeing real request sizes and
+/// durations, with `TN_MCP_BODY_SECONDS`.
+pub const DEFAULT_BODY_SECONDS: u32 = 30;
+
 impl std::fmt::Debug for RemoteConfig {
     /// Never prints the tokens.
     ///
@@ -222,6 +259,7 @@ impl std::fmt::Debug for RemoteConfig {
             .field("drain_timeout", &self.drain_timeout)
             .field("max_connections", &self.max_connections)
             .field("slow_client_timeout", &self.slow_client_timeout)
+            .field("body_timeout", &self.body_timeout)
             .finish()
     }
 }
@@ -261,6 +299,7 @@ impl RemoteConfig {
     /// | `TN_MCP_ALLOWED_HOSTS` | loopback only |
     /// | `TN_MCP_ALLOWED_ORIGINS` | none: every request carrying an `Origin` is refused |
     /// | `TN_MCP_DRAIN_SECONDS` | `20` |
+    /// | `TN_MCP_BODY_SECONDS` | `30`; how long a request body may take to arrive, zero refused |
     ///
     /// # Errors
     ///
@@ -336,9 +375,9 @@ impl RemoteConfig {
             token_labels,
             token_file,
             token_reload_interval: TOKEN_RELOAD_INTERVAL,
-            requests_per_second: number(&get, "TN_MCP_RPS", DEFAULT_RPS)?,
-            burst: number(&get, "TN_MCP_BURST", DEFAULT_BURST)?,
-            max_body_bytes: number(&get, "TN_MCP_MAX_BODY_BYTES", DEFAULT_MAX_BODY_BYTES)?,
+            requests_per_second: positive(&get, "TN_MCP_RPS", DEFAULT_RPS)?,
+            burst: positive(&get, "TN_MCP_BURST", DEFAULT_BURST)?,
+            max_body_bytes: positive(&get, "TN_MCP_MAX_BODY_BYTES", DEFAULT_MAX_BODY_BYTES)?,
             allowed_hosts,
             allowed_origins: origins(get("TN_MCP_ALLOWED_ORIGINS").as_deref())?,
             drain_timeout: Duration::from_secs(u64::from(number(
@@ -348,6 +387,11 @@ impl RemoteConfig {
             )?)),
             max_connections: MAX_CONNECTIONS,
             slow_client_timeout: SLOW_CLIENT_TIMEOUT,
+            body_timeout: Duration::from_secs(u64::from(positive(
+                &get,
+                "TN_MCP_BODY_SECONDS",
+                DEFAULT_BODY_SECONDS,
+            )?)),
             readyz_detail: get("TN_MCP_READYZ_DETAIL")
                 .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
         })
@@ -486,11 +530,71 @@ where
     }
 }
 
+/// [`number`], but zero is refused with the same error: a limit of zero is never what
+/// the operator meant, and the edge would either coerce it or fail every request.
+fn positive<T>(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+    default: T,
+) -> Result<T, ConfigError>
+where
+    T: std::str::FromStr + Default + PartialEq,
+{
+    let value = number(get, variable, default)?;
+    if value == T::default() {
+        return Err(ConfigError::BadNumber {
+            variable,
+            value: get(variable).unwrap_or_default(),
+        });
+    }
+    Ok(value)
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// #298: zero for the rate, burst and body size is refused, naming the variable; a
+    /// positive value and an unset one still resolve.
+    #[test]
+    fn zero_for_a_limit_is_refused_naming_the_variable() {
+        let token = ("TN_MCP_TOKEN", "0123456789abcdef0123456789abcdef");
+        for variable in ["TN_MCP_RPS", "TN_MCP_BURST", "TN_MCP_MAX_BODY_BYTES"] {
+            for zero in ["0", " 0 "] {
+                let err = RemoteConfig::resolve(env(&[token, (variable, zero)])).unwrap_err();
+                assert!(
+                    matches!(&err, ConfigError::BadNumber { variable: v, .. } if *v == variable),
+                    "{variable}={zero:?}: {err}"
+                );
+                assert!(err.to_string().contains(variable), "{err}");
+            }
+            assert!(RemoteConfig::resolve(env(&[token, (variable, "5")])).is_ok());
+        }
+    }
+
+    /// #297: the body deadline has a default and refuses zero, naming the variable.
+    #[test]
+    fn the_body_deadline_has_a_default_and_refuses_zero() {
+        let token = ("TN_MCP_TOKEN", "0123456789abcdef0123456789abcdef");
+        let config = RemoteConfig::resolve(env(&[token])).expect("defaults");
+        assert_eq!(config.body_timeout, Duration::from_secs(30));
+        let set =
+            RemoteConfig::resolve(env(&[token, ("TN_MCP_BODY_SECONDS", " 90 ")])).expect("set");
+        assert_eq!(set.body_timeout, Duration::from_secs(90));
+        let zero = RemoteConfig::resolve(env(&[token, ("TN_MCP_BODY_SECONDS", "0")])).unwrap_err();
+        assert!(
+            matches!(
+                &zero,
+                ConfigError::BadNumber {
+                    variable: "TN_MCP_BODY_SECONDS",
+                    ..
+                }
+            ),
+            "{zero}"
+        );
+    }
 
     const GOOD: &str = "0123456789abcdef0123456789abcdef";
 
@@ -834,7 +938,29 @@ impl Transport {
     /// Read `TN_MCP_TRANSPORT`, defaulting to stdio.
     #[must_use]
     pub fn from_env() -> Self {
-        Self::decide(std::env::var("TN_MCP_TRANSPORT").ok().as_deref())
+        let requested = std::env::var("TN_MCP_TRANSPORT").ok();
+        if let Some(warning) = Self::unrecognised(requested.as_deref()) {
+            tracing::warn!("{warning}");
+        }
+        Self::decide(requested.as_deref())
+    }
+
+    /// A warning, naming the variable, when `requested` is set to something that is
+    /// neither `http` nor `stdio` and so falls back to stdio (#298). A server that starts
+    /// in stdio, sees end of input and exits looks like a healthy restart; this says why.
+    #[must_use]
+    pub fn unrecognised(requested: Option<&str>) -> Option<String> {
+        let value = requested?.trim();
+        if value.is_empty()
+            || value.eq_ignore_ascii_case("http")
+            || value.eq_ignore_ascii_case("stdio")
+        {
+            return None;
+        }
+        Some(format!(
+            "TN_MCP_TRANSPORT is `{value}`, which is neither `http` nor `stdio`; \
+             serving over stdio. Write `http` to serve over HTTP."
+        ))
     }
 
     /// The decision itself, separated from how it is obtained.
@@ -849,7 +975,7 @@ impl Transport {
     /// accident, so a typo costs a confusing startup rather than an open port.
     #[must_use]
     pub fn decide(requested: Option<&str>) -> Self {
-        match requested {
+        match requested.map(str::trim) {
             Some(value) if value.eq_ignore_ascii_case("http") => Self::Http,
             _ => Self::Stdio,
         }
@@ -875,6 +1001,35 @@ mod transport_tests {
                 Transport::Http,
                 "{spelling}"
             );
+        }
+    }
+
+    /// #298: a stray space no longer turns `http` into stdio.
+    #[test]
+    fn a_stray_space_does_not_change_the_transport() {
+        for spelling in ["http ", " http", "\thttp\n", " HTTP "] {
+            assert_eq!(
+                Transport::decide(Some(spelling)),
+                Transport::Http,
+                "{spelling:?}"
+            );
+            assert!(Transport::unrecognised(Some(spelling)).is_none());
+        }
+    }
+
+    /// #298: a value that is neither choice says so, naming the variable, and stays stdio.
+    #[test]
+    fn an_unrecognised_value_warns_and_stays_stdio() {
+        for value in ["htp", "streamable", "sse", "1"] {
+            assert_eq!(Transport::decide(Some(value)), Transport::Stdio);
+            let warning = Transport::unrecognised(Some(value)).expect("a warning");
+            assert!(
+                warning.contains("TN_MCP_TRANSPORT") && warning.contains(value),
+                "{warning}"
+            );
+        }
+        for quiet in [None, Some(""), Some("stdio"), Some(" STDIO ")] {
+            assert!(Transport::unrecognised(quiet).is_none(), "{quiet:?}");
         }
     }
 

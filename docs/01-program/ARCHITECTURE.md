@@ -84,7 +84,9 @@ These were written as prohibitions before the code existed. They held, and three
 are now properties you can check rather than intentions:
 
 - **No microservices.** One process per binary; the bundled server reaches four portals
-  from one process, which is what lets it answer from a sibling when one portal is down.
+  from one process, which is what lets its error name a sibling portal to try when one is down.
+  It does not re-run the call there: the caller does
+  ([failure semantics](COMPATIBILITY.md#failure-semantics)).
 - **No dynamic tool registration.** Every tool is a typed `#[tool]` with a `JsonSchema`
   argument struct. The surface is a committed golden file, and a rename is a reviewable
   diff rather than a call-time surprise.

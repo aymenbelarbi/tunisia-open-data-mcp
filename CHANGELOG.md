@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### The failure policy is written down, and the sibling-portal fallback claims are corrected (#156)
+
+`docs/01-program/COMPATIBILITY.md` now has a Failure semantics section: what is retried, when a stale cached answer is served, when a tool may answer in part (and must say so), and when a call fails, with a per-tool table and the test behind each claim. The documents and the binaries' own documentation said the bundled server can answer from a sibling portal when one is down. It never did: the error names a portal to try and the caller repeats the call. They now say so, and a conformance test fails if the claim returns.
+
+### The tool reference states what `limit` counts, the order and the null rules for every tool (#215)
+
+`docs/04-ops-reference/TOOL-REFERENCE.md` has a new Conventions and exceptions section: what `limit` counts on each tool, how each answer is ordered, how paging continues, the date-range argument names (`from`/`to` for climate, `from_year`/`to_year` for INS, `from_page` for PDFs), units, identifiers, and which output fields are always present, `null` when empty or omitted. A conformance test checks the two per-tool tables against the published tool schemas, so a tool changed without the page fails the build.
+
+### A table states what each tool can filter, sort, project, range and page by, and where it runs (#216)
+
+`docs/01-program/QUERY-CAPABILITIES.md` lists every tool with the arguments it offers for selecting, filtering, searching, sorting, projecting, ranging and paging, whether the portal or the server evaluates them, and the cap that applies. It notes where one name means two things (`filters` is column equality on DataStore reads and dimension equality on INS; climate `from`/`to` apply to the rows already fetched). A conformance test compares the table with the published tool schemas. It describes current behaviour and adds no query operation.
+
+### The README lists the licence value observed for each source (#182)
+
+The README Licence section now has one row per served source: the licence value recorded in the fixtures, where it was read, the observation date (not recorded for most rows) and a link to the terms page. It says which licence each tool returns (CKAN portals per record; Interior the footer's licence title and link; Environment `stated: false`, since its footer names no licence; INS a null licence) and that the section is not legal advice and not reviewed by a qualified lawyer. A conformance test fails when the section names a licence value that no recorded fixture contains.
+
+### The cache policy and runbook match what the code does (#187)
+
+Section 9 of the cache policy and the cache-refresh runbook no longer promise an operator refresh command or refresh on drift. They state expiry with a stale fallback when a refresh fails, a restart to force a refresh, and drift signals as report only. A new section states the single-flight rule: one refresh per key, failures shared, covering fan-out tools. A conformance test keeps the wording and the section in place.
+
+### Changed — the remote edge limits the total time a request body may take to arrive (#297)
+
+- **Why.** The edge cut off a body that stopped arriving, but one sent a byte every few seconds, each inside the ten-second idle limit, held its connection for as long as the whole body took. A few hundred such clients could occupy all 512 connection slots.
+- **What an operator sees.** A request body must now arrive whole within `TN_MCP_BODY_SECONDS` (default 30, counted from the end of the headers); a slower one is cut off. Zero is refused at start with an error naming the variable. The ten-second idle limit is unchanged, and a tool call that runs longer than the deadline is not affected: only the arrival of the body is timed. The default is a first value, to be set from real request sizes and durations. See `docs/04-ops-reference/DEPLOYMENT.md`.
+
+### Changed — the remote edge refuses zero limits, trims the transport value and pauses after accept failures (#298)
+
+- **Why.** A rate of `0` meant to switch limiting off became one request a second with no explanation, a body size of `0` could fail every POST, a stray space in `TN_MCP_TRANSPORT` started stdio mode that exits at end of input and looked like a healthy restart, and a persistent accept error such as descriptor exhaustion spun the accept loop and filled the log.
+- **What an operator sees.** `TN_MCP_RPS=0`, `TN_MCP_BURST=0` and `TN_MCP_MAX_BODY_BYTES=0` now refuse to start with an error naming the variable (a deployment that relied on the silent coercion must set `1` or a real value). `TN_MCP_TRANSPORT` is trimmed, so `http ` selects HTTP; a value that is neither `http` nor `stdio` logs a warning naming the variable and still serves stdio. After a failed accept the server waits 50 ms, doubling to one second while it keeps failing, and logs the first failure and then one in twenty. See `docs/04-ops-reference/DEPLOYMENT.md`.
+
+### Changed — the hosted example ships no token, and the server refuses placeholder tokens (#248)
+
+- **Why.** `examples/hosted/env.example` carried `TN_MCP_TOKEN=replace-me-with-openssl-rand-hex-32`, which is long and varied enough to pass the strength checks, so a copy edited only in its host setting started a server whose accepted token was written in the repository.
+- **What an operator sees.** The example file now has the token line commented out and empty, with the `openssl rand -hex 32` instruction and the `label=token` form; an unedited copy refuses to start with the no-token error. The server also refuses, with its own error that does not print the token, any token containing a known placeholder text (`replace-me`, `change-me`, `your-token` and similar). A test reads the example file and fails the build if it ever carries an accepted token. See `examples/hosted/README.md` and `docs/04-ops-reference/DEPLOYMENT.md`.
+
 ### Changed — every drift signal in the operations reference is now emitted, and the interior server reports markup changes (#205)
 
 - **Why.** A health report could show no drift while a portal redesign, a withdrawn resource or a deactivated DataStore table was breaking tools: the interior ministry's server failed each request on a markup change but never counted it, and three of the six documented drift kinds were defined and never emitted.

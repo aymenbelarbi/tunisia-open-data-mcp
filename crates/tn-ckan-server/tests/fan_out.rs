@@ -294,6 +294,42 @@ async fn the_agridata_inspection_is_single_flighted_capped_and_stops_at_the_limi
     assert!(seen.peak.load(Ordering::SeqCst) <= 4);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agridata_table_that_failed_is_counted_with_the_kind_of_failure() {
+    // The failure policy in COMPATIBILITY.md: a table that does not answer is a partial
+    // answer that says so, not an error and not a silent gap.
+    let (client, _) = portal(
+        agri_catalogue(5),
+        |id, target| {
+            if id == "tab-02" {
+                (500, r#"{"success":false}"#.to_owned())
+            } else {
+                table_rows(id, target)
+            }
+        },
+        Duration::ZERO,
+    )
+    .await;
+    let found = find_agricultural_tables(
+        &Arc::new(client),
+        &fan_out_cache(),
+        tn_ckan_server::CROP_PRODUCTION,
+        &DataArgs {
+            query: None,
+            limit: Some(10),
+            offset: None,
+        },
+    )
+    .await
+    .expect("tables");
+    let warnings = found.warnings.join("\n");
+    assert!(
+        warnings.contains("1 of the 5 resources did not answer a schema query"),
+        "{warnings}"
+    );
+    assert_eq!(found.data.returned, 4);
+}
+
 fn taxi_catalogue(n: usize) -> String {
     let resources: Vec<String> = (0..n).map(|i| resource(&format!("line-{i:02}"))).collect();
     ok(&format!(

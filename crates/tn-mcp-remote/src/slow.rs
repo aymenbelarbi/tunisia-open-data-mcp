@@ -6,10 +6,12 @@
 //! result and never read it, and hold its connection — one of the 512 — for ever, with one
 //! valid token. The M10 review found both.
 //!
-//! Each limit is on *progress*, not on the whole: a body may take as long as it likes to
-//! arrive as long as a frame arrives within the limit, and a slow reader is fine as long
-//! as it reads. A tool call that runs for minutes is unaffected, because neither half is
-//! waiting on the client while the server works.
+//! Each limit is on *progress*: a body is cut off when no frame arrives within the idle
+//! limit, and a slow reader is fine as long as it reads. A request body also has a total
+//! deadline (#297): a client sending one byte just inside the idle limit would otherwise
+//! hold its connection for as long as the whole body takes, and a few hundred of them hold
+//! every slot. The deadline covers the arrival of the request body only; a tool call that
+//! runs for minutes is unaffected, because the server works after the body is in.
 
 use std::future::Future as _;
 use std::pin::Pin;
@@ -20,20 +22,26 @@ use hyper::body::{Body, Frame, SizeHint};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::time::{Instant, Sleep};
 
-/// A request body that fails when no frame arrives within `limit` of the last.
+/// A request body that fails when no frame arrives within `limit` of the last, or when it
+/// has not arrived whole within `total` of the start.
 pub(crate) struct TimedBody<B> {
     inner: B,
     limit: Duration,
     deadline: Pin<Box<Sleep>>,
+    total: Duration,
+    total_deadline: Pin<Box<Sleep>>,
 }
 
 impl<B> TimedBody<B> {
-    /// Wrap `inner`; the first frame must arrive within `limit` from now.
-    pub(crate) fn new(inner: B, limit: Duration) -> Self {
+    /// Wrap `inner`; the first frame must arrive within `limit` from now, and the whole
+    /// body within `total`.
+    pub(crate) fn new(inner: B, limit: Duration, total: Duration) -> Self {
         Self {
             inner,
             limit,
             deadline: Box::pin(tokio::time::sleep(limit)),
+            total,
+            total_deadline: Box::pin(tokio::time::sleep(total)),
         }
     }
 }
@@ -44,6 +52,9 @@ pub(crate) enum BodyError {
     /// No frame within the limit.
     #[error("the request body stopped arriving: nothing for {0:?}")]
     Stalled(Duration),
+    /// The body did not arrive whole within the total deadline.
+    #[error("the request body did not arrive within {0:?}")]
+    TooSlow(Duration),
     /// The body itself failed.
     #[error("the request body could not be read: {0}")]
     Inner(String),
@@ -63,15 +74,25 @@ where
     ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
         let this = self.get_mut();
         match Pin::new(&mut this.inner).poll_frame(cx) {
-            Poll::Ready(frame) => {
-                // Progress: the next frame gets the whole limit again.
+            Poll::Ready(None) => Poll::Ready(None),
+            Poll::Ready(Some(result)) => {
+                // Progress: the next frame gets the whole idle limit again, but never
+                // more than the total deadline allows.
                 this.deadline.as_mut().reset(Instant::now() + this.limit);
-                Poll::Ready(frame.map(|result| result.map_err(|e| BodyError::Inner(e.to_string()))))
+                if this.total_deadline.is_elapsed() {
+                    return Poll::Ready(Some(Err(BodyError::TooSlow(this.total))));
+                }
+                Poll::Ready(Some(result.map_err(|e| BodyError::Inner(e.to_string()))))
             }
-            Poll::Pending => match this.deadline.as_mut().poll(cx) {
-                Poll::Ready(()) => Poll::Ready(Some(Err(BodyError::Stalled(this.limit)))),
-                Poll::Pending => Poll::Pending,
-            },
+            Poll::Pending => {
+                if this.total_deadline.as_mut().poll(cx).is_ready() {
+                    return Poll::Ready(Some(Err(BodyError::TooSlow(this.total))));
+                }
+                match this.deadline.as_mut().poll(cx) {
+                    Poll::Ready(()) => Poll::Ready(Some(Err(BodyError::Stalled(this.limit)))),
+                    Poll::Pending => Poll::Pending,
+                }
+            }
         }
     }
 
@@ -208,7 +229,7 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn a_body_that_stops_arriving_fails_after_the_limit() {
-        let mut body = TimedBody::new(Silent, Duration::from_secs(10));
+        let mut body = TimedBody::new(Silent, Duration::from_secs(10), Duration::from_secs(60));
         let started = Instant::now();
         let failed = body
             .frame()
@@ -225,9 +246,80 @@ mod tests {
         let body = TimedBody::new(
             http_body_util::Full::new(Bytes::from_static(b"{\"jsonrpc\":\"2.0\"}")),
             Duration::from_secs(10),
+            Duration::from_secs(60),
         );
         let bytes = body.collect().await.expect("read").to_bytes();
         assert_eq!(bytes.as_ref(), b"{\"jsonrpc\":\"2.0\"}");
+    }
+
+    /// A body of ten frames, one every nine seconds: within the idle limit each time.
+    struct Trickle {
+        left: u32,
+        gap: Pin<Box<Sleep>>,
+    }
+
+    impl Body for Trickle {
+        type Data = Bytes;
+        type Error = std::convert::Infallible;
+
+        fn poll_frame(
+            mut self: Pin<&mut Self>,
+            cx: &mut Context<'_>,
+        ) -> Poll<Option<Result<Frame<Bytes>, Self::Error>>> {
+            if self.left == 0 {
+                return Poll::Ready(None);
+            }
+            match self.gap.as_mut().poll(cx) {
+                Poll::Pending => Poll::Pending,
+                Poll::Ready(()) => {
+                    self.left -= 1;
+                    self.gap
+                        .as_mut()
+                        .reset(Instant::now() + Duration::from_secs(9));
+                    Poll::Ready(Some(Ok(Frame::data(Bytes::from_static(b"x")))))
+                }
+            }
+        }
+    }
+
+    fn trickle() -> Trickle {
+        Trickle {
+            left: 10,
+            gap: Box::pin(tokio::time::sleep(Duration::from_secs(9))),
+        }
+    }
+
+    /// #297: frames that each beat the idle limit still run out the total deadline.
+    #[tokio::test(start_paused = true)]
+    async fn a_body_that_trickles_is_cut_off_at_the_total_deadline() {
+        let body = TimedBody::new(trickle(), Duration::from_secs(10), Duration::from_secs(30));
+        let started = Instant::now();
+        let failed = body.collect().await.expect_err("it fails");
+        assert!(matches!(failed, BodyError::TooSlow(_)), "{failed}");
+        assert!(
+            started.elapsed() <= Duration::from_secs(36),
+            "{:?}",
+            started.elapsed()
+        );
+    }
+
+    /// The control: the same trickle within a generous total deadline is read whole.
+    #[tokio::test(start_paused = true)]
+    async fn a_slow_body_within_the_total_deadline_is_read_whole() {
+        let body = TimedBody::new(trickle(), Duration::from_secs(10), Duration::from_secs(120));
+        let bytes = body.collect().await.expect("read").to_bytes();
+        assert_eq!(bytes.len(), 10);
+    }
+
+    /// The largest value `TN_MCP_BODY_SECONDS` can hold must not overflow the timer.
+    #[tokio::test(start_paused = true)]
+    async fn the_largest_body_deadline_does_not_overflow() {
+        let body = TimedBody::new(
+            http_body_util::Full::new(Bytes::from_static(b"{}")),
+            Duration::from_secs(10),
+            Duration::from_secs(u64::from(u32::MAX)),
+        );
+        assert_eq!(body.collect().await.expect("read").to_bytes().len(), 2);
     }
 
     #[tokio::test(start_paused = true)]

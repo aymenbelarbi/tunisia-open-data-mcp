@@ -99,6 +99,8 @@ struct Edge<S> {
     mcp: StreamableHttpService<S, LocalSessionManager>,
     /// How long a request body may go without a frame arriving.
     slow_client_timeout: std::time::Duration,
+    /// How long a request body may take to arrive whole.
+    body_timeout: std::time::Duration,
     /// Whether `/readyz` shows its full report to anyone. See `RemoteConfig::readyz_detail`.
     readyz_detail: bool,
 }
@@ -116,6 +118,7 @@ impl<S> Clone for Edge<S> {
             portals: self.portals.clone(),
             mcp: self.mcp.clone(),
             slow_client_timeout: self.slow_client_timeout,
+            body_timeout: self.body_timeout,
             readyz_detail: self.readyz_detail,
         }
     }
@@ -217,6 +220,7 @@ where
         portals,
         mcp,
         slow_client_timeout: config.slow_client_timeout,
+        body_timeout: config.body_timeout,
         readyz_detail: config.readyz_detail,
     };
 
@@ -279,17 +283,11 @@ where
     let open = Arc::new(tokio::sync::Semaphore::new(config.max_connections));
     let graceful = GracefulShutdown::new();
     let mut shutdown = std::pin::pin!(shutdown_signal());
+    let mut pause = AcceptPause::new();
 
     loop {
         let (stream, peer) = tokio::select! {
-            accepted = listener.accept() => match accepted {
-                Ok(pair) => pair,
-                Err(e) => {
-                    // A failed accept is usually one client, not the listener.
-                    tracing::warn!(error = %e, "accept failed; continuing");
-                    continue;
-                }
-            },
+            accepted = accept_with_pause(|| listener.accept(), &mut pause) => accepted,
             () = &mut shutdown => break,
         };
 
@@ -486,11 +484,81 @@ where
 
     // The body is timed from here: headers arrived in time, which is all hyper checks,
     // and a client that then sends nothing held its connection for ever (M10 review).
+    // The body also has a total deadline, so a client sending a byte just inside the idle
+    // limit cannot hold its connection for the whole of a large body (#297).
     let limit = edge.slow_client_timeout;
+    let total = edge.body_timeout;
     edge.mcp
-        .call(request.map(|body| crate::slow::TimedBody::new(body, limit)))
+        .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)))
         .await
         .unwrap_or_else(|never| match never {})
+}
+
+/// How long to wait after the first failed accept, doubling to [`ACCEPT_PAUSE_MAX`].
+const ACCEPT_PAUSE_MIN: std::time::Duration = std::time::Duration::from_millis(50);
+/// The longest wait between two accepts that keep failing.
+const ACCEPT_PAUSE_MAX: std::time::Duration = std::time::Duration::from_secs(1);
+/// One failed accept in this many is logged once the first has been (#298).
+const ACCEPT_LOG_EVERY: u32 = 20;
+
+/// The pause after failed accepts. An error such as descriptor exhaustion repeats for as
+/// long as the cause does; retrying at once spun a core and filled the log (#298). The
+/// pause starts short, so one client's reset costs next to nothing, and grows to a second.
+struct AcceptPause {
+    failures: u32,
+}
+
+impl AcceptPause {
+    const fn new() -> Self {
+        Self { failures: 0 }
+    }
+
+    /// An accept succeeded: the next failure starts from the short pause again.
+    fn reset(&mut self) {
+        self.failures = 0;
+    }
+
+    /// Count one failure; the pause to take, and whether to log it (the first, then one in
+    /// [`ACCEPT_LOG_EVERY`]).
+    fn failed(&mut self) -> (std::time::Duration, bool) {
+        self.failures = self.failures.saturating_add(1);
+        let doublings = self.failures.saturating_sub(1).min(8);
+        let pause = ACCEPT_PAUSE_MIN
+            .saturating_mul(1_u32 << doublings)
+            .min(ACCEPT_PAUSE_MAX);
+        let log = self.failures == 1 || self.failures.is_multiple_of(ACCEPT_LOG_EVERY);
+        (pause, log)
+    }
+}
+
+/// `accept` until it yields, pausing after each failure. Cancel-safe: the pause is an
+/// ordinary await, so a shutdown signal ends it.
+async fn accept_with_pause<T, Fut>(mut accept: impl FnMut() -> Fut, pause: &mut AcceptPause) -> T
+where
+    Fut: std::future::Future<Output = std::io::Result<T>>,
+{
+    loop {
+        match accept().await {
+            Ok(accepted) => {
+                pause.reset();
+                return accepted;
+            }
+            Err(e) => {
+                // A failed accept is usually one client, not the listener; a repeating one
+                // is the listener's trouble, and gets a pause.
+                let (wait, log) = pause.failed();
+                if log {
+                    tracing::warn!(
+                        error = %e,
+                        consecutive_failures = pause.failures,
+                        pause_ms = u64::try_from(wait.as_millis()).unwrap_or(u64::MAX),
+                        "accept failed; pausing before the next try"
+                    );
+                }
+                tokio::time::sleep(wait).await;
+            }
+        }
+    }
 }
 
 /// A JSON response with the given status.
@@ -579,6 +647,62 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// #298: a listener that fails for good is retried with a growing pause, not in a
+    /// loop: in ten seconds it is asked about a dozen times, not thousands.
+    #[tokio::test(start_paused = true)]
+    async fn an_accept_that_keeps_failing_is_retried_with_a_pause() {
+        let attempts = std::cell::Cell::new(0_u32);
+        let mut pause = AcceptPause::new();
+        let outcome = tokio::time::timeout(
+            std::time::Duration::from_secs(10),
+            accept_with_pause(
+                || {
+                    attempts.set(attempts.get() + 1);
+                    std::future::ready(Err::<(), _>(std::io::Error::other("too many open files")))
+                },
+                &mut pause,
+            ),
+        )
+        .await;
+        assert!(outcome.is_err(), "it never yields");
+        assert!(
+            (5..=20).contains(&attempts.get()),
+            "{} attempts in ten seconds",
+            attempts.get()
+        );
+    }
+
+    /// A success ends the run of failures: the next one pauses briefly again.
+    #[tokio::test(start_paused = true)]
+    async fn a_successful_accept_resets_the_pause() {
+        let calls = std::cell::Cell::new(0_u32);
+        let mut pause = AcceptPause::new();
+        let got = accept_with_pause(
+            || {
+                calls.set(calls.get() + 1);
+                std::future::ready(if calls.get() < 4 {
+                    Err(std::io::Error::other("reset"))
+                } else {
+                    Ok(calls.get())
+                })
+            },
+            &mut pause,
+        )
+        .await;
+        assert_eq!(got, 4);
+        assert_eq!(pause.failed().0, ACCEPT_PAUSE_MIN);
+    }
+
+    /// The log line for a repeating failure is sampled: the first, then one in twenty.
+    #[test]
+    fn a_repeating_accept_failure_is_logged_sparingly() {
+        let mut pause = AcceptPause::new();
+        let logged = (0..100).filter(|_| pause.failed().1).count();
+        assert_eq!(logged, 1 + 100 / ACCEPT_LOG_EVERY as usize);
+        let (longest, _) = pause.failed();
+        assert_eq!(longest, ACCEPT_PAUSE_MAX);
+    }
 
     #[test]
     fn the_startup_line_says_which_origins_are_served() {

@@ -119,7 +119,7 @@ What an operator actually sets:
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included. For a protocol diagnosis only |
 
 Remote mode adds `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` (one is required), `TN_MCP_READYZ_DETAIL`, `TN_MCP_BIND`, `TN_MCP_RPS`, `TN_MCP_BURST`,
-`TN_MCP_MAX_BODY_BYTES`, `TN_MCP_ALLOWED_HOSTS`, `TN_MCP_ALLOWED_ORIGINS` and
+`TN_MCP_MAX_BODY_BYTES`, `TN_MCP_BODY_SECONDS`, `TN_MCP_ALLOWED_HOSTS`, `TN_MCP_ALLOWED_ORIGINS` and
 `TN_MCP_DRAIN_SECONDS`. Defaults and effects are in
 [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md); the rule that constrains any future
 addition is in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md) — **a variable's

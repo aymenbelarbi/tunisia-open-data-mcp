@@ -73,7 +73,9 @@ Shared by both modes:
 | `TN_MCP_TRANSPORT` | `stdio` | `http` selects remote mode |
 
 An unrecognised `TN_MCP_TRANSPORT` falls back to **stdio**. That direction is
-deliberate: a typo should cost a confusing startup, never an open port.
+deliberate: a typo should cost a confusing startup, never an open port. Surrounding spaces
+are ignored (`"http "` selects HTTP), and a value that is neither `http` nor `stdio` logs a
+warning naming `TN_MCP_TRANSPORT`.
 
 A server reads two more things from the environment, in both modes:
 
@@ -122,7 +124,7 @@ removed before the first release (ADR-0001, ADR-0007), and a start with
 
 | Variable | Default | Notes |
 |---|---|---|
-| `TN_MCP_TOKEN` | *required* unless the next is set | Comma-separated; every listed token is accepted. At least 32 characters and 8 different ones each: `openssl rand -hex 32` |
+| `TN_MCP_TOKEN` | *required* unless the next is set | Comma-separated; every listed token is accepted. At least 32 characters and 8 different ones each: `openssl rand -hex 32`. A token containing a known placeholder text (`replace-me`, `change-me`, `your-token` and similar) is refused, and the error does not print it; `examples/hosted/env.example` ships with no token value, and a test keeps it so |
 | `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated; a line may be `label=token`, and blank lines, `#` comment lines and a leading byte-order mark are skipped. Read at startup and again whenever the file changes (see [Token rotation](#token-rotation-and-compromise)). Keeps them out of the environment, where `docker inspect` and `/proc/<pid>/environ` show them. Setting this and `TN_MCP_TOKEN` is refused |
 | `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full `/readyz` report to callers without a token; see [Endpoints](#endpoints) |
 | `TN_MCP_AUTH` | `bearer` | The only value. `public` (removed) and anything else refuse to start |
@@ -130,16 +132,20 @@ removed before the first release (ADR-0001, ADR-0007), and a start with
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` allowlist; DNS-rebinding protection |
 | `TN_MCP_ALLOWED_ORIGINS` | none | Browser origins accepted. A request to `/mcp` carrying any other `Origin` is refused with `403` (after the token check: without a valid token it is `401` first), so with none set every browser page is refused; a request without an `Origin` (every client that is not a browser page) is not affected, and the probes do not check it. Each entry must be `null` or a scheme, host and port, or `:*` for any port — `https://app.example.org:443` — and the server refuses to start on any other, which the edge would otherwise drop without a word. **Listing an origin is necessary, not sufficient**: the edge answers no CORS preflight, so a page on another origin also needs a proxy in front that does. Until 2026-12-08 an unset list switched the check off |
-| `TN_MCP_RPS` | `10` | Requests per second for each token, and (times the number of tokens) for the whole server. See [Rate limits](#rate-limits) |
+| `TN_MCP_RPS` | `10` | Zero is refused at start, as is zero for the next two (it used to be read as one). Requests per second for each token, and (times the number of tokens) for the whole server. See [Rate limits](#rate-limits) |
 | `TN_MCP_BURST` | `20` | Requests allowed at once |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Oversized POSTs get `413` |
+| `TN_MCP_BODY_SECONDS` | `30` | Total time a request body may take to arrive, counted from the end of its headers. Zero is refused. The ten-second limit below still applies to each pause; this one stops a client that sends a byte every few seconds. Server work after the body is in is not counted. The default is a first value, not a measured one: set it from real request sizes and durations |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
 
 Two limits are fixed rather than set, because a limit that has to be found and set is one
 most deployments do not have:
 
 - **At most 512 connections at once.** One more is closed as soon as it is accepted, and a
-  warning says so. A deployment behind a proxy holds far fewer: the proxy pools them.
+  warning says so. A deployment behind a proxy holds far fewer: the proxy pools them. If
+  accepting a connection itself fails (descriptor exhaustion), the server waits 50 ms,
+  doubling to one second while it keeps failing, and logs the first failure and then one
+  in twenty (#298).
 - **Ten seconds to make progress.** A connection that has made no request ten seconds after
   it opened is closed, whatever it sent — nothing, a few bytes of the HTTP/2 preface, an
   HTTP/2 preface with no stream. So is a request whose headers take longer than that to
@@ -147,7 +153,9 @@ most deployments do not have:
   a response the client goes ten seconds without reading. An HTTP/1 keep-alive connection
   idle for ten seconds between requests is closed the same way; the client simply opens
   another. An HTTP/2 connection is pinged after twenty seconds of quiet and closed if the
-  ping goes unanswered for ten more. A tool call that runs for minutes is unaffected: none
+  ping goes unanswered for ten more. A request body also has a total deadline
+  (`TN_MCP_BODY_SECONDS`, 30 by default): one that keeps sending just inside the ten seconds
+  is cut off when the deadline runs out, not when the body ends (#297). A tool call that runs for minutes is unaffected: none
   of these waits on the client while the server works. Until 2026-12-08 none of these had a
   limit, and until 2026-12-09 a partial preface, a body that never came and a response
   nobody read still held their connection for ever (SEC-17, M10 review).
@@ -327,7 +335,7 @@ quiet. It reads exactly like a routing problem.
 |---|---|---|
 | `TN_MCP_ALLOWED_HOSTS` | Every `/mcp` request refused; `/healthz` and `/readyz` fine; nothing in the log names the cause | Add the hostname clients send, with the port if they send one |
 | `TN_MCP_BIND` left at loopback | Proxy cannot connect at all — connection refused, not a status | Bind to the interface the proxy reaches |
-| `TN_MCP_TRANSPORT` | No port open; the process serves stdio and waits | Set it to `http`; an unrecognised value falls back to stdio |
+| `TN_MCP_TRANSPORT` | No port open; the process serves stdio and waits | Set it to `http`; an unrecognised value falls back to stdio, with a warning naming the variable (surrounding spaces are ignored) |
 | The token, client side | `401` with `WWW-Authenticate: Bearer` | Configure the credential in the client |
 | TLS | The client refuses a plaintext URL before it sends anything | Terminate at the proxy; this server does not |
 

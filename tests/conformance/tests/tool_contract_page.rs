@@ -1,0 +1,318 @@
+//! The tool-contract tables in the tool reference follow the golden schemas (#215).
+//!
+//! `docs/04-ops-reference/TOOL-REFERENCE.md` carries two tables per tool: what it takes and
+//! what its `data` holds. The argument names, the window (`limit` or `pages`) and the
+//! split of output fields into always present, `null` when absent and omitted when absent
+//! are read from `golden/tool-schemas/`, so they are recomputed here and compared with the
+//! page. A tool added to the golden surface without a row, a row for a tool that is gone,
+//! an argument added or removed, a changed bound or a field that moves between those three
+//! groups, each fails this test until the page is updated. The columns that say what
+//! `limit` counts, the order and the continuation are prose and cannot be derived; they
+//! are only required to be present.
+//!
+//! To regenerate the derived columns, run this test with `TN_WRITE_TOOL_TABLES=<file>`:
+//! it writes both tables there.
+
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::fs;
+
+use serde_json::Value;
+use tn_conformance::root;
+
+const PAGE: &str = "docs/04-ops-reference/TOOL-REFERENCE.md";
+const INPUTS: &str = "### Inputs, window, order and continuation, per tool";
+const OUTPUTS: &str = "### Output fields, per tool";
+
+struct Tool {
+    server: String,
+    name: String,
+    input: Value,
+    output: Value,
+}
+
+fn golden() -> Vec<Tool> {
+    let dir = root().join("tests/conformance/golden/tool-schemas");
+    let mut files: Vec<_> = fs::read_dir(dir)
+        .expect("golden directory")
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "json"))
+        .collect();
+    files.sort();
+    let mut tools = Vec::new();
+    for file in files {
+        let server = file.file_stem().unwrap().to_string_lossy().into_owned();
+        let list: Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+        for tool in list.as_array().expect("a list of tools") {
+            tools.push(Tool {
+                server: server.clone(),
+                name: tool["name"].as_str().unwrap().to_owned(),
+                input: tool["inputSchema"].clone(),
+                output: tool["outputSchema"].clone(),
+            });
+        }
+    }
+    tools
+}
+
+/// The label of a row: the tool name, with its server when more than one server has it.
+fn label(tool: &Tool, all: &[Tool]) -> String {
+    if all.iter().filter(|t| t.name == tool.name).count() > 1 {
+        format!("`{}` on `{}`", tool.name, tool.server)
+    } else {
+        format!("`{}`", tool.name)
+    }
+}
+
+fn nullable(property: &Value) -> bool {
+    let typed = match &property["type"] {
+        Value::String(t) => t == "null",
+        Value::Array(types) => types.iter().any(|t| t == "null"),
+        _ => false,
+    };
+    typed
+        || ["oneOf", "anyOf"].iter().any(|key| {
+            property[key]
+                .as_array()
+                .is_some_and(|branches| branches.iter().any(nullable))
+        })
+}
+
+fn list(names: &[String], bold: &[String]) -> String {
+    if names.is_empty() {
+        return "none".to_owned();
+    }
+    names
+        .iter()
+        .map(|n| {
+            if bold.contains(n) {
+                format!("**`{n}`**")
+            } else {
+                format!("`{n}`")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn arguments(tool: &Tool) -> String {
+    let names: Vec<String> = tool.input["properties"]
+        .as_object()
+        .map(|p| p.keys().cloned().collect())
+        .unwrap_or_default();
+    let required: Vec<String> = tool.input["required"]
+        .as_array()
+        .map(|r| r.iter().map(|v| v.as_str().unwrap().to_owned()).collect())
+        .unwrap_or_default();
+    list(&names, &required)
+}
+
+fn window(tool: &Tool) -> String {
+    let mut parts = Vec::new();
+    for name in ["limit", "pages"] {
+        let p = &tool.input["properties"][name];
+        if p.is_object() {
+            parts.push(format!(
+                "`{name}` {}–{}, default {}",
+                p["minimum"], p["maximum"], p["default"]
+            ));
+        }
+    }
+    if parts.is_empty() {
+        "none".to_owned()
+    } else {
+        parts.join("; ")
+    }
+}
+
+/// The schemas of the objects `data` can be: one, or each branch of a `oneOf`, and the
+/// items of a list.
+fn variants(output: &Value) -> Vec<Value> {
+    let data = output["properties"]
+        .get("data")
+        .cloned()
+        .unwrap_or_else(|| output.clone());
+    let data = if data["type"] == "array" {
+        data["items"].clone()
+    } else {
+        data
+    };
+    match data["oneOf"].as_array() {
+        Some(branches) => branches.clone(),
+        None => vec![data],
+    }
+}
+
+/// `(always present, present and `null` when empty, may be omitted)`.
+///
+/// Read from the schema: a field is `required` when the server always writes it, which for
+/// an `Option` without `skip_serializing_if` means writing `null`; a field that is not
+/// required is left out when it has no value.
+fn fields(tool: &Tool) -> (String, String, String) {
+    let branches = variants(&tool.output);
+    // For each field: required in every branch, nullable in any, and in how many branches.
+    let mut names: BTreeMap<String, (bool, bool, usize)> = BTreeMap::new();
+    for branch in &branches {
+        let required: Vec<&str> = branch["required"]
+            .as_array()
+            .map(|r| r.iter().map(|v| v.as_str().unwrap()).collect())
+            .unwrap_or_default();
+        for (name, property) in branch["properties"].as_object().into_iter().flatten() {
+            let entry = names.entry(name.clone()).or_insert((true, false, 0));
+            entry.0 &= required.contains(&name.as_str());
+            entry.1 |= nullable(property);
+            entry.2 += 1;
+        }
+    }
+    let (mut present, mut null, mut omitted) = (Vec::new(), Vec::new(), Vec::new());
+    for (name, (required_everywhere, is_null, seen)) in names {
+        if !(required_everywhere && seen == branches.len()) {
+            omitted.push(name);
+        } else if is_null {
+            null.push(name);
+        } else {
+            present.push(name);
+        }
+    }
+    (list(&present, &[]), list(&null, &[]), list(&omitted, &[]))
+}
+
+fn expected_inputs(all: &[Tool]) -> BTreeMap<String, (String, String)> {
+    all.iter()
+        .map(|t| (label(t, all), (arguments(t), window(t))))
+        .collect()
+}
+
+fn expected_outputs(all: &[Tool]) -> BTreeMap<String, (String, String, String)> {
+    all.iter()
+        .map(|t| {
+            let (a, b, c) = fields(t);
+            (label(t, all), (a, b, c))
+        })
+        .collect()
+}
+
+/// The data rows of the table that follows `heading`, each split into trimmed cells.
+fn table(text: &str, heading: &str) -> BTreeMap<String, Vec<String>> {
+    let start = text
+        .find(heading)
+        .unwrap_or_else(|| panic!("the page has no `{heading}` heading"));
+    let rest = &text[start + heading.len()..];
+    let end = rest.find("\n#").unwrap_or(rest.len());
+    let mut rows = BTreeMap::new();
+    for line in rest[..end].lines().filter(|l| l.starts_with('|')) {
+        let cells: Vec<String> = line
+            .trim()
+            .trim_matches('|')
+            .split('|')
+            .map(|c| c.trim().to_owned())
+            .collect();
+        if cells[0].starts_with('`') {
+            rows.insert(cells[0].clone(), cells);
+        }
+    }
+    rows
+}
+
+fn page() -> String {
+    fs::read_to_string(root().join(PAGE)).expect("the tool reference is readable")
+}
+
+#[test]
+fn every_golden_tool_has_a_row_and_its_derived_columns_are_current() {
+    let all = golden();
+    let text = page();
+
+    if let Ok(path) = std::env::var("TN_WRITE_TOOL_TABLES") {
+        let mut out = String::new();
+        for (name, (args, win)) in expected_inputs(&all) {
+            writeln!(out, "| {name} | {args} | {win} | TODO | TODO | TODO |").unwrap();
+        }
+        out.push('\n');
+        for (name, (a, b, c)) in expected_outputs(&all) {
+            writeln!(out, "| {name} | {a} | {b} | {c} |").unwrap();
+        }
+        fs::write(path, out).unwrap();
+    }
+
+    let inputs = table(&text, INPUTS);
+    let expected = expected_inputs(&all);
+    let mut problems = Vec::new();
+    for (name, (args, win)) in &expected {
+        match inputs.get(name) {
+            None => problems.push(format!("inputs: no row for {name}")),
+            Some(cells) => {
+                if cells.len() != 6 {
+                    problems.push(format!("inputs: {name} has {} columns, not 6", cells.len()));
+                    continue;
+                }
+                if &cells[1] != args {
+                    problems.push(format!(
+                        "inputs: {name} arguments are `{}`, expected `{args}`",
+                        cells[1]
+                    ));
+                }
+                if &cells[2] != win {
+                    problems.push(format!(
+                        "inputs: {name} window is `{}`, expected `{win}`",
+                        cells[2]
+                    ));
+                }
+                for (i, what) in [
+                    (3, "what `limit` counts"),
+                    (4, "order"),
+                    (5, "continuation"),
+                ] {
+                    if cells[i].is_empty() || cells[i] == "TODO" {
+                        problems.push(format!("inputs: {name} has no {what}"));
+                    }
+                }
+            }
+        }
+    }
+    for name in inputs.keys().filter(|n| !expected.contains_key(*n)) {
+        problems.push(format!(
+            "inputs: row {name} is not a tool in the golden surface"
+        ));
+    }
+
+    let outputs = table(&text, OUTPUTS);
+    let expected = expected_outputs(&all);
+    for (name, (a, b, c)) in &expected {
+        match outputs.get(name) {
+            None => problems.push(format!("outputs: no row for {name}")),
+            Some(cells) => {
+                let want = [a, b, c];
+                for (i, want) in want.iter().enumerate() {
+                    if cells.get(i + 1) != Some(*want) {
+                        problems.push(format!(
+                            "outputs: {name} column {} is `{}`, expected `{want}`",
+                            i + 2,
+                            cells.get(i + 1).map_or("", String::as_str)
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    for name in outputs.keys().filter(|n| !expected.contains_key(*n)) {
+        problems.push(format!(
+            "outputs: row {name} is not a tool in the golden surface"
+        ));
+    }
+
+    assert!(
+        problems.is_empty(),
+        "{PAGE} disagrees with tests/conformance/golden/tool-schemas/ (regenerate the derived \
+         columns with TN_WRITE_TOOL_TABLES=<file>):\n{}",
+        problems.join("\n")
+    );
+}

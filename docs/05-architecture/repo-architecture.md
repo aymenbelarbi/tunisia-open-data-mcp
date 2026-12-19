@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-16 scripts, 8 workflows, 43 conformance suites.
+16 scripts, 8 workflows, 48 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -136,8 +136,9 @@ their own binary because they share no client with the CKAN four: `tn-ins-mcp`
 `tn-interieur-mcp` (`opendata.interieur.gov.tn`).
 
 The bundle is not merely convenient — because the national catalog harvests the sector
-portals, it can answer from a sibling when one portal is down, which a single-portal binary
-cannot.
+portals, when one portal is down its error can name the national catalog as a place to try,
+which a single-portal binary cannot. The server does not re-run the call there; the caller
+does ([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)).
 
 ## 6. Tool surface
 
@@ -192,6 +193,7 @@ tests/
     └── tests/
         ├── archive_readme.rs
         ├── cache_freshness.rs
+        ├── cache_policy_docs.rs
         ├── ci_parity.rs
         ├── client_portability.rs
         ├── client_simulation.rs
@@ -205,6 +207,7 @@ tests/
         ├── drift_report.rs
         ├── drift_signals_emitted.rs
         ├── english_queries.rs
+        ├── failure_policy.rs
         ├── field_classes.rs
         ├── handshake_examples.rs
         ├── instrumentation.rs
@@ -215,7 +218,9 @@ tests/
         ├── pinned_intermediate.rs
         ├── protocol.rs
         ├── provenance.rs
+        ├── query_capabilities.rs
         ├── read_only.rs
+        ├── readme_licence.rs
         ├── recon_entry_template.rs
         ├── release_local.rs
         ├── release_tag.rs
@@ -232,6 +237,7 @@ tests/
         ├── source_terms.rs
         ├── stamp_resource_map.rs
         ├── terms_register.rs
+        ├── tool_contract_page.rs
         └── workflow_hygiene.rs
 ```
 <!-- derived-tests:end -->
