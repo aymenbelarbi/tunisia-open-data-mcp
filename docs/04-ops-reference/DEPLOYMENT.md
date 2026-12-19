@@ -298,11 +298,11 @@ refresh rule.
 
 ## Packaging notes
 
-- The native binary is the primary artifact. Release 1.0.0 ships a Linux x86_64 archive;
+- The native binary is the primary artifact. Releases 1.0.0 and 1.1.0 each ship a Linux x86_64 archive;
   other platforms build from source ([RELEASE.md](RELEASE.md#what-a-release-produces)).
 - The OCI image is optional and mainly useful for remote servers. The `Dockerfile` exists;
   it copies a directory `oci/<arch>/` of unpacked musl binaries, which the release workflow's
-  `image` job lays out. Release 1.0.0 published no image.
+  `image` job lays out. No release so far has published an image.
 - The image is `FROM scratch` plus one file of trust anchors: Mozilla's roots as
   packaged by the pinned Alpine `ca-certificates`, at `/etc/ssl/certs/ca-certificates.crt`
   (`SSL_CERT_FILE` points at it). That is all the portal clients trust through the
@@ -310,5 +310,5 @@ refresh rule.
   refreshed by publishing a new image, never at run time. Mount your own bundle over
   that path to trust a corporate proxy's root.
 - Verify a download with `sha256sum -c SHA256SUMS`. Build-provenance attestations exist only
-  for a release built by the workflow route; release 1.0.0 has none
+  for a release built by the workflow route; releases 1.0.0 and 1.1.0 have none
   ([RELEASE.md](RELEASE.md#verifying-a-download)).

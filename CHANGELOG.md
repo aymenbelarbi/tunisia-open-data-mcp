@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.1.0 — 2026-12-19
+
+Everything merged after the 1.0.0 cut. Results now carry the producer, the licence as
+published and the source's update date; file reads, listings and fan-outs are cached and
+bounded; every paged tool refuses an offset past the end in the same way; spreadsheets are
+read without silent alteration and say what was cut or guessed; search hits name their
+portal and retrieval time; a redirect loop is an error, not data. The README was rewritten
+for a first-time user and its reference material moved under `docs/`, and every living
+document was read against the code and corrected.
+
+No tool was renamed or removed and no input schema changed since 1.0.0. Results gained
+fields that are always present (`source.terms`, and `portal`, `retrieved_at` and `terms` on
+search hits) and `list_portals` gained the reachability value `refused`: additions, so this
+is a minor version under [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md). It is built
+and checked like 1.0.0, by `scripts/release-local.sh`; the gate every change in it passed is
+`./scripts/ci-local.sh` on the exact commit.
+
 ### Changed — the README rewritten for a first-time reader; its reference material moved to `docs/` (#405)
 
 - **Why.** `README.md` was 1,392 lines in 16 numbered sections: a tutorial on MCP, a 170-line worked example, the reference for all thirty-five tools, portal notes, configuration, troubleshooting and a link collection. It had been patched one sentence at a time and never re-read as a whole.

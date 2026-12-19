@@ -1,7 +1,7 @@
 # Releasing without GitHub Actions
 
-Version 1.0.0 is the first release. It was built and checked on a maintainer's
-machine by one script, `scripts/release-local.sh`. The script publishes nothing: the tag, the
+Version 1.0.0 is the first release and 1.1.0 the second. Both were built and checked on a
+maintainer's machine by one script, `scripts/release-local.sh`. The script publishes nothing: the tag, the
 GitHub release and the upload are a separate step, below, taken by the owner. `release.yml` and `tag.yml` stay in
 the repository for a day when runners are available, but they are not the route of record
 (owner decision of 2026-12-13; the gate for ordinary changes is in
@@ -45,6 +45,8 @@ from source, and the README says so. No archive is claimed that was not built an
 ./scripts/release-local.sh 1.0.0                  # writes dist/release-1.0.0/
 ./scripts/release-local.sh 1.0.0 /path/to/outdir  # the folder must be new or empty
 ```
+
+The commands on this page name 1.0.0; put the version being released in its place.
 
 In order, each step stopping the run when it fails: the tree is clean; the version matches the
 workspace and the changelog; `ci-local.sh` passes every step; each target is built with

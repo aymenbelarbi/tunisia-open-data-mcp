@@ -18,7 +18,8 @@ Questions it answers:
 - "What does this PDF report on the agriculture portal say?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.0.0, the first release, was built and checked on 2026-12-18.
+**Release status.** Version 1.1.0 was built and checked on 2026-12-19; 1.0.0, the first
+release, on 2026-12-18.
 Its release page may not be published yet: publishing the page is a step the repository
 owner performs. [Install](#1-install) says what to do in both cases.
 <!-- release-status:end -->
@@ -42,7 +43,7 @@ one page, with a diagram of how a question becomes an answer.
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.0.0, download the archive for
+Look at the [Releases page](../../releases). If it lists v1.1.0, download the archive for
 your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
 been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
@@ -50,7 +51,7 @@ been published yet: use [Option B](#option-b--build-from-source).
 | Your computer | Archive |
 |---|---|
 | Linux, Intel or AMD | the one whose name ends in `x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM | the one ending in `aarch64-unknown-linux-musl.tar.gz` when the release has one. The first release has none: [build from source](#option-b--build-from-source) |
+| Linux, ARM | the one ending in `aarch64-unknown-linux-musl.tar.gz` when the release has one. No release so far has one: [build from source](#option-b--build-from-source) |
 | macOS, Windows | none: [build from source](#option-b--build-from-source) |
 
 An archive holds every program, statically linked, so it runs on any Linux distribution.
@@ -59,7 +60,7 @@ the server:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tn-gov-data-mcp-1.0.0-x86_64-unknown-linux-musl   # the archive's name, without .tar.gz
+A=tn-gov-data-mcp-1.1.0-x86_64-unknown-linux-musl   # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
@@ -69,7 +70,7 @@ and give step 2 its full path. The other programs install the same way.
 
 The checksum is the only proof that an archive arrived intact. A release also carries a
 CycloneDX SBOM, the list of every dependency compiled into the programs. A release built on
-a maintainer's machine, as 1.0.0 was, carries no build-provenance attestation and no
+a maintainer's machine, as 1.0.0 and 1.1.0 were, carries no build-provenance attestation and no
 container image.
 
 ### Option B — build from source

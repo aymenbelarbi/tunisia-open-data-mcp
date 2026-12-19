@@ -6,7 +6,7 @@
 - **Source portal:** https://catalog.data.gov.tn
 - **Underlying platform:** CKAN 2.9.7 with DataStore extension (verified via `status_show`; the `3` in `/api/3/` is the API version, not the software version)
 - **Target language:** Rust
-- **Spec status:** Built. `tn-datagovtn-mcp` ships in v1.0.0; § 0.1 names the tools it serves.
+- **Spec status:** Built. `tn-datagovtn-mcp` ships since v1.0.0; § 0.1 names the tools it serves.
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
 - **Scale:** 2,946 datasets, 220 organizations (2026-12-11; 2,897 on 2026-08-17)
 - **Dependency model:** Base CKAN adapter crate reused by other CKAN-backed MCPs.

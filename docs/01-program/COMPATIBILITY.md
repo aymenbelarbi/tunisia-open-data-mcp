@@ -515,7 +515,7 @@ sha256sum -c <archive>.sha256
 
 A release built by the GitHub Actions workflow also carries SLSA provenance and an SBOM
 attestation, checked with `gh attestation verify <archive> --repo aymenbelarbi/tn-gov-data-mcp`.
-The 1.0.0 release was built on a maintainer's machine and has neither
+The 1.0.0 and 1.1.0 releases were built on a maintainer's machine and have neither
 ([`RELEASE.md`](../04-ops-reference/RELEASE.md) says what each route produces).
 
 Provenance proves *which workflow, from which commit* produced the artifact.
