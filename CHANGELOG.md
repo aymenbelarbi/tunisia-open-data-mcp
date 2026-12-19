@@ -2,7 +2,19 @@
 
 ## Unreleased
 
-Nothing yet.
+### Added — a table preview for assistants that support MCP Apps (#445)
+
+When an assistant reads a portal file with `read_tabular_resource`, an assistant that supports MCP Apps can now also show the rows as a table. The tool result is unchanged: an assistant without MCP Apps gets the same text and JSON as before.
+
+- **One page, one tool.** `read_tabular_resource` names the page `ui://tn-gov-data/table-preview.html` in `_meta.ui.resourceUri` (and in the older key `ui/resourceUri`), and its description gains one sentence saying the user is also shown the rows. No other tool names a page.
+- **What the table shows:** the sheet, the format, which rows are shown and how many were parsed, the producer and the licence as the source states it, the caveats and warnings of the result, and one column per column with its inferred type. The person can sort the rows shown and ask the assistant to open the source file. Cell values are shown as returned; each cell sets its own text direction.
+- **Display only.** The page calls no tool, sends no message and loads nothing from any website. Portal text is written as text, never as HTML.
+- **A second capability on five programs.** `tn-opendata-mcp`, `tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-openculture-mcp` and `tn-transport-mcp` now declare `resources`, with no option, and serve that one page: `resources/list` returns it, `resources/read` serves it, any other address is refused. `tn-ins-mcp`, `tn-environnement-mcp` and `tn-interieur-mcp` are unchanged and still answer resource methods `-32601`. No portal data is offered as a resource.
+- **Decision recorded.** `docs/05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md` amends the "tools only" decision of ADR-0011 for this one page and answers the six security points that record asks for. The capability register, the threat model and the protocol-feature table say the same.
+- **A third-party script is inside the page:** `app-with-deps.js` of `@modelcontextprotocol/ext-apps` 2.2.0, unchanged and pinned by SHA-256. `THIRD-PARTY-NOTICES.txt` records its source and the licence texts published with it, and is now in the release archive and in each bundle. Whether those notices meet the licences' terms is a question for qualified review.
+- **Checked on 2026-12-19:** 26 checks in headless Chromium against the SDK's own host code (`scripts/widget-check/check.sh`), all passed, on the page as a built `tn-opendata-mcp` served it (278,214 bytes), including HTML in a cell shown as text and nothing loaded from another origin. The check is run by hand; a unit test fails when the page changes and the recorded check does not.
+- **Not done:** no assistant has shown the page; no phone, narrow screen or screen reader was tried.
+- `docs/04-ops-reference/TABLE-PREVIEW.md` is the reference page.
 
 ## v1.6.0 — 2026-12-19
 

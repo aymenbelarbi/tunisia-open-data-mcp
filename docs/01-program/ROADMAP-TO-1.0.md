@@ -230,6 +230,7 @@ release notes list it:
 | 2026-12-19 | The twelve open Dependabot pull requests are settled | #438 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Each server can be packed as one MCP Bundle file | #439 | every step passed; the counts are in the pull request |
 | 2026-12-19 | **Version 1.6.0 is cut**: a minor version with MCP Bundles, the parser worker, two optional result fields and the rewritten README; the workspace version, the changelog section and the README say 1.6.0 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
+| 2026-12-19 | A table preview for assistants that support MCP Apps | #445 | every step passed; the counts are in the pull request |
 
 ## What is next
 
