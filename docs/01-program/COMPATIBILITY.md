@@ -284,6 +284,15 @@ per tool — `query_tabular_dataset/inputSchema/properties/query/description cha
 the `cp` that accepts it. Whether accepting it is a major, minor or patch change is this
 table's call, not the test's.
 
+All eight binaries are held this way, the four single-portal ones included
+(`tn-agridata-mcp.json`, `tn-datagovtn-mcp.json`, `tn-transport-mcp.json` and
+`tn-openculture-mcp.json`, whose descriptions and `instructions` differ from the bundle's).
+Each binary's `instructions` string is kept whole in
+[`tests/conformance/golden/instructions/`](../../tests/conformance/golden/instructions/),
+and one recorded answer per tool family, caveat and warning wording included, in
+[`tests/conformance/golden/recorded-answers/`](../../tests/conformance/golden/recorded-answers/)
+(#201). Rewording any of them is a change to what models read, and is judged by this table.
+
 ### Two tightened behaviours taken in a minor version (#363, #371)
 
 Version 1.4.0 holds two changes that the table above calls major, and takes them in a minor

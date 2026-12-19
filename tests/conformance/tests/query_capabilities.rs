@@ -27,10 +27,9 @@ const ARGUMENT_COLUMNS: usize = 7;
 /// Each tool's argument names and its window, from every golden file. A tool that more than
 /// one server has must take the same arguments with the same window in each.
 fn schemas() -> BTreeMap<String, (BTreeSet<String>, String)> {
-    let dir = root().join("tests/conformance/golden/tool-schemas");
     let mut tools: BTreeMap<String, (BTreeSet<String>, String)> = BTreeMap::new();
-    for entry in fs::read_dir(dir).expect("golden directory").flatten() {
-        let list: Value = serde_json::from_str(&fs::read_to_string(entry.path()).unwrap()).unwrap();
+    for path in tn_conformance::recommended_schema_files() {
+        let list: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
         for tool in list.as_array().expect("a list of tools") {
             let name = tool["name"].as_str().unwrap().to_owned();
             let input = &tool["inputSchema"];

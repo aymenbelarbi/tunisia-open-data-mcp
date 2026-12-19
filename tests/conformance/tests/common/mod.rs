@@ -117,3 +117,130 @@ pub(crate) fn text_of(result: &CallToolResult) -> String {
         .filter_map(|c| c.as_text().map(|t| t.text.as_str()))
         .collect()
 }
+
+/// The four single-portal binaries, as `servers/*/src/main.rs` builds them.
+pub(crate) const BINARIES: [(&str, tn_ckan_server::PortalId); 4] = [
+    ("tn-agridata-mcp", tn_ckan_server::PortalId::Agridata),
+    ("tn-datagovtn-mcp", tn_ckan_server::PortalId::DataGovTn),
+    ("tn-transport-mcp", tn_ckan_server::PortalId::Transport),
+    ("tn-openculture-mcp", tn_ckan_server::PortalId::Openculture),
+];
+
+/// A client for `portal` pointed at a loopback port nothing listens on: every request
+/// fails to connect, so a tool's answer depends on the server and not on a portal.
+pub(crate) fn unreachable_client() -> tn_ckan_client::CkanClient {
+    let base = "http://127.0.0.1:9";
+    let allowlist = tn_http::HostAllowlist::from_hosts(["127.0.0.1:9"]);
+    let http = tn_http::PortalClient::with_profile(
+        tn_http::TlsProfile::PlaintextHttp,
+        allowlist.clone(),
+        tn_http::PortalClientConfig {
+            request_timeout: std::time::Duration::from_secs(2),
+            retry: tn_http::RetryPolicy::none(),
+            ..tn_http::PortalClientConfig::default()
+        },
+    )
+    .expect("client builds");
+    let mut config = tn_ckan_client::CkanClientConfig::new(base).expect("base URL");
+    config.allowlist = allowlist;
+    tn_ckan_client::CkanClient::over(http, config, tn_ckan_client::Capabilities::default())
+}
+
+pub(crate) fn single_portal_server(
+    name: &str,
+    portal: tn_ckan_server::PortalId,
+) -> tn_ckan_server::CkanMcpServer {
+    let clients: std::collections::BTreeMap<tn_ckan_server::PortalId, tn_ckan_client::CkanClient> =
+        [(portal, unreachable_client())].into_iter().collect();
+    tn_ckan_server::CkanMcpServer::new(
+        name,
+        std::sync::Arc::new(tn_ckan_server::PortalRegistry::from_clients(clients)),
+    )
+}
+
+/// A portal on a local socket that answers from recorded bytes.
+///
+/// `routes` are tried in order; the first whose needle occurs in the request line (method,
+/// path and query) is answered with its body. Nothing matched is a 404, which a client reads
+/// as the portal not having the page. Returns the `host:port` it listens on.
+pub(crate) fn serve_routes(routes: Vec<(&'static str, String, &'static str)>) -> String {
+    use std::io::{Read as _, Write as _};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+    let address = listener.local_addr().expect("address").to_string();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { return };
+            let mut head = Vec::new();
+            let mut chunk = [0_u8; 4096];
+            // Read the request head, then whatever body it announces, so the client is
+            // never answered before it has finished writing.
+            let body_at = loop {
+                let Ok(n) = stream.read(&mut chunk) else {
+                    break None;
+                };
+                if n == 0 {
+                    break None;
+                }
+                head.extend_from_slice(chunk.get(..n).unwrap_or_default());
+                if let Some(at) = head.windows(4).position(|w| w == b"\r\n\r\n") {
+                    break Some(at + 4);
+                }
+            };
+            let Some(body_at) = body_at else { continue };
+            let text = String::from_utf8_lossy(head.get(..body_at).unwrap_or_default()).to_string();
+            let wanted: usize = text
+                .lines()
+                .find_map(|l| {
+                    l.to_ascii_lowercase()
+                        .strip_prefix("content-length:")
+                        .map(|v| v.trim().parse().unwrap_or(0))
+                })
+                .unwrap_or(0);
+            let mut have = head.len() - body_at;
+            while have < wanted {
+                let Ok(n) = stream.read(&mut chunk) else {
+                    break;
+                };
+                if n == 0 {
+                    break;
+                }
+                have += n;
+            }
+            let line = text.lines().next().unwrap_or_default();
+            let answer = routes.iter().find(|(needle, _, _)| line.contains(needle));
+            let response = match answer {
+                Some((_, body, content_type)) => format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\
+                     Connection: close\r\n\r\n{body}",
+                    body.len()
+                ),
+                None => "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    .to_owned(),
+            };
+            let _ = stream.write_all(response.as_bytes());
+        }
+    });
+    address
+}
+
+/// A plain-HTTP client over `address`, never retrying, allowed to reach only it.
+pub(crate) fn loopback_http(address: &str) -> tn_http::PortalClient {
+    tn_http::PortalClient::with_profile(
+        tn_http::TlsProfile::PlaintextHttp,
+        tn_http::HostAllowlist::from_hosts([address]),
+        tn_http::PortalClientConfig {
+            retry: tn_http::RetryPolicy::none(),
+            refuse_plaintext: false,
+            requests_per_second: 1_000,
+            burst: 1_000,
+            ..tn_http::PortalClientConfig::default()
+        },
+    )
+    .expect("client builds")
+}
+
+/// A fixture from the repository's `fixtures/` tree.
+pub(crate) fn fixture(path: &str) -> String {
+    std::fs::read_to_string(tn_conformance::root().join("fixtures").join(path))
+        .unwrap_or_else(|e| panic!("fixture {path}: {e}"))
+}

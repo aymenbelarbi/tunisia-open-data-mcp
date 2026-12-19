@@ -42,6 +42,23 @@ are needed; only the second is a test.
 - Cache refresh tests.
 - Portal-specific smoke tests.
 - Regression tests for known prefix or endpoint quirks.
+- The contract record, for all eight binaries (#201). Four directories under
+  `tests/conformance/golden/` pin what a client or a model reads: `tool-schemas/<binary>.json`
+  holds every tool object as served (title, description, both schemas, annotations),
+  `instructions/<binary>.txt` holds the whole `instructions` string, `tool-surface.txt` and
+  `single-portal-surface.txt` hold the names, and `recorded-answers/<family>-<tool>.json`
+  holds one complete result envelope per tool family (CKAN catalogue search, CKAN dataset
+  metadata, INS, environment ministry, interior ministry) for a fixed request answered from
+  the recorded fixture bytes. The tests are `the_tool_schemas_match_the_golden_record` and
+  `the_server_instructions_match_the_golden_record` in `protocol.rs`, and the
+  `the_recorded_*_answer_is_pinned` tests in `recorded_answers.rs`; all run offline. **A
+  deliberate change updates the golden in the same commit.** On a mismatch the test writes
+  what it saw under `target/` and prints the `cp` that accepts it; the reviewer reads the
+  golden diff line by line, because a golden pins the current text and not its correctness,
+  and a blind `cp` accepts a wrong wording as readily as a right one. Whether the change is
+  breaking is decided against [COMPATIBILITY.md](COMPATIBILITY.md), not by the test. A
+  new single-portal binary or a new tool family joins `common::BINARIES` or the list in
+  `recorded_answers.rs`.
 - Documentation guards. `tests/conformance/tests/documented_counts.rs`,
   `archive_readme.rs`, `derived_docs.rs` and `decisions_live.rs` hold the prose to the
   tree: tool and program counts, cited source paths, the specs' status blocks against the

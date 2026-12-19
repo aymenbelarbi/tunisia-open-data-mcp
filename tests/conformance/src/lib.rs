@@ -136,6 +136,42 @@ mod tests {
     }
 }
 
+/// The four single-portal binaries. They serve the bundle's tools through the bundle's router
+/// with routes removed, so the documents that describe tools once per tool (the tool
+/// reference, the query-capability table, the data-semantics page) describe them through
+/// `tn-opendata-mcp` and the page "The single-portal programs".
+pub const SINGLE_PORTAL_BINARIES: [&str; 4] = [
+    "tn-agridata-mcp",
+    "tn-datagovtn-mcp",
+    "tn-transport-mcp",
+    "tn-openculture-mcp",
+];
+
+/// The golden tool-schema files of the four recommended servers, which the documents describe
+/// tool by tool. All eight binaries are pinned in `golden/tool-schemas/` (#201); the four
+/// single-portal ones are compared by `the_tool_schemas_match_the_golden_record` and are left
+/// out here, as they are from the tool counts.
+///
+/// # Panics
+///
+/// If the golden directory cannot be read.
+#[must_use]
+pub fn recommended_schema_files() -> Vec<PathBuf> {
+    let dir = root().join("tests/conformance/golden/tool-schemas");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .expect("golden directory")
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "json"))
+        .filter(|p| {
+            let stem = p.file_stem().map(|s| s.to_string_lossy().into_owned());
+            !stem.is_some_and(|s| SINGLE_PORTAL_BINARIES.contains(&s.as_str()))
+        })
+        .collect();
+    files.sort();
+    files
+}
+
 /// One server's advertised surface, captured without any network.
 #[derive(Debug)]
 pub struct Surface {

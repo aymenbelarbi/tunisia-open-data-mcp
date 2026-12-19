@@ -22,45 +22,10 @@
 
 mod common;
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
-
 use rmcp::model::{CallToolRequestParams, ProtocolVersion};
-use tn_ckan_server::{CkanMcpServer, PortalId, PortalRegistry};
+use tn_ckan_server::CkanMcpServer;
 
-/// The four single-portal binaries, as `servers/*/src/main.rs` builds them.
-const BINARIES: [(&str, PortalId); 4] = [
-    ("tn-agridata-mcp", PortalId::Agridata),
-    ("tn-datagovtn-mcp", PortalId::DataGovTn),
-    ("tn-transport-mcp", PortalId::Transport),
-    ("tn-openculture-mcp", PortalId::Openculture),
-];
-
-/// A client for `portal` pointed at a loopback port nothing listens on: every request
-/// fails to connect, so a tool's answer depends on the server and not on a portal.
-fn unreachable_client() -> tn_ckan_client::CkanClient {
-    let base = "http://127.0.0.1:9";
-    let allowlist = tn_http::HostAllowlist::from_hosts(["127.0.0.1:9"]);
-    let http = tn_http::PortalClient::with_profile(
-        tn_http::TlsProfile::PlaintextHttp,
-        allowlist.clone(),
-        tn_http::PortalClientConfig {
-            request_timeout: std::time::Duration::from_secs(2),
-            retry: tn_http::RetryPolicy::none(),
-            ..tn_http::PortalClientConfig::default()
-        },
-    )
-    .expect("client builds");
-    let mut config = tn_ckan_client::CkanClientConfig::new(base).expect("base URL");
-    config.allowlist = allowlist;
-    tn_ckan_client::CkanClient::over(http, config, tn_ckan_client::Capabilities::default())
-}
-
-fn server(name: &str, portal: PortalId) -> CkanMcpServer {
-    let clients: BTreeMap<PortalId, tn_ckan_client::CkanClient> =
-        [(portal, unreachable_client())].into_iter().collect();
-    CkanMcpServer::new(name, Arc::new(PortalRegistry::from_clients(clients)))
-}
+use common::{BINARIES, single_portal_server as server};
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn no_tool_a_single_portal_binary_lists_says_its_portal_is_missing() {

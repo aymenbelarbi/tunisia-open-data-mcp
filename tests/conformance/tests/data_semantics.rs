@@ -32,13 +32,8 @@ fn page() -> String {
 
 /// `(server, tool)` for every tool in the golden surface.
 fn golden() -> Vec<(String, String)> {
-    let dir = root().join("tests/conformance/golden/tool-schemas");
     let mut tools = Vec::new();
-    for entry in fs::read_dir(dir).expect("golden directory").flatten() {
-        let path = entry.path();
-        if path.extension().is_none_or(|e| e != "json") {
-            continue;
-        }
+    for path in tn_conformance::recommended_schema_files() {
         let server = path.file_stem().unwrap().to_string_lossy().into_owned();
         let list: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         for tool in list.as_array().expect("a list of tools") {
