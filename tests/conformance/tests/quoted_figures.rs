@@ -16,7 +16,7 @@
 //! | 309 schemas across 360 resources | the agricultural caveat | `SCHEMA_SURVEY` (built from it) |
 //! | 13 of 24 governorates, 16 datasets, 9 tables, 6 organisations | the cooperatives caveat | `COOPERATIVE_SURVEY` (checked in `agri.rs`) |
 //! | 210 datasets | interior instructions, README | `EXPECTED_DATASETS` |
-//! | 1,251 taxi lines | `find_taxi_lines` | checked against the recorded rows in `taxi.rs` |
+//! | 1,251 taxi lines, 19 governorates with a file, 13 holding lines | the tool reference row of `find_taxi_lines` | the recorded survey `fixtures/ckan/transport_taxi_schemas.json` (`the_tool_reference_rows_quote_the_figures_their_sources_hold`; `taxi.rs` pins the total) |
 
 #![allow(
     clippy::expect_used,
@@ -132,4 +132,73 @@ async fn the_interior_dataset_count_is_the_expected_total_and_the_readme_agrees(
         readme.contains(&format!("| {total} datasets | 2026-08-17 |")),
         "the README interior row does not quote {total} datasets on 2026-08-17"
     );
+}
+
+/// #264: the figures the tool reference repeats in its per-server rows are the ones the
+/// sources give. The culture and transport counts are the sums of the pinned resources; the
+/// taxi figures come from the recorded survey: its total, the governorates that have a file
+/// and the ones whose file holds lines (a governorate with an empty file is not covered).
+#[test]
+fn the_tool_reference_rows_quote_the_figures_their_sources_hold() {
+    let page =
+        std::fs::read_to_string(root().join("docs/04-ops-reference/TOOL-REFERENCE.md")).unwrap();
+    // Each tool has a row in the derived tables and one in its server's section; the
+    // figures are in the last.
+    let row = |tool: &str| {
+        page.lines()
+            .rfind(|l| l.starts_with(&format!("| `{tool}` | ")))
+            .unwrap_or_else(|| panic!("no row for {tool}"))
+            .to_owned()
+    };
+    let sites: u64 = ResourceMap::openculture()
+        .expect("the culture map")
+        .resources
+        .iter()
+        .filter(|r| r.collection == "sites")
+        .map(|r| r.rows_when_surveyed)
+        .sum();
+    let stops: u64 = ResourceMap::transport()
+        .expect("the transport map")
+        .resources
+        .iter()
+        .map(|r| r.rows_when_surveyed)
+        .sum();
+    let survey: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(root().join("fixtures/ckan/transport_taxi_schemas.json")).unwrap(),
+    )
+    .unwrap();
+    let resources = survey["resources"].as_array().expect("resources");
+    let with_file = resources
+        .iter()
+        .filter(|r| r["governorate"].is_string())
+        .count();
+    let with_lines = resources
+        .iter()
+        .filter(|r| r["governorate"].is_string() && r["rows"].as_u64().unwrap_or(0) > 0)
+        .count();
+    let total = survey["total_rows"].as_u64().expect("total_rows");
+    for (tool, needle) in [
+        (
+            "find_cultural_sites",
+            format!("{} rows surveyed on", grouped(sites)),
+        ),
+        (
+            "find_transport_stops",
+            format!("{} stops on", grouped(stops)),
+        ),
+        (
+            "find_taxi_lines",
+            format!(
+                "{} lines on {}: {with_file} governorates have a file and {with_lines} of those files hold lines",
+                grouped(total),
+                survey["surveyed"].as_str().expect("surveyed")
+            ),
+        ),
+    ] {
+        let text = row(tool);
+        assert!(
+            text.contains(&needle),
+            "`{needle}` is not in the {tool} row: {text}"
+        );
+    }
 }
