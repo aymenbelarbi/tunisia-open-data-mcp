@@ -264,6 +264,36 @@ It rejects anything outside printable ASCII, which covers more than it looks:
 The ownership lock is `.owner.lock`, and keys may not begin with a dot — so no entry can
 ever collide with it, without a runtime check.
 
+### Cache keys name data
+
+A key names the data a value holds, never the caller who asked for it (ADR-0008 decision 5).
+That is right because everything cached is public portal data and one process serves one
+operator; a key with a caller in it would also split one value into one copy per caller. Every
+place a key is built was reviewed on 2026-12-19 (#368). Each is data identity, and none takes
+anything from the request's transport, token or client:
+
+| Key | Names |
+|---|---|
+| `interieur-index`, `interieur-index-ar` | The Interior ministry's dataset index, by locale |
+| `interieur-{locale}-{slug}` | One dataset page: the locale and the portal's own slug (without the locale the Arabic page overwrote the French one) |
+| `env-{agency}`, `env-{agency}-sheet-{sheet}` | One agency's workbook, or one sheet of it |
+| `env-workbooks` | The list of published workbooks |
+| `ins-catalogue` | The INS catalogue |
+| `ins-dim-{cube}-{dimension}` | One dimension of one cube |
+| `tabular-{portal}-{resource}`, `tabular-{portal}-{resource}-sheet-{sheet}` | One parsed file, or one sheet of it, of one portal |
+| `pdf-{portal}-{resource}` | One downloaded PDF of one portal |
+| `places-{portal}-{collection}` | One place collection of one portal |
+| `fanout-{portal}-{kind}-{resource}` | One per-resource read of one portal |
+
+The values in a key come from the portal's own identifiers or from arguments that choose which
+data is read (a slug, a resource id, a sheet name), so two callers asking for the same data
+share one entry, which is the point of the cache. `tests/conformance/tests/cache_keys.rs`
+holds the rule: a ledger of every key in the code (a new key without a row fails), a word
+list that fails a key built from a field named for a token, session, user or client address,
+and a check that this table lists every key. A value that depends on the caller needs its own
+decision and a cross-caller test before it is cached. Reconsider the rule if the server ever
+serves more than one operator from one process, which ADR-0008 prohibits.
+
 ## 8. What is not cached
 
 - **INS observations.** See above.
