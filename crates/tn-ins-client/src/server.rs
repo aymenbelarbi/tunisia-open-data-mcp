@@ -1176,8 +1176,17 @@ impl InsMcpServer {
             .filter(|d| **d != indicator_dimension && available.contains(*d))
             .cloned()
             .collect();
-        for dimension in &other_dimensions {
-            let Ok((dimension_elements, age)) = self.dimension(&cube.id, dimension).await else {
+        // Independent requests, so made together: the per-host token bucket still spaces
+        // them, and against a portal whose attempts may take minutes, two label dimensions
+        // asked in turn cost two round trips where one suffices. The results come back in
+        // the set's order, so labels and their age do not depend on which answered first.
+        let fetched =
+            futures::future::join_all(other_dimensions.iter().map(|dimension| async move {
+                (dimension, self.dimension(&cube.id, dimension).await)
+            }))
+            .await;
+        for (dimension, fetched) in fetched {
+            let Ok((dimension_elements, age)) = fetched else {
                 continue;
             };
             labels_age = labels_age.older(age);

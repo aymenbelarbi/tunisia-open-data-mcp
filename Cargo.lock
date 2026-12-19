@@ -2621,6 +2621,7 @@ dependencies = [
 name = "tn-ins-client"
 version = "1.7.0"
 dependencies = [
+ "futures",
  "quick-xml",
  "rmcp",
  "schemars",
