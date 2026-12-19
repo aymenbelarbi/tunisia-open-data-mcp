@@ -460,7 +460,26 @@ async fn check(slot: Arc<Slot>, checker: Checker) {
     let mut previous = PortalStatus::Connecting;
     match outcome {
         Ok(client) => {
-            let capabilities = client.capabilities().clone();
+            // A refresh that finds a different list, long after this check, updates the
+            // portal's status and goes through the same watcher a check does, so a change
+            // in a running server is reported as capability drift like one across a
+            // restart (#281). Weak: the client lives inside the slot.
+            let changed_slot = Arc::downgrade(&slot);
+            let on_available = checker.watchers.on_available.clone();
+            let client = client.with_capability_observer(Arc::new(move |_before, after| {
+                let Some(slot) = changed_slot.upgrade() else {
+                    return;
+                };
+                slot.live.send_modify(|live| {
+                    if matches!(live.status, PortalStatus::Available(_)) {
+                        live.status = PortalStatus::Available(Box::new(after.clone()));
+                    }
+                });
+                if let Some(observe) = &on_available {
+                    observe(&slot.profile, after);
+                }
+            }));
+            let capabilities = (*client.capabilities()).clone();
             slot.live.send_modify(|live| {
                 previous = std::mem::replace(
                     &mut live.status,
@@ -1875,5 +1894,113 @@ pub(crate) mod tests {
 
         tokio::time::sleep(RECHECK_EVERY * 2).await;
         assert_eq!(seen.load(Ordering::SeqCst), 1);
+    }
+
+    /// A portal on a local socket whose `status_show` lists the DataStore only while
+    /// `datastore` is set.
+    async fn portal_with_switch(datastore: Arc<std::sync::atomic::AtomicBool>) -> String {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let base = format!("http://{}", listener.local_addr().expect("address"));
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut request = vec![0_u8; 8192];
+                let _ = socket.read(&mut request).await;
+                let extensions: &[&str] = if datastore.load(Ordering::SeqCst) {
+                    &["datastore"]
+                } else {
+                    &["scheming"]
+                };
+                let body = serde_json::json!({
+                    "success": true,
+                    "result": { "ckan_version": "2.10.4", "extensions": extensions },
+                })
+                .to_string();
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\
+                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+                let _ = socket.shutdown().await;
+            }
+        });
+        base
+    }
+
+    #[tokio::test]
+    async fn a_capability_change_found_by_a_refresh_is_status_and_drift_in_the_metrics() {
+        // #281. A running server's client re-probes its portal; a change it finds updates
+        // what `list_portals` reports and goes through the watcher a check goes through,
+        // which compares against the baseline and counts a drift signal.
+        let datastore = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let base = portal_with_switch(Arc::clone(&datastore)).await;
+        let allowlist = tn_http::HostAllowlist::from_hosts([base.trim_start_matches("http://")]);
+        let http = tn_http::PortalClient::with_profile(
+            tn_http::TlsProfile::PlaintextHttp,
+            allowlist.clone(),
+            tn_http::PortalClientConfig {
+                retry: tn_http::RetryPolicy::none(),
+                requests_per_second: 1_000,
+                burst: 1_000,
+                ..tn_http::PortalClientConfig::default()
+            },
+        )
+        .expect("client builds");
+        let mut config = tn_ckan_client::CkanClientConfig::new(&base).expect("base URL");
+        config.allowlist = allowlist;
+        let client = CkanClient::over(http, config, Capabilities::default());
+
+        let directory =
+            std::env::temp_dir().join(format!("tn-drift-registry-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        let path = directory.join("baseline.json");
+        let metrics = Arc::new(tn_observability::Metrics::new());
+        let reported = Arc::new(std::sync::Mutex::new(std::collections::BTreeSet::new()));
+        let observe: OnAvailable = {
+            let (metrics, path, reported) = (Arc::clone(&metrics), path.clone(), reported);
+            Arc::new(
+                move |profile: &PortalProfile, capabilities: &Capabilities| {
+                    crate::runtime::observe_portal(
+                        &path,
+                        &profile.id.to_string(),
+                        &capabilities.extensions,
+                        false,
+                        &reported,
+                        &metrics,
+                    );
+                },
+            )
+        };
+        let watchers = Watchers {
+            on_available: Some(observe),
+            transport: None,
+        };
+        let reg = PortalRegistry::start_with(
+            &[PortalId::Transport],
+            Arc::new(Prepared(BTreeMap::from([(PortalId::Transport, client)]))),
+            watchers,
+            false,
+        );
+        reg.settled().await;
+        assert_eq!(
+            metrics.snapshot().drift_signals,
+            0,
+            "first sight is not drift"
+        );
+
+        let live = reg.client(PortalId::Transport).await.expect("available");
+        datastore.store(true, Ordering::SeqCst);
+        assert!(live.refresh_capabilities().await.expect("probe"));
+
+        assert_eq!(metrics.snapshot().drift_signals, 1, "the change is drift");
+        let shown = reg.snapshot();
+        assert!(
+            shown[0].status.capabilities().is_some_and(|c| c.datastore),
+            "list_portals reports the new list"
+        );
+        std::fs::remove_dir_all(&directory).ok();
     }
 }

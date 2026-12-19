@@ -212,7 +212,7 @@ fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
 /// Compare one portal's extension list with the baseline at `path`, under the baseline's lock,
 /// and report a change the first time this process sees it. With `accepting`, the change is
 /// also recorded as the new baseline.
-fn observe_portal(
+pub(crate) fn observe_portal(
     path: &std::path::Path,
     portal: &str,
     extensions: &[String],

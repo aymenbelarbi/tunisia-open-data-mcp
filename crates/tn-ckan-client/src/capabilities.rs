@@ -59,7 +59,9 @@ pub struct StatusShow {
 /// What a portal can actually do, detected from `status_show` when a client connects.
 ///
 /// A server connects at startup, and again whenever a portal that did not answer is
-/// checked again, so these can be detected well after startup.
+/// checked again, so these can be detected well after startup. A connected client also
+/// probes again by [`crate::CapabilityRefresh`] and replaces the list when it differs,
+/// so the list a call decides by is the one the portal gave at the last probe.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Capabilities {
     /// Reported CKAN version, when the portal bothers to report one.

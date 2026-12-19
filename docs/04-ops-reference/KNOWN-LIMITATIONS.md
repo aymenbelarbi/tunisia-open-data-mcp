@@ -425,7 +425,10 @@ this is stopped by the worker's memory ceiling and fails the call
 much of the modern Action API surface. On 2026-12-11 it reported **2.11.7**, behind Caddy,
 still serving no HTTPS. Its 9 pinned resources validated, and `culture_live` passed 5 of 5.
 That is because capabilities are detected at runtime rather than assumed from the version,
-which is the reason for this section. The workarounds written for 2.5.3 elsewhere in these
+which is the reason for this section. A running server re-probes a portal when its list
+may be out of date (an hour after the last probe, or five minutes after a refusal for a missing
+capability; [`OBSERVABILITY.md`](OBSERVABILITY.md)), so a portal upgrade is learned without a
+restart. The workarounds written for 2.5.3 elsewhere in these
 docs may no longer be needed; they have not been re-measured
 ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md)).
 

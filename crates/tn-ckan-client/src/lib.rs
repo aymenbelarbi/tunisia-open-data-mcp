@@ -76,8 +76,8 @@ mod mcp;
 
 pub use capabilities::{Capabilities, StatusShow};
 pub use client::{
-    CkanClient, CkanClientConfig, DatastoreQuery, FilterClause, MAX_OFFSET, MAX_PAGE_ROWS,
-    SearchQuery,
+    CapabilityObserver, CapabilityRefresh, CkanClient, CkanClientConfig, DatastoreQuery,
+    FilterClause, MAX_OFFSET, MAX_PAGE_ROWS, SearchQuery,
 };
 pub use error::CkanError;
 pub use models::{

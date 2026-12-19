@@ -207,7 +207,7 @@ different data, and no exception anywhere.
 
 | `drift_kind` | Meaning | Emitted today by | Why it is a wrong-answer risk |
 |---|---|---|---|
-| `ckan_capabilities_changed` | A portal's extension list changed since the last startup | The CKAN servers, when a portal's check answers | `scheming` gone means non-vanilla fields stop arriving; `spatial` gone means geographic filters silently match nothing |
+| `ckan_capabilities_changed` | A portal's extension list changed since the last startup, or since the client last asked while the server was running | The CKAN servers, when a portal's check answers or a client's capability refresh finds a different list | `scheming` gone means non-vanilla fields stop arriving; `spatial` gone means geographic filters silently match nothing |
 | `mapped_resource_missing` | A resource id in a committed resource map (`crates/tn-ckan-server/resources/*.toml`) no longer resolves | The CKAN servers' `find_*` place tools, when the portal refuses a pinned resource's rows and a following `resource_show` says the resource does not exist. Other tools that read a mapped resource do not emit it; the `resource_map_live` suite finds those by hand ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)) | A working domain tool becomes one that always fails |
 | `datastore_deactivated` | A resource stopped being `datastore_active` | The same `find_*` place tools, when the portal refuses a pinned resource's rows and `resource_show` says it is no longer a DataStore table | Row queries degrade to file download: different data, different shape |
 | `selector_matched_nothing` | A scraper found fewer files or rows than expected on a page | `tn-environnement-mcp`, when the open-data page lists fewer workbooks than expected; `tn-interieur-mcp`, when a listing page parses to no rows or the four division datasets cannot be joined. Each also counts an incomplete refresh when it keeps a previous complete list, once per refresh however many callers wait | Zero workbooks means a redesign, not a withdrawal |
@@ -224,6 +224,18 @@ across rewordings, so a new signal is covered without changing the rule. Every k
 has a production emitter, which `tests/conformance/tests/drift_signals_emitted.rs` checks.
 A portal repairing its certificate chain is not reported: nothing here probes the chain
 without the pin, so the pin is removed by a person who notices.
+
+### Capability refresh while running
+
+A CKAN client does not keep the list it detected at connect for the life of the process. A call
+that depends on a capability (row queries, bulk export) asks the portal's `status_show` again
+when the last probe is an hour old, or when the list says the capability is missing, or the
+portal's DataStore rejected a call, and the last probe is five minutes old. One probe runs at a
+time; other calls go on with the current list, which is replaced as a whole. A failed probe
+keeps the previous list and logs a warning. A probe that finds a different list logs a warning,
+updates what `list_portals` reports and is compared with the baseline like a check at start, so
+it counts as `ckan_capabilities_changed` (once per process and portal, and only where a baseline
+file exists). The rule is `CapabilityRefresh` in `tn-ckan-client`.
 
 ### Cross-restart comparison
 
