@@ -27,12 +27,15 @@ fn rate_rows(doc: &str) -> Vec<(String, u32)> {
         .skip(2)
         .take_while(|line| line.starts_with('|'))
         .map(|line| {
-            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
-            let rate = cells[2]
+            let mut cells = line.split('|').map(str::trim).skip(1);
+            let (Some(portal), Some(rate)) = (cells.next(), cells.next()) else {
+                panic!("a row of the rate table has fewer than two cells: `{line}`");
+            };
+            let rate = rate
                 .trim_matches('*')
                 .parse()
                 .unwrap_or_else(|_| panic!("the rate cell of `{line}` is not a number"));
-            (cells[1].to_owned(), rate)
+            (portal.to_owned(), rate)
         })
         .collect()
 }
