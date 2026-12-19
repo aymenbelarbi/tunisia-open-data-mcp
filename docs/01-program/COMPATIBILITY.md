@@ -1,7 +1,7 @@
 # Compatibility Policy
 
-<!-- historical-count: this document counts the tools the nine original specs prescribed —
-33 of them — and what became of each. That is a count of what was asked for, not of what
+<!-- historical-count: this document counts the tools the nine original specs prescribed,
+33 of them, and what became of each. That is a count of what was asked for, not of what
 ships, and it must not move when the shipped surface does. Its "three tools" is likewise a
 statement about one spec's § 5, not about this repository. -->
 
@@ -14,7 +14,7 @@ What this family promises not to break, and what it does when it must.
 
 ## Protocol version
 
-Every server **prefers** MCP `2026-07-28` — that is the version it names in its
+Every server **prefers** MCP `2026-07-28`: that is the version it names in its
 own `initialize` response, and a conformance test asserts it across all server
 types so one binary cannot drift into a different compatibility story from its
 siblings.
@@ -22,8 +22,8 @@ siblings.
 **It is a preference, not a floor.** rmcp's `supported_protocol_versions` covers
 every revision it knows, so a client arriving on an older one negotiates
 successfully and gets the same tools. `tests/conformance/tests/client_simulation.rs`
-drives a real client through a real handshake at every revision the SDK knows —
-`2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25` and `2026-07-28` — against each
+drives a real client through a real handshake at every revision the SDK knows
+(`2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25` and `2026-07-28`) against each
 server type and asserts the negotiated version matches what was asked for. The list is
 compared with the SDK's own, so a revision a future rmcp learns is simulated or fails the
 suite; `2025-03-26` was missing until M11.
@@ -61,8 +61,8 @@ conformance test that fails when the line that sets it is removed:
   `ttlMs: 300000` and `cacheScope: public`, set once in `tn-mcp-common`'s `surface.rs`.
   The tool list is compiled in and the same for every caller, the hosted server's
   authenticated ones included, so sharing is correct. It can change across a deploy, and
-  nothing can tell a client so — no server declares `listChanged`, and a restarted
-  stateless server has no subscription to send it on — so five minutes is the bound on
+  nothing can tell a client so (no server declares `listChanged`, and a restarted
+  stateless server has no subscription to send it on), so five minutes is the bound on
   how long a client may act on a list a deploy replaced. The SDK's
   default, `0` and `private`, made every modern client fetch the whole surface again on
   every connection. Clients on revisions before `2026-07-28` are sent neither field:
@@ -71,8 +71,8 @@ conformance test that fails when the line that sets it is removed:
   `an_older_client_is_not_sent_cache_hints`).
 - **Every tool only reads.** Each `#[tool]` carries a human `title` and the annotations
   `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and
-  `openWorldHint: true`. Without them a client must apply the specification's defaults —
-  not read-only, destructive — and many ask the user before every call. The annotations
+  `openWorldHint: true`. Without them a client must apply the specification's defaults
+  (not read-only, destructive), and many ask the user before every call. The annotations
   are written on each tool rather than defaulted, so a tool that wrote anything would
   have to declare it, and `protocol.rs`'s `every_tool_is_annotated_read_only_and_titled`
   fails until it does.
@@ -80,7 +80,7 @@ conformance test that fails when the line that sets it is removed:
 - **Output schemas are shapes.** Each tool declares an output schema for its answers, and
   since M11 it carries structure and no prose: every `description` and `title` keyword is
   dropped, and the caveat union is the list of its six tags. The prose was written for
-  maintainers — Rust paths among it — and made the bundled server's tool list 136 KB;
+  maintainers (Rust paths among it) and made the bundled server's tool list 136 KB;
   `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 83,500 bytes for the bundled server on 2026-12-18) and fails on any Rust path
   in what a client is sent. What fields mean is in tool descriptions, the server's
   instructions, the README, the
@@ -127,8 +127,8 @@ offset instead.
 
 ## Errors
 
-A failure the model can act on — a portal down, a dataset not found, a file that cannot
-be read, an answer too large, an argument refused — is a tool result with `isError:
+A failure the model can act on (a portal down, a dataset not found, a file that cannot
+be read, an answer too large, an argument refused) is a tool result with `isError:
 true` and one text block holding `{"error", "message", "retryable", "suggestion"?}` as
 JSON. The same object is in the result's `_meta` under `tn-gov-data/error`. The `error`
 tags are part of the contract, like caveat tags: a new one is a minor bump.
@@ -139,8 +139,8 @@ Two choices in that, both made in M11:
   `-32602`. The `2026-07-28` revision lists input validation among *tool execution
   errors*, which clients should show the model so it can correct the call; a protocol
   error carries a message and no more, and many clients show the model nothing. Eight
-  refusals wrote a remedy — the candidates for an ambiguous station name, the missing
-  half of a coordinate pair — that the old path dropped. Arguments so malformed the SDK
+  refusals wrote a remedy (the candidates for an ambiguous station name, the missing
+  half of a coordinate pair) that the old path dropped. Arguments so malformed the SDK
   cannot deserialise them are still answered by rmcp before any tool runs.
 - **An error carries no `structuredContent`.** Every tool declares an output schema for
   its answers, the specification says structured content must conform to it, and an
@@ -154,27 +154,27 @@ specification's own example answer it) and a bug in the server (`-32603`).
 
 **Arguments a tool does not declare are refused**, since M11: every input schema says
 `additionalProperties: false`, and dispatch refuses an undeclared argument by name before
-the tool runs, listing those it takes. That narrows what a call may send — a call with a
-stray key used to succeed, ignoring it — which this policy counts as breaking. It is
+the tool runs, listing those it takes. That narrows what a call may send (a call with a
+stray key used to succeed, ignoring it), which this policy counts as breaking. It is
 accepted without a major bump because no release carried the old behaviour, and because
 what it broke was an answer that silently ignored part of the question. rmcp's own refusal
 of arguments it cannot read (`invalid type: integer`, `unknown variant`) is reshaped into
 the same `invalid_arguments` failure, keeping rmcp's words.
 
 **Schemas state what the code applies**, since M11, and dispatch holds calls to them. Each
-count — `limit`, `pages` — advertises `minimum: 1`, its `maximum` and its `default`, written
+count (`limit`, `pages`) advertises `minimum: 1`, its `maximum` and its `default`, written
 from the `Window` constant the tool uses; a count outside that range is brought inside it
 and the answer carries a `partial_coverage` caveat, so a call that worked still works.
 Measurements are refused when out of range: latitude and longitude, a distance below
 zero. Years are four digits and climate bounds `YYYY-MM-DD` with an optional time,
-refused otherwise — a climate bound in another shape used to filter silently and wrongly.
+refused otherwise: a climate bound in another shape used to filter silently and wrongly.
 Filter values may be numbers or booleans as well as strings, which widens the input.
 Tightening was accepted without a major bump for the reason above.
 
 Two consequences of that revision shape the code:
 
 - **Stateless core.** No hidden per-connection business state. In remote mode
-  `legacy_session_mode` is off, so requests are served without a session — which
+  `legacy_session_mode` is off, so requests are served without a session, which
   is also what SEP-2567 requires for this version.
 - **Deterministic catalogs.** `tools/list` returns the same order every time, so
   client-side and prompt caches stay stable.
@@ -272,15 +272,15 @@ The surface is pinned by
 [`tests/conformance/golden/tool-surface.txt`](../../tests/conformance/golden/tool-surface.txt),
 and the count of tools in that file is asserted against the numeral written in the
 README, and every name against the README and the
-[tool reference](../04-ops-reference/TOOL-REFERENCE.md) — so a rename or an addition cannot
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md), so a rename or an addition cannot
 land while the user-facing documentation still claims the old number or lacks the tool.
 
-Names are half of it. Each server's whole advertised surface — every tool's title,
-description, input and output schema and annotations, as a client is served them — is
+Names are half of it. Each server's whole advertised surface (every tool's title,
+description, input and output schema and annotations, as a client is served them) is
 kept in [`tests/conformance/golden/tool-schemas/`](../../tests/conformance/golden/tool-schemas/),
 one file per server, and `protocol.rs` compares it as JSON. A reworded argument, a
 narrowed type or a dropped output field fails the build with the JSON path that changed,
-per tool — `query_tabular_dataset/inputSchema/properties/query/description changed` — and
+per tool (`query_tabular_dataset/inputSchema/properties/query/description changed`) and
 the `cp` that accepts it. Whether accepting it is a major, minor or patch change is this
 table's call, not the test's.
 
@@ -440,8 +440,8 @@ years already read as integers and the number grammar was already shared (#196, 
 ### The one genuinely awkward row
 
 **Adding an enum variant is a minor bump**, but a client that exhaustively
-matches on `Caveat` will not handle the new one. The alternative — a major bump
-every time a new caveat is worth reporting — would either freeze the vocabulary
+matches on `Caveat` will not handle the new one. The alternative, a major bump
+every time a new caveat is worth reporting, would either freeze the vocabulary
 or churn the major version for what is strictly more information. So new
 variants are minor, they are listed in the changelog under **Added**, and
 clients should treat unknown caveats as "something is qualified about this
@@ -453,7 +453,7 @@ result that I do not understand", which is the safe reading.
 checking it. Two conformance suites now check the parts that can be checked
 without the client in the room:
 
-- `client_portability.rs` reads what each server *advertises* — every input
+- `client_portability.rs` reads what each server *advertises*: every input
   schema is in the JSON Schema subset that clients translating MCP into their own
   function-calling format can read, with no `$ref`, no `$defs` and no union of
   any kind;
@@ -492,12 +492,12 @@ does, the same for every tool because all three live in `tn_mcp_common::dispatch
   notifications, and `message` says what the call is doing ("downloading and parsing the
   file (35 s so far)"), in this server's own words, never in text a portal sent. A call that
   answers within five seconds sends none. A client that resets its request timeout on
-  progress — the TypeScript SDK's `resetTimeoutOnProgress`, rmcp's
-  `reset_timeout_on_progress` — therefore waits as long as the call is working, and one that
+  progress (the TypeScript SDK's `resetTimeoutOnProgress`, rmcp's
+  `reset_timeout_on_progress`) therefore waits as long as the call is working, and one that
   does not still has to allow for the slowest call. Before 2026-12-08 nothing was sent, and
   a client with the TypeScript SDK's sixty-second default gave up on calls that were working.
 - **Cancellation.** Over stdio, `notifications/cancelled` stops the call: its future is
-  dropped, and with it whatever it was waiting on — except a refresh of a shared cache. A
+  dropped, and with it whatever it was waiting on, except a refresh of a shared cache. A
   spreadsheet, workbook or catalogue being fetched into a cache is fetched by a task of its
   own, which other callers may be waiting on too: it runs to its end, bounded by the HTTP
   client's timeouts and retries, and fills the cache, so the next caller asking for the same
@@ -516,7 +516,7 @@ one is dropped, and one past its deadline is answered.
 
 **No OAuth 2.1.** [`auth.rs`](../../crates/tn-mcp-remote/src/auth.rs) explains
 why: the authorization framework in the current specification exists for servers
-needing delegated user identity, and there is none here — no per-user data, no
+needing delegated user identity, and there is none here: no per-user data, no
 third party to delegate from. A token-issuing endpoint nobody needs is attack
 surface, not less of it. The cost is real and is this row: a client whose only
 authenticated option is OAuth cannot connect, and there is no unauthenticated
@@ -525,8 +525,8 @@ alternative (public mode was removed). Reconsider if this ever serves per-user d
 [Issue #57](../../../../issues/57) records what OAuth would take and what it
 would unlock, so the option not taken is read rather than rediscovered.
 
-**No HTTP+SSE.** [`TRANSPORTS.md`](TRANSPORTS.md) settled this — *"Do not build
-new HTTP+SSE servers"* — and it is not reopened here. The transport is deprecated
+**No HTTP+SSE.** [`TRANSPORTS.md`](TRANSPORTS.md) settled this (*"Do not build
+new HTTP+SSE servers"*), and it is not reopened here. The transport is deprecated
 in the current specification, and Streamable HTTP covers what it did. It is
 listed so a reader who needs it learns it here rather than by trying.
 
@@ -546,8 +546,8 @@ listed so a reader who needs it learns it here rather than by trying.
   caveat list means none of the listed conditions was detected; it does not mean the data
   is correct ([ADR-0004](../05-architecture/decisions/ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md),
   guarded by `tool_contract_page.rs`, #361).
-- **Log line wording.** The structured *fields* are stable — `drift_kind`,
-  `call_id`, `tool`, `outcome` — and alert rules should key on those. The
+- **Log line wording.** The structured *fields* are stable (`drift_kind`,
+  `call_id`, `tool`, `outcome`), and alert rules should key on those. The
   human-readable message is not part of the contract.
 - **Internal crate APIs.** Everything under `crates/` is an implementation
   detail of the binaries. Only the MCP surface and the environment variables are
@@ -571,7 +571,7 @@ portals that serve no HTTPS reachable in plaintext. That is not the strictest
 outcome, and it was chosen anyway: it is the behaviour every deployment already
 had, disclosed on every affected result by the `plaintext_transport` caveat and
 now logged once per host, while the strict default would take `tn-ins-mcp` and
-the openculture portal offline for every deployment on upgrade — a breaking change
+the openculture portal offline for every deployment on upgrade: a breaking change
 by the rule above. `TN_LOG_UNTRUSTED`, added the same day, follows the rule: unset
 is the safe outcome.
 
@@ -594,14 +594,14 @@ under four prefixes:
 | MCP-05 | `TN_OPENCULTURE_BASE_HOST`, `TN_OPENCULTURE_ACTION_PATH_PREFIX`, `TN_OPENCULTURE_RPS`, `TN_OPENCULTURE_CACHE_TTL_SECS` |
 
 MCP-03 is not in the table because it already records its own three, and what became of them,
-in its § 8 — which is the treatment the other four now have.
+in its § 8, which is the treatment the other four now have.
 
 `TN_MCP_RPS` is not one of these: it limits *inbound* requests to the remote edge, not
 outbound traffic to a portal.
 
 | Asked for | Decision |
 |---|---|
-| `_BASE_URL` | **Will not be offered.** Portal hostnames are a security control, not configuration — `tn_http::HostAllowlist` is built from them, and an env var that repoints a portal repoints where credentials-free government data is fetched from. Changing one is a code change and a review. |
+| `_BASE_URL` | **Will not be offered.** Portal hostnames are a security control, not configuration: `tn_http::HostAllowlist` is built from them, and an env var that repoints a portal repoints where credentials-free government data is fetched from. Changing one is a code change and a review. |
 | `_RPS` | **Not offered for now.** The default is 5 rps with burst 10 (10 rps for `catalog.data.gov.tn`, which was measured), chosen conservatively so the ceiling is never discovered by hitting it. Nobody has reported it as too slow or too aggressive; a knob added before a complaint is a knob tuned by guessing. |
 | `_CACHE_TTL_SECS` | **Not offered for now.** Each cache has a fixed lifetime in code, listed in [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md); the only cache setting is `TN_INS_CACHE_DIR`, which makes the INS catalogue persist. A TTL override would be a setting nobody has asked to tune. |
 | `_LOG_LEVEL` | **Not offered.** `RUST_LOG` already does this, per-module, and a second name for one knob is a second thing to keep in step. `TN_LOG_FORMAT` selects the *shape*, which `RUST_LOG` does not. |
@@ -609,14 +609,14 @@ outbound traffic to a portal.
 
 `_RPS` and `_CACHE_TTL_SECS` are reversible and cheap if a real deployment wants them; the
 rest are refusals. Recorded here rather than left as silence, because a reader comparing a
-spec to `DEPLOYMENT.md` would otherwise find fourteen names that go nowhere — and until
+spec to `DEPLOYMENT.md` would otherwise find fourteen names that go nowhere, and until
 2026-09-03 four specs still listed them under a bare *Environment variables* heading with
 nothing saying they were never built.
 
 ## Breaking-change procedure
 
 1. Land the new tool or field alongside the old one.
-2. Mark the old one deprecated in its description — the model reads that.
+2. Mark the old one deprecated in its description: the model reads that.
 3. Ship at least one minor release with both.
 4. Remove in the next major, with a migration note in `CHANGELOG.md` giving the
    old name, the new name, and the argument mapping.
@@ -733,7 +733,7 @@ behaviours are pinned in code and are compatibility-relevant in their own right:
   named in [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml)
   with the exact spellings the portal uses. Upstream may rename a column without
   notice; `resource_map_live` revalidates the file against the portal and names what
-  changed. A drifted map is a bug fix, not a version bump — the tool surface is
+  changed. A drifted map is a bug fix, not a version bump: the tool surface is
   unchanged.
 
 ## Portal drift is not a version event
@@ -741,7 +741,7 @@ behaviours are pinned in code and are compatibility-relevant in their own right:
 Upstream portals may change ids, fields or availability at any time. That is handled by
 declaring reconfirmation points (the `surveyed` date in a resource map, the measured dates
 in [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md)) and by the drift signals in
-[`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md) — never by silently returning
+[`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md), never by silently returning
 less and never by a compatibility bump.
 
 Which fields a drift can change and which it cannot is written per tool in the tool
@@ -753,14 +753,14 @@ portal publishes are passed through and are not.
 
 The nine server specs uploaded on 2026-07-31 name **33 tools**. This table is the single
 place that says what happened to each. It exists because the per-spec § 0.1 blocks were
-built from GitHub issue #28 rather than from the specs' own § 5 lists, and two names —
-`listagriculturalcooperatives` and `liststopsbyarea` — were invisible until a review
+built from GitHub issue #28 rather than from the specs' own § 5 lists, and two names,
+`listagriculturalcooperatives` and `liststopsbyarea`, were invisible until a review
 compared the two.
 
 **None of the shipped names matches a prescribed name verbatim.** The specs used
 `searchdatasets`, `getdatasetdetails`, `findneareststops`; this family ships
 `search_tunisian_open_data`, `get_dataset_metadata`, `find_transport_stops`. Tool names are
-a breaking-change surface (see § Semantic versioning), so they were settled before v1 —
+a breaking-change surface (see § Semantic versioning), so they were settled before v1,
 but the rename was total, and this table is where it is recorded rather than assumed.
 
 `every_prescribed_tool_has_a_recorded_outcome` in `tests/conformance/tests/documented_counts.rs` asserts
@@ -777,8 +777,8 @@ cannot drift apart again.
 | `getdatasetdetails` | ships as **`get_dataset_metadata`** |
 | `getresourceschema` | ships as **`get_resource_schema`** |
 | `queryresourcerows` | ships as **`query_tabular_dataset`** |
-| `listthemes` | ships as **`list_themes`**, backed by `group_list` — `national_theme` is polluted with test values |
-| `listorganizations` | ships as **`list_organizations`**. Refused once on the grounds that search covered it; it does not — search matches dataset text, not publisher, and there was no way to learn a slug. Measured: 220 bodies nationally, 55 on agriculture |
+| `listthemes` | ships as **`list_themes`**, backed by `group_list`: `national_theme` is polluted with test values |
+| `listorganizations` | ships as **`list_organizations`**. Refused once on the grounds that search covered it; it does not: search matches dataset text, not publisher, and there was no way to learn a slug. Measured: 220 bodies nationally, 55 on agriculture |
 | `getdownloadlink` | **not built.** The URL is already on every resource in `get_dataset_metadata`; a tool returning one field of another tool's output is a round trip for nothing |
 
 ### MCP-02 — agriculture
@@ -794,7 +794,7 @@ cannot drift apart again.
 
 | Prescribed | Outcome |
 |---|---|
-| `searchstatisticalcubes` | ships as **`list_ins_cubes`** — 78 cubes |
+| `searchstatisticalcubes` | ships as **`list_ins_cubes`** (78 cubes) |
 | `listcubedimensions` | ships as **`describe_ins_cube`** |
 | `resolvedimensionelement` | ships as **`search_ins_indicators`**, over a 7,361-node tree |
 | `getobservations` | ships as **`get_ins_observations`** |
@@ -804,7 +804,7 @@ cannot drift apart again.
 
 | Prescribed | Outcome |
 |---|---|
-| `findneareststops` | ships as **`find_transport_stops`** — 10,902 stops over five pinned resources |
+| `findneareststops` | ships as **`find_transport_stops`** (10,902 stops over five pinned resources) |
 | `liststopsbyarea` | **merged into `find_transport_stops`**, whose radius argument is optional. Two tools would have been one tool twice |
 | `findtaxilines` | ships as **`find_taxi_lines`**, *text search only*. All 20 queryable resources consumed their header row into their single column name, so there are no origin, destination or line-id fields to filter on |
 
@@ -819,19 +819,19 @@ cannot drift apart again.
 
 | Prescribed | Outcome |
 |---|---|
-| `listenvironmentfiles` | ships as **`list_environment_inventories`** — seven agencies |
+| `listenvironmentfiles` | ships as **`list_environment_inventories`** (seven agencies) |
 | `queryenvironmentrecords` | ships as **`read_environment_inventory`** |
-| `getfilemetadata` | **not built. The decision holds; the reason it gave was an assertion.** It read *"the file list already carries the metadata"*, and the list does **not** carry two things the HTTP responses do: `Content-Length` and `Last-Modified`. Measured 2026-08-17 by requesting all seven workbooks: sizes run 17,377 to 38,390 bytes, and **every one reports the same `Last-Modified`, `Wed, 14 Jan 2026 14:43:54 GMT`, to the second.** That is a deploy stamp, not a revision date — a `getfilemetadata` returning it would hand a model a date it would read as *when this inventory was last updated*, which the portal does not know. Size is genuinely per-file, and `read_environment_inventory` already returns the row count, which is the figure a caller acts on. **Revisit when** the seven `Last-Modified` values stop being identical; `the_ministry_publishes_no_per_file_revision_date` in `environnement_live.rs` fails on exactly that |
+| `getfilemetadata` | **not built. The decision holds; the reason it gave was an assertion.** It read *"the file list already carries the metadata"*, and the list does **not** carry two things the HTTP responses do: `Content-Length` and `Last-Modified`. Measured 2026-08-17 by requesting all seven workbooks: sizes run 17,377 to 38,390 bytes, and **every one reports the same `Last-Modified`, `Wed, 14 Jan 2026 14:43:54 GMT`, to the second.** That is a deploy stamp, not a revision date: a `getfilemetadata` returning it would hand a model a date it would read as *when this inventory was last updated*, which the portal does not know. Size is genuinely per-file, and `read_environment_inventory` already returns the row count, which is the figure a caller acts on. **Revisit when** the seven `Last-Modified` values stop being identical; `the_ministry_publishes_no_per_file_revision_date` in `environnement_live.rs` fails on exactly that |
 | `refreshenvironmentcatalogue` | **not a tool**, for the same reason as MCP-03's |
 
 ### MCP-08 — industry · portal dead, subjects served generically
 
 | Prescribed | Outcome |
 |---|---|
-| `searchpetroleumcontracts` | **not built. The decision holds; its stated evidence did not reproduce.** Recorded as "64 datasets, 0 DataStore-active, 174 PDFs" from a query written `text:petrole OR text:hydrocarbure OR …` — and the `…` is unrecoverable, so the figure cannot be checked by anyone. Re-anchored 2026-08-17 on queries stated in full: the contracts themselves, `q=text:concession AND text:hydrocarbures`, are **12 datasets, 15 resources, 14 of them PDF, 0 queryable** — so a tool returning rows still has none. The wider subject, `q=text:petrole OR text:pétrole OR text:hydrocarbure`, is 32 datasets with **2** queryable resources, not zero: a barrel-price series and a filling-station list, neither of them a contract. Read with `read_pdf_resource`. Guarded by `decisions_live.rs` |
-| `getenergybalance` | **not built.** The decision stands; **the number behind it does not.** `text:energie` matches the CKAN *group title* "Industrie, Mines et Energie" through Solr's catch-all field, so the figure measures a group name rather than a subject. Recorded 2026-08-03 as 278; **re-measured 2026-08-17 as 275** under `q=text:energie`. Almost all files, almost no rows — that part re-measured true: 5 of 860 resources queryable |
-| `getminingproduction` | **not built.** Same decision, same artifact: `text:mine` lands on the same group. Recorded 2026-08-03 as 276; **re-measured 2026-08-17 as 274** under `q=text:mine`, against `text:energie`'s 275 — they converge because they are one group counted twice, which is what `decisions_live.rs` guards (the convergence, not either absolute figure) |
-| `getusefuladdresses` | **not built.** Under `q=text:adresse OR text:adresses`, 49 datasets and **26 of 62 resources queryable** (re-run 2026-08-17; recorded 53 and 26 on 2026-08-03) — the best of the four, and still served by `search_tunisian_open_data` + `read_tabular_resource` without a dedicated tool. Guarded by `decisions_live.rs` |
+| `searchpetroleumcontracts` | **not built. The decision holds; its stated evidence did not reproduce.** Recorded as "64 datasets, 0 DataStore-active, 174 PDFs" from a query written `text:petrole OR text:hydrocarbure OR …`, and the `…` is unrecoverable, so the figure cannot be checked by anyone. Re-anchored 2026-08-17 on queries stated in full: the contracts themselves, `q=text:concession AND text:hydrocarbures`, are **12 datasets, 15 resources, 14 of them PDF, 0 queryable**, so a tool returning rows still has none. The wider subject, `q=text:petrole OR text:pétrole OR text:hydrocarbure`, is 32 datasets with **2** queryable resources, not zero: a barrel-price series and a filling-station list, neither of them a contract. Read with `read_pdf_resource`. Guarded by `decisions_live.rs` |
+| `getenergybalance` | **not built.** The decision stands; **the number behind it does not.** `text:energie` matches the CKAN *group title* "Industrie, Mines et Energie" through Solr's catch-all field, so the figure measures a group name rather than a subject. Recorded 2026-08-03 as 278; **re-measured 2026-08-17 as 275** under `q=text:energie`. Almost all files, almost no rows. That part re-measured true: 5 of 860 resources queryable |
+| `getminingproduction` | **not built.** Same decision, same artifact: `text:mine` lands on the same group. Recorded 2026-08-03 as 276; **re-measured 2026-08-17 as 274** under `q=text:mine`, against `text:energie`'s 275: they converge because they are one group counted twice, which is what `decisions_live.rs` guards (the convergence, not either absolute figure) |
+| `getusefuladdresses` | **not built.** Under `q=text:adresse OR text:adresses`, 49 datasets and **26 of 62 resources queryable** (re-run 2026-08-17; recorded 53 and 26 on 2026-08-03), the best of the four, and still served by `search_tunisian_open_data` + `read_tabular_resource` without a dedicated tool. Guarded by `decisions_live.rs` |
 
 ### MCP-09 — register · not built, on content rather than reachability
 
@@ -840,10 +840,10 @@ cannot drift apart again.
 | `listpublicdatasets` | **not built.** Under `GET https://registre.data.gov.tn/fr/inventaire/jeux-de-donnees` (re-run 2026-08-17; the host answers about one time in five, so retry), the register holds **6 entries, 3 of them test records** (`jeu de données de test`, `jeu de données numéro 4`, `jeu de données n°2`). Three real datasets is not a catalogue |
 | `getdatasetinventorydetails` | **not built.** Same three records |
 | `searchinventorybytheme` | **not built.** Search over three records is a list |
-| `listopeninventories` | **not built, and it could only ever return nothing.** Under `GET .../fr/inventaire/jeux-de-donnees?status=open` (re-run 2026-08-17), the page returns **`0 Jeux de données trouvé(s)`** and every detail page reads `Donnée non ouverte`. This is an inventory of data that has *not* been opened, with a request workflow — not a data catalogue |
+| `listopeninventories` | **not built, and it could only ever return nothing.** Under `GET .../fr/inventaire/jeux-de-donnees?status=open` (re-run 2026-08-17), the page returns **`0 Jeux de données trouvé(s)`** and every detail page reads `Donnée non ouverte`. This is an inventory of data that has *not* been opened, with a request workflow, not a data catalogue |
 
 **The reason changed on 2026-08-15, and the distinction matters.** These were recorded as
-*blocked* — unreachable, `http=000` on six probes — which implies the tools would exist if
+*blocked* (unreachable, `http=000` on six probes), which implies the tools would exist if
 the host answered. They would not. The content was measured on 2026-08-01 and it is three
 health datasets, none of them open. Reachability is the *second* reason and it is real
 (HTTP 502 after five retries, twice, on 2026-08-15, matching the ~10 consecutive 502s
@@ -853,7 +853,7 @@ recorded in #34), but recording it first said something untrue about the decisio
 fifty non-test entries. Both are one request to check, attempted weekly by
 `registre_still_lists_nothing_open_and_almost_nothing_at_all` in `parked_live.rs`. Registre
 answers about one week in five: a week it is down or failing is skipped, and any other
-answer — a moved inventory, a failed pin — fails the check rather than passing in silence.
+answer (a moved inventory, a failed pin) fails the check rather than passing in silence.
 
 ### MCP-06 — interior · built 2026-08-15
 
@@ -864,12 +864,12 @@ division lookup, road-safety lookup.
 |---|---|
 | minimal discovery | ships as **`search_interior_datasets`** + **`get_interior_dataset`** |
 | administrative division lookup | **Built 2026-08-17 as `get_administrative_divisions`, after a refusal whose two stated reasons were both false.** The subset is **six** on a strict reading and **eight** including the municipality directory and governorate-capital coordinates, not two; and it has now been read. It is the most complete reference data on the portal: 24 governorates → delegations → imadas → municipalities, with coordinates for every governorate capital. The hazard the sampling exposed shaped the tool rather than blocking it: **the two primary datasets disagree, 264 delegations against 274**, differing in eight governorates and always in the same direction, so the tool returns both figures with the dataset that states each and never picks one. Was #60 |
-| road-safety lookup | **not built.** Re-measured 2026-08-17 across all 210 catalogue titles, matching `{accident, securite routiere, police/garde de la circulation, infractions routieres, accidents routiers}` accent-folded: **41 datasets, 29 of them naming 2013 or earlier, and 2015 is the newest year any title names.** A tool called `get_road_safety_statistics` promises a national, current lookup and would deliver a decade-old fragment — the `listagriculturalcooperatives` mistake with a different subject. **Re-check trigger:** the newest year moving past 2016 means the ministry resumed publishing and this should be rebuilt. Guarded weekly by `the_road_safety_subset_is_still_an_archive_rather_than_a_feed` in `decisions_live.rs` |
+| road-safety lookup | **not built.** Re-measured 2026-08-17 across all 210 catalogue titles, matching `{accident, securite routiere, police/garde de la circulation, infractions routieres, accidents routiers}` accent-folded: **41 datasets, 29 of them naming 2013 or earlier, and 2015 is the newest year any title names.** A tool called `get_road_safety_statistics` promises a national, current lookup and would deliver a decade-old fragment: the `listagriculturalcooperatives` mistake with a different subject. **Re-check trigger:** the newest year moving past 2016 means the ministry resumed publishing and this should be rebuilt. Guarded weekly by `the_road_safety_subset_is_still_an_archive_rather_than_a_feed` in `decisions_live.rs` |
 
 This spec was recorded as **blocked** until 2026-08-15, on the grounds that the portal did
 not answer. It answered the whole time. `TlsProfile::for_host` mapped
-`opendata.interieur.gov.tn` to the standard trust store, and its certificate — issued by
-the same Sectigo CA as the `data.gov.tn` hosts, with the same missing intermediate — was
+`opendata.interieur.gov.tn` to the standard trust store, and its certificate (issued by
+the same Sectigo CA as the `data.gov.tn` hosts, with the same missing intermediate) was
 refused. The intermediate had been vendored since M1. Nothing had ever asked this host for
 anything, so the profile table was never contradicted.
 
@@ -879,7 +879,7 @@ administrative hierarchy joined from the four datasets that publish it. Nothing 
 normalised across datasets, because 31 sampled datasets produced **30 distinct sets of
 column names**.
 
-**Two defects found while building the hierarchy tool**, both of the same family as #58 —
+**Two defects found while building the hierarchy tool**, both of the same family as #58,
 the server telling a caller that published data does not exist:
 
 - **Column names in a `<thead>` were being dropped.** The parser selected only `td`, so on a
@@ -892,7 +892,7 @@ the server telling a caller that published data does not exist:
   pages carry *"La version française n'est pas encore disponible. Veuillez consulter la
   version arabe."* 20 of those still offer a file, so a caller is served; the other five
   offer neither a table nor a file in French while their **Arabic** page carries a real
-  table — **6, 1, 1, 1 and 274 data rows**, three of them a single wide month-total line.
+  table: **6, 1, 1, 1 and 274 data rows**, three of them a single wide month-total line.
   (First published as *19, 15, 15, 15 and 287*, which were `<tr>` counts including each
   page's 12-row metadata strip and header row; all five are now re-derived from the portal
   by `the_documented_interior_census_and_its_arabic_row_counts_still_hold`.)
@@ -900,13 +900,13 @@ the server telling a caller that published data does not exist:
   for those five** and states the locale switch in a caveat, with `source.url` naming
   `/ar/catalog/…` rather than the page asked for. Their column names come back in Arabic,
   because they are the portal's own and nothing here translates them. The other 205 are
-  untouched — no second request, no caveat. Was #63.
+  untouched: no second request, no caveat. Was #63.
 
 ### Tools that exist and no spec asked for
 
 | Shipped | Why |
 |---|---|
-| `read_tabular_resource` | Only **192 of 5,157** national-catalog resources are row-queryable — **3.7%**, every resource enumerated 2026-08-17. Without this the other 96.3% are unreachable. Guarded by `decisions_live.rs` |
+| `read_tabular_resource` | Only **192 of 5,157** national-catalog resources are row-queryable (**3.7%**, every resource enumerated 2026-08-17). Without this the other 96.3% are unreachable. Guarded by `decisions_live.rs` |
 | `read_pdf_resource` | 419 PDF resources were recorded as a permanent gap. Measuring found **96% carry a text layer** |
 | `list_portals` | Three of the seven served portals are measurably flaky. A caller needs to know which are answering before believing an empty result |
 

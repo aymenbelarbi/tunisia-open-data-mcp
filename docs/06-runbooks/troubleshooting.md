@@ -1,10 +1,8 @@
 # Troubleshooting
 
 ## Purpose
-Symptom-first guide to the failures this family actually produces. Measured behaviour is
-recorded in `docs/07-reference/RECON-2026-08.md`.
-
----
+This guide starts from the symptom and covers the failures this family of servers
+produces. Measured behaviour is recorded in `docs/07-reference/RECON-2026-08.md`.
 
 ## On your own machine: the client and the first calls
 
@@ -70,8 +68,9 @@ mode, type or size.
 
 A tool call fails immediately with a retryable `budget_exceeded` error saying the server is busy, that it already has some number of tool calls in flight, or that a file could not be downloaded because the server already holds that many files.
 
-- **Cause.** One of the admission limits was reached (#161). `tool_calls_refused_busy` in the metrics snapshot counts these; `tool_calls_in_flight` and `download_bytes_held` show the load. A portal that answers slowly keeps its calls in flight until it answers or the ten-minute deadline passes, and the share per portal stops one such portal from taking every place.
-- **Fix.** Try again in a few seconds. If it is the usual load and not one stuck portal, raise `TN_MCP_MAX_IN_FLIGHT`, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` or `TN_MCP_MAX_FILES_HELD` ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#admission-limits)); each file held can be up to 32 MiB.
+**Cause.** One of the admission limits was reached (#161). `tool_calls_refused_busy` in the metrics snapshot counts these; `tool_calls_in_flight` and `download_bytes_held` show the load. A portal that answers slowly keeps its calls in flight until it answers or the ten-minute deadline passes, and the share per portal stops one such portal from taking every place.
+
+**Fix.** Try again in a few seconds. If it is the usual load and not one stuck portal, raise `TN_MCP_MAX_IN_FLIGHT`, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` or `TN_MCP_MAX_FILES_HELD` ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#admission-limits)); each file held can be up to 32 MiB.
 
 ## Where the logs are
 
@@ -95,8 +94,8 @@ family's own debug lines. It does not turn on the MCP library's dump of whole re
 results, which carry portal text: that needs `TN_LOG_UNTRUSTED=1` as well, and should be
 unset afterwards.
 
-Running the binary yourself is the fastest way to see a startup failure, because a client
-that cannot start a server often reports only that it disconnected:
+Running the binary yourself shows a startup failure directly, because a client that
+cannot start a server often reports only that it disconnected:
 
 ```sh
 echo '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
@@ -106,14 +105,12 @@ echo '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.
 It prints one line of JSON naming the protocol revisions the server supports, with its log
 lines on stderr around it.
 
----
-
 ## TLS: "unable to get local issuer certificate" on `*.data.gov.tn`
 
 **Cause.** The portal ships the wrong intermediate. The leaf `CN=*.data.gov.tn` is issued
 by `Sectigo Public Server Authentication CA DV R36`, but the server presents the unrelated
 legacy `Sectigo RSA Domain Validation Secure Server CA`. The chain cannot build. Browsers
-work only because they chase the AIA extension; **rustls does not**.
+work only because they chase the AIA extension; rustls does not.
 
 **Confirm it:**
 ```sh
@@ -129,17 +126,15 @@ openssl x509 -inform DER -in /tmp/inter.crt -noout -subject -dates
 It should be `Sectigo Public Server Authentication CA DV R36`, valid to 2036-03-21.
 
 **Never** set `danger_accept_invalid_certs` or pass `-k`. The `Safety guards` step of the
-local gate (`./scripts/ci-local.sh`) greps for these and fails. If the pin has expired or the portal has fixed its chain, update the pin — do not
+local gate (`./scripts/ci-local.sh`) greps for these and fails. If the pin has expired or the portal has fixed its chain, update the pin. Do not
 bypass verification.
 
 Affects MCP-01 and MCP-09 (both are `*.data.gov.tn`).
 
----
-
 ## TLS errors that are your network, not the portal
 
 Before treating any certificate failure as a portal defect, check whether something
-between you and the portal is re-terminating TLS — a corporate middlebox, or the egress
+between you and the portal is re-terminating TLS: a corporate middlebox, or the egress
 proxy used by some CI sandboxes. Those substitute their own chain, so what you are
 diagnosing is the middlebox.
 
@@ -151,7 +146,7 @@ cargo test -p tn-http --features live-tests --test live_tls
 env -u HTTPS_PROXY -u https_proxy cargo test -p tn-http --features live-tests --test live_tls
 ```
 
-Confirm what the peer actually presents:
+Confirm what the peer presents:
 
 ```sh
 echo | openssl s_client -connect catalog.agridata.tn:443 -servername catalog.agridata.tn 2>/dev/null \
@@ -168,10 +163,10 @@ The specific failure an intercepting proxy produces most often here:
 invalid peer certificate: Other(OtherError(NameConstraintViolation))
 ```
 
-The middlebox's CA carries **name constraints** — a permitted-subtree list bounding which
-domains it may issue for — and the portal you are reaching is outside it. rustls enforces
-name constraints; OpenSSL historically does not apply them to the same extent, so **curl
-succeeds against the same host that these servers reject**. That divergence is the
+The middlebox's CA carries name constraints, a permitted-subtree list bounding which
+domains it may issue for, and the portal you are reaching is outside it. rustls enforces
+name constraints; OpenSSL historically does not apply them to the same extent, so curl
+succeeds against the same host that these servers reject. That divergence is the
 signature: if `curl` returns 200 and `list_portals` reports the portal unavailable, this is
 almost certainly why.
 
@@ -194,7 +189,7 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_porta
 ```
 
 It did not always. Until `describe_with_causes` landed, the reason was the outermost
-message alone — *"transport failure contacting catalog.agridata.tn after 5 attempt(s)"* —
+message alone, *"transport failure contacting catalog.agridata.tn after 5 attempt(s)"*,
 which restates the question. `thiserror`'s `Display` prints one level, and the
 `e.to_string()` that built the diagnostic discarded the rest.
 
@@ -214,23 +209,23 @@ constraints more strictly. So:
 curl -sS -o /dev/null -w '%{http_code}\n' https://catalog.agridata.tn/api/3/action/status_show
 ```
 
-- **`200` from curl but `NameConstraintViolation` from the server** → the proxy's CA, not
-  the portal. Nothing to fix in this repository.
-- **Both fail** → the portal, or the network path to it. Keep going down this runbook.
+| curl | The server | The cause |
+|---|---|---|
+| `200` | `NameConstraintViolation` | The proxy's CA, not the portal. Nothing to fix in this repository |
+| fails | fails | The portal, or the network path to it. Keep going down this runbook |
 
 Do **not** "fix" this by switching the client to `tls_certs_only` with `webpki-roots`. It
-looks appealing — identical trust on every platform — but it excludes the system store
-entirely, so behind a proxy *every* host would fail, including the ones that work today.
+looks appealing, because trust would be identical on every platform, but it excludes the
+system store entirely, so behind a proxy every host would fail, including the ones that
+work today.
 The verifier choice in `tn_http::tls::build_client` records this decision; see its doc
-comment for how reqwest 0.13 actually selects a verifier (it is `tls_certs_only` that
-decides, **not** `tls_backend_rustls`).
-
----
+comment for how reqwest 0.13 selects a verifier (it is `tls_certs_only` that decides, not
+`tls_backend_rustls`).
 
 ## Portal returns HTTP 200 but the body is HTML, not JSON
 
 **Cause.** Almost certainly pointed at `www.agridata.tn`, which is a marketing CMS that
-answers **every path** with 200 HTML — including nonexistent ones. This is worse than a
+answers every path with 200 HTML, including paths that do not exist. This is worse than a
 404 because naive error handling treats it as success.
 
 **Fix.** Use `https://catalog.agridata.tn/api/3/action/`. Keep `www.agridata.tn` off the
@@ -238,8 +233,6 @@ host allowlist entirely.
 
 **Generalise:** always validate `Content-Type` and the CKAN `success` field, not just the
 status code.
-
----
 
 ## HTTP 404 from a CKAN action that should exist
 
@@ -253,11 +246,9 @@ Check in order:
    modern Action API, and reported 2.11.7 on 2026-12-11. Check the detected capability
    rather than assuming either.
 
----
-
 ## Connection reset on port 443
 
-**Expected** for `www.openculture.gov.tn` and `dataportal.ins.tn` — neither serves HTTPS at
+Expected for `www.openculture.gov.tn` and `dataportal.ins.tn`: neither serves HTTPS at
 all. This is not a TLS trust failure; the port is closed.
 
 Plaintext for these two hosts is declared in the compiled portal profiles
@@ -266,22 +257,18 @@ logs it once. If a code change forced HTTPS on them, this is the symptom. A depl
 must not use plaintext sets `TN_REFUSE_PLAINTEXT=1`, and these portals are then refused
 rather than reset; a remote server refuses them unless `TN_REFUSE_PLAINTEXT=0`.
 
-`agridata.tn` (apex, no `www.`) fails differently — its certificate covers `www.` only.
-
----
+`agridata.tn` (apex, no `www.`) fails differently: its certificate covers `www.` only.
 
 ## Intermittent connection failures
 
 | Portal | Behaviour | Handling |
 |---|---|---|
 | registre.data.gov.tn | 502 branded error page, seen on ~10 consecutive attempts | Retry with backoff; do not declare it down after one failure |
-| opendata.interieur.gov.tn | DNS round-robins 3 IPs; intermittent TCP resets | Retry; **use GET, never HEAD** — HEAD is reset |
+| opendata.interieur.gov.tn | DNS round-robins 3 IPs; intermittent TCP resets | Retry; use GET, never HEAD: HEAD is reset |
 | dataportal.ins.tn | Transient `503 DNS resolution failure` | Retry; succeeded immediately on second attempt during recon |
 
 If retries are exhausted, return a clear source-unavailable error. Do not serve stale rows
 as if they were live.
-
----
 
 ## `datastore_search_sql` is not available in any tool
 
@@ -293,8 +280,6 @@ endpoint, that code is wrong and `read_only.rs` fails the build for it.
 more. Re-tested 2026-08-17, the endpoint answers HTTP 200 with `"success": true`. A 500
 today is a portal problem worth reporting, not the documented state.
 
----
-
 ## "Resource is not queryable"
 
 **This is the majority case, not a bug.** Only 3.7% of national-catalog resources are
@@ -304,18 +289,14 @@ and point at `read_tabular_resource`.
 If the tool returns an *error* instead of that structured response, the degradation path
 has regressed.
 
----
-
 ## Row data looks wrong: one column containing whole lines
 
 **Known upstream defect.** Transport's `taxis-collectifs` table consumed its header row as
-a column name — the field id is the literal string
+a column name: the field id is the literal string
 `"LIGNE:ARIANA- X20 -CITE ELBASATIN BELM'NIHLA-CENTRE COMMERCIAL"`.
 
 Not fixable from our side. The parser should flag low header confidence rather than
 presenting the dump as tidy data.
-
----
 
 ## Numbers arriving as strings
 
@@ -323,34 +304,26 @@ presenting the dump as tidy data.
 `text`**, including `valeur`. Parse numerically from the string; do not trust the declared
 DataStore type.
 
----
-
 ## Field name lookups failing on openculture
 
-At least one field id contains a stray space — `Nombre_de _emprunteurs`. Field ids must be
+At least one field id contains a stray space: `Nombre_de _emprunteurs`. Field ids must be
 used verbatim as returned by the schema call, never reconstructed or normalised.
-
----
 
 ## INS: garbled text in cube names or descriptions
 
 **Expected.** Cube names contain literal `&#x9;` tab entities and descriptions contain
-mojibake — a stray Arabic combining mark inside the French word `Cِette`. Normalise
+mojibake: a stray Arabic combining mark inside the French word `Cِette`. Normalise
 whitespace for display; never let a decoding failure drop the whole response.
-
----
 
 ## Theme list is full of UUIDs and `ntheme_test`
 
 The code is reading `national_theme`, which is polluted with raw UUIDs and test data
 (`ntheme_test` on 151 datasets). Switch to `group_list`, which returns clean slugs.
 
----
-
 ## industrie portal returns HTTP 503 on everything
 
 **Expected as of 2026-08-17**, when it was last re-measured: 503 on every path, eleven
-consecutive times, with a 798-byte generic maintenance page. The portal is parked — the
+consecutive times, with a 798-byte generic maintenance page. The portal is parked; the
 datasets are reachable through MCP-01, where `ministere-industrie` holds 221. See
 `docs/02-server-specs/MCP-08-data-industrie-gov-tn-8.md`.
 

@@ -17,17 +17,17 @@ request on 2026-08-01.** Evidence and re-verification commands are in
 | openculture | `http://www.openculture.gov.tn/api/3/action/` | 2.11.7 (2.5.3 until 2026) | 328 |
 
 Locale prefixes (`/fr/api/3/action/`) work on all four but are unnecessary. **`/en/` returns
-404** on data.gov.tn and agridata — only `fr` and `ar` locales exist.
+404** on data.gov.tn and agridata: only `fr` and `ar` locales exist.
 
-## Hosts that are NOT APIs — do not use
+## Hosts that are not APIs: do not use
 
 | Host | What it actually is |
 |---|---|
-| `http://www.agridata.tn/api/3/action/` | Marketing CMS. Returns **HTTP 200 HTML for every path**, including nonexistent ones — worse than a 404 |
+| `http://www.agridata.tn/api/3/action/` | Marketing CMS. Returns **HTTP 200 HTML for every path**, including paths that do not exist, which is worse than a 404 |
 | `http://data.transport.tn/api/3/action/` | Portal front-end. Returns 404; the API is on `catalogue-data.transport.tn` |
 | `http://www.openculture.gov.tn/apiaction/` | Does not exist (404). A typo for `/api/3/action/` |
 | `http://data.industrie.gov.tn/*` | HTTP 503 on every path as of 2026-08-17; cause not observable from outside. The Drupal-with-a-dead-database reading was refuted |
-| `http://catalog.industrie.gov.tn` | Resolves (`193.95.63.137`); 301s each of its 20 resource URLs to itself — verified 2026-08-17 |
+| `http://catalog.industrie.gov.tn` | Resolves (`193.95.63.137`); 301s each of its 20 resource URLs to itself (verified 2026-08-17) |
 
 ## CKAN Action API endpoints used
 
@@ -41,7 +41,7 @@ organization_list  group_list      datastore_search
 of `package_search`, not a separate endpoint.
 
 **`datastore_search_sql` is excluded**, because arbitrary SQL from a model is an
-injection surface. Do not implement it, and do not build a SQL guard for it — the way to
+injection surface. Do not implement it, and do not build a SQL guard for it: the way to
 not need a guard is to not open the surface.
 
 It was *also* broken when that was decided: HTTP 500 with an HTML error page on
@@ -49,20 +49,20 @@ It was *also* broken when that was decided: HTTP 500 with an HTML error page on
 nothing about the exclusion and everything about how it should be described.
 
 **Write operations are excluded family-wide**: every CKAN write action, any authenticated
-write, and `ajax_rating` — a plain GET on `opendata.interieur.gov.tn` that records a
-dataset rating, which is a write no CKAN-shaped list would ever have caught.
+write, and `ajax_rating`. That one is a plain GET on `opendata.interieur.gov.tn` that records a
+dataset rating, a write no CKAN-shaped list would ever have caught.
 
 The enumerated list is `FORBIDDEN` in
 [`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs), and
 it is deliberately not repeated here. This paragraph used to spell out seven of the ten
-entries — including omitting `ajax_rating`, the one entry that makes the list stop being
+entries. It omitted `ajax_rating`, the one entry that makes the list stop being
 CKAN-shaped, and so the one a reader consulting a ban list most needs to see. A list that
 is seven-tenths right reads exactly like a complete one.
 
 ### Which tool calls which endpoint
 
-The table a maintainer actually needs when a portal changes, last verified against the tree
-on 2026-12-18. **Requests** is what one call costs at default arguments — the column that
+The table a maintainer needs when a portal changes, last verified against the tree
+on 2026-12-18. **Requests** is what one call costs at default arguments: the column that
 says which tools are cheap to retry and which are not.
 
 Not counted below: a call to a portal that is unavailable, and has not been checked for
@@ -73,7 +73,7 @@ and is answered at once.
 
 | Tool | Endpoints | Requests |
 |---|---|---|
-| `list_portals` | none — reports each portal as last checked; waits up to 3 s for portals still on their first check | 0 |
+| `list_portals` | none: it reports each portal as last checked; waits up to 3 s for portals still on their first check | 0 |
 | `list_themes` | `group_list` | 1 |
 | `list_organizations` | `organization_list` | 1 |
 | `search_tunisian_open_data` | `package_search` | 1 |
@@ -101,7 +101,7 @@ resource once.
 Two of these are worth knowing before calling them at scale.
 
 `list_climate_stations` reads each station's own vocabulary, because the stations share a
-schema and **not** a vocabulary — a baked list was wrong for sixteen stations out of
+schema and **not** a vocabulary: a baked list was wrong for sixteen stations out of
 seventeen. `n` is the number of `station-climatique-*` datasets with a DataStore-active
 resource: **19** in the 2026-08-03 survey, of which **17** carry the long format. The other
 two are listed with an empty `measurements` array and named in a caveat, because dropping
@@ -149,7 +149,7 @@ The CKAN client also implements `organization_show` and `group_show`, which no t
 - `sort=Date desc` with a row cap, for `get_climate_observations`: the cap then keeps the
   *recent* observations rather than an arbitrary window.
 
-Filters are **equality and full text only**. There are no comparisons — date ranges are
+Filters are **equality and full text only**. There are no comparisons: date ranges are
 filtered in this process, not upstream, because the SQL endpoint that would provide them
 is the one this family refuses to open. For `get_climate_observations` a `from` older than
 the newest 2,000 rows is reached by `offset` paging of the newest-first listing: up to 5
@@ -161,7 +161,7 @@ caveat, which also names the failure kind when an older page did not answer: the
 read are kept. Rows are ordered by `Date` then `_id` so pages do not overlap. Without `from` one
 page is read.
 
-## DCAT export (data.gov.tn, agridata, openculture — **not** transport)
+## DCAT export (data.gov.tn, agridata, openculture; **not** transport)
 
 `dcat_json_interface` is installed on three of the four CKAN portals.
 
@@ -178,13 +178,13 @@ not to save requests.
 /api/3/action/dcat_datasets_list   199 KB
 ```
 
-`/catalog.json` returns 500 — do not use it. Gate all of these on the detected `dcat_bulk`
+`/catalog.json` returns 500: do not use it. Gate all of these on the detected `dcat_bulk`
 capability (the `dcat_json_interface` extension).
 
 ## Non-CKAN sources
 
-### INS statistics — `dataportal.ins.tn`
-Plain XML over HTTP on WCF. **HTTP only** — port 443 resets. POST required.
+### INS statistics: `dataportal.ins.tn`
+Plain XML over HTTP on WCF. **HTTP only**: port 443 resets. POST required.
 
 ```
 POST http://dataportal.ins.tn/WebApi/GetData
@@ -200,7 +200,7 @@ Existence oracle: `GET` on a real operation returns `Method not allowed`; on a f
 Reference material: `http://dataportal.ins.tn/en/API` (JS-rendered shell) and a 79-page
 user guide at `http://dataportal.ins.tn/en/UserGuide/Download` (PDF, 1.7 MB).
 
-### Environment files — `environnement.gov.tn`
+### Environment files: `environnement.gov.tn`
 ```
 https://www.environnement.gov.tn/open-data                              listing page (HTML)
 https://www.environnement.gov.tn/fileadmin/Contenu/inventaire_donnees/  the 7 xlsx files
@@ -208,7 +208,7 @@ https://www.environnement.gov.tn/?type=1533906435                       TYPO3 si
 ```
 The previously documented `/fileadmin/Contenu/Open-Data/` **403s and is unused**.
 
-### Interior — `opendata.interieur.gov.tn`
+### Interior: `opendata.interieur.gov.tn`
 Custom CakePHP, no API. Named-parameter routes:
 ```
 /fr/datas/index
@@ -217,7 +217,7 @@ Custom CakePHP, no API. Named-parameter routes:
 /fr/datas/index/categorie:7
 ```
 
-### Register — `registre.data.gov.tn`
+### Register: `registre.data.gov.tn`
 Django, no API. No server is built for it. Same broken TLS chain as data.gov.tn.
 ```
 /fr/inventaire/jeux-de-donnees
@@ -230,11 +230,11 @@ Django, no API. No server is built for it. Same broken TLS chain as data.gov.tn.
 
 | Host | TLS |
 |---|---|
-| catalog.data.gov.tn, registre.data.gov.tn | HTTPS, **broken chain — pin the Sectigo intermediate** |
+| catalog.data.gov.tn, registre.data.gov.tn | HTTPS, **broken chain: pin the Sectigo intermediate** |
 | catalog.agridata.tn, www.environnement.gov.tn | HTTPS, valid |
 | catalogue-data.transport.tn | HTTPS, valid when last reached (2026-10-05); **443 resets after the ClientHello and 80 times out since 2026-10-12** (`KNOWN-LIMITATIONS.md`) |
-| www.openculture.gov.tn | **HTTP only** — 443 resets |
-| dataportal.ins.tn | **HTTP only** — 443 resets |
+| www.openculture.gov.tn | **HTTP only**: 443 resets |
+| dataportal.ins.tn | **HTTP only**: 443 resets |
 | agridata.tn (apex) | Certificate covers `www.` only |
 
 ## Maintainer note
