@@ -14,6 +14,7 @@
       "properties": {
         "id": {
           "description": "An `id` from a `search` result, copied exactly.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -232,6 +233,7 @@
         },
         "query": {
           "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are French, sometimes Arabic:\n`barrage`, not `dam`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -591,6 +593,7 @@
         },
         "query": {
           "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are French, sometimes Arabic:\n`barrage`, not `dam`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -950,6 +953,7 @@
         },
         "query": {
           "description": "Narrow by substring against the dataset title, case-insensitively.\n\nThe subject terms are broad on purpose; this is how a caller gets from\n\"water\" to \"barrages in Bizerte\". Titles are French, sometimes Arabic:\n`barrage`, not `dam`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -1283,13 +1287,14 @@
       "readOnlyHint": true,
       "title": "Get climate observations"
     },
-    "description": "Fetch hourly weather readings from one Tunisian climate station, optionally narrowed to a measurement and a date range. Values are returned as numbers with their unit; readings the portal stores as non-numeric text are excluded and counted rather than coerced. Take the measurement name from list_climate_stations: stations do not share a vocabulary, and a name matching more than one of theirs is an error listing the candidates rather than a silent choice between them. A name the station does not use returns no observations and says what it does record. Without `from` one page of at most 2,000 rows, the newest, is read; with `from` the tool reads back at most 5 pages and reports `oldest_observation_read` and `window_start_reached`, so a window that starts earlier is stated as not reached rather than answered as complete. Bounds and `observed_at` are the portal's own clock times; `Z` is not converted. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Fetch hourly weather readings from one Tunisian climate station, optionally narrowed to a measurement and a date range. Values are returned as numbers with their unit; readings the portal stores as non-numeric text are excluded and counted rather than coerced. Take the measurement name from list_climate_stations: stations do not share a vocabulary, and a name matching more than one of theirs is an error listing the candidates rather than a silent choice between them. A name the station does not use returns no observations and says what it does record. Without `from` one page of at most 2,000 rows, the newest, is read; with `from` the tool reads back at most 5 pages and reports `oldest_observation_read` and `window_start_reached`, so a window that starts earlier is stated as not reached rather than answered as complete. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "from": {
-          "description": "Earliest observation, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`, as the portal's own clock\ntime (it states no zone): a trailing `Z` is not converted. Filtered here, not upstream,\nso a `from` older than the newest page is reached by reading older pages, at most 5 per\ncall. The result states `oldest_observation_read` and `window_start_reached`.",
+          "description": "Earliest observation to return, `YYYY-MM-DD` or a full\n`YYYY-MM-DD HH:MM:SS`.\n\nCompared as text, which is exact for this format because it sorts\nchronologically. Filtering happens here, not upstream: the DataStore has\nno comparison operators, so a `from` older than the newest page is reached by\nreading older pages, at most 5 pages in one call.\nThe result states `oldest_observation_read` and `window_start_reached`.",
+          "maxLength": 256,
           "pattern": "^\\d{4}(-\\d{2}(-\\d{2}([ T]\\d{2}:\\d{2}:\\d{2}Z?)?)?)?$",
           "type": [
             "string",
@@ -1308,6 +1313,7 @@
         },
         "measurement": {
           "description": "Measurement name, as `list_climate_stations` reports it for this station.\n\nMatched against the station's own `nom_fr` values, case- and\naccent-insensitively, so `temperature` reaches `Température`. Stations do\n**not** share a vocabulary: a name matching more than one of this\nstation's measurements is an error listing them, and a name it does not\nuse returns no observations plus a caveat naming what it does record.\nOmit for every measurement the station holds.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -1324,10 +1330,12 @@
         },
         "station": {
           "description": "Station to read, as a slug or any distinctive part of one.\n\nFrom `list_climate_stations`. Matching more than one station is an\nerror naming the candidates rather than a silent choice between them.",
+          "maxLength": 256,
           "type": "string"
         },
         "to": {
           "description": "Latest observation to return, same formats as `from`.",
+          "maxLength": 256,
           "pattern": "^\\d{4}(-\\d{2}(-\\d{2}([ T]\\d{2}:\\d{2}:\\d{2}Z?)?)?)?$",
           "type": [
             "string",
@@ -1655,6 +1663,7 @@
       "properties": {
         "dataset": {
           "description": "Dataset UUID or slug, from a search result, with the `portal` that result named.\nPrefer the UUID: a slug can name another dataset on another portal.",
+          "maxLength": 256,
           "type": "string"
         },
         "portal": {
@@ -2103,6 +2112,7 @@
         },
         "resource_id": {
           "description": "Resource UUID, from `get_dataset_metadata`.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -2447,6 +2457,7 @@
       "properties": {
         "query": {
           "description": "Substring to match against the station name, case-insensitively.\n\nOmit to list all of them. Matching is substring because the names are\nlong portal slugs nobody types exactly. The slugs are French, built from place\nnames: search `beja` or `tibar`, not an English word.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -3649,8 +3660,10 @@
         "fields": {
           "description": "Columns to return. Empty or absent returns all.",
           "items": {
+            "maxLength": 256,
             "type": "string"
           },
+          "maxItems": 16,
           "type": [
             "array",
             "null"
@@ -3658,6 +3671,7 @@
         },
         "filters": {
           "additionalProperties": {
+            "maxLength": 256,
             "type": [
               "string",
               "number",
@@ -3665,6 +3679,7 @@
             ]
           },
           "description": "Exact-match column filters, as `{\"column\": \"value\"}`, by the column names this tool\nreturns. A control character in a name is shown, and accepted, written `\\u{82}`,\nhere and in `fields` and `sort`.\n\nCKAN's DataStore supports equality and full text only: no comparisons. Its SQL\nendpoint would add them and is not used by design: SQL written by a model is an\ninjection surface.",
+          "maxProperties": 16,
           "type": [
             "object",
             "null"
@@ -3705,6 +3720,7 @@
         },
         "query": {
           "description": "Full-text search within the resource, in the language of its rows, usually\nFrench or Arabic: translate an English word first.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -3712,10 +3728,12 @@
         },
         "resource_id": {
           "description": "Resource UUID, from `get_dataset_metadata`.",
+          "maxLength": 256,
           "type": "string"
         },
         "sort": {
           "description": "Sort expression, such as `annee desc`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -4098,6 +4116,7 @@
         },
         "resource_id": {
           "description": "Resource UUID, from `get_dataset_metadata`.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -4427,10 +4446,12 @@
         },
         "resource_id": {
           "description": "Resource UUID, from `get_dataset_metadata`.",
+          "maxLength": 256,
           "type": "string"
         },
         "sheet": {
           "description": "Sheet to read, for a workbook, matched ignoring case. Omitted, the first sheet\nwith rows is read, and the result lists the others in `sheets`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -4758,6 +4779,7 @@
       "properties": {
         "query": {
           "description": "What to look for. Matches French and Arabic titles, descriptions and tags, so\nwrite it in French or Arabic, translating an English query first: `eau`, not\n`water`.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -5014,6 +5036,7 @@
         },
         "format": {
           "description": "Resource format, such as `CSV`, `XLSX` or `XLS`. Matches datasets\nhaving at least one resource in that format.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -5040,6 +5063,7 @@
         },
         "organization": {
           "description": "Publisher slug from `list_organizations`, for example `ministere-industrie`.\nKeeps only that publisher's datasets.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -5061,6 +5085,7 @@
         },
         "query": {
           "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together. The portals treat accents inconsistently —\n`pêche` and `peche` find different datasets — so a common catalogue word\nis searched under every spelling the catalogues use, listed in the\nresult's `spellings_searched`; write accents where you know them. Write it in\nFrench or Arabic, translating English first: `eau` or `مياه`, not `water`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -5068,6 +5093,7 @@
         },
         "spatial_level": {
           "description": "Geographic level, lowercase English such as `national`. Present on ~7.2% of the\nnational catalog's datasets in 2026-08; unmeasured elsewhere.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -5075,6 +5101,7 @@
         },
         "spatial_name": {
           "description": "Geographic name, matched exactly as the publisher wrote it: mostly French in the\npublisher's own spelling on 2026-12-11 (`Mednine`, `Kbelli`), Arabic for\nnationwide scope. A governorate is matched under its French and Arabic names and the\nspellings the catalogue used on 2026-12-11; a dataset filed under any other spelling\nis not found. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage on the other three portals is\nunmeasured — see the caveat any filtered result carries.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -5083,6 +5110,7 @@
         "tags": {
           "description": "Tags, written exactly as `get_dataset_metadata` shows them: case and accents\ncount. A dataset must carry every one given. At most 10.",
           "items": {
+            "maxLength": 256,
             "type": "string"
           },
           "maxItems": 10,
@@ -5093,6 +5121,7 @@
         },
         "temporal_frequency": {
           "description": "Update frequency, such as `monthly` or `annual`. Present on ~21.7% of the national\ncatalog's datasets in 2026-08; unmeasured elsewhere.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -5100,6 +5129,7 @@
         },
         "theme": {
           "description": "Theme slug from `list_themes`, for example\n`agriculture-ressources-hydrauliques-et-peche-maritime`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"

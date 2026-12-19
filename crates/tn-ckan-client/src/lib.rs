@@ -75,7 +75,9 @@ pub mod models;
 mod mcp;
 
 pub use capabilities::{Capabilities, StatusShow};
-pub use client::{CkanClient, CkanClientConfig, DatastoreQuery, SearchQuery};
+pub use client::{
+    CkanClient, CkanClientConfig, DatastoreQuery, MAX_OFFSET, MAX_PAGE_ROWS, SearchQuery,
+};
 pub use error::CkanError;
 pub use models::{
     CkanEnvelope, DatastoreField, DatastoreSearchResult, Group, Organization, Package,

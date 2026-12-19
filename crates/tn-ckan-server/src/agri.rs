@@ -270,6 +270,7 @@ pub struct DataArgs {
     /// "water" to "barrages in Bizerte". Titles are French, sometimes Arabic:
     /// `barrage`, not `dam`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
 
     /// How many tables to describe, 1–25. Defaults to 10.

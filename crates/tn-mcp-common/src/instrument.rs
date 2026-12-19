@@ -235,15 +235,17 @@ where
     let mut context = context;
     let mut adjusted = Vec::new();
     let refused = declared.and_then(|declared| {
-        unknown_arguments(&tool, &accepted, context.arguments.as_ref()).or_else(
-            || match into_range(declared, context.arguments.as_mut()) {
+        unknown_arguments(&tool, &accepted, context.arguments.as_ref()).or_else(|| {
+            match within_limits(declared, context.arguments.as_ref())
+                .and_then(|()| into_range(declared, context.arguments.as_mut()))
+            {
                 Ok(notes) => {
                     adjusted = notes;
                     None
                 }
                 Err(failure) => Some(failure),
-            },
-        )
+            }
+        })
     });
 
     // A call over the in-flight cap, or over its portal's share, is refused here, before the
@@ -518,6 +520,23 @@ fn unknown_arguments(
         ))
         .suggesting(takes(accepted)),
     )
+}
+
+/// Strings, lists and maps over the size their schema declares are refused before the
+/// tool runs (#213); see [`crate::limits`].
+fn within_limits(
+    tool: &rmcp::model::Tool,
+    arguments: Option<&rmcp::model::JsonObject>,
+) -> Result<(), crate::ToolFailure> {
+    let (Some(arguments), Some(properties)) = (
+        arguments,
+        tool.input_schema
+            .get("properties")
+            .and_then(serde_json::Value::as_object),
+    ) else {
+        return Ok(());
+    };
+    crate::limits::check(properties, arguments)
 }
 
 /// A schema keyword's number, if the property states one.

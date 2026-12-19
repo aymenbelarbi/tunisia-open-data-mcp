@@ -129,6 +129,7 @@ pub struct FindArgs {
     /// be typed the way it is stored. Names are in French or Arabic, as the portal
     /// wrote them: `musée`, not `museum`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
     /// Latitude of a point to search near, in decimal degrees.
     ///

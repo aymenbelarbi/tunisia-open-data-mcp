@@ -14,6 +14,7 @@
       "properties": {
         "id": {
           "description": "An `id` from a `search` result, copied exactly.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -482,6 +483,7 @@
       "properties": {
         "agency": {
           "description": "Agency code from `list_environment_inventories`, e.g. `ANGED`.",
+          "maxLength": 256,
           "type": "string"
         },
         "limit": {
@@ -505,6 +507,7 @@
         },
         "sheet": {
           "description": "Sheet to read, matched ignoring case. Omitted, the first sheet with rows is read,\nand the result lists the others in `sheets`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -805,6 +808,7 @@
       "properties": {
         "query": {
           "description": "An agency's acronym (`ANGED`, `ONAS`) or a French word from an inventory's file\nname or label. An English topic matches nothing: translate it into the agency that\ncovers it, as this server's instructions list them.",
+          "maxLength": 256,
           "type": "string"
         }
       },

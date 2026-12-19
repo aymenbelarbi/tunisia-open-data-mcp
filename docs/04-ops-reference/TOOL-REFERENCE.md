@@ -24,6 +24,7 @@ tool list for five minutes.
 - [What no tool does](#what-no-tool-does)
 - [What every result carries](#what-every-result-carries)
 - [Paging](#paging)
+- [Argument size limits](#argument-size-limits)
 - [Conventions and exceptions](#conventions-and-exceptions)
 - [What each tool does to the data](#what-each-tool-does-to-the-data)
 - [When a call fails](#when-a-call-fails)
@@ -173,6 +174,16 @@ Paging is by offset and keeps no state on the server.
   one reads each portal resource once.
 
 The contract is in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#paging).
+
+## Argument size limits
+
+Every text argument takes at most 256 characters (counted as characters, so Arabic is not
+penalised). A list takes at most 16 entries, except `tags` (10) and `indicators` (20), and each
+entry at most 256 characters. `filters` takes at most 16 columns, each column name and value at
+most 256 characters. The limits are in each tool's input schema as `maxLength`, `maxItems` and
+`maxProperties`. A call over one is refused before anything is run, as `invalid_arguments`
+naming the argument and the limit; shorten it and call again. The reasons and the full table
+are in the [security model](../01-program/SECURITY-MODEL.md#argument-size-limits-213).
 
 ## Conventions and exceptions
 

@@ -334,8 +334,8 @@ impl CkanClient {
                 capability: "datastore_search",
             });
         }
-        let limit = limit.to_string();
-        let offset = offset.to_string();
+        let limit = limit.min(MAX_PAGE_ROWS).to_string();
+        let offset = offset.min(MAX_OFFSET).to_string();
         self.call(
             "datastore_search",
             &[
@@ -631,8 +631,8 @@ impl DatastoreQuery {
     fn params(&self, resource_id: &str) -> Vec<(&'static str, String)> {
         let mut params = vec![
             ("resource_id", resource_id.to_owned()),
-            ("limit", self.limit.to_string()),
-            ("offset", self.offset.to_string()),
+            ("limit", self.limit.min(MAX_PAGE_ROWS).to_string()),
+            ("offset", self.offset.min(MAX_OFFSET).to_string()),
         ];
         if let Some(filters) = self.filters_json() {
             params.push(("filters", filters));
@@ -667,6 +667,17 @@ mod query_tests {
             .iter()
             .find(|(k, _)| *k == key)
             .map(|(_, v)| v.as_str())
+    }
+
+    #[test]
+    fn paging_values_are_clamped_to_the_documented_maxima() {
+        let params = DatastoreQuery::new(u32::MAX).offset(u32::MAX).params("r1");
+        assert_eq!(find(&params, "limit"), Some("5000"));
+        assert_eq!(find(&params, "offset"), Some("1000000"));
+        // Values inside the maxima pass through untouched.
+        let params = DatastoreQuery::new(500).offset(31_000).params("r1");
+        assert_eq!(find(&params, "limit"), Some("500"));
+        assert_eq!(find(&params, "offset"), Some("31000"));
     }
 
     #[test]
@@ -713,6 +724,21 @@ mod query_tests {
         );
     }
 }
+
+/// The most rows one request asks a portal for, whatever the caller passed (#213).
+///
+/// Applied to `rows`, `limit` and `facet.limit` where the request is built, so a new caller
+/// of this client cannot ask a portal for an unbounded page. The largest page any tool in
+/// this repository asks for is 2,000 rows (a climate station); a CKAN portal's own ceiling
+/// is 1,000 for `package_search` and 32,000 for `datastore_search`, so a request above the
+/// first is the portal's to trim.
+pub const MAX_PAGE_ROWS: u32 = 5_000;
+
+/// The furthest `start` or `offset` one request asks for, whatever the caller passed.
+///
+/// The largest resource seen on these portals has about 31,000 rows; the cap is thirty
+/// times that, so it never refuses a real page and still bounds a request.
+pub const MAX_OFFSET: u32 = 1_000_000;
 
 /// Parameters for [`CkanClient::package_search`].
 #[derive(Debug, Clone)]
@@ -818,8 +844,8 @@ impl SearchQuery {
     #[must_use]
     pub fn params(&self) -> Vec<(&'static str, String)> {
         let mut params: Vec<(&'static str, String)> = vec![
-            ("rows", self.rows.to_string()),
-            ("start", self.start.to_string()),
+            ("rows", self.rows.min(MAX_PAGE_ROWS).to_string()),
+            ("start", self.start.min(MAX_OFFSET).to_string()),
         ];
         if let Some(q) = &self.q {
             params.push(("q", q.clone()));
@@ -843,7 +869,7 @@ impl SearchQuery {
                 .join(",");
             params.push(("facet", "true".to_owned()));
             params.push(("facet.field", format!("[{fields}]")));
-            params.push(("facet.limit", self.facets.1.to_string()));
+            params.push(("facet.limit", self.facets.1.min(MAX_PAGE_ROWS).to_string()));
         }
         params
     }
@@ -909,6 +935,24 @@ mod search_query_tests {
         // byte-for-byte what every recorded fixture was captured against.
         let query = SearchQuery::default().filter("organization:\"sonede\"");
         assert_eq!(fq_of(&query).as_deref(), Some("organization:\"sonede\""));
+    }
+
+    #[test]
+    fn search_paging_values_are_clamped_to_the_documented_maxima() {
+        let params = SearchQuery::default()
+            .rows(u32::MAX)
+            .start(u32::MAX)
+            .faceting("res_format", u32::MAX)
+            .params();
+        let find = |key: &str| {
+            params
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, v)| v.as_str())
+        };
+        assert_eq!(find("rows"), Some("5000"));
+        assert_eq!(find("start"), Some("1000000"));
+        assert_eq!(find("facet.limit"), Some("5000"));
     }
 
     #[test]

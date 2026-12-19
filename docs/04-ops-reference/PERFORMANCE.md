@@ -76,7 +76,9 @@ holds the new counts.
 One count in both files was updated by hand on 2026-12-19, not re-measured with the rest: the
 `tools_list_bytes` of the six handshake cases rose by 210 bytes when `read_tabular_resource` gained
 the keys and the sentence that name its [table preview](TABLE-PREVIEW.md) (#445). The new values
-are the ones the count test measured. The timings in the files are still those of the first run.
+are the ones the count test measured. The timings in the files are still those of the first run. They were updated by hand again on
+2026-12-19 for #213: the same six counts rose by 353 bytes when every text, list and map argument
+began to advertise its size limit.
 
 What the first numbers show (release build; loopback portals; counts exact, timings approximate):
 

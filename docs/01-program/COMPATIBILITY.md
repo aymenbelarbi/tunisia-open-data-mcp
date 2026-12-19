@@ -153,7 +153,7 @@ conformance test that fails when the line that sets it is removed:
   since M11 it carries structure and no prose: every `description` and `title` keyword is
   dropped, and the caveat union is the list of its six tags. The prose was written for
   maintainers (Rust paths among it) and made the bundled server's tool list 136 KB;
-  `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 93,750 bytes for the bundled server on 2026-12-19) and fails on any Rust path
+  `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 94,300 bytes for the bundled server on 2026-12-19) and fails on any Rust path
   in what a client is sent. What fields mean is in tool descriptions, the server's
   instructions, the README, the
   [tool reference](../04-ops-reference/TOOL-REFERENCE.md#what-every-result-carries), and each
@@ -171,8 +171,12 @@ conformance test that fails when the line that sets it is removed:
   decision 4). 2026-12-19, #445: naming the [table preview](../04-ops-reference/TABLE-PREVIEW.md)
   page on `read_tabular_resource` adds 210 bytes to each program that lists the tool (five of
   the eight), 124 for two `_meta` keys and 86 for one sentence of description. Their budgets rose
-  by 200 to 250 bytes. Earlier raises, each with its measurement, are in the comment above
-  `LIST_BUDGET`.
+  by 200 to 250 bytes. 2026-12-19, #213: every free-text, list and map argument now advertises
+  `maxLength`, `maxItems` or `maxProperties` ([argument limits](../04-ops-reference/TOOL-REFERENCE.md#argument-size-limits)),
+  which adds 44 to 480 bytes per program (94,204 bytes for the bundled server); the budgets rose
+  by 50 to 150 bytes above that. A schema that only adds a bound is a tightening for a caller
+  that sent more than 256 characters, 16 entries or 16 filters, and no recorded legitimate call
+  did. Earlier raises, each with its measurement, are in the comment above `LIST_BUDGET`.
 
 ## Paging
 

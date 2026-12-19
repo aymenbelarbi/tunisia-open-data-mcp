@@ -67,6 +67,7 @@ pub mod error;
 pub mod filters;
 pub mod id;
 pub mod instrument;
+pub mod limits;
 pub mod number;
 pub mod portable;
 pub mod progress;

@@ -162,6 +162,7 @@ pub struct DeepSearchArgs {
     /// What to look for. Matches French and Arabic titles, descriptions and tags, so
     /// write it in French or Arabic, translating an English query first: `eau`, not
     /// `water`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: String,
 }
 
@@ -169,6 +170,7 @@ pub struct DeepSearchArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepFetchArgs {
     /// An `id` from a `search` result, copied exactly.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub id: String,
 }
 
@@ -1882,6 +1884,7 @@ pub struct DatasetArgs {
     pub portal: Option<PortalId>,
     /// Dataset UUID or slug, from a search result, with the `portal` that result named.
     /// Prefer the UUID: a slug can name another dataset on another portal.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub dataset: String,
 }
 
@@ -1892,6 +1895,7 @@ pub struct ResourceArgs {
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub resource_id: String,
 }
 

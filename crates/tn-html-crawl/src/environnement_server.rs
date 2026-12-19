@@ -105,6 +105,7 @@ const READ_ROWS: Window = Window::new(50, 500);
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ReadArgs {
     /// Agency code from `list_environment_inventories`, e.g. `ANGED`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub agency: String,
     /// Rows to return, 1–500. Defaults to 50.
     #[serde(default)]
@@ -116,6 +117,7 @@ pub struct ReadArgs {
     /// Sheet to read, matched ignoring case. Omitted, the first sheet with rows is read,
     /// and the result lists the others in `sheets`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub sheet: Option<String>,
 }
 
@@ -125,6 +127,7 @@ pub struct DeepSearchArgs {
     /// An agency's acronym (`ANGED`, `ONAS`) or a French word from an inventory's file
     /// name or label. An English topic matches nothing: translate it into the agency that
     /// covers it, as this server's instructions list them.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: String,
 }
 
@@ -132,6 +135,7 @@ pub struct DeepSearchArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepFetchArgs {
     /// An `id` from a `search` result, copied exactly.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub id: String,
 }
 

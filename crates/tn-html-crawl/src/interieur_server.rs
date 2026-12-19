@@ -88,6 +88,7 @@ const SEARCH_ROWS: Window = Window::new(25, 200);
 pub struct DivisionArgs {
     /// One governorate, in French or Arabic (`Sfax` or `صفاقس`), matched without accents
     /// or the definite article. Omit for all 24.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub governorate: Option<String>,
     /// Include each governorate's delegation names. Defaults to true.
     ///
@@ -195,15 +196,19 @@ pub struct SearchArgs {
     /// query is matched against the portal's Arabic titles, which each result then carries
     /// as `title_ar`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
     /// Dataset type, e.g. `Documents`. Substring, case-insensitive.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub dataset_type: Option<String>,
     /// Category, e.g. `Le Ministère`. Substring, case-insensitive.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub category: Option<String>,
     /// Producing directorate. Substring, case-insensitive.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub producer: Option<String>,
     /// How many datasets to return, 1–200. Defaults to 25.
     #[serde(default)]
@@ -218,6 +223,7 @@ pub struct SearchArgs {
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct DatasetArgs {
     /// The dataset's slug, from `search_interior_datasets`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub slug: String,
 }
 
@@ -338,6 +344,7 @@ const DIVISION_DATASETS: &str = "https://opendata.interieur.gov.tn/fr/datas/view
 pub struct DeepSearchArgs {
     /// Words from a dataset's title, in French or Arabic: `sécurité routière` or
     /// `السلامة المرورية`, not `road safety`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: String,
 }
 
@@ -345,6 +352,7 @@ pub struct DeepSearchArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepFetchArgs {
     /// An `id` from a `search` result, copied exactly.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub id: String,
 }
 

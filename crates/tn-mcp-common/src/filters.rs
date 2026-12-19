@@ -94,10 +94,7 @@ fn as_text(number: &serde_json::Number) -> Option<String> {
 /// For `#[schemars(transform = tn_mcp_common::filters::scalar_values)]`. A type list, not
 /// a union: `anyOf` is what several clients refuse in an input schema.
 pub fn scalar_values(schema: &mut schemars::Schema) {
-    schema.insert(
-        "additionalProperties".to_owned(),
-        serde_json::json!({"type": ["string", "number", "boolean"]}),
-    );
+    crate::limits::scalar_map(schema);
 }
 
 #[cfg(test)]

@@ -52,6 +52,7 @@ pub struct QueryArgs {
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub resource_id: String,
     /// Exact-match column filters, as `{"column": "value"}`, by the column names this tool
     /// returns. A control character in a name is shown, and accepted, written `\u{82}`,
@@ -66,12 +67,15 @@ pub struct QueryArgs {
     /// Full-text search within the resource, in the language of its rows, usually
     /// French or Arabic: translate an English word first.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
     /// Columns to return. Empty or absent returns all.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::list)]
     pub fields: Option<Vec<String>>,
     /// Sort expression, such as `annee desc`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub sort: Option<String>,
     /// Rows to return, 1–500. Defaults to 50.
     #[serde(default)]
@@ -89,6 +93,7 @@ pub struct ReadArgs {
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub resource_id: String,
     /// Rows to return, 1–500. Defaults to 50.
     #[serde(default)]
@@ -100,6 +105,7 @@ pub struct ReadArgs {
     /// Sheet to read, for a workbook, matched ignoring case. Omitted, the first sheet
     /// with rows is read, and the result lists the others in `sheets`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub sheet: Option<String>,
 }
 
@@ -855,6 +861,7 @@ pub struct PdfArgs {
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub resource_id: String,
     /// Pages to return, 1–50. Defaults to 10.
     ///

@@ -14,6 +14,7 @@
       "properties": {
         "id": {
           "description": "An `id` from a `search` result, copied exactly.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -213,6 +214,7 @@
       "properties": {
         "governorate": {
           "description": "One governorate, in French or Arabic (`Sfax` or `صفاقس`), matched without accents\nor the definite article. Omit for all 24.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -654,6 +656,7 @@
       "properties": {
         "slug": {
           "description": "The dataset's slug, from `search_interior_datasets`.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -989,6 +992,7 @@
       "properties": {
         "query": {
           "description": "Words from a dataset's title, in French or Arabic: `sécurité routière` or\n`السلامة المرورية`, not `road safety`.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -1238,6 +1242,7 @@
       "properties": {
         "category": {
           "description": "Category, e.g. `Le Ministère`. Substring, case-insensitive.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -1245,6 +1250,7 @@
         },
         "dataset_type": {
           "description": "Dataset type, e.g. `Documents`. Substring, case-insensitive.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -1271,6 +1277,7 @@
         },
         "producer": {
           "description": "Producing directorate. Substring, case-insensitive.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -1278,6 +1285,7 @@
         },
         "query": {
           "description": "Text to match against titles, case- and accent-insensitively, in French or\nArabic: translate an English query first (`accidents`, not `crashes`). An Arabic\nquery is matched against the portal's Arabic titles, which each result then carries\nas `title_ar`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"

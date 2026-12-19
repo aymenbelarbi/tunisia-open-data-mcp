@@ -95,6 +95,29 @@ write endpoint or an HTTP method, so two checks run code:
 A recording test sees only the requests the fixtures trigger, so a branch with no fixture is
 not covered; all four sweeps also run with every optional argument supplied to reach more.
 
+### Argument size limits (#213)
+
+Every free-text, list and map argument declares its size in the tool's input schema, and
+dispatch refuses a call over it as `invalid_arguments` before the tool runs, so before any
+request leaves the server. The values were set under ADR-0009 on 2026-12-13 (advertised
+length starting at 256, never above 1,000; at most 16 entries). Every argument the
+conformance suite, the recorded answers and the fixtures send is far inside them.
+
+| Argument kind | Limit | Where it is declared |
+|---|---|---|
+| Any text argument: query, id, slug, column, sort, place, filter value | 256 characters | `tn_mcp_common::limits::text` |
+| `tags` | 10 entries, 256 characters each | `catalog.rs`, `limits::list` |
+| `indicators` | 20 entries, 256 characters each | `crates/tn-ins-client/src/server.rs`, `limits::list` |
+| `fields` | 16 entries, 256 characters each | `limits::list` |
+| `filters` | 16 entries, column names and values 256 characters each | `filters::scalar_values` |
+
+`tests/conformance/tests/argument_limits.rs` fails when any string, list or map in any tool's
+input schema has no limit, or one above the ADR's ceiling; the only exemption is a string with
+an `enum`. `an_argument_over_its_declared_size_is_refused_before_the_tool_runs` in
+`instrumentation.rs` shows the refusal. The CKAN client also caps what it asks a portal for,
+whoever calls it: 5,000 rows per request (`MAX_PAGE_ROWS`) and an offset of 1,000,000
+(`MAX_OFFSET`).
+
 ## Accepted positions (ADR-0009)
 
 [ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md) decided on 2026-12-13, under the owner's delegation, five positions that are limits rather than controls. The owner can reverse any of them. They are stated here so that a deployer reads them before relying on the rows above; `tests/conformance/tests/security_positions.rs` fails when this section, [`SECURITY.md`](../../SECURITY.md) or `CODEOWNERS` stops saying them.

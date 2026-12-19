@@ -202,6 +202,7 @@ pub struct IndicatorSearch {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct CubeArgs {
     /// Cube id, such as `C_NSO`. Get one from `list_ins_cubes`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub cube: String,
 }
 
@@ -217,13 +218,16 @@ const SEARCH_HITS: Window = Window::new(10, 50);
 pub struct SearchArgs {
     /// Cube id. Defaults to `C_NSO`, the main socio-economic cube.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub cube: Option<String>,
     /// Dimension id. Defaults to the cube's indicator dimension.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub dimension: Option<String>,
     /// What to look for, in French: indicator names are French, so translate an English
     /// query first (`chômage`, not `unemployment`). Accents are ignored, so `irriguee`
     /// matches `irriguée`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: String,
     /// How many hits to return, 1–50. Defaults to 10.
     #[serde(default)]
@@ -236,11 +240,13 @@ pub struct SearchArgs {
 pub struct ObservationArgs {
     /// Cube id. Defaults to `C_NSO`, the main socio-economic cube.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub cube: Option<String>,
     /// Indicator keys, from `search_ins_indicators`. One to twenty.
     ///
     /// Keys, not names: names repeat across branches of a seven-level tree.
     #[schemars(length(max = 20))]
+    #[schemars(transform = tn_mcp_common::limits::list)]
     pub indicators: Vec<String>,
     /// Region element key, from `search_ins_indicators` on the region dimension.
     ///
@@ -255,6 +261,7 @@ pub struct ObservationArgs {
     /// When a region expands, it appears in `stratified_by` and the result carries a
     /// caveat. Name a key here to be certain.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub region: Option<String>,
     /// Any other dimension of the cube, as `dimension id` to `element key`.
     ///
@@ -274,11 +281,13 @@ pub struct ObservationArgs {
     /// declares, and the answer says so.
     #[serde(default)]
     #[schemars(pattern(r"^\d{4}$"))]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub from_year: Option<String>,
     /// Last year, as `yyyy`. Alone, the window starts at the first year the cube
     /// declares, and the answer says so.
     #[serde(default)]
     #[schemars(pattern(r"^\d{4}$"))]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub to_year: Option<String>,
     /// Values to return, counted across every series, 1–1000. Defaults to 500.
     #[serde(default)]
@@ -489,6 +498,7 @@ const PORTAL: &str = "ins";
 pub struct DeepSearchArgs {
     /// What to look for, in French: cube and indicator names are French, so translate
     /// an English query first (`chômage`, not `unemployment`).
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: String,
 }
 
@@ -496,6 +506,7 @@ pub struct DeepSearchArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepFetchArgs {
     /// An `id` from a `search` result, copied exactly.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub id: String,
 }
 

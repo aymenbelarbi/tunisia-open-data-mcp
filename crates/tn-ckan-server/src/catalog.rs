@@ -107,25 +107,30 @@ pub struct SearchArgs {
     /// result's `spellings_searched`; write accents where you know them. Write it in
     /// French or Arabic, translating English first: `eau` or `مياه`, not `water`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
 
     /// Theme slug from `list_themes`, for example
     /// `agriculture-ressources-hydrauliques-et-peche-maritime`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub theme: Option<String>,
 
     /// Publisher slug from `list_organizations`, for example `ministere-industrie`.
     /// Keeps only that publisher's datasets.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub organization: Option<String>,
 
     /// Tags, written exactly as `get_dataset_metadata` shows them: case and accents
     /// count. A dataset must carry every one given. At most 10.
     #[schemars(length(max = 10))]
+    #[schemars(transform = tn_mcp_common::limits::list)]
     pub tags: Option<Vec<String>>,
 
     /// Resource format, such as `CSV`, `XLSX` or `XLS`. Matches datasets
     /// having at least one resource in that format.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub format: Option<String>,
 
     /// Geographic name, matched exactly as the publisher wrote it: mostly French in the
@@ -135,16 +140,19 @@ pub struct SearchArgs {
     /// is not found. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage on the other three portals is
     /// unmeasured — see the caveat any filtered result carries.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub spatial_name: Option<String>,
 
     /// Geographic level, lowercase English such as `national`. Present on ~7.2% of the
     /// national catalog's datasets in 2026-08; unmeasured elsewhere.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub spatial_level: Option<String>,
 
     /// Update frequency, such as `monthly` or `annual`. Present on ~21.7% of the national
     /// catalog's datasets in 2026-08; unmeasured elsewhere.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub temporal_frequency: Option<String>,
 
     /// Keep only datasets with at least one DataStore-queryable resource.

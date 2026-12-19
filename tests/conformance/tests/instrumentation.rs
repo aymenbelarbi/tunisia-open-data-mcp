@@ -216,6 +216,38 @@ mod bloat {
                 0,
             ))
         }
+
+        /// Sets a flag when its body runs, so a test can see a refusal came first (#213).
+        #[tool(name = "sized", description = "Takes sized text, list and map.")]
+        pub(crate) async fn sized(
+            &self,
+            rmcp::handler::server::wrapper::Parameters(_args): rmcp::handler::server::wrapper::Parameters<SizedArgs>,
+        ) -> Json<tn_mcp_common::ResultEnvelope<u32>> {
+            super::SIZED_RAN.store(true, std::sync::atomic::Ordering::SeqCst);
+            Json(tn_mcp_common::ResultEnvelope::for_portal(
+                0,
+                "test",
+                "https://example.invalid/",
+                0,
+            ))
+        }
+    }
+
+    #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
+    #[allow(dead_code)] // read by the schema and by serde, not by the tool body
+    pub(crate) struct SizedArgs {
+        /// Free text.
+        #[serde(default)]
+        #[schemars(transform = tn_mcp_common::limits::text)]
+        pub(crate) text: Option<String>,
+        /// A list of text.
+        #[serde(default)]
+        #[schemars(transform = tn_mcp_common::limits::list)]
+        pub(crate) list: Option<Vec<String>>,
+        /// Column to value.
+        #[serde(default, deserialize_with = "tn_mcp_common::filters::scalar_map")]
+        #[schemars(transform = tn_mcp_common::filters::scalar_values)]
+        pub(crate) filters: Option<std::collections::BTreeMap<String, String>>,
     }
 
     /// The window `echo_limit` advertises: ten unasked, fifty at most.
@@ -1143,6 +1175,84 @@ async fn a_count_past_the_maximum_is_clamped_and_the_answer_says_so() {
     assert_eq!(structured["data"], 20);
     assert!(structured.get("caveats").is_none(), "{structured}");
 
+    client.cancel().await.ok();
+}
+
+/// Set when the `sized` tool body runs.
+static SIZED_RAN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A string, a list and a map over the size their schema declares are each refused before
+/// the tool runs — so before any request could be made — and one inside it is not (#213).
+#[tokio::test]
+async fn an_argument_over_its_declared_size_is_refused_before_the_tool_runs() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+    let too_long = "é".repeat(257);
+    let cases = [
+        (
+            "text",
+            serde_json::json!(too_long),
+            "`text` is 257 characters",
+        ),
+        (
+            "list",
+            serde_json::json!(vec!["a"; 17]),
+            "`list` is 17 entries",
+        ),
+        (
+            "list",
+            serde_json::json!([too_long.clone()]),
+            "`list` entry is 257 characters",
+        ),
+        (
+            "filters",
+            serde_json::json!(
+                (0..17)
+                    .map(|i| (format!("c{i}"), "v"))
+                    .collect::<std::collections::BTreeMap<_, _>>()
+            ),
+            "`filters` is 17 entries",
+        ),
+        (
+            "filters",
+            serde_json::json!({ "c": too_long.clone() }),
+            "`filters` value is 257 characters",
+        ),
+        (
+            "filters",
+            serde_json::json!({ too_long.clone(): "v" }),
+            "`filters` column name is 257 characters",
+        ),
+    ];
+    for (name, value, expected) in cases {
+        SIZED_RAN.store(false, std::sync::atomic::Ordering::SeqCst);
+        let mut asked = serde_json::Map::new();
+        asked.insert(name.into(), value);
+        let result = call(&client, "sized", asked).await.expect("a tool error");
+        assert!(
+            !SIZED_RAN.load(std::sync::atomic::Ordering::SeqCst),
+            "the tool ran with an over-size `{name}`"
+        );
+        assert_eq!(result.is_error, Some(true), "{expected} was accepted");
+        let payload = tn_mcp_common::failure_payload(&result).expect("the family's fields");
+        assert_eq!(payload["error"], "invalid_arguments");
+        let message = payload["message"].as_str().unwrap_or_default();
+        assert!(message.contains(expected), "{message}");
+        assert!(message.contains("at most"), "{message}");
+    }
+
+    // The control: exactly at the limits is accepted, and the tool runs.
+    SIZED_RAN.store(false, std::sync::atomic::Ordering::SeqCst);
+    let mut asked = serde_json::Map::new();
+    asked.insert("text".into(), "é".repeat(256).into());
+    asked.insert("list".into(), serde_json::json!(vec!["a".repeat(256); 16]));
+    asked.insert(
+        "filters".into(),
+        serde_json::json!({ "c": "v".repeat(256) }),
+    );
+    let result = call(&client, "sized", asked).await.expect("answered");
+    assert_ne!(result.is_error, Some(true), "{result:?}");
+    assert!(SIZED_RAN.load(std::sync::atomic::Ordering::SeqCst));
     client.cancel().await.ok();
 }
 
