@@ -492,7 +492,7 @@
       "readOnlyHint": true,
       "title": "Get INS observations"
     },
-    "description": "Fetch observation values for one or more INS indicators, optionally narrowed to a region and a range of years. Get the indicator key from search_ins_indicators first. An empty result is never ambiguous: it reports either that data exists outside the years requested — naming the years that do exist — or that the selection has no data at all. When several indicators are asked for and some return no series, each is named in `source_status` (`no_data`, `source_absent`) and in a caveat. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Fetch observation values for one or more INS indicators, optionally narrowed to a region and a range of years. Get the indicator key from search_ins_indicators first. An empty result is never ambiguous: it reports either that data exists outside the years requested — naming the years that do exist — or that the selection has no data at all. When several indicators are asked for and some return no series, each is named in `source_status` (`no_data`, `source_absent`) and in a caveat. Whole years only; a monthly cube returns every month of them. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -527,10 +527,11 @@
           ]
         },
         "indicators": {
-          "description": "Indicator keys, from `search_ins_indicators`. At least one.\n\nKeys, not names: names repeat across branches of a seven-level tree, so\na name does not identify an indicator.",
+          "description": "Indicator keys, from `search_ins_indicators`. One to twenty.\n\nKeys, not names: names repeat across branches of a seven-level tree.",
           "items": {
             "type": "string"
           },
+          "maxItems": 20,
           "type": "array"
         },
         "limit": {

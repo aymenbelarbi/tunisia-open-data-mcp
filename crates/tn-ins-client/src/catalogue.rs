@@ -183,6 +183,41 @@ enum YearField {
     Finish,
 }
 
+/// The text a character or entity reference stands for.
+///
+/// The five predefined entities and numeric character references, nothing else. A DTD is
+/// refused before parsing, so no other entity can be defined, and a name this does not know
+/// is refused rather than dropped: dropping it is how `&amp;` and `&#233;` used to vanish
+/// from descriptions. A reference is one character or one predefined entity, so nothing
+/// here can expand.
+fn reference_text(reference: &quick_xml::events::BytesRef<'_>) -> Result<String, InsError> {
+    let malformed = |detail: String| InsError::Malformed {
+        operation: OP,
+        detail,
+    };
+    let name = reference
+        .decode()
+        .map_err(|e| malformed(format!("a reference that cannot be decoded: {e}")))?;
+    if reference.is_char_ref() {
+        return match reference.resolve_char_ref() {
+            Ok(Some(c)) => Ok(c.to_string()),
+            _ => Err(malformed(format!(
+                "`&{};` is not a valid character reference",
+                name
+            ))),
+        };
+    }
+    quick_xml::escape::resolve_xml_entity(&name)
+        .map(str::to_owned)
+        .ok_or_else(|| {
+            malformed(format!(
+                "`&{};` is not one of the five predefined XML entities, and a DTD that \
+                 could define it is refused",
+                name
+            ))
+        })
+}
+
 /// Parse a Prognoz `GetStructure` response into the cube catalogue.
 ///
 /// The portal answers **HTTP 200 for failures**, so the body's own root element is the only
@@ -198,7 +233,7 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
     let mut cubes: Vec<Cube> = Vec::new();
     let mut current: Option<Cube> = None;
     let mut in_description = false;
-    let mut description = String::new();
+    let mut collected = String::new();
     let mut year_field: Option<YearField> = None;
     let mut root_checked = false;
     let mut buf = Vec::new();
@@ -245,41 +280,58 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
                 }
                 b"Description" => {
                     in_description = true;
-                    description.clear();
+                    collected.clear();
                 }
-                b"StartYear" => year_field = Some(YearField::Start),
-                b"FinishYear" => year_field = Some(YearField::Finish),
+                b"StartYear" => {
+                    year_field = Some(YearField::Start);
+                    collected.clear();
+                }
+                b"FinishYear" => {
+                    year_field = Some(YearField::Finish);
+                    collected.clear();
+                }
                 _ => {}
             },
-            Event::Text(t) if year_field.is_some() => {
-                // The portal writes Finish before Start, so neither position
-                // nor order can be relied on — only the element names.
-                let parsed = t.xml10_content().ok().and_then(|v| v.trim().parse().ok());
-                if let (Some(which), Some(value), Some(cube)) =
-                    (year_field.take(), parsed, current.as_mut())
-                {
-                    let period = cube.declared_period.get_or_insert(DeclaredPeriod {
-                        start_year: 0,
-                        finish_year: 0,
-                    });
-                    match which {
-                        YearField::Start => period.start_year = value,
-                        YearField::Finish => period.finish_year = value,
-                    }
-                }
+            // Text, character and entity references and CDATA arrive as separate events:
+            // a reference is not part of the `Text` event around it. The description and
+            // the declared years are therefore read whole, from every one of them, and the
+            // years are parsed when their element ends (#342).
+            Event::Text(t) if year_field.is_some() || in_description => {
+                let text = t.xml10_content().map_err(|e| InsError::Malformed {
+                    operation: OP,
+                    detail: e.to_string(),
+                })?;
+                collected.push_str(&text);
             }
-            Event::Text(t) if in_description => {
-                // `xml10_content` decodes and resolves the five predefined
-                // entities. It does not — and cannot — resolve a custom entity,
-                // which is the other half of why a DTD is refused outright.
-                if let Ok(text) = t.xml10_content() {
-                    description.push_str(&text);
-                }
+            Event::CData(c) if year_field.is_some() || in_description => {
+                collected.push_str(&String::from_utf8_lossy(&c.into_inner()));
+            }
+            Event::GeneralRef(r) if year_field.is_some() || in_description => {
+                collected.push_str(&reference_text(&r)?);
             }
             Event::End(e) => match e.name().as_ref() {
-                b"StartYear" | b"FinishYear" => year_field = None,
+                b"StartYear" | b"FinishYear" => {
+                    // The portal writes Finish before Start, so neither position
+                    // nor order can be relied on — only the element names.
+                    if let (Some(which), Some(value), Some(cube)) = (
+                        year_field.take(),
+                        collected.trim().parse().ok(),
+                        current.as_mut(),
+                    ) {
+                        let period = cube.declared_period.get_or_insert(DeclaredPeriod {
+                            start_year: 0,
+                            finish_year: 0,
+                        });
+                        match which {
+                            YearField::Start => period.start_year = value,
+                            YearField::Finish => period.finish_year = value,
+                        }
+                    }
+                    collected.clear();
+                }
                 b"Description" => {
                     in_description = false;
+                    let description = std::mem::take(&mut collected);
                     // The first Description after a Source belongs to the cube;
                     // dimensions have their own, which are empty in practice.
                     if let Some(cube) = current.as_mut()
@@ -384,6 +436,101 @@ mod tests {
             description.starts_with("Cِette"),
             "expected the mojibake intact, got {description:?}"
         );
+    }
+
+    /// A catalogue of one cube whose description is `description` and whose declared
+    /// years are `start`..`finish`, both written as XML text.
+    fn one_cube(description: &str, start: &str, finish: &str) -> String {
+        format!(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><Structure Status=\"Success\"><Sources>\
+             <Source Id=\"C_X\" Key=\"1\" Name=\"X\"><Description>{description}</Description>\
+             <Period><FinishYear>{finish}</FinishYear><StartYear>{start}</StartYear></Period>\
+             </Source></Sources></Structure>"
+        )
+    }
+
+    fn description_of(xml: &str) -> Result<Option<String>, InsError> {
+        Ok(parse_structure(xml)?.cubes.remove(0).description)
+    }
+
+    /// #342: the recorded description wrote its line break as `&lt;br&gt;`. The tag is
+    /// shown as published, literally, and the two sentences stay apart; the tools say
+    /// descriptions are returned as published and not repaired.
+    #[test]
+    fn the_recorded_description_keeps_its_escaped_break_tag() {
+        let cat = catalogue();
+        let description = cat
+            .cube("OBJ6943049")
+            .expect("the cube is in the recording")
+            .description
+            .as_deref()
+            .expect("it has a description");
+        assert_eq!(
+            description,
+            "Projections de la population 2014-2044 par tranches d'âges et sexe.<br>De 2016 à \
+             2020, la projection est disponible au niveau gouvernorat."
+        );
+    }
+
+    #[test]
+    fn entity_and_numeric_references_in_a_description_are_resolved() {
+        let xml = one_cube(
+            "A &amp; B &#233;t&#233; &lt;br&gt; fin &#xE9; &apos;&quot;",
+            "2000",
+            "2001",
+        );
+        assert_eq!(
+            description_of(&xml).unwrap().as_deref(),
+            Some("A & B été <br> fin é '\"")
+        );
+    }
+
+    #[test]
+    fn a_cdata_section_in_a_description_is_kept_as_written() {
+        let xml = one_cube(
+            "avant <![CDATA[A & <b>B</b>]]> après &amp; fin",
+            "2000",
+            "2001",
+        );
+        assert_eq!(
+            description_of(&xml).unwrap().as_deref(),
+            Some("avant A & <b>B</b> après & fin")
+        );
+    }
+
+    #[test]
+    fn an_unknown_named_entity_is_refused_rather_than_dropped() {
+        let xml = one_cube("A&nbsp;B", "2000", "2001");
+        let err = description_of(&xml).expect_err("accepted");
+        let InsError::Malformed { detail, .. } = &err else {
+            panic!("got {err:?}");
+        };
+        assert!(detail.contains("nbsp"), "{detail}");
+    }
+
+    #[test]
+    fn an_invalid_character_reference_is_refused() {
+        for bad in ["&#0;", "&#xD800;", "&#99999999999;", "&#x;"] {
+            let xml = one_cube(&format!("a{bad}b"), "2000", "2001");
+            assert!(
+                matches!(description_of(&xml), Err(InsError::Malformed { .. })),
+                "{bad} was accepted"
+            );
+        }
+    }
+
+    /// A reference splits the text event; the year is read from the whole text, not from
+    /// the part before the reference.
+    #[test]
+    fn a_declared_year_written_with_a_reference_is_read_whole() {
+        let xml = one_cube("d", "20&#49;4", "2020");
+        let cat = parse_structure(&xml).unwrap();
+        let period = cat
+            .cubes
+            .first()
+            .and_then(|c| c.declared_period)
+            .expect("a period");
+        assert_eq!((period.start_year, period.finish_year), (2014, 2020));
     }
 
     #[test]

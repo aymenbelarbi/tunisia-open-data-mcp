@@ -166,16 +166,17 @@ dropped and the whole cube is returned, with `State="Success"` and no indication
 narrowing was ignored — 251,141 observations and 29 MB on `C_NSO`. A typo therefore costs
 a 29 MB download and yields a result that looks correct.
 
-Mitigation, in `get_ins_observations`: the indicator and region dimensions are resolved
-from the cube's own declared dimensions. Any other dimension comes from the caller's
-`filters` argument (dimension id to element key), so those ids are caller-controlled; the
-built selection is checked by `Selection::validate_against`
-(`crates/tn-ins-client/src/observations.rs`) against the cube's declared dimensions before
-any request is sent, and an id the cube does not declare is refused with an error that
-names it and lists the real ones. The test
+Mitigation: the indicator and region dimensions are resolved from the cube's own declared
+dimensions, and every other dimension id a caller names (`filters` on `get_ins_observations`,
+`dimension` on `search_ins_indicators`) is checked against that list and refused, with the
+cube's real ids, before any request is sent: the built selection goes through
+`Selection::validate_against` (`crates/tn-ins-client/src/observations.rs`), and the test
 `an_unknown_dimension_id_in_filters_is_refused_before_getdata`
 (`tests/conformance/tests/sanitisation_behaviour_others.rs`) shows a refused call sends no
-`GetData` request.
+`GetData` request. An empty dimension answer is never cached. The answer is also compared
+with the request: coordinates or periods the request did not ask for add a
+`partial_coverage` caveat. Whether the portal ever widens a constraint on a known dimension
+has not been measured; see `docs/05-architecture/ins-request-checks.md`.
 
 The same API also disagrees with itself about where `SourceId` goes — an *attribute* of
 `<QueryMessage>` for `GetData`, a *child element* for `GetDimensionElements`.

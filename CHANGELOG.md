@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Fixed — INS answers are checked against what was asked, and an invented dimension id is refused (#261)
+
+- **Why.** The INS portal drops a constraint it does not understand, and nothing compared a response with its request. `search_ins_indicators` also sent any `dimension` it was given to the portal, which answers an unknown id with an empty dimension and a success status; that empty answer was kept in the dimension cache.
+- **What a caller sees.** `get_ins_observations` adds a `partial_coverage` caveat when an observation carries a region, indicator or `filters` coordinate that was not requested, or a period outside the requested years; the observations are returned as sent. `search_ins_indicators` refuses a `dimension` the cube does not declare, naming the ones it does, before any request. An empty dimension answer is no longer cached. Whether the live portal ever widens a constraint is not measured; the finding and decision are in `docs/05-architecture/ins-request-checks.md`.
+
+### Fixed — monthly INS data is pinned by tests, border text is kept, and the year bounds are stated as whole years (#263)
+
+- **Why.** The monthly path of the INS client had never been exercised: no monthly response has been recorded, and the borders parser threw away any start or finish text that was not a plain integer.
+- **What a caller sees.** `from_year` and `to_year` take `yyyy` only; a month bound such as `3.2014` is refused with a message that says so, and the tool description states it. A monthly cube returns every month of the years asked for, oldest first by year and month, with a `partial_coverage` caveat that the window was in whole years. A start or finish in `m.yyyy` form is read for its year instead of failing the call, and a form that is neither is refused with its text. The monthly fixtures are hand-built and say so; a live recording is still to be made by the owner.
+
+### Fixed — INS catalogue descriptions keep characters written as XML entity or numeric references (#342)
+
+- **Why.** The catalogue reader dropped every `&amp;`, `&lt;`, `&#233;` and CDATA section in a cube description, so text such as `A &amp; B` came back as `A  B` and an escaped line break lost its tag name, under a statement that descriptions are returned as published.
+- **What a caller sees.** The five predefined entities, numeric character references and CDATA sections are resolved to the characters they stand for in `list_ins_cubes`, `describe_ins_cube`, search and fetch. A line break the portal wrote as an escaped tag is shown as the text `<br>`, as published. A name that is not a predefined entity, or an invalid numeric reference, makes the catalogue read fail instead of silently dropping text. Declared years written with a reference are read whole.
+
+### Changed — get_ins_observations takes at most 20 indicator keys, stated in the schema (#363)
+
+- **Why.** `indicators` was the only list argument of any tool and had no count cap; only the response-size refusal bounded it.
+- **What a caller sees.** The input schema now states `maxItems: 20` for `indicators`. A longer list is refused before the portal is asked anything, with the count and the cap, and a suggestion to split the keys over several calls. The value is a cautious choice; reconsider it if the offline measurements (#147) show another number is better.
+
 ### Fixed — Interior tables with row-spanned cells keep their governorate column (#292)
 
 The Arabic delegation table repeats the governorate only on the first row of each group (a `rowspan`), so 250 of its 274 rows came back one cell short and every column after the governorate shifted left. `get_interior_dataset` now expands `rowspan` and `colspan` into every position they cover, so each row has the header's width, and adds a caveat saying how many cells were repeated from a spanning cell rather than published in their own row. Span sizes are capped; a span that cannot be resolved leaves the table ragged and the caveat names the table and the affected rows instead of the old generic wording.

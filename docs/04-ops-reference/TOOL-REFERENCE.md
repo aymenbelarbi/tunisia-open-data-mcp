@@ -660,7 +660,7 @@ resources, another DataStore status, or downloads that no longer answer.
 | `list_ins_cubes` | The statistical cubes (78 when counted on 2026-08-01) and what each covers. Start here. | none |
 | `describe_ins_cube` | One cube's dimensions and what can be retrieved from it. An unknown id returns suggestions, not an arbitrary near match. | **`cube`** (for example `C_NSO`) |
 | `search_ins_indicators` | Searches a cube's indicator dictionary, ignoring accents (`irriguee` matches `irriguée`). Returns each hit's numeric key, its full path through the indicator tree, and the source attribution the portal states. | **`query`**, `cube` (default `C_NSO`), `dimension`, `limit` (1–50, default 10) |
-| `get_ins_observations` | The numbers, for one or more indicators, as series: one per indicator and coordinate, with its source, name and unit stated once and the values as period and number. Each period also carries ISO `period_start` and `period_end` for the `yyyy` and `m.yyyy` forms, and a `Dt`, `DT` or `millime` unit carries `unit_currency: "TND"` (with `unit_is_subunit` for the millime), always beside the text as sent and never converted. An empty result says either that data exists in other years, naming them, or that the selection has no data. When several indicators are asked for and some return no series, each is named in `source_status` (`no_data`) and in a `partial_coverage` caveat. | **`indicators`** (array of keys), `cube`, `region`, `filters` (any other dimension, as dimension id to element key), `from_year`, `to_year` (`yyyy`; one alone runs to the first or last year INS has figures for, or to the year the cube declares when that cannot be measured, and the answer says which year it used and where it came from), `limit` (values, 1–1000, default 500), `offset` |
+| `get_ins_observations` | The numbers, for one or more indicators, as series: one per indicator and coordinate, with its source, name and unit stated once and the values as period and number. Each period also carries ISO `period_start` and `period_end` for the `yyyy` and `m.yyyy` forms, and a `Dt`, `DT` or `millime` unit carries `unit_currency: "TND"` (with `unit_is_subunit` for the millime), always beside the text as sent and never converted. An empty result says either that data exists in other years, naming them, or that the selection has no data. When several indicators are asked for and some return no series, each is named in `source_status` (`no_data`) and in a `partial_coverage` caveat. | **`indicators`** (array of 1 to 20 keys; more is refused, so split the list over calls), `cube`, `region`, `filters` (any other dimension, as dimension id to element key), `from_year`, `to_year` (`yyyy`; one alone runs to the first or last year INS has figures for, or to the year the cube declares when that cannot be measured, and the answer says which year it used and where it came from), `limit` (values, 1–1000, default 500), `offset` |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
@@ -673,6 +673,28 @@ with every combination of the elements that were not constrained. Measured on 20
 on `C_NSO`, omitting `region` returned the national total; on `OBJ6943049` the same omission
 returned all 31 regions. When that happens the result names the expanded dimension in
 `stratified_by` and carries a caveat. Name a key to be certain.
+
+**Cube descriptions keep the characters the portal wrote as references.** `&amp;`, `&lt;`,
+`&#233;` and the other three predefined entities, numeric character references and CDATA
+sections in a catalogue description are resolved to the characters they stand for, so
+`A &amp; B` reads `A & B`. A name that is not one of the five predefined entities, or a
+numeric reference that is not a character, makes the catalogue read fail instead of dropping
+the text. A line break the portal wrote as an escaped tag (`&lt;br&gt;`) is shown as the text
+`<br>`, exactly as published, and is not turned into a newline.
+
+**Monthly cubes: whole-year bounds only.** `from_year` and `to_year` take `yyyy`; a bound such
+as `3.2014` is refused with a message that says so. A cube that reports monthly values returns
+every month of the years asked for, oldest first by year and month, each period as the portal
+wrote it (`m.yyyy`), and the result carries a `partial_coverage` caveat saying the window was
+in whole years. No monthly response has been recorded: see `docs/02-server-specs/MCP-03-ins-dataportal-3.md`.
+
+**The answer is checked against the request.** Each observation's region, indicator and
+`filters` coordinates must be among the keys asked for, and its period inside the years asked
+for. When the portal returns something else, a `partial_coverage` caveat names the dimension
+and keys, or the periods, and how many observations carry them; the observations are still
+returned as sent. `search_ins_indicators` refuses a `dimension` the cube does not declare,
+naming the cube's dimensions, before asking the portal. See
+`docs/05-architecture/ins-request-checks.md`.
 
 ## `tn-environnement-mcp` — environment ministry (4 tools)
 

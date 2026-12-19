@@ -99,6 +99,7 @@ Repo-wide technical decisions too large for `ARCHITECTURE.md`.
 - 05-architecture/crate-boundaries.md — what may live where
 - 05-architecture/dependency-matrix.md — who may depend on whom, and the `mcp` feature
 - 05-architecture/state-and-cache-policy.md — where state lives, and what callers are told about its age
+- 05-architecture/ins-request-checks.md — what INS returns is checked against what was asked: dimension ids, returned coordinates and periods, empty dimension answers
 
 ## Architecture audit, December 2026
 
