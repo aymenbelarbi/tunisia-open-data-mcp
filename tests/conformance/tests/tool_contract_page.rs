@@ -30,6 +30,7 @@ use tn_conformance::root;
 const PAGE: &str = "docs/04-ops-reference/TOOL-REFERENCE.md";
 const INPUTS: &str = "### Inputs, window, order and continuation, per tool";
 const OUTPUTS: &str = "### Output fields, per tool";
+const STEPS: &str = "## What each tool does to the data";
 const OWNERS: &str = "### Which fields the interface owns";
 
 struct Tool {
@@ -380,6 +381,66 @@ fn every_output_field_is_classified_as_interface_or_source_owned() {
     assert!(
         problems.is_empty(),
         "{PAGE}, \"Which fields the interface owns\", disagrees with the golden schemas:\n{}",
+        problems.join("\n")
+    );
+}
+
+/// #185: every tool has a row naming what it does to the data, and every `file#symbol` the row
+/// cites is a function, type or constant defined in that file.
+#[test]
+fn every_tool_has_a_transformations_row_with_symbols_that_exist() {
+    let all = golden();
+    let text = page();
+    let rows = table(&text, STEPS);
+    let mut problems = Vec::new();
+    let mut labels = Vec::new();
+    for tool in &all {
+        let name = label(tool, &all);
+        labels.push(name.clone());
+        let Some(cells) = rows.get(&name) else {
+            problems.push(format!("no transformations row for {name}"));
+            continue;
+        };
+        if cells.len() != 4 || cells[1..3].iter().any(String::is_empty) {
+            problems.push(format!("{name}: the row needs four filled columns"));
+            continue;
+        }
+        let cited: Vec<&str> = cells[3]
+            .split(',')
+            .map(|c| c.trim().trim_matches('`'))
+            .collect();
+        if cited.iter().all(|c| c.is_empty()) {
+            problems.push(format!("{name} cites no code"));
+        }
+        for entry in cited.into_iter().filter(|c| !c.is_empty()) {
+            let Some((file, symbol)) = entry.split_once('#') else {
+                problems.push(format!("{name}: `{entry}` is not `file#symbol`"));
+                continue;
+            };
+            let Ok(source) = fs::read_to_string(root().join(file)) else {
+                problems.push(format!("{name}: `{file}` does not exist"));
+                continue;
+            };
+            let defined = ["fn", "struct", "enum", "const", "type", "trait"]
+                .iter()
+                .any(|kw| {
+                    let needle = format!("{kw} {symbol}");
+                    source.match_indices(&needle).any(|(at, _)| {
+                        !source[at + needle.len()..]
+                            .starts_with(|c: char| c.is_alphanumeric() || c == '_')
+                    })
+                });
+            if !defined {
+                problems.push(format!("{name}: `{symbol}` is not defined in `{file}`"));
+            }
+        }
+    }
+    for row in rows.keys().filter(|r| !labels.contains(r)) {
+        problems.push(format!("row {row} is not a tool in the golden surface"));
+    }
+    assert!(
+        problems.is_empty(),
+        "{PAGE}, \"What each tool does to the data\", disagrees with the tools or the code:\n{}",
         problems.join("\n")
     );
 }

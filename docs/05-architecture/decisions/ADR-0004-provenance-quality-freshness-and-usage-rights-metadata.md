@@ -94,6 +94,20 @@ Decided on 2026-12-13 by the AI agent working on this repository, under the owne
 
 Status: ACCEPTED IN PART. Quality signals, the date vocabulary and the cache-age rule are decided; what any source's terms permit stays open because it needs qualified legal review (#118), so only the engineering posture of relaying stated terms is decided.
 
+## Transformations list in the envelope (#185)
+
+Question: does the result envelope carry a list of the transformations applied between the source and the result?
+
+Options, with what each costs the owner:
+
+- **No list (taken).** Each transformation is named in the tool's description and in the per-tool table of [the tool reference](../../04-ops-reference/TOOL-REFERENCE.md#what-each-tool-does-to-the-data), and a value this product calculated, merged or transformed is marked in `field_classes` (ADR-0001, issue #184). No new field, no schema change, no cost per answer. A caller learns what a tool does from its description and the page, not from the answer.
+- **A list of named identifiers** (for example `["haversine_distance", "period_dates"]` on every answer). Each answer says what touched it. The cost is a vocabulary to maintain beside the code, a field on every answer (bytes against the token budget of ADR-0006) and a second place that must agree with `field_classes`.
+- **Step-level lineage objects** (source, step, input, output). The strongest record and the largest: it repeats the inputs, needs a store to be useful across calls, and has no consumer today, because the product keeps no history and joins sources in one place only (the Interior division join, which already lists its disagreements and the dataset behind each figure).
+
+Decision: no list in v1, decided 2026-12-13 by the AI agent working on this repository under the owner's delegation of the same day; the owner can reverse it. The transformations are few and fixed per tool, the tool description and the reference page name them, and `field_classes` marks the values that are not the source's own. The envelope contents stay as set by the quality-signals decision above.
+
+Reconsider if a tool that aggregates, or one that links records across sources, is proposed: it would apply steps chosen per call, which the description cannot name, and the list of identifiers is then the smallest addition that works (a minor, additive change under [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md)).
+
 ## Consequences and trade-offs
 
 Positive:
