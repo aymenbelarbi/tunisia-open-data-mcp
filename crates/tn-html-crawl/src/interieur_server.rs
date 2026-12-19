@@ -1386,13 +1386,67 @@ impl InterieurMcpServer {
             .tables
             .iter()
             .map(|table| {
-                if !table.rectangular {
+                if table.repeated_cells > 0 {
                     caveats.push(Caveat::UncertainHeader {
                         detail: format!(
-                            "table {} has rows of differing widths, which upstream markup \
-                           produces with a row-spanning label cell; columns after it may not \
-                           line up with their headers",
-                            table.index
+                            "table {} uses spanning cells (rowspan or colspan): {} cells were \
+                           repeated from the spanning cell into the rows and columns it covers, \
+                           so those values were published once for a group, not in each row",
+                            table.index, table.repeated_cells
+                        ),
+                    });
+                }
+                if !table.unresolved_rows.is_empty() {
+                    let shown: Vec<String> = table
+                        .unresolved_rows
+                        .iter()
+                        .take(10)
+                        .map(|r| (r + 1).to_string())
+                        .collect();
+                    let more = table.unresolved_rows.len().saturating_sub(10);
+                    caveats.push(Caveat::UncertainHeader {
+                        detail: format!(
+                            "table {} has spanning cells that could not be resolved (a span \
+                           that is zero, over the limit or runs past the last row) in data \
+                           rows {}{}; those rows may be short and their columns may not line \
+                           up with their headers",
+                            table.index,
+                            shown.join(", "),
+                            if more > 0 {
+                                format!(" and {more} more")
+                            } else {
+                                String::new()
+                            }
+                        ),
+                    });
+                }
+                if !table.rectangular {
+                    let wrong: Vec<String> = table
+                        .rows
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, r)| r.len() != table.header.len())
+                        .map(|(i, _)| (i + 1).to_string())
+                        .collect();
+                    let more = wrong.len().saturating_sub(10);
+                    caveats.push(Caveat::UncertainHeader {
+                        detail: format!(
+                            "table {} has rows whose width differs from its header's \
+                           ({} columns): data rows {}{}; columns in those rows may not line up \
+                           with their headers",
+                            table.index,
+                            table.header.len(),
+                            wrong
+                                .iter()
+                                .take(10)
+                                .cloned()
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                            if more > 0 {
+                                format!(" and {more} more")
+                            } else {
+                                String::new()
+                            }
                         ),
                     });
                 }
