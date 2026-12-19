@@ -145,6 +145,14 @@ echo "==> Runbook trust anchors"
 ./scripts/check-runbook-trust-anchors.sh ||
   err "a runbook fetches a certificate over plain HTTP or keeps a CA bundle at a fixed /tmp path"
 
+# --- 9. Every decision record states its status, date and owner ------------
+#
+# A record without them reads like a proposal (#315). The check is its own
+# script so a test can run it on a fixture.
+echo "==> Decision records"
+./scripts/check-decision-records.sh ||
+  err "a decision record lacks its status, date or owner"
+
 if [ "$fail" -eq 0 ]; then
   echo "Doc tree OK."
 else

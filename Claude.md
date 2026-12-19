@@ -99,9 +99,9 @@ Always include links to any portal docs pages, API info pages, or public dataset
 An endpoint may be labelled "Confirmed" or "Verified" only if it is backed by a live probe
 recorded in `docs/07-reference/RECON-2026-08.md` or in a re-verification that followed it
 (`docs/07-reference/REVERIFY-2026-08-17.md`, `docs/07-reference/REVERIFY-2026-12-11.md`).
-Where they disagree, the latest re-verification wins over RECON and over any earlier one;
-`docs/04-ops-reference/ENDPOINT-REFERENCE.md` is the derived summary, and the per-MCP
-specs derive from them.
+Where they disagree, the latest re-verification wins over RECON and over any earlier one
+(item 2 of the precedence rule below); `docs/04-ops-reference/ENDPOINT-REFERENCE.md` is the
+derived summary, and the per-MCP specs derive from them.
 
 This rule exists because the first generation of specs labelled five base URLs "Confirmed"
 or "Verified" that live probing proved false. When a portal drifts, update the evidence
@@ -133,6 +133,24 @@ When adding or revising a spec:
 5. Put guidance that applies across multiple MCPs in `docs/01-program/` or `docs/05-architecture/`, not in a spec.
 6. Put generated assets elsewhere, never inside the spec directory.
 
-## Conflict rule
-If any prior note, draft, or file conflicts with this architecture contract, this file wins.
-The next file written must obey this layout exactly and must not reference the wrong repo tree.
+## Precedence when documents disagree
+This is the one precedence rule of the repository; other documents link here rather than
+state their own. When two sources disagree, the first that applies below wins, and the other
+document is corrected in the same change:
+
+1. **What exists and what the code does**: the tree itself — `crates/*/Cargo.toml`,
+   `servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` — and the golden files under
+   `tests/conformance/golden/`. A document that differs from them is a bug.
+2. **What a portal does**: the latest dated live probe. A re-verification in
+   `docs/07-reference/` wins over `RECON-2026-08.md` and over any earlier re-verification, and
+   all of them win over the documents derived from them (the endpoint reference, the portal
+   matrix, the server specifications).
+3. **What was decided**: an accepted record in `docs/05-architecture/decisions/` wins over the
+   prose of any other document. A point a record lists as open is not decided.
+4. **Policy**: `docs/01-program/` wins over a server specification.
+5. **One portal's design intent**: its specification in `docs/02-server-specs/`, read with its
+   implementation-status block for what actually shipped.
+6. **Where a document goes and how it is written**: this file.
+
+Within one procedure, the runbook in `docs/06-runbooks/` wins over the reference document that
+describes it.

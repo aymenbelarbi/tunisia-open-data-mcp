@@ -8,7 +8,8 @@ therefore built, checked and packaged on a maintainer's machine by
 ([`../06-runbooks/local-gate.md`](../06-runbooks/local-gate.md)) has passed on the exact
 commit. The runbook [`../06-runbooks/release-local.md`](../06-runbooks/release-local.md)
 holds the prerequisites, the command, what to check in its output, the publishing step and
-how to withdraw a release; where this guide and the runbook disagree, the runbook decides.
+how to withdraw a release; where this guide and the runbook disagree, the runbook decides
+([precedence rule](../../Claude.md#precedence-when-documents-disagree)).
 
 The first release, 1.0.0, was cut on 2026-12-18 this way, and so was every release since. The release workflow
 ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) and the tag workflow

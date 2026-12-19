@@ -12,7 +12,8 @@ developer-mode page for ChatGPT (unclear: it says to pick an authentication mech
 describes only OAuth). The OpenAI API guide for remote MCP tools was also read on that date; it
 passes an `authorization` field it describes as an OAuth access token, which is a request
 parameter for developers and not a connector setting, so it is not a row. The rows marked "Not
-read" were not read. Where this document and a vendor's current page differ, the page wins.
+read" were not read. Where this document and a vendor's current page differ, the page wins, as the latest dated
+observation ([precedence rule](../../Claude.md#precedence-when-documents-disagree), item 2).
 
 ## What the server needs from a client
 

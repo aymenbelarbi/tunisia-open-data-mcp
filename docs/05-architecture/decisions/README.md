@@ -38,6 +38,22 @@ Each record below names the items of [#68](https://github.com/aymenbelarbi/tn-go
 | [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md) | Personal data in relayed portal rows | ACCEPTED IN PART | Legal Counsel | Q147, Q148, Q149, Q150, Q151, Q152, Q153, Q248 | [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients |
 | [ADR-0014](ADR-0014-table-preview-page-for-mcp-apps.md) | A table preview page for assistants that support MCP Apps | ACCEPTED | Technical Lead | None from the audit | [#445](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/445) |
 
+Every record opens with a table that states its `Status`, its `Date` (`YYYY-MM-DD`, or
+`unknown` when it cannot be established) and its `Decision owner` role.
+`scripts/check-decision-records.sh`, run by `scripts/check-docs.sh`, fails when one of the
+three is missing. An accepted record wins over the prose of any other document; the one
+precedence rule of the repository is in
+[`Claude.md`](../../../Claude.md#precedence-when-documents-disagree).
+
+## Open questions
+
+A question listed here is open: no record decides it, and no document may present it as
+decided.
+
+| Question | Status | Where it stands | Issue |
+|---|---|---|---|
+| OAuth 2.1 for the remote edge (validating externally issued tokens) | OPEN | [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) decision 4 keeps it conditional: it is adopted only when a named deployment is blocked by a client that requires OAuth. Until then the edge takes static bearer tokens. | [#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57) |
+
 ## Dependencies between records
 
 Some decisions should be taken before others:
