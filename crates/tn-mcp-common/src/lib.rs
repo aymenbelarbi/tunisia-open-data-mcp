@@ -100,7 +100,8 @@ pub use governorates::{
 pub use id::{DocumentId, DocumentKind};
 pub use identity::{PROJECT_URL, ServerIdentity};
 pub use instrument::{
-    Pacing, TOOL_DEADLINE, dispatch, dispatch_admitted, dispatch_paced, dispatch_within,
+    NOTES_META_KEY, Pacing, TOOL_DEADLINE, dispatch, dispatch_admitted, dispatch_paced,
+    dispatch_within,
 };
 pub use portable::portable;
 pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};
