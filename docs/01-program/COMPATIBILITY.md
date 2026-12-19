@@ -65,7 +65,7 @@ entry of `REVISIONS` in `client_simulation.rs`.
 Current behaviour, not a roadmap: a row says what a client observes today, and a feature
 marked "declined for v1" is a decision about version 1
 ([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
-decision 2), to be reconsidered only if a measured benefit for real clients is recorded. The
+decision 5), to be reconsidered only if a measured benefit for real clients is recorded. The
 rows for the capabilities are the register in
 [`SECURITY-MODEL.md`](SECURITY-MODEL.md#capability-register-374); adding a capability means
 changing both. A method of a feature the server does not offer is answered JSON-RPC

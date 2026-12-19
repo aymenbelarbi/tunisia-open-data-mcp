@@ -192,6 +192,19 @@ where
         a.1, b.1,
         "{name} at {version}: a tool result depends on the client's capabilities"
     );
+    // The error path above and a success, which carries `structuredContent` where the
+    // revision has it: `list_portals` needs no portal answer, and the INS server has no
+    // such tool, so only the servers that list it are compared on it.
+    if a.0.to_string().contains("\"list_portals\"") {
+        let call = || rmcp::model::CallToolRequestParams::new("list_portals");
+        let plain_ok = plain.call_tool(call()).await.expect("answered");
+        let capable_ok = capable.call_tool(call()).await.expect("answered");
+        assert_eq!(
+            serde_json::to_value(&plain_ok).expect("serialises"),
+            serde_json::to_value(&capable_ok).expect("serialises"),
+            "{name} at {version}: a successful result depends on the client's capabilities"
+        );
+    }
 
     // A server that were going to ask would have asked by now; give it a moment longer.
     tokio::time::sleep(std::time::Duration::from_millis(150)).await;
@@ -448,7 +461,7 @@ fn the_feature_table_has_a_row_for_every_feature_that_matters() {
             missing.push(format!("`{}` names no test", row.feature));
         }
     }
-    // ADR-0011 decision 2: the optional server features are declined for v1, in those words.
+    // ADR-0011 decision 5: the optional server features are declined for v1, in those words.
     for name in ["resources", "prompts", "completions", "tasks"] {
         if let Some(row) = rows.iter().find(|r| r.feature == name)
             && row.status != "declined for v1"
