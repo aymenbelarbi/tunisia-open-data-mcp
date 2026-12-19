@@ -311,6 +311,17 @@ mod tests {
         assert_eq!(bytes.len(), 10);
     }
 
+    /// The largest value `TN_MCP_BODY_SECONDS` can hold must not overflow the timer.
+    #[tokio::test(start_paused = true)]
+    async fn the_largest_body_deadline_does_not_overflow() {
+        let body = TimedBody::new(
+            http_body_util::Full::new(Bytes::from_static(b"{}")),
+            Duration::from_secs(10),
+            Duration::from_secs(u64::from(u32::MAX)),
+        );
+        assert_eq!(body.collect().await.expect("read").to_bytes().len(), 2);
+    }
+
     #[tokio::test(start_paused = true)]
     async fn a_client_that_stops_reading_is_let_go() {
         // A pipe holding 64 bytes, whose far end never reads.
