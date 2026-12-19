@@ -1,125 +1,175 @@
-# Documentation Index
+# Documentation index
 
-Every document under `docs/` appears here. That is enforced, not a convention:
-`scripts/check-docs.sh` fails if a document exists on disk without an entry, and fails if
-an entry names a document that does not exist. The two directions catch different
-mistakes, and only having the first one is how a 530-line handbook stayed unreachable
-from this file for two milestones.
+This is the one list of the project's documents. Every Markdown file under `docs/`, and the
+repository files a reader opens beside them, appears in exactly one table below, grouped by
+what the reader wants to do: use the servers, install and operate them, understand how they
+work, check security and data handling, look up a portal, read a decision, contribute, or
+read dated evidence. `scripts/check-docs.sh` fails when a file under `docs/` is missing from
+this index or a link here points at nothing. The last section lists the documents removed
+on 2026-12-19 and the command that prints each one from git history.
 
-No directory is exempt. A removed document stays readable in git history.
+## Use the servers
 
-## Index files
+| Document | What it answers |
+|---|---|
+| [`README.md`](../../README.md) | What the project is, how to install and connect a server, and where to read more. |
+| [`USER-GUIDE.md`](../04-ops-reference/USER-GUIDE.md) | What MCP is, why the servers read files, and one question followed through a recorded session. |
+| [`TOOL-REFERENCE.md`](../04-ops-reference/TOOL-REFERENCE.md) | Every tool by server: what it does, its arguments and limits, what results carry, paging and failures. |
+| [`TABLE-PREVIEW.md`](../04-ops-reference/TABLE-PREVIEW.md) | The table an MCP Apps client shows for `read_tabular_resource`: what it shows and cannot do. |
+| [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md) | Measured portal defects, coverage gaps and unavailable portals, each with the date it was measured. |
+| [`troubleshooting.md`](../06-runbooks/troubleshooting.md) | A symptom a user or operator sees, and how to fix it. |
+| [`glossary.md`](../07-reference/glossary.md) | The interface's own vocabulary: each enumerated output value, its field and defining document. |
+| [`examples/README.md`](../../examples/README.md) | Which client configuration, hand-sent request or prompt each examples folder holds. |
+| [`examples/claude-desktop/README.md`](../../examples/claude-desktop/README.md) | Where the Claude Desktop configuration file goes on each operating system. |
+| [`examples/cursor/README.md`](../../examples/cursor/README.md) | Where the Cursor configuration file goes, for one project or every project. |
+| [`examples/generic-stdio/README.md`](../../examples/generic-stdio/README.md) | The one entry any other stdio client needs to start a server. |
+| [`examples/cli/README.md`](../../examples/cli/README.md) | Requests to send from a terminal, to tell a server fault from a client fault. |
+| [`examples/hosted/README.md`](../../examples/hosted/README.md) | One server on a host you control, behind a proxy, reached by a remote client. |
+| [`examples/prompts/flagship-path.md`](../../examples/prompts/flagship-path.md) | The common path: find a dataset, see it is not row-queryable, read the spreadsheet anyway. |
 
-- 00-index/DOCS-INDEX.md — this file
+## Install and operate
 
-## Program-level docs
+| Document | What it answers |
+|---|---|
+| [`BUNDLES.md`](../04-ops-reference/BUNDLES.md) | How to install a server from one MCP Bundle file, build one, and how a bundle is checked. |
+| [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md) | How to install the servers, configure them, and run one in remote mode. |
+| [`OPERATIONS.md`](../04-ops-reference/OPERATIONS.md) | Standing practice after deployment: day-to-day checks, caches, startup, failures and maintenance. |
+| [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md) | What the servers log, which metrics they keep, and the portal-drift signals they emit. |
+| [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md) | What the project promises not to break: protocol versions, tool contracts, clients, MSRV. |
+| [`RELEASE.md`](../04-ops-reference/RELEASE.md) | How a release is cut and how a downloaded archive is verified. |
+| [`release-local.md`](../06-runbooks/release-local.md) | How to build, check and package a release without GitHub Actions. |
+| [`startup.md`](../06-runbooks/startup.md) | What a server does when it starts, and what to check when one will not come up. |
+| [`smoke-tests.md`](../06-runbooks/smoke-tests.md) | Cheap live checks that each portal still behaves as documented, run outside the gate. |
+| [`cache-refresh.md`](../06-runbooks/cache-refresh.md) | How each cache is refreshed, and what may be served while a refresh runs. |
+| [`incident-response.md`](../06-runbooks/incident-response.md) | What to do when a server misbehaves in production, mostly because a portal drifted. |
 
-- README.md — orientation for the program docs
-- ARCHITECTURE.md — shared architecture across the family
-- TRANSPORTS.md — stdio and Streamable HTTP
-- SECURITY-MODEL.md — threat model and controls
-- THREAT-MODEL.md — assets, threat actors, trust boundaries and abuse cases for each published capability, with the control and the test for each; awaiting sign-off by the Security Owner
-- COMPATIBILITY.md — protocol version, tools-as-API versioning, breaking-change procedure
-- QUERY-CAPABILITIES.md — the filter, sort, projection, range, paging and search each tool offers, where each runs and the cap
-- TESTING-STRATEGY.md — what is tested where, and what live tests are for
+## How it works
 
-## Server specs
+| Document | What it answers |
+|---|---|
+| [`ARCHITECTURE.md`](../01-program/ARCHITECTURE.md) | What every server has in common, what varies by portal, and why. |
+| [`crate-boundaries.md`](../05-architecture/crate-boundaries.md) | Which folder and crate a thing belongs in, and why the shared crates are as they are. |
+| [`dependency-matrix.md`](../05-architecture/dependency-matrix.md) | Which crate may depend on which, and what the `mcp` feature switches. |
+| [`repo-architecture.md`](../05-architecture/repo-architecture.md) | The crates, binaries, tools, tests, scripts and workflows, regenerated from the tree. |
+| [`parser-worker.md`](../05-architecture/parser-worker.md) | How legacy XLS and PDF files are parsed in a worker process, killed, and memory-capped. |
+| [`ins-request-checks.md`](../05-architecture/ins-request-checks.md) | How an INS answer is checked against what was asked before it is returned. |
+| [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) | Where state lives, and what callers are told about the age of what they get. |
+| [`DATA-MODEL-REFERENCE.md`](../04-ops-reference/DATA-MODEL-REFERENCE.md) | The data shapes the portals return and the domain models built from them. |
+| [`value-conventions.md`](../07-reference/value-conventions.md) | Per result family: types, nulls, number and date reading, units, each tied to code. |
+| [`value-states.md`](../07-reference/value-states.md) | The five value states, which code emits each, and the fixture that shows it. |
+| [`TRANSPORTS.md`](../01-program/TRANSPORTS.md) | The stdio and Streamable HTTP contract, and what is left to the layer underneath. |
+| [`QUERY-CAPABILITIES.md`](../01-program/QUERY-CAPABILITIES.md) | The filter, sort, projection, range, paging and search each tool offers, and its caps. |
+| [`PERFORMANCE.md`](../04-ops-reference/PERFORMANCE.md) | The offline performance harness, its committed baselines and budgets, and what is not measured. |
+| [`RESPONSE-SIZES.md`](../04-ops-reference/RESPONSE-SIZES.md) | Response bytes per tool and envelope part on the fixtures, and the command that regenerates them. |
 
-- MCP-01-data-gov-tn.md
-- MCP-02-agridata-tn-2.md
-- MCP-03-ins-dataportal-3.md
-- MCP-04-data-transport-tn-4.md
-- MCP-05-openculture-gov-tn-5.md
-- MCP-06-opendata-interieur-gov-tn-6.md
-- MCP-07-environnement-gov-tn-7.md
-- MCP-08-data-industrie-gov-tn-8.md
-- MCP-09-registre-data-gov-tn-9.md
-- MCP-10-openbaladiati-10.md (parked permanently — the domain no longer publishes municipal data)
+## Security and data handling
 
-Each spec carries an **Implementation status** block naming what shipped, under what tool
-names, and what did not.
+| Document | What it answers |
+|---|---|
+| [`SECURITY.md`](../../SECURITY.md) | How to report a vulnerability, what is in scope, and the known upstream weaknesses and accepted positions. |
+| [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md) | The security posture, each control, the test that holds it, and closed advisories. |
+| [`THREAT-MODEL.md`](../01-program/THREAT-MODEL.md) | Assets, threat actors, trust boundaries and abuse cases per capability, with control and test. |
+| [`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md) | What the servers keep, log and cache by data class, and what the operator must provide. |
+| [`PERSONAL-DATA-REGISTER-2026-12-18.md`](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md) | Which portal datasets and columns may hold person-level data, from recorded fixtures; no legal conclusion. |
+| [`reuse-conditions-register.md`](../07-reference/reuse-conditions-register.md) | What each source states about reuse of its data, where it was read, and its review status. |
+| [`HOSTED-CLIENT-CREDENTIALS.md`](../07-reference/HOSTED-CLIENT-CREDENTIALS.md) | Which hosted MCP clients accept a static header credential, and what the server needs. |
 
-## Evidence
+## The portals
 
-- 07-reference/RECON-2026-08.md — measured portal ground truth (2026-08-01). **Read this
-  before trusting any endpoint claim in a spec.**
-- 07-reference/REVERIFY-2026-08-17.md — every "dead / unreachable / empty / no API" claim in
-  the above, re-tested sixteen days later. **13 refuted, 18 partly wrong.** Read it with
-  RECON, not instead of it
-- 07-reference/REVERIFY-2026-12-11.md — the portal facts re-measured four months on: new
-  counts, transport dark since 2026-10-12, openculture upgraded to CKAN 2.11.7, INS refusing
-  every request from the development network, and the weekly drift runs tabulated
-- 07-reference/CLIENT-VERIFICATION.md — dated log of which client products were run against these servers; no run is recorded yet, and the "Tested." label in COMPATIBILITY.md needs a row here
-- 07-reference/SECOND-CLIENT-RUN.md — one non-rmcp client (TypeScript SDK 1.32.3) run against the stdio binary and the HTTP edge: how to re-run it, the recorded output and what it found; a pre-release step, not a CI job
-- 07-reference/HOSTED-CLIENT-CREDENTIALS.md — which hosted MCP clients accept a static header credential: the question, what the server needs, and a findings table that is still entirely "Not read" because no vendor page could be read
-- 07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md — dated register of portal datasets and columns that may hold person-level data, from recorded fixtures: method, coverage, what was not examined; no legal conclusion
-- 07-reference/reuse-conditions-register.md — what each served source and allowlisted host states about reuse of its data, where it was read, and its review status (the register itself is `crates/tn-mcp-common/data/reuse-conditions.json`)
-- 07-reference/fold-rules.md — the comparison rules of `fold`: every Unicode normalisation and letter rule, each marked lossless or lossy, with the gaf policy
-- 07-reference/gazetteer.md — the governorate gazetteer: the file, its columns, where the institute's and ISO codes come from, what is out of scope (delegations), which results carry the codes, and how to update it
-- 07-reference/value-conventions.md — the data-semantics reference: each tool's result family; per family the type model, null and empty rules, number reading (digit grouping, ambiguous `1,234`), precision, dates (Excel serials, patterns seen), units and currency, each tied to code and a test; what is done at parse time, at call time and never; the Africa/Tunis UTC+1 assumption; no per-client quotas, tenants or billing; all values as published
-- 07-reference/value-states.md — the five value states (`missing`, `empty`, `not_applicable`, `suppressed`, `unknown`), which the code emits, and for each source family the recorded fixture that shows a state or `not observed`; checked by a conformance test
-- 07-reference/glossary.md — the interface's own vocabulary (every enumerated value in an output schema) with its field and defining document, plus the first source-only terms; checked by a conformance test
-- 07-reference/crosswalk.md — how two institutions' words relate (`exact`, `broader`, `narrower`, `related`, `not-equivalent`), with evidence and a `reviewed` or `unresolved` status; first entries: the climate temperature vocabularies and the two Interior delegation datasets
+| Document | What it answers |
+|---|---|
+| [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) | Each portal compared: platform, reachability, counts, and when each was last probed. |
+| [`ENDPOINT-REFERENCE.md`](../04-ops-reference/ENDPOINT-REFERENCE.md) | The verified base URLs and endpoints, which tool calls which, and hosts that are not APIs. |
+| [`MCP-01-data-gov-tn.md`](../02-server-specs/MCP-01-data-gov-tn.md) | The specification of the server for the national catalogue, data.gov.tn. |
+| [`MCP-02-agridata-tn-2.md`](../02-server-specs/MCP-02-agridata-tn-2.md) | The specification of the server for the agriculture, water and fisheries portal. |
+| [`MCP-03-ins-dataportal-3.md`](../02-server-specs/MCP-03-ins-dataportal-3.md) | The specification of the server for the national statistics institute, INS. |
+| [`MCP-04-data-transport-tn-4.md`](../02-server-specs/MCP-04-data-transport-tn-4.md) | The specification of the server for the transport portal. |
+| [`MCP-05-openculture-gov-tn-5.md`](../02-server-specs/MCP-05-openculture-gov-tn-5.md) | The specification of the server for the culture portal. |
+| [`MCP-06-opendata-interieur-gov-tn-6.md`](../02-server-specs/MCP-06-opendata-interieur-gov-tn-6.md) | The specification of the server for the Interior ministry portal. |
+| [`MCP-07-environnement-gov-tn-7.md`](../02-server-specs/MCP-07-environnement-gov-tn-7.md) | The specification of the server for the environment ministry's published files. |
+| [`MCP-08-data-industrie-gov-tn-8.md`](../02-server-specs/MCP-08-data-industrie-gov-tn-8.md) | The industry portal, examined and not built because the portal is dead. |
+| [`MCP-09-registre-data-gov-tn-9.md`](../02-server-specs/MCP-09-registre-data-gov-tn-9.md) | The public data inventory register, examined and not built because it holds almost nothing. |
+| [`MCP-10-openbaladiati-10.md`](../02-server-specs/MCP-10-openbaladiati-10.md) | The municipal portal, examined and parked because the domain no longer publishes municipal data. |
+| [`gazetteer.md`](../07-reference/gazetteer.md) | The governorate gazetteer: its file, columns, code sources, scope, and how to update it. |
+| [`crosswalk.md`](../07-reference/crosswalk.md) | How two institutions' words relate, with evidence and a reviewed or unresolved status. |
+| [`fold-rules.md`](../07-reference/fold-rules.md) | The comparison rules of `fold`: each normalisation and letter rule, lossless or lossy. |
 
-## Ops/reference docs
+## Decisions
 
-- BUNDLES.md — MCP Bundles: installing a server from one file, building one, and how a bundle is checked
-- DEPLOYMENT.md — installing, and remote mode
-- OPERATIONS.md
-- OBSERVABILITY.md — logs, metrics, drift signals
-- DATA-HANDLING.md — what the servers keep, log and cache by data class, the fields logged, and the controls an operator must provide; no legal conclusion
-- PORTAL-MATRIX.md — current per-portal comparison
-- ENDPOINT-REFERENCE.md
-- DATA-MODEL-REFERENCE.md
-- KNOWN-LIMITATIONS.md
-- PERFORMANCE.md — the offline performance harness: the command, what it measures, the committed baselines, the heaviest legal call per tool with its CPU and memory budgets, and what is not measured
-- RESPONSE-SIZES.md — serialised response bytes per tool and envelope part on the recorded fixtures, with the command that regenerates the table
-- RELEASE.md — cutting a release, and verifying one
-- TABLE-PREVIEW.md — the table an assistant that supports MCP Apps shows for `read_tabular_resource`: what it shows, what it cannot do, how it was checked
-- TOOL-REFERENCE.md — every tool by server: what it does, its arguments and limits, what every result carries, paging and failures
-- USER-GUIDE.md — background for a first-time user: what MCP is, why these servers read files, and one question followed through a recorded session
+| Document | What it answers |
+|---|---|
+| [`decisions/README.md`](../05-architecture/decisions/README.md) | How decision records work here, which records exist, their status, and which questions are open. |
+| [`ADR-0001`](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md) | What the product is, and which operating modes are supported. |
+| [`ADR-0002`](../05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md) | Whether there is a canonical data model, and how far normalisation goes. |
+| [`ADR-0003`](../05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md) | How multilingual text and Tunisian reference data are handled. |
+| [`ADR-0004`](../05-architecture/decisions/ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md) | Which provenance, quality, freshness and usage-rights fields a result carries. |
+| [`ADR-0005`](../05-architecture/decisions/ADR-0005-query-and-analytical-execution-model.md) | What queries the servers run themselves, and what they leave to the portal or client. |
+| [`ADR-0006`](../05-architecture/decisions/ADR-0006-result-paging-completeness-and-failure-semantics.md) | How results page, say whether they are complete, and fail. |
+| [`ADR-0007`](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md) | How the remote edge identifies and authorises callers. |
+| [`ADR-0008`](../05-architecture/decisions/ADR-0008-tenancy-entitlements-and-metering.md) | Whether there are tenants, entitlements or metering. |
+| [`ADR-0009`](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md) | How untrusted portal content is handled before it reaches a model. |
+| [`ADR-0010`](../05-architecture/decisions/ADR-0010-caching-persistence-and-history.md) | What is cached, whether anything persists, and why there is no history. |
+| [`ADR-0011`](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md) | How tool contracts are versioned, and which MCP features are adopted. |
+| [`ADR-0012`](../05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md) | The performance objectives, the deadline, and how they are measured. |
+| [`ADR-0013`](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md) | How personal data in relayed portal rows is treated. |
+| [`ADR-0014`](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md) | Why a table preview page is served to clients that support MCP Apps. |
 
-## Architecture
+## Contribute
 
-Repo-wide technical decisions too large for `ARCHITECTURE.md`.
+| Document | What it answers |
+|---|---|
+| [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | The rules a change follows, the commands to run, and what a tool change touches. |
+| [`Claude.md`](../../Claude.md) | The documentation layout, the writing and evidence rules, and which document wins a conflict. |
+| [`TESTING-STRATEGY.md`](../01-program/TESTING-STRATEGY.md) | What is tested where, and what the opt-in live tests are for. |
+| [`local-gate.md`](../06-runbooks/local-gate.md) | The local run that decides a merge, and what replaces each workflow. |
+| [`after-pushing.md`](../06-runbooks/after-pushing.md) | The check to make before pushing, and what a local run cannot see. |
+| [`resource-map.md`](../06-runbooks/resource-map.md) | How resource maps and column mappings are created, pinned and revalidated when they drift. |
+| [`fuzz/README.md`](../../fuzz/README.md) | How to fuzz the parsers that read portal bytes, and why. |
+| [`fixtures/ins/README.md`](../../fixtures/ins/README.md) | Where each INS fixture came from: recorded from the portal or built by hand. |
+| [`fixtures/offline/README.md`](../../fixtures/offline/README.md) | The hand-built files the loopback-portal tests serve, and what each is built from. |
+| [`fixtures/tls/test-ca/README.md`](../../fixtures/tls/test-ca/README.md) | The throwaway CA that lets a test show the pinned-intermediate check failing. |
 
-- 05-architecture/repo-architecture.md — crates, binaries, layout
-- 05-architecture/crate-boundaries.md — what may live where
-- 05-architecture/dependency-matrix.md — who may depend on whom, and the `mcp` feature
-- 05-architecture/state-and-cache-policy.md — where state lives, and what callers are told about its age
-- 05-architecture/parser-worker.md — legacy XLS and PDF parsed in a worker process: how it is killed, the measurements and the memory ceiling
-- 05-architecture/ins-request-checks.md — what INS returns is checked against what was asked: dimension ids, returned coordinates and periods, empty dimension answers
+## Dated evidence
 
-## Architecture decision records
+Records of what was observed on a date. They are not maintained; the documents above carry
+the current facts.
 
-Decisions the audit proposed, all decided on 2026-12-13. Each record states its status;
-"accepted in part" names the points still open and what each waits for.
+| Document | What it answers |
+|---|---|
+| [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) | What each portal answered when first probed live in August 2026, with commands. |
+| [`REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) | Which dead, empty or no-API claims of the reconnaissance held when re-tested on 2026-08-17. |
+| [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) | The portal facts re-measured on 2026-12-11, and the weekly drift runs tabulated. |
+| [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
+| [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | One non-rmcp client run against the stdio binary and the HTTP edge, and what it found. |
 
-- 05-architecture/decisions/README.md — how decision records work here, and the list of records with the status each was decided with
-- 05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md — Product boundary and supported operating modes
-- 05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md — Canonical data model and semantic layer
-- 05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md — Multilingual text and Tunisian reference data
-- 05-architecture/decisions/ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md — Provenance, quality, freshness and usage-rights metadata in the response envelope
-- 05-architecture/decisions/ADR-0005-query-and-analytical-execution-model.md — Query and analytical execution model
-- 05-architecture/decisions/ADR-0006-result-paging-completeness-and-failure-semantics.md — Result paging, continuation, completeness and failure semantics
-- 05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md — Identity and authorisation for the remote edge
-- 05-architecture/decisions/ADR-0008-tenancy-entitlements-and-metering.md — Tenancy, entitlements and metering
-- 05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md — Handling of untrusted portal content
-- 05-architecture/decisions/ADR-0010-caching-persistence-and-history.md — Caching, persistence and history
-- 05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md — Contract versioning, capability surface and MCP feature adoption
-- 05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md — Performance objectives and benchmarking
-- 05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md — Personal data in relayed portal rows
-- 05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md — A table preview page for assistants that support MCP Apps
+## Project
 
-## Runbooks
+| Document | What it answers |
+|---|---|
+| [`CHANGELOG.md`](../../CHANGELOG.md) | What changed in each published version, and what is waiting in Unreleased. |
+| [`CODE_OF_CONDUCT.md`](../../CODE_OF_CONDUCT.md) | How participants are expected to behave, and how to report a problem. |
+| [`DOCS-INDEX.md`](DOCS-INDEX.md) | This index. |
 
-- 06-runbooks/startup.md
-- 06-runbooks/smoke-tests.md
-- 06-runbooks/troubleshooting.md
-- 06-runbooks/cache-refresh.md
-- 06-runbooks/incident-response.md
-- 06-runbooks/after-pushing.md — the local gate is the verdict on a commit: the check to make
-  before pushing, and what a local run cannot see
-- 06-runbooks/local-gate.md — the local run that decides a merge, and what replaces each workflow
-- 06-runbooks/resource-map.md — pinning upstream resources, and revalidating when they drift
-- 06-runbooks/release-local.md — building, checking and packaging a release without GitHub Actions
+## Removed documents
+
+Removed on 2026-12-19 because they were superseded, duplicated, or about something that no
+longer exists. Each stays readable in git history with the command shown.
+
+| Path | Why it was removed | How to read it |
+|---|---|---|
+| `docs/05-architecture/audit-2026-12/` | The architecture audit of 2026-12-12: its findings became GitHub issues, its decisions the records above. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/05-architecture/audit-2026-12/README.md` (and the other files of the folder) |
+| `docs/07-reference/AUDIT-2026-11-27.md` | The earlier audit; its roadmap issues are closed. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/AUDIT-2026-11-27.md` |
+| `docs/09-archive/` | Archived build notes nothing linked to. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/09-archive/` (lists the files) |
+| `docs/MCP-Server-Engineering-Handbook.md` | A generic MCP handbook with unresolved citation markers, not about this product. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/MCP-Server-Engineering-Handbook.md` |
+| `docs/00-index/Documentation-Tree-Summary.md` | A partial index; this file is the only index. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/00-index/Documentation-Tree-Summary.md` |
+| `docs/00-index/00-MCP-FAMILY-MANIFEST.md` | A partial index; its rules are now stated in `Claude.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/00-index/00-MCP-FAMILY-MANIFEST.md` |
+| `docs/01-program/README.md` | A partial index of the program documents. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/01-program/README.md` |
+| `docs/04-ops-reference/COMPATIBILITY.md` | A pointer to `docs/01-program/COMPATIBILITY.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/04-ops-reference/COMPATIBILITY.md` |
+| `docs/07-reference/data-model-catalog.md` | A pointer to `DATA-MODEL-REFERENCE.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/data-model-catalog.md` |
+| `docs/07-reference/endpoint-catalog.md` | A pointer to `ENDPOINT-REFERENCE.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/endpoint-catalog.md` |
+| `docs/07-reference/portal-matrix.md` | A pointer to `PORTAL-MATRIX.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/portal-matrix.md` |
+| `docs/07-reference/limitation-log.md` | A duplicate log; every dated entry is in `KNOWN-LIMITATIONS.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/limitation-log.md` |
+| `docs/01-program/ROADMAP-TO-1.0.md` | The plan to version 1.0.0, which shipped on 2026-12-18. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/01-program/ROADMAP-TO-1.0.md` |
+| `docs/03-build-playbook/RUST-SHARED-CRATES.md` | Its crate table duplicated `repo-architecture.md`; the rest is in `crate-boundaries.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/03-build-playbook/RUST-SHARED-CRATES.md` |
+| `docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md` | Moved, unchanged, to `docs/06-runbooks/resource-map.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md` |
+| `CHANGELOG.md`, sections v0.6.0 to v0.1.0 | Versions prepared and never published. | `git show dc93a5e7f23179e9263382849c72d782f0180015:CHANGELOG.md` |
