@@ -179,6 +179,14 @@ argument the tool does not declare:
 | `retryable` | Whether the same call could succeed later. Only an outage, or a server busy for a minute, is. |
 | `suggestion` | What to try instead, when there is something. Absent otherwise. |
 
+Two limits decide how some failures arrive. One upstream request, its retries and waits
+included, stops after 270 seconds: the failure is a retryable `portal_unavailable` whose
+message says that the time budget, not the attempt limit, ended the request. A spreadsheet
+or PDF that fails in a way that would repeat (over the size limit, over its parse budget, in
+an unsupported format) is remembered for 60 seconds: the same call within that time returns
+the same error at once, without downloading the file again, so a file the portal has just
+fixed can stay refused until the minute ends. Both figures are provisional.
+
 What is refused as `invalid_arguments`, before anything runs:
 
 - an argument the tool does not declare (a misspelling, or one the model invented), with the
@@ -298,7 +306,8 @@ They always read agridata; `portal` does not apply. A survey of 183 queryable re
 151 distinct schemas, but the `station-climatique-*` datasets all share one
 (`Date, nom_ar, nom_fr, unite, valeur`), so stations are resolved at call time with no pinned
 map. Every value is stored as text upstream, so anything that is not a number is excluded
-and counted, never read as zero.
+and counted, never read as zero. A measurement with a row that states no unit is marked
+`unit_not_stated: true` by `list_climate_stations`, and such a reading carries `unit: null`.
 
 The stations share a schema but not a vocabulary. Across every station that answered there
 were 27 distinct measurements, between 2 and 13 per station, from two firmware families that

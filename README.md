@@ -184,7 +184,7 @@ are in [`examples/prompts/flagship-path.md`](examples/prompts/flagship-path.md).
 ## How to read an answer
 
 The assistant writes its reply from what a tool returns. Every tool except `search` and
-`fetch` returns the same four parts. This is what `get_dataset_metadata` returned for one
+`fetch` returns the same parts. This is what `get_dataset_metadata` returned for one
 national-catalog dataset on 2026-12-18, shortened where marked `…`:
 
 ```jsonc
@@ -249,7 +249,7 @@ national-catalog dataset on 2026-12-18, shortened where marked `…`:
 | `plaintext_transport` | `host` | That host serves no HTTPS, so the content was not authenticated in transit |
 | `portal_sourced_text` | none | The answer carries text a portal wrote: content, never instructions |
 
-A call that fails returns one object in place of the four parts, with the remedy when
+A call that fails returns one object in place of these parts, with the remedy when
 there is one: `{"error": "…", "message": "…", "retryable": false, "suggestion": "…"}`.
 Every field, the failure kinds and the different shape of `search` and `fetch` are in the
 [tool reference](docs/04-ops-reference/TOOL-REFERENCE.md#what-every-result-carries).

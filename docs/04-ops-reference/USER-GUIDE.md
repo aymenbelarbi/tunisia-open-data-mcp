@@ -256,7 +256,11 @@ The fields above are still returned. Since 2026-08-03 answers also carry:
   `terms`;
 - on the place listings, `map_validated_at` and `next_offset`;
 - on a dataset the national catalog copied from another portal, a `partial_coverage` caveat
-  naming the original.
+  naming the original;
+- in `source.terms`, the period the dataset covers and its declared update frequency, where
+  the record states them;
+- `field_classes`, on an answer that holds values this software merged, calculated or
+  transformed (the place listings here), naming those fields.
 
 Each is described in
 [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md#what-every-result-carries). A current answer is shown
