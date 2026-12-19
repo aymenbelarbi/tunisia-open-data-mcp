@@ -19,7 +19,7 @@ What it does not promise: the ceiling is polled, not enforced by the kernel, so 
 
 ## Measurement (#370)
 
-Recorded fixtures and files generated in the tests only; no portal was contacted. Debug build, Linux, 4 cores, 2026-12-19. Memory is the worker's peak resident size; times include starting the process. Reproduce with `cargo test -p tn-ckan-server --test worker_isolation -- --nocapture` and `cargo test -p tn-ins-client --test xml_cost -- --nocapture`; the generators are in `crates/tn-tabular/tests/common/` and the cases in `crates/tn-ckan-server/tests/worker_isolation.rs` and `crates/tn-ins-client/tests/xml_cost.rs`.
+Recorded fixtures and files generated in the tests only; no portal was contacted. Debug build, Linux, 4 cores, 2026-12-19. Memory is the worker's peak resident size; times include starting the process. A worker that finishes within one poll (10 ms) is never read, and the test prints its peak as 0 MiB; the small peaks of the three fastest refusals below were read on slower runs. Reproduce with `cargo test -p tn-ckan-server --test worker_isolation -- --nocapture` and `cargo test -p tn-ins-client --test xml_cost -- --nocapture`; the generators are in `crates/tn-tabular/tests/common/` and the cases in `crates/tn-ckan-server/tests/worker_isolation.rs` and `crates/tn-ins-client/tests/xml_cost.rs`.
 
 Start-up cost: a worker at rest holds about 7 MiB resident, and starting one and parsing the 779-byte PDF fixture took about 15 ms on average over 20 runs. That is the price of every legacy XLS or PDF read, on top of a download of at least a few hundred milliseconds.
 

@@ -1059,7 +1059,7 @@ constants are measured for `lopdf` 0.42. *Patch*: fork `pdf-extract` onto a newe
 support is kept, but the guard's measured constants (`crates/tn-tabular/src/pdf_guard.rs`) have
 to be measured again for the new `lopdf`, and a fork is a crate this repository would maintain.
 *Replace*: another extractor; none of equal coverage is known, and the 419 PDF resources of
-the national catalogue that carry a text layer would be at risk. The pin is lower risk now
+the national catalogue (96% of a sample carry a text layer, as recorded above) would be at risk. The pin is lower risk now
 because a PDF is read in a worker process that is killed at its limits
 ([`parser-worker.md`](../05-architecture/parser-worker.md)). Reconsider if `pdf-extract`
 publishes a release on a newer `lopdf`, or if an advisory without a fix lands on `lopdf` 0.42,

@@ -76,7 +76,7 @@ A tool call fails immediately with a retryable `budget_exceeded` error saying th
 
 A `read_tabular_resource` or `read_pdf_resource` call fails with `budget_exceeded` and a message saying the read took longer than a number of seconds, used more memory than allowed, or ended its worker process without an answer.
 
-- **Cause.** Legacy XLS and PDF files are read in a worker process that the server kills at 28 seconds or past 512 MiB resident ([`parser-worker.md`](../05-architecture/parser-worker.md)). The file is too costly to read here; retrying gives the same answer, and the failure is remembered for a minute.
+- **Cause.** Legacy XLS and PDF files are read in a worker process that the server kills at 28 seconds or past 512 MiB resident ([`parser-worker.md`](../05-architecture/parser-worker.md)). The file is too costly to read here; retrying gives the same answer. A spreadsheet's failure is remembered for a minute; a PDF is parsed again on every call, so each retry costs a worker of up to 28 seconds.
 - **Fix.** Give the user the file's download URL, which the error's suggestion names. If an ordinary file is refused, note its resource id and size and raise the ceiling in `crates/tn-tabular/src/isolation.rs`. A message that the worker "could not be started" means the server's executable was replaced or removed while it ran: restart the server.
 
 ## Where the logs are
