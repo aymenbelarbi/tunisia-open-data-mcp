@@ -1,4 +1,4 @@
-//! #205: a changed listing or dataset page on the interior ministry's portal is a typed
+//! #205: a changed listing page on the interior ministry's portal is a typed
 //! `shape_changed` failure, a drift signal in the server's counters, and an incomplete
 //! refresh, as it already was for the environment ministry's page.
 //!

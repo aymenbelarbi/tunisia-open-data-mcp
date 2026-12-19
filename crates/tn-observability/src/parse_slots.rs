@@ -53,6 +53,12 @@ impl ParseSlotGauges {
         self.abandoned.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// An abandonment counted ahead of the parse's end turned out not to be one: the parse had
+    /// already ended.
+    pub fn abandonment_withdrawn(&self) {
+        self.abandoned.fetch_sub(1, Ordering::Relaxed);
+    }
+
     /// A parse ended and gave its slot back; `was_abandoned` says its caller had gone.
     pub fn slot_released(&self, was_abandoned: bool) {
         self.held.fetch_sub(1, Ordering::Relaxed);

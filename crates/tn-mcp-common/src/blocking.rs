@@ -117,6 +117,30 @@ impl Drop for HeldSlot {
     }
 }
 
+/// Marks the parse abandoned when its caller goes while it still runs.
+struct CallerGuard {
+    state: Arc<AtomicU8>,
+    gauges: &'static ParseSlotGauges,
+}
+
+impl Drop for CallerGuard {
+    fn drop(&mut self) {
+        if self.state.load(Ordering::Acquire) != RUNNING {
+            return;
+        }
+        // Counted before the swap, so a parse ending in between cannot take the count below
+        // zero; withdrawn if it did end first.
+        self.gauges.parse_abandoned();
+        if self
+            .state
+            .compare_exchange(RUNNING, ABANDONED, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            self.gauges.abandonment_withdrawn();
+        }
+    }
+}
+
 /// Run `work`, a synchronous parse, off the async workers, in a slot, within the deadline.
 ///
 /// `what` names the work in the failure the model reads ("parsing the spreadsheet").
@@ -183,13 +207,15 @@ where
         return Err(ToolFailure::new(
             ToolErrorKind::BudgetExceeded,
             format!(
-                "{what} was not started: every parsing slot is held by an abandoned parse, a                  file that took longer than {} s and is still being read",
+                "{what} was not started: every parsing slot is held by an abandoned parse, a \
+                 file that took longer than {} s and is still being read",
                 deadline.as_secs()
             ),
         )
         .retryable()
         .suggesting(
-            "Try again in a few minutes, or give the user the file's download URL; the file              itself may be fine.",
+            "Try again in a few minutes, or give the user the file's download URL; the file \
+             itself may be fine.",
         ));
     }
     let Ok(Ok(permit)) = tokio::time::timeout(deadline, slots.semaphore.acquire()).await else {
@@ -218,15 +244,14 @@ where
         let _held = held;
         work()
     });
+    // Answers for the caller: if this future ends or is dropped while the parse still runs,
+    // the parse is abandoned, whether the deadline or a cancelled request ended the wait.
+    let caller = CallerGuard {
+        state,
+        gauges: slots.gauges,
+    };
     let outcome = tokio::time::timeout(deadline, task).await;
-    if outcome.is_err()
-        && state
-            .compare_exchange(RUNNING, ABANDONED, Ordering::AcqRel, Ordering::Acquire)
-            .is_ok()
-    {
-        // The thread cannot be stopped: the parse runs on with its slot, and is counted.
-        slots.gauges.parse_abandoned();
-    }
+    drop(caller);
     match outcome {
         Ok(Ok(result)) => result,
         Ok(Err(join)) => {
@@ -456,10 +481,12 @@ mod tests {
         )
         .await
         .unwrap_err();
+        let waited = started.elapsed();
+        // Released before any assertion, so a failure ends the test instead of hanging it.
+        release.store(true, Ordering::Relaxed);
         assert!(
-            started.elapsed() < Duration::from_millis(500),
-            "waited {:?} of a 5 s deadline",
-            started.elapsed()
+            waited < Duration::from_millis(500),
+            "waited {waited:?} of a 5 s deadline"
         );
         assert_eq!(third.kind(), ToolErrorKind::BudgetExceeded);
         assert!(third.is_retryable());
@@ -580,5 +607,52 @@ mod tests {
         assert!(second.is_ok(), "it waited for the live caller's slot");
         assert!(first.await.unwrap().is_ok());
         assert_eq!(test_slots.gauges.abandoned(), 0);
+    }
+
+    /// #321 (review): a caller that is cancelled while its parse runs (the client dropped the
+    /// request) has gone just as surely as one answered at the deadline, and the parse runs on
+    /// holding its slot: it counts as abandoned, and falls when the parse ends.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_cancelled_caller_leaves_an_abandoned_parse_that_is_counted() {
+        let test_slots = slots!(2, 2);
+        let gauges = test_slots.gauges;
+        let release = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let cancelled = tokio::time::timeout(
+            Duration::from_millis(100),
+            within(
+                "parsing a slow file",
+                Duration::from_secs(30),
+                test_slots,
+                until_released(&release),
+            ),
+        )
+        .await;
+        let while_running = (gauges.held(), gauges.abandoned());
+        // Released before any assertion, so a failure ends the test instead of hanging it.
+        release.store(true, Ordering::Relaxed);
+        assert!(cancelled.is_err(), "the caller was cancelled");
+        assert_eq!(while_running, (1, 1));
+        for _ in 0..100 {
+            if gauges.held() == 0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert_eq!((gauges.held(), gauges.abandoned()), (0, 0));
+    }
+
+    /// #321 (review): the words the model reads carry no run of spaces from a lost line
+    /// continuation.
+    #[tokio::test]
+    async fn the_refusal_wording_is_one_clean_sentence() {
+        let test_slots = slots!(1, 0);
+        let refused = within("parsing a file", Duration::from_secs(1), test_slots, || {
+            Ok(())
+        })
+        .await
+        .unwrap_err();
+        assert!(!refused.message().contains("  "), "{}", refused.message());
+        let suggestion = format!("{refused:?}");
+        assert!(!suggestion.contains("  "), "{suggestion}");
     }
 }

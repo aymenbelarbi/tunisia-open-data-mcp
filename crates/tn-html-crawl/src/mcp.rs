@@ -23,8 +23,8 @@ use crate::CrawlError;
 /// Turn a markup change into a drift signal, once, where the page was read.
 ///
 /// The one place the shape-change observation is written, shared by the environment
-/// server's discovery and the interior server's listing, dataset and division reads
-/// (#205): the signal is `SelectorMatchedNothing`, the counter is the server's own
+/// server's discovery and the interior server's listing and division reads (#205; a
+/// dataset page has no shape check to fail): the signal is `SelectorMatchedNothing`, the counter is the server's own
 /// `drift_signals`, and the caller then records the incomplete refresh against the cache
 /// that kept its last complete value. Returns the `(found, expected, selector)` the caller
 /// words its incomplete-refresh reason with, or `None` for any other error, which is not
