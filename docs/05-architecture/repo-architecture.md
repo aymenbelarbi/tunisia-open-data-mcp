@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-16 scripts, 8 workflows, 50 conformance suites.
+16 scripts, 8 workflows, 53 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -174,7 +174,7 @@ Stateful where the cost is real:
 
 | Cache | Where | Policy |
 |---|---|---|
-| INS catalogue and indicator dictionary | `tn-ins-client` | Disk when `TN_INS_CACHE_DIR` is set, memory otherwise. 67 KB + 2.3 MB from a slow portal. |
+| INS catalogue and indicator dictionary | `tn-ins-client` | Catalogue: disk when `TN_INS_CACHE_DIR` is set, memory otherwise. Indicator dictionary: memory only. 67 KB + 2.3 MB from a slow portal. |
 | Parsed spreadsheets | `tn-ckan-server`, `tn-html-crawl` | Memory, TTL from `tn_cache::policy::presets` |
 | Culture and transport resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml` | Committed, not cached — revalidated by a live test |
 
@@ -196,8 +196,10 @@ tests/
         ├── cache_freshness.rs
         ├── cache_policy_docs.rs
         ├── ci_parity.rs
+        ├── client_examples.rs
         ├── client_portability.rs
         ├── client_simulation.rs
+        ├── client_verification.rs
         ├── data_semantics.rs
         ├── dated_figures.rs
         ├── decisions_live.rs
@@ -221,6 +223,7 @@ tests/
         ├── protocol.rs
         ├── provenance.rs
         ├── query_capabilities.rs
+        ├── quoted_figures.rs
         ├── read_only.rs
         ├── readme_licence.rs
         ├── recon_entry_template.rs

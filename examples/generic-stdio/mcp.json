@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "tn-opendata": {
+      "command": "/usr/local/bin/tn-opendata-mcp"
+    }
+  }
+}

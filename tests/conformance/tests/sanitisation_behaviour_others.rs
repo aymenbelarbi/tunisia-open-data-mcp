@@ -594,6 +594,49 @@ async fn an_undeclared_attribute_in_the_data_asks_for_nothing() {
     );
 }
 
+/// #253: `filters` takes dimension ids from the caller, so an id the cube does not declare
+/// is refused by `Selection::validate_against` before any `GetData` request goes out; the
+/// portal would otherwise drop the constraint and answer with the whole cube (29 MB).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_unknown_dimension_id_in_filters_is_refused_before_getdata() {
+    use rmcp::handler::server::wrapper::Parameters;
+    let data_requests = Arc::new(Mutex::new(0_u32));
+    let seen = Arc::clone(&data_requests);
+    let (base, _) = upstream(move |asked: &Asked| {
+        if asked.path.rsplit('/').next() == Some("GetData") {
+            *seen.lock().unwrap() += 1;
+        }
+        ins_answer_recorded(asked)
+    })
+    .await;
+    let client =
+        tn_ins_client::InsClient::over(loopback_http(&base), url::Url::parse(&base).expect("base"));
+    let server = tn_ins_client::InsMcpServer::over(
+        client,
+        tn_cache::Cache::in_memory(tn_cache::policy::presets::ins_catalogue()),
+    );
+    let refused = server
+        .get_ins_observations(Parameters(
+            serde_json::from_value(json!({
+                "cube": "C_NSO",
+                "indicators": [INS_INDICATOR],
+                "filters": {"RDS_DICT_NOT_A_DIMENSION": "1"}
+            }))
+            .expect("args"),
+        ))
+        .await;
+    let Err(failure) = refused else {
+        panic!("an unknown dimension id in `filters` was accepted");
+    };
+    let text = format!("{failure:?}");
+    assert!(text.contains("RDS_DICT_NOT_A_DIMENSION"), "{text}");
+    assert_eq!(
+        *data_requests.lock().unwrap(),
+        0,
+        "a GetData request was sent for a refused selection"
+    );
+}
+
 /// `get_ins_observations` through the server, offline (review TEST-02): the element names
 /// reach `coordinate_labels`, `limit` and `offset` reach the pager, and following
 /// `next_offset` returns each of the recorded fifteen values once. Only the pager itself was

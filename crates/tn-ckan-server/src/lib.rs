@@ -57,8 +57,8 @@ mod server;
 mod taxi;
 
 pub use agri::{
-    COOPERATIVES, CROP_PRODUCTION, DataArgs, DataTable, DataTables, SUBJECTS, Subject,
-    WATER_RESOURCES, find_tables as find_agricultural_tables,
+    COOPERATIVE_SURVEY, COOPERATIVES, CROP_PRODUCTION, DataArgs, DataTable, DataTables,
+    SCHEMA_SURVEY, SUBJECTS, Subject, WATER_RESOURCES, find_tables as find_agricultural_tables,
 };
 pub use catalog::ORPHANED_HOSTS;
 pub use catalog::{
@@ -76,7 +76,9 @@ pub use places::{
     Places, derived_field_inventory as place_field_inventory, find as find_cultural,
     find_in as find_places, find_transport as find_transport_stops, listing_cache,
 };
-pub use profile::{DatastoreCoverage, PortalId, PortalProfile};
+pub use profile::{
+    DatastoreCoverage, PDF_TEXT_LAYER_SAMPLE, PdfTextSample, PortalId, PortalProfile,
+};
 pub use registry::{
     OnAvailable, PortalRegistry, PortalSnapshot, PortalStatus, RECHECK_EVERY, STOPPED_AFTER,
     WAIT_FOR_CHECK, WAIT_FOR_RECHECK, Watchers,

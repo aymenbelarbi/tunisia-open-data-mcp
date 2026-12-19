@@ -8,8 +8,9 @@ holds the files those steps use.
 |---|---|
 | [`claude-desktop/`](claude-desktop/) | `config.json` for Claude Desktop, and where the file goes on each operating system |
 | [`cursor/`](cursor/) | `mcp.json` for Cursor |
+| [`generic-stdio/`](generic-stdio/) | `mcp.json` for any other client that starts a server over stdio, and the one-line form |
 | [`cli/`](cli/) | Requests to send to a server from a terminal, to tell a server fault from a client fault |
-| [`hosted/`](hosted/) | An environment for a server behind an HTTPS proxy, and two commands that prove it works |
+| [`hosted/`](hosted/) | An environment for a server behind an HTTPS proxy, two commands that prove it works, and what a hosted connector must be given |
 | [`prompts/`](prompts/) | Prompts that follow the usual path: search, read the description, read the file |
 
 ## Quick start
@@ -33,6 +34,8 @@ holds the files those steps use.
    - Claude Desktop: merge [`claude-desktop/config.json`](claude-desktop/config.json) into
      its configuration file ([where that file is](claude-desktop/README.md)).
    - Cursor: copy [`cursor/mcp.json`](cursor/mcp.json) ([where to](cursor/README.md)).
+   - Any other stdio client: [`generic-stdio/mcp.json`](generic-stdio/mcp.json) ([how](generic-stdio/README.md)).
+   - A hosted connector: [`hosted/`](hosted/README.md).
    - Claude Code: no file. Run this once, then check it with `claude mcp list`, or `/mcp`
      in a session:
 
@@ -48,3 +51,6 @@ No environment variable, key or account is needed.
 The top-level README says [which program to install](../README.md#which-program-to-install),
 [how to read an answer](../README.md#how-to-read-an-answer) and
 [what to do when something goes wrong](../README.md#when-something-goes-wrong).
+
+Which of these a client product was actually seen to work with is in the
+[client verification log](../docs/07-reference/CLIENT-VERIFICATION.md): today, no run is recorded.

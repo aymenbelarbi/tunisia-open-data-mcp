@@ -161,6 +161,12 @@ release notes list it:
 | 2026-12-19 | A data-semantics reference states how numbers, nulls, dates and units behave for every tool | #234 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The tool reference lists what each tool does to the data; the decision on a transformations list is recorded | #185 | every step passed; the counts are in the pull request |
 | 2026-12-19 | **Version 1.3.0 is cut**: the workspace version, the changelog section and the README say 1.3.0 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
+| 2026-12-19 | The tool reference's argument tables are checked against the tool schemas | #239 | every step passed; the counts are in the pull request |
+| 2026-12-19 | INS documentation matches the code | #253 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Quoted statistics are bound to their measurements | #264 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Client support claims need a dated record | #175 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Client configurations for every v1 target | #190 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Which hosted clients accept a static header credential | #367 (stays open) | every step passed; the counts are in the pull request |
 
 ## What is next
 

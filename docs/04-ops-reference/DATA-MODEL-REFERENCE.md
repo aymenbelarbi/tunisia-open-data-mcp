@@ -70,8 +70,9 @@ Do not assume DataStore types are meaningful; carry the declared type and the ra
 
 **78 cubes** (on 2026-08-01). Ids are `C_NSO` plus 77 `OBJ<digits>`. Dimension ids are either shared
 (`UNITS`, `RDS_DICT_INDICATORS_NSO`, `RDS_DICT_REGIONS_NSO`) or per-cube (`OBJ<digits>`).
-Elements are bare integers. `Attribution` is mandatory on every data-bearing response —
-make the observation struct unconstructable without it.
+Elements are bare integers. `Attribution` is mandatory on every data-bearing response; it is
+enforced where a series is built (`AttributedSeries::build`) and by the schema test
+`no_tool_can_emit_an_observation_without_attribution`, not by the type of an observation.
 
 `GetData` is **mapped** (2026-08-03), from the schema the portal publishes at
 `http://dataportal.ins.tn/en/Api`. The request is a `<QueryMessage SourceId='…'>` carrying
@@ -88,7 +89,9 @@ each carrying `Period`, `UNITS` and one attribute per dimension, with the value 
 Two consequences for the model. `Attribution` is mandatory on every data-bearing response,
 so `AttributedSeries::build` is the only constructor and an observation cannot exist
 without it. And an unrecognised `<Dimension Id>` is dropped rather than rejected, so
-dimension ids are resolved from the cube and never accepted as tool arguments — see
+the indicator and region dimensions are resolved from the cube, and any other dimension id
+a caller names in `filters` is checked against the cube's declared dimensions by
+`Selection::validate_against` and refused if unknown — see
 [`KNOWN-LIMITATIONS.md`](./KNOWN-LIMITATIONS.md).
 
 ## Domain models, as built

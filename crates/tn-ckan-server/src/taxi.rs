@@ -67,9 +67,9 @@ const ROWS_PER_RESOURCE: u32 = 500;
 
 /// The line window.
 ///
-/// The whole dataset is 1,251 lines across 19 governorates, so 200 is roughly
-/// "one governorate's worth" — the granularity a caller asking about taxi
-/// routes actually works at.
+/// The whole dataset is 1,251 lines, held in the files of 13 of the 19 governorates that
+/// have one, so 200 is roughly "one governorate's worth" — the granularity a caller
+/// asking about taxi routes actually works at.
 const LINES: Window = Window::new(50, 200);
 
 /// Arguments to `find_taxi_lines`.

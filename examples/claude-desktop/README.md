@@ -64,3 +64,12 @@ CKAN portals do not:
 A server that starts while every portal is unreachable is working as designed:
 `list_portals` says which are down and why. More symptoms are in the
 [top-level README](../../README.md#when-something-goes-wrong).
+
+## What is and is not known
+
+The file locations above were written from the vendor's description of its configuration
+file and were not re-read from the vendor's documentation on a recorded date, and this
+configuration has not been run in the client: the
+[client verification log](../../docs/07-reference/CLIENT-VERIFICATION.md#claude-desktop) records
+no run. If a path here is wrong for your version, the vendor's documentation wins; tell us
+which version and what you found.

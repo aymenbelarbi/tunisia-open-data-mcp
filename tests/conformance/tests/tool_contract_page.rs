@@ -10,6 +10,10 @@
 //! `limit` counts, the order and the continuation are prose and cannot be derived; they
 //! are only required to be present.
 //!
+//! The per-server tables further down (`## `tn-opendata-mcp`` onward) name each tool's arguments,
+//! which are required and the bounds in brackets; `the_per_server_argument_columns_follow_the_golden_schemas`
+//! compares them (#239). The README holds no argument table.
+//!
 //! To regenerate the derived columns, run this test with `TN_WRITE_TOOL_TABLES=<file>`:
 //! it writes both tables there.
 
@@ -442,5 +446,215 @@ fn every_tool_has_a_transformations_row_with_symbols_that_exist() {
         problems.is_empty(),
         "{PAGE}, \"What each tool does to the data\", disagrees with the tools or the code:\n{}",
         problems.join("\n")
+    );
+}
+
+/// The digits that end `before` or start `after`, as a number.
+fn digits_before(before: &str) -> Option<f64> {
+    let tail: String = before
+        .chars()
+        .rev()
+        .take_while(|c| c.is_ascii_digit())
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    tail.parse().ok()
+}
+
+fn digits_after(after: &str) -> Option<f64> {
+    let head: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
+    head.parse().ok()
+}
+
+/// Splits a cell at the commas that are not inside parentheses.
+fn top_level_items(cell: &str) -> Vec<String> {
+    let (mut items, mut depth, mut current) = (Vec::new(), 0_i32, String::new());
+    for c in cell.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' if depth == 0 => {
+                items.push(std::mem::take(&mut current));
+                continue;
+            }
+            _ => {}
+        }
+        current.push(c);
+    }
+    items.push(current);
+    items.into_iter().map(|i| i.trim().to_owned()).collect()
+}
+
+/// #239: the per-server tables of the page name each tool's arguments, which are required,
+/// and the bounds and defaults the prose states in brackets; each is compared with the
+/// input schema. A bound is compared only where the schema states it; a prose default the
+/// schema does not carry (`within_km`, `from_page`) is left to the reader.
+#[test]
+fn the_per_server_argument_columns_follow_the_golden_schemas() {
+    let all = golden();
+    let text = page();
+    let from = text
+        .find("## `tn-opendata-mcp`")
+        .expect("the per-server sections");
+    let mut rows = BTreeMap::new();
+    for line in text[from..].lines().filter(|l| l.starts_with("| `")) {
+        let cells: Vec<String> = line
+            .trim()
+            .trim_matches('|')
+            .split('|')
+            .map(|c| c.trim().to_owned())
+            .collect();
+        rows.insert(cells[0].clone(), cells);
+    }
+    let mut problems = Vec::new();
+    let mut checked = 0;
+    for (label, cells) in &rows {
+        let name = label.trim_matches('`');
+        let Some(tool) = all.iter().find(|t| t.name == name) else {
+            continue;
+        };
+        let Some(raw) = cells.iter().rev().find(|c| !c.is_empty()) else {
+            continue;
+        };
+        let mut cell = raw.clone();
+        if let Some(other) = cell.strip_prefix("same as ") {
+            cell = rows
+                .get(other.trim())
+                .and_then(|c| c.last().cloned())
+                .unwrap_or_default();
+        }
+        checked += 1;
+        let schema_names: Vec<String> = tool.input["properties"]
+            .as_object()
+            .map(|p| p.keys().cloned().collect())
+            .unwrap_or_default();
+        let required: Vec<String> = tool.input["required"]
+            .as_array()
+            .map(|r| r.iter().map(|v| v.as_str().unwrap().to_owned()).collect())
+            .unwrap_or_default();
+        let mut named = Vec::new();
+        for item in top_level_items(&cell) {
+            if item == "none" {
+                continue;
+            }
+            let Some(open) = item.find('`') else {
+                problems.push(format!("{name}: `{item}` names no argument"));
+                continue;
+            };
+            let arg = item[open + 1..]
+                .split('`')
+                .next()
+                .unwrap_or_default()
+                .to_owned();
+            let bold = item.starts_with("**");
+            if bold != required.contains(&arg) {
+                problems.push(format!(
+                    "{name}: `{arg}` is {} on the page but {} in the schema",
+                    if bold { "required" } else { "optional" },
+                    if required.contains(&arg) {
+                        "required"
+                    } else {
+                        "optional"
+                    }
+                ));
+            }
+            let property = &tool.input["properties"][&arg];
+            let prose = item.split_once('(').map_or("", |(_, rest)| rest);
+            let stated = |key: &str| property[key].as_f64();
+            if let Some(dash) = prose.find('–') {
+                let (lo, hi) = (
+                    digits_before(&prose[..dash]),
+                    digits_after(&prose[dash + '–'.len_utf8()..]),
+                );
+                for (key, got) in [("minimum", lo), ("maximum", hi)] {
+                    if let (Some(want), Some(got)) = (stated(key), got)
+                        && (want - got).abs() > f64::EPSILON
+                    {
+                        problems.push(format!(
+                            "{name}: `{arg}` {key} is {got} on the page, {want} in the schema"
+                        ));
+                    }
+                }
+            }
+            if let Some(at) = prose.find("default ") {
+                let rest = &prose[at + "default ".len()..];
+                if let (Some(want), Some(got)) = (stated("default"), digits_after(rest))
+                    && (want - got).abs() > f64::EPSILON
+                {
+                    problems.push(format!(
+                        "{name}: `{arg}` default is {got} on the page, {want} in the schema"
+                    ));
+                }
+                if let (Some(want), Some(got)) = (
+                    property["default"].as_str(),
+                    rest.strip_prefix('`').and_then(|r| r.split('`').next()),
+                ) && want != got
+                {
+                    problems.push(format!(
+                        "{name}: `{arg}` default is `{got}` on the page, `{want}` in the schema"
+                    ));
+                }
+            }
+            if let Some(at) = prose.find("at most ")
+                && let (Some(want), Some(got)) = (
+                    property["maxItems"].as_f64(),
+                    digits_after(&prose[at + "at most ".len()..]),
+                )
+                && (want - got).abs() > f64::EPSILON
+            {
+                problems.push(format!(
+                    "{name}: `{arg}` allows {got} items on the page, {want} in the schema"
+                ));
+            }
+            named.push(arg);
+        }
+        let mut named_sorted = named.clone();
+        named_sorted.sort();
+        let mut expected = schema_names;
+        expected.sort();
+        if named_sorted != expected {
+            problems.push(format!(
+                "{name}: the page names arguments {named_sorted:?}, the schema has {expected:?}"
+            ));
+        }
+    }
+    // A tool whose per-server row was deleted would otherwise go unchecked (#239). `search`
+    // and `fetch` are described once, for all four servers, and their argument cells are
+    // derived from the schemas in the first table.
+    for tool in &all {
+        if tool.name != "search"
+            && tool.name != "fetch"
+            && !rows.contains_key(&format!("`{}`", tool.name))
+        {
+            problems.push(format!(
+                "{}: no row in the per-server tables, so its arguments are not checked",
+                tool.name
+            ));
+        }
+    }
+    assert!(
+        checked >= 25,
+        "only {checked} per-server rows were found; the table layout changed"
+    );
+    assert!(
+        problems.is_empty(),
+        "{PAGE}, the per-server tables, disagree with the golden schemas:\n{}",
+        problems.join("\n")
+    );
+}
+
+/// #239: the README holds no argument tables; the page above is the reference. A table with
+/// an arguments column in the README would be unchecked, so it is refused here.
+#[test]
+fn the_readme_holds_no_unchecked_argument_table() {
+    let readme = fs::read_to_string(root().join("README.md")).unwrap();
+    let offenders: Vec<&str> = readme
+        .lines()
+        .filter(|l| l.starts_with('|') && l.to_lowercase().contains("arguments"))
+        .collect();
+    assert!(
+        offenders.is_empty(),
+        "README.md has an argument table the guards do not read; put it in {PAGE}: {offenders:?}"
     );
 }

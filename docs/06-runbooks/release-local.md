@@ -190,3 +190,19 @@ What the run showed:
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
 
+
+## The 1.3.0 run on 2026-12-19
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `83d650a`.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.3.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,678 tests passed, 0 failed. The x86_64 archive was built (50,786,883 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- The release notes came out right without a hand edit: the preamble corrected after the
+  1.2.0 run is the one this commit carries.
+- With a warm build cache the whole run, gate included, took about fifteen minutes.
+- The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
+  #55 carries the commit, the checksum and the commands for each.

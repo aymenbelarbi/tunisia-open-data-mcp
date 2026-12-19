@@ -87,3 +87,20 @@ for what each client family needs and what it gets.
 
 **HTTP+SSE.** The deprecated transport, excluded on purpose. A client that
 speaks only SSE cannot connect to this and will not be able to.
+
+## Giving the client the URL and the token
+
+A hosted connector is set up in the client's own interface, and menus differ by product and
+version, so this folder names no menu path. What the connector needs from this server:
+
+- the URL `https://<your-host>/mcp`;
+- Streamable HTTP as the transport, not HTTP+SSE;
+- one static credential sent as `Authorization: Bearer <token>`, with the token the operator
+  issued for that client application.
+
+A client that offers only an OAuth sign-in cannot connect: it is not a v1 target. Which
+hosted clients let you set a static header at all was read from two vendors' pages on
+2026-12-19 (Claude: yes; ChatGPT: unclear) and not read for the rest; see
+[`HOSTED-CLIENT-CREDENTIALS.md`](../../docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md). No
+hosted client has been run against this server; the
+[client verification log](../../docs/07-reference/CLIENT-VERIFICATION.md#hosted) says so.
