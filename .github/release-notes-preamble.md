@@ -17,4 +17,5 @@ Desktop and Cursor is in `examples/`, and the compatibility policy is in
 `docs/01-program/COMPATIBILITY.md`.
 
 Start with `tn-opendata-mcp`: it serves all four CKAN portals from one process,
-so it can answer from a sibling portal when one is down.
+so when one portal is down its error can name the national catalog as a place to try.
+The server does not re-run the call there; the caller does.
