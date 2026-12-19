@@ -253,9 +253,15 @@ model, chiefly CPU time and `cff-parser`.
 each time it is drawn, so a file can spend minutes inside the memory budget. Every parse runs
 on the blocking pool, two at a time, and the caller is answered after 30 s
 (`tn_mcp_common::off_the_workers`). A thread cannot be killed, though: the abandoned parse
-runs on, holding one of the two slots, until it ends. While both slots are held, other reads
-are refused after the same 30 s with a message saying so. Ending it outright needs a separate
-process, an owner decision (#68).
+runs on, holding one of the two slots, until it ends. Interim containment (#321): the slots held
+and the parses abandoned among them are counted (`parse_slots_held` and `parses_abandoned` in the
+metrics snapshot, [`OBSERVABILITY.md`](OBSERVABILITY.md)), and once two abandoned parses hold both
+slots a new read is refused at once, with a retryable `budget_exceeded` error that says every slot
+is held by an abandoned parse, instead of after waiting 30 s. A slot held by a caller who is still
+waiting is waited for as before. The bound is two, the slot count (`MAX_ABANDONED_PARSES`); keeping
+a slot free for live callers would mean a lower number, which the owner sets after measuring how
+long pathological files run. Ending the parse outright needs a separate process, an owner decision
+(#68), and remains the lasting fix.
 
 ### Most of the national catalog is not row-queryable
 Only **192 of 5,157 resources (3.7%)** on data.gov.tn are `datastore_active` — every resource, enumerated 2026-08-17, superseding a 971-resource sample that read 7.5%. The

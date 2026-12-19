@@ -667,8 +667,52 @@ pub fn listing_cache() -> ListingCache {
     )
 }
 
+/// Say *why* a pinned resource did not answer, when the portal itself refused (#205).
+///
+/// A `datastore_search` the portal rejected is either a resource that no longer exists
+/// ([`DriftSignal::MappedResourceMissing`]) or one that stopped being a DataStore table
+/// ([`DriftSignal::DatastoreDeactivated`]); the transport and the portal's own words for
+/// the two are the same, so one `resource_show` tells them apart. Asked only after a
+/// rejection, never after an outage, and once per refresh of the listing, so a healthy
+/// portal costs no request.
+async fn signal_mapped_failure(
+    client: &CkanClient,
+    resource: &MappedResource,
+    error: &tn_ckan_client::CkanError,
+    counters: &tn_observability::Metrics,
+) {
+    if !matches!(error, tn_ckan_client::CkanError::Api { .. }) {
+        return;
+    }
+    let portal = client.portal().to_owned();
+    match client.resource_show(&resource.resource_id).await {
+        Ok(shown) if !shown.datastore_active => {
+            tn_observability::DriftSignal::DatastoreDeactivated {
+                portal,
+                resource_id: resource.resource_id.clone(),
+            }
+            .emit(counters);
+        }
+        Ok(_) => {}
+        Err(shown) => {
+            if ToolFailure::from(shown).kind() == tn_mcp_common::ToolErrorKind::NotFound {
+                tn_observability::DriftSignal::MappedResourceMissing {
+                    portal,
+                    referenced_by: resource.dataset.clone(),
+                    resource_id: resource.resource_id.clone(),
+                }
+                .emit(counters);
+            }
+        }
+    }
+}
+
 /// Read every pinned resource of a collection, page by page, into one listing.
-async fn read_listing(client: Arc<CkanClient>, resources: Vec<MappedResource>) -> Listing {
+async fn read_listing(
+    client: Arc<CkanClient>,
+    resources: Vec<MappedResource>,
+    counters: Option<&tn_observability::Metrics>,
+) -> Listing {
     // Names, venues and categories are typed by whoever published the resource.
     // One sanitiser for the whole read, so a single dirty field anywhere in the
     // merged result is enough to raise the caveat at the end.
@@ -705,6 +749,9 @@ async fn read_listing(client: Arc<CkanClient>, resources: Vec<MappedResource>) -
                     if offset == 0 {
                         // Nothing arrived at all: the resource is unavailable.
                         unavailable.push(validate(resource, None).describe());
+                        if let Some(counters) = counters {
+                            signal_mapped_failure(&client, resource, &e, counters).await;
+                        }
                     } else {
                         // Some pages did arrive, and those rows are good. Keeping
                         // them and saying how far the read got beats discarding a
@@ -844,9 +891,10 @@ pub(crate) async fn find_in_on(
     let key = tn_mcp_common::cache_key(&format!("places-{}-{collection}", portal.as_str()))?;
     let resources: Vec<MappedResource> = map.collection(collection).into_iter().cloned().collect();
     let reading = Arc::clone(client);
+    let counters = cache.counters();
     let cached = cache
         .get_or_refresh(&key, || async move {
-            Ok::<_, ToolFailure>(read_listing(reading, resources).await)
+            Ok::<_, ToolFailure>(read_listing(reading, resources, counters.as_deref()).await)
         })
         .await?;
     let age = tn_mcp_common::CacheAge::new(cached.freshness.age(), cached.freshness.is_stale());
@@ -1645,6 +1693,77 @@ mod tests {
             }],
         };
         (client, map, requests)
+    }
+
+    /// #205: a pinned resource the portal refuses is told apart, by one `resource_show`
+    /// after the refusal, as withdrawn or as no longer a DataStore table, and each is a
+    /// drift signal; a refusal that is neither (an outage) is not.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_refused_pinned_resource_is_a_drift_signal_of_the_right_kind() {
+        let refusal = serde_json::json!({
+            "success": false,
+            "error": { "__type": "Not Found Error", "message": "Resource was not found." },
+        })
+        .to_string();
+        let args = FindArgs {
+            query: None,
+            near_latitude: None,
+            near_longitude: None,
+            within_km: None,
+            limit: None,
+            offset: None,
+        };
+        for (shown, expected_signals) in [
+            // The resource is gone.
+            (refusal.clone(), 1_u64),
+            // The resource is there and is a plain file now.
+            (
+                serde_json::json!({ "success": true, "result": {
+                    "id": "c7b11fad-3da8-4f67-a8da-c7ef33cd1233", "datastore_active": false
+                }})
+                .to_string(),
+                1,
+            ),
+            // The resource is there and still a table: whatever refused the rows, it is
+            // not something this check can name.
+            (
+                serde_json::json!({ "success": true, "result": {
+                    "id": "c7b11fad-3da8-4f67-a8da-c7ef33cd1233", "datastore_active": true
+                }})
+                .to_string(),
+                0,
+            ),
+        ] {
+            let (_, map, _) = counted_stops_portal(Vec::new(), "2999-01-01").await;
+            let base = crate::server::tests::routing_portal(vec![
+                ("resource_show", shown),
+                ("datastore_search", refusal.clone()),
+            ])
+            .await;
+            let client = Arc::new(crate::server::tests::loopback_client_with(
+                &base,
+                tn_ckan_client::Capabilities {
+                    datastore: true,
+                    ..tn_ckan_client::Capabilities::default()
+                },
+            ));
+            let metrics = Arc::new(tn_observability::Metrics::new());
+            let cache = listing_cache().counted_in(Arc::clone(&metrics));
+            let _ = find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &args,
+                &cache,
+            )
+            .await;
+            assert_eq!(
+                metrics.snapshot().drift_signals,
+                expected_signals,
+                "after a refusal and `resource_show` = {base}"
+            );
+        }
     }
 
     /// #157: following `next_offset` through a three-page listing reads the portal once.

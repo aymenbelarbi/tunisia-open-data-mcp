@@ -529,8 +529,8 @@ behaviours are pinned in code and are compatibility-relevant in their own right:
 - **The vendored Sectigo intermediate.** `catalog.data.gov.tn` serves an
   incomplete chain; the fix is a pinned intermediate, never disabled
   verification, and CI fails any change that reintroduces the shortcut. If the
-  portal ever repairs its chain a `pinned_certificate_no_longer_needed` drift
-  signal says so and the pin can be dropped.
+  portal ever repairs its chain nothing reports it; the pin is dropped by a person
+  who notices.
 - **Detected CKAN capabilities, not versions.** Two of the four portals omit
   `ckan_version` entirely, so behaviour is chosen from the extension list at
   runtime. A portal upgrading in place therefore needs no release here.

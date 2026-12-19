@@ -152,6 +152,13 @@ where
         self.inner.metrics.get().map(Arc::as_ref)
     }
 
+    /// The counters this cache feeds, as a handle a refresh can carry: for the one that
+    /// finds drift while it reads and must count it where the server's other counters are.
+    #[must_use]
+    pub fn counters(&self) -> Option<Arc<tn_observability::Metrics>> {
+        self.inner.metrics.get().cloned()
+    }
+
     /// A cache that lives only as long as the process.
     #[must_use]
     pub fn in_memory(policy: CachePolicy) -> Self {

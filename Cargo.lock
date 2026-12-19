@@ -2741,6 +2741,7 @@ dependencies = [
  "serde_json",
  "subtle",
  "thiserror",
+ "tn-http",
  "tn-observability",
  "tokio",
  "tokio-util",

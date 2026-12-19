@@ -33,6 +33,8 @@ serde_json.workspace = true
 # Constant-time token comparison. Already in the tree via rustls.
 subtle.workspace = true
 thiserror.workspace = true
+# For the pinned-certificate expiry check every binary runs at startup (#205).
+tn-http.workspace = true
 tn-observability.workspace = true
 tokio = { workspace = true, features = [
     "rt",

@@ -172,6 +172,12 @@ pub struct MetricsSnapshot {
     /// Requests the remote edge refused with `429` because a rate limit was spent.
     /// Always 0 in stdio mode.
     pub rate_limited: u64,
+    /// Parsing slots held right now, of the two this process has. See
+    /// [`crate::parse_slots`].
+    pub parse_slots_held: u64,
+    /// Of those, parses whose caller gave up at the deadline and which still run. When this
+    /// reaches the slot count, spreadsheet and PDF reading is refused at once until one ends.
+    pub parses_abandoned: u64,
 }
 
 impl MetricsSnapshot {
@@ -323,6 +329,8 @@ impl Metrics {
             drift_signals: self.drift_signals.load(Ordering::Relaxed),
             auth_failures: self.auth_failures.load(Ordering::Relaxed),
             rate_limited: self.rate_limited.load(Ordering::Relaxed),
+            parse_slots_held: crate::PROCESS_PARSE_SLOTS.held(),
+            parses_abandoned: crate::PROCESS_PARSE_SLOTS.abandoned(),
         }
     }
 

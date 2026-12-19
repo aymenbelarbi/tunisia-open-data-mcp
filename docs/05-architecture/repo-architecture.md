@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-16 scripts, 8 workflows, 42 conformance suites.
+16 scripts, 8 workflows, 43 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -71,12 +71,12 @@ one-portal server crate that would exist only for symmetry.
 | `tn-observability` | Structured logging to stderr, per-tool metrics, call identifiers, and the portal-drift signals a server emits when a portal changes under it. | — |
 | `tn-cache` | Memory and disk caches with a single-owner refresh lock, complete-versus-partial publication, and explicit staleness rules. Values are shared, never copied, and a cache can be bounded in bytes as well as in entries. | `tn-mcp-security`, `tn-observability` |
 | `tn-mcp-common` | Shared MCP glue for the Tunisia open-data servers: the protocol-versus-tool error taxonomy, result envelopes and caveats, server identity, accent folding for portal text, and the instrumented dispatch every tool call passes through. | `tn-mcp-security`, `tn-observability` |
-| `tn-mcp-remote` | Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain. | `tn-observability` |
 | `tn-http` | Shared HTTP client: host and port allowlist, public-address check on resolution, pinned TLS intermediates, retry with backoff, per-portal rate limiting. | `tn-mcp-common`, `tn-mcp-security`, `tn-observability` |
 | `tn-tabular` | Safe XLSX/XLS/CSV ingestion with inferred column types and header confidence. Reaches the ~96% of catalog resources DataStore does not index. | `tn-mcp-common`, `tn-mcp-security` |
 | `tn-ckan-client` | CKAN Action API client spanning versions 2.5.3 through 2.11.7 with runtime capability detection. | `tn-http`, `tn-mcp-common`, `tn-mcp-security` |
 | `tn-html-crawl` | HTML discovery and crawling for the Tunisian portals that expose no API (CakePHP, Django, TYPO3), and the environment and interior MCP servers built on them. | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 | `tn-ins-client` | Plain-XML-over-HTTP client for the INS Prognoz statistics portal, XXE-safe by construction, and the MCP server built on it. | `tn-cache`, `tn-http`, `tn-mcp-common`, `tn-mcp-security`, `tn-observability` |
+| `tn-mcp-remote` | Streamable HTTP transport for the Tunisia open-data MCP servers: bearer authentication at the edge, health probes and graceful drain. | `tn-http`, `tn-observability` |
 | `tn-ckan-server` | The CKAN MCP server as a library: portal profiles and registry, dataset discovery, row queries, the culture and transport resource maps, and climate stations. Four portals share one implementation. | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` |
 <!-- derived-crates:end -->
 
@@ -203,6 +203,7 @@ tests/
         ├── documented_counts.rs
         ├── documented_tree.rs
         ├── drift_report.rs
+        ├── drift_signals_emitted.rs
         ├── english_queries.rs
         ├── field_classes.rs
         ├── handshake_examples.rs

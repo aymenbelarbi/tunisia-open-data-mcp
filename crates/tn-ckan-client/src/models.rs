@@ -98,18 +98,35 @@ impl PackageSearchResult {
     }
 }
 
+/// Deserialise a field that is a plain value in practice, taking an explicit JSON `null`
+/// as its default (#205).
+///
+/// `#[serde(default)]` covers a key that is missing, not one that is present and `null`: a
+/// single null `title` or `datastore_active` made the whole response fail, so one dataset
+/// the portal had half-filled took every other result on its page with it. Kept to the
+/// fields that are always a string, a flag, a count or a list, so a portal that starts
+/// sending null where it did not is not told apart from one that omits the key, and the
+/// field-level fixtures in `tests/` say which fields.
+fn null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
+
 /// A CKAN dataset.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct Package {
     /// Stable UUID.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     /// The dataset UUID. Both this and `name` are accepted wherever a dataset is named.
     pub id: String,
     /// URL slug.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub name: String,
     /// Display title. A plain string on every portal measured.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub title: String,
     /// Arabic title, a flat sibling rather than a language dict.
     #[serde(default)]
@@ -143,7 +160,7 @@ pub struct Package {
     pub license_url: Option<String>,
     /// The portal's own count of attached resources. Trusted for display only: compare
     /// `resources.len()`, which is what this client actually received.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub num_resources: u32,
     /// The publishing body. Absent on `package_search` results from some portals even when
     /// `package_show` carries it, so a missing value is not evidence of an unowned dataset.
@@ -151,15 +168,15 @@ pub struct Package {
     pub organization: Option<Organization>,
     /// CKAN groups — the theme vocabulary this family navigates by, in preference to the
     /// `national_theme` extra, which is polluted with UUIDs and test values.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub groups: Vec<Group>,
     /// Free-text tags. Uncontrolled, mixed French and Arabic, and not a substitute for
     /// `groups` when filtering.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub tags: Vec<Tag>,
     /// The attached files and endpoints. This, rather than `num_resources`, is what the
     /// client received.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub resources: Vec<Resource>,
 
     // --- ckanext-scheming additions, absent on portals without it ---
@@ -212,7 +229,7 @@ impl Package {
 pub struct Resource {
     /// The resource UUID — the identifier every row-reading tool in this family takes.
     /// The resource UUID — the identifier every row-reading tool in this family takes.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub id: String,
     /// The dataset this resource belongs to. Absent on resources embedded in a
     /// `package_show` response, where the parent is already known.
@@ -234,13 +251,13 @@ pub struct Resource {
     pub format: Option<String>,
     /// Download URL. **Untrusted**: it routinely points at a different portal, because the
     /// national catalog harvests its siblings. Always check it against the host allowlist.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub url: String,
     /// Whether rows are loaded into the DataStore and therefore queryable.
     ///
     /// The single most consequential field in this module: it decides whether a caller
     /// queries rows or falls back to downloading and parsing the file.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub datastore_active: bool,
     /// MIME type, when the portal recorded one. Less reliable than `format` here and not
     /// used for dispatch: several resources carry a MIME type contradicting their extension.
@@ -288,10 +305,10 @@ impl Resource {
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct Organization {
     /// The organisation UUID.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub id: String,
     /// URL slug — this is what an `organization:` search filter takes, not the title.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub name: String,
     /// Display title, in French on every portal measured.
     #[serde(default)]
@@ -311,10 +328,10 @@ pub struct Organization {
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct Group {
     /// The group UUID.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub id: String,
     /// Slug — the value `list_themes` returns and a `theme` filter takes.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub name: String,
     /// Display title.
     #[serde(default)]
@@ -334,7 +351,7 @@ pub struct Tag {
     #[serde(default)]
     pub id: Option<String>,
     /// The tag itself, as written.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_default")]
     pub name: String,
     /// A prettier form, when the portal keeps one. Usually equal to `name`.
     #[serde(default)]

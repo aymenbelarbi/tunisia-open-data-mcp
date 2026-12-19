@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Changed — every drift signal in the operations reference is now emitted, and the interior server reports markup changes (#205)
+
+- **Why.** A health report could show no drift while a portal redesign, a withdrawn resource or a deactivated DataStore table was breaking tools: the interior ministry's server failed each request on a markup change but never counted it, and three of the six documented drift kinds were defined and never emitted.
+- **What an operator sees.** `tn-interieur-mcp` now counts a `selector_matched_nothing` drift signal and an incomplete refresh when its listing no longer parses, once per crawl however many callers wait, and once per distinct failure when the four division datasets cannot be joined. `mapped_resource_missing` and `datastore_deactivated` are emitted by the cultural-site, cultural-event and transport-stop tools when the portal refuses a pinned resource and a follow-up `resource_show` says why. The pinned-certificate expiry check now runs at startup in all eight binaries, not only the CKAN ones. `pinned_certificate_no_longer_needed` is removed: nothing probed the chain without the pin, so it never fired. `OBSERVABILITY.md` lists exactly the kinds that are emitted, and a conformance test fails if one is not.
+- **What a caller sees.** A CKAN response with an explicit `null` in a dataset or resource field that is always a string, flag, count or list (`title`, `url`, `datastore_active`, `num_resources`, a tag `name`) now reads as that field's default instead of failing the whole page, so one half-filled dataset no longer hides the others. A firewall block page from the national catalogue was already reported as its own error; a test now pins it.
+
+### Changed — a parse that outlives its caller is counted, and a full set of such parses is reported at once (#321)
+
+- **Why.** A spreadsheet or PDF parse whose caller was answered at the 30-second deadline, or cancelled the request, cannot be stopped; it runs on and keeps one of the process's two parsing slots. Two such files stopped all parsing until restart, nothing showed it, and every later caller waited 30 seconds to be told no slot was free.
+- **What a caller sees.** When both slots are held by parses nobody is waiting for, a new spreadsheet or PDF read now fails at once with a retryable `budget_exceeded` error that says every parsing slot is held by an abandoned parse, instead of after 30 seconds. A slot held by a caller who is still waiting is waited for as before.
+- **What an operator sees.** The metrics snapshot and, in remote mode, `/readyz` report `parse_slots_held` and `parses_abandoned` (`parsing.slots_held` and `parsing.abandoned` in `/readyz`). They are gauges and fall when a parse ends; they carry no file name. The bound on abandoned parses is two, the slot count; a lower bound is the owner's to set after measuring. Ending the parse itself still needs a separate process (#68).
+
 ### Changed — the remote edge re-reads its token file, so a removed token is refused within seconds (#219)
 
 - **Why.** Tokens were read once at start, so cutting off a leaked token meant a restart that interrupted every client, and a log line could not say which holder used which token.
