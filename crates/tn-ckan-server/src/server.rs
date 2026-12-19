@@ -2661,6 +2661,94 @@ pub(crate) mod tests {
         );
     }
 
+    /// #265, review: a shortcut whose portal is down says there is no other portal to try,
+    /// even while the national catalogue is up. Sending the model to `data-gov-tn` would
+    /// be advice the tool cannot follow: it has no `portal` argument.
+    #[tokio::test(start_paused = true)]
+    async fn a_shortcut_whose_portal_is_down_suggests_no_other_portal() {
+        use crate::registry::{Attempt, Connector};
+
+        /// Only the national catalogue answers its check.
+        struct OnlyCatalogue;
+        impl Connector for OnlyCatalogue {
+            fn connect(
+                &self,
+                profile: PortalProfile,
+                observer: Arc<dyn tn_http::TransportObserver>,
+            ) -> Attempt {
+                Box::pin(async move {
+                    if profile.id != PortalId::DataGovTn {
+                        return Err("connection refused".to_owned());
+                    }
+                    let mut config = profile.client_config().map_err(|e| e.to_string())?;
+                    config.http.observer = Some(observer);
+                    tn_ckan_client::CkanClient::with_known_capabilities(
+                        config,
+                        tn_ckan_client::Capabilities::default(),
+                    )
+                    .map_err(|e| e.to_string())
+                })
+            }
+        }
+
+        let connector: Arc<dyn Connector> = Arc::new(OnlyCatalogue);
+        let registry = Arc::new(PortalRegistry::start_with(
+            &PortalId::ALL,
+            connector,
+            crate::registry::Watchers::default(),
+            false,
+        ));
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", registry);
+        let none = || serde_json::json!({});
+        macro_rules! refused {
+            ($call:expr) => {{
+                let failure = $call.await.err().expect("the portal is down");
+                assert_eq!(
+                    failure.kind(),
+                    tn_mcp_common::ToolErrorKind::PortalUnavailable
+                );
+                let suggestion = suggestion_of(failure);
+                assert!(
+                    suggestion.contains("no other portal serves them"),
+                    "{}: {suggestion}",
+                    stringify!($call)
+                );
+                assert!(
+                    !suggestion.contains("data-gov-tn`: the national"),
+                    "{}: {suggestion}",
+                    stringify!($call)
+                );
+            }};
+        }
+        let find = || {
+            Parameters(
+                serde_json::from_value::<crate::places::FindArgs>(none()).expect("no arguments"),
+            )
+        };
+        refused!(server.find_cultural_sites(find()));
+        refused!(server.find_cultural_events(find()));
+        refused!(server.find_transport_stops(find()));
+        refused!(server.find_taxi_lines(Parameters(
+            serde_json::from_value(none()).expect("no arguments")
+        )));
+        refused!(server.list_climate_stations(Parameters(
+            serde_json::from_value(none()).expect("no arguments")
+        )));
+        refused!(server.find_crop_production_data(Parameters(
+            serde_json::from_value(none()).expect("no arguments")
+        )));
+        refused!(server.find_water_resource_data(Parameters(
+            serde_json::from_value(none()).expect("no arguments")
+        )));
+        refused!(server.find_agricultural_cooperatives(Parameters(
+            serde_json::from_value(none()).expect("no arguments")
+        )));
+        refused!(server.get_climate_observations(Parameters(
+            serde_json::from_value(serde_json::json!({ "station": "tunis" })).expect("a station")
+        )));
+    }
+
     /// #265: a shortcut called on a server that does not front its portal says which
     /// portal the server does front, and does not send the model to a `portal` argument
     /// the tool lacks or to a portal it cannot take.
