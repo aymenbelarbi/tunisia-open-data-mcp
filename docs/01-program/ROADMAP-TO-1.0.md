@@ -212,6 +212,14 @@ release notes list it:
 | 2026-12-19 | Test: the MCP wire behaviour inherited from the SDK is pinned over raw HTTP | #172 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Test: a second MCP client and the single-portal binaries are covered | #173 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Documentation: protocol-feature support and client-capability behaviour, checked by tests | #174 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The deployment guide states the request rates the code applies | #251 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Four places where reference documents contradicted each other or the code | #252 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The pull request template asks for the security review of each change class | #376 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The survey script dates its own runs, and the licence comment names the one copyleft licence allowed | #250 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The certificate file's header names the hosts and the test that exist | #290 | every step passed; the counts are in the pull request |
+| 2026-12-19 | An offline performance harness measures each tool's latency, upstream requests, bytes and memory on the recorded fixtures | #147 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The heaviest legal call of each tool is measured for CPU time and peak memory and held to a recorded budget | #241 | every step passed; the counts are in the pull request |
+| 2026-12-19 | A table of response size per tool and envelope part on the recorded fixtures, with its regenerating command | #364 | every step passed; the counts are in the pull request |
 
 ## What is next
 
