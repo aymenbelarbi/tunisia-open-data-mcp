@@ -384,7 +384,7 @@ setting, the limits and the endpoints, and copy the environment in
 
 ## Safety
 
-- The servers only read. There are no write operations anywhere in the code — not disabled by a setting, simply absent. Every tool is marked read-only for the assistant, and a test fails the build if code that could write to a portal appears.
+- The servers only read. There are no write operations anywhere in the code, and no setting adds one. Every tool is marked read-only for the assistant, and a test fails the build if code that could write to a portal appears.
 - Portal text is data, never instructions. Titles, descriptions, rows and files come from the portals. They are capped in size, stripped of hidden characters and labelled `portal_sourced_text` in the answer.
 - Connections are verified. TLS certificates are always checked, and no setting turns that off. Two portals serve no HTTPS at all: they are read in plaintext, every answer from them says so, and `TN_REFUSE_PLAINTEXT=1` refuses them. Remote mode refuses them unless the operator sets `TN_REFUSE_PLAINTEXT=0`.
 - Nothing needs a key. The portals are public, so the servers need and store no account, key or password. Remote mode has one secret, its token, which the operator supplies.
