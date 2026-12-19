@@ -189,6 +189,10 @@ release notes list it:
 | 2026-12-19 | Place filters match by code and whole words, and say how they matched | #228 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Name comparison handles Unicode variants, no-break spaces and the Tunisian gaf | #229 | every step passed; the counts are in the pull request |
 | 2026-12-19 | **Version 1.5.0 is cut**: the workspace version, the changelog section and the README say 1.5.0; the stricter place filter carries a migration note | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Accepted security positions are written down and pinned | #372 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Threat model added | #225 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Data-handling statement | #226 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Security incidents in the incident runbook | #227 | every step passed; the counts are in the pull request |
 
 ## What is next
 
