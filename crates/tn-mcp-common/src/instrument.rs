@@ -195,6 +195,34 @@ pub async fn dispatch_paced<S>(
 where
     S: Send + Sync + 'static,
 {
+    dispatch_admitted(
+        server,
+        metrics,
+        router,
+        context,
+        pacing,
+        crate::admission::process(),
+    )
+    .await
+}
+
+/// [`dispatch_paced`] with the admission controller as a parameter, for tests that need
+/// limits of their own.
+///
+/// # Errors
+///
+/// As [`dispatch`].
+pub async fn dispatch_admitted<S>(
+    server: &str,
+    metrics: &Metrics,
+    router: &ToolRouter<S>,
+    context: ToolCallContext<'_, S>,
+    pacing: Pacing,
+    admission: &crate::admission::Admission,
+) -> Result<CallToolResponse, ErrorData>
+where
+    S: Send + Sync + 'static,
+{
     let deadline = pacing.deadline;
     let tool = context.name().to_owned();
     // Asked *before* dispatch, and used to keep unrecognised names out of the
@@ -216,6 +244,29 @@ where
             },
         )
     });
+
+    // A call over the in-flight cap, or over its portal's share, is refused here, before the
+    // tool runs and so before any request is made. Taken after the argument checks, so a
+    // call that was going to be refused anyway takes no place, and held until the answer
+    // is built (#161).
+    let portal = context
+        .arguments
+        .as_ref()
+        .and_then(|arguments| arguments.get("portal"))
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
+    let mut _place = None;
+    let refused = match refused {
+        Some(refused) => Some(refused),
+        None if known => match admission.try_enter(portal.as_deref()) {
+            Ok(permit) => {
+                _place = Some(permit);
+                None
+            }
+            Err(busy) => Some(busy),
+        },
+        None => None,
+    };
 
     let call = CallId::next();
     let span = tool_call_span(server, &tool, call);

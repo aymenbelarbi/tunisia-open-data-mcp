@@ -55,6 +55,13 @@ sections after this one are for an operator or a developer looking at a portal.
 | Every request to a hosted server is refused, while `/readyz` answers | `TN_MCP_ALLOWED_HOSTS` is still loopback only | Set it to the hostname clients use ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md)) |
 | A client's connection is closed after ten seconds | The connection made no request in that time, or stopped sending a request or reading a response for that long | An MCP client does not do this. A browser page calling the server also needs a proxy that answers CORS preflights, which the server does not |
 
+## "This server is busy": calls refused at once
+
+A tool call fails immediately with a retryable `budget_exceeded` error saying the server is busy, that it already has some number of tool calls in flight, or that a file could not be downloaded because the server already holds that many files.
+
+- **Cause.** One of the admission limits was reached (#161). `tool_calls_refused_busy` in the metrics snapshot counts these; `tool_calls_in_flight` and `download_bytes_held` show the load. A portal that answers slowly keeps its calls in flight until it answers or the ten-minute deadline passes, and the share per portal stops one such portal from taking every place.
+- **Fix.** Try again in a few seconds. If it is the usual load and not one stuck portal, raise `TN_MCP_MAX_IN_FLIGHT`, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` or `TN_MCP_MAX_FILES_HELD` ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#admission-limits)); each file held can be up to 32 MiB.
+
 ## Where the logs are
 
 Every server writes its logs to **stderr**, never stdout: stdout carries the JSON-RPC

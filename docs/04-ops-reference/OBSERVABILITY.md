@@ -96,6 +96,10 @@ and a bucketed latency histogram. Process-wide:
 | `rate_limited` | remote mode: requests refused with `429` because a rate limit was spent (also the readiness report's `rate_limited`) | the remote edge |
 | `parse_slots_held` | parsing slots held right now, of the two each process has: gauges, not counts, so they fall | `tn_mcp_common::off_the_workers`; a process-wide value, carrying no file name |
 | `parses_abandoned` | of those, parses whose caller was answered at the 30 s deadline or went away (a cancelled request) and which still run; at two, new spreadsheet and PDF reads are refused at once until one ends ([`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md)) | the same |
+| `tool_calls_in_flight` | tool calls admitted and not yet answered: a gauge | `tn_mcp_common::admission`; process-wide |
+| `tool_calls_refused_busy` | calls refused at once because `TN_MCP_MAX_IN_FLIGHT`, or one portal's share of it (`TN_MCP_MAX_IN_FLIGHT_PER_PORTAL`), was reached (#161); each is a retryable `budget_exceeded` that no portal saw | the same |
+| `download_bytes_held` | bytes of downloaded spreadsheets held in memory from the end of the download to the end of the parse: a gauge | the same |
+| `download_bytes_peak` | the most `download_bytes_held` has been since startup | the same |
 | `uptime_seconds` | — | — |
 
 **Until 2026-12-08 the upstream and cache counters were never fed** (CODE-09). They were

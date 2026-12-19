@@ -178,6 +178,16 @@ pub struct MetricsSnapshot {
     /// Of those, parses whose caller gave up at the deadline and which still run. When this
     /// reaches the slot count, spreadsheet and PDF reading is refused at once until one ends.
     pub parses_abandoned: u64,
+    /// Tool calls admitted and not yet answered. See [`crate::admission`].
+    pub tool_calls_in_flight: u64,
+    /// Calls refused at once because the in-flight cap, or one portal's share of it, was
+    /// reached (#161). Cumulative.
+    pub tool_calls_refused_busy: u64,
+    /// Bytes of downloaded files held in memory right now, from the end of a download
+    /// until its parse ends.
+    pub download_bytes_held: u64,
+    /// The most `download_bytes_held` has been since startup.
+    pub download_bytes_peak: u64,
 }
 
 impl MetricsSnapshot {
@@ -331,6 +341,10 @@ impl Metrics {
             rate_limited: self.rate_limited.load(Ordering::Relaxed),
             parse_slots_held: crate::PROCESS_PARSE_SLOTS.held(),
             parses_abandoned: crate::PROCESS_PARSE_SLOTS.abandoned(),
+            tool_calls_in_flight: crate::PROCESS_ADMISSION.in_flight(),
+            tool_calls_refused_busy: crate::PROCESS_ADMISSION.refused_busy(),
+            download_bytes_held: crate::PROCESS_ADMISSION.download_bytes(),
+            download_bytes_peak: crate::PROCESS_ADMISSION.download_bytes_peak(),
         }
     }
 

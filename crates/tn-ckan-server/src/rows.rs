@@ -653,8 +653,13 @@ pub async fn read_tabular(
                 // Read with the file, after the format and the URL were accepted, and kept
                 // with the entry: a cached read then costs no `package_show` either.
                 let terms = resource_terms(&client, &profile_for_refresh, &resource).await;
+                // Taken before the download and kept until the parse ends, so the files
+                // that wait for a parsing slot are a few, not one per caller (#161).
+                let mut held = tn_mcp_common::admission::process().hold_file().await?;
                 let bytes = downloads.fetch(&url).await?;
+                held.holding(bytes.len());
                 let table = tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
+                    let _held = held;
                     tn_tabular::parse_sheet(&bytes, format, &parse_with, wanted.as_deref())
                         .map_err(ToolFailure::from)
                 })
@@ -1032,7 +1037,11 @@ pub async fn read_pdf(
             )
         })?;
         let terms = resource_terms(&client, &profile_for_refresh, &resource).await;
+        // Bounded like a spreadsheet's download; the permit ends with the download, since
+        // the file is then kept by the cache, which bounds what it holds (#161).
+        let mut held = tn_mcp_common::admission::process().hold_file().await?;
         let bytes = fetching.fetch(&url).await?;
+        held.holding(bytes.len());
         Ok(HeldPdf {
             bytes,
             url: url.to_string(),

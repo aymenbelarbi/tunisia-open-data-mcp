@@ -52,12 +52,14 @@
 //! # let _ = (call, Duration::from_secs(0));
 //! ```
 
+pub mod admission;
 pub mod correlation;
 pub mod drift;
 pub mod logging;
 pub mod metrics;
 pub mod parse_slots;
 
+pub use admission::{AdmissionGauges, PROCESS_ADMISSION};
 pub use correlation::{CallId, tool_call_span};
 pub use drift::{Baseline, BaselineError, DriftSignal};
 pub use logging::{

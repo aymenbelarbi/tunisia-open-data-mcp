@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-16 scripts, 8 workflows, 48 conformance suites.
+16 scripts, 8 workflows, 49 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -136,9 +136,8 @@ their own binary because they share no client with the CKAN four: `tn-ins-mcp`
 `tn-interieur-mcp` (`opendata.interieur.gov.tn`).
 
 The bundle is not merely convenient — because the national catalog harvests the sector
-portals, when one portal is down its error can name the national catalog as a place to try,
-which a single-portal binary cannot. The server does not re-run the call there; the caller
-does ([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)).
+portals, it can answer from a sibling when one portal is down, which a single-portal binary
+cannot.
 
 ## 6. Tool surface
 
@@ -191,6 +190,7 @@ tests/
 └── conformance/          the only top-level suite
     ├── golden/tool-surface.txt
     └── tests/
+        ├── admission.rs
         ├── archive_readme.rs
         ├── cache_freshness.rs
         ├── cache_policy_docs.rs
