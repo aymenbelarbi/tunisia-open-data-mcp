@@ -154,17 +154,20 @@ release notes list it:
 | 2026-12-19 | The server refuses excess work at once instead of queueing it, and bounds the downloaded files it holds | #161 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | Per-stage spans, per-tool response bytes and in-flight calls, and an ordered cumulative latency histogram | #170 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The drift baseline is written safely by several processes, and a reported change stays reported | #240 | every step passed; the counts are in the pull request |
-| 2026-12-19 | The remote edge had never been tested with malformed protocol input; structural validation is left to the rmcp library and nobody had observed its answers. A ne | #221 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Protocol-abuse tests send the remote edge invalid JSON, batches, unknown methods, oversize headers and calls before initialize, and check that no answer shows internal detail | #221 | every step passed; the counts are in the pull request |
 | 2026-12-19 | A call running when the server is asked to stop is answered instead of aborted | #299 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The remote edge writes one structured security event per request and one at start-up | #365 | every step passed; the counts are in the pull request |
-| 2026-12-19 | Nothing said, per tool, which output fields this product defines and which are values and column names passed through from a portal, so a client could not tell  | #203 (stays open) | every step passed; the counts are in the pull request |
-| 2026-12-19 | The rules for numbers, nulls, dates and units lived in code comments and scattered documents. docs/07-reference/value-conventions.md is now the data-semantics r | #234 | every step passed; the counts are in the pull request |
-| 2026-12-19 | No single place said what each tool does to source data before returning it, nor whether an answer declares it. TOOL-REFERENCE.md now has a section, What each t | #185 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The tool reference says, per tool, which output fields the interface owns and which pass through from the portal | #203 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | A data-semantics reference states how numbers, nulls, dates and units behave for every tool | #234 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The tool reference lists what each tool does to the data; the decision on a transformations list is recorded | #185 | every step passed; the counts are in the pull request |
+| 2026-12-19 | **Version 1.3.0 is cut**: the workspace version, the changelog section and the README say 1.3.0 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
 
 ## What is next
 
-As of 2026-12-19, version 1.2.0 is cut: it holds everything merged after 1.1.0, mostly
-remote-mode hardening and the tool-contract reference. Version 1.1.0, cut and built the same
+As of 2026-12-19, version 1.3.0 is cut: it holds everything merged after 1.2.0, mostly
+admission limits, per-stage timings, remote-edge tests and security events, and the
+data-semantics reference. Version 1.2.0, cut and built the same day, holds remote-mode
+hardening and the tool-contract reference. Version 1.1.0, cut and built the same
 day, holds the rewritten README (#405) and the document corrections (#406). Version 1.0.0 was cut and built on
 2026-12-18. Every priority 1 issue that an engineer can close is merged.
 
