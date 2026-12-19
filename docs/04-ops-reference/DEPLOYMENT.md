@@ -148,7 +148,7 @@ removed before the first release (ADR-0001, ADR-0007), and a start with
 |---|---|---|
 | `TN_MCP_TOKEN` | *required* unless the next is set | Comma-separated; every listed token is accepted. At least 32 characters and 8 different ones each: `openssl rand -hex 32`. A token containing a known placeholder text (`replace-me`, `change-me`, `your-token` and similar) is refused, and the error does not print it; `examples/hosted/env.example` ships with no token value, and a test keeps it so |
 | `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated; a line may be `label=token`, and blank lines, `#` comment lines and a leading byte-order mark are skipped. Read at startup and again whenever the file changes (see [Token rotation](#token-rotation-and-compromise)). Keeps them out of the environment, where `docker inspect` and `/proc/<pid>/environ` show them. Setting this and `TN_MCP_TOKEN` is refused. The file is checked at start and at every reload: see [The token file is checked](#the-token-file-is-checked) |
-| `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full `/readyz` report to callers without a token; see [Endpoints](#endpoints) |
+| `TN_MCP_READYZ_DETAIL` | unset | `1`, `true` or `yes` shows the full `/readyz` report to callers without a token; any other value does not. See [Endpoints](#endpoints) |
 | `TN_MCP_AUTH` | `bearer` | The only value. `public` (removed) and anything else refuse to start |
 | `TN_MCP_PUBLIC_ACK` | unset | Removed with public mode. Setting it refuses to start, with a message that says why |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
