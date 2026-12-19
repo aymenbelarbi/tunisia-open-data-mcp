@@ -1808,7 +1808,6 @@ mod tests {
 
     use super::*;
 
-    /// TOOL-12: the statistics server's filters take numbers too.
     #[test]
     fn the_indicator_cap_in_the_schema_is_the_cap_enforced() {
         let schema = serde_json::to_value(schemars::schema_for!(ObservationArgs)).unwrap();
@@ -1820,6 +1819,7 @@ mod tests {
         );
     }
 
+    /// TOOL-12: the statistics server's filters take numbers too.
     #[test]
     fn a_numeric_filter_value_is_accepted_as_its_text() {
         let args: ObservationArgs = serde_json::from_value(serde_json::json!({
