@@ -649,7 +649,8 @@ script checks:
 `scripts/check-contract-change.sh` does the comparison. It reads the last release from the
 `## vX.Y.Z` headings of `CHANGELOG.md` (not from git tags, which are the owner's step and may not
 exist), finds that release's commit as the tag `vX.Y.Z` or else the newest commit whose subject
-starts `Cut version X.Y.Z`, compares the golden contract record at that commit
+starts `Cut version X.Y.Z` (on the development branch) or `Version X.Y.Z` (the squash merge that
+lands the release on `main`), compares the golden contract record at that commit
 (`tests/conformance/golden/`: the tool objects of all eight binaries, and each `instructions`
 string) with the record now, and requires the entries above for each removed tool, removed or
 retyped argument or output field, newly required argument and newly deprecated tool. Added tools

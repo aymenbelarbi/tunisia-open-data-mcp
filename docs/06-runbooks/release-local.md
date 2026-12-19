@@ -89,6 +89,9 @@ Open `release-manifest.txt` in the output folder.
    COMPARED (...)` means it could not be (the first release, or a clone that lacks the previous
    release's commit): read the reason, and compare by hand with
    `./scripts/check-contract-change.sh --release <version>` where the commit exists.
+   The previous release's commit is the tag `v<previous>` when there is one, else the newest
+   commit whose subject starts `Cut version <previous>` (the development branch) or
+   `Version <previous>` (the squash merge on `main`); message bodies are not read.
 2. `releasable:` says `yes`. A real run that came out short exits 1 and says why.
 3. `built and smoke-tested:` lists the targets that will be attached, and `not built:` lists
    the rest with the reason. The README's platform table must match the first list.
