@@ -16,8 +16,10 @@
 //! pinned over raw HTTP".
 //!
 //! Switching `legacy_session_mode` on in `serve.rs` makes
-//! `get_and_delete_on_the_endpoint_are_405`, `no_answer_carries_a_session_id` and
-//! `a_session_id_the_client_supplies_is_ignored` fail (checked in a scratch run, #172).
+//! `get_and_delete_on_the_endpoint_are_405`, `no_answer_carries_a_session_id`,
+//! `a_session_id_the_client_supplies_is_ignored`, `a_legacy_initialize_is_answered_without_a_session`
+//! and `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` fail (checked in a
+//! scratch run, #172).
 
 #![allow(
     clippy::expect_used,
