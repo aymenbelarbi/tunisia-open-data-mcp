@@ -461,6 +461,8 @@ without the client in the room:
   `tools/call` at every protocol revision the SDK knows, reading only `content` and never
   `structuredContent`, because that is what an old client can see.
 
+A second implementation is run by hand: `tests/second-client/run.mjs` drives the TypeScript SDK through `initialize`, `tools/list` and one `tools/call` over stdio and over HTTP ([record](../07-reference/SECOND-CLIENT-RUN.md)); it backs no label below.
+
 What neither can check is a specific product's behaviour. So the column below is
 about *evidence*, not about quality. "Tested." appears only beside a link to a dated row in
 the [client verification log](../07-reference/CLIENT-VERIFICATION.md), and

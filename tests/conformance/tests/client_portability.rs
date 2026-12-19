@@ -48,6 +48,8 @@
 use serde_json::{Map, Value};
 use tn_conformance::surfaces;
 
+mod common;
+
 /// JSON Schema keywords a caller must not need to understand to call a tool.
 ///
 /// Each entry names the class of client it is here for, because a guard whose
@@ -113,7 +115,7 @@ fn schema_value(schema: &Map<String, Value>) -> Value {
 async fn every_input_schema_is_in_the_subset_every_client_reads() {
     let mut offenders = Vec::new();
 
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let schema = schema_value(&tool.input_schema);
             for (keyword, why) in REFUSED_IN_INPUT {
@@ -145,7 +147,7 @@ async fn every_input_schema_is_in_the_subset_every_client_reads() {
 async fn no_schema_in_either_direction_carries_an_unresolvable_pointer() {
     let mut offenders = Vec::new();
 
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let Some(schema) = tool.output_schema.as_ref() else {
                 continue;
@@ -177,7 +179,7 @@ async fn no_schema_in_either_direction_carries_an_unresolvable_pointer() {
 /// name is one the model is told about but cannot call.
 #[tokio::test]
 async fn every_tool_name_is_a_plain_identifier_within_sixty_four_characters() {
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let name = tool.name.as_ref();
             assert!(
@@ -208,7 +210,7 @@ async fn every_tool_name_is_a_plain_identifier_within_sixty_four_characters() {
 /// several clients refuse outright, since arguments arrive as a JSON object.
 #[tokio::test]
 async fn every_tool_describes_itself_and_takes_an_object() {
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let described = tool
                 .description
@@ -387,7 +389,7 @@ async fn every_output_union_is_one_we_chose() {
 async fn every_input_schema_is_closed_and_uses_only_standard_keywords() {
     const STANDARD_FORMATS: &[&str] = &["date", "date-time", "uri", "email"];
     let mut offenders = Vec::new();
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let at = format!("{} / {}", surface.server, tool.name);
             let schema = schema_value(&tool.input_schema);

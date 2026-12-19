@@ -59,6 +59,7 @@ names, and what did not.
 - 07-reference/data-model-catalog.md — the response shapes each portal returns
 - 07-reference/limitation-log.md — dated log of limitations as they were found and resolved
 - 07-reference/CLIENT-VERIFICATION.md — dated log of which client products were run against these servers; no run is recorded yet, and the "Tested." label in COMPATIBILITY.md needs a row here
+- 07-reference/SECOND-CLIENT-RUN.md — one non-rmcp client (TypeScript SDK 1.32.3) run against the stdio binary and the HTTP edge: how to re-run it, the recorded output and what it found; a pre-release step, not a CI job
 - 07-reference/HOSTED-CLIENT-CREDENTIALS.md — which hosted MCP clients accept a static header credential: the question, what the server needs, and a findings table that is still entirely "Not read" because no vendor page could be read
 - 07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md — dated register of portal datasets and columns that may hold person-level data, from recorded fixtures: method, coverage, what was not examined; no legal conclusion
 - 07-reference/reuse-conditions-register.md — what each served source and allowlisted host states about reuse of its data, where it was read, and its review status (the register itself is `crates/tn-mcp-common/data/reuse-conditions.json`)

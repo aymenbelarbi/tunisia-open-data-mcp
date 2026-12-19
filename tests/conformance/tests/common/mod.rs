@@ -257,3 +257,25 @@ pub(crate) fn fixture(path: &str) -> String {
     std::fs::read_to_string(tn_conformance::root().join("fixtures").join(path))
         .unwrap_or_else(|e| panic!("fixture {path}: {e}"))
 }
+
+/// The four recommended servers and the four single-portal binaries, as the suites that
+/// check every advertised tool read them (#173).
+///
+/// `tn_conformance::surfaces()` builds the first four; the single-portal ones are built here
+/// over a client that cannot reach anything, and list what the binary lists
+/// (`CkanMcpServer::advertised_for`, the filter the binary itself applies). A tool a binary
+/// advertises is checked for annotations, schema subset and list size like any other.
+pub(crate) async fn all_surfaces() -> Vec<tn_conformance::Surface> {
+    let mut all = tn_conformance::surfaces().await;
+    for (name, portal) in BINARIES {
+        let server = single_portal_server(name, portal);
+        let mut tools = tn_ckan_server::CkanMcpServer::advertised_for(&[portal]);
+        tools.sort_by(|a, b| a.name.cmp(&b.name));
+        all.push(tn_conformance::Surface {
+            server: name,
+            tools,
+            info: server.get_info(),
+        });
+    }
+    all
+}

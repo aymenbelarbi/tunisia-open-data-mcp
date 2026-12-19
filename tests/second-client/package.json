@@ -1,0 +1,9 @@
+{
+  "name": "tn-second-client",
+  "private": true,
+  "description": "A non-rmcp MCP client run against the stdio binary and the HTTP edge (#173). Opt-in: not part of cargo test.",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3"
+  }
+}

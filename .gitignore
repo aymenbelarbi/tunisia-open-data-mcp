@@ -50,3 +50,6 @@ Thumbs.db
 /sbom/
 /audit.txt
 /update.txt
+
+# Second client
+tests/second-client/node_modules/
