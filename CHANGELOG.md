@@ -2,7 +2,20 @@
 
 ## Unreleased
 
-Nothing yet.
+### Changed — the remote edge re-reads its token file, so a removed token is refused within seconds (#219)
+
+- **Why.** Tokens were read once at start, so cutting off a leaked token meant a restart that interrupted every client, and a log line could not say which holder used which token.
+- **What an operator sees.** A file named by `TN_MCP_TOKEN_FILE` is looked at every 5 seconds and read again when its modification time or size changes; a token taken out of it is refused with `401` from the next request, inside 30 seconds, with no restart. A file that cannot be read, is empty or holds a weak or repeated token changes nothing: the last good set stays in force and one warning gives the reason. A line may now be `label=token` (otherwise the label is `token-N`); blank lines, `#` comment lines and a byte-order mark are skipped. Logs name the label, never the token. Tokens given in `TN_MCP_TOKEN` still need a restart. `docs/04-ops-reference/DEPLOYMENT.md` now holds the rotation and compromise procedure.
+
+### Changed — the remote edge counts refused requests and logs the peer, with the refusal log sampled (#220)
+
+- **Why.** A client probing with wrong tokens, or one flooding a spent rate limit, left only one raw `WARN` line per request, without the address it came from, and no counter showed it.
+- **What an operator sees.** `/readyz` (the full report) and the metrics snapshot carry `auth_failures` and `rate_limited`, counted since start. The `request refused` (`401`) and `rate limited` (`429`) log lines now carry `peer=<address>`, and the `429` line names the token label. The first ten refusals of one kind from one peer in a minute are logged, then one in a hundred, each line saying how many were left out. Nobody is blocked: behind a proxy every client shares one address. The readiness report is built only for a caller who may see it. See `docs/04-ops-reference/DEPLOYMENT.md`.
+
+### Changed — the remote edge's rate limit is kept per token, with a server-wide ceiling behind it (#249)
+
+- **Why.** One bucket served every caller, so a single token holder sending requests in a loop left every other holder with `429` although none of it reached a portal.
+- **What an operator sees.** Each token label now has its own bucket of `TN_MCP_RPS` requests a second with a burst of `TN_MCP_BURST`; a holder that spends it is refused alone. One more bucket, the same rate and burst times the number of tokens, caps all holders together, so a deployment with one token behaves as before. At most 1024 buckets are kept and a reload that removes a token drops its bucket. The `rate limited` log line names the token, which bucket was empty and the token's refusal total. Every authenticated request is still charged, `initialize` and `tools/list` included: telling them from tool calls needs the edge to read request bodies, which version 1 does not do. See `docs/04-ops-reference/DEPLOYMENT.md`, "Rate limits".
 
 ## v1.1.0 — 2026-12-19
 

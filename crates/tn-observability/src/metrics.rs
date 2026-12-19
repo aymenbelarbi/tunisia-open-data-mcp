@@ -166,6 +166,12 @@ pub struct MetricsSnapshot {
     /// Distinct drift signals emitted since startup. Any non-zero value here
     /// deserves a look; see [`crate::drift`].
     pub drift_signals: u64,
+    /// Requests the remote edge refused for want of a valid bearer token. Always 0 in
+    /// stdio mode, which has no edge.
+    pub auth_failures: u64,
+    /// Requests the remote edge refused with `429` because a rate limit was spent.
+    /// Always 0 in stdio mode.
+    pub rate_limited: u64,
 }
 
 impl MetricsSnapshot {
@@ -197,6 +203,8 @@ pub struct Metrics {
     cache_stale_served: AtomicU64,
     cache_incomplete_refreshes: AtomicU64,
     drift_signals: AtomicU64,
+    auth_failures: AtomicU64,
+    rate_limited: AtomicU64,
 }
 
 impl Default for Metrics {
@@ -219,6 +227,8 @@ impl Metrics {
             cache_stale_served: AtomicU64::new(0),
             cache_incomplete_refreshes: AtomicU64::new(0),
             drift_signals: AtomicU64::new(0),
+            auth_failures: AtomicU64::new(0),
+            rate_limited: AtomicU64::new(0),
         }
     }
 
@@ -282,6 +292,17 @@ impl Metrics {
         self.drift_signals.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// The remote edge refused a request for want of a valid bearer token. Called by
+    /// `tn-mcp-remote`.
+    pub fn record_auth_failure(&self) {
+        self.auth_failures.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// The remote edge refused a request with `429`. Called by `tn-mcp-remote`.
+    pub fn record_rate_limited(&self) {
+        self.rate_limited.fetch_add(1, Ordering::Relaxed);
+    }
+
     /// Copy every counter.
     #[must_use]
     pub fn snapshot(&self) -> MetricsSnapshot {
@@ -300,6 +321,8 @@ impl Metrics {
             cache_stale_served: self.cache_stale_served.load(Ordering::Relaxed),
             cache_incomplete_refreshes: self.cache_incomplete_refreshes.load(Ordering::Relaxed),
             drift_signals: self.drift_signals.load(Ordering::Relaxed),
+            auth_failures: self.auth_failures.load(Ordering::Relaxed),
+            rate_limited: self.rate_limited.load(Ordering::Relaxed),
         }
     }
 
@@ -452,5 +475,16 @@ mod tests {
         assert_eq!(json.pointer("/cache_stale_served"), Some(&1.into()));
         assert_eq!(json.pointer("/cache_incomplete_refreshes"), Some(&1.into()));
         assert_eq!(json.pointer("/tools/list_themes/ok"), Some(&1.into()));
+    }
+
+    #[test]
+    fn the_edge_refusals_are_counted() {
+        let metrics = Metrics::new();
+        metrics.record_auth_failure();
+        metrics.record_auth_failure();
+        metrics.record_rate_limited();
+        let snapshot = metrics.snapshot();
+        assert_eq!(snapshot.auth_failures, 2);
+        assert_eq!(snapshot.rate_limited, 1);
     }
 }

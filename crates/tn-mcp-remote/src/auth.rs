@@ -28,21 +28,49 @@
 //! bearer tokens, and a client that cannot send one cannot reach it. An empty token list
 //! still means "nothing matches", never "everything passes".
 
+use std::sync::{Arc, RwLock};
+
 use subtle::ConstantTimeEq as _;
+
+use crate::tokens::TokenEntry;
+
+/// The tokens in force at one moment: the secret as bytes for constant-time comparison,
+/// and the label its holder is logged under.
+struct TokenSet {
+    entries: Vec<(Arc<str>, Vec<u8>)>,
+}
+
+impl TokenSet {
+    fn from_entries(entries: &[TokenEntry]) -> Self {
+        Self {
+            entries: entries
+                .iter()
+                .map(|e| (Arc::from(e.label.as_str()), e.token.as_bytes().to_vec()))
+                .collect(),
+        }
+    }
+}
 
 /// How a request proves it may spend the portals' capacity: by presenting one of
 /// the configured bearer tokens.
+///
+/// The set can be replaced while the edge runs ([`Self::replace`], used by
+/// [`crate::reload`]); a clone shares it, so every connection sees the swap on its next
+/// request.
 #[derive(Clone)]
 pub struct Authenticator {
-    /// The accepted tokens, as bytes for constant-time comparison.
-    tokens: Vec<Vec<u8>>,
+    /// The accepted tokens. Swapped whole, never edited in place.
+    tokens: Arc<RwLock<Arc<TokenSet>>>,
+    /// Counts swaps, so a holder of derived state (the rate-limit buckets) can tell the
+    /// tokens changed.
+    generation: Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl std::fmt::Debug for Authenticator {
     /// Never prints a token.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Authenticator")
-            .field("tokens", &format_args!("{} configured", self.tokens.len()))
+            .field("tokens", &format_args!("{} configured", self.len()))
             .finish()
     }
 }
@@ -82,28 +110,87 @@ impl AuthFailure {
 }
 
 impl Authenticator {
-    /// Build from the configured tokens.
+    /// Build from the configured tokens, labelled `token-1`, `token-2`, and so on.
     ///
     /// **An empty slice is the fail-safe**: no token matches, so nothing is served.
     /// Reinterpreting it as "open" would turn the safest possible mistake — forgetting
     /// to configure a credential — into the worst outcome this crate has.
     #[must_use]
     pub fn new(tokens: &[String]) -> Self {
+        let entries: Vec<TokenEntry> = tokens
+            .iter()
+            .enumerate()
+            .map(|(i, token)| TokenEntry {
+                label: format!("token-{}", i + 1),
+                token: token.clone(),
+            })
+            .collect();
+        Self::with_labels(&entries)
+    }
+
+    /// Build from tokens that carry labels.
+    #[must_use]
+    pub fn with_labels(entries: &[TokenEntry]) -> Self {
         Self {
-            tokens: tokens.iter().map(|t| t.as_bytes().to_vec()).collect(),
+            tokens: Arc::new(RwLock::new(Arc::new(TokenSet::from_entries(entries)))),
+            generation: Arc::new(std::sync::atomic::AtomicU64::new(1)),
         }
+    }
+
+    /// Swap in a new set. A request already being checked finishes against the old one;
+    /// the next sees the new. Returns whether anything changed.
+    pub fn replace(&self, entries: &[TokenEntry]) -> bool {
+        let new = Arc::new(TokenSet::from_entries(entries));
+        let Ok(mut guard) = self.tokens.write() else {
+            // A poisoned lock leaves the previous set in force, which is the safe side.
+            return false;
+        };
+        let same = guard.entries == new.entries;
+        *guard = new;
+        if !same {
+            self.generation
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        !same
+    }
+
+    /// A number that changes whenever the set of tokens does.
+    #[must_use]
+    pub fn generation(&self) -> u64 {
+        self.generation.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    fn current(&self) -> Arc<TokenSet> {
+        self.tokens.read().map_or_else(
+            |_| {
+                Arc::new(TokenSet {
+                    entries: Vec::new(),
+                })
+            },
+            |g| Arc::clone(&g),
+        )
     }
 
     /// How many tokens are accepted.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.tokens.len()
+        self.current().entries.len()
     }
 
     /// Whether no token would ever match, so that nothing is served.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.tokens.is_empty()
+        self.len() == 0
+    }
+
+    /// The labels of the tokens accepted now, in order. Never a token.
+    #[must_use]
+    pub fn labels(&self) -> Vec<Arc<str>> {
+        self.current()
+            .entries
+            .iter()
+            .map(|(label, _)| Arc::clone(label))
+            .collect()
     }
 
     /// The authentication scheme, for a log field and the readiness body. Always
@@ -113,12 +200,12 @@ impl Authenticator {
         "bearer"
     }
 
-    /// Check an `Authorization` header value.
+    /// Check an `Authorization` header value, and name the token that matched.
     ///
     /// # Errors
     ///
     /// [`AuthFailure`] describing which of the three ways it failed.
-    pub fn check(&self, header: Option<&str>) -> Result<(), AuthFailure> {
+    pub fn check(&self, header: Option<&str>) -> Result<Arc<str>, AuthFailure> {
         let Some(header) = header else {
             return Err(AuthFailure::Missing);
         };
@@ -141,16 +228,15 @@ impl Authenticator {
         // differing lengths still short-circuit, which leaks only the length —
         // unavoidable without padding, and not useful against 128-bit hex.
         let presented = presented.as_bytes();
-        let mut matched = 0u8;
-        for candidate in &self.tokens {
-            matched |= candidate.ct_eq(presented).unwrap_u8();
+        let set = self.current();
+        let mut matched: Option<&Arc<str>> = None;
+        for (label, candidate) in &set.entries {
+            if bool::from(candidate.ct_eq(presented)) {
+                matched = Some(label);
+            }
         }
 
-        if matched == 1 {
-            Ok(())
-        } else {
-            Err(AuthFailure::Rejected)
-        }
+        matched.map_or(Err(AuthFailure::Rejected), |label| Ok(Arc::clone(label)))
     }
 }
 

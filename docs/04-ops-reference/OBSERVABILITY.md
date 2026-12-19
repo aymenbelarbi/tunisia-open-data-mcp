@@ -92,6 +92,8 @@ and a bucketed latency histogram. Process-wide:
 | `cache_stale_served` | answers served from an entry past its age because its refresh failed; each carried a `Stale` caveat | the same |
 | `cache_incomplete_refreshes` | refreshes that came back partial and were discarded, keeping the last complete value | the same; today the environment ministry's discovery, when the page lists fewer workbooks than expected |
 | `drift_signals` | drift signals emitted (below) | the drift detectors |
+| `auth_failures` | remote mode: requests refused for want of a valid bearer token (also the readiness report's `auth_failures`) | the remote edge |
+| `rate_limited` | remote mode: requests refused with `429` because a rate limit was spent (also the readiness report's `rate_limited`) | the remote edge |
 | `uptime_seconds` | — | — |
 
 **Until 2026-12-08 the upstream and cache counters were never fed** (CODE-09). They were

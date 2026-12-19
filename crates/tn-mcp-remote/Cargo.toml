@@ -51,6 +51,8 @@ tracing.workspace = true
 # A real HTTP client for the edge tests: unit tests cannot prove the auth check
 # is reached, only that it is correct.
 reqwest.workspace = true
+# Captures the edge's log lines, to prove they name a token label and never a token.
+tracing-subscriber.workspace = true
 # `test-util` for the paused clock the slow-client unit tests run on: ten-second limits
 # checked in no time, and exactly.
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util"] }

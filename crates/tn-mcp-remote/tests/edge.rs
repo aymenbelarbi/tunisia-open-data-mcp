@@ -736,3 +736,312 @@ async fn a_body_that_never_arrives_is_cut_off() {
         "a request whose body never arrived held its connection"
     );
 }
+
+// ------------------------------------------------------------------ token reload (#219)
+
+/// A configuration whose tokens come from `path`, looked at every 50 ms.
+fn from_file(path: &std::path::Path) -> RemoteConfig {
+    let path = path.to_string_lossy().into_owned();
+    let mut config = RemoteConfig::resolve_with(
+        |key| match key {
+            "TN_MCP_TOKEN_FILE" => Some(path.clone()),
+            "TN_MCP_BIND" => Some("127.0.0.1:0".to_owned()),
+            _ => None,
+        },
+        |p| std::fs::read_to_string(p).map_err(|e| e.to_string()),
+    )
+    .expect("valid configuration");
+    config.token_reload_interval = std::time::Duration::from_millis(50);
+    config
+}
+
+fn token_file(content: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "tn-edge-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let path = dir.join("tokens");
+    std::fs::write(&path, content).expect("write");
+    path
+}
+
+/// Wait until `token` gets `status`, for up to ten seconds.
+async fn becomes(url: &str, token: &str, status: u16) {
+    for _ in 0..200 {
+        if post(url, Some(token)).await.status() == status {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    panic!("the token never got {status}");
+}
+
+#[tokio::test]
+async fn a_token_removed_from_the_file_is_refused_without_a_restart() {
+    let path = token_file(&format!("alice={TOKEN}\nbob={OTHER}\n"));
+    let (url, _metrics) = start(from_file(&path)).await;
+    assert_eq!(post(&url, Some(TOKEN)).await.status(), 200);
+    assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
+
+    std::fs::write(&path, format!("bob={OTHER}\n")).expect("rewrite");
+
+    becomes(&url, TOKEN, 401).await;
+    assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
+
+    // And a token added to the file works without a restart too.
+    std::fs::write(&path, format!("bob={OTHER}\ncarol={TOKEN}\n")).expect("rewrite");
+    becomes(&url, TOKEN, 200).await;
+}
+
+#[tokio::test]
+async fn a_malformed_file_at_reload_keeps_the_previous_tokens() {
+    let path = token_file(&format!("{TOKEN}\n"));
+    let (url, _metrics) = start(from_file(&path)).await;
+    assert_eq!(post(&url, Some(TOKEN)).await.status(), 200);
+
+    for bad in ["", "# every token removed\n", "too-short\n"] {
+        std::fs::write(&path, bad).expect("rewrite");
+        // Long enough for several looks at the file.
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        assert_eq!(
+            post(&url, Some(TOKEN)).await.status(),
+            200,
+            "{bad:?} replaced the token set"
+        );
+    }
+
+    // A good file afterwards still takes effect.
+    std::fs::write(&path, format!("{OTHER}\n")).expect("rewrite");
+    becomes(&url, TOKEN, 401).await;
+    assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
+}
+
+/// A writer the test can read back.
+#[derive(Clone, Default)]
+struct Captured(Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Captured {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().expect("lock").extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
+    type Writer = Self;
+    fn make_writer(&'a self) -> Self::Writer {
+        self.clone()
+    }
+}
+
+impl Captured {
+    fn text(&self) -> String {
+        String::from_utf8_lossy(&self.0.lock().expect("lock")).into_owned()
+    }
+}
+
+/// The process-wide log capture. Global rather than per-thread: a per-thread subscriber
+/// loses to a callsite another test's thread registered first, and the debug lines vanish.
+/// Every test in this file then logs here, which only widens what the next test checks.
+fn captured_log() -> Captured {
+    static LOG: std::sync::OnceLock<Captured> = std::sync::OnceLock::new();
+    LOG.get_or_init(|| {
+        let captured = Captured::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(captured.clone())
+            .with_max_level(tracing::Level::DEBUG)
+            .with_ansi(false)
+            .finish();
+        let _ = tracing::subscriber::set_global_default(subscriber);
+        captured
+    })
+    .clone()
+}
+
+#[tokio::test]
+async fn log_lines_name_the_token_label_and_never_the_token() {
+    let captured = captured_log();
+
+    let path = token_file(&format!("alice={TOKEN}\nbob={OTHER}\n"));
+    let (url, _metrics) = start(from_file(&path)).await;
+    assert_eq!(post(&url, Some(TOKEN)).await.status(), 200);
+    assert_eq!(
+        post(&url, Some("x".repeat(40).as_str())).await.status(),
+        401
+    );
+    std::fs::write(&path, format!("bob={OTHER}\n")).expect("rewrite");
+    becomes(&url, TOKEN, 401).await;
+
+    let log = captured.text();
+    assert!(log.contains("token=alice"), "{log}");
+    assert!(log.contains("token file reloaded"), "{log}");
+    assert!(log.contains("labels=bob"), "{log}");
+    for secret in [TOKEN, OTHER] {
+        assert!(!log.contains(secret), "a token reached the log: {log}");
+    }
+}
+
+// ------------------------------------------------------------------ refusals (#220)
+
+/// A client whose requests come from `local`, an address of the loopback range: the edge
+/// then sees that address as the peer.
+fn client_from(local: &str) -> reqwest::Client {
+    reqwest::Client::builder()
+        .no_proxy()
+        .local_address(Some(local.parse().expect("address")))
+        .build()
+        .expect("client")
+}
+
+async fn post_as(client: &reqwest::Client, url: &str, token: Option<&str>) -> reqwest::Response {
+    let mut request = client
+        .post(format!("{url}/mcp"))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json, text/event-stream")
+        .json(&initialize());
+    if let Some(token) = token {
+        request = request.header("Authorization", format!("Bearer {token}"));
+    }
+    request.send().await.expect("request")
+}
+
+async fn readiness(url: &str) -> serde_json::Value {
+    client()
+        .get(format!("{url}/readyz"))
+        .header("Authorization", format!("Bearer {TOKEN}"))
+        .send()
+        .await
+        .expect("request")
+        .json()
+        .await
+        .expect("JSON")
+}
+
+fn count(report: &serde_json::Value, name: &str) -> u64 {
+    report
+        .get(name)
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or_else(|| panic!("no `{name}` in {report}"))
+}
+
+#[tokio::test]
+async fn failed_authentications_and_rate_limit_refusals_are_counted() {
+    let (url, metrics) = start(config(&[("TN_MCP_RPS", "1"), ("TN_MCP_BURST", "1")])).await;
+    assert_eq!(count(&readiness(&url).await, "auth_failures"), 0);
+    assert_eq!(count(&readiness(&url).await, "rate_limited"), 0);
+
+    for _ in 0..3 {
+        assert_eq!(post(&url, None).await.status(), 401);
+    }
+    assert_eq!(
+        post(&url, Some("wrong-wrong-wrong-wrong-wrong-wrong"))
+            .await
+            .status(),
+        401
+    );
+    let mut limited = 0_u64;
+    for _ in 0..6 {
+        if post(&url, Some(TOKEN)).await.status() == 429 {
+            limited += 1;
+        }
+    }
+    assert!(limited >= 1, "the bucket never emptied");
+
+    let report = readiness(&url).await;
+    assert_eq!(count(&report, "auth_failures"), 4, "{report}");
+    assert_eq!(count(&report, "rate_limited"), limited, "{report}");
+    let snapshot = metrics.snapshot();
+    assert_eq!(snapshot.auth_failures, 4);
+    assert_eq!(snapshot.rate_limited, limited);
+}
+
+#[tokio::test]
+async fn refusal_log_lines_carry_the_peer_address() {
+    let captured = captured_log();
+    let (url, _metrics) = start(config(&[("TN_MCP_RPS", "1"), ("TN_MCP_BURST", "1")])).await;
+    let peer = client_from("127.0.0.2");
+
+    assert_eq!(post_as(&peer, &url, None).await.status(), 401);
+    for _ in 0..4 {
+        post_as(&peer, &url, Some(TOKEN)).await;
+    }
+
+    let log = captured.text();
+    let from_peer = |what: &str| {
+        log.lines()
+            .any(|l| l.contains(what) && l.contains("peer=127.0.0.2"))
+    };
+    assert!(from_peer("request refused"), "{log}");
+    assert!(from_peer("rate limited"), "{log}");
+}
+
+#[tokio::test]
+async fn repeated_refusals_are_sampled_and_nobody_is_blocked() {
+    let captured = captured_log();
+    let (url, metrics) = start(config(&[])).await;
+    let flood = client_from("127.0.0.3");
+
+    for _ in 0..40 {
+        assert_eq!(post_as(&flood, &url, None).await.status(), 401);
+    }
+
+    // Every refusal is counted; ten lines were written, not forty.
+    assert_eq!(metrics.snapshot().auth_failures, 40);
+    let lines = captured
+        .text()
+        .lines()
+        .filter(|l| l.contains("request refused") && l.contains("peer=127.0.0.3"))
+        .count();
+    assert_eq!(lines, 10, "40 refusals from one peer wrote {lines} lines");
+
+    // Neither the flooding peer nor another is locked out: a valid token still works.
+    assert_eq!(post_as(&flood, &url, Some(TOKEN)).await.status(), 200);
+    let other = client_from("127.0.0.4");
+    assert_eq!(post_as(&other, &url, Some(TOKEN)).await.status(), 200);
+}
+
+// ------------------------------------------------------------------ per-caller limits (#249)
+
+#[tokio::test]
+async fn one_tokens_flood_leaves_another_tokens_requests_succeeding() {
+    let tokens = format!("alice={TOKEN},bob={OTHER}");
+    let (url, metrics) = start(config(&[
+        ("TN_MCP_TOKEN", tokens.as_str()),
+        ("TN_MCP_RPS", "1"),
+        ("TN_MCP_BURST", "2"),
+    ]))
+    .await;
+
+    let mut limited = 0;
+    for _ in 0..12 {
+        if post(&url, Some(TOKEN)).await.status() == 429 {
+            limited += 1;
+        }
+    }
+    assert!(limited >= 8, "alice was refused only {limited} times of 12");
+
+    // Bob's own budget is whole, and the server ceiling still has room for it.
+    assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
+    assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
+    assert_eq!(metrics.snapshot().rate_limited, limited);
+}
+
+#[tokio::test]
+async fn a_single_token_still_has_the_one_global_budget() {
+    let (url, _metrics) = start(config(&[("TN_MCP_RPS", "1"), ("TN_MCP_BURST", "2")])).await;
+    let mut ok = 0;
+    for _ in 0..6 {
+        if post(&url, Some(TOKEN)).await.status() == 200 {
+            ok += 1;
+        }
+    }
+    assert!((2..=3).contains(&ok), "{ok} requests passed a burst of 2");
+}

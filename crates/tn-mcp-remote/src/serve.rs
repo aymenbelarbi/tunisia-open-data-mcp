@@ -32,12 +32,9 @@
 //! that can actually drop packets.
 
 use std::convert::Infallible;
-use std::num::NonZeroU32;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use governor::clock::Clock as _;
-use governor::{DefaultDirectRateLimiter, Quota, RateLimiter};
 use http::{Method, Request, Response, StatusCode};
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt as _, Full};
@@ -56,6 +53,8 @@ use tower_service::Service as _;
 use crate::auth::Authenticator;
 use crate::config::RemoteConfig;
 use crate::health::{HealthReport, PortalReporter};
+use crate::limits::Limits;
+use crate::refusals::{Decision, Kind, RefusalLog};
 
 /// The body type rmcp's service returns, which everything here must match.
 type ServedBody = BoxBody<Bytes, Infallible>;
@@ -93,7 +92,8 @@ pub const READY_PATH: &str = "/readyz";
 struct Edge<S> {
     server: String,
     authenticator: Authenticator,
-    limiter: Arc<DefaultDirectRateLimiter>,
+    limits: Arc<Limits>,
+    refusals: Arc<RefusalLog>,
     metrics: Arc<Metrics>,
     portals: PortalReporter,
     mcp: StreamableHttpService<S, LocalSessionManager>,
@@ -110,7 +110,8 @@ impl<S> Clone for Edge<S> {
         Self {
             server: self.server.clone(),
             authenticator: self.authenticator.clone(),
-            limiter: Arc::clone(&self.limiter),
+            limits: Arc::clone(&self.limits),
+            refusals: Arc::clone(&self.refusals),
             metrics: Arc::clone(&self.metrics),
             portals: self.portals.clone(),
             mcp: self.mcp.clone(),
@@ -205,17 +206,30 @@ where
 
     let edge = Edge {
         server: name.to_owned(),
-        authenticator: Authenticator::new(&config.tokens),
-        limiter: Arc::new(RateLimiter::direct(
-            Quota::per_second(positive(config.requests_per_second))
-                .allow_burst(positive(config.burst)),
+        limits: Arc::new(Limits::new(
+            config.requests_per_second,
+            config.burst,
+            config.tokens.len(),
         )),
+        authenticator: Authenticator::with_labels(&config.token_entries()),
+        refusals: Arc::new(RefusalLog::new()),
         metrics: Arc::clone(&metrics),
         portals,
         mcp,
         slow_client_timeout: config.slow_client_timeout,
         readyz_detail: config.readyz_detail,
     };
+
+    // Tokens read from a file are read again when it changes; those from the environment
+    // are not (ADR-0007, #219). Stops with the server.
+    if let Some(path) = &config.token_file {
+        tokio::spawn(crate::reload::watch(
+            edge.authenticator.clone(),
+            path.clone(),
+            config.token_reload_interval,
+            cancellation.clone(),
+        ));
+    }
 
     // The listener's own address, not the configured one: they differ whenever
     // port 0 was requested, and logging the configured value would print `:0`.
@@ -308,7 +322,7 @@ where
                 hyper::service::service_fn(move |request| {
                     marker.store(true, std::sync::atomic::Ordering::Relaxed);
                     let edge = edge.clone();
-                    async move { Ok::<_, Infallible>(route(edge, request).await) }
+                    async move { Ok::<_, Infallible>(route(edge, request, peer.ip()).await) }
                 }),
             );
             // Watched from the start, so a shutdown closes it at once rather than after
@@ -362,7 +376,11 @@ where
 }
 
 /// Route one request.
-async fn route<S>(mut edge: Edge<S>, request: Request<Incoming>) -> Response<ServedBody>
+async fn route<S>(
+    mut edge: Edge<S>,
+    request: Request<Incoming>,
+    peer: std::net::IpAddr,
+) -> Response<ServedBody>
 where
     S: ServerHandler + Send + 'static,
 {
@@ -382,24 +400,23 @@ where
             return json(StatusCode::OK, r#"{"status":"ok"}"#);
         }
         (&Method::GET, READY_PATH) => {
-            let report = HealthReport::build(
-                &edge.server,
-                edge.authenticator.mode(),
-                &edge.metrics,
-                edge.portals.read(),
-            );
             let presented = request
                 .headers()
                 .get(http::header::AUTHORIZATION)
                 .and_then(|value| value.to_str().ok());
             let may_call = edge.authenticator.check(presented).is_ok();
+            // Built only for a caller who may see it: the counters and the portal list
+            // cost a lock and a read each, and an anonymous probe does not get them.
             if edge.readyz_detail || may_call {
+                let report = HealthReport::build(
+                    &edge.server,
+                    edge.authenticator.mode(),
+                    &edge.metrics,
+                    edge.portals.read(),
+                );
                 return json(StatusCode::OK, &report.to_json());
             }
-            return json(
-                StatusCode::OK,
-                &serde_json::json!({ "status": report.status }).to_string(),
-            );
+            return json(StatusCode::OK, r#"{"status":"ok"}"#);
         }
         _ => {}
     }
@@ -416,19 +433,54 @@ where
         .get(http::header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok());
 
-    if let Err(failure) = edge.authenticator.check(presented) {
-        // The reason is logged, not returned: distinguishing "missing" from
-        // "wrong" in the response would be a free oracle.
-        tracing::warn!(reason = failure.as_str(), "request refused");
-        return unauthorized();
-    }
+    let label = match edge.authenticator.check(presented) {
+        Ok(label) => label,
+        Err(failure) => {
+            // The reason is logged, not returned: distinguishing "missing" from
+            // "wrong" in the response would be a free oracle.
+            edge.metrics.record_auth_failure();
+            if let Decision::Log {
+                in_window,
+                suppressed,
+            } = edge
+                .refusals
+                .observe(Kind::AuthFailure, peer, std::time::Instant::now())
+            {
+                tracing::warn!(
+                    reason = failure.as_str(),
+                    %peer,
+                    refused_from_peer_this_minute = in_window,
+                    lines_left_out = suppressed,
+                    "request refused"
+                );
+            }
+            return unauthorized();
+        }
+    };
+    // The label, never the token: it says which holder this was.
+    tracing::debug!(token = %label, "request authenticated");
 
-    if let Err(denied) = edge.limiter.check() {
-        let after = denied
-            .wait_time_from(governor::clock::DefaultClock::default().now())
-            .as_secs()
-            .max(1);
-        tracing::warn!(retry_after_seconds = after, "rate limited");
+    if let Err(denied) = edge.limits.check(&label, &edge.authenticator) {
+        let after = denied.retry_after;
+        edge.metrics.record_rate_limited();
+        if let Decision::Log {
+            in_window,
+            suppressed,
+        } = edge
+            .refusals
+            .observe(Kind::RateLimited, peer, std::time::Instant::now())
+        {
+            tracing::warn!(
+                retry_after_seconds = after,
+                token = %label,
+                bucket = denied.scope.as_str(),
+                refused_for_token_total = denied.caller_total,
+                %peer,
+                refused_to_peer_this_minute = in_window,
+                lines_left_out = suppressed,
+                "rate limited"
+            );
+        }
         return retry_after(after);
     }
 
@@ -491,14 +543,6 @@ fn origin_policy(allowed: &[String]) -> String {
     }
 }
 
-/// A rate of at least one.
-///
-/// Zero would mean "serve nothing", which nobody configures on purpose and
-/// which `governor` cannot express anyway.
-fn positive(value: u32) -> NonZeroU32 {
-    NonZeroU32::new(value).unwrap_or(NonZeroU32::MIN)
-}
-
 /// Resolve when the process is asked to stop.
 ///
 /// `SIGTERM` as well as `SIGINT`, because an orchestrator sends the first and
@@ -535,12 +579,6 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
-
-    #[test]
-    fn a_zero_rate_becomes_one_rather_than_nothing() {
-        assert_eq!(positive(0), NonZeroU32::MIN);
-        assert_eq!(positive(7).get(), 7);
-    }
 
     #[test]
     fn the_startup_line_says_which_origins_are_served() {

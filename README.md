@@ -381,12 +381,12 @@ It serves plain HTTP, so clients reach it through a proxy that adds HTTPS. Its s
 | Variable | Default | Effect |
 |---|---|---|
 | `TN_MCP_TOKEN` | none: required unless the next one is set | The tokens clients send, comma-separated. Each needs at least 32 characters, at least 8 of them different |
-| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated, read at startup in place of `TN_MCP_TOKEN`. Setting both refuses to start |
+| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated (`label=token` names one), read in place of `TN_MCP_TOKEN` and re-read when it changes, so a removed token is refused within seconds. Setting both refuses to start |
 | `TN_MCP_AUTH` | `bearer` | The only value. Any other refuses to start, and so does setting `TN_MCP_PUBLIC_ACK`, which belonged to a removed mode |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Listen address |
 | `TN_MCP_ALLOWED_HOSTS` | loopback names | The names clients may address the server by (the `Host` header). Set it to the hostname clients use, or their requests are refused |
 | `TN_MCP_ALLOWED_ORIGINS` | none | Web pages allowed to call the server from a browser, written `https://app.example.org:443`. A request from any other origin gets 403 |
-| `TN_MCP_RPS`, `TN_MCP_BURST` | `10`, `20` | Requests per second and burst allowance, across the whole server, not per client |
+| `TN_MCP_RPS`, `TN_MCP_BURST` | `10`, `20` | Requests per second and burst allowance for each token, and the same times the number of tokens for the whole server |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Largest request body (4 MiB) |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Time given to calls in flight at shutdown |
 | `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full report of `/readyz`, the readiness endpoint, to callers without a token |
