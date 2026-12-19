@@ -893,12 +893,15 @@ fn capability_register() -> BTreeMap<String, bool> {
         .take_while(|l| l.starts_with('|'))
         .map(|l| {
             let cells: Vec<&str> = l.split('|').map(str::trim).collect();
-            let status = cells[2];
+            let (name, status) = (
+                cells.get(1).copied().unwrap_or(""),
+                cells.get(2).copied().unwrap_or(""),
+            );
             assert!(
                 status == "declared" || status == "declined",
                 "register status `{status}` is neither declared nor declined"
             );
-            (cells[1].trim_matches('`').to_owned(), status == "declared")
+            (name.trim_matches('`').to_owned(), status == "declared")
         })
         .collect()
 }
@@ -980,4 +983,102 @@ async fn the_capability_register_matches_what_is_declared_and_called() {
         "\nSee the capability register in docs/01-program/SECURITY-MODEL.md (ADR-0011 decision 6):\n{}",
         problems.join("\n")
     );
+}
+
+// ------------------------------------------------- verbs and the identifier grammar
+
+/// The verbs ADR-0011 decision 3 allows at the start of a tool name. A new verb needs a
+/// recorded reason, so adding one here is a deliberate edit that reviewers see.
+const VERBS: &[&str] = &[
+    "search", "find", "get", "list", "read", "describe", "query", "fetch",
+];
+
+/// Every tool name is one of the allowed verbs, alone (`search`, `fetch`) or followed by
+/// `_` and a noun, across all eight binaries.
+#[tokio::test]
+async fn every_tool_name_starts_with_an_allowed_verb() {
+    let mut bad = Vec::new();
+    for contract in contracts().await {
+        for tool in &contract.tools {
+            let name = tool.name.as_ref();
+            let verb = name.split('_').next().unwrap_or_default();
+            let ok = VERBS.contains(&verb) && (name == verb || !name[verb.len() + 1..].is_empty());
+            if !ok {
+                bad.push(format!("{}: `{name}`", contract.server));
+            }
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "tool names must start with one of {VERBS:?} (ADR-0011 decision 3); a new verb needs a \
+         recorded reason:\n{}",
+        bad.join("\n")
+    );
+}
+
+/// Document identifiers: what `DocumentId::parse` accepts and refuses, kept whole in
+/// `golden/identifier-grammar.txt` with the refusal wording. A change to the grammar in
+/// `id.rs` changes this file, and the identifier policy says that is a contract change.
+#[test]
+fn the_identifier_grammar_matches_the_golden_record() {
+    use tn_mcp_common::DocumentId;
+
+    let cases = [
+        "data-gov-tn:dataset:987a03fc-e505-4e8a-acd2-5de181daa2d3",
+        "agridata:resource:189f21af-6c29-458f-bcef-8597bd82b526",
+        "environnement:sheet:anged_2024",
+        "ins:cube:A1",
+        "interieur:dataset:route-securite",
+        "x:dataset:k",
+        " ins:cube:A1\n",
+        "ins:cube",
+        "ins",
+        "",
+        ":cube:A1",
+        "ins::A1",
+        "ins:cube:",
+        "ins:table:A1",
+        "ins:Cube:A1",
+        "ins:cube:A:B",
+        "ins:cube:A/B",
+        "ins:cube:A%20B",
+        "ins:cube:A B",
+        "ins:cube:é",
+        "ins:cube:A.B",
+    ];
+    let mut seen = String::new();
+    for raw in cases {
+        let line = match DocumentId::parse(raw) {
+            Ok(id) => format!(
+                "ok portal={} kind={} key={} display={id}",
+                id.portal(),
+                id_kind(&id),
+                id.key()
+            ),
+            Err(e) => format!("refused: {}", e.message()),
+        };
+        seen.push_str(&format!("{raw:?}\t{line}\n"));
+    }
+
+    let golden = tn_conformance::root().join("tests/conformance/golden/identifier-grammar.txt");
+    if std::fs::read_to_string(&golden).ok().as_deref() != Some(seen.as_str()) {
+        let out = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("identifier-grammar.txt");
+        std::fs::create_dir_all(out.parent().expect("a parent")).expect("target dir");
+        std::fs::write(&out, &seen).expect("write what was seen");
+        panic!(
+            "the identifier grammar changed. If deliberate, read the diff and accept it with: \
+             cp {} {}",
+            out.display(),
+            golden.display()
+        );
+    }
+}
+
+fn id_kind(id: &tn_mcp_common::DocumentId) -> String {
+    // The kind is the second segment of the canonical rendering.
+    id.to_string()
+        .split(':')
+        .nth(1)
+        .unwrap_or_default()
+        .to_owned()
 }

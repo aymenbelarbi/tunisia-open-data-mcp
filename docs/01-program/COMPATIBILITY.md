@@ -293,6 +293,14 @@ and one recorded answer per tool family, caveat and warning wording included, in
 [`tests/conformance/golden/recorded-answers/`](../../tests/conformance/golden/recorded-answers/)
 (#201). Rewording any of them is a change to what models read, and is judged by this table.
 
+Two smaller guards sit beside them (#375). Every tool name starts with one of the verbs
+`search`, `find`, `get`, `list`, `read`, `describe`, `query` or `fetch`
+([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md)
+decision 3); a new verb needs a recorded reason and an edit to the list in `protocol.rs`. The
+document-identifier grammar of `id.rs`, with what it accepts and the wording of each refusal, is kept
+whole in [`tests/conformance/golden/identifier-grammar.txt`](../../tests/conformance/golden/identifier-grammar.txt);
+a change to it changes that file and is judged by this table.
+
 ### Two tightened behaviours taken in a minor version (#363, #371)
 
 Version 1.4.0 holds two changes that the table above calls major, and takes them in a minor
