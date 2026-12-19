@@ -46,7 +46,37 @@ interleave and the log stops distinguishing "the portal was slow" from
 "`read_tabular_resource` was slow".
 
 `call_id` is `<pid>-<sequence>`. The pid disambiguates the case that actually
-happens: an operator running two servers and tailing both into one file.
+happens: an operator running two servers and tailing both into one file. The span also
+carries `boot`, the boot identifier described below, so the `tool call` line says which run
+of the process it belongs to.
+
+### Security events of the remote edge
+
+In remote mode the edge writes one structured line for each event that matters to whoever
+holds the credentials (ADR-0007 item 7). Every one has the field `event`, and the field
+names are stable within a minor series:
+
+| `event` | When | Level | Fields besides `event` and `boot` |
+|---|---|---|---|
+| `startup` | Once, as the server starts listening | `info` | `server`, `bind`, `auth`, `tokens`, `rps`, `endpoint`, `origins` |
+| `request` | Each `/mcp` request that passed authentication and the rate limit, once it has been answered | `info` | `token` (the label), `peer`, `status`, `reason` (`authenticated`) |
+| `auth_refused` | A request with no valid token | `warn` | `status` (`401`), `reason` (`no_authorization_header`, `not_a_bearer_token` or `token_rejected`), `peer`, `refused_from_peer_this_minute`, `lines_left_out` |
+| `rate_limited` | A request refused with `429` | `warn` | `status` (`429`), `reason` (`over_limit`), `token`, `bucket`, `peer`, `retry_after_seconds`, `refused_to_peer_this_minute`, `lines_left_out` |
+
+`boot` is the **boot identifier**: the time the process started, in seconds since the Unix
+epoch, the same on every line of one run and different after a restart. `token` is the label
+from the token file (`token-1`, `token-2`, ... for a plain list), never the token, and is
+absent on `auth_refused`, where nobody has been identified. `peer` is the address the
+connection came from as the server sees it: behind a reverse proxy, the proxy's. A `request`
+event's `status` is whatever the answer was, so a request refused by the Host or Origin
+check shows as `request` with `status=403` and a `413` shows an oversize body.
+
+Refusals are sampled as described in [`DEPLOYMENT.md`](DEPLOYMENT.md): the counters count
+every one, the lines are the first ten per peer and kind each minute and then one in a
+hundred. No event carries the tool name, arguments, a target identifier or any portal
+payload: the tool is on the `tool call` line, under `call_id`. **Storage, retention and
+access to these lines are the operator's duty**; the server writes to stderr and keeps
+nothing.
 
 ### Stages of a call
 

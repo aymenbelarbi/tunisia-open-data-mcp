@@ -1140,3 +1140,77 @@ async fn concurrent_clients_each_get_the_answer_their_token_deserves() {
         assert_eq!(status, expected, "client {n}");
     }
 }
+
+// ------------------------------------------------------------------ security events (#365)
+
+/// The log lines that are events of `kind` and mention `peer`.
+fn events(log: &str, kind: &str, peer: &str) -> Vec<String> {
+    log.lines()
+        .filter(|line| line.contains(&format!("event=\"{kind}\"")) && line.contains(peer))
+        .map(str::to_owned)
+        .collect()
+}
+
+#[tokio::test]
+async fn every_request_and_the_start_up_leave_one_security_event_with_boot_label_and_peer() {
+    let captured = captured_log();
+    let path = token_file(&format!("alice={TOKEN}\n"));
+    let mut config = from_file(&path);
+    config.requests_per_second = 1;
+    config.burst = 1;
+    let (url, _metrics) = start(config).await;
+    let peer = client_from("127.0.0.7");
+
+    assert_eq!(post_as(&peer, &url, Some(TOKEN)).await.status(), 200);
+    assert_eq!(post_as(&peer, &url, Some(OTHER)).await.status(), 401);
+    let mut limited = false;
+    for _ in 0..6 {
+        limited |= post_as(&peer, &url, Some(TOKEN)).await.status() == 429;
+    }
+    assert!(limited, "the rate limit never answered");
+
+    let log = captured.text();
+    let boot = tn_observability::boot_id();
+    let boot_field = format!("boot=\"{boot}\"");
+    let boot_field = if log.contains(&boot_field) {
+        boot_field
+    } else {
+        format!("boot={boot}")
+    };
+
+    let served = events(&log, "request", "peer=127.0.0.7");
+    assert_eq!(
+        served.len(),
+        1,
+        "one event for the one served request: {log}"
+    );
+    let served = served.first().expect("one");
+    for part in [&boot_field, "token=alice", "status=200", "peer=127.0.0.7"] {
+        assert!(served.contains(part), "{part} missing from {served}");
+    }
+
+    let refused = events(&log, "auth_refused", "peer=127.0.0.7");
+    let refused = refused.first().expect("the refusal is an event");
+    for part in [&boot_field, "status=401", "reason=", "peer=127.0.0.7"] {
+        assert!(refused.contains(part), "{part} missing from {refused}");
+    }
+    assert!(
+        !refused.contains("token="),
+        "a refusal names no token: {refused}"
+    );
+
+    let limited = events(&log, "rate_limited", "peer=127.0.0.7");
+    let limited = limited.first().expect("the rate limit is an event");
+    for part in [&boot_field, "status=429", "token=alice", "peer=127.0.0.7"] {
+        assert!(limited.contains(part), "{part} missing from {limited}");
+    }
+
+    assert!(
+        log.lines()
+            .any(|line| line.contains("event=\"startup\"") && line.contains(&boot_field)),
+        "no start-up event carrying the boot identifier: {log}"
+    );
+    for secret in [TOKEN, OTHER] {
+        assert!(!log.contains(secret), "a token reached the log");
+    }
+}

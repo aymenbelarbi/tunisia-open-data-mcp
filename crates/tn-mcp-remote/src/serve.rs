@@ -274,7 +274,11 @@ where
     // port 0 was requested, and logging the configured value would print `:0`.
     let bound = listener.local_addr().unwrap_or(config.bind);
 
+    // The start-up security event is this line: the boot identifier every later event
+    // carries first appears here (ADR-0007 item 7).
     tracing::info!(
+        event = "startup",
+        boot = tn_observability::boot_id(),
         server = name,
         bind = %bound,
         auth = edge.authenticator.mode(),
@@ -480,6 +484,9 @@ where
                 .observe(Kind::AuthFailure, peer, std::time::Instant::now())
             {
                 tracing::warn!(
+                    event = "auth_refused",
+                    boot = tn_observability::boot_id(),
+                    status = 401_u16,
                     reason = failure.as_str(),
                     %peer,
                     refused_from_peer_this_minute = in_window,
@@ -504,6 +511,10 @@ where
             .observe(Kind::RateLimited, peer, std::time::Instant::now())
         {
             tracing::warn!(
+                event = "rate_limited",
+                boot = tn_observability::boot_id(),
+                status = 429_u16,
+                reason = "over_limit",
                 retry_after_seconds = after,
                 token = %label,
                 bucket = denied.scope.as_str(),
@@ -523,10 +534,25 @@ where
     // limit cannot hold its connection for the whole of a large body (#297).
     let limit = edge.slow_client_timeout;
     let total = edge.body_timeout;
-    edge.mcp
+    let response = edge
+        .mcp
         .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)))
         .await
-        .unwrap_or_else(|never| match never {})
+        .unwrap_or_else(|never| match never {});
+    // The one event for a request that got past authentication and the rate limit: who,
+    // from where, and how it was answered. Never the tool, its arguments or a target:
+    // the tool-call line says which tool, and nothing here can be linked to a portal
+    // payload. Refusals above carry the same field names.
+    tracing::info!(
+        event = "request",
+        boot = tn_observability::boot_id(),
+        token = %label,
+        %peer,
+        status = response.status().as_u16(),
+        reason = "authenticated",
+        "security event"
+    );
+    response
 }
 
 /// How long to wait after the first failed accept, doubling to [`ACCEPT_PAUSE_MAX`].
