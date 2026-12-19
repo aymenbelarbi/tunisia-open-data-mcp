@@ -605,7 +605,8 @@ behaviours are pinned in code and are compatibility-relevant in their own right:
   `ckan_version` entirely, so behaviour is chosen from the extension list at
   runtime. A portal upgrading in place therefore needs no release here.
 - **`datastore_search_sql` is never called.** Arbitrary SQL from a model is an
-  injection surface. `read_only.rs` keeps it out of the code. It was *also*
+  injection surface (what each tool does offer, and where it runs, is in
+  [`QUERY-CAPABILITIES.md`](QUERY-CAPABILITIES.md)). `read_only.rs` keeps it out of the code. It was *also*
   returning HTTP 500 when that was decided; re-tested 2026-08-17 it works, and
   the refusal is unaffected because it never depended on that.
 - **Pinned resource ids and column names.** The culture tools read nine resources

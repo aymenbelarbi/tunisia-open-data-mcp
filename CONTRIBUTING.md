@@ -50,7 +50,10 @@ When a portal drifts, update in this order:
   [conventions and per-tool tables](docs/04-ops-reference/TOOL-REFERENCE.md#conventions-and-exceptions)
   say what `limit` counts, the order, the continuation and which output fields may be
   omitted. `tests/conformance/tests/tool_contract_page.rs` fails when a tool in
-  `tests/conformance/golden/tool-schemas/` has no row or a row that disagrees.
+  `tests/conformance/golden/tool-schemas/` has no row or a row that disagrees. One that adds or alters a filter, sort, projection,
+  range or paging argument also updates
+  [the query-capability table](docs/01-program/QUERY-CAPABILITIES.md), which
+  `tests/conformance/tests/query_capabilities.rs` compares with the same schemas.
 
 ## Failure modes we care about most
 

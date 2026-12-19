@@ -21,6 +21,7 @@ from this file for two milestones.
 - TRANSPORTS.md — stdio and Streamable HTTP
 - SECURITY-MODEL.md — threat model and controls
 - COMPATIBILITY.md — protocol version, tools-as-API versioning, breaking-change procedure
+- QUERY-CAPABILITIES.md — the filter, sort, projection, range, paging and search each tool offers, where each runs and the cap
 - TESTING-STRATEGY.md — what is tested where, and what live tests are for
 - ROADMAP-TO-1.0.md — the plan to version 1.0: the rules of work, the order, the checkpoints reached and what only a person can do
 
