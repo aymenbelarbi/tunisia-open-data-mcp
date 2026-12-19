@@ -476,10 +476,26 @@ cargo test --workspace --locked      # the tests; none contacts a portal (live s
 The code is Apache-2.0: see [`LICENSE`](LICENSE).
 
 The data belongs to the agencies that publish it. Each source states its own terms, and this
-software makes no claim about what any of them permits. The stated terms vary: a national
-open public data licence, a placeholder such as `other-open` or `other-at`, a Creative
-Commons Attribution 3.0 footer, or "all rights reserved". Every answer relays its source's
-terms in `source.terms`, and the
+software makes no claim about what any of them permits. This section lists what each
+publisher states, read from the recorded fixtures on 2026-12-19; no portal was contacted.
+It is not legal advice and no qualified lawyer has reviewed it.
+
+| Source | Licence value observed | Where it was read | Observation date | Terms |
+|---|---|---|---|---|
+| `data-gov-tn` | `licence-nationale-de-données-publiques-ouvertes` on a sample record; `other-open` on a harvested record | `fixtures/ckan/data-gov-tn/` | not recorded | [national licence (PDF)](https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf) |
+| `agridata` | `licence-nationale-de-données-publiques-ouvertes` on a sample record | `fixtures/ckan/agridata/` | not recorded | [national licence (PDF)](https://data.gov.tn/documents/9/Licence_nationale_de_donn%C3%A9es_publiques_ouvertes.pdf) |
+| `transport` | `other-at` ("Other (Attribution)") on a sample record | `fixtures/ckan/transport/` | not recorded | none read |
+| `openculture` | `other-open` ("Autre (Ouvert)") on a sample record | `fixtures/ckan/openculture/` | not recorded | none read |
+| `interieur` | "licence Creative Commons Attribution 3.0 non transposé", "sauf mention contraire" (unless stated otherwise) | page footer, `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html` | 2026-08-15 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/deed.fr) |
+| `environnement` | "Tous droits réservés" (all rights reserved); no reuse licence stated | page footer, `fixtures/html/environnement_open_data.html` | not recorded | [open-data page](https://www.environnement.gov.tn/open-data) |
+| `ins` | not established: the institute's [conditions of use](https://www.ins.tn/conditions-utilisation) were not read, and whether they cover the data portal is unknown | none | none | [conditions of use](https://www.ins.tn/conditions-utilisation) |
+
+Only one sample record per CKAN portal was checked, so the spread of licences across their
+datasets is not established. What the tools return: for the four CKAN portals, the licence
+each record states (in `get_dataset_metadata`, and in the `terms` of each search hit). For
+Interior and Environment, the footer statement above, as the register holds it. For INS,
+no licence at all. Every answer relays its source's terms in `source.terms`, and the
 [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) records what
 each publisher states and where and when it was read. Every entry in it is still
-unreviewed.
+unreviewed. Re-read the terms pages and update the register and this table when a portal
+changes them.
