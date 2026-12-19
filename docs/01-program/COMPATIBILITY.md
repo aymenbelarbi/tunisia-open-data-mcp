@@ -284,6 +284,25 @@ per tool — `query_tabular_dataset/inputSchema/properties/query/description cha
 the `cp` that accepts it. Whether accepting it is a major, minor or patch change is this
 table's call, not the test's.
 
+### Two tightened behaviours taken in a minor version (#363, #371)
+
+Version 1.4.0 holds two changes that the table above calls major, and takes them in a minor
+version. The reason is recorded here so the exception is not read as the rule.
+
+- `get_ins_observations` gained `maxItems: 20` on `indicators` (#363, decision ADR-0005). A
+  list of 21 or more keys used to be sent to the portal and is now refused. Migration: split
+  the keys over several calls.
+- In remote mode the two portals that serve no HTTPS are refused unless
+  `TN_REFUSE_PLAINTEXT=0` is set (#371, decision ADR-0009). A remote server that reached
+  INS or openculture with the variable unset no longer does. Migration: set
+  `TN_REFUSE_PLAINTEXT=0`. The stdio default is unchanged.
+
+Both merged on 2026-12-19, when versions 1.0.0 to 1.3.0 had been cut and built but none
+had been published: the repository had no tag and no release page, so no published binary
+carried the old behaviour. That is the same ground on which the earlier tightening of the
+schemas was accepted. Once a version is published, a change like either of these takes a
+major version and a migration note, as the table says.
+
 ### The untrusted-source notice on `fetch` text (#211)
 
 The `text` of every `fetch` document now starts with one bracketed line saying that what
