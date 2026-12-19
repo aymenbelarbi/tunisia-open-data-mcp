@@ -170,6 +170,15 @@ impl CapabilityCell {
     }
 }
 
+/// Holds the single probe slot of a [`CapabilityCell`] and frees it when dropped.
+struct ProbeSlot<'a>(&'a AtomicBool);
+
+impl Drop for ProbeSlot<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
 impl std::fmt::Debug for CapabilityCell {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("CapabilityCell")
@@ -387,8 +396,10 @@ impl CkanClient {
         if self.capabilities.probing.swap(true, Ordering::AcqRel) {
             return;
         }
+        // Cleared on drop, so a caller that gives up mid-probe (a timeout, a cancelled
+        // request) does not leave every later call believing a probe is running.
+        let _idle = ProbeSlot(&self.capabilities.probing);
         let _ = self.refresh_capabilities().await;
-        self.capabilities.probing.store(false, Ordering::Release);
     }
 
     /// A DataStore call the portal rejected may be the sign of a removed DataStore: look

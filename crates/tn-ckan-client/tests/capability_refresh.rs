@@ -23,6 +23,7 @@ use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 struct Portal {
     datastore: AtomicBool,
     down: AtomicBool,
+    stall: AtomicBool,
     status_requests: AtomicUsize,
     base: String,
 }
@@ -35,6 +36,7 @@ impl Portal {
         let portal = Arc::new(Self {
             datastore: AtomicBool::new(datastore),
             down: AtomicBool::new(false),
+            stall: AtomicBool::new(false),
             status_requests: AtomicUsize::new(0),
             base: format!("http://{}", listener.local_addr().expect("address")),
         });
@@ -49,6 +51,9 @@ impl Portal {
                     let line = text.lines().next().unwrap_or_default();
                     let (status, body) = if line.contains("status_show") {
                         state.status_requests.fetch_add(1, Ordering::SeqCst);
+                        if state.stall.load(Ordering::SeqCst) {
+                            tokio::time::sleep(Duration::from_secs(30)).await;
+                        }
                         if state.down.load(Ordering::SeqCst) {
                             ("503 Service Unavailable", String::new())
                         } else {
@@ -250,4 +255,33 @@ async fn a_refresh_that_changes_the_list_tells_the_observer_once() {
         "same list"
     );
     assert_eq!(*seen.lock().unwrap(), vec![(false, true)]);
+}
+
+#[tokio::test]
+async fn a_call_dropped_while_it_probes_does_not_stop_later_probes() {
+    // A caller that gives up (a timeout, a cancelled request) drops the future that was
+    // probing. The next call must still be able to probe.
+    let portal = Portal::serving(true).await;
+    let client = portal.client(
+        from_extensions(&["scheming"]),
+        CapabilityRefresh {
+            max_age: Duration::ZERO,
+            min_gap: Duration::ZERO,
+        },
+    );
+    portal.stall.store(true, Ordering::SeqCst);
+    let abandoned = tokio::time::timeout(
+        Duration::from_millis(200),
+        client.datastore_search("r", 10, 0),
+    )
+    .await;
+    assert!(abandoned.is_err(), "the probe was still waiting");
+    assert_eq!(portal.status_requests(), 1);
+
+    portal.stall.store(false, Ordering::SeqCst);
+    client
+        .datastore_search("r", 10, 0)
+        .await
+        .expect("a later call probes and sees the DataStore");
+    assert!(client.capabilities().datastore);
 }
