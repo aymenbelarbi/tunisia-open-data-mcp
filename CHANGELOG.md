@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.5.1 — 2026-12-19
+
+Everything merged after the 1.5.0 cut; fixes, tests and documents only, and no tool gained or
+lost an argument or a result field. Each server's instructions now end with a short paragraph
+saying that the servers show the current view only: no earlier versions, no revisions and no
+as-known-at queries. The README and the compatibility policy list what the quality signals
+do not measure. A threat model, a data-handling statement and security sections of the
+incident runbook are added, with the steps that need a person listed on the owner's issue.
+The release check now finds the previous release on `main`, so a release built there is
+compared with the one before it.
+
 ### The README and the compatibility policy say what is not measured, and a test keeps the quality signals in step (#361)
 
 The README and `docs/01-program/COMPATIBILITY.md` now list what the result envelope does not measure: accuracy, referential integrity, uniqueness, validity of single records, any confidence figure, completeness of a whole dataset, and whether models act on caveats. An empty `caveats` list does not mean the data is correct. Three conformance tests check that every tool's output schema carries `source.retrieved_at`, `warnings` and the caveat tags of the Rust enum, that the README's caveat table matches, and that the list is stated wherever ADR-0004 says. No tool output changed.

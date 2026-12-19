@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "servers/*", "tests/conformance"]
 
 [workspace.package]
-version = "1.5.0"
+version = "1.5.1"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -15,17 +15,17 @@ authors = ["tn-gov-data-mcp maintainers"]
 # `version` alongside `path` is deliberate: without it these resolve as
 # wildcard (`*`) requirements, which cargo-deny rejects and which would publish
 # incorrectly.
-tn-mcp-common = { version = "1.5.0", path = "crates/tn-mcp-common" }
-tn-mcp-security = { version = "1.5.0", path = "crates/tn-mcp-security" }
-tn-http = { version = "1.5.0", path = "crates/tn-http" }
-tn-ckan-client = { version = "1.5.0", path = "crates/tn-ckan-client" }
-tn-ckan-server = { version = "1.5.0", path = "crates/tn-ckan-server" }
-tn-ins-client = { version = "1.5.0", path = "crates/tn-ins-client" }
-tn-tabular = { version = "1.5.0", path = "crates/tn-tabular" }
-tn-html-crawl = { version = "1.5.0", path = "crates/tn-html-crawl" }
-tn-cache = { version = "1.5.0", path = "crates/tn-cache" }
-tn-observability = { version = "1.5.0", path = "crates/tn-observability" }
-tn-mcp-remote = { version = "1.5.0", path = "crates/tn-mcp-remote" }
+tn-mcp-common = { version = "1.5.1", path = "crates/tn-mcp-common" }
+tn-mcp-security = { version = "1.5.1", path = "crates/tn-mcp-security" }
+tn-http = { version = "1.5.1", path = "crates/tn-http" }
+tn-ckan-client = { version = "1.5.1", path = "crates/tn-ckan-client" }
+tn-ckan-server = { version = "1.5.1", path = "crates/tn-ckan-server" }
+tn-ins-client = { version = "1.5.1", path = "crates/tn-ins-client" }
+tn-tabular = { version = "1.5.1", path = "crates/tn-tabular" }
+tn-html-crawl = { version = "1.5.1", path = "crates/tn-html-crawl" }
+tn-cache = { version = "1.5.1", path = "crates/tn-cache" }
+tn-observability = { version = "1.5.1", path = "crates/tn-observability" }
+tn-mcp-remote = { version = "1.5.1", path = "crates/tn-mcp-remote" }
 
 # --- MCP protocol ----------------------------------------------------------
 # rmcp 3.x is stable: 3.0.0 shipped 2026-07-28 alongside the spec revision.

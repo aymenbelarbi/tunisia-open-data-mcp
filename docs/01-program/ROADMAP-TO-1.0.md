@@ -201,10 +201,14 @@ release notes list it:
 | 2026-12-19 | The servers say they show the current view only | #373 | every step passed; the counts are in the pull request |
 | 2026-12-19 | A capability register, and a test that fails on an undeclared capability or client request | #374 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Tool names are checked against a verb list, and the document identifier grammar is recorded in a golden file | #375 | every step passed; the counts are in the pull request |
+| 2026-12-19 | **Version 1.5.1 is cut**: a patch version with fixes, tests and documents only; the workspace version, the changelog section and the README say 1.5.1 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
 
 ## What is next
 
-As of 2026-12-19, version 1.5.0 is cut: it holds everything merged after 1.4.0, mostly the
+As of 2026-12-19, version 1.5.1 is cut: a patch version that holds the fixes, tests and
+documents merged after 1.5.0, among them the current-view paragraph in each server's
+instructions, the threat model and data-handling statement, and the release check that now
+finds the previous release on `main`. Version 1.5.0, cut and built the same day, holds everything merged after 1.4.0, mostly the
 governorate gazetteer with INS and ISO codes in results, a pinned contract for all eight
 programs with a gate check on contract changes, and seven issues finished that had been
 kept open for one unmet point. Its stricter place filter carries a migration note in the
