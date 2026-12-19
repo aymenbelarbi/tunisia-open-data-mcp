@@ -229,11 +229,24 @@ pub fn is_soft_404(html: &str) -> bool {
         .filter(|a| {
             a.value()
                 .attr("href")
-                .is_some_and(|h| h.trim_start().starts_with("/pages/"))
+                .is_some_and(|h| href_path(h).starts_with("/pages/"))
         })
         .take(SOFT_404_NAV_ANCHORS)
         .count()
         >= SOFT_404_NAV_ANCHORS
+}
+
+/// The path of an `href`, whether the portal wrote it relative (`/pages/..`) or absolute
+/// (`https://host/pages/..`): the recorded home page uses both, 52 and 27 times.
+fn href_path(href: &str) -> &str {
+    let href = href.trim_start();
+    let Some(rest) = href
+        .strip_prefix("https://")
+        .or_else(|| href.strip_prefix("http://"))
+    else {
+        return href;
+    };
+    rest.find('/').map_or("", |at| rest.get(at..).unwrap_or(""))
 }
 
 /// How many navigation anchors rooted at `/pages/` make a page the portal's
@@ -1272,6 +1285,25 @@ mod tests {
         assert!(quoted.contains("/pages/"));
         let rows = parse_listing(&quoted).expect("still a listing");
         assert_eq!(rows.len(), ROWS_PER_PAGE);
+    }
+
+    /// The home page is still recognised if the portal writes its navigation links as absolute
+    /// addresses, and a real page with a few such links is not taken for it.
+    #[test]
+    fn absolute_navigation_links_count_like_relative_ones() {
+        let nav = |n: usize| {
+            let links: String = (0..n)
+                .map(|i| {
+                    format!("<a href=\"https://opendata.interieur.gov.tn/pages/type:{i}\">x</a>")
+                })
+                .collect();
+            format!("<html><body>{links}</body></html>")
+        };
+        assert!(is_soft_404(&nav(SOFT_404_NAV_ANCHORS)));
+        assert!(!is_soft_404(&nav(SOFT_404_NAV_ANCHORS - 1)));
+        assert!(!is_soft_404(
+            "<a href=\"https://x.example/other/pages/a\">x</a>"
+        ));
     }
 
     /// The structural check is true for the recorded home page and false for

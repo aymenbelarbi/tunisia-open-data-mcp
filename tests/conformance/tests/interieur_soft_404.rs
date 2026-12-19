@@ -1,4 +1,5 @@
-//! A page the Interior portal refuses is never cached (#293).
+//! A page the Interior portal refuses is never cached (#293), and a spanned table reaches the
+//! caller with its caveats (#292).
 //!
 //! The portal answers an unknown slug with HTTP 200 and its home page. The refusal used to
 //! run after the page was cached, so a wrong or not-yet-published slug kept answering "not
@@ -106,4 +107,52 @@ async fn an_unknown_slug_leaves_nothing_in_the_page_cache() {
         2,
         "the second request went upstream again because the refused page was not cached"
     );
+}
+
+/// Run `get_interior_dataset` against a loopback upstream serving `body` and return its caveat text.
+async fn caveat_text_for(body: Vec<u8>) -> (serde_json::Value, String) {
+    let (base, _asked) = upstream(body).await;
+    let client = tn_html_crawl::InterieurClient::over(
+        loopback_http(&base),
+        url::Url::parse(&format!("{base}/")).expect("root"),
+    );
+    let server = tn_html_crawl::InterieurMcpServer::over(client);
+    let envelope = server
+        .get_interior_dataset(Parameters(tn_html_crawl::DatasetArgs {
+            slug: "spanned".to_owned(),
+        }))
+        .await
+        .expect("the page is a dataset")
+        .0;
+    let json = serde_json::to_value(&envelope).expect("serialises");
+    let caveats = json["caveats"].to_string();
+    (json, caveats)
+}
+
+/// #292 through the tool: the repeated cells are disclosed and every row has the header's width.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_spanned_table_reaches_the_caller_rectangular_with_a_caveat_naming_the_repeats() {
+    let (json, caveats) = caveat_text_for(fixture(
+        "crates/tn-html-crawl/fixtures/interieur-arabic-imadas-2026-08-17.html",
+    ))
+    .await;
+    assert!(caveats.contains("250 cells were repeated"), "{caveats}");
+    let table = &json["data"]["tables"][0];
+    let width = table["columns"].as_array().expect("columns").len();
+    for row in table["rows"].as_array().expect("rows") {
+        assert_eq!(row.as_array().expect("row").len(), width);
+    }
+}
+
+/// #292 through the tool: a span that cannot be resolved names the table and the affected rows.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unresolvable_span_is_named_in_the_caveat_with_its_table_and_rows() {
+    let page = "<html><body><div class=\"datas\"><table id=\"datatable\">\
+        <tr><th>a</th><th>b</th></tr>\
+        <tr><td rowspan=\"5\">g</td><td>1</td></tr>\
+        <tr><td>2</td></tr></table></div></body></html>";
+    let (_json, caveats) = caveat_text_for(page.as_bytes().to_vec()).await;
+    assert!(caveats.contains("could not be resolved"), "{caveats}");
+    assert!(caveats.contains("table 0"), "{caveats}");
+    assert!(caveats.contains("rows 1"), "{caveats}");
 }
