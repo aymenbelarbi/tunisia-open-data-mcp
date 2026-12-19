@@ -191,32 +191,7 @@ fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
             // another's keys. It does blocking file I/O and may wait for that lock, so it
             // runs on the blocking pool, off the async worker that called us.
             let work = move || {
-                let updated = Baseline::update(&path, |baseline| {
-                    let signal = baseline.observe_capabilities(&portal, &extensions);
-                    if signal.is_some() && accepting {
-                        baseline.accept_capabilities(&portal, &extensions);
-                    }
-                    signal
-                });
-                match updated {
-                    Ok(Some(signal)) => {
-                        let first_time = reported
-                            .lock()
-                            .unwrap_or_else(PoisonError::into_inner)
-                            .insert(portal);
-                        if first_time {
-                            signal.emit(&metrics);
-                        }
-                    }
-                    Ok(None) => {}
-                    // Not fatal, and not silent. A baseline that cannot be read or written
-                    // means drift is not being detected, which looks exactly like a portal
-                    // that never changes.
-                    Err(e) => tracing::warn!(
-                        error = %e,
-                        "could not update the drift baseline; drift is not being detected"
-                    ),
-                }
+                observe_portal(&path, &portal, &extensions, accepting, &reported, &metrics);
             };
             match tokio::runtime::Handle::try_current() {
                 Ok(runtime) => {
@@ -226,6 +201,45 @@ fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
             }
         },
     ))
+}
+
+/// Compare one portal's extension list with the baseline at `path`, under the baseline's lock,
+/// and report a change the first time this process sees it. With `accepting`, the change is
+/// also recorded as the new baseline.
+fn observe_portal(
+    path: &std::path::Path,
+    portal: &str,
+    extensions: &[String],
+    accepting: bool,
+    reported: &Mutex<BTreeSet<String>>,
+    metrics: &Metrics,
+) {
+    let updated = Baseline::update(path, |baseline| {
+        let signal = baseline.observe_capabilities(portal, extensions);
+        if signal.is_some() && accepting {
+            baseline.accept_capabilities(portal, extensions);
+        }
+        signal
+    });
+    match updated {
+        Ok(Some(signal)) => {
+            let first_time = reported
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .insert(portal.to_owned());
+            if first_time {
+                signal.emit(metrics);
+            }
+        }
+        Ok(None) => {}
+        // Not fatal, and not silent. A baseline that cannot be read or written
+        // means drift is not being detected, which looks exactly like a portal
+        // that never changes.
+        Err(e) => tracing::warn!(
+            error = %e,
+            "could not update the drift baseline; drift is not being detected"
+        ),
+    }
 }
 
 /// Install the standard logging setup.
@@ -241,6 +255,55 @@ mod tests {
     #![allow(clippy::expect_used)]
 
     use super::*;
+
+    /// What an operator sees across starts (#240): a change is reported once per process, is
+    /// reported again by the next start, and stops only when a start accepts it.
+    #[test]
+    fn a_change_is_reported_once_a_process_again_next_start_and_until_accepted() {
+        let directory =
+            std::env::temp_dir().join(format!("tn-drift-runtime-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        let path = directory.join("baseline.json");
+        let metrics = Metrics::new();
+        let extensions = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+        let start = |accepting: bool, list: &[&str]| {
+            // A new process: its own record of what it has reported.
+            let reported = Mutex::new(BTreeSet::new());
+            for _recheck in 0..3 {
+                observe_portal(
+                    &path,
+                    "datagovtn",
+                    &extensions(list),
+                    accepting,
+                    &reported,
+                    &metrics,
+                );
+            }
+            metrics.snapshot().drift_signals
+        };
+        assert_eq!(
+            start(false, &["scheming", "spatial"]),
+            0,
+            "first sight is not drift"
+        );
+        assert_eq!(
+            start(false, &["scheming"]),
+            1,
+            "reported once, not at every re-check"
+        );
+        assert_eq!(
+            start(false, &["scheming"]),
+            2,
+            "and again at the next start"
+        );
+        assert_eq!(
+            start(true, &["scheming"]),
+            3,
+            "reported one last time, and accepted"
+        );
+        assert_eq!(start(false, &["scheming"]), 3, "silent once accepted");
+        std::fs::remove_dir_all(&directory).ok();
+    }
 
     #[test]
     fn the_portal_clients_report_to_the_servers_counters() {
