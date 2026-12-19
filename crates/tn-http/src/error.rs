@@ -296,8 +296,10 @@ pub enum HttpError {
     RateLimited {
         /// The host being contacted.
         host: String,
-        /// The delay the portal requested.
+        /// The delay the portal requested; one second when it stated none.
         retry_after: Duration,
+        /// Whether the portal stated the delay. A default is not worth reporting to a caller.
+        stated: bool,
     },
 
     /// The vendored pinned certificate is unusable.

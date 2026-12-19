@@ -559,6 +559,10 @@ argument the tool does not declare:
 | `message` | What happened, in a sentence. Cleaned like any portal text, because it often quotes the portal. |
 | `retryable` | Whether the same call could succeed later. Only an outage, or a server busy for a minute, is. |
 | `suggestion` | What to try instead, when there is something. Absent otherwise. |
+| `alternative_portals` | Optional. Ids of the other portals that answered their last check, the national catalog first, on a `portal_unavailable` error. Absent when none is reachable, and for the shortcuts, which have no other portal to try. |
+| `retry_after_seconds` | Optional. The delay a rate-limited portal asked for, in whole seconds. Absent when the portal stated none. |
+
+A `message` or `suggestion` longer than 4,000 characters is cut there and ends in ` [… truncated]`.
 
 Two limits decide how some failures arrive. One upstream request, its retries and waits
 included, stops after 270 seconds: the failure is a retryable `portal_unavailable` whose

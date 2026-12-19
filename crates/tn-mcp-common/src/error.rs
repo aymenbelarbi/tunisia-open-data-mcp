@@ -145,7 +145,14 @@ pub struct ToolFailure {
     /// Set when retrying can succeed although the kind says otherwise. See
     /// [`ToolFailure::retryable`].
     retryable: bool,
+    /// Portals that answered their last check, which the model can try instead.
+    alternative_portals: Vec<String>,
+    /// The delay the portal itself asked for, in whole seconds (#155).
+    retry_after_seconds: Option<u64>,
 }
+
+/// What ends a message or suggestion cut at the character budget (#155).
+pub const TRUNCATION_MARKER: &str = " [… truncated]";
 
 impl ToolFailure {
     /// Build a failure.
@@ -155,7 +162,44 @@ impl ToolFailure {
             message: message.into(),
             suggestion: None,
             retryable: false,
+            alternative_portals: Vec::new(),
+            retry_after_seconds: None,
         }
+    }
+
+    /// Name the portals that are reachable and could stand in, as machine-readable ids.
+    ///
+    /// Reaches the caller as `alternative_portals` in the error payload; omitted when the
+    /// list is empty, because an empty field says nothing a missing one does not.
+    #[must_use]
+    pub fn with_alternative_portals(
+        mut self,
+        portals: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
+        self.alternative_portals = portals.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Record the delay the portal asked for, rounded up to whole seconds.
+    ///
+    /// Reaches the caller as `retry_after_seconds`. Call it only for a delay the portal
+    /// stated, never for a default this server chose.
+    #[must_use]
+    pub const fn with_retry_after_seconds(mut self, seconds: u64) -> Self {
+        self.retry_after_seconds = Some(seconds);
+        self
+    }
+
+    /// The portals offered as alternatives.
+    #[must_use]
+    pub fn alternative_portals(&self) -> &[String] {
+        &self.alternative_portals
+    }
+
+    /// The delay the portal asked for, in seconds, when it stated one.
+    #[must_use]
+    pub const fn retry_after_seconds(&self) -> Option<u64> {
+        self.retry_after_seconds
     }
 
     /// Add a concrete alternative for the model to try.
@@ -242,7 +286,11 @@ impl ToolFailure {
         // message quotes what went wrong, and what went wrong is often the portal's own
         // words: a format it declared, a CKAN error message, a 4xx body. Each site used
         // to decide whether to clean what it quoted, and several did not.
-        let clean = |text: &str| tn_mcp_security::Budget::default().sanitize_text(text).0;
+        // A text cut at the budget ends in a marker, so a model does not read it as whole
+        // (#155).
+        let clean = |text: &str| {
+            tn_mcp_security::Budget::default().sanitize_text_marking_cut(text, TRUNCATION_MARKER)
+        };
         let message = clean(&self.message);
         let suggestion = self.suggestion.as_deref().map(clean);
         let retryable = self.is_retryable();
@@ -263,6 +311,15 @@ impl ToolFailure {
         payload.insert("retryable".to_owned(), retryable.into());
         if let Some(suggestion) = suggestion {
             payload.insert("suggestion".to_owned(), suggestion.into());
+        }
+        if !self.alternative_portals.is_empty() {
+            payload.insert(
+                "alternative_portals".to_owned(),
+                self.alternative_portals.clone().into(),
+            );
+        }
+        if let Some(seconds) = self.retry_after_seconds {
+            payload.insert("retry_after_seconds".to_owned(), seconds.into());
         }
 
         // Text the model reads — the same JSON rmcp used to mirror out of the
@@ -422,9 +479,66 @@ pub fn cache_key(key: &str) -> Result<tn_mcp_security::SafeKey, ToolFailure> {
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+    #![allow(
+        clippy::expect_used,
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )]
 
     use super::*;
+
+    fn payload_of(failure: ToolFailure) -> JsonObject {
+        let rmcp::model::CallToolResponse::Complete(result) =
+            failure.into_tool_response().expect("a tool error")
+        else {
+            panic!("a tool error is a complete result")
+        };
+        failure_payload(&result).expect("a payload").clone()
+    }
+
+    /// #155: a message cut at the 4,000-character budget ends in the marker, within the
+    /// budget; a long message that fits, and a short one, are unchanged.
+    #[test]
+    fn a_message_cut_at_the_budget_ends_in_the_marker_and_a_whole_one_is_unchanged() {
+        let budget = tn_mcp_security::Budget::default().max_text_chars;
+        let long = "x".repeat(budget + 500);
+        let fields = payload_of(ToolFailure::portal_unavailable(long.clone()).suggesting(long));
+        for key in ["message", "suggestion"] {
+            let text = fields[key].as_str().expect("text");
+            assert!(text.ends_with(TRUNCATION_MARKER), "{key}");
+            assert_eq!(
+                text.chars().count(),
+                budget,
+                "{key} stays within the budget"
+            );
+        }
+
+        let exact = "y".repeat(budget);
+        let fields = payload_of(ToolFailure::portal_unavailable(exact.clone()));
+        assert_eq!(fields["message"].as_str(), Some(exact.as_str()));
+        let fields = payload_of(ToolFailure::portal_unavailable("short"));
+        assert_eq!(fields["message"], "short");
+    }
+
+    /// #155: the recovery fields are optional and absent when there is nothing to say.
+    #[test]
+    fn recovery_fields_appear_only_when_set() {
+        let bare = payload_of(ToolFailure::portal_unavailable("down"));
+        assert!(!bare.contains_key("alternative_portals"));
+        assert!(!bare.contains_key("retry_after_seconds"));
+
+        let rich = payload_of(
+            ToolFailure::portal_unavailable("down")
+                .with_alternative_portals(["data-gov-tn"])
+                .with_retry_after_seconds(20),
+        );
+        assert_eq!(
+            rich["alternative_portals"],
+            serde_json::json!(["data-gov-tn"])
+        );
+        assert_eq!(rich["retry_after_seconds"], 20);
+    }
 
     /// SEC-10: a failure's message quotes the portal — a declared format, CKAN's own
     /// error — and each site decided whether to clean what it quoted. Now every error is

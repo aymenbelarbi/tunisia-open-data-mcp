@@ -992,13 +992,16 @@ impl PortalRegistry {
     pub async fn pinned(&self, id: PortalId) -> Result<Arc<CkanClient>, ToolFailure> {
         self.client(id).await.map_err(|failure| {
             if failure.kind() == ToolErrorKind::PortalUnavailable {
-                failure.suggesting(format!(
-                    "This tool reads resources pinned on `{id}`, and no other portal serves \
+                // No portal to name in the payload either: the advice is that there is none.
+                failure
+                    .with_alternative_portals(Vec::<String>::new())
+                    .suggesting(format!(
+                        "This tool reads resources pinned on `{id}`, and no other portal serves \
                      them, so there is no other portal to try. `list_portals` says why `{id}` \
                      is unavailable and when it was last checked. \
                      `search_tunisian_open_data` may find related datasets on another \
                      portal, but not these resources."
-                ))
+                    ))
             } else {
                 failure
             }
@@ -1018,11 +1021,13 @@ impl PortalRegistry {
     pub async fn for_document(&self, id: PortalId) -> Result<Arc<CkanClient>, ToolFailure> {
         self.client(id).await.map_err(|failure| {
             if failure.kind() == ToolErrorKind::PortalUnavailable {
-                failure.suggesting(format!(
-                    "This document is on `{id}`, and `fetch` reads it only there. Try again \
+                failure
+                    .with_alternative_portals(Vec::<String>::new())
+                    .suggesting(format!(
+                        "This document is on `{id}`, and `fetch` reads it only there. Try again \
                      later; or `search` again, because the national catalog's copy of a \
                      harvested dataset, where there is one, has an id of its own."
-                ))
+                    ))
             } else {
                 failure
             }
@@ -1044,7 +1049,19 @@ impl PortalRegistry {
 
     /// A `portal_unavailable` failure, pointing at whatever can stand in.
     fn with_alternatives(&self, id: PortalId, message: String) -> ToolFailure {
-        let failure = ToolFailure::new(ToolErrorKind::PortalUnavailable, message);
+        // Every other portal that answered its last check, national catalog first: the same
+        // set the prose names, as ids a client can read without parsing a sentence (#155).
+        let reachable: Vec<&str> = std::iter::once(PortalId::DataGovTn)
+            .chain(
+                PortalId::ALL
+                    .into_iter()
+                    .filter(|p| *p != PortalId::DataGovTn),
+            )
+            .filter(|other| *other != id && self.is_up(*other))
+            .map(PortalId::as_str)
+            .collect();
+        let failure = ToolFailure::new(ToolErrorKind::PortalUnavailable, message)
+            .with_alternative_portals(reachable);
 
         // The national catalog harvests the sector portals, so it is a genuine
         // alternative rather than a consolation.
@@ -1246,6 +1263,40 @@ pub(crate) mod tests {
                 .and_then(|s| s.as_str())
                 .map(str::to_owned)
         })
+    }
+
+    fn payload(err: ToolFailure) -> tn_mcp_common::rmcp::model::JsonObject {
+        let response = err.into_tool_response().expect("a readable tool error");
+        let tn_mcp_common::rmcp::model::CallToolResponse::Complete(result) = response else {
+            unreachable!("tool errors complete")
+        };
+        tn_mcp_common::failure_payload(&result)
+            .expect("an error payload")
+            .clone()
+    }
+
+    /// #155: the portals that can stand in are ids in the payload, and absent when none can.
+    #[tokio::test]
+    async fn a_down_portal_names_the_reachable_ones_as_a_field_and_none_when_none_is_up() {
+        let reg = registry(&[
+            (PortalId::DataGovTn, true),
+            (PortalId::Agridata, true),
+            (PortalId::Transport, false),
+        ]);
+        let fields = payload(reg.client(PortalId::Transport).await.unwrap_err());
+        assert_eq!(
+            fields["alternative_portals"],
+            serde_json::json!(["data-gov-tn", "agridata"])
+        );
+
+        let reg = registry(&[(PortalId::Transport, false)]);
+        let fields = payload(reg.client(PortalId::Transport).await.unwrap_err());
+        assert!(!fields.contains_key("alternative_portals"), "{fields:?}");
+
+        // A shortcut has no other portal to send the call to, so it names none.
+        let reg = registry(&[(PortalId::DataGovTn, true), (PortalId::Transport, false)]);
+        let fields = payload(reg.pinned(PortalId::Transport).await.unwrap_err());
+        assert!(!fields.contains_key("alternative_portals"), "{fields:?}");
     }
 
     #[tokio::test]
