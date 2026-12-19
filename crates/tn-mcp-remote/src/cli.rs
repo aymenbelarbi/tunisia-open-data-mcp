@@ -94,14 +94,14 @@ mod tests {
             Some("--help"),
             "tn-x-mcp",
             "Serves X.",
-            &[("TN_X_DIR", "where X lives")],
+            &[("X_DIR", "where X lives")],
         )
         .unwrap_or_default();
         for needed in [
             "tn-x-mcp",
             "Serves X.",
             "TN_MCP_TRANSPORT",
-            "TN_X_DIR",
+            "X_DIR",
             "Configuration section of the README",
         ] {
             assert!(text.contains(needed), "help lacks {needed}: {text}");
