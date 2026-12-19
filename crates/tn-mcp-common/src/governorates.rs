@@ -8,6 +8,10 @@
 //! Arabic only for nationwide scope. A caller writes whichever they know. Folding (see [`crate::fold`]) closes the accent and case gaps; it
 //! cannot take `صفاقس` to `Sfax`. This table does (TOOL-17).
 //!
+//! The rows live in `data/gazetteer-governorates.tsv`, whose header names the source of the
+//! codes, the edition, the institute's stated terms and the update procedure (#224). Each row
+//! carries the institute's code and the ISO 3166-2:TN code as separate fields.
+//!
 //! The names are the governorates' official French and Arabic names, with the Latin
 //! spellings in common use beside them. They are matched folded and without spaces,
 //! hyphens or apostrophes, so `Sidi-Bouzid`, `sidi bouzid` and `SIDI BOUZID` are one key,
@@ -16,10 +20,23 @@
 
 use crate::fold;
 
-/// One governorate and its names.
+/// The gazetteer file: its header records the source, the edition, the institute's stated
+/// terms and the update procedure. Compiled in, so a build holds exactly the reviewed rows.
+const GAZETTEER: &str = include_str!("../data/gazetteer-governorates.tsv");
+
+/// What a validity field holds when no source read states the date: never filled in.
+pub const NOT_ESTABLISHED: &str = "not established";
+
+/// One governorate: its codes, its names, and where and when they were read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Governorate {
-    /// The French name, as the interior ministry writes it.
+    /// The institute's code for the governorate (its region dimension's key), a string
+    /// because it is a code and not a quantity.
+    pub ins_code: &'static str,
+    /// The ISO 3166-2:TN code. It differs from `ins_code` for 17 of the 24 governorates, so a
+    /// result names which system a code belongs to.
+    pub iso_code: &'static str,
+    /// The French name (Latin script), as the interior ministry writes it.
     pub french: &'static str,
     /// The Arabic name.
     pub arabic: &'static str,
@@ -30,6 +47,16 @@ pub struct Governorate {
     /// its `spatial_geoName` held on 2026-12-11. That field is matched exactly, so these
     /// are what a filter has to send.
     pub published: &'static [&'static str],
+    /// When the governorate began, or [`NOT_ESTABLISHED`].
+    pub valid_from: &'static str,
+    /// When it ended, or [`NOT_ESTABLISHED`]. Not a statement that it is current.
+    pub valid_to: &'static str,
+    /// The `ins_code` of the entry that replaces this one, when a source records one.
+    pub replaced_by: Option<&'static str>,
+    /// The institute's own date for the dimension the codes were read from.
+    pub edition: &'static str,
+    /// The dimension the codes were read from.
+    pub source: &'static str,
 }
 
 impl Governorate {
@@ -56,51 +83,64 @@ impl Governorate {
     }
 }
 
-/// The 24, in the order of their official codes (11 Tunis to 83 Tataouine).
+/// The gazetteer's rows, in the file's order, which is the institute's code order: `11`
+/// Tunis to `63` Kébili. That is not the order of the ISO codes, which end with `TN-83`
+/// Tataouine; the two numbering systems are separate fields on purpose.
 ///
-/// `published` holds the national catalogue's own spellings as of 2026-12-11 (`Kbelli`,
-/// `Bizert`, `Mednine`, `Sidi bouzid`, `gouvernorat de Zaghouan`), because its
-/// `spatial_geoName` is matched exactly, case and accents included.
-pub const GOVERNORATES: [Governorate; 24] = [
-    governorate_entry("Tunis", "تونس", &[], &[]),
-    governorate_entry("Ariana", "أريانة", &["L'Ariana", "Aryana"], &[]),
-    governorate_entry("Ben Arous", "بن عروس", &[], &[]),
-    governorate_entry("Manouba", "منوبة", &["La Manouba", "Mannouba"], &[]),
-    governorate_entry("Nabeul", "نابل", &[], &[]),
-    governorate_entry("Zaghouan", "زغوان", &[], &["gouvernorat de Zaghouan"]),
-    governorate_entry("Bizerte", "بنزرت", &["Bizerta", "Banzart"], &["Bizert"]),
-    governorate_entry("Béja", "باجة", &["Baja"], &["Beja"]),
-    governorate_entry("Jendouba", "جندوبة", &[], &[]),
-    governorate_entry("Le Kef", "الكاف", &["El Kef", "Al Kaf"], &["Kef"]),
-    governorate_entry("Siliana", "سليانة", &[], &[]),
-    governorate_entry("Sousse", "سوسة", &["Susa"], &[]),
-    governorate_entry("Monastir", "المنستير", &[], &[]),
-    governorate_entry("Mahdia", "المهدية", &[], &[]),
-    governorate_entry("Sfax", "صفاقس", &["Safaqis"], &[]),
-    governorate_entry("Kairouan", "القيروان", &["Qairouan", "Kairwan"], &[]),
-    governorate_entry("Kasserine", "القصرين", &[], &[]),
-    governorate_entry("Sidi Bouzid", "سيدي بوزيد", &[], &["Sidi bouzid"]),
-    governorate_entry("Gabès", "قابس", &["Qabis"], &["Gabes"]),
-    governorate_entry("Médenine", "مدنين", &["Medenine"], &["Mednine"]),
-    governorate_entry("Tataouine", "تطاوين", &["Tatawin"], &[]),
-    governorate_entry("Gafsa", "قفصة", &[], &[]),
-    governorate_entry("Tozeur", "توزر", &[], &[]),
-    governorate_entry("Kébili", "قبلي", &["Kebili", "Qibili"], &["Kbelli"]),
-];
+/// Read once from the compiled-in file. A row that does not have its eleven columns is left
+/// out, and `the_gazetteer_file_holds_24_complete_rows` fails if that ever happens.
+#[must_use]
+pub fn governorates() -> &'static [Governorate] {
+    static ROWS: std::sync::OnceLock<Vec<Governorate>> = std::sync::OnceLock::new();
+    ROWS.get_or_init(|| GAZETTEER.lines().filter_map(row).collect())
+}
 
-/// A table row; a function so the table above fits one row per governorate.
-const fn governorate_entry(
-    french: &'static str,
-    arabic: &'static str,
-    also: &'static [&'static str],
-    published: &'static [&'static str],
-) -> Governorate {
-    Governorate {
+/// The governorate whose institute code is `ins_code`, if it is one.
+#[must_use]
+pub fn governorate_by_ins_code(ins_code: &str) -> Option<&'static Governorate> {
+    governorates().iter().find(|g| g.ins_code == ins_code)
+}
+
+/// The gazetteer's edition, the institute's date for the dimension: one value for the file.
+#[must_use]
+pub fn gazetteer_edition() -> Option<&'static str> {
+    governorates().first().map(|g| g.edition)
+}
+
+/// One gazetteer line, or `None` for a comment, a blank line or a short row.
+fn row(line: &'static str) -> Option<Governorate> {
+    if line.trim().is_empty() || line.starts_with('#') {
+        return None;
+    }
+    let mut c = line.split('\t');
+    let list = |s: &'static str| -> &'static [&'static str] {
+        // Leaked once per row at load: the table lives for the whole process.
+        Box::leak(
+            s.split(';')
+                .map(str::trim)
+                .filter(|n| !n.is_empty())
+                .collect::<Vec<_>>()
+                .into_boxed_slice(),
+        )
+    };
+    let (ins_code, iso_code, french, arabic) = (c.next()?, c.next()?, c.next()?, c.next()?);
+    let (also, published) = (list(c.next()?), list(c.next()?));
+    let (valid_from, valid_to) = (c.next()?, c.next()?);
+    let replaced_by = c.next()?;
+    let (edition, source) = (c.next()?, c.next()?);
+    Some(Governorate {
+        ins_code,
+        iso_code,
         french,
         arabic,
         also,
         published,
-    }
+        valid_from,
+        valid_to,
+        replaced_by: (!replaced_by.is_empty()).then_some(replaced_by),
+        edition,
+        source,
+    })
 }
 
 /// A name as a key: folded, without the spaces, hyphens and apostrophes that the
@@ -130,7 +170,7 @@ pub fn governorate(name: &str) -> Option<&'static Governorate> {
     if wanted.is_empty() {
         return None;
     }
-    GOVERNORATES
+    governorates()
         .iter()
         .find(|g| g.names().any(|n| key(n) == wanted))
 }
@@ -154,16 +194,93 @@ mod tests {
 
     use super::*;
 
+    /// #224: the file holds the 24 governorates, each row complete, each code unique, and the
+    /// institute's code and the ISO code differ for 17 of them, as the dimension states.
+    #[test]
+    fn the_gazetteer_file_holds_24_complete_rows() {
+        let data_rows = GAZETTEER
+            .lines()
+            .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+            .count();
+        assert_eq!(
+            data_rows, 24,
+            "a row that does not parse is dropped silently"
+        );
+        assert_eq!(governorates().len(), 24);
+        let mut ins: Vec<_> = governorates().iter().map(|g| g.ins_code).collect();
+        // The file's order is the institute's code order (11 Tunis to 63 Kébili).
+        assert!(ins.is_sorted());
+        let mut iso: Vec<_> = governorates().iter().map(|g| g.iso_code).collect();
+        ins.sort_unstable();
+        ins.dedup();
+        iso.sort_unstable();
+        iso.dedup();
+        assert_eq!((ins.len(), iso.len()), (24, 24));
+        let differing = governorates()
+            .iter()
+            .filter(|g| g.iso_code.strip_prefix("TN-") != Some(g.ins_code))
+            .count();
+        assert_eq!(differing, 17);
+        assert_eq!(gazetteer_edition(), Some("2024-02-26"));
+        for g in governorates() {
+            assert_eq!(g.valid_from, NOT_ESTABLISHED, "{}", g.french);
+            assert_eq!(g.valid_to, NOT_ESTABLISHED, "{}", g.french);
+            assert_eq!(g.replaced_by, None, "{}", g.french);
+            assert!(g.source.starts_with("ins:"), "{}", g.french);
+        }
+    }
+
+    /// #224: French, Arabic and a Latin spelling each reach one INS code and one ISO code.
+    #[test]
+    fn every_governorate_resolves_from_french_arabic_and_latin_to_one_pair_of_codes() {
+        for g in governorates() {
+            let latin = g.also.first().copied().unwrap_or(g.french);
+            for spelling in [g.french, g.arabic, latin] {
+                let found = governorate(spelling).unwrap_or_else(|| panic!("{spelling}"));
+                assert_eq!(
+                    (found.ins_code, found.iso_code),
+                    (g.ins_code, g.iso_code),
+                    "{spelling}"
+                );
+            }
+        }
+        let sfax = governorate("صفاقس").unwrap();
+        assert_eq!((sfax.ins_code, sfax.iso_code), ("34", "TN-61"));
+        let tunis = governorate("Tunis").unwrap();
+        assert_eq!((tunis.ins_code, tunis.iso_code), ("11", "TN-11"));
+        // The interior ministry's capitals dataset spells Tataouine `Tatouine`.
+        assert_eq!(governorate("Tatouine").map(|g| g.ins_code), Some("53"));
+        assert_eq!(
+            governorate_by_ins_code("63").map(|g| g.french),
+            Some("Kébili")
+        );
+        assert_eq!(governorate_by_ins_code("83"), None);
+    }
+
+    /// #224: the file's header names its source, edition, terms and update procedure.
+    #[test]
+    fn the_gazetteer_header_records_source_terms_and_procedure() {
+        for needed in [
+            "RDS_DICT_REGIONS_NSO",
+            "LastUpdated 2024-02-26",
+            "read on 2026-12-19 at https://www.ins.tn/conditions-utilisation",
+            "mention préalable de la paternité",
+            "Update procedure",
+        ] {
+            assert!(GAZETTEER.contains(needed), "{needed}");
+        }
+    }
+
     #[test]
     fn every_name_finds_its_own_governorate_and_no_other() {
-        for g in &GOVERNORATES {
+        for g in governorates() {
             for name in g.names() {
                 assert_eq!(governorate(name), Some(g), "{name}");
             }
         }
         // No key names two governorates.
         let mut seen: std::collections::BTreeMap<String, &str> = Default::default();
-        for g in &GOVERNORATES {
+        for g in governorates() {
             for name in g.names() {
                 if let Some(other) = seen.insert(key(name), g.french) {
                     assert_eq!(other, g.french, "`{name}` names {other} and {}", g.french);

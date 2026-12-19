@@ -532,25 +532,17 @@ pub fn assemble(sources: Sources<'_>) -> Result<Divisions, CrawlError> {
     })
 }
 
-/// Misspellings the portal publishes, mapped to the key they should have.
+/// Spellings the portal publishes that are typos rather than variants, so that the live test
+/// can ask whether the portal still publishes them.
 ///
-/// **One entry, and it is a typo rather than a variant.** [`CAPITALS`] spells
-/// Tataouine `Tatouine`, missing a letter — the other three datasets spell it
-/// correctly. Folding cannot reach that, and no fuzzy match should: an
-/// edit-distance join would also happily merge two governorates that genuinely
-/// differ by a letter.
-///
-/// So it is written down instead, one line.
-///
-/// # Public because a fixture cannot retire it
-///
-/// The check that used to be claimed for this — *"fails if the portal fixes it,
-/// so the workaround cannot quietly outlive the defect"* — read a **recorded**
-/// page, which will contain `Tatouine` for as long as the file exists. It could
-/// not fail on what it named. `interieur_live.rs`'s
-/// `every_worked_around_misspelling_is_still_one_the_portal_publishes` asks the
-/// portal instead, and needs this list to do it.
-pub const MISSPELLINGS: [(&str, &str); 1] = [("tatouine", "tataouine")];
+/// **One entry.** [`CAPITALS`] spells Tataouine `Tatouine`, missing a letter — the other
+/// three datasets spell it correctly. Folding cannot reach that, and no fuzzy match should:
+/// an edit-distance join would also happily merge two governorates that genuinely differ by
+/// a letter. Since #224 the spelling is an alias of Tataouine in the shared gazetteer
+/// (`crates/tn-mcp-common/data/gazetteer-governorates.tsv`), where [`key_of`] finds it; this
+/// list maps nothing. It is public because a fixture cannot retire the alias: the check that
+/// the portal still publishes it reads the portal, in `interieur_live.rs`.
+pub const PORTAL_TYPOS: [&str; 1] = ["tatouine"];
 
 /// A governorate name reduced to something two datasets can be joined on.
 ///
@@ -562,6 +554,16 @@ pub const MISSPELLINGS: [(&str, &str); 1] = [("tatouine", "tataouine")];
 /// ever stops doing so: a silent miss here drops a governorate from a national
 /// answer, which is worse than an error.
 fn key_of(name: &str) -> String {
+    // A name the shared gazetteer knows keys as its French name, so a spelling is added
+    // there once (#224): `Tatouine` and `Tataouine` are one key.
+    if let Some(known) = tn_mcp_common::governorate(name) {
+        return ascii_key(known.french);
+    }
+    ascii_key(name)
+}
+
+/// The letters and digits of a folded name, without a leading article.
+fn ascii_key(name: &str) -> String {
     let folded = tn_mcp_common::fold(name);
     let bare: String = folded.chars().filter(char::is_ascii_alphanumeric).collect();
     // An article only where something remains after it, so a governorate
@@ -573,11 +575,6 @@ fn key_of(name: &str) -> String {
         {
             key = rest;
             break;
-        }
-    }
-    for (published, meant) in MISSPELLINGS {
-        if key == published {
-            return meant.to_owned();
         }
     }
     key.to_owned()
@@ -803,6 +800,24 @@ mod tests {
         assert_eq!(divisions.governorates.len(), GOVERNORATES);
     }
 
+    /// #224: on the recorded pages every governorate the join assembled — the odd spellings
+    /// included — resolves to its own pair of gazetteer codes, 24 distinct pairs.
+    #[test]
+    fn every_assembled_governorate_carries_its_gazetteer_codes() {
+        let divisions = built();
+        let mut seen = std::collections::BTreeSet::new();
+        for row in &divisions.governorates {
+            let coded = tn_mcp_common::governorate(&row.name)
+                .unwrap_or_else(|| panic!("`{}` is in no gazetteer row", row.name));
+            assert!(
+                seen.insert((coded.ins_code, coded.iso_code)),
+                "{}",
+                row.name
+            );
+        }
+        assert_eq!(seen.len(), GOVERNORATES);
+    }
+
     /// Every governorate is found by its Arabic name, and only that one (TOOL-17). The
     /// key this module joins on keeps ASCII letters only, so an Arabic query reduced to
     /// nothing and matched no row at all. Without its article, or after `ولاية`, it is
@@ -810,7 +825,7 @@ mod tests {
     #[test]
     fn every_governorate_is_found_by_its_arabic_name() {
         let divisions = built();
-        for governorate in &tn_mcp_common::GOVERNORATES {
+        for governorate in tn_mcp_common::governorates() {
             let bare = governorate
                 .arabic
                 .strip_prefix("ال")
@@ -942,7 +957,7 @@ mod tests {
             capital_names,
             vec!["Le kef".to_owned(), "Tatouine".to_owned()],
             "the coordinates dataset's two odd spellings are what `key_of`'s article rule and \
-             MISSPELLINGS entry exist for"
+             gazetteer alias exist for"
         );
         assert_eq!(
             listed_names,
@@ -1022,26 +1037,20 @@ mod tests {
         assert_eq!(built().totals.imadas, Some(2084));
     }
 
-    /// Every [`MISSPELLINGS`] entry does something, and the recorded page
-    /// agrees with it.
+    /// Every [`PORTAL_TYPOS`] entry is an alias the shared gazetteer resolves, and the recorded
+    /// page agrees with it.
     ///
     /// # What this cannot check, and what does
     ///
-    /// This test used to claim it *"fails if the ministry fixes `Tatouine`, so
-    /// the workaround cannot quietly outlive the defect"*. It reads a recorded
-    /// fixture. That file will contain `Tatouine` for as long as it exists, and
-    /// no change at the portal can make this fail — a guard that cannot fail on
-    /// the thing it names reads as coverage and is not.
-    ///
-    /// What it can check is real and worth keeping: that an entry is not a
-    /// no-op, that `key_of` actually routes through it, and that the fixture
-    /// the offline join is built on still contains the spelling the workaround
-    /// is for. The portal question — *is this still a misspelling anyone
-    /// publishes?* — is asked live, by
+    /// It reads a recorded fixture. That file will contain `Tatouine` for as long as it
+    /// exists, and no change at the portal can make this fail. What it can check is that the
+    /// alias is not a no-op, that `key_of` routes the typo to the correct spelling's key, and
+    /// that the fixture the offline join is built on still contains the spelling. The portal
+    /// question — *is this still a typo anyone publishes?* — is asked live, by
     /// `every_worked_around_misspelling_is_still_one_the_portal_publishes` in
-    /// `tests/interieur_live.rs`, which is where it belongs.
+    /// `tests/interieur_live.rs`.
     #[test]
-    fn every_worked_around_misspelling_does_something_and_matches_the_fixture() {
+    fn every_portal_typo_is_a_gazetteer_alias_and_matches_the_fixture() {
         let base = InterieurClient::base().expect("base");
         let capitals = parse_detail(CAPS, CAPITALS, &base).expect("the recorded page");
         let published: Vec<String> = capitals_of(&capitals)
@@ -1050,19 +1059,20 @@ mod tests {
             .map(|c| tn_mcp_common::fold(&c.name).replace(' ', ""))
             .collect();
 
-        for (misspelling, meant) in MISSPELLINGS {
-            assert_ne!(misspelling, meant, "an alias that changes nothing");
-            assert_eq!(
-                key_of(misspelling),
-                meant,
-                "`{misspelling}` does not route through `key_of` to `{meant}`, so this entry \
-                 is decoration"
+        for typo in PORTAL_TYPOS {
+            let known = tn_mcp_common::governorate(typo)
+                .expect("the shared gazetteer carries the portal's typo as an alias");
+            assert_ne!(
+                tn_mcp_common::fold(known.french).replace(' ', ""),
+                typo,
+                "an alias that changes nothing"
             );
+            assert_eq!(key_of(typo), key_of(known.french), "`{typo}` joins nothing");
             assert!(
-                published.iter().any(|name| name.contains(misspelling)),
-                "the recorded capitals page no longer contains `{misspelling}`, so the \
-                 fixture and the workaround have drifted apart. This says nothing about what \
-                 the portal serves today — the live test does."
+                published.iter().any(|name| name.contains(typo)),
+                "the recorded capitals page no longer contains `{typo}`, so the fixture and \
+                 the alias have drifted apart. This says nothing about what the portal \
+                 serves today — the live test does."
             );
         }
     }
@@ -1106,14 +1116,25 @@ mod tests {
     /// delegation total of 168 rather than 274, with no error.
     #[test]
     fn a_name_that_cannot_be_keyed_is_refused_rather_than_collapsed() {
-        assert_eq!(key_of("الولاية"), "", "the premise: Arabic keys to nothing");
+        // `تونس` is a governorate the shared gazetteer knows (#224), so it keys; an Arabic
+        // word it does not know still keys to nothing, which is the case guarded here.
+        assert_eq!(
+            key_of("منطقة"),
+            "",
+            "the premise: unknown Arabic keys to nothing"
+        );
+        assert_eq!(
+            key_of("تونس"),
+            "tunis",
+            "a known Arabic name keys as its French one"
+        );
 
         let base = InterieurClient::base().expect("base");
         let mut detail =
             parse_detail(COUNTED, DELEGATIONS_COUNTED, &base).expect("the recorded page");
         for row in &mut detail.tables.first_mut().expect("a table").rows {
             if let Some(name) = row.first_mut() {
-                *name = "تونس".to_owned();
+                *name = "منطقة".to_owned();
             }
         }
 

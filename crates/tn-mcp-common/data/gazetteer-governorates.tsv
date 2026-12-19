@@ -1,0 +1,71 @@
+# Gazetteer of Tunisia's 24 governorates (issue #224, ADR-0003).
+#
+# One row per governorate, tab separated. Loaded at compile time by
+# crates/tn-mcp-common/src/governorates.rs, which tests that every row parses.
+#
+# Columns: ins_code, iso_code, french, arabic, also, published, valid_from, valid_to,
+#          replaced_by, edition, source
+#   ins_code     the institute's key for the governorate in its region dimension
+#   iso_code     ISO 3166-2:TN code, as the institute's dimension states it in its ISO attribute
+#   french       the French name as the interior ministry writes it (Latin script)
+#   arabic       the Arabic name
+#   also         other spellings a caller may write, separated by `;` (recognition only)
+#   published    the national catalogue's own spellings read on 2026-12-11, separated by `;`
+#   valid_from   when the governorate began; `not established` when no source read gives it
+#   valid_to     when it ended; `not established` when no source read gives it. It does not mean
+#                the governorate is current: no source read states that either way
+#   replaced_by  the ins_code of the entry that replaces it; empty when none is recorded
+#   edition      the institute's own date for the dimension the codes come from
+#   source       the dimension the codes were read from
+#
+# Source of the codes
+#   The institute's data portal region dimension RDS_DICT_REGIONS_NSO (key 642116), attribute
+#   LastUpdated 2024-02-26T17:09:44.997, as recorded in fixtures/ins/dimension_regions.xml (the
+#   file entered the repository on 2026-12-08). Its KEY attribute is the ins_code and its ISO
+#   attribute the iso_code. They differ for 17 of the 24 governorates. The institute's 2012
+#   national classification text was not read; the ISO codes were not compared with the
+#   ISO maintenance agency's list, which was not reachable.
+#
+# The institute's stated terms, read on 2026-12-19 at https://www.ins.tn/conditions-utilisation
+#   (no legal reading is made here), quoted verbatim:
+#   "La présente licence permet la réutilisation commerciale et non commerciale de toutes
+#   données publiques et informations mises à disposition par le producteur dans les
+#   conditions prévues ci-dessous."
+#   "La réutilisation ne peut être valablement faite sans mention préalable de la paternité de
+#   données ou de l’information, sa source (a minima le nom du « producteur ») et la date de sa
+#   dernière mise à jour."
+#   The names in `also` and `published` come from the repository's earlier name table; the
+#   `published` spellings are those the national catalogue held on 2026-12-11. `Tatouine` is
+#   the spelling the interior ministry's capitals dataset publishes for Tataouine.
+#
+# Out of scope: delegations, sectors, municipalities and boundaries. The two interior
+# ministry delegation lists (264 and 274) disagree and neither is called current; no
+# delegation code was found in a source this repository holds.
+#
+# Update procedure: see docs/07-reference/gazetteer.md. A change is a new row with
+# valid_from, valid_to and replaced_by set on the rows it affects, never an edit in place, and
+# the owner approves it.
+11	TN-11	Tunis	تونس			not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+12	TN-12	Ariana	أريانة	L'Ariana;Aryana		not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+13	TN-13	Ben Arous	بن عروس			not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+14	TN-14	Manouba	منوبة	La Manouba;Mannouba		not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+15	TN-21	Nabeul	نابل			not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+16	TN-22	Zaghouan	زغوان		gouvernorat de Zaghouan	not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+17	TN-23	Bizerte	بنزرت	Bizerta;Banzart	Bizert	not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+21	TN-31	Béja	باجة	Baja	Beja	not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+22	TN-32	Jendouba	جندوبة			not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+23	TN-33	Le Kef	الكاف	El Kef;Al Kaf	Kef	not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+24	TN-34	Siliana	سليانة			not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+31	TN-51	Sousse	سوسة	Susa		not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+32	TN-52	Monastir	المنستير			not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+33	TN-53	Mahdia	المهدية			not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+34	TN-61	Sfax	صفاقس	Safaqis		not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+41	TN-41	Kairouan	القيروان	Qairouan;Kairwan		not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+42	TN-42	Kasserine	القصرين			not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+43	TN-43	Sidi Bouzid	سيدي بوزيد		Sidi bouzid	not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+51	TN-81	Gabès	قابس	Qabis	Gabes	not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+52	TN-82	Médenine	مدنين	Medenine	Mednine	not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+53	TN-83	Tataouine	تطاوين	Tatawin;Tatouine		not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+61	TN-71	Gafsa	قفصة			not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+62	TN-72	Tozeur	توزر			not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO
+63	TN-73	Kébili	قبلي	Kebili;Qibili	Kbelli	not established	not established		2024-02-26	ins:RDS_DICT_REGIONS_NSO

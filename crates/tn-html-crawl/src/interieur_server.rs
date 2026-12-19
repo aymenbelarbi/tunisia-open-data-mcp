@@ -99,6 +99,12 @@ pub struct GovernorateRow {
     /// The name, as `nombre-de-delegations-par-gouvernorat` spells it — or, if
     /// that dataset did not answer, as whichever source did.
     pub name: String,
+    /// The institute's code for the governorate, from the gazetteer (#224): not the
+    /// portal's own value. `null` when the gazetteer does not know the name.
+    pub ins_code: Option<String>,
+    /// The ISO 3166-2:TN code, from the same gazetteer row. It differs from `ins_code` for
+    /// 17 of the 24 governorates.
+    pub iso_code: Option<String>,
     /// Other spellings the portal uses for the same governorate.
     pub also_spelled: Vec<String>,
     /// Delegations named by `delegations-par-gouvernorats-de-la-republique`.
@@ -1143,21 +1149,7 @@ impl InterieurMcpServer {
             .filter(|row| {
                 wanted.is_none_or(|needle| crate::divisions::names_governorate(row, needle))
             })
-            .map(|row| GovernorateRow {
-                name: clean.text(&row.name),
-                also_spelled: row.also_spelled.iter().map(|s| clean.text(s)).collect(),
-                delegation_names: if with_names {
-                    row.delegation_names.iter().map(|s| clean.text(s)).collect()
-                } else {
-                    Vec::new()
-                },
-                delegations_listed: row.delegations_listed,
-                delegations_counted: row.delegations_counted,
-                imadas: row.imadas,
-                capital: row.capital.as_ref().map(|c| clean.text(&c.name)),
-                latitude: row.capital.as_ref().map(|c| c.latitude),
-                longitude: row.capital.as_ref().map(|c| c.longitude),
-            })
+            .map(|row| governorate_row(row, with_names, &mut clean))
             .collect();
 
         // A governorate name that matches nothing is a caller error worth
@@ -1659,6 +1651,36 @@ fn delegation_caveat(
     }
 }
 
+/// One governorate of the hierarchy as the tool returns it, with the gazetteer's codes (#224).
+///
+/// The codes come from the shared gazetteer by the name the join chose, so a spelling the
+/// portal gets wrong (`Tatouine`) still carries Tataouine's codes. A name the gazetteer does
+/// not know carries `null` codes rather than a guess.
+pub(crate) fn governorate_row(
+    row: &crate::divisions::Governorate,
+    with_names: bool,
+    clean: &mut Sanitiser,
+) -> GovernorateRow {
+    let coded = tn_mcp_common::governorate(&row.name);
+    GovernorateRow {
+        name: clean.text(&row.name),
+        ins_code: coded.map(|g| g.ins_code.to_owned()),
+        iso_code: coded.map(|g| g.iso_code.to_owned()),
+        also_spelled: row.also_spelled.iter().map(|s| clean.text(s)).collect(),
+        delegation_names: if with_names {
+            row.delegation_names.iter().map(|s| clean.text(s)).collect()
+        } else {
+            Vec::new()
+        },
+        delegations_listed: row.delegations_listed,
+        delegations_counted: row.delegations_counted,
+        imadas: row.imadas,
+        capital: row.capital.as_ref().map(|c| clean.text(&c.name)),
+        latitude: row.capital.as_ref().map(|c| c.latitude),
+        longitude: row.capital.as_ref().map(|c| c.longitude),
+    }
+}
+
 /// The fields of the administrative-division answer that are not a single dataset's own
 /// values (#184): each governorate row is merged from the datasets that publish the hierarchy.
 pub(crate) const DIVISION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] =
@@ -1839,6 +1861,36 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// #224: a governorate row carries the gazetteer's two codes, the typo `Tatouine` carries
+    /// Tataouine's, and a name the gazetteer does not know carries none.
+    #[test]
+    fn a_governorate_row_carries_the_institute_and_iso_codes() {
+        let row = |name: &str| crate::divisions::Governorate {
+            name: name.to_owned(),
+            also_spelled: Vec::new(),
+            delegation_names: Vec::new(),
+            delegations_listed: None,
+            delegations_counted: None,
+            imadas: None,
+            capital: None,
+        };
+        let mut clean = Sanitiser::new(Budget::default());
+        let codes = |name: &str, clean: &mut Sanitiser| {
+            let r = governorate_row(&row(name), false, clean);
+            (r.ins_code, r.iso_code)
+        };
+        let pair = |a: &str, b: &str| (Some(a.to_owned()), Some(b.to_owned()));
+        assert_eq!(codes("Sfax", &mut clean), pair("34", "TN-61"));
+        assert_eq!(codes("Tunis", &mut clean), pair("11", "TN-11"));
+        assert_eq!(codes("Tatouine", &mut clean), pair("53", "TN-83"));
+        assert_eq!(codes("ElKef", &mut clean), pair("23", "TN-33"));
+        assert_eq!(codes("Atlantis", &mut clean), (None, None));
+        let json = serde_json::to_value(governorate_row(&row("Sfax"), false, &mut clean))
+            .expect("serialises");
+        assert_eq!(json.get("ins_code"), Some(&serde_json::json!("34")));
+        assert_eq!(json.get("iso_code"), Some(&serde_json::json!("TN-61")));
+    }
 
     /// #179: the join of the four datasets lists the register id of every contributing
     /// dataset and is marked derived. All four are the Interior site's, so the id is one.

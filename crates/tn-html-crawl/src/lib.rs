@@ -41,7 +41,7 @@ mod mcp;
 
 pub use divisions::{
     CAPITALS, Capital, DELEGATIONS_COUNTED, DELEGATIONS_LISTED, Disagreement, Divisions,
-    GOVERNORATES, Governorate, IMADAS_COUNTED, MISSPELLINGS, SOURCES, Sources, Totals, assemble,
+    GOVERNORATES, Governorate, IMADAS_COUNTED, PORTAL_TYPOS, SOURCES, Sources, Totals, assemble,
     names_governorate,
 };
 

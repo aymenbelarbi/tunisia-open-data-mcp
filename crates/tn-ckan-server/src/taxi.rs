@@ -114,6 +114,13 @@ pub struct TaxiLine {
     pub description: String,
     /// The governorate, from the resource title.
     pub governorate: Option<String>,
+    /// The institute's code for that governorate, from the gazetteer (#224), not from the
+    /// portal. Absent when the title names no governorate the gazetteer knows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ins_code: Option<String>,
+    /// The ISO 3166-2:TN code of the same governorate, from the same gazetteer row.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub iso_code: Option<String>,
     /// The resource this came from.
     pub source_resource: String,
     /// True when this line was recovered from the resource's *column name*.
@@ -122,6 +129,31 @@ pub struct TaxiLine {
     /// lives there instead of in the rows. Flagged rather than hidden: it is
     /// the same data, arrived by a different route.
     pub from_consumed_header: bool,
+}
+
+/// The fields of a taxi line that are not the portal's own values: the gazetteer's codes,
+/// joined to the governorate the resource title names (#224).
+pub(crate) const TAXI_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    ("lines[].ins_code", tn_mcp_common::FieldClass::Merged),
+    ("lines[].iso_code", tn_mcp_common::FieldClass::Merged),
+];
+
+/// The derived fields the taxi tool declares, for the conformance inventory.
+#[must_use]
+pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, tn_mcp_common::FieldClass)> {
+    TAXI_FIELD_CLASSES
+        .iter()
+        .map(|(path, class)| ("find_taxi_lines", *path, *class))
+        .collect()
+}
+
+/// The gazetteer's two codes for the governorate a title names, when it is one.
+fn codes_of(governorate: Option<&str>) -> (Option<String>, Option<String>) {
+    let found = governorate.and_then(tn_mcp_common::governorate);
+    (
+        found.map(|g| g.ins_code.to_owned()),
+        found.map(|g| g.iso_code.to_owned()),
+    )
 }
 
 /// What `find_taxi_lines` returns.
@@ -324,9 +356,12 @@ pub async fn find_lines(
 
         // The consumed header row, recovered. Without this, one real line per
         // governorate exists only as a column name and is never returned.
+        let (ins_code, iso_code) = codes_of(governorate.as_deref());
         let header = TaxiLine {
             description: clean.text(column.trim()),
             governorate: clean.optional(governorate.as_deref()),
+            ins_code: ins_code.clone(),
+            iso_code: iso_code.clone(),
             source_resource: clean.text(title),
             from_consumed_header: true,
         };
@@ -361,6 +396,8 @@ pub async fn find_lines(
             let line = TaxiLine {
                 description: clean.text(text),
                 governorate: clean.optional(governorate.as_deref()),
+                ins_code: ins_code.clone(),
+                iso_code: iso_code.clone(),
                 source_resource: clean.text(title),
                 from_consumed_header: false,
             };
@@ -404,7 +441,8 @@ pub async fn find_lines(
             },
             age,
         )
-        .derived();
+        .derived()
+        .with_field_classes(TAXI_FIELD_CLASSES);
 
     // Free text that found nothing: say which language to try next (ADR-0003, #360).
     if matched == 0
@@ -698,6 +736,56 @@ mod tests {
         );
     }
 
+    /// #224: each line carries the gazetteer's two codes for the governorate its resource
+    /// title names, declared as merged, and a title the gazetteer cannot place carries none.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_line_carries_the_codes_of_its_governorate() {
+        let client = taxi_portal(
+            &[
+                "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Sfax",
+                "LIGNES DES TAXIS COLLECTIFS - gouvernorat de Beja",
+            ],
+            &["Ligne A"],
+        )
+        .await;
+        let args = TaxiArgs {
+            query: None,
+            governorate: None,
+            limit: Some(50),
+            offset: None,
+        };
+        let found = find_lines(&client, &crate::fanout::cache(), &args)
+            .await
+            .expect("an answer");
+        let pair = |governorate: &str| {
+            let line = found
+                .data
+                .lines
+                .iter()
+                .find(|l| l.governorate.as_deref() == Some(governorate))
+                .expect("a line of that governorate");
+            (line.ins_code.clone(), line.iso_code.clone())
+        };
+        assert_eq!(
+            pair("Sfax"),
+            (Some("34".to_owned()), Some("TN-61".to_owned()))
+        );
+        assert_eq!(
+            pair("Beja"),
+            (Some("21".to_owned()), Some("TN-31".to_owned()))
+        );
+        let json = serde_json::to_value(&found).expect("serialises");
+        assert_eq!(
+            json.get("field_classes"),
+            Some(&serde_json::json!([
+                {"path": "lines[].ins_code", "class": "merged"},
+                {"path": "lines[].iso_code", "class": "merged"},
+            ]))
+        );
+        assert_eq!(codes_of(Some("Djerba")), (None, None));
+        assert_eq!(codes_of(None), (None, None));
+    }
+
     /// #284: a governorate no title names answers with a caveat saying so and listing the
     /// governorates the titles do name.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -821,6 +909,8 @@ mod tests {
         TaxiLine {
             description: description.to_owned(),
             governorate: governorate.map(ToOwned::to_owned),
+            ins_code: None,
+            iso_code: None,
             source_resource: "r".to_owned(),
             from_consumed_header: false,
         }

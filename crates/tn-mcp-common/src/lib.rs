@@ -89,7 +89,10 @@ pub use envelope::{
 pub use error::{
     ERROR_META_KEY, ToolErrorKind, ToolFailure, cache_key, describe_with_causes, failure_payload,
 };
-pub use governorates::{GOVERNORATES, Governorate, governorate, same_place};
+pub use governorates::{
+    Governorate, NOT_ESTABLISHED, gazetteer_edition, governorate, governorate_by_ins_code,
+    governorates, same_place,
+};
 pub use id::{DocumentId, DocumentKind};
 pub use identity::{PROJECT_URL, ServerIdentity};
 pub use instrument::{

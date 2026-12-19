@@ -294,7 +294,7 @@ async fn a_governorate_is_found_under_every_name_it_goes_by() {
         }
     };
     let mut found = 0;
-    for governorate in &tn_mcp_common::GOVERNORATES {
+    for governorate in tn_mcp_common::governorates() {
         // The whole group goes through the portal's web firewall, which blocked
         // `("Sfax" OR "Safaqis")` on 2026-12-11.
         let group = count(governorate.arabic).await;
