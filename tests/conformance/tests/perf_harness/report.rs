@@ -108,10 +108,10 @@ pub(crate) fn markdown(document: &Value) -> String {
             t(row, "/timing/peak_rss_growth_kib"),
         ));
     }
-    out.push_str("\n### Per workflow\n\n| workflow | transport | tool calls | upstream requests | bytes down | response bytes | rows returned/read | wall p50/p90/max ms | CPU ms per run |\n|---|---|---|---|---|---|---|---|---|\n");
+    out.push_str("\n### Per workflow\n\n| workflow | transport | tool calls | upstream requests | bytes down | response bytes | rows returned/read | wall p50/p90/max ms | CPU ms per run | parse stage ms |\n|---|---|---|---|---|---|---|---|---|---|\n");
     for row in document["workflows"].as_array().into_iter().flatten() {
         out.push_str(&format!(
-            "| {} | {} | {} | {} | {} | {} | {}/{} | {}/{}/{} | {} |\n",
+            "| {} | {} | {} | {} | {} | {} | {}/{} | {}/{}/{} | {} | {} |\n",
             t(row, "/workflow"),
             t(row, "/transport"),
             t(row, "/counts/tool_calls"),
@@ -124,6 +124,12 @@ pub(crate) fn markdown(document: &Value) -> String {
             t(row, "/timing/wall/p90_ms"),
             t(row, "/timing/wall/max_ms"),
             t(row, "/timing/cpu_ms_per_run"),
+            row.pointer("/timing/stage_us_one_run/parse")
+                .and_then(Value::as_u64)
+                .map_or_else(
+                    || "none".to_owned(),
+                    |us| format!("{:.2}", us as f64 / 1000.0)
+                ),
         ));
     }
     out.push_str("\n### Eight callers at once\n\n| tool | transport | answered | upstream requests | wall ms | per-caller p50/max ms |\n|---|---|---|---|---|---|\n");

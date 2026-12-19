@@ -168,21 +168,7 @@ pub(crate) async fn measure_workflow(
     let mut cpu_known = true;
     let mut totals: Option<Value> = None;
     for _ in 0..iterations.max(1) {
-        let portal = Portal::start(cases::handler(workflow.family));
-        let address = portal.address.clone();
-        let (costs, wall, ticks) = run::with_server!(workflow.family, address, make => {
-            let connection = run::connect(make, transport, transport.revision()).await;
-            let before = probe::cpu_ticks();
-            let started = Instant::now();
-            let mut costs = Vec::new();
-            for step in &workflow.steps {
-                costs.push(run::call(&connection.client, &portal, step).await);
-            }
-            let wall = started.elapsed();
-            let after = probe::cpu_ticks();
-            connection.close().await;
-            (costs, wall, before.zip(after).map(|(b, a)| a - b))
-        });
+        let (costs, wall, ticks) = run_workflow_once(workflow, transport).await;
         match ticks {
             Some(t) => cpu_ticks += t,
             None => cpu_known = false,
@@ -202,11 +188,21 @@ pub(crate) async fn measure_workflow(
                 "bytes_down": sum(&|c| c.portal.bytes_down),
                 "response_bytes": sum(&|c| c.response_bytes as u64),
                 "rows_returned": costs.iter().filter_map(|c| rows_of(&c.result).0).sum::<u64>(),
-                "rows_read": costs.iter().filter_map(|c| rows_of(&c.result).1).sum::<u64>(),
+                // `null` when no step's answer states a row count, not a sum of zero.
+                "rows_read": costs
+                    .iter()
+                    .filter_map(|c| rows_of(&c.result).1)
+                    .reduce(|a, b| a + b),
                 "steps": steps,
             }));
         }
     }
+    // One extra, instrumented, run for the stage split, as for a tool: the parse time of the
+    // whole workflow is the sum of its steps' parse stages.
+    let ((), stages) = probe::stage_micros(async {
+        let _ = run_workflow_once(workflow, transport).await;
+    })
+    .await;
     json!({
         "workflow": workflow.name,
         "family": workflow.family.label(),
@@ -217,7 +213,31 @@ pub(crate) async fn measure_workflow(
             "wall": spread(&walls),
             "cpu_ms_per_run": cpu_known.then(|| round2(probe::ticks_to_ms(cpu_ticks) / iterations.max(1) as f64)),
             "peak_rss_growth_kib": memory.growth_kib(),
+            "stage_us_one_run": stages,
         },
+    })
+}
+
+/// A fresh portal and server, the steps of `workflow` in order: the cost of each step, the
+/// wall time of all of them and the CPU ticks they took.
+async fn run_workflow_once(
+    workflow: &Workflow,
+    transport: Transport,
+) -> (Vec<CallCost>, Duration, Option<u64>) {
+    let portal = Portal::start(cases::handler(workflow.family));
+    let address = portal.address.clone();
+    run::with_server!(workflow.family, address, make => {
+        let connection = run::connect(make, transport, transport.revision()).await;
+        let before = probe::cpu_ticks();
+        let started = Instant::now();
+        let mut costs = Vec::new();
+        for step in &workflow.steps {
+            costs.push(run::call(&connection.client, &portal, step).await);
+        }
+        let wall = started.elapsed();
+        let after = probe::cpu_ticks();
+        connection.close().await;
+        (costs, wall, before.zip(after).map(|(b, a)| a - b))
     })
 }
 

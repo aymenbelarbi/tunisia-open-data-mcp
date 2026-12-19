@@ -33,7 +33,8 @@ memory read `n/a` and the budget tests do not apply. No network is used: every p
   with sessions off, so older revisions are measured on the pipe only).
 - **Four workflows** a client would make for one question: find a dataset and read its record; from the
   cube list to a statistical series; from the inventory list to one agency's workbook; from the dataset
-  listing to one dataset page. Tool calls, upstream requests, bytes and rows are summed over the steps.
+  listing to one dataset page. Tool calls, upstream requests, bytes, rows and the parse stage time are summed over the steps
+  (`rows read` is `n/a` when no step's answer states it).
 - **Eight identical calls at once** on one connection, for three tools, to show whether concurrent
   callers share an upstream request.
 - **Connect and `tools/list` cost per protocol revision**, with the size of the tool list.
@@ -80,7 +81,8 @@ What the first numbers show (release build; loopback portals; counts exact, timi
   four (392 KB) and `get_interior_dataset` two. `read_environment_inventory` makes two (the page, then
   the workbook).
 - A repeated call on one server makes no upstream request for the statistics, environment and interior
-  tools (their answers are cached) and one for the CKAN tools, which cache nothing. The same holds over
+  tools (their answers are cached), except `get_ins_observations`, which makes one again (the cold call's five
+  requests fall to the one that fetches the observations), and one for the CKAN tools, which cache nothing. The same holds over
   HTTP, where the edge is handed clones of one server as in a deployment.
 - Eight identical calls at once: `describe_ins_cube` shares one upstream request across all eight,
   `read_environment_inventory` two, and `search_tunisian_open_data` makes eight.
@@ -178,7 +180,7 @@ half a minute for each:
 `cargo test -p tn-conformance --release --test perf_harness -- --ignored the_edge`. A case over its
 budget is a finding to investigate (a regression, or a budget that needs the owner), and an input that
 exceeds the budget is to be reproduced as a regression case and opened as its own issue; this document
-does not widen into parser isolation (#68).
+does not widen into parser isolation (#70).
 
 **Margins and flakiness.** CPU time and resident memory vary with the machine and its load, so the
 budgets carry a fourfold margin on CPU and twofold on memory; a repeated failure on a quiet machine
