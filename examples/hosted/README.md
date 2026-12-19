@@ -20,9 +20,14 @@ that can go wrong is on this side.
 
 ```sh
 cp env.example .env
-# edit the three lines marked EDIT ME
+# edit the lines marked EDIT ME, and write a token (openssl rand -hex 32) after TN_MCP_TOKEN=
 tn-opendata-mcp   # with .env loaded
 ```
+
+The file ships **without a token value**: a copy that is not edited refuses to start
+with the no-token error, rather than running on a credential written in the repository.
+The server also refuses any token containing a known placeholder text such as
+`replace-me` or `change-me`, with an error that does not print the token.
 
 Then point the proxy at `TN_MCP_BIND` and give the client
 `https://<your-host>/mcp` and the token.

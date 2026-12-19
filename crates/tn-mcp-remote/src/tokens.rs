@@ -15,7 +15,9 @@
 //! Both start-up and a reload read through [`parse`], so the same strength rules apply
 //! to both.
 
-use crate::config::{ConfigError, MINIMUM_DISTINCT_TOKEN_CHARACTERS, MINIMUM_TOKEN_LENGTH};
+use crate::config::{
+    ConfigError, MINIMUM_DISTINCT_TOKEN_CHARACTERS, MINIMUM_TOKEN_LENGTH, PLACEHOLDER_TOKEN_MARKERS,
+};
 
 /// The longest label.
 const MAXIMUM_LABEL_LENGTH: usize = 32;
@@ -77,6 +79,17 @@ pub fn parse(text: &str) -> Result<Vec<TokenEntry>, ConfigError> {
     if entries.is_empty() {
         return Err(ConfigError::NoToken);
     }
+    // Before the strength checks: a placeholder is long and varied enough to pass them,
+    // and the message should say what it is, not that it is short.
+    for entry in &entries {
+        let lower = entry.token.to_ascii_lowercase();
+        if let Some(marker) = PLACEHOLDER_TOKEN_MARKERS
+            .iter()
+            .find(|marker| lower.contains(**marker))
+        {
+            return Err(ConfigError::PlaceholderToken { marker });
+        }
+    }
     if let Some(weak) = entries
         .iter()
         .find(|e| e.token.len() < MINIMUM_TOKEN_LENGTH)
@@ -118,6 +131,35 @@ mod tests {
 
     const A: &str = "0123456789abcdef0123456789abcdef";
     const B: &str = "fedcba9876543210fedcba9876543210";
+
+    /// #248: the placeholder the example file used to carry is refused, with its own error,
+    /// and a random 64-character hex token is still accepted. The message never holds the
+    /// token.
+    #[test]
+    fn a_known_placeholder_is_refused_without_printing_it() {
+        let placeholder = "replace-me-with-openssl-rand-hex-32";
+        for text in [
+            placeholder.to_owned(),
+            format!("laptop={placeholder}"),
+            format!("{A}\n{}", placeholder.to_uppercase()),
+            "please_CHANGEME_0123456789abcdefghijkl".to_owned(),
+        ] {
+            let err = parse(&text).unwrap_err();
+            assert!(
+                matches!(err, ConfigError::PlaceholderToken { .. }),
+                "{text}: {err}"
+            );
+            let shown = err.to_string();
+            assert!(
+                !shown.contains(placeholder)
+                    && !shown.to_lowercase().contains(&text.to_lowercase()),
+                "{shown}"
+            );
+        }
+        let random = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+        assert!(parse(random).is_ok());
+        assert!(parse(&format!("{random}\n{A}")).is_ok());
+    }
 
     fn labels(entries: &[TokenEntry]) -> Vec<&str> {
         entries.iter().map(|e| e.label.as_str()).collect()

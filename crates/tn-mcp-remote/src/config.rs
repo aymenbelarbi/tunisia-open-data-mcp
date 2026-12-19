@@ -102,6 +102,17 @@ pub enum ConfigError {
         /// What is required.
         minimum: usize,
     },
+    /// A token that is a known placeholder, such as the one in an example file.
+    #[error(
+        "a token in TN_MCP_TOKEN or TN_MCP_TOKEN_FILE contains `{marker}`, which marks a \
+         placeholder from an example file or a template, not a secret. A value anyone can read \
+         in a repository grants access to this server. Generate a real one with \
+         `openssl rand -hex 32`."
+    )]
+    PlaceholderToken {
+        /// Which known placeholder text it contains.
+        marker: &'static str,
+    },
     /// Two tokens carry the same label.
     #[error(
         "the label `{label}` is used by two tokens. A label names one holder in the logs, so \
@@ -126,6 +137,19 @@ pub const MINIMUM_TOKEN_LENGTH: usize = 32;
 /// a random token has — 32 hex characters drawn at random use about 14 of the 16 — and
 /// far above what a typed or patterned one does.
 pub const MINIMUM_DISTINCT_TOKEN_CHARACTERS: usize = 8;
+
+/// Text no real token contains, found in the placeholders of example files and templates
+/// (#248). Compared in lower case. A safety net only: the example ships no token at all, and
+/// a random hex token cannot contain any of these.
+pub const PLACEHOLDER_TOKEN_MARKERS: [&str; 7] = [
+    "replace-me",
+    "replace_me",
+    "change-me",
+    "change_me",
+    "changeme",
+    "your-token",
+    "your_token",
+];
 
 /// Everything remote mode reads from the environment.
 #[derive(Clone)]
