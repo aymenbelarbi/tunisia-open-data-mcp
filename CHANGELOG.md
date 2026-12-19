@@ -2,7 +2,17 @@
 
 ## Unreleased
 
-Nothing yet.
+### Changed — the README rewritten in plain words, shorter, with a guard on its length (#431)
+
+- **What a reader gains.** `README.md` went from 499 to 472 lines and reads in the order a first-time user acts: what the project is, questions to ask it, four numbered steps (install, connect, check, first question), how to read an answer, what to do when something goes wrong, then which program to install, the portals and the tools. Troubleshooting moved up, next to the steps it serves. Labels in bold that repeated their own sentence are gone, and the settings a desktop user never touches are no longer in the way.
+- **Configuration is stated once.** `docs/04-ops-reference/DEPLOYMENT.md` holds the complete table of environment variables. The README names the few a desktop user is likely to set (`HTTPS_PROXY` and the other proxy variables, `TN_REFUSE_PLAINTEXT`, `TN_INS_CACHE_DIR`, `TN_LOG_FORMAT`) and links to that table. Remote mode keeps what it is, the command that starts it and the warning that the token is its only secret; its settings, limits and endpoints are in the deployment document, as before.
+- **Nothing is lost.** Every number, date, variable and setting the old README stated and the new one does not is in a document the README links to: the deployment document, the tool reference, `CONTRIBUTING.md` or the release runbook, which now says that the version passed to `scripts/release-local.sh` is the workspace version in `Cargo.toml`.
+- **Guards.** `tests/conformance/tests/documented_tree.rs` now requires the complete variable table of the deployment document only; in the README every variable named must be one the shipped code reads, and the link to the complete table must be there. A new test fails when the README passes 490 lines, ten before its 500-line limit, and its message says to move detail into a linked document and never to delete a fact to fit. `tests/conformance/tests/archive_readme.rs` finds the generated release banner by its own quotation marks, not by a horizontal rule that happened to follow it.
+- **Not met.** The issue asked for at most 440 lines. The file is 472: the per-source licence table (30 lines) and the list naming every tool are each required in the README by their own guards, and the sample answer stays because it shows what the product is for.
+
+### Fixed — a table that lost columns to the column cap asks for a caveat (#268)
+
+`TabularTable::needs_caveat` is the check the crate documentation tells callers to use before presenting a table. It left out `dropped_columns`, so a caller relying on it presented a table missing columns as the whole table. It now returns true for that case; a unit test failed on the old code and passes on the new. The servers were not affected: they report dropped columns through their own caveat. The crate description and documentation of `tn-tabular` now describe the PDF reader the crate hosts, and no longer say PDF is "not readable here"; `SECURITY.md` names PDF text among the parsers in scope.
 
 ## v1.5.1 — 2026-12-19
 
