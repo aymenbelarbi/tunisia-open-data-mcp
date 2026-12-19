@@ -279,3 +279,39 @@ pub(crate) async fn all_surfaces() -> Vec<tn_conformance::Surface> {
     }
     all
 }
+
+/// As [`connect`], for a client that is more than a [`ClientConfig`]: one that answers the
+/// requests a server sends, so a test can see whether any arrives (#174). `handler` names its
+/// own revision in `get_info`; `version` says which handshake to perform.
+pub(crate) async fn connect_handler<S, H>(
+    server: S,
+    handler: H,
+    version: ProtocolVersion,
+) -> RunningService<RoleClient, H>
+where
+    S: ServerHandler + Send + 'static,
+    H: rmcp::handler::client::ClientHandler,
+{
+    let (server_io, client_io) = tokio::io::duplex(1024 * 1024);
+    tokio::spawn(async move {
+        if let Ok(running) = server.serve(server_io).await {
+            let _ = running.waiting().await;
+        }
+    });
+    if version.has_initialize() {
+        handler
+            .serve(client_io)
+            .await
+            .expect("the initialize handshake completes")
+    } else {
+        handler
+            .serve_with_lifecycle(
+                client_io,
+                ClientLifecycleMode::Discover {
+                    preferred_versions: vec![version],
+                },
+            )
+            .await
+            .expect("server/discover completes")
+    }
+}

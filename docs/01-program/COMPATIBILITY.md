@@ -52,6 +52,78 @@ cache hints at `2026-07-28`, where they exist, and their absence at the four bef
 It also sends an `initialize` naming `2026-07-28` to every server and asserts it is met
 at `2025-11-25`.
 
+**Oldest revision served: `2024-11-05`.** There is no floor: the servers keep answering
+every revision the pinned SDK lists, and a revision is retired only when the SDK stops
+listing it or a defect in handling it cannot be fixed, which is a major release
+([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
+decision 8). `the_stated_oldest_revision_is_the_first_one_the_suite_simulates` in
+`tests/conformance/tests/client_capabilities.rs` ties the revision written here to the first
+entry of `REVISIONS` in `client_simulation.rs`.
+
+## Protocol feature support
+
+Current behaviour, not a roadmap: a row says what a client observes today, and a feature
+marked "declined for v1" is a decision about version 1
+([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
+decision 2), to be reconsidered only if a measured benefit for real clients is recorded. The
+rows for the capabilities are the register in
+[`SECURITY-MODEL.md`](SECURITY-MODEL.md#capability-register-374); adding a capability means
+changing both. A method of a feature the server does not offer is answered JSON-RPC
+`-32601` ("method not found"), at every revision and on every server.
+
+| Feature | Side | Status | What a client observes | Tests |
+|---|---|---|---|---|
+| `initialize` | server | supported | Answered at the client's own revision from `2024-11-05` to `2025-11-25`; an `initialize` naming `2026-07-28` is answered at `2025-11-25` | `every_server_negotiates_down_to_the_first_revision`, `every_revision_the_sdk_knows_is_simulated` |
+| `server/discover` | server | supported | The `2026-07-28` handshake, stateless: the revisions served, `tools`, and `ttlMs` and `cacheScope` hints | `a_modern_client_is_told_the_surface_is_cacheable`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
+| `ping` | both | supported | Answered with an empty result | `every_method_of_a_declined_feature_is_method_not_found` |
+| `tools` | server | supported | `tools/list` and `tools/call`; the only capability declared, without `listChanged` | `only_the_tools_capability_is_declared`, `the_capability_register_matches_what_is_declared_and_called` |
+| `tools/list_changed` | server | not supported | No notification and no subscription: the list can change across a deploy, and a client may act on a cached list for the five minutes `ttlMs` says | `only_the_tools_capability_is_declared`, `a_tool_list_is_complete_and_public_for_five_minutes` |
+| `pagination` | server | supported | A list is always complete in one page: no `nextCursor`, `resultType: complete` | `a_tool_list_is_complete_and_public_for_five_minutes` |
+| `resources` | server | declined for v1 | `resources/list`, `resources/templates/list`, `resources/read`, `resources/subscribe` and `resources/unsubscribe` answer `-32601` | `an_unadvertised_method_is_not_found`, `every_method_of_a_declined_feature_is_method_not_found` |
+| `prompts` | server | declined for v1 | `prompts/list` and `prompts/get` answer `-32601` | `an_unadvertised_method_is_not_found`, `every_method_of_a_declined_feature_is_method_not_found` |
+| `completions` | server | declined for v1 | `completion/complete` answers `-32601` | `every_method_of_a_declined_feature_is_method_not_found` |
+| `tasks` | server | declined for v1 | `tasks/get`, `tasks/list`, `tasks/result` and `tasks/cancel` answer `-32601`; a call is answered when it finishes or is cut at the ten-minute deadline | `every_method_of_a_declined_feature_is_method_not_found` |
+| `logging` | server | deprecated, not supported | `logging/setLevel` answers `-32601`; logs go to the operator, never to the client | `every_method_of_a_declined_feature_is_method_not_found` |
+| `progress` | server | supported | `notifications/progress` every five seconds, only for a request that carries a progress token | `a_long_call_reports_progress_before_its_result` |
+| `cancellation` | server | supported | A cancelled call, or a closed connection, stops the call; over HTTP a `notifications/cancelled` is answered `202` and ignored | `a_call_the_client_cancels_is_dropped`, `closing_the_connection_cancels_a_call_that_has_not_answered` |
+| `experimental` | both | not supported | The server declares none; a client's experimental capabilities are ignored | `the_capability_register_matches_what_is_declared_and_called`, `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
+| `extensions` | both | not supported | The server declares none, the tasks extension included; a client's are ignored | `the_capability_register_matches_what_is_declared_and_called`, `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
+| `sampling` | client | deprecated, not supported | The server never sends `sampling/createMessage`, whatever the client declares | `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
+| `elicitation` | client | not supported | The server never asks the user anything; arguments come with the call | `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
+| `roots` | client | deprecated, not supported | The server never sends `roots/list` and reads no client file location | `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
+
+`sampling`, `roots` and `logging` are deprecated in the `2026-07-28` revision. The table is
+checked by `the_feature_table_has_a_row_for_every_feature_that_matters`,
+`every_capability_a_server_declares_has_a_supported_row` and `every_test_the_table_names_exists`
+(all in `tests/conformance/tests/client_capabilities.rs`): a row is needed for each
+capability a server declares, each row of the register, each client capability the suite's
+capable client declares and each feature in the test's list of the specification's, and
+every test a row names must exist. The list is written by hand and is read again when the
+specification changes.
+
+## Client capability behaviour
+
+How the servers treat clients that differ, in the order a client author meets it:
+
+- **Tools only.** Nothing a server offers depends on what the client declares: the tool
+  list and every tool result are the same for a client declaring no capability and one
+  declaring all of them, at every revision. No server reads the client's identity or its
+  capabilities.
+- **The text is always complete.** A successful result is fully readable from `content`
+  alone; `structuredContent` repeats it for clients that read it. A client that reads only
+  text, as a `2024-11-05` one does, loses nothing.
+- **`structuredContent` on success only.** A failure is a tool result with `isError`, text
+  and `_meta`, with no `structuredContent` (`a_tool_error_carries_no_structured_content`;
+  see [Errors](#errors)).
+- **Progress only on request.** `notifications/progress` is sent only for a request that
+  carries a progress token and only after five seconds; a client that sends none is never
+  sent one.
+- **No server-initiated request.** A server never sends sampling, elicitation or roots
+  requests, nor a `ping`, whatever the client declares
+  (`a_client_declaring_every_capability_gets_the_same_results_and_no_request`).
+- **Nothing is subscribed.** There is no `listChanged` and no subscription; a client that
+  wants a fresh tool list asks again after `ttlMs`.
+
 ## What a client is told besides the tools
 
 Three things every server says on every revision that has them, each checked by a
