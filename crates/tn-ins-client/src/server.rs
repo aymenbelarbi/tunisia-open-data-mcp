@@ -747,6 +747,25 @@ impl InsMcpServer {
                 })?,
         };
 
+        // The portal answers an id the cube does not declare with an empty dimension and
+        // a success status. Refused from the catalogue instead, before any request (#261).
+        if !cube.dimensions.iter().any(|d| d.id == dimension_id) {
+            return Err(ToolFailure::new(
+                ToolErrorKind::InvalidArguments,
+                format!(
+                    "`{}` is not a dimension of cube `{}`; its dimensions are {}",
+                    Sanitiser::new(Budget::default()).identifier(&dimension_id),
+                    cube.id,
+                    cube.dimensions
+                        .iter()
+                        .map(|d| d.id.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            )
+            .suggesting("Call `describe_ins_cube` for this cube's real dimension ids."));
+        }
+
         let (elements, elements_age) = self.dimension(&cube.id, &dimension_id).await?;
         let limit = SEARCH_HITS.resolve_usize(args.limit);
         // Indicator names, their paths through the tree and the attribution
@@ -927,6 +946,7 @@ impl InsMcpServer {
         };
         let (period, window_caveat) =
             window(cube_id, from_year, to_year, measured, cube.declared_period)?;
+        let period_years = period;
         let period_text = period.map(|(from, to)| (from.to_string(), to.to_string()));
         let period = period_text
             .as_ref()
@@ -966,6 +986,12 @@ impl InsMcpServer {
             .data(&selection, period)
             .await
             .map_err(to_failure)?;
+
+        // # Whether the answer stayed inside the request (#261)
+        //
+        // The portal drops a constraint it does not understand. Compared here, on the raw
+        // series, so the ids are the portal's; cleaned where the caveat is written.
+        let mismatch = series.compare_with_request(&selection, period_years);
 
         // # Which dimensions the answer is actually split across
         //
@@ -1129,6 +1155,60 @@ impl InsMcpServer {
             }
         });
 
+        // The portal's own ids and labels, cleaned before they are quoted.
+        let mismatch_caveat = (!mismatch.is_empty()).then(|| {
+            let mut parts = Vec::new();
+            for (dimension, elements) in &mismatch.unexpected {
+                let shown: Vec<String> = elements
+                    .iter()
+                    .take(5)
+                    .map(|e| format!("`{}`", clean.identifier(e)))
+                    .collect();
+                let more = elements.len().saturating_sub(shown.len());
+                parts.push(format!(
+                    "`{}` {}{}",
+                    clean.identifier(dimension),
+                    shown.join(", "),
+                    if more > 0 {
+                        format!(" and {more} more")
+                    } else {
+                        String::new()
+                    }
+                ));
+            }
+            if !mismatch.periods_outside_window.is_empty() {
+                let shown: Vec<String> = mismatch
+                    .periods_outside_window
+                    .iter()
+                    .take(5)
+                    .map(|p| clean.identifier(p))
+                    .collect();
+                let more = mismatch
+                    .periods_outside_window
+                    .len()
+                    .saturating_sub(shown.len());
+                parts.push(format!(
+                    "period {}{}",
+                    shown.join(", "),
+                    if more > 0 {
+                        format!(" and {more} more")
+                    } else {
+                        String::new()
+                    }
+                ));
+            }
+            Caveat::PartialCoverage {
+                detail: format!(
+                    "{} of {count} observations carry coordinates outside what was asked: {}. \
+                     The portal can drop a constraint it does not apply; these figures are \
+                     not the requested series, so read each point's coordinates and period \
+                     before using one.",
+                    mismatch.observations,
+                    parts.join("; ")
+                ),
+            }
+        });
+
         let result = ObservationResult {
             cube: clean.identifier(&cube.id),
             indicator_dimension: clean.identifier(&indicator_dimension),
@@ -1197,6 +1277,9 @@ impl InsMcpServer {
             }
         }
         if let Some(caveat) = absent_caveat {
+            envelope = envelope.with_caveat(caveat);
+        }
+        if let Some(caveat) = mismatch_caveat {
             envelope = envelope.with_caveat(caveat);
         }
         if let Some(caveat) = stratification_caveat {
@@ -1407,30 +1490,32 @@ impl InsMcpServer {
         let client = Arc::clone(&self.client);
         let (cube, dim) = (cube_id.to_owned(), dimension_id.to_owned());
         tn_mcp_common::progress::phase("fetching the dimension from INS");
+        // An unknown dimension id is not an upstream error — it returns an empty
+        // dimension with a success status. Saying so beats returning "no matches" for a
+        // dimension that does not exist, and the empty answer is refused inside the
+        // refresh, so it is never stored and never displaces a real entry (#261).
         let hit = self
             .dimensions
             .get_or_refresh(&key, || async move {
-                client
+                let elements = client
                     .dimension_elements(&cube, &dim)
                     .await
-                    .map_err(to_failure)
+                    .map_err(to_failure)?;
+                if elements.is_empty() {
+                    return Err(ToolFailure::new(
+                        ToolErrorKind::NotFound,
+                        format!(
+                            "dimension `{dim}` on cube `{cube}` returned no elements; \
+                             the portal reports success for unknown dimension ids, so this \
+                             usually means the id is wrong"
+                        ),
+                    )
+                    .suggesting("Call `describe_ins_cube` for this cube's real dimension ids."));
+                }
+                Ok(elements)
             })
             .await?;
 
-        // An unknown dimension id is not an upstream error — it returns an
-        // empty dimension with a success status. Saying so beats returning
-        // "no matches" for a dimension that does not exist.
-        if hit.value.is_empty() {
-            return Err(ToolFailure::new(
-                ToolErrorKind::NotFound,
-                format!(
-                    "dimension `{dimension_id}` on cube `{cube_id}` returned no elements; \
-                   the portal reports success for unknown dimension ids, so this usually \
-                   means the id is wrong"
-                ),
-            )
-            .suggesting("Call `describe_ins_cube` for this cube's real dimension ids."));
-        }
         let age = cache_age(&hit.freshness);
         Ok((hit.value, age))
     }

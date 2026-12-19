@@ -58,6 +58,10 @@ returns the whole cube. One mistyped id on `C_NSO` returns **251,141 observation
 29 MB** with `State="Success"`. So every dimension id a caller passes in `filters` is
 checked against the cube's declared dimensions before any request is sent, and one the cube
 does not have is refused locally instead of being sent.
+`search_ins_indicators` does the same for its `dimension` argument, an empty dimension answer
+is not cached, and `get_ins_observations` compares each observation's coordinates and period
+with the request and says so in a caveat when they differ
+(`docs/05-architecture/ins-request-checks.md`).
 
 ## 1. Domain and use cases
 The INS portal holds statistical cubes for GDP, employment, population, CPI, trade, SDGs, and related time-series data.

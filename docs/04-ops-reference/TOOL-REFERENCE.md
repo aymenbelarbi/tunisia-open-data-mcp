@@ -674,6 +674,14 @@ on `C_NSO`, omitting `region` returned the national total; on `OBJ6943049` the s
 returned all 31 regions. When that happens the result names the expanded dimension in
 `stratified_by` and carries a caveat. Name a key to be certain.
 
+**The answer is checked against the request.** Each observation's region, indicator and
+`filters` coordinates must be among the keys asked for, and its period inside the years asked
+for. When the portal returns something else, a `partial_coverage` caveat names the dimension
+and keys, or the periods, and how many observations carry them; the observations are still
+returned as sent. `search_ins_indicators` refuses a `dimension` the cube does not declare,
+naming the cube's dimensions, before asking the portal. See
+`docs/05-architecture/ins-request-checks.md`.
+
 ## `tn-environnement-mcp` — environment ministry (4 tools)
 
 | Tool | What it does | Arguments |

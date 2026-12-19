@@ -216,6 +216,73 @@ impl Series {
     }
 }
 
+/// What came back that the request did not ask for (#261).
+///
+/// The portal drops a constraint it does not understand, so a response can hold
+/// coordinates or periods outside the selection. Nothing here rejects them: the
+/// caller is told, and the observations stay as the portal sent them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RequestMismatch {
+    /// Per constrained dimension, the element keys returned that were not requested.
+    pub unexpected: BTreeMap<String, std::collections::BTreeSet<String>>,
+    /// Period labels returned outside the requested window.
+    pub periods_outside_window: std::collections::BTreeSet<String>,
+    /// How many observations carry at least one of the above.
+    pub observations: usize,
+}
+
+impl RequestMismatch {
+    /// Whether the response stayed inside the request.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.observations == 0
+    }
+}
+
+impl Series {
+    /// Compare every observation with the selection and window that were sent.
+    ///
+    /// A coordinate is compared only for a dimension the selection constrained and only
+    /// when the observation carries it; a period only when its label reads as `yyyy` or
+    /// `m.yyyy`, against the window's years.
+    #[must_use]
+    pub fn compare_with_request(
+        &self,
+        selection: &Selection,
+        window: Option<(i64, i64)>,
+    ) -> RequestMismatch {
+        let mut mismatch = RequestMismatch::default();
+        for observation in &self.observations {
+            let mut outside = false;
+            for (dimension, wanted) in &selection.dimensions {
+                if let Some(element) = observation.coordinates.get(dimension)
+                    && !wanted.contains(element)
+                {
+                    mismatch
+                        .unexpected
+                        .entry(dimension.clone())
+                        .or_default()
+                        .insert(element.clone());
+                    outside = true;
+                }
+            }
+            if let Some((from, to)) = window
+                && let Some((year, _)) = period_key(&observation.period.label)
+                && (i64::from(year) < from || i64::from(year) > to)
+            {
+                mismatch
+                    .periods_outside_window
+                    .insert(observation.period.label.clone());
+                outside = true;
+            }
+            if outside {
+                mismatch.observations += 1;
+            }
+        }
+        mismatch
+    }
+}
+
 /// Why a `GetData` request produced what it produced.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
