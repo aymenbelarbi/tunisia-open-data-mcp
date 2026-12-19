@@ -1605,7 +1605,7 @@
       "readOnlyHint": true,
       "title": "Search INS indicators"
     },
-    "description": "Search an INS cube's indicator dictionary by name, ignoring accents. Each hit has its numeric key and full path, which tells repeated names apart. Indicator hits also carry `measurable`, `unit` and the portal's attribution; region hits carry none of these, and any region key is selectable. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Search an INS cube's indicator dictionary by name, ignoring accents. Each hit has its numeric key and full path, which tells repeated names apart. `measurable: false` marks an indicator heading with no numbers; every key of another dimension, such as a region, is selectable. `unit` and attribution apply to indicators. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1687,10 +1687,7 @@
               "items": {
                 "properties": {
                   "attribution": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
+                    "type": "string"
                   },
                   "ins_code": {
                     "type": [
@@ -1708,10 +1705,7 @@
                     "type": "string"
                   },
                   "measurable": {
-                    "type": [
-                      "boolean",
-                      "null"
-                    ]
+                    "type": "boolean"
                   },
                   "name": {
                     "type": "string"
@@ -1729,7 +1723,9 @@
                 "required": [
                   "key",
                   "name",
-                  "path"
+                  "path",
+                  "measurable",
+                  "attribution"
                 ],
                 "type": "object"
               },

@@ -110,6 +110,13 @@ pub struct DimensionSummary {
     pub last_updated: Option<String>,
 }
 
+/// What a hit outside the indicator dimension carries as its attribution (#262).
+///
+/// The portal states `SOURCES` per indicator. A region, a period or a category has none, which
+/// is different from an indicator whose source the portal left out.
+pub const NO_ATTRIBUTION_OUTSIDE_INDICATORS: &str =
+    "Not applicable: the portal states a source for an indicator, not for a key of this dimension.";
+
 /// A search hit.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct IndicatorMatch {
@@ -119,12 +126,12 @@ pub struct IndicatorMatch {
     pub name: String,
     /// Full path from the top-level theme — what makes the hit identifiable.
     pub path: String,
-    /// Whether it is a leaf that plausibly carries numbers. Indicator dimension only.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub measurable: Option<bool>,
-    /// Attribution, as one line. Indicator dimension only.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub attribution: Option<String>,
+    /// Whether selecting this key can return numbers. In the indicator dimension a heading
+    /// is `false`; in any other dimension every key is a valid selection, so it is `true`.
+    pub measurable: bool,
+    /// Attribution, as one line. The portal states a source for indicators only; a hit in
+    /// any other dimension carries [`NO_ATTRIBUTION_OUTSIDE_INDICATORS`].
+    pub attribution: String,
     /// Unit of measure, when stated. Indicator dimension only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
@@ -151,8 +158,14 @@ impl IndicatorMatch {
             key: clean.identifier(&m.key),
             name: clean.text(&m.name),
             path: clean.text(&m.path),
-            measurable: indicator.then_some(m.measurable),
-            attribution: indicator.then(|| clean.text(&m.attribution.describe())),
+            // Both fields are required by the output schema since 1.0.0, so a hit outside
+            // the indicator dimension states what is true of it instead of leaving them out.
+            measurable: !indicator || m.measurable,
+            attribution: if indicator {
+                clean.text(&m.attribution.describe())
+            } else {
+                NO_ATTRIBUTION_OUTSIDE_INDICATORS.to_owned()
+            },
             unit: if indicator {
                 clean.optional(m.attribution.unit.as_deref())
             } else {
@@ -752,9 +765,9 @@ impl InsMcpServer {
             open_world_hint = true
         ),
         description = "Search an INS cube's indicator dictionary by name, ignoring accents. Each hit has \
-            its numeric key and full path, which tells repeated names apart. Indicator hits also \
-            carry `measurable`, `unit` and the portal's attribution; region hits carry none of \
-            these, and any region key is selectable."
+            its numeric key and full path, which tells repeated names apart. `measurable: false` \
+            marks an indicator heading with no numbers; every key of another dimension, such as \
+            a region, is selectable. `unit` and attribution apply to indicators."
     )]
     pub async fn search_ins_indicators(
         &self,

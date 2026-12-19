@@ -427,11 +427,12 @@ async fn more_indicator_keys_than_the_cap_are_refused_and_the_cap_is_in_the_sche
     );
 }
 
-/// #262: `measurable` and the attribution line are indicator concepts. A region hit carries
-/// neither: the national and governorate keys are selectable although they have children,
-/// and the region dimension has no `SOURCES` to state.
+/// #262: `measurable` and the attribution line are indicator concepts. A region hit is
+/// selectable although it has children, and the region dimension has no `SOURCES` to state,
+/// so it says `measurable: true` and that an attribution does not apply. Both fields stay in
+/// the answer: the output schema has required them since 1.0.0.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_region_hit_carries_no_indicator_only_fields() {
+async fn a_region_hit_is_selectable_and_claims_no_missing_source() {
     let (base, _) = upstream(recorded).await;
     let server = server_over(&base).await;
     let answer = server
@@ -446,12 +447,17 @@ async fn a_region_hit_carries_no_indicator_only_fields() {
         .0;
     assert!(!answer.data.matches.is_empty());
     let text = serde_json::to_string(&answer.data).unwrap();
-    assert!(!text.contains("measurable"), "{text}");
     assert!(!text.contains("not stated by the portal"), "{text}");
-    assert!(!text.contains("attribution"), "{text}");
-    let hit = &answer.data.matches[0];
-    assert!(!hit.key.is_empty() && !hit.name.is_empty());
-    assert!(hit.measurable.is_none() && hit.attribution.is_none());
+    assert!(!text.contains("\"unit\""), "{text}");
+    for hit in &answer.data.matches {
+        assert!(!hit.key.is_empty() && !hit.name.is_empty());
+        assert!(hit.measurable, "a region key is a valid selection: {hit:?}");
+        assert_eq!(
+            hit.attribution,
+            tn_ins_client::NO_ATTRIBUTION_OUTSIDE_INDICATORS,
+            "{hit:?}"
+        );
+    }
 }
 
 /// The indicator dimension keeps its hit shape: `measurable` and the attribution line.
@@ -467,8 +473,14 @@ async fn an_indicator_hit_still_carries_measurable_and_its_attribution() {
         .expect("an indicator search")
         .0;
     assert!(!answer.data.matches.is_empty());
+    // The search ranks measurable leaves first and the recorded dictionary holds headings
+    // too, so both values of `measurable` are the portal's own here.
     for hit in &answer.data.matches {
-        assert!(hit.measurable.is_some(), "{hit:?}");
-        assert!(hit.attribution.is_some(), "{hit:?}");
+        assert!(!hit.attribution.is_empty(), "{hit:?}");
+        assert_ne!(
+            hit.attribution,
+            tn_ins_client::NO_ATTRIBUTION_OUTSIDE_INDICATORS,
+            "an indicator hit carries the portal's attribution line: {hit:?}"
+        );
     }
 }

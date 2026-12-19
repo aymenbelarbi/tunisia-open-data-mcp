@@ -621,7 +621,7 @@ fn into_range(
     Ok(notes)
 }
 
-/// Where the notes [`into_range`] made are put in the `_meta` of a successful result that is
+/// Where the notes `into_range` made are put in the `_meta` of a successful result that is
 /// not an envelope: a JSON array of sentences. Prefixed like [`crate::ERROR_META_KEY`].
 pub const NOTES_META_KEY: &str = "tn-gov-data/notes";
 

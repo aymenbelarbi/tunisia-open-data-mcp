@@ -4,11 +4,12 @@
 
 ### Fixed — region hits of `search_ins_indicators` no longer say `measurable: false` (#262)
 
-`search_ins_indicators` accepts any dimension of a cube, but it gave every hit the shape of an indicator. For the region dimension that was wrong. The national key, the regions and the governorates have children, so they were reported as `measurable: false`, and with the line "Source: not stated by the portal", although each is a valid selection that returns values.
+`search_ins_indicators` accepts any dimension of a cube, but it described every hit as if it were an indicator. For the region dimension that was wrong. The national key, the regions and the governorates have children, so they were reported as `measurable: false`, and with the line "Source: not stated by the portal", although each is a valid selection that returns values.
 
-- **Now:** a hit in the indicator dimension is unchanged. A hit in any other dimension carries `key`, `name`, `path` and, for a governorate, `ins_code` and `iso_code`, and no `measurable`, `attribution` or `unit`.
-- **Output schema:** `measurable` and `attribution` are no longer required fields of a hit. A client that read them for indicator hits sees no change; one that read them for region hits finds them absent.
-- The tool description says which fields apply to which dimension.
+- A hit in the indicator dimension is unchanged.
+- A hit in any other dimension now says `measurable: true`, because every key there can be selected. Its `attribution` reads "Not applicable: the portal states a source for an indicator, not for a key of this dimension." It carries no `unit`.
+- The output schema is the one 1.7.0 published: `measurable` and `attribution` stay required fields of a hit.
+- The tool description says what `measurable` means in each dimension.
 
 ### Fixed — the climate tools count only what is in the window and say what they did not read (#283)
 
