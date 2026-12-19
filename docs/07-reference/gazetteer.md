@@ -55,6 +55,18 @@ review.
 The climate and cultural-places tools name no governorate in their results, so they carry no
 code.
 
+## How a place name is matched
+
+`tn_mcp_common::resolve_place` returns one of three results: a match (the record and its
+kind), an ambiguous result listing every candidate with its validity dates, or none. The
+kinds are `code` (`34`, `TN-61`), `name`, `alias` and `words`. A name that two records share
+is ambiguous and nothing is picked. When either side of a comparison is a governorate, both
+must be the same one; when neither is, every word of the needle must be a whole word of the
+text, which is the `words` kind. Containment inside a word never matches (`Tunisie` is not
+`Tunis`, `Arous` is not `Ben Arous`, `Sfax Sud` is not `Sfax`), and there is no fuzzy mode.
+Callers that relied on partial names get no match and, from `find_taxi_lines`, a caveat
+that lists the governorates the resource titles do name.
+
 ## Updating it
 
 1. Read the institute's region dimension again and compare it with the file. The drift check

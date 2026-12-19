@@ -90,8 +90,9 @@ pub use error::{
     ERROR_META_KEY, ToolErrorKind, ToolFailure, cache_key, describe_with_causes, failure_payload,
 };
 pub use governorates::{
-    Governorate, NOT_ESTABLISHED, gazetteer_edition, governorate, governorate_by_ins_code,
-    governorates, same_place,
+    Governorate, MatchKind, NOT_ESTABLISHED, PlaceMatch, Resolution, gazetteer_edition,
+    governorate, governorate_by_ins_code, governorates, match_place, resolve_in, resolve_place,
+    same_place,
 };
 pub use id::{DocumentId, DocumentKind};
 pub use identity::{PROJECT_URL, ServerIdentity};

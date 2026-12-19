@@ -593,17 +593,18 @@ fn ascii_key(name: &str) -> String {
 #[must_use]
 pub fn names_governorate(row: &Governorate, query: &str) -> bool {
     let spellings = || std::iter::once(&row.name).chain(row.also_spelled.iter());
-    // In any script or spelling the shared table knows: `صفاقس` names Sfax, which this
-    // key — ASCII letters only — reduces to nothing (TOOL-17).
-    if let Some(asked) = tn_mcp_common::governorate(query) {
-        return spellings().any(|spelling| tn_mcp_common::governorate(spelling) == Some(asked))
-            || spellings().any(|spelling| key_of(spelling) == key_of(asked.french));
-    }
-    let needle = key_of(query);
-    if needle.is_empty() {
+    // In any script, spelling or gazetteer code the shared resolver knows: `صفاقس` and
+    // `TN-61` name Sfax, which this key — ASCII letters only — reduces to nothing (TOOL-17,
+    // #228). Anything it does not name matches no governorate: containment inside a word
+    // never counts, so `Tunisie` is not `Tunis` and a delegation is not its governorate.
+    let tn_mcp_common::Resolution::Match {
+        governorate: asked, ..
+    } = tn_mcp_common::resolve_place(query)
+    else {
         return false;
-    }
-    spellings().any(|spelling| key_of(spelling).contains(&needle))
+    };
+    spellings().any(|spelling| tn_mcp_common::governorate(spelling) == Some(asked))
+        || spellings().any(|spelling| key_of(spelling) == key_of(asked.french))
 }
 
 /// The one data table a division dataset publishes.

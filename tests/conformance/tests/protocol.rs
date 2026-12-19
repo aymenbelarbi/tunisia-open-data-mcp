@@ -769,11 +769,17 @@ fn differences(
 /// `unit_not_stated` to climate measurements and four optional companions to INS series and
 /// points (`period_start`, `period_end`, `unit_currency`, `unit_is_subunit`): 93,028 and
 /// 23,477 bytes. `tn-opendata-mcp` 93,050 to 93,150, `tn-ins-mcp` 23,400 to 23,550.
+///
+/// Raised again for #224 and #228, which add the gazetteer's optional codes (`ins_code`,
+/// `iso_code`; `region_ins_code`, `region_iso_code` on INS series) to the division, taxi and
+/// INS search and series outputs and `match_kind` to taxi lines: 93,228, 23,643 and 19,425
+/// bytes. `tn-opendata-mcp` 93,150 to 93,350, `tn-ins-mcp` 23,550 to 23,700,
+/// `tn-interieur-mcp` 19,400 to 19,500.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 93_150),
-    ("tn-ins-mcp", 23_550),
+    ("tn-opendata-mcp", 93_350),
+    ("tn-ins-mcp", 23_700),
     ("tn-environnement-mcp", 12_250),
-    ("tn-interieur-mcp", 19_400),
+    ("tn-interieur-mcp", 19_500),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

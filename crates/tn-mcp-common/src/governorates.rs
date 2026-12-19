@@ -160,32 +160,182 @@ fn key(name: &str) -> String {
     }
 }
 
-/// The governorate `name` names, under any of its names.
+/// How a place name was matched. Written into results beside the match (#228).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MatchKind {
+    /// The input is a gazetteer code: the institute's (`34`) or the ISO one (`TN-61`).
+    Code,
+    /// The input is a governorate's French, Arabic or catalogue name, in any case and accent.
+    Name,
+    /// The input is one of the recorded alternative spellings (`Safaqis`, `Tatouine`).
+    Alias,
+    /// Neither text is a governorate and every word of the needle is a whole word of the text.
+    /// Containment inside a word never counts: `Tunisie` is not `Tunis`.
+    Words,
+}
+
+impl MatchKind {
+    /// The label as written in results.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Code => "code",
+            Self::Name => "name",
+            Self::Alias => "alias",
+            Self::Words => "words",
+        }
+    }
+}
+
+/// What resolving a place name through the gazetteer gives: one record, several, or none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Resolution<'a> {
+    /// One record, and how the input matched it.
+    Match {
+        /// The record.
+        governorate: &'a Governorate,
+        /// How the input matched.
+        kind: MatchKind,
+    },
+    /// The input names more than one record. Nothing is picked: the candidates are listed
+    /// with their validity dates, so the caller can say which one is meant.
+    Ambiguous {
+        /// Every record the input names.
+        candidates: Vec<&'a Governorate>,
+    },
+    /// No record. Never a guess.
+    None,
+}
+
+/// Resolve `name` against `rows`: by code, then by name, then by alias.
 ///
-/// `None` for anything else — a delegation, a city, a typo. Never a guess: a caller
-/// that gets `None` falls back to comparing the text itself.
+/// More than one record under one name is [`Resolution::Ambiguous`], which is what two
+/// vintages of one unit sharing a name look like.
 #[must_use]
-pub fn governorate(name: &str) -> Option<&'static Governorate> {
+pub fn resolve_in<'a>(rows: &'a [Governorate], name: &str) -> Resolution<'a> {
+    let code = name.trim().to_ascii_uppercase();
+    if !code.is_empty() {
+        let coded: Vec<&Governorate> = rows
+            .iter()
+            .filter(|g| g.ins_code == code || g.iso_code == code)
+            .collect();
+        if let Some(found) = settle(coded, MatchKind::Code) {
+            return found;
+        }
+    }
     let wanted = key(name);
     if wanted.is_empty() {
-        return None;
+        return Resolution::None;
     }
-    governorates()
+    let by_name: Vec<&Governorate> = rows
         .iter()
-        .find(|g| g.names().any(|n| key(n) == wanted))
+        .filter(|g| g.filed_as().any(|n| key(n) == wanted))
+        .collect();
+    if let Some(found) = settle(by_name, MatchKind::Name) {
+        return found;
+    }
+    let by_alias: Vec<&Governorate> = rows
+        .iter()
+        .filter(|g| g.also.iter().any(|n| key(n) == wanted))
+        .collect();
+    settle(by_alias, MatchKind::Alias).unwrap_or(Resolution::None)
+}
+
+fn settle(found: Vec<&Governorate>, kind: MatchKind) -> Option<Resolution<'_>> {
+    match found.as_slice() {
+        [] => None,
+        [one] => Some(Resolution::Match {
+            governorate: one,
+            kind,
+        }),
+        _ => Some(Resolution::Ambiguous { candidates: found }),
+    }
+}
+
+/// Resolve `name` against the gazetteer.
+#[must_use]
+pub fn resolve_place(name: &str) -> Resolution<'static> {
+    resolve_in(governorates(), name)
+}
+
+/// The governorate `name` names, under any of its names.
+///
+/// `None` for anything else — a delegation, a city, a typo. Never a guess. A gazetteer
+/// code is not a name here: [`resolve_place`] reads those.
+#[must_use]
+pub fn governorate(name: &str) -> Option<&'static Governorate> {
+    match resolve_place(name) {
+        Resolution::Match {
+            governorate,
+            kind: MatchKind::Name | MatchKind::Alias,
+        } => Some(governorate),
+        _ => None,
+    }
+}
+
+/// The typed result of comparing a name a portal published with the place a caller asked for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlaceMatch {
+    /// They are the same place, and how that was established.
+    Match(MatchKind),
+    /// The asked-for name names several records; nothing was compared.
+    Ambiguous {
+        /// The records it names.
+        candidates: Vec<&'static Governorate>,
+    },
+    /// They are not the same place.
+    None,
 }
 
 /// Whether `text`, a name a portal published, is the place `needle` names.
 ///
-/// When both name a governorate, they match if it is the same one, whatever language
-/// or spelling either is in: `صفاقس` matches `Sfax`. Otherwise, the folded text must
-/// contain the folded needle, which is what every matcher in this family did before.
+/// - If either is a governorate, both must be, and the same one: `صفاقس` is `Sfax`, and
+///   `Tunisie`, `Sfax Sud` and `Arous` are not governorates, so they match neither `Tunis`,
+///   `Sfax` nor `Ben Arous`.
+/// - If neither is, every word of the needle must be a whole word of the text
+///   ([`MatchKind::Words`]): `Djerba Houmt Souk` is `djerba`. Containment inside a word never
+///   matches, and nothing is fuzzy.
+#[must_use]
+pub fn match_place(text: &str, needle: &str) -> PlaceMatch {
+    let (asked, published) = (resolve_place(needle), resolve_place(text));
+    match (asked, published) {
+        (Resolution::Ambiguous { candidates }, _) => PlaceMatch::Ambiguous { candidates },
+        (
+            Resolution::Match {
+                governorate: a,
+                kind,
+            },
+            Resolution::Match { governorate: b, .. },
+        ) => {
+            if a == b {
+                PlaceMatch::Match(kind)
+            } else {
+                PlaceMatch::None
+            }
+        }
+        (Resolution::None, Resolution::None) => {
+            let words = |s: &str| -> Vec<String> {
+                fold(s)
+                    .split(|c: char| !c.is_alphanumeric())
+                    .filter(|w| !w.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            };
+            let (wanted, have) = (words(needle), words(text));
+            if !wanted.is_empty() && wanted.iter().all(|w| have.contains(w)) {
+                PlaceMatch::Match(MatchKind::Words)
+            } else {
+                PlaceMatch::None
+            }
+        }
+        _ => PlaceMatch::None,
+    }
+}
+
+/// Whether `text` is the place `needle` names: [`match_place`] reduced to a yes or no.
 #[must_use]
 pub fn same_place(text: &str, needle: &str) -> bool {
-    match (governorate(text), governorate(needle)) {
-        (Some(a), Some(b)) => a == b,
-        _ => fold(text).contains(&fold(needle)),
-    }
+    matches!(match_place(text, needle), PlaceMatch::Match(_))
 }
 
 #[cfg(test)]
@@ -315,10 +465,85 @@ mod tests {
     }
 
     #[test]
-    fn a_name_that_is_not_a_governorate_falls_back_to_the_text() {
+    fn a_name_that_is_not_a_governorate_matches_by_whole_words_only() {
         assert_eq!(governorate("Djerba"), None);
         assert!(same_place("Djerba Houmt Souk", "djerba"));
         assert!(!same_place("Djerba", "Zarzis"));
         assert_eq!(governorate(""), None);
+    }
+
+    /// #228: pairs that must never match in the default mode, and pairs that must.
+    #[test]
+    fn the_must_not_match_and_must_match_pairs() {
+        for (text, needle) in [
+            ("Tunis", "Tunisie"),
+            ("Tunisie", "Tunis"),
+            ("Ben Arous", "Arous"),
+            ("Arous", "Ben Arous"),
+            ("Sfax Sud", "Sfax"),
+            ("Sfax", "Sfax Sud"),
+            ("Carthage", "Tunis"),
+            ("Ariana", "Ariana Ville"),
+            ("Djerba Midoun", "Djerba Houmt Souk"),
+            ("Tunisie", "Tunis Nord"),
+            ("Kasserine", "Kasserin"),
+        ] {
+            assert!(!same_place(text, needle), "{text} must not match {needle}");
+        }
+        for (text, needle, kind) in [
+            ("Sfax", "صفاقس", MatchKind::Name),
+            ("Sfax", "safaqis", MatchKind::Alias),
+            ("Sfax", "TN-61", MatchKind::Code),
+            ("Djerba Houmt Souk", "Houmt Souk", MatchKind::Words),
+        ] {
+            assert_eq!(
+                match_place(text, needle),
+                PlaceMatch::Match(kind),
+                "{text} / {needle}"
+            );
+        }
+        assert_eq!(
+            match_place("Sfax", "34"),
+            PlaceMatch::Match(MatchKind::Code)
+        );
+        assert_eq!(
+            match_place("Béja", "TN-31"),
+            PlaceMatch::Match(MatchKind::Code)
+        );
+        assert_eq!(MatchKind::Words.as_str(), "words");
+    }
+
+    /// Two records sharing a name are ambiguous, with both candidates and their dates; an
+    /// unknown name is none (#228).
+    #[test]
+    fn two_vintages_of_one_unit_are_ambiguous_and_carry_their_dates() {
+        const TWO: &str = "11\tTN-11\tTunis\tتونس\t\t\t1956-03-20\t2000-01-01\t12\t2012\ttest\n12\tTN-12\tTunis\tتونس\t\t\t2000-01-01\tnot established\t\t2012\ttest\n";
+        let rows: Vec<Governorate> = TWO.lines().filter_map(row).collect();
+        assert_eq!(rows.len(), 2);
+        match resolve_in(&rows, "Tunis") {
+            Resolution::Ambiguous { candidates } => {
+                let dates: Vec<_> = candidates
+                    .iter()
+                    .map(|g| (g.valid_from, g.valid_to, g.replaced_by))
+                    .collect();
+                assert_eq!(
+                    dates,
+                    [
+                        ("1956-03-20", "2000-01-01", Some("12")),
+                        ("2000-01-01", NOT_ESTABLISHED, None)
+                    ]
+                );
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(
+            resolve_in(&rows, "12"),
+            Resolution::Match {
+                governorate: rows.get(1).unwrap(),
+                kind: MatchKind::Code
+            }
+        );
+        assert_eq!(resolve_place("Atlantis"), Resolution::None);
+        assert_eq!(resolve_place(""), Resolution::None);
     }
 }
