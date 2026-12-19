@@ -2232,7 +2232,7 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
-    async fn list_portals_reports_downed_portals_as_partial_coverage() {
+    async fn list_portals_over_no_portals_answers_an_empty_list_that_is_not_provisional() {
         // Connecting to nothing is the extreme case, and it must still answer
         // rather than fail: a server that cannot say "everything is down" is
         // worse than one that can.
@@ -2248,6 +2248,81 @@ pub(crate) mod tests {
             !envelope.is_provisional(),
             "nothing configured, nothing missing"
         );
+    }
+
+    /// #265: a portal that did not answer its check is reported as partial coverage, by
+    /// name, with its own caveat apart from the refused ones.
+    #[tokio::test(start_paused = true)]
+    async fn list_portals_names_a_portal_that_did_not_answer_as_partial_coverage() {
+        use crate::registry::tests::{Outcome, Scripted, scripted, settle};
+
+        let connector = Scripted::new(&[Outcome::Down]);
+        let registry = Arc::new(scripted(&[PortalId::Agridata], &connector, false));
+        settle(&registry).await;
+        let server = CkanMcpServer::new("test", registry);
+
+        let Json(envelope) = server.list_portals().await.expect("answers");
+        let report = envelope.data.first().expect("one portal");
+        assert!(!report.available);
+        assert_eq!(report.reachability, Reachability::Unavailable);
+        let caveats: Vec<String> = envelope.caveats.iter().map(Caveat::describe).collect();
+        assert!(
+            caveats
+                .iter()
+                .any(|c| c.contains("1 of 1 portals did not answer") && c.contains("agridata")),
+            "{caveats:?}"
+        );
+        assert!(
+            !caveats
+                .iter()
+                .any(|c| c.contains("refused by this deployment")),
+            "a down portal is not a refused one: {caveats:?}"
+        );
+    }
+
+    /// #265: portals this deployment refuses (plaintext, under `TN_REFUSE_PLAINTEXT`) are
+    /// named in a partial-coverage caveat that says asking again will not help.
+    #[tokio::test(start_paused = true)]
+    async fn list_portals_says_which_portals_the_deployment_refuses() {
+        use crate::registry::tests::{Outcome, Scripted};
+
+        let connector = Scripted::new(&[Outcome::Up]);
+        let connector: Arc<dyn crate::registry::Connector> = connector;
+        // Exactly one portal of the family serves no HTTPS (a guard in `profile`), so
+        // it is the one a refusing deployment turns away; the other is served.
+        let plaintext = PortalId::ALL
+            .iter()
+            .copied()
+            .find(|id| PortalProfile::of(*id).is_plaintext())
+            .expect("one plaintext portal");
+        let registry = Arc::new(PortalRegistry::start_refusing(
+            &[plaintext, PortalId::DataGovTn],
+            connector,
+            crate::registry::Watchers::default(),
+            false,
+            true,
+        ));
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", registry);
+
+        let Json(envelope) = server.list_portals().await.expect("answers");
+        let caveats: Vec<String> = envelope.caveats.iter().map(Caveat::describe).collect();
+        let refusal = caveats
+            .iter()
+            .find(|c| c.contains("refused by this deployment"))
+            .expect("a refusal caveat");
+        assert!(refusal.contains("1 of 2 portals are refused"), "{refusal}");
+        assert!(refusal.contains(plaintext.as_str()), "{refusal}");
+        assert!(
+            refusal.contains("Asking again will not change that"),
+            "{refusal}"
+        );
+        let served = envelope
+            .data
+            .iter()
+            .find(|r| r.reachability != Reachability::Refused)
+            .expect("the other portal is served");
+        assert!(served.available, "{served:?}");
     }
 
     #[test]
@@ -2460,33 +2535,341 @@ pub(crate) mod tests {
         );
     }
 
-    /// Every tool that asks for one fixed portal is a shortcut, and asks through
-    /// `pinned`; a call through `client` would bring back the suggestion above. `fetch`
-    /// asks through `for_document`, for the same reason.
-    #[test]
-    fn every_fixed_portal_is_asked_for_through_pinned() {
-        let source = include_str!("server.rs");
-        let needle = format!("registry.client({}", "PortalId::");
-        assert!(
-            !source.contains(&needle),
-            "a tool asks `client` for a fixed portal; use `pinned`, which does not \
-             suggest a portal the tool cannot take"
+    /// The suggestion a tool failure carries, as the client reads it.
+    fn suggestion_of(failure: ToolFailure) -> String {
+        let response = failure.into_tool_response().expect("a readable tool error");
+        let rmcp::model::CallToolResponse::Complete(result) = response else {
+            unreachable!("tool errors complete")
+        };
+        tn_mcp_common::failure_payload(&result)
+            .and_then(|v| {
+                v.get("suggestion")
+                    .and_then(|s| s.as_str())
+                    .map(str::to_owned)
+            })
+            .unwrap_or_default()
+    }
+
+    /// #265, replacing a test that counted `registry.pinned(PortalId::` in this file's
+    /// own source. Each of the nine shortcut tools is called over a registry of all four
+    /// portals, each a counting loopback portal: only the tool's own portal may be asked.
+    #[tokio::test]
+    async fn each_shortcut_tool_reaches_only_its_own_portal() {
+        use std::sync::atomic::Ordering::SeqCst;
+
+        let empty = serde_json::json!({ "success": true, "result": { "count": 0, "results": [] } })
+            .to_string();
+        let mut counters = Vec::new();
+        let mut clients = std::collections::BTreeMap::new();
+        for portal in PortalId::ALL {
+            let (base, count) = routing_portal_counted(vec![("", empty.clone())]).await;
+            counters.push((portal, count));
+            clients.insert(
+                portal,
+                loopback_client_with(
+                    &base,
+                    tn_ckan_client::Capabilities {
+                        datastore: true,
+                        ..tn_ckan_client::Capabilities::default()
+                    },
+                ),
+            );
+        }
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+        let count = |portal: PortalId| {
+            counters
+                .iter()
+                .find(|(p, _)| *p == portal)
+                .map_or(0, |(_, c)| c.load(SeqCst))
+        };
+        let none = || serde_json::json!({});
+        let args = |value: serde_json::Value| value;
+
+        let counts = || PortalId::ALL.map(count);
+        macro_rules! shortcut {
+            ($portal:expr, $call:expr) => {{
+                let before = counts();
+                // The answer may be a failure (the portal here holds nothing); what is
+                // checked is where the requests went.
+                let _ = $call.await;
+                for ((portal, was), now) in PortalId::ALL.iter().zip(before).zip(counts()) {
+                    if *portal == $portal {
+                        assert!(now > was, "{} never asked `{}`", stringify!($call), $portal);
+                    } else {
+                        assert_eq!(
+                            now,
+                            was,
+                            "{} asked `{portal}`, not only `{}`",
+                            stringify!($call),
+                            $portal
+                        );
+                    }
+                }
+            }};
+        }
+        let find = || {
+            Parameters(
+                serde_json::from_value::<crate::places::FindArgs>(none()).expect("no arguments"),
+            )
+        };
+        shortcut!(PortalId::Openculture, server.find_cultural_sites(find()));
+        shortcut!(PortalId::Openculture, server.find_cultural_events(find()));
+        shortcut!(PortalId::Transport, server.find_transport_stops(find()));
+        shortcut!(
+            PortalId::Transport,
+            server.find_taxi_lines(Parameters(
+                serde_json::from_value(args(none())).expect("no arguments")
+            ))
+        );
+        shortcut!(
+            PortalId::Agridata,
+            server.list_climate_stations(Parameters(
+                serde_json::from_value(args(none())).expect("no arguments")
+            ))
+        );
+        shortcut!(
+            PortalId::Agridata,
+            server.find_crop_production_data(Parameters(
+                serde_json::from_value(args(none())).expect("no arguments")
+            ))
+        );
+        shortcut!(
+            PortalId::Agridata,
+            server.find_water_resource_data(Parameters(
+                serde_json::from_value(args(none())).expect("no arguments")
+            ))
+        );
+        shortcut!(
+            PortalId::Agridata,
+            server.find_agricultural_cooperatives(Parameters(
+                serde_json::from_value(args(none())).expect("no arguments")
+            ))
+        );
+        shortcut!(
+            PortalId::Agridata,
+            server.get_climate_observations(Parameters(
+                serde_json::from_value(args(serde_json::json!({ "station": "tunis" })))
+                    .expect("a station")
+            ))
         );
         assert_eq!(
-            source
-                .matches(&format!("registry.pinned({}", "PortalId::"))
-                .count(),
-            9,
-            "the nine shortcuts"
+            count(PortalId::DataGovTn),
+            0,
+            "no shortcut asks the national catalogue"
         );
-        let fetch = source
-            .split(&format!("pub async {}", "fn fetch("))
-            .nth(1)
-            .and_then(|rest| rest.split("pub async fn").next())
-            .expect("fetch's body");
+    }
+
+    /// #265: a shortcut called on a server that does not front its portal says which
+    /// portal the server does front, and does not send the model to a `portal` argument
+    /// the tool lacks or to a portal it cannot take.
+    #[tokio::test]
+    async fn a_shortcut_over_a_server_without_its_portal_names_what_the_server_fronts() {
+        let base = routing_portal(vec![("", "{}".to_owned())]).await;
+        let clients = [(PortalId::DataGovTn, loopback_client(&base))]
+            .into_iter()
+            .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+        let failure = server
+            .find_cultural_sites(Parameters(
+                serde_json::from_value(serde_json::json!({})).expect("no arguments"),
+            ))
+            .await
+            .err()
+            .expect("openculture is not fronted");
+        assert_eq!(
+            failure.kind(),
+            tn_mcp_common::ToolErrorKind::InvalidArguments
+        );
+        assert!(failure.message().contains("`openculture`"), "{failure}");
         assert!(
-            fetch.contains(&format!("registry.{}", "for_document(")),
-            "fetch reaches its portal without `for_document`"
+            failure.message().contains("fronts `data-gov-tn`"),
+            "{failure}"
+        );
+        let suggestion = suggestion_of(failure);
+        assert!(suggestion.contains("`tn-opendata-mcp`"), "{suggestion}");
+    }
+
+    /// #265: `fetch` refuses an id naming a portal this server does not front, saying
+    /// which portals it does, and does not resolve it against another portal.
+    #[tokio::test]
+    async fn fetch_refuses_an_id_on_a_portal_this_server_does_not_front() {
+        let (base, requests) = routing_portal_counted(vec![("", "{}".to_owned())]).await;
+        let clients = [(PortalId::DataGovTn, loopback_client(&base))]
+            .into_iter()
+            .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+        let id = tn_mcp_common::DocumentId::new(
+            "agridata",
+            tn_mcp_common::DocumentKind::Dataset,
+            "00000000-0000-4000-8000-000000000000",
+        )
+        .expect("an id");
+        let failure = server
+            .fetch(Parameters(DeepFetchArgs { id: id.to_string() }))
+            .await
+            .err()
+            .expect("agridata is not fronted");
+        assert_eq!(
+            failure.kind(),
+            tn_mcp_common::ToolErrorKind::InvalidArguments
+        );
+        assert!(
+            failure.message().contains("does not front `agridata`")
+                && failure.message().contains("`data-gov-tn`"),
+            "{failure}"
+        );
+        assert_eq!(
+            requests.load(std::sync::atomic::Ordering::SeqCst),
+            0,
+            "the id was resolved against the portal the server does have"
+        );
+    }
+
+    /// #265: a document kind CKAN does not have (a sheet, a cube) is refused, not turned
+    /// into the nearest kind that exists.
+    #[tokio::test]
+    async fn fetch_refuses_a_document_kind_that_is_not_a_ckan_kind() {
+        let (base, requests) = routing_portal_counted(vec![("", "{}".to_owned())]).await;
+        let clients = [(PortalId::DataGovTn, loopback_client(&base))]
+            .into_iter()
+            .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+        for kind in [
+            tn_mcp_common::DocumentKind::Sheet,
+            tn_mcp_common::DocumentKind::Cube,
+        ] {
+            let id = tn_mcp_common::DocumentId::new(
+                "data-gov-tn",
+                kind,
+                "00000000-0000-4000-8000-000000000000",
+            )
+            .expect("an id");
+            let failure = server
+                .fetch(Parameters(DeepFetchArgs { id: id.to_string() }))
+                .await
+                .err()
+                .expect("not a CKAN kind");
+            assert_eq!(
+                failure.kind(),
+                tn_mcp_common::ToolErrorKind::InvalidArguments
+            );
+            assert!(
+                failure
+                    .message()
+                    .contains(&format!("`{kind}` is not a kind of document"))
+                    && failure.message().contains("`dataset` and `resource`"),
+                "{failure}"
+            );
+        }
+        assert_eq!(
+            requests.load(std::sync::atomic::Ordering::SeqCst),
+            0,
+            "a refused kind asked the portal nothing"
+        );
+    }
+
+    /// #265: a fetched CSV resource is a rendered table (header, then rows with ` | `),
+    /// titled by the portal when the file has no sheet name, with the answer's source
+    /// address, a retrieval time and the caveats `read_tabular` raised carried through.
+    #[tokio::test]
+    async fn fetch_of_a_csv_resource_renders_the_table_and_inherits_what_the_read_said() {
+        const RESOURCE: &str = "aaaaaaaa-0000-4000-8000-000000000002";
+        let url = "https://data.example.invalid/mesures.csv";
+        let resource = serde_json::json!({
+            "id": RESOURCE, "name": "mesures", "format": "CSV", "url": url,
+            "package_id": "11111111-1111-4111-8111-111111111111",
+        });
+        let base = portal_of_resources(serde_json::json!({}), vec![resource]).await;
+        let clients = [(
+            PortalId::DataGovTn,
+            loopback_client_with(&base, tn_ckan_client::Capabilities::default()),
+        )]
+        .into_iter()
+        .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+        let csv = include_bytes!("../../../fixtures/csv/agridata_sample.csv");
+        server.downloads.serve_canned(url, csv.to_vec());
+
+        let id = tn_mcp_common::DocumentId::new(
+            "data-gov-tn",
+            tn_mcp_common::DocumentKind::Resource,
+            RESOURCE,
+        )
+        .expect("an id");
+        let Json(document) = server
+            .fetch(Parameters(DeepFetchArgs { id: id.to_string() }))
+            .await
+            .expect("the CSV is read");
+
+        assert_eq!(document.id, id.to_string());
+        assert_eq!(document.title, "data-gov-tn resource", "the title fallback");
+        // `FetchedDocument` puts the untrusted-text notice above the body.
+        assert!(
+            document.text.contains(tn_mcp_common::UNTRUSTED_TEXT_NOTICE),
+            "{}",
+            document.text
+        );
+        let mut lines = document
+            .text
+            .lines()
+            .skip_while(|line| !line.starts_with("Date | "));
+        assert_eq!(
+            lines.next(),
+            Some("Date | nom_ar | nom_fr | unite | valeur"),
+            "the header row, without the file's byte-order mark: {}",
+            document.text
+        );
+        assert_eq!(
+            lines.next(),
+            Some("2026-08-02 08:00:00 | U-sonic wind speed | U-sonic wind speed | m/s | 0.7"),
+            "the first data row as the file has it"
+        );
+        assert!(
+            document
+                .url
+                .as_deref()
+                .is_some_and(|u| u.contains("mesures.csv"))
+        );
+        let metadata = document.metadata.as_ref().expect("provenance");
+        assert_eq!(metadata.portal, "data-gov-tn");
+        assert!(metadata.retrieved_at.ends_with('Z'), "{metadata:?}");
+        // What `read_tabular` said about this read is what the document says; it is not
+        // empty (a table's text is portal-supplied), so dropping it is visible.
+        let args = rows::ReadArgs {
+            portal: Some(PortalId::DataGovTn),
+            resource_id: RESOURCE.to_owned(),
+            limit: None,
+            offset: None,
+            sheet: None,
+        };
+        let (client, profile) = server.portal(PortalId::DataGovTn).await.expect("portal");
+        let direct = rows::read_tabular(
+            &client,
+            profile,
+            &server.parsed_files,
+            &server.downloads,
+            &args,
+        )
+        .await
+        .expect("read directly");
+        let expected: Vec<String> = direct.caveats.iter().map(Caveat::describe).collect();
+        assert!(
+            !expected.is_empty(),
+            "the read carries at least the untrusted-text caveat"
+        );
+        assert_eq!(
+            metadata.caveats, expected,
+            "caveats are inherited unchanged"
         );
     }
 
@@ -4144,6 +4527,152 @@ pub(crate) mod tests {
         assert!(
             said.contains("DataStore call") && said.contains("failed"),
             "the failure is not named: {said}"
+        );
+    }
+
+    /// A loopback portal answering each request with what `answer(request line)` returns:
+    /// an HTTP status line text, extra header lines (each ending `\r\n`) and a body.
+    async fn status_portal(
+        answer: impl Fn(&str) -> (&'static str, &'static str, String) + Send + 'static,
+    ) -> String {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let base = format!("http://{}", listener.local_addr().expect("address"));
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut request = vec![0_u8; 8192];
+                let read = socket.read(&mut request).await.unwrap_or(0);
+                let line = String::from_utf8_lossy(request.get(..read).unwrap_or_default())
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned();
+                let (status, headers, body) = answer(&line);
+                let response = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\n{headers}\
+                     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = socket.write_all(response.as_bytes()).await;
+                let _ = socket.shutdown().await;
+            }
+        });
+        base
+    }
+
+    /// #265: the DataStore answers HTTP 500 (not a CKAN envelope) while `resource_show`
+    /// says the resource is queryable. The client sees a schema answer that says the
+    /// call failed, not "exposes no column schema", and says so in its caveats.
+    #[tokio::test]
+    async fn a_datastore_that_answers_http_500_is_reported_as_a_failed_call_not_a_missing_schema() {
+        let recorded: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"
+        ))
+        .expect("the recorded search");
+        let mut resource = recorded
+            .pointer("/result/results/0/resources/0")
+            .expect("a recorded resource")
+            .clone();
+        *resource
+            .pointer_mut("/datastore_active")
+            .expect("a datastore flag") = serde_json::json!(true);
+        let resource_id = resource
+            .pointer("/id")
+            .and_then(serde_json::Value::as_str)
+            .expect("an id")
+            .to_owned();
+        let resource_body = serde_json::json!({ "success": true, "result": resource }).to_string();
+        let base = status_portal(move |line| {
+            if line.contains("/datastore_search") {
+                (
+                    "500 Internal Server Error",
+                    "",
+                    "datastore is down".to_owned(),
+                )
+            } else {
+                ("200 OK", "", resource_body.clone())
+            }
+        })
+        .await;
+        let clients = [(
+            PortalId::DataGovTn,
+            loopback_client_with(
+                &base,
+                tn_ckan_client::Capabilities {
+                    datastore: true,
+                    ..tn_ckan_client::Capabilities::default()
+                },
+            ),
+        )]
+        .into_iter()
+        .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+        let Json(schema) = server
+            .get_resource_schema(Parameters(
+                serde_json::from_value(serde_json::json!({ "resource_id": resource_id }))
+                    .expect("args"),
+            ))
+            .await
+            .expect("the answer is kept");
+        let said = serde_json::to_string(&schema).expect("serialises");
+        assert!(
+            !said.contains("exposes no column schema"),
+            "a failed call was reported as a resource without a schema: {said}"
+        );
+        assert!(
+            said.contains("DataStore call") && said.contains("failed"),
+            "the failure is not named: {said}"
+        );
+    }
+
+    /// #265: `search` over two portals where one answers HTTP 429 with `Retry-After`
+    /// keeps the other's hits and names the rate-limited portal as failed, with the
+    /// portal's own reason; it is not an error and not silently complete.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn search_names_a_rate_limited_portal_beside_the_one_that_answered() {
+        let limited = status_portal(|_| {
+            (
+                "429 Too Many Requests",
+                "Retry-After: 120\r\n",
+                "slow down".to_owned(),
+            )
+        })
+        .await;
+        let answering = fake_portal(Some(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_search_rows1.json"
+        )))
+        .await;
+        let server = search_server(
+            vec![
+                (PortalId::DataGovTn, loopback_client(&answering)),
+                (PortalId::Agridata, loopback_client(&limited)),
+            ],
+            std::time::Duration::from_secs(5),
+        );
+
+        let Json(hits) = server.search(eau()).await.expect("one portal answered");
+        assert!(!hits.results.is_empty());
+        assert!(
+            hits.results.iter().all(|hit| hit.portal == "data-gov-tn"),
+            "nothing came from the limited portal"
+        );
+        let caveat = hits
+            .caveats
+            .iter()
+            .find(|c| c.reason == "source_failed" && c.detail.contains("agridata"))
+            .expect("the limited portal is named");
+        assert!(
+            caveat.detail.to_lowercase().contains("rate") || caveat.detail.contains("429"),
+            "the reason is lost: {caveat:?}"
+        );
+        assert!(
+            hits.source_status
+                .iter()
+                .any(|s| s.source == "agridata" && s.status == tn_mcp_common::SourceState::Failed)
         );
     }
 
