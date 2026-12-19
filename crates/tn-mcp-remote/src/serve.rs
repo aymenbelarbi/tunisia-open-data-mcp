@@ -193,9 +193,10 @@ where
 /// As [`serve_on`], stopping when `shutdown` resolves instead of on `SIGINT` or `SIGTERM`.
 ///
 /// The seam the drain tests use (#299): a test cannot send the test process a signal, and
-/// a drain that no test drives is a drain nobody notices breaking. Shutdown first cancels
-/// rmcp, then waits for the open connections or `config.drain_timeout`, whichever is
-/// first; both orders are asserted in `tests/drain.rs`.
+/// a drain that no test drives is a drain nobody notices breaking. Shutdown first waits
+/// for the open connections or `config.drain_timeout`, whichever is first, and cancels
+/// rmcp only after that, so a running call is answered; both are asserted in
+/// `tests/drain.rs`.
 ///
 /// # Errors
 ///

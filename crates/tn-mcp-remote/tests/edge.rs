@@ -1214,3 +1214,30 @@ async fn every_request_and_the_start_up_leave_one_security_event_with_boot_label
         assert!(!log.contains(secret), "a token reached the log");
     }
 }
+
+#[tokio::test]
+async fn a_request_refused_by_the_origin_check_is_a_request_event_with_status_403() {
+    // OBSERVABILITY.md says an Origin or Host refusal shows as a `request` event with the
+    // status the answer had; this is the check that the sentence is true.
+    let captured = captured_log();
+    let (url, _metrics) = start(config(&[])).await;
+    let peer = client_from("127.0.0.8");
+    let response = peer
+        .post(format!("{url}/mcp"))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json, text/event-stream")
+        .header("Origin", "https://evil.example")
+        .header("Authorization", format!("Bearer {TOKEN}"))
+        .json(&initialize())
+        .send()
+        .await
+        .expect("request");
+    assert_eq!(response.status(), 403);
+    let log = captured.text();
+    let served = events(&log, "request", "peer=127.0.0.8");
+    assert_eq!(served.len(), 1, "{log}");
+    assert!(
+        served.first().expect("one").contains("status=403"),
+        "{served:?}"
+    );
+}
