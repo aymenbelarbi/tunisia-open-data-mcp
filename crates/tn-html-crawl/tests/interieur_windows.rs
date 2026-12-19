@@ -273,3 +273,46 @@ async fn delegation_names_that_miss_the_stated_count_are_named_in_a_caveat() {
         "{caveats}"
     );
 }
+
+#[tokio::test]
+async fn a_name_count_mismatch_is_reported_only_for_the_governorate_asked_for() {
+    let route = |path: &str| {
+        if path.contains("delegations-par-gouvernorats-de-la-republique") {
+            Some(
+                fixture("interieur-delegations-listed-2026-08-17.html")
+                    .replace("Soukra – Raouède", "Soukra / Raouède"),
+            )
+        } else if path.contains("nombre-de-delegations-par-gouvernorat") {
+            Some(fixture("interieur-delegations-counted-2026-08-17.html"))
+        } else if path.contains("nombre-de-secteurs-par-gouvernorat") {
+            Some(fixture("interieur-imadas-counted-2026-08-17.html"))
+        } else if path.contains("coordonnees-des-chefs-lieux") {
+            Some(fixture("interieur-capitals-2026-08-17.html"))
+        } else {
+            None
+        }
+    };
+    let server = server_over(route);
+    let ask = |name: &'static str| {
+        server.get_administrative_divisions(Parameters(DivisionArgs {
+            governorate: Some(name.to_owned()),
+            include_delegation_names: None,
+        }))
+    };
+    let sfax = value(&ask("Sfax").await.expect("Sfax").0);
+    assert!(
+        !sfax["caveats"]
+            .to_string()
+            .contains("do not number the count"),
+        "{}",
+        sfax["caveats"]
+    );
+    let ariana = value(&ask("Ariana").await.expect("Ariana").0);
+    assert!(
+        ariana["caveats"]
+            .to_string()
+            .contains("Ariana (states 7, 6 names read)"),
+        "{}",
+        ariana["caveats"]
+    );
+}

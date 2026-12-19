@@ -1388,7 +1388,19 @@ impl InterieurMcpServer {
         }
         // The names the prose column yielded against the count the same row states (#279).
         // Reported whether or not the caller asked for the names: the count is the tool's own.
-        let mismatches = divisions.name_count_mismatches();
+        // Only for the governorates this call returns: a query for one governorate is not
+        // told about another's names.
+        let mismatches: Vec<_> = divisions
+            .name_count_mismatches()
+            .into_iter()
+            .filter(|(name, _, _)| {
+                wanted.is_none_or(|needle| {
+                    divisions.governorates.iter().any(|row| {
+                        &row.name == name && crate::divisions::names_governorate(row, needle)
+                    })
+                })
+            })
+            .collect();
         if !mismatches.is_empty() {
             let named: Vec<String> = mismatches
                 .iter()
