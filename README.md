@@ -355,6 +355,7 @@ configure every server; [remote mode](#remote-mode) has its own, further down.
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at debug level, portal text included |
 | `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plain-HTTP request, so the two portals with no HTTPS cannot be reached |
 | `TN_DRIFT_BASELINE` | a file in the user's state folder | File recording each portal's shape, to detect a change between runs |
+| `TN_DRIFT_ACCEPT` | unset | `1` for one start: accept the portal changes it reports as the new normal (otherwise they are reported again at every start) |
 | `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only: a directory that keeps the cube catalogue across restarts |
 
 A server reads two more things from the environment. Its HTTP client honours the standard

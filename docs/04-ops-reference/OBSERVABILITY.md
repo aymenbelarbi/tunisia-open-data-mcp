@@ -201,10 +201,28 @@ each portal's extension list is persisted:
 |---|---|
 | `TN_DRIFT_BASELINE` | Explicit path to the baseline file |
 | `XDG_STATE_HOME` / `LOCALAPPDATA` / `HOME` | Fall back to `<state>/tn-gov-data-mcp/drift-baseline.json` |
+| `TN_DRIFT_ACCEPT` | Set to `1` for one run to accept the changes that run reports as the new baseline (see below) |
 
 With none of these set, cross-restart drift is simply not detected. That is
 deliberate: these are stdio servers spawned by a desktop client, and guessing at
 a writable path would be worse than the missing signal.
+
+**The file is shared, and written safely (#240).** Every CKAN binary on a machine resolves the
+same default path, so each update (load, compare, save) runs under an advisory lock on
+`drift-baseline.json.lock` next to it: processes started together take turns and none loses
+another's portals. The lock is waited for at most two seconds; past that the update is skipped
+with a warning (`could not update the drift baseline`) rather than delaying a start. The file
+is written through a staging file of its own name (`drift-baseline.json.<pid>-<n>.tmp`),
+flushed and renamed, the staging file is removed if the write fails, and staging files a killed
+process left are removed by the next update. An explicit `TN_DRIFT_BASELINE` is used as given, with its lock
+beside it. The update runs on the blocking pool, off the async workers.
+
+**A reported change stays reported.** The baseline keeps the *accepted* fingerprint; a portal
+whose extensions differ from it is reported (`ckan_capabilities_changed`, once per process)
+at every start until you accept the change, so a log line nobody read cannot make it the new
+normal. To accept a change you have looked at, start the server once with `TN_DRIFT_ACCEPT=1`
+(the change is reported one last time and recorded), or delete the file to re-baseline every
+portal. A portal seen for the first time is recorded, never reported.
 
 Two rules the implementation enforces:
 

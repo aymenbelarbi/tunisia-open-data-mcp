@@ -18,6 +18,7 @@
 //! drift against the last run, and the pinned intermediate — which is pinned for
 //! `catalog.data.gov.tn`, a portal only these binaries contact.
 
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use tn_ckan_client::Capabilities;
@@ -171,31 +172,57 @@ fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
         return None;
     };
     let metrics = Arc::clone(metrics);
-    // The portals' first checks finish concurrently, and each observation reads
-    // and rewrites one file. Serialised, so two cannot interleave and lose one.
-    let file = Mutex::new(());
+    // Whether the operator said, for this run, that a reported change is expected and is to
+    // become the baseline. Anything else leaves it reported at every start (#240).
+    let accepting = std::env::var("TN_DRIFT_ACCEPT").is_ok_and(|v| !v.is_empty() && v != "0");
+    // A change is reported once per process, not at every five-minute re-check: the baseline
+    // keeps the accepted value, so the comparison would differ every time.
+    let reported: Arc<Mutex<BTreeSet<String>>> = Arc::default();
 
     Some(Arc::new(
         move |profile: &PortalProfile, capabilities: &Capabilities| {
-            let _one_at_a_time = file.lock().unwrap_or_else(PoisonError::into_inner);
-
-            let mut baseline = match Baseline::load(&path) {
-                Ok(baseline) => baseline,
-                Err(e) => {
-                    // Not fatal, and not silent. A baseline that fails to load means
-                    // no drift will ever be reported, which looks exactly like a
-                    // portal that never changes.
-                    tracing::warn!(error = %e, "could not read the drift baseline; drift is not being detected");
-                    return;
+            let portal = profile.id.to_string();
+            let extensions = capabilities.extensions.clone();
+            let (metrics, path, reported) =
+                (Arc::clone(&metrics), path.clone(), Arc::clone(&reported));
+            // The portals' first checks finish together, in this and in the other CKAN
+            // binaries, and each observation reads and rewrites one shared file:
+            // `Baseline::update` takes an advisory file lock around it so none loses
+            // another's keys. It does blocking file I/O and may wait for that lock, so it
+            // runs on the blocking pool, off the async worker that called us.
+            let work = move || {
+                let updated = Baseline::update(&path, |baseline| {
+                    let signal = baseline.observe_capabilities(&portal, &extensions);
+                    if signal.is_some() && accepting {
+                        baseline.accept_capabilities(&portal, &extensions);
+                    }
+                    signal
+                });
+                match updated {
+                    Ok(Some(signal)) => {
+                        let first_time = reported
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .insert(portal);
+                        if first_time {
+                            signal.emit(&metrics);
+                        }
+                    }
+                    Ok(None) => {}
+                    // Not fatal, and not silent. A baseline that cannot be read or written
+                    // means drift is not being detected, which looks exactly like a portal
+                    // that never changes.
+                    Err(e) => tracing::warn!(
+                        error = %e,
+                        "could not update the drift baseline; drift is not being detected"
+                    ),
                 }
             };
-            if let Some(signal) =
-                baseline.observe_capabilities(&profile.id.to_string(), &capabilities.extensions)
-            {
-                signal.emit(&metrics);
-            }
-            if let Err(e) = baseline.save(&path) {
-                tracing::warn!(error = %e, "could not write the drift baseline");
+            match tokio::runtime::Handle::try_current() {
+                Ok(runtime) => {
+                    runtime.spawn_blocking(work);
+                }
+                Err(_) => work(),
             }
         },
     ))
