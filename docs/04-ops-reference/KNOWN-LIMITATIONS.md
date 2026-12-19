@@ -110,6 +110,11 @@ a full line of text and the table is a single-column dump. Header detection must
 heuristic and must report low confidence rather than emitting garbage. **It affects all twenty
 resources, not one**; see below.
 
+On the interior portal's detail pages the `uncertain_header` caveat fires for a table with a
+single row, where nothing is left once row zero is read as the header (#294). A table of two or
+more rows whose first row is data and which has no header row is not flagged; no recorded table
+has that shape.
+
 Openculture has a field id containing a stray space (`Nombre_de _emprunteurs`): field ids
 must be used verbatim, never reconstructed.
 

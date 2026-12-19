@@ -574,7 +574,12 @@ pub struct DataTable {
     /// declared span over the limit, `rowspan="0"`, or a span running past the
     /// last row. The span is clipped, so those rows may be short.
     pub unresolved_rows: Vec<usize>,
-    /// Whether row zero looks like data rather than column names.
+    /// Whether the table has a single row, so that nothing is left once row zero is taken as
+    /// the header.
+    ///
+    /// That is the whole test: `rows.is_empty()`. It does not look at what row zero holds, so
+    /// a table of two or more rows whose first row is data and which has no header row is
+    /// reported as certain (#294). No recorded table has that shape.
     ///
     /// Two sampled tables are a single row whose row zero **is** the data —
     /// `['Différence', '-152', '-21', '-229']`. Emitting that as a header would
@@ -1553,6 +1558,31 @@ mod tests {
         // empty here rather than becoming `column_3`.
         assert!(table.rectangular, "the recorded table is rectangular");
         assert!(!table.header_is_uncertain);
+    }
+
+    /// What `header_is_uncertain` tests is a single row, and nothing else (#294): the same
+    /// first row is flagged alone and not flagged once a second row follows it.
+    #[test]
+    fn header_uncertainty_is_exactly_the_single_row_condition() {
+        let page = |body: &str| {
+            format!(
+                "<html><body><div class=\"datas\"><table id=\"datatable1\">{body}</table>\
+                 </div></body></html>"
+            )
+        };
+        let one = "<tr><td>Différence</td><td>-152</td><td>-21</td></tr>";
+        let single = parse_detail(&page(one), "synthetic", &base()).expect("parses");
+        let table = single.tables.first().expect("a table");
+        assert!(table.rows.is_empty() && table.header_is_uncertain);
+
+        let two = format!("{one}<tr><td>Total</td><td>-5</td><td>-6</td></tr>");
+        let multi = parse_detail(&page(&two), "synthetic", &base()).expect("parses");
+        let table = multi.tables.first().expect("a table");
+        assert_eq!(table.rows.len(), 1);
+        assert!(
+            !table.header_is_uncertain,
+            "a headerless two-row table is outside the check, as the field's documentation says"
+        );
     }
 
     /// Column names in a `<thead>` are column names, not the first row of data.
