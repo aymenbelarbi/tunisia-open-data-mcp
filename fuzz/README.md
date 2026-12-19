@@ -15,7 +15,7 @@ These targets look for the next ones.
 | `tabular_delimited` | the separator and character-set detection and the delimited reader: the same bytes read as CSV and as TSV (#382) | `fixtures/csv/`, `fixtures/tsv/`, and semicolon, tab, pipe, Windows-1256 and IBM850 input in `fuzz/seeds/tabular_delimited/` |
 | `tabular_sheet` | `tn_tabular::parse_sheet` on an XLSX, asking for a named sheet (the first byte picks the name) | `fixtures/xlsx/` |
 | `pdf_text` | `tn_tabular::extract_pdf_text`: the `pdf_guard` scan, lopdf and pdf-extract | `fuzz/seeds/pdf_text/`: a French and Arabic text PDF, the panic, a 16 MiB flate bomb, a form that draws itself |
-| `ins_xml` | the INS portal's `parse_structure`, `parse_dimension_elements` (then walked and searched), `parse_series` and `parse_borders` | `fixtures/ins/`, and a dimension nested 2,000 deep in `fuzz/seeds/ins_xml/` (#258) |
+| `ins_xml` | the INS portal's `parse_structure`, `parse_dimension_elements` (then walked and searched), `parse_series` and `parse_borders` | `fixtures/ins/`, and hostile seeds in `fuzz/seeds/ins_xml/`: a dimension, a series, a borders reply and a catalogue each nested 2,000 deep (#258), 4,000 sibling `Set` elements, a 64 KiB attribute value and a 64 KiB padded prolog comment (#260) |
 | `interieur_html` | the interior ministry's `parse_listing` and `parse_detail` | `crates/tn-html-crawl/fixtures/` |
 
 ## What counts as a finding
@@ -60,6 +60,17 @@ Two settings matter, and both were learned by tripping the memory limit on nothi
 `.github/workflows/fuzz.yml` runs every target for ten minutes each Sunday, with the same
 nightly and the same limits. A crash is uploaded as the run's artifact. To reproduce one,
 use `cargo +nightly-2026-12-07 fuzz run <target> <artifact>`.
+
+## Run record
+
+No fuzzing run has been made for the INS target with all four parsers. The environment that
+wrote the extended target had neither a nightly toolchain nor cargo-fuzz, so the target was
+checked with `cargo check --manifest-path fuzz/Cargo.toml --offline` only: it compiles, and it
+was not run under libFuzzer. The weekly job in `.github/workflows/fuzz.yml` builds and runs it;
+record its first result here, with an issue number for each crash or timeout it finds. Until
+then the seeds are replayed on stable by `crates/tn-ins-client/tests/seed_replay.rs`, which runs
+every seed and every cut of it through the four parsers without a panic. That replay is not
+fuzzing and finds nothing a new input would.
 
 ## The seeds
 
