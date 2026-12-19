@@ -294,8 +294,12 @@ const SERIES_PER_PAGE: usize = 40;
 /// list argument of any tool, so the count of keys was bounded only by the response-size
 /// refusal. Twenty keys of a stratified cube already fill a page's 40 series; a longer
 /// list is several calls. The schema states the same number (`maxItems` on `indicators`),
-/// and a test keeps the two equal. No harness measurement has been taken yet (#147), so
-/// the value is a cautious choice, not a measured one.
+/// and a test keeps the two equal. The harness has since measured a call at the cap
+/// (#147): in `tests/conformance/perf/baseline-2026-12-19-release.json` the worst case
+/// "20 indicators, the most a call may name, no region filter" took 6.67 ms of CPU and
+/// 4,440 KiB of peak resident growth over 472,783 bytes of recorded XML. That is far
+/// inside the call's budgets, so the cap stays at 20: what bounds it is the page of 40
+/// series, not the cost of reading.
 const MAX_INDICATORS: usize = 20;
 
 /// The fields of `get_ins_observations` that are companions computed from the portal's text
@@ -1985,6 +1989,26 @@ mod tests {
             finish_year: 0,
         });
         assert!(window("C", Some(2010), None, None, unparsed).is_err());
+    }
+
+    /// #282: a cube that declares only its first year has no declared period, so the
+    /// check that refuses a window outside the declared range has nothing to refuse on,
+    /// and a whole window is kept as asked.
+    #[test]
+    fn a_cube_with_only_a_first_year_does_not_refuse_a_window() {
+        let xml = "<?xml version=\"1.0\" encoding=\"utf-8\"?><Structure Status=\"Success\"><Sources>\
+             <Source Id=\"C_A\" Key=\"1\" Name=\"A\"><Period><StartYear>2014</StartYear></Period></Source>\
+             </Sources></Structure>";
+        let declared = crate::catalogue::parse_structure(xml)
+            .unwrap()
+            .cubes
+            .first()
+            .and_then(|c| c.declared_period);
+        assert_eq!(declared, None);
+        assert_eq!(
+            window("C_A", Some(2001), Some(2003), None, declared).unwrap(),
+            (Some((2001, 2003)), None)
+        );
     }
 
     #[test]

@@ -81,6 +81,10 @@ pub struct Cube {
 }
 
 /// The years a cube says it covers.
+///
+/// Present only when the portal declares both years. A cube that declares one
+/// year, or neither, has no declared period: a year here is never a stand-in
+/// for "unknown".
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
 )]
@@ -233,6 +237,8 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
     let mut in_description = false;
     let mut collected = String::new();
     let mut year_field: Option<YearField> = None;
+    // The declared years of the cube being read: (start, finish).
+    let mut bounds: (Option<i64>, Option<i64>) = (None, None);
     let mut root_checked = false;
     let mut buf = Vec::new();
 
@@ -256,6 +262,7 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
                     if let Some(cube) = current.take() {
                         cubes.push(cube);
                     }
+                    bounds = (None, None);
                     current = Some(Cube {
                         id: xml::attr(&e, "Id"),
                         key: xml::attr(&e, "Key"),
@@ -312,14 +319,22 @@ pub fn parse_structure(body: &str) -> Result<Catalogue, InsError> {
                         collected.trim().parse().ok(),
                         current.as_mut(),
                     ) {
-                        let period = cube.declared_period.get_or_insert(DeclaredPeriod {
-                            start_year: 0,
-                            finish_year: 0,
-                        });
                         match which {
-                            YearField::Start => period.start_year = value,
-                            YearField::Finish => period.finish_year = value,
+                            YearField::Start => bounds.0 = Some(value),
+                            YearField::Finish => bounds.1 = Some(value),
                         }
+                        // A period exists only once both years are known. One
+                        // bound alone used to be stored beside a 0 for the
+                        // other, and a year 0 is not "unknown" to anything that
+                        // reads it: it reached the model as a year and made the
+                        // window check refuse every request (#282).
+                        cube.declared_period = match bounds {
+                            (Some(start_year), Some(finish_year)) => Some(DeclaredPeriod {
+                                start_year,
+                                finish_year,
+                            }),
+                            _ => None,
+                        };
                     }
                     collected.clear();
                 }
@@ -511,6 +526,47 @@ mod tests {
                 "{bad} was accepted"
             );
         }
+    }
+
+    /// #282: one bound alone is no period. It used to be stored beside a 0 for the other
+    /// bound, and that 0 reached the model as a year.
+    #[test]
+    fn a_cube_with_one_readable_bound_declares_no_period() {
+        for (start, finish) in [
+            ("2014", ""),
+            ("", "2020"),
+            ("2014", "soon"),
+            ("n/a", "2020"),
+        ] {
+            let cat = parse_structure(&one_cube("d", start, finish)).unwrap();
+            assert_eq!(
+                cat.cubes.first().and_then(|c| c.declared_period),
+                None,
+                "start `{start}`, finish `{finish}`"
+            );
+        }
+        // Both readable: unchanged.
+        let cat = parse_structure(&one_cube("d", "2014", "2020")).unwrap();
+        let period = cat.cubes.first().and_then(|c| c.declared_period);
+        assert_eq!(
+            period,
+            Some(DeclaredPeriod {
+                start_year: 2014,
+                finish_year: 2020
+            })
+        );
+    }
+
+    /// A bound read for one cube is not carried into the next.
+    #[test]
+    fn a_bound_does_not_leak_from_one_cube_to_the_next() {
+        let xml = "<?xml version=\"1.0\" encoding=\"utf-8\"?><Structure Status=\"Success\"><Sources>\
+             <Source Id=\"C_A\" Key=\"1\" Name=\"A\"><Period><StartYear>2001</StartYear></Period></Source>\
+             <Source Id=\"C_B\" Key=\"2\" Name=\"B\"><Period><FinishYear>2009</FinishYear></Period></Source>\
+             </Sources></Structure>";
+        let cat = parse_structure(xml).unwrap();
+        assert_eq!(cat.cubes.len(), 2);
+        assert!(cat.cubes.iter().all(|c| c.declared_period.is_none()));
     }
 
     /// A reference splits the text event; the year is read from the whole text, not from
