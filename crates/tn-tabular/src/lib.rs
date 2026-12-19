@@ -29,8 +29,16 @@
 //! climate tables as text, including numeric readings, so [`Cell::as_f64`] parses from
 //! text rather than trusting a declared type.
 //!
-//! A truncated or low-confidence result is flagged via [`TabularTable::needs_caveat`] and
-//! must never be presented as a faithful view of the file.
+//! A result that lost rows or columns to a cap, or whose header is a guess, is flagged via
+//! [`TabularTable::needs_caveat`] and must never be presented as a faithful view of the file.
+//!
+//! # PDF text
+//!
+//! The crate also hosts the PDF reader, [`extract_pdf_pages`]. A PDF is not a table, so it
+//! is not in [`TabularFormat`] and never reaches the table readers. The reader returns the
+//! text of the pages asked for, in reading order, when the document has a text layer. A
+//! scanned document is refused with a reason, never returned as an empty success: there is
+//! no OCR and no reconstruction of tables from the page layout.
 //!
 //! # Example
 //!
@@ -46,7 +54,7 @@
 //!     println!("{} ({:?})", column.name, column.inferred_type);
 //! }
 //! if table.needs_caveat() {
-//!     // truncated, or the header may not be a header — say so to the caller
+//!     // rows or columns were cut, or the header may not be a header: tell the caller
 //! }
 //! # Ok(())
 //! # }
