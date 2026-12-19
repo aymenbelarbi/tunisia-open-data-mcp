@@ -6,7 +6,7 @@
 2. Read the spec for the portal you are touching in
    [`docs/02-server-specs/`](docs/02-server-specs/).
 3. **Read [`docs/07-reference/RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md).**
-   It records what each portal actually does, with evidence.
+   It records what each portal does, with evidence.
 
 ## The evidence rule
 
@@ -23,14 +23,14 @@ document, including the personal-data question, before any code.
 
 When a portal drifts, update in this order:
 
-1. `docs/07-reference/RECON-2026-08.md` — the evidence, with the command you ran
-2. `docs/04-ops-reference/ENDPOINT-REFERENCE.md` — the derived summary
+1. `docs/07-reference/RECON-2026-08.md`: the evidence, with the command you ran
+2. `docs/04-ops-reference/ENDPOINT-REFERENCE.md`: the derived summary
 3. the affected per-MCP spec
 4. the code, plus a regression test
 
 ## Hard rules
 
-- **No write operations.** Not to any portal, ever. Not disabled by config — absent.
+- **No write operations.** Not to any portal, ever. Not disabled by config: absent.
 - **Never disable TLS verification.** No `danger_accept_invalid_certs`, no `-k`. CI greps
   for these and fails the build. `*.data.gov.tn` has a genuinely broken chain and the fix
   is a pinned intermediate; the bypass is not an acceptable shortcut under deadline.
@@ -95,7 +95,7 @@ pull request before the code:
 ## Failure modes we care about most
 
 A server that returns nothing is obvious. A server that returns confidently wrong data is
-not — and that is the failure this domain invites. Concretely:
+not, and that is the failure this domain invites. Concretely:
 
 - A partial crawl must never be presented as complete.
 - Zero scraper results must never be reported as success; they mean the markup changed.
@@ -164,18 +164,18 @@ sudo apt-get install gcc-mingw-w64-x86-64   # aws-lc-sys compiles C for the targ
 RUSTFLAGS="-D warnings" cargo check --target x86_64-pc-windows-gnu --workspace --all-targets
 ```
 
-**It needs disk.** The test step links a debug binary for every test target — about two hundred
-of them — and a change to a crate everything depends on, such as `tn-http`, relinks them all.
+**It needs disk.** The test step links a debug binary for every test target (about two hundred
+of them), and a change to a crate everything depends on, such as `tn-http`, relinks them all.
 On 2026-12-08 `target/` reached 53 GB in a day and the run failed with "No space left on
 device" and a linker bus error, which read like a test failure and were not. Two things keep
 it in bounds: `CARGO_INCREMENTAL=0 ./scripts/ci-local.sh`, which drops the incremental cache
 (about 12 GB here, and no help to a full run), and deleting the superseded test executables
-in `target/debug/deps` — every one but the newest of each name — or simply `cargo clean`.
+in `target/debug/deps` (every one but the newest of each name), or simply `cargo clean`.
 
 **They are written to match CI exactly, because for a while they did not.** This list used
 to say `cargo test --workspace`, with no `RUSTFLAGS` and no `--all-targets`, and never ran
 the doc tests at all. CI compiles the test targets *without* `--all-features`, so a field
-read only behind a feature gate is dead code there and an error under `-D warnings` — and
+read only behind a feature gate is dead code there and an error under `-D warnings`, and
 the local command compiled the same tree and said nothing. Twelve commits went out on
 2026-09-03 reported green on that basis; CI had been failing on all three platforms since
 the first of them. `tests/conformance/tests/ci_parity.rs` now fails if an invocation in
@@ -187,19 +187,19 @@ separately was one command counted twice. Run it directly when you want the gene
 message about which region drifted.
 
 Run them **after every edit, prose included.** Two of them read the documentation tree, one
-runs the examples inside doc comments, and one denies rustdoc warnings — so a changelog
+runs the examples inside doc comments, and one denies rustdoc warnings, so a changelog
 entry has failed this suite more than once. Print each step's verdict rather than chaining
-them behind `&&` — a silent chain hid a clippy failure here once.
+them behind `&&`: a silent chain hid a clippy failure here once.
 
 This is a pre-flight, not a substitute for CI. Read the workflow result afterwards:
 the guards this project relies on live in `cargo test` *as well as* in workflow YAML, so
-that a commit is checked whether or not a runner is allocated — which has not been a
+that a commit is checked whether or not a runner is allocated, which has not been a
 hypothetical here (**#49**).
 
 Live portal tests are feature-gated **and** `#[ignore]`d. Run them deliberately, never by
 default: several portals are flaky enough to produce false failures, and they are government
-websites. A unit test that names a portal host asks the policy object — the allowlist, the
-rate profile, the retry budget — and never opens a socket.
+websites. A unit test that names a portal host asks the policy object (the allowlist, the
+rate profile, the retry budget) and never opens a socket.
 
 After pushing, read the workflow result for the commit you just pushed:
 [`docs/06-runbooks/after-pushing.md`](docs/06-runbooks/after-pushing.md). That runbook was
@@ -263,22 +263,22 @@ author believed the portal sends.
 
 ## Commit size, as measured rather than as wished
 
-A change passes review when it is correct, tested and documented — not when it compiles.
+A change passes review when it is correct, tested and documented, not when it compiles.
 
 The instruction here used to be *"keep diffs small and reviewable"*. Measured across roughly
 45 commits on 2026-08-04, it was not followed: the median is about **1,100 changed lines over
 ten files**, nine commits exceed 1,500, and the largest non-fixture one is 2,284 lines across
 22 files. Saying so is cheaper than leaving a rule the whole history violates.
 
-Those commits are **coherent** — one crate or one feature each, never a grab-bag — but a
+Those commits are **coherent** (one crate or one feature each, never a grab-bag), but a
 2,000-line diff is not one a reviewer reads carefully, and calling it small would be the same
 species of untrue claim this project keeps removing from its own documentation.
 
-**The rule as it is actually practised:** one coherent unit per commit, whose message states
+**The rule as it is practised:** one coherent unit per commit, whose message states
 every distinct thing the commit contains. Size is bounded by the unit, not by a line count.
-The real defect is a message describing one change while the diff makes five — that happened
+The real defect is a message describing one change while the diff makes five. That happened
 on 2026-08-03 and was corrected by amending the message, not by pretending the other four
-were not there. Where a commit must be large — a new crate, a recorded fixture, a survey —
+were not there. Where a commit must be large (a new crate, a recorded fixture, a survey),
 the fixture and the code that reads it belong together, because a fixture without its reader
 cannot be reviewed for correctness anyway.
 
@@ -301,5 +301,5 @@ cannot be reviewed for correctness anyway.
 ## Reporting portal drift
 
 Open an issue with the portal-drift template. Include the exact command, the response you
-got, and what you expected. Drift is routine here, not exceptional — five of nine endpoints
+got, and what you expected. Drift is routine here, not exceptional: five of nine endpoints
 had already moved before the first line of code was written.
