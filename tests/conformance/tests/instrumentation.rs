@@ -606,9 +606,9 @@ async fn a_successful_call_is_counted_and_timed() {
     assert_eq!(stats.tool_errors, 0);
     assert_eq!(stats.protocol_errors, 0);
     assert_eq!(
-        stats.latency_buckets_ms.values().sum::<u64>(),
-        1,
-        "the call landed in exactly one latency bucket"
+        stats.latency_buckets_ms.last().map(|b| b.count),
+        Some(1),
+        "the call is counted once, in the unbounded bucket every call reaches"
     );
 
     client.cancel().await.ok();
@@ -1202,5 +1202,35 @@ async fn a_count_below_the_minimum_is_raised_and_the_answer_says_so() {
             .contains("below this tool's minimum of 1"),
         "{structured}"
     );
+    client.cancel().await.ok();
+}
+
+/// The per-tool in-flight gauge rises while a call runs and falls when it is answered, and
+/// the response-byte counters are fed by the answer (#170).
+#[tokio::test]
+async fn in_flight_and_response_bytes_change_as_a_call_runs_and_completes() {
+    let metrics = Arc::new(Metrics::new());
+    let client = connect_bloat(Arc::clone(&metrics)).await;
+
+    let peer = client.peer().clone();
+    let running = tokio::spawn(async move {
+        peer.call_tool(CallToolRequestParams::new("take_a_while"))
+            .await
+            .expect("answered")
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    let during = stats(&metrics, "take_a_while");
+    assert_eq!(during.in_flight, 1, "the call is running");
+    assert_eq!(
+        during.response_bytes_total, 0,
+        "and has answered nothing yet"
+    );
+
+    running.await.expect("joined");
+    let after = stats(&metrics, "take_a_while");
+    assert_eq!(after.in_flight, 0);
+    assert!(after.response_bytes_total > 0, "{after:?}");
+    assert_eq!(after.response_bytes_max, after.response_bytes_total);
+
     client.cancel().await.ok();
 }

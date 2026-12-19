@@ -52,16 +52,20 @@
 //! # let _ = (call, Duration::from_secs(0));
 //! ```
 
+pub mod admission;
 pub mod correlation;
 pub mod drift;
 pub mod logging;
 pub mod metrics;
 pub mod parse_slots;
+pub mod stage;
 
+pub use admission::{AdmissionGauges, PROCESS_ADMISSION};
 pub use correlation::{CallId, tool_call_span};
 pub use drift::{Baseline, BaselineError, DriftSignal};
 pub use logging::{
     LogFormat, RMCP_CEILING, init, init_with, log_startup, untrusted_payloads_allowed,
 };
-pub use metrics::{Metrics, MetricsSnapshot, Outcome, ToolStats};
+pub use metrics::{InFlightGuard, LatencyBucket, Metrics, MetricsSnapshot, Outcome, ToolStats};
 pub use parse_slots::{PROCESS_PARSE_SLOTS, ParseSlotGauges};
+pub use stage::{Stage, stage, stage_in, staged};

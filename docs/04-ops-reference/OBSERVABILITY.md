@@ -48,6 +48,21 @@ interleave and the log stops distinguishing "the portal was slow" from
 `call_id` is `<pid>-<sequence>`. The pid disambiguates the case that actually
 happens: an operator running two servers and tailing both into one file.
 
+### Stages of a call
+
+Inside the call's span, each stage of the work is a child span named `stage` with a `stage` field, and logs one `stage finished` line at `debug` with `duration_us` (a duration under a microsecond is written as 1) when it ends (#170). They are `debug` so that the default `info` log does not grow by half a dozen lines a call; set `RUST_LOG=debug` (rmcp stays held at `info`, see above) to see them. The stages:
+
+| `stage` | What it covers |
+|---|---|
+| `validate` | the argument checks and range handling before the tool runs |
+| `upstream_fetch` | one request to a portal, every attempt, retry wait and rate-limit queue included; `detail` is the host, never a path or an argument |
+| `parse` | a spreadsheet or PDF parse, the wait for one of the two parsing slots included |
+| `sanitise` | cleaning the cells, names and pages of a downloaded file (the `read_tabular_resource` and `read_pdf_resource` paths) |
+| `serialise` | serialising the answer to measure it against the response budget |
+| `size_check` | comparing that size with the one-megabyte budget |
+
+`upstream_fetch` and `parse` run inside the shared cache refresh, a task of its own that one caller does not own (several callers wait on one download), so their lines do not carry the call's `tool_call` span or `call_id`; the host and the time order tie them to the call. `sanitise` is logged by the CKAN spreadsheet and PDF readers only; the other tools' cleaning is not a stage. Through the same log the stage durations of a call add up to less than its `duration_ms`; the remainder is the tool's own work.
+
 ### What a call and a retry log
 
 Each call ends with one line inside its span. A success is `tool call` at `info`; a call
@@ -81,7 +96,9 @@ latency distribution to the grave. In remote mode `/readyz` also reports them wh
 process runs (see [`DEPLOYMENT.md`](DEPLOYMENT.md)).
 
 Per tool: `ok`, `tool_errors`, `protocol_errors`, `cancelled`, `total_micros`, `max_micros`,
-and a bucketed latency histogram. Process-wide:
+`in_flight` (calls of the tool running right now: a gauge), `response_bytes_total` and
+`response_bytes_max` (the serialised size of its answers; a refused or failed call adds the size of
+its error answer, a protocol error 0) and a latency histogram. Process-wide:
 
 | Counter | Counts | Fed by |
 |---|---|---|
@@ -96,6 +113,10 @@ and a bucketed latency histogram. Process-wide:
 | `rate_limited` | remote mode: requests refused with `429` because a rate limit was spent (also the readiness report's `rate_limited`) | the remote edge |
 | `parse_slots_held` | parsing slots held right now, of the two each process has: gauges, not counts, so they fall | `tn_mcp_common::off_the_workers`; a process-wide value, carrying no file name |
 | `parses_abandoned` | of those, parses whose caller was answered at the 30 s deadline or went away (a cancelled request) and which still run; at two, new spreadsheet and PDF reads are refused at once until one ends ([`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md)) | the same |
+| `tool_calls_in_flight` | tool calls admitted and not yet answered: a gauge | `tn_mcp_common::admission`; process-wide |
+| `tool_calls_refused_busy` | calls refused at once because `TN_MCP_MAX_IN_FLIGHT`, or one portal's share of it (`TN_MCP_MAX_IN_FLIGHT_PER_PORTAL`), was reached (#161); each is a retryable `budget_exceeded` that no portal saw | the same |
+| `download_bytes_held` | bytes of downloaded spreadsheets held in memory from the end of the download to the end of the parse: a gauge | the same |
+| `download_bytes_peak` | the most `download_bytes_held` has been since startup | the same |
 | `uptime_seconds` | — | — |
 
 **Until 2026-12-08 the upstream and cache counters were never fed** (CODE-09). They were
@@ -117,11 +138,22 @@ Three deliberate choices:
   noise in this corpus. A call the client withdrew, or whose connection closed,
   is neither: it is `cancelled`, logged at `info`, and no answer was sent. Until
   2026-12-07 it was counted as a protocol error.
-- **Latency buckets are `10 / 50 / 250 / 1 000 / 5 000 / 30 000 / +Inf` ms**,
+- **Latency buckets are `10 / 50 / 250 / 1 000 / 5 000 / 30 000 / +Inf` ms**, listed
+  in that order as `latency_buckets_ms: [{le_ms, count}, ...]` with **cumulative** counts
+  (a 5 ms call is in every bucket, the `+Inf` bucket holds every call), as Prometheus does,
   chosen from measured behaviour: a cached answer lands under 10 ms, a healthy
   `package_search` around 250 ms, and the INS indicator dictionary took 40 s to
   deliver 2.3 MB. Buckets stopping at one second would put "fine" and "about to
   time out" in the same place.
+- **P50, P95 and P99 are read from the buckets, as an upper bound.** For a quantile `q` of `N`
+  calls, take the first bucket whose cumulative `count` is at least `ceil(q × N)`; its
+  `le_ms` is the answer: "P95 is at most 250 ms". The histogram does not say where in the
+  bucket's width the calls fell, so the accuracy is the bucket width: a P95 of "at most
+  5 000 ms" may be 1 001 ms or 4 999 ms, and a P99 in `+Inf` says only "over 30 s". A mean is
+  `total_micros / calls`, the worst case `max_micros`. Tracking an exact percentile would need
+  the samples, which a long-running stdio process should not keep. Across several tools or
+  restarts, add the cumulative counts bucket by bucket and read the sum the same way.
+  `ToolStats::latency_quantile_bound_ms` does this reading in code.
 - **Unrecognised tool names are folded into one `<unknown>` bucket.** Names
   arrive from the wire; inserting each one would let a caller looping over
   random strings exhaust memory in a process that runs for days.
@@ -169,10 +201,28 @@ each portal's extension list is persisted:
 |---|---|
 | `TN_DRIFT_BASELINE` | Explicit path to the baseline file |
 | `XDG_STATE_HOME` / `LOCALAPPDATA` / `HOME` | Fall back to `<state>/tn-gov-data-mcp/drift-baseline.json` |
+| `TN_DRIFT_ACCEPT` | Set to `1` for one run to accept the changes that run reports as the new baseline (see below) |
 
 With none of these set, cross-restart drift is simply not detected. That is
 deliberate: these are stdio servers spawned by a desktop client, and guessing at
 a writable path would be worse than the missing signal.
+
+**The file is shared, and written safely (#240).** Every CKAN binary on a machine resolves the
+same default path, so each update (load, compare, save) runs under an advisory lock on
+`drift-baseline.json.lock` next to it: processes started together take turns and none loses
+another's portals. The lock is waited for at most two seconds; past that the update is skipped
+with a warning (`could not update the drift baseline`) rather than delaying a start. The file
+is written through a staging file of its own name (`drift-baseline.json.<pid>-<n>.tmp`),
+flushed and renamed, the staging file is removed if the write fails, and staging files a killed
+process left are removed by the next update. An explicit `TN_DRIFT_BASELINE` is used as given, with its lock
+beside it. The update runs on the blocking pool, off the async workers.
+
+**A reported change stays reported.** The baseline keeps the *accepted* fingerprint; a portal
+whose extensions differ from it is reported (`ckan_capabilities_changed`, once per process)
+at every start until you accept the change, so a log line nobody read cannot make it the new
+normal. To accept a change you have looked at, start the server once with `TN_DRIFT_ACCEPT=1`
+(the change is reported one last time and recorded), or delete the file to re-baseline every
+portal. A portal seen for the first time is recorded, never reported.
 
 Two rules the implementation enforces:
 

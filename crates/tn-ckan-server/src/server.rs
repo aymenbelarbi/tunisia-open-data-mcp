@@ -4348,4 +4348,126 @@ pub(crate) mod tests {
             portal.status
         );
     }
+    /// A spreadsheet read from a recorded fixture logs a span per stage, each with a duration
+    /// (#170): validating the arguments, fetching from the portal, parsing, sanitising, and
+    /// serialising and size-checking the answer. A whole call through a real client and the
+    /// real dispatch, over a pipe; the portal is a loopback socket and the file is canned.
+    ///
+    /// Runs on the test's own thread (the default runtime), because the captured log is
+    /// that thread's subscriber.
+    #[tokio::test]
+    #[allow(clippy::panic, clippy::indexing_slicing)]
+    async fn a_spreadsheet_read_logs_a_span_with_a_duration_for_every_stage() {
+        use rmcp::service::ServiceExt as _;
+
+        #[derive(Clone, Default)]
+        struct Sink(Arc<std::sync::Mutex<Vec<u8>>>);
+        impl std::io::Write for Sink {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(bytes);
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        const DATASET: &str = "11111111-1111-4111-8111-111111111111";
+        const RESOURCE: &str = "aaaaaaaa-0000-4000-8000-000000000003";
+        const URL: &str = "https://data.example.invalid/inventaire.xlsx";
+        let resource = serde_json::json!({
+            "id": RESOURCE, "name": "inventaire", "format": "XLSX", "url": URL,
+            "package_id": DATASET,
+        });
+        let package = serde_json::json!({
+            "id": DATASET, "name": "rapport", "title": "Rapport", "resources": [resource],
+        });
+        let base = portal_of_resources(package, vec![resource]).await;
+        let clients = [(
+            PortalId::DataGovTn,
+            loopback_client_with(&base, tn_ckan_client::Capabilities::default()),
+        )]
+        .into_iter()
+        .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        let server = CkanMcpServer::new("test", Arc::new(registry));
+        server.downloads.serve_canned(
+            URL,
+            include_bytes!("../../../fixtures/xlsx/inventaire_ANGED.xlsx").to_vec(),
+        );
+        let metrics = Arc::clone(&server.metrics);
+
+        let (server_io, client_io) = tokio::io::duplex(64 * 1024);
+        tokio::spawn(async move {
+            if let Ok(running) = server.serve(server_io).await {
+                let _ = running.waiting().await;
+            }
+        });
+        let client = ().serve(client_io).await.expect("handshake");
+
+        let sink = Sink::default();
+        let writer = sink.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .json()
+            // Stages are written at `debug`, not at the default `info`.
+            .with_max_level(tracing::Level::DEBUG)
+            .with_writer(move || writer.clone())
+            .finish();
+        let _second = tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default());
+        let _guard = tracing::subscriber::set_default(subscriber);
+        tracing::callsite::rebuild_interest_cache();
+
+        let arguments = serde_json::json!({ "resource_id": RESOURCE, "limit": 5 });
+        let serde_json::Value::Object(arguments) = arguments else {
+            unreachable!("an object")
+        };
+        let result = client
+            .call_tool(
+                rmcp::model::CallToolRequestParams::new("read_tabular_resource")
+                    .with_arguments(arguments),
+            )
+            .await
+            .expect("answered");
+        assert_ne!(result.is_error, Some(true), "{result:?}");
+
+        let log = String::from_utf8(sink.0.lock().unwrap().clone()).unwrap();
+        let lines: Vec<serde_json::Value> = log
+            .lines()
+            .filter_map(|line| serde_json::from_str(line).ok())
+            .collect();
+        for stage in [
+            "validate",
+            "upstream_fetch",
+            "parse",
+            "sanitise",
+            "serialise",
+            "size_check",
+        ] {
+            let finished = lines
+                .iter()
+                .find(|l| l["span"]["stage"] == stage && l["fields"]["message"] == "stage finished")
+                .unwrap_or_else(|| panic!("no `{stage}` stage in the log:\n{log}"));
+            assert!(
+                finished["fields"]["duration_us"].as_u64().unwrap_or(0) > 0,
+                "{stage}: {finished}"
+            );
+            // Fetch and parse run in the shared cache refresh task, which is not any one
+            // caller's, so they carry no `tool_call` ancestor; the rest do.
+            let in_the_call = finished["spans"]
+                .as_array()
+                .is_some_and(|spans| spans.iter().any(|s| s["name"] == "tool_call"));
+            assert_eq!(
+                in_the_call,
+                !matches!(stage, "upstream_fetch" | "parse"),
+                "{stage}: {finished}"
+            );
+        }
+
+        // The per-tool size and in-flight metrics were fed by the same call.
+        let stats = metrics.snapshot().tools["read_tabular_resource"].clone();
+        assert_eq!(stats.ok, 1);
+        assert!(stats.response_bytes_total > 100, "{stats:?}");
+        assert_eq!(stats.in_flight, 0, "the call is over");
+        client.cancel().await.ok();
+    }
 }

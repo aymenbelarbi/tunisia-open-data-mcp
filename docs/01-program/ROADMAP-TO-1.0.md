@@ -151,6 +151,9 @@ release notes list it:
 | 2026-12-19 | The remote edge refuses zero limits, trims the transport value and pauses after accept failures | #298 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The hosted example ships no token, and the server refuses placeholder tokens | #248 | every step passed; the counts are in the pull request |
 | 2026-12-19 | **Version 1.2.0 is cut**: the workspace version, the changelog section and the README say 1.2.0 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
+| 2026-12-19 | The server refuses excess work at once instead of queueing it, and bounds the downloaded files it holds | #161 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Per-stage spans, per-tool response bytes and in-flight calls, and an ordered cumulative latency histogram | #170 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The drift baseline is written safely by several processes, and a reported change stays reported | #240 | every step passed; the counts are in the pull request |
 
 ## What is next
 

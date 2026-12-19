@@ -231,3 +231,47 @@ async fn a_backoff_longer_than_the_remaining_budget_is_not_slept() {
         "{error:?}"
     );
 }
+
+/// A request that waits for the rate limiter gives up after `max_queue_wait`, not after the
+/// whole budget (#161): the first request spends the one token and hangs on a silent portal,
+/// the second queues for the next token, which at one request a minute is far off.
+#[tokio::test]
+async fn a_request_queued_for_the_rate_limiter_fails_fast() {
+    let portal = silent().await;
+    let client = PortalClient::with_profile(
+        TlsProfile::PlaintextHttp,
+        HostAllowlist::from_hosts([format!(
+            "{}:{}",
+            portal.host_str().expect("host"),
+            portal.port().expect("port")
+        )]),
+        PortalClientConfig {
+            requests_per_second: 1,
+            burst: 1,
+            max_queue_wait: Duration::from_millis(300),
+            retry: budgeted(Duration::from_secs(60)),
+            ..PortalClientConfig::default()
+        },
+    )
+    .expect("client builds");
+    // Spends the burst; abandoned, as a caller that went away.
+    let first = tokio::time::timeout(Duration::from_millis(100), client.get_bytes(&portal)).await;
+    assert!(first.is_err(), "the silent portal never answers");
+    // Two more tokens are needed than the limiter will give within the wait.
+    let _ = tokio::time::timeout(Duration::from_millis(50), client.get_bytes(&portal)).await;
+
+    let started = Instant::now();
+    let error = client
+        .get_bytes(&portal)
+        .await
+        .expect_err("queued too long");
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "waited {:?} for the limiter",
+        started.elapsed()
+    );
+    assert!(
+        matches!(error, HttpError::QueueWaitExceeded { .. }),
+        "{error:?}"
+    );
+}

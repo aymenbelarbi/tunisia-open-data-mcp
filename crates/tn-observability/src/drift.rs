@@ -31,6 +31,8 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -152,7 +154,7 @@ pub struct Baseline {
 }
 
 fn default_note() -> String {
-    "Portal fingerprints from the last startup. Delete to re-baseline.".to_owned()
+    "Portal fingerprints accepted so far. A reported change stays reported until TN_DRIFT_ACCEPT=1 accepts it for one run; delete this file to re-baseline everything.".to_owned()
 }
 
 /// Reading or writing a baseline failed.
@@ -167,6 +169,12 @@ pub enum BaselineError {
         #[source]
         source: std::io::Error,
     },
+    /// Another process held the baseline's lock for the whole wait.
+    #[error("baseline file {path} is locked by another process")]
+    Locked {
+        /// The baseline file whose lock could not be taken.
+        path: PathBuf,
+    },
     /// The file exists but is not a baseline.
     #[error("baseline file {path} is not valid JSON: {source}")]
     Malformed {
@@ -176,6 +184,45 @@ pub enum BaselineError {
         #[source]
         source: serde_json::Error,
     },
+}
+
+/// How long [`Baseline::update`] waits for another process's lock.
+pub const LOCK_WAIT: Duration = Duration::from_secs(2);
+
+/// A staging name for `path` that no other writer, in this process or another, shares.
+fn staging_path(path: &Path) -> PathBuf {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    path.with_file_name(format!(
+        "{name}.{}-{}.tmp",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ))
+}
+
+/// Remove staging files a writer that was killed mid-write left next to `path`. Called under
+/// the lock, when no writer of ours can be mid-write.
+fn remove_stray_staging_files(path: &Path) {
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
+        return;
+    };
+    let prefix = format!("{}.", name.to_string_lossy());
+    let Ok(entries) = std::fs::read_dir(if dir.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        dir
+    }) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let file = entry.file_name().to_string_lossy().into_owned();
+        if file.starts_with(&prefix) && file.ends_with(".tmp") {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 impl Baseline {
@@ -280,25 +327,100 @@ impl Baseline {
         let json = serde_json::to_string_pretty(self)
             .map_err(|e| io(std::io::Error::new(std::io::ErrorKind::InvalidData, e)))?;
 
-        let temporary = path.with_extension("json.tmp");
-        std::fs::write(&temporary, json).map_err(io)?;
-        std::fs::rename(&temporary, path).map_err(io)
+        // A name no other writer shares, in the directory of the target so the rename stays
+        // on one filesystem; flushed before the rename so a crash leaves the old file or the
+        // whole new one; removed on any failure (the pattern of `tn-cache`'s disk store).
+        let temporary = staging_path(path);
+        let written = std::fs::File::create(&temporary)
+            .and_then(|mut file| {
+                use std::io::Write as _;
+                file.write_all(json.as_bytes())?;
+                file.sync_all()
+            })
+            .and_then(|()| std::fs::rename(&temporary, path));
+        if let Err(source) = written {
+            let _ = std::fs::remove_file(&temporary);
+            return Err(io(source));
+        }
+        Ok(())
     }
 
-    /// Compare `fingerprint` against what was recorded for `subject`, then
-    /// record the new value.
+    /// Load the baseline at `path`, let `change` observe and edit it, and save it, all while
+    /// holding an advisory lock on `<path>.lock`, so processes started together (the CKAN
+    /// binaries share one default path) take turns and none loses another's keys.
     ///
-    /// Returns the previous fingerprint when it differed, and `None` both when
-    /// nothing changed and when there was nothing to compare — a first
-    /// observation is not drift.
-    pub fn observe(&mut self, subject: &str, fingerprint: &str) -> Option<String> {
-        match self
-            .fingerprints
-            .insert(subject.to_owned(), fingerprint.to_owned())
-        {
-            Some(previous) if previous != fingerprint => Some(previous),
-            _ => None,
+    /// Staging files an interrupted writer left behind are removed first. The lock waits
+    /// up to [`LOCK_WAIT`]; past that the update is not made and [`BaselineError::Locked`]
+    /// says so, because a baseline write must never stall a server's startup. `change`
+    /// returns what the caller wants to hand back (a drift signal); the file is saved
+    /// whatever it returns.
+    ///
+    /// # Errors
+    ///
+    /// [`BaselineError::Locked`], and everything [`Self::load`] and [`Self::save`] return.
+    pub fn update<R>(path: &Path, change: impl FnOnce(&mut Self) -> R) -> Result<R, BaselineError> {
+        let io = |source: std::io::Error| BaselineError::Io {
+            path: path.to_path_buf(),
+            source,
+        };
+        if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            std::fs::create_dir_all(parent).map_err(io)?;
         }
+        let lock = std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(path.with_extension("json.lock"))
+            .map_err(io)?;
+        let deadline = std::time::Instant::now() + LOCK_WAIT;
+        // Released when `lock` is dropped, or by the kernel if this process dies.
+        while lock.try_lock().is_err() {
+            if std::time::Instant::now() >= deadline {
+                return Err(BaselineError::Locked {
+                    path: path.to_path_buf(),
+                });
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        remove_stray_staging_files(path);
+        let mut baseline = Self::load(path)?;
+        let result = change(&mut baseline);
+        baseline.save(path)?;
+        Ok(result)
+    }
+
+    /// Compare `fingerprint` against what was accepted for `subject`.
+    ///
+    /// Returns the accepted fingerprint when it differs, and `None` both when nothing
+    /// changed and when there was nothing to compare: a first observation is recorded and
+    /// is not drift. **A difference is not recorded**: the accepted fingerprint stays until
+    /// [`Self::accept`] replaces it, so a change that was reported once is reported again by
+    /// the next run, and a log line nobody read cannot turn it into the new normal (#240).
+    pub fn observe(&mut self, subject: &str, fingerprint: &str) -> Option<String> {
+        match self.fingerprints.get(subject) {
+            None => {
+                self.fingerprints
+                    .insert(subject.to_owned(), fingerprint.to_owned());
+                None
+            }
+            Some(accepted) if accepted != fingerprint => Some(accepted.clone()),
+            Some(_) => None,
+        }
+    }
+
+    /// Accept `fingerprint` as the new normal for `subject`: what an operator's explicit
+    /// "this change is expected" does (`TN_DRIFT_ACCEPT`).
+    pub fn accept(&mut self, subject: &str, fingerprint: &str) {
+        self.fingerprints
+            .insert(subject.to_owned(), fingerprint.to_owned());
+    }
+
+    /// Accept a portal's current extension list as its baseline, clearing a reported drift.
+    pub fn accept_capabilities(&mut self, portal: &str, extensions: &[String]) {
+        self.accept(
+            &capability_subject(portal),
+            &capability_fingerprint(extensions),
+        );
     }
 
     /// Compare a portal's CKAN extension list against the last startup.
@@ -314,9 +436,10 @@ impl Baseline {
         let mut sorted: Vec<&str> = extensions.iter().map(String::as_str).collect();
         sorted.sort_unstable();
         sorted.dedup();
-        let fingerprint = sorted.join(",");
-
-        let previous = self.observe(&format!("ckan_extensions:{portal}"), &fingerprint)?;
+        let previous = self.observe(
+            &capability_subject(portal),
+            &capability_fingerprint(extensions),
+        )?;
 
         let before: Vec<&str> = previous.split(',').filter(|s| !s.is_empty()).collect();
         let added = sorted
@@ -348,6 +471,17 @@ impl Baseline {
     pub fn is_empty(&self) -> bool {
         self.fingerprints.is_empty()
     }
+}
+
+fn capability_subject(portal: &str) -> String {
+    format!("ckan_extensions:{portal}")
+}
+
+fn capability_fingerprint(extensions: &[String]) -> String {
+    let mut sorted: Vec<&str> = extensions.iter().map(String::as_str).collect();
+    sorted.sort_unstable();
+    sorted.dedup();
+    sorted.join(",")
 }
 
 #[cfg(test)]
@@ -457,6 +591,130 @@ mod tests {
         let signal = second.observe_capabilities("datagovtn", &strings(&["spatial"]));
         assert!(signal.is_some(), "drift across a restart must be visible");
 
+        std::fs::remove_dir_all(&directory).ok();
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let directory =
+            std::env::temp_dir().join(format!("tn-drift-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("directory");
+        directory
+    }
+
+    fn staging_files(directory: &Path) -> Vec<String> {
+        std::fs::read_dir(directory)
+            .expect("readable")
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.ends_with(".tmp"))
+            .collect()
+    }
+
+    /// Two or more writers on one baseline path (#240): every process of the family
+    /// shares the default path, each loads the whole file and saves it back. Without the
+    /// lock the last save wins and the others' keys are gone, or two writers collide on one
+    /// staging name.
+    #[test]
+    fn concurrent_writers_keep_each_others_entries_and_leave_no_staging_file() {
+        let directory = scratch("writers");
+        let path = directory.join("baseline.json");
+        let writers: Vec<_> = (0..8)
+            .map(|n| {
+                let path = path.clone();
+                std::thread::spawn(move || {
+                    for round in 0..5 {
+                        Baseline::update(&path, |baseline| {
+                            baseline.observe_capabilities(
+                                &format!("portal{n}"),
+                                &strings(&["scheming", &format!("round{round}")][..1]),
+                            )
+                        })
+                        .expect("updated");
+                    }
+                })
+            })
+            .collect();
+        for writer in writers {
+            writer.join().expect("joined");
+        }
+        let text = std::fs::read_to_string(&path).expect("written");
+        let value: serde_json::Value = serde_json::from_str(&text).expect("valid JSON");
+        let kept = value
+            .get("fingerprints")
+            .and_then(serde_json::Value::as_object)
+            .expect("an object");
+        assert_eq!(kept.len(), 8, "every writer's key survived: {text}");
+        assert_eq!(staging_files(&directory), Vec::<String>::new());
+        std::fs::remove_dir_all(&directory).ok();
+    }
+
+    #[test]
+    fn a_failed_write_removes_its_staging_file() {
+        let directory = scratch("failed");
+        // A directory where the file belongs: the staging file is written, the rename fails.
+        let path = directory.join("baseline.json");
+        std::fs::create_dir(&path).expect("a directory in the way");
+        let error = Baseline::new()
+            .save(&path)
+            .expect_err("cannot replace a directory");
+        assert!(matches!(error, BaselineError::Io { .. }), "{error}");
+        assert_eq!(staging_files(&directory), Vec::<String>::new());
+        std::fs::remove_dir_all(&directory).ok();
+    }
+
+    #[test]
+    fn staging_files_a_killed_writer_left_are_cleared_by_the_next_update() {
+        let directory = scratch("stray");
+        let path = directory.join("baseline.json");
+        std::fs::write(directory.join("baseline.json.99999-0.tmp"), "{ half").expect("stray");
+        Baseline::update(&path, |_| ()).expect("updated");
+        assert_eq!(staging_files(&directory), Vec::<String>::new());
+        std::fs::remove_dir_all(&directory).ok();
+    }
+
+    #[test]
+    fn a_lock_another_process_holds_degrades_to_an_error_not_a_hang() {
+        let directory = scratch("locked");
+        let path = directory.join("baseline.json");
+        let held = std::fs::File::create(path.with_extension("json.lock")).expect("lock file");
+        held.lock().expect("locked");
+        let started = std::time::Instant::now();
+        let error = Baseline::update(&path, |_| ()).expect_err("cannot lock");
+        assert!(matches!(error, BaselineError::Locked { .. }), "{error}");
+        assert!(started.elapsed() < LOCK_WAIT * 3);
+        drop(held);
+        Baseline::update(&path, |_| ()).expect("free again");
+        std::fs::remove_dir_all(&directory).ok();
+    }
+
+    /// A change that was reported is reported again by the next run, until it is accepted
+    /// (#240). Before, `observe` recorded the new value in the call that reported the
+    /// difference, so one log line nobody read made it the new normal.
+    #[test]
+    fn a_reported_change_is_reported_again_until_it_is_accepted() {
+        let directory = scratch("sticky");
+        let path = directory.join("baseline.json");
+        let lost = strings(&["spatial"]);
+        let seen = |extensions: &[String]| {
+            Baseline::update(&path, |baseline| {
+                baseline.observe_capabilities("datagovtn", extensions)
+            })
+            .expect("updated")
+        };
+        assert_eq!(
+            seen(&strings(&["scheming", "spatial"])),
+            None,
+            "first sight"
+        );
+        assert!(seen(&lost).is_some(), "the change is reported");
+        assert!(seen(&lost).is_some(), "and again at the next start");
+        // The operator accepts it.
+        Baseline::update(&path, |baseline| {
+            baseline.accept_capabilities("datagovtn", &lost)
+        })
+        .expect("updated");
+        assert_eq!(seen(&lost), None, "accepted, so silent");
         std::fs::remove_dir_all(&directory).ok();
     }
 

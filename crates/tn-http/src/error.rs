@@ -225,6 +225,22 @@ pub enum HttpError {
         attempts: u32,
     },
 
+    /// The request waited for this process's own rate limiter longer than the limit and was
+    /// never sent (#161).
+    ///
+    /// The portal is not at fault, and this is not retried inside the request: the queue is
+    /// this process's, and more waiting would only lengthen it.
+    #[error(
+        "the request to {host} was not sent: it waited {waited_secs} s for this server's \
+         rate limit for that host and gave up, because too many requests were queued"
+    )]
+    QueueWaitExceeded {
+        /// The host being contacted.
+        host: String,
+        /// How long it waited, in whole seconds.
+        waited_secs: u64,
+    },
+
     /// The portal answered, but with a 5xx, and retries were exhausted.
     #[error("{host} returned HTTP {status} after {attempts} attempt(s)")]
     UpstreamServerError {

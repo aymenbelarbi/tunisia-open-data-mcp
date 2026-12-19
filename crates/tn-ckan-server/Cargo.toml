@@ -36,6 +36,8 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]
+# A client for the duplex pipe the stage-span test reads a whole call through (#170).
+rmcp = { workspace = true, features = ["client", "transport-async-rw"] }
 # `test-util` for the paused clock: the registry's re-checks are minutes apart, and
 # a test that waited for them in real time would not be run.
 # `net` and `io-util` for the local sockets `search`'s test serves portals from.

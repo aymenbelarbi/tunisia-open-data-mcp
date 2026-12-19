@@ -302,7 +302,7 @@ fn parse_workbook(
     limits: &IngestLimits,
     wanted: Option<&str>,
 ) -> Result<TabularTable, TabularError> {
-    let cursor = Cursor::new(data.to_vec());
+    let cursor = Cursor::new(data);
 
     let (read, sheet_names, hidden_sheets, merged_regions) = match format {
         TabularFormat::Xls => {
@@ -409,7 +409,7 @@ fn row_budget(limits: &IngestLimits) -> usize {
     limits.max_rows.saturating_add(2)
 }
 
-fn read_first_sheet<R>(
+fn read_first_sheet<'a, R>(
     workbook: &mut R,
     meta: &[calamine::Sheet],
     format: TabularFormat,
@@ -417,7 +417,7 @@ fn read_first_sheet<R>(
     wanted: Option<&str>,
 ) -> Result<SheetRead, TabularError>
 where
-    R: Reader<Cursor<Vec<u8>>>,
+    R: Reader<Cursor<&'a [u8]>>,
     R::Error: std::fmt::Display,
 {
     if meta.is_empty() {
@@ -557,7 +557,7 @@ struct SheetRead {
 /// densified, and only if its area fits [`IngestLimits::max_cells`]: a sheet whose few cells
 /// span a vast grid is refused as [`TabularError::SheetTooSparse`] instead of allocated.
 fn read_first_xlsx_sheet(
-    workbook: &mut calamine::Xlsx<Cursor<Vec<u8>>>,
+    workbook: &mut calamine::Xlsx<Cursor<&[u8]>>,
     meta: &[calamine::Sheet],
     format: TabularFormat,
     limits: &IngestLimits,

@@ -57,6 +57,7 @@
 /// `rmcp` minors would fail to exchange `ErrorData` at all.
 pub use rmcp;
 
+pub mod admission;
 pub mod blocking;
 
 pub mod discovery;
@@ -90,7 +91,9 @@ pub use error::{
 pub use governorates::{GOVERNORATES, Governorate, governorate, same_place};
 pub use id::{DocumentId, DocumentKind};
 pub use identity::{PROJECT_URL, ServerIdentity};
-pub use instrument::{Pacing, TOOL_DEADLINE, dispatch, dispatch_paced, dispatch_within};
+pub use instrument::{
+    Pacing, TOOL_DEADLINE, dispatch, dispatch_admitted, dispatch_paced, dispatch_within,
+};
 pub use portable::portable;
 pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};
 pub use text::{

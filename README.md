@@ -355,6 +355,7 @@ configure every server; [remote mode](#remote-mode) has its own, further down.
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at debug level, portal text included |
 | `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plain-HTTP request, so the two portals with no HTTPS cannot be reached |
 | `TN_DRIFT_BASELINE` | a file in the user's state folder | File recording each portal's shape, to detect a change between runs |
+| `TN_DRIFT_ACCEPT` | unset | `1` for one start: accept the portal changes it reports as the new normal (otherwise they are reported again at every start) |
 | `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only: a directory that keeps the cube catalogue across restarts |
 
 A server reads two more things from the environment. Its HTTP client honours the standard
@@ -383,6 +384,7 @@ It serves plain HTTP, so clients reach it through a proxy that adds HTTPS. Its s
 | `TN_MCP_ALLOWED_HOSTS` | loopback names | The names clients may address the server by (the `Host` header). Set it to the hostname clients use, or their requests are refused |
 | `TN_MCP_ALLOWED_ORIGINS` | none | Web pages allowed to call the server from a browser, written `https://app.example.org:443`. A request from any other origin gets 403 |
 | `TN_MCP_RPS`, `TN_MCP_BURST` | `10`, `20` | Requests per second and burst allowance for each token, and the same times the number of tokens for the whole server |
+| `TN_MCP_MAX_IN_FLIGHT`, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL`, `TN_MCP_MAX_FILES_HELD` | `32`, `16`, `4` | Tool calls in flight (all, and for one portal), and downloaded files held at once; the excess is refused with a retryable error |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Largest request body (4 MiB) |
 | `TN_MCP_BODY_SECONDS` | `30` | Total time a request body may take to arrive; zero is refused |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Time given to calls in flight at shutdown |

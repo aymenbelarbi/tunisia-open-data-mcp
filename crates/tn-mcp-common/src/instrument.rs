@@ -103,7 +103,7 @@ use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::model::{CallToolResponse, CallToolResult};
 use tn_mcp_security::Budget;
 use tn_observability::{CallId, Metrics, Outcome, tool_call_span};
-use tracing::Instrument as _;
+use tracing::{Instrument as _, Span};
 
 use crate::error::{ToolErrorKind, ToolFailure};
 use crate::progress;
@@ -195,6 +195,34 @@ pub async fn dispatch_paced<S>(
 where
     S: Send + Sync + 'static,
 {
+    dispatch_admitted(
+        server,
+        metrics,
+        router,
+        context,
+        pacing,
+        crate::admission::process(),
+    )
+    .await
+}
+
+/// [`dispatch_paced`] with the admission controller as a parameter, for tests that need
+/// limits of their own.
+///
+/// # Errors
+///
+/// As [`dispatch`].
+pub async fn dispatch_admitted<S>(
+    server: &str,
+    metrics: &Metrics,
+    router: &ToolRouter<S>,
+    context: ToolCallContext<'_, S>,
+    pacing: Pacing,
+    admission: &crate::admission::Admission,
+) -> Result<CallToolResponse, ErrorData>
+where
+    S: Send + Sync + 'static,
+{
     let deadline = pacing.deadline;
     let tool = context.name().to_owned();
     // Asked *before* dispatch, and used to keep unrecognised names out of the
@@ -203,6 +231,7 @@ where
     let declared = router.get(&tool);
     let known = declared.is_some();
     let accepted = declared.map(accepted_arguments).unwrap_or_default();
+    let validation_began = std::time::Instant::now();
     let mut context = context;
     let mut adjusted = Vec::new();
     let refused = declared.and_then(|declared| {
@@ -217,8 +246,36 @@ where
         )
     });
 
+    // A call over the in-flight cap, or over its portal's share, is refused here, before the
+    // tool runs and so before any request is made. Taken after the argument checks, so a
+    // call that was going to be refused anyway takes no place, and held until the answer
+    // is built (#161).
+    let portal = context
+        .arguments
+        .as_ref()
+        .and_then(|arguments| arguments.get("portal"))
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_owned);
+    let mut _place = None;
+    let refused = match refused {
+        Some(refused) => Some(refused),
+        None if known => match admission.try_enter(portal.as_deref()) {
+            Ok(permit) => {
+                _place = Some(permit);
+                None
+            }
+            Err(busy) => Some(busy),
+        },
+        None => None,
+    };
+
     let call = CallId::next();
     let span = tool_call_span(server, &tool, call);
+    // The checks above ran before the span existed; reported as its child all the same.
+    span.in_scope(|| {
+        tn_observability::stage_in(&Span::current(), "validate", None, validation_began).finish();
+    });
+    let mut in_flight = metrics.begin_call(&tool, known);
     let started = std::time::Instant::now();
 
     let cancelled = context.request_context.ct.clone();
@@ -278,7 +335,8 @@ where
     let result = noting(result, &adjusted);
     // Before the outcome is classified, so a refused oversize result is counted
     // as the tool error it becomes rather than as the success it was.
-    let result = within_budget(result, &tool, &Budget::default());
+    let (result, response_bytes) =
+        span.in_scope(|| within_budget_measured(result, &tool, &Budget::default()));
     let elapsed = started.elapsed();
     // A cancelled call is not a protocol error: the client did nothing wrong, and no
     // error reached it. Counted as one, it read on the dashboard as a broken client.
@@ -288,7 +346,8 @@ where
         classify(&result)
     };
 
-    metrics.record_call(&tool, known, outcome, elapsed);
+    in_flight.recorded();
+    metrics.record_call_sized(&tool, known, outcome, elapsed, response_bytes);
 
     let _entered = span.enter();
     let duration_ms = elapsed.as_millis();
@@ -689,32 +748,50 @@ fn panicked(
 /// `Budget::limit_rows` is a flag. The tools that *can* return less already do,
 /// per row, and say so with `Caveat::Truncated`; this is the backstop for the
 /// case none of them anticipated.
+#[cfg(test)]
 fn within_budget(
     result: Result<CallToolResponse, ErrorData>,
     tool: &str,
     budget: &Budget,
 ) -> Result<CallToolResponse, ErrorData> {
+    within_budget_measured(result, tool, budget).0
+}
+
+/// [`within_budget`] and the answer's serialised size in bytes, as the metrics record it:
+/// 0 for a protocol error or an answer that cannot be measured, the refusal's own size
+/// for a result that was too large.
+fn within_budget_measured(
+    result: Result<CallToolResponse, ErrorData>,
+    tool: &str,
+    budget: &Budget,
+) -> (Result<CallToolResponse, ErrorData>, u64) {
     let Ok(response) = result else {
-        return result;
+        return (result, 0);
     };
 
     // Only the completed arm carries a payload. `InputRequired` and `Task` are
     // the SEP-2662/2663 extensions, which no server in this family returns and
     // which hold a handle rather than data — there is nothing to bound.
     let CallToolResponse::Complete(ref complete) = response else {
-        return Ok(response);
+        return (Ok(response), 0);
     };
 
-    let Some(bytes) = serialized_len(complete, budget.max_response_bytes) else {
+    let serialising = tn_observability::stage("serialise");
+    let measured = serialized_len(complete, budget.max_response_bytes);
+    serialising.finish();
+    let Some(bytes) = measured else {
         // Not measurable, which means not serializable, which means the
         // transport is about to fail on it anyway. Passing it through leaves
         // that failure where it can be diagnosed rather than disguising it as a
         // budget problem.
-        return Ok(response);
+        return (Ok(response), 0);
     };
 
-    if budget.check_response_bytes(bytes).is_ok() {
-        return Ok(response);
+    let checking = tn_observability::stage("size_check");
+    let within = budget.check_response_bytes(bytes).is_ok();
+    checking.finish();
+    if within {
+        return (Ok(response), bytes as u64);
     }
 
     tracing::warn!(
@@ -723,7 +800,7 @@ fn within_budget(
         limit = budget.max_response_bytes,
         "refused a tool result larger than the response budget"
     );
-    ToolFailure::new(
+    let refused = ToolFailure::new(
         ToolErrorKind::BudgetExceeded,
         format!(
             "`{tool}` produced {bytes} bytes, over the {} byte limit for one tool call",
@@ -734,7 +811,12 @@ fn within_budget(
         "Narrow the request — a smaller `limit`, a `query` or a date range — and call again. \
          A partial JSON document is not a smaller answer, so this is refused rather than cut.",
     )
-    .into_tool_response()
+    .into_tool_response();
+    let refusal_bytes = match &refused {
+        Ok(CallToolResponse::Complete(complete)) => serialized_len(complete, usize::MAX),
+        _ => None,
+    };
+    (refused, refusal_bytes.unwrap_or(0) as u64)
 }
 
 /// Serialized size of a completed result, or `None` if it cannot be serialized.

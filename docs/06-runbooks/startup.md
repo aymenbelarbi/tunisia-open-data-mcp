@@ -22,7 +22,7 @@ single-portal binaries):
    returns: `datastore`, `dcat_json_interface`, `scheming_datasets`, and `spatial_query` or
    `spatial_metadata` (`crates/tn-ckan-client/src/capabilities.rs`). Two portals do not report
    `ckan_version`, so behaviour keys off capabilities, not a version number. Each answer is
-   compared with the baseline in `TN_DRIFT_BASELINE` and a difference is a drift signal.
+   compared with the baseline in `TN_DRIFT_BASELINE` and a difference is a drift signal. The baseline file is shared by the CKAN binaries and written under a lock; a reported difference is reported again at every start until you accept it with one start under `TN_DRIFT_ACCEPT=1` (see [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md#cross-restart-comparison)).
 
 The three servers that are not CKAN (`tn-ins-mcp`, `tn-environnement-mcp`,
 `tn-interieur-mcp`) make **no request at startup**: they discover lazily, because a ministry
@@ -113,6 +113,7 @@ What an operator actually sets:
 | `TN_MCP_TRANSPORT` | `stdio` | `http` for Streamable HTTP. Anything unrecognised falls back to `stdio`. |
 | `TN_LOG_FORMAT` | `human` on a terminal, `json` otherwise | `json` for structured logs, `human` for readable lines. Always stderr. |
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal-shape baselines are recorded |
+| `TN_DRIFT_ACCEPT` | unset | `1` for one start: accept reported capability changes as the new baseline |
 | `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only. Persists the catalogue and indicator dictionary. |
 | `RUST_LOG` | `info` | Standard `tracing` filter. The MCP library stays at `info` whatever it says |
 | `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request; the openculture and INS portals then cannot be reached |

@@ -65,8 +65,57 @@ impl Outcome {
     }
 }
 
+/// One bound of the latency histogram and the calls at or under it.
+///
+/// Cumulative, as a Prometheus `le` bucket is: a 5 ms call is counted in every bucket from
+/// `10` up, so the last one (`+Inf`) holds every call and the list reads in numeric order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LatencyBucket {
+    /// The bound in milliseconds, written `+Inf` for the last.
+    pub le_ms: String,
+    /// Calls that took this long or less.
+    pub count: u64,
+}
+
+/// Ends a call's `in_flight` count if the call is dropped unrecorded. See
+/// [`Metrics::begin_call`].
+#[derive(Debug)]
+pub struct InFlightGuard<'a> {
+    metrics: &'a Metrics,
+    key: String,
+    armed: bool,
+}
+
+impl InFlightGuard<'_> {
+    /// The call is about to be recorded, which ends its count itself.
+    pub fn recorded(&mut self) {
+        self.armed = false;
+    }
+}
+
+impl Drop for InFlightGuard<'_> {
+    fn drop(&mut self) {
+        if self.armed
+            && let Ok(mut tools) = self.metrics.tools.lock()
+            && let Some(stats) = tools.get_mut(&self.key)
+        {
+            stats.in_flight = stats.in_flight.saturating_sub(1);
+        }
+    }
+}
+
+fn empty_buckets() -> Vec<LatencyBucket> {
+    LATENCY_BUCKETS_MS
+        .iter()
+        .map(|&bound| LatencyBucket {
+            le_ms: bucket_label(bound),
+            count: 0,
+        })
+        .collect()
+}
+
 /// Cumulative statistics for one tool.
-#[derive(Debug, Default, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct ToolStats {
     /// Calls that answered.
     pub ok: u64,
@@ -80,9 +129,35 @@ pub struct ToolStats {
     pub total_micros: u64,
     /// Slowest single call.
     pub max_micros: u64,
-    /// Counts per `LATENCY_BUCKETS_MS`, cumulative-free (each call lands in
-    /// exactly one bucket).
-    pub latency_buckets_ms: BTreeMap<String, u64>,
+    /// Cumulative counts per `LATENCY_BUCKETS_MS`, in increasing bound order, every bound
+    /// present. See [`ToolStats::latency_quantile_bound_ms`] for how a percentile is read
+    /// from them.
+    pub latency_buckets_ms: Vec<LatencyBucket>,
+    /// Calls of this tool running right now: a gauge, from the start of dispatch to the
+    /// answer.
+    pub in_flight: u64,
+    /// Bytes of every answer, serialised, summed. Divide by [`ToolStats::calls`] for a
+    /// mean; a refused or failed call adds the size of its error answer.
+    pub response_bytes_total: u64,
+    /// The largest single answer, in bytes.
+    pub response_bytes_max: u64,
+}
+
+impl Default for ToolStats {
+    fn default() -> Self {
+        Self {
+            ok: 0,
+            tool_errors: 0,
+            protocol_errors: 0,
+            cancelled: 0,
+            total_micros: 0,
+            max_micros: 0,
+            latency_buckets_ms: empty_buckets(),
+            in_flight: 0,
+            response_bytes_total: 0,
+            response_bytes_max: 0,
+        }
+    }
 }
 
 impl ToolStats {
@@ -103,7 +178,28 @@ impl ToolStats {
         (calls > 0).then(|| self.total_micros as f64 / calls as f64 / 1_000.0)
     }
 
-    fn record(&mut self, outcome: Outcome, elapsed: Duration) {
+    /// The smallest recorded bound that at least `quantile` of the calls fit under, in
+    /// milliseconds: `Some(Some(250))` says the percentile is at most 250 ms and above the
+    /// bound before it. `Some(None)` says it is past the last finite bound (30 s); `None`
+    /// says nothing was recorded.
+    ///
+    /// An upper bound, not an estimate: the buckets do not say where in their width the
+    /// calls fell, so P95 can be placed in a bucket and no closer (#170).
+    #[must_use]
+    pub fn latency_quantile_bound_ms(&self, quantile: f64) -> Option<Option<u64>> {
+        let total = self.latency_buckets_ms.last().map_or(0, |b| b.count);
+        if total == 0 {
+            return None;
+        }
+        let wanted = (quantile.clamp(0.0, 1.0) * total as f64).ceil().max(1.0) as u64;
+        let bucket = self.latency_buckets_ms.iter().find(|b| b.count >= wanted)?;
+        Some(bucket.le_ms.parse().ok())
+    }
+
+    fn record(&mut self, outcome: Outcome, elapsed: Duration, response_bytes: u64) {
+        self.in_flight = self.in_flight.saturating_sub(1);
+        self.response_bytes_total = self.response_bytes_total.saturating_add(response_bytes);
+        self.response_bytes_max = self.response_bytes_max.max(response_bytes);
         match outcome {
             Outcome::Ok => self.ok += 1,
             Outcome::ToolError => self.tool_errors += 1,
@@ -116,15 +212,11 @@ impl ToolStats {
         self.max_micros = self.max_micros.max(micros);
 
         let millis = u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX);
-        let bound = LATENCY_BUCKETS_MS
-            .iter()
-            .find(|&&bound| millis <= bound)
-            .copied()
-            .unwrap_or(u64::MAX);
-        *self
-            .latency_buckets_ms
-            .entry(bucket_label(bound))
-            .or_insert(0) += 1;
+        for (bucket, &bound) in self.latency_buckets_ms.iter_mut().zip(&LATENCY_BUCKETS_MS) {
+            if millis <= bound {
+                bucket.count += 1;
+            }
+        }
     }
 }
 
@@ -132,7 +224,7 @@ fn bucket_label(bound: u64) -> String {
     if bound == u64::MAX {
         "+Inf".to_owned()
     } else {
-        format!("le_{bound}")
+        bound.to_string()
     }
 }
 
@@ -178,6 +270,16 @@ pub struct MetricsSnapshot {
     /// Of those, parses whose caller gave up at the deadline and which still run. When this
     /// reaches the slot count, spreadsheet and PDF reading is refused at once until one ends.
     pub parses_abandoned: u64,
+    /// Tool calls admitted and not yet answered. See [`crate::admission`].
+    pub tool_calls_in_flight: u64,
+    /// Calls refused at once because the in-flight cap, or one portal's share of it, was
+    /// reached (#161). Cumulative.
+    pub tool_calls_refused_busy: u64,
+    /// Bytes of downloaded files held in memory right now, from the end of a download
+    /// until its parse ends.
+    pub download_bytes_held: u64,
+    /// The most `download_bytes_held` has been since startup.
+    pub download_bytes_peak: u64,
 }
 
 impl MetricsSnapshot {
@@ -246,6 +348,41 @@ impl Metrics {
     /// strings would otherwise grow this map without bound. That is a memory
     /// exhaustion vector in a long-lived process, not a hypothetical.
     pub fn record_call(&self, tool: &str, known: bool, outcome: Outcome, elapsed: Duration) {
+        self.record_call_sized(tool, known, outcome, elapsed, 0);
+    }
+
+    /// A call of `tool` began. Paired with [`Self::record_call_sized`], which ends it, so
+    /// the tool's `in_flight` gauge rises and falls with the call.
+    pub fn call_started(&self, tool: &str, known: bool) {
+        let key = if known { tool } else { UNKNOWN_TOOL };
+        if let Ok(mut tools) = self.tools.lock() {
+            tools.entry(key.to_owned()).or_default().in_flight += 1;
+        }
+    }
+
+    /// [`Self::call_started`] as a guard: if the call's future is dropped before it was
+    /// recorded (the task aborted, the runtime shut down), the gauge still falls, so a call
+    /// that never reached [`Self::record_call_sized`] cannot leave `in_flight` raised.
+    /// Call [`InFlightGuard::recorded`] just before recording the call.
+    #[must_use]
+    pub fn begin_call(&self, tool: &str, known: bool) -> InFlightGuard<'_> {
+        self.call_started(tool, known);
+        InFlightGuard {
+            metrics: self,
+            key: if known { tool } else { UNKNOWN_TOOL }.to_owned(),
+            armed: true,
+        }
+    }
+
+    /// [`Self::record_call`] with the size of the answer, in serialised bytes.
+    pub fn record_call_sized(
+        &self,
+        tool: &str,
+        known: bool,
+        outcome: Outcome,
+        elapsed: Duration,
+        response_bytes: u64,
+    ) {
         let key = if known { tool } else { UNKNOWN_TOOL };
         let Ok(mut tools) = self.tools.lock() else {
             // A poisoned mutex means a panic inside `record`, which cannot
@@ -256,7 +393,7 @@ impl Metrics {
         tools
             .entry(key.to_owned())
             .or_default()
-            .record(outcome, elapsed);
+            .record(outcome, elapsed, response_bytes);
     }
 
     /// An attempt at an upstream request failed and is being retried. Called by
@@ -331,6 +468,10 @@ impl Metrics {
             rate_limited: self.rate_limited.load(Ordering::Relaxed),
             parse_slots_held: crate::PROCESS_PARSE_SLOTS.held(),
             parses_abandoned: crate::PROCESS_PARSE_SLOTS.abandoned(),
+            tool_calls_in_flight: crate::PROCESS_ADMISSION.in_flight(),
+            tool_calls_refused_busy: crate::PROCESS_ADMISSION.refused_busy(),
+            download_bytes_held: crate::PROCESS_ADMISSION.download_bytes(),
+            download_bytes_peak: crate::PROCESS_ADMISSION.download_bytes_peak(),
         }
     }
 
@@ -357,7 +498,12 @@ pub const UNKNOWN_TOOL: &str = "<unknown>";
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+    #![allow(
+        clippy::expect_used,
+        clippy::unwrap_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )]
 
     use super::*;
 
@@ -416,11 +562,97 @@ mod tests {
         metrics.record_call("slow", true, Outcome::Ok, Duration::from_secs(40));
 
         let snapshot = metrics.snapshot();
-        let fast = snapshot.tools.get("fast").unwrap();
-        assert_eq!(fast.latency_buckets_ms.get("le_10"), Some(&1));
+        let counts = |name: &str| -> Vec<u64> {
+            snapshot.tools[name]
+                .latency_buckets_ms
+                .iter()
+                .map(|b| b.count)
+                .collect()
+        };
+        assert_eq!(
+            counts("fast"),
+            vec![1; 7],
+            "under 10 ms is under every bound"
+        );
+        assert_eq!(
+            counts("slow"),
+            vec![0, 0, 0, 0, 0, 0, 1],
+            "only +Inf holds 40 s"
+        );
+    }
 
-        let slow = snapshot.tools.get("slow").unwrap();
-        assert_eq!(slow.latency_buckets_ms.get("+Inf"), Some(&1));
+    #[test]
+    fn buckets_are_listed_in_numeric_order_with_cumulative_counts() {
+        let metrics = Metrics::new();
+        for ms in [5, 20, 100, 100, 2_000, 60_000] {
+            metrics.record_call("t", true, Outcome::Ok, Duration::from_millis(ms));
+        }
+        let snapshot = metrics.snapshot();
+        let buckets = &snapshot.tools["t"].latency_buckets_ms;
+        let bounds: Vec<&str> = buckets.iter().map(|b| b.le_ms.as_str()).collect();
+        assert_eq!(bounds, ["10", "50", "250", "1000", "5000", "30000", "+Inf"]);
+        let counts: Vec<u64> = buckets.iter().map(|b| b.count).collect();
+        assert_eq!(counts, [1, 2, 4, 4, 5, 5, 6]);
+        assert!(
+            counts.windows(2).all(|pair| pair[0] <= pair[1]),
+            "cumulative"
+        );
+        // The JSON keeps the order too: an array, not a map that sorts its keys.
+        let json = serde_json::to_value(&snapshot.tools["t"]).unwrap();
+        assert_eq!(json["latency_buckets_ms"][2]["le_ms"], "250");
+    }
+
+    #[test]
+    fn a_percentile_is_the_bound_of_the_bucket_it_falls_in() {
+        let metrics = Metrics::new();
+        for ms in [5, 20, 100, 100, 2_000, 60_000] {
+            metrics.record_call("t", true, Outcome::Ok, Duration::from_millis(ms));
+        }
+        let snapshot = metrics.snapshot();
+        let stats = &snapshot.tools["t"];
+        assert_eq!(stats.latency_quantile_bound_ms(0.5), Some(Some(250)));
+        assert_eq!(stats.latency_quantile_bound_ms(0.83), Some(Some(5_000)));
+        assert_eq!(
+            stats.latency_quantile_bound_ms(0.99),
+            Some(None),
+            "past 30 s"
+        );
+        assert_eq!(ToolStats::default().latency_quantile_bound_ms(0.5), None);
+    }
+
+    #[test]
+    fn a_call_dropped_before_it_was_recorded_does_not_leave_in_flight_raised() {
+        let metrics = Metrics::new();
+        let mut finished = metrics.begin_call("t", true);
+        let abandoned = metrics.begin_call("t", true);
+        assert_eq!(metrics.snapshot().tools["t"].in_flight, 2);
+        drop(abandoned);
+        assert_eq!(metrics.snapshot().tools["t"].in_flight, 1);
+        finished.recorded();
+        metrics.record_call_sized("t", true, Outcome::Ok, Duration::from_millis(1), 1);
+        drop(finished);
+        assert_eq!(metrics.snapshot().tools["t"].in_flight, 0);
+    }
+
+    #[test]
+    fn response_bytes_and_in_flight_follow_a_call() {
+        let metrics = Metrics::new();
+        metrics.call_started("t", true);
+        metrics.call_started("t", true);
+        assert_eq!(metrics.snapshot().tools["t"].in_flight, 2);
+        metrics.record_call_sized("t", true, Outcome::Ok, Duration::from_millis(1), 700);
+        let stats = metrics.snapshot().tools["t"].clone();
+        assert_eq!((stats.in_flight, stats.response_bytes_total), (1, 700));
+        metrics.record_call_sized("t", true, Outcome::Ok, Duration::from_millis(1), 300);
+        let stats = metrics.snapshot().tools["t"].clone();
+        assert_eq!(
+            (
+                stats.in_flight,
+                stats.response_bytes_total,
+                stats.response_bytes_max
+            ),
+            (0, 1_000, 700)
+        );
     }
 
     #[test]
@@ -431,8 +663,11 @@ mod tests {
 
         let snapshot = metrics.snapshot();
         let stats = snapshot.tools.get("edge").unwrap();
-        assert_eq!(stats.latency_buckets_ms.get("le_10"), Some(&1));
-        assert_eq!(stats.latency_buckets_ms.get("le_50"), Some(&1));
+        assert_eq!(
+            stats.latency_buckets_ms[0].count, 1,
+            "10 ms is at the bound"
+        );
+        assert_eq!(stats.latency_buckets_ms[1].count, 2);
     }
 
     #[test]

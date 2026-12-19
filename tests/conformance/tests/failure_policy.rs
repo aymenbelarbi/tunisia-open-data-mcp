@@ -50,6 +50,10 @@ fn nothing_claims_an_automatic_fallback_between_portals() {
     let mut files = Vec::new();
     markdown_sources(&root.join("docs"), &mut files);
     files.push(root.join("README.md"));
+    // The release-notes preambles are published on every release page, and the examples are
+    // what a new user copies: both said it until 2026-12-19, outside what this test read.
+    markdown_sources(&root.join(".github"), &mut files);
+    markdown_sources(&root.join("examples"), &mut files);
     rust_sources(&root.join("servers"), &mut files);
     rust_sources(&root.join("crates"), &mut files);
     let mut found = Vec::new();

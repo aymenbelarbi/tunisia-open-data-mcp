@@ -31,6 +31,10 @@ use crate::tls::{self, TlsProfile};
 /// hostile or broken upstream.
 pub const DEFAULT_MAX_RESPONSE_BYTES: u64 = 32 * 1024 * 1024;
 
+/// How long a request waits for the rate limiter by default. At five requests a second
+/// this is a queue of about a hundred, far past a normal burst.
+const DEFAULT_MAX_QUEUE_WAIT: Duration = Duration::from_secs(20);
+
 /// How a portal client behaves.
 #[derive(Debug, Clone)]
 pub struct PortalClientConfig {
@@ -44,6 +48,10 @@ pub struct PortalClientConfig {
     pub request_timeout: Duration,
     /// Cap on a single response body.
     pub max_response_bytes: u64,
+    /// The longest one request waits for this process's rate limiter before it is given up
+    /// on, so a burst of waiters fails fast instead of queueing until the request's whole
+    /// budget (#161). Counted inside the retry budget, never beyond it.
+    pub max_queue_wait: Duration,
     /// Retry behaviour.
     pub retry: RetryPolicy,
     /// Value sent in `User-Agent`.
@@ -116,6 +124,7 @@ impl Default for PortalClientConfig {
             connect_timeout: Duration::from_secs(10),
             request_timeout: Duration::from_secs(60),
             max_response_bytes: DEFAULT_MAX_RESPONSE_BYTES,
+            max_queue_wait: DEFAULT_MAX_QUEUE_WAIT,
             retry: RetryPolicy::default(),
             user_agent: concat!("tn-gov-data-mcp/", env!("CARGO_PKG_VERSION")).to_owned(),
             observer: None,
@@ -413,6 +422,22 @@ impl PortalClient {
         url: &Url,
         body: Option<(&'static str, String)>,
     ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
+        // One stage for the whole request, attempts, waits and rate-limit queue included;
+        // the retries inside log their own lines. Named by host, never by path (#170).
+        let host = url.host_str().unwrap_or_default().to_owned();
+        tn_observability::staged(
+            "upstream_fetch",
+            Some(&host),
+            self.send_with_retry_inner(url, body),
+        )
+        .await
+    }
+
+    async fn send_with_retry_inner(
+        &self,
+        url: &Url,
+        body: Option<(&'static str, String)>,
+    ) -> Result<(Vec<u8>, String, String, BTreeMap<String, String>), HttpError> {
         let host = self.allowlist.check(url)?;
 
         // Decided by the **URL's host** wherever the family knows that host, rather than
@@ -458,13 +483,22 @@ impl PortalClient {
             // Marked for a caller that budgets its job: time spent here is this
             // process's own queue, not the portal's silence (#256).
             crate::queue::set_waiting(true);
+            let queue_ends = tokio::time::Instant::now() + self.config.max_queue_wait;
             let waited = tokio::time::timeout_at(
-                deadline,
+                deadline.min(queue_ends),
                 self.limiter
                     .until_ready_with_jitter(Jitter::up_to(Duration::from_millis(50))),
             )
             .await;
             crate::queue::set_waiting(false);
+            // Queued past its own limit, with budget left: not the portal's silence and
+            // not worth another wait in the same queue (#161).
+            if waited.is_err() && queue_ends < deadline {
+                return Err(HttpError::QueueWaitExceeded {
+                    host,
+                    waited_secs: self.config.max_queue_wait.as_secs(),
+                });
+            }
 
             let observer = self.config.observer.as_deref();
             let outcome = if waited.is_ok() {

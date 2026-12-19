@@ -78,7 +78,9 @@ impl From<&HttpError> for ToolFailure {
             | HttpError::PlaintextNotPermitted { .. }
             | HttpError::PlaintextRefused { .. } => ToolErrorKind::HostNotAllowed,
 
-            HttpError::ResponseTooLarge { .. } => ToolErrorKind::BudgetExceeded,
+            HttpError::ResponseTooLarge { .. } | HttpError::QueueWaitExceeded { .. } => {
+                ToolErrorKind::BudgetExceeded
+            }
 
             // A broken chain or a malformed body is not something the caller
             // chose and not something a retry fixes, but it *is* a property of
@@ -104,6 +106,9 @@ impl From<&HttpError> for ToolFailure {
 
         let failure = Self::new(kind, message);
         match error {
+            HttpError::QueueWaitExceeded { .. } => failure
+                .retryable()
+                .suggesting("This server is busy with that portal; try again in a minute."),
             HttpError::Transport { .. }
             | HttpError::UpstreamServerError { .. }
             | HttpError::RetryBudgetExhausted { .. }

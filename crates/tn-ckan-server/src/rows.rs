@@ -653,8 +653,13 @@ pub async fn read_tabular(
                 // Read with the file, after the format and the URL were accepted, and kept
                 // with the entry: a cached read then costs no `package_show` either.
                 let terms = resource_terms(&client, &profile_for_refresh, &resource).await;
+                // Taken before the download and kept until the parse ends, so the files
+                // that wait for a parsing slot are a few, not one per caller (#161).
+                let mut held = tn_mcp_common::admission::process().hold_file().await?;
                 let bytes = downloads.fetch(&url).await?;
+                held.holding(bytes.len());
                 let table = tn_mcp_common::off_the_workers("parsing the spreadsheet", move || {
+                    let _held = held;
                     tn_tabular::parse_sheet(&bytes, format, &parse_with, wanted.as_deref())
                         .map_err(ToolFailure::from)
                 })
@@ -695,6 +700,7 @@ pub async fn read_tabular(
 
     // Every text cell in a file downloaded from a government portal, plus the
     // sheet and column names the file declares.
+    let sanitising = tn_observability::stage("sanitise");
     let mut clean = Sanitiser::new(Budget::default());
     let window: Vec<Vec<serde_json::Value>> =
         tn_mcp_common::slice_page(&table.rows, offset, limit)?
@@ -722,6 +728,7 @@ pub async fn read_tabular(
         .collect();
     // After the last field has been through, not before.
     caveats.extend(text_caveats(&clean));
+    sanitising.finish();
 
     let result = TabularResult {
         portal: profile.id,
@@ -1032,7 +1039,11 @@ pub async fn read_pdf(
             )
         })?;
         let terms = resource_terms(&client, &profile_for_refresh, &resource).await;
+        // Bounded like a spreadsheet's download; the permit ends with the download, since
+        // the file is then kept by the cache, which bounds what it holds (#161).
+        let mut held = tn_mcp_common::admission::process().hold_file().await?;
         let bytes = fetching.fetch(&url).await?;
+        held.holding(bytes.len());
         Ok(HeldPdf {
             bytes,
             url: url.to_string(),
@@ -1072,9 +1083,11 @@ pub async fn read_pdf(
     // returns and, until 2026-08-04, the only one that carried the label
     // without the treatment: the caveat said "untrusted" and the pages were
     // forwarded exactly as `lopdf` produced them.
+    let sanitising = tn_observability::stage("sanitise");
     let mut clean = Sanitiser::new(Budget::default());
     let pages: Vec<String> = text.pages.iter().map(|p| clean.text(p)).collect();
     caveats.extend(text_caveats(&clean));
+    sanitising.finish();
 
     let result = PdfResult {
         portal: profile.id,

@@ -69,6 +69,7 @@ Shared by both modes:
 | `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request, so the two portals that serve no HTTPS (openculture, INS) cannot be reached; `list_portals` reports them with `reachability` `refused`. Unset, they are reached in plaintext and every affected result says so |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included; unset, it stops at `info` whatever `RUST_LOG` says. See [OBSERVABILITY.md](OBSERVABILITY.md) |
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal fingerprints persist; see `OBSERVABILITY.md` |
+| `TN_DRIFT_ACCEPT` | unset | Set to `1` for one start to record the capability changes it reports as the new baseline; until then a reported change is reported again at every start |
 | `TN_INS_CACHE_DIR` | unset | `tn-ins-mcp` only: persist the catalogue of INS cubes (78 on 2026-08-01) across restarts |
 | `TN_MCP_TRANSPORT` | `stdio` | `http` selects remote mode |
 
@@ -136,6 +137,9 @@ removed before the first release (ADR-0001, ADR-0007), and a start with
 | `TN_MCP_BURST` | `20` | Requests allowed at once |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Oversized POSTs get `413` |
 | `TN_MCP_BODY_SECONDS` | `30` | Total time a request body may take to arrive, counted from the end of its headers. Zero is refused. The ten-second limit below still applies to each pause; this one stops a client that sends a byte every few seconds. Server work after the body is in is not counted. The default is a first value, not a measured one: set it from real request sizes and durations |
+| `TN_MCP_MAX_IN_FLIGHT` | `32` | Tool calls in flight at once, all portals together. A call over it is refused at once with a retryable `budget_exceeded` that says the limit was reached; nothing runs and no portal is contacted. Read by every server, stdio included. See [Admission limits](#admission-limits) |
+| `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` | `16` | The share of that limit one portal (the call's `portal` argument, or the server's own portal) may use, so a portal that never answers cannot take every place |
+| `TN_MCP_MAX_FILES_HELD` | `4` | Downloaded spreadsheets and PDFs held at once, from before the download to the end of the parse: at most that many times the 32 MiB body limit is resident while files wait for one of the two parsing slots. A caller waits 15 s for a place, then is refused, retryable |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
 
 Two limits are fixed rather than set, because a limit that has to be found and set is one
@@ -367,6 +371,26 @@ with a single owner, so two tenants would share a cache with no isolation
 between them. Shared hosting needs a design pass first — and one cache volume
 per replica, never a shared directory, which would break the single-owner
 refresh rule.
+
+
+### Admission limits
+
+Beyond the request rate, three limits bound what a process accepts at once (#161). They
+are the first measured guesses, not tuned values; set them after measuring your own host.
+
+- **Calls in flight**: `TN_MCP_MAX_IN_FLIGHT` (32) in all, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` (16)
+  for one portal. The excess is refused before the tool runs, with a retryable
+  `budget_exceeded` error whose message says which limit was reached. No class of call has
+  priority over another (ADR-0012).
+- **Files held**: `TN_MCP_MAX_FILES_HELD` (4). The spreadsheet's download used to finish
+  before the caller asked for a parsing slot, so ten callers held ten files while two were
+  parsed; now a place is taken before the download starts.
+- **The wait for a portal's rate limit** is cut at 20 s: a request still queued then fails with
+  a retryable `budget_exceeded` error, without being sent and without counting against the portal.
+
+The metrics snapshot reports `tool_calls_in_flight`, `tool_calls_refused_busy`,
+`download_bytes_held` and `download_bytes_peak` ([`OBSERVABILITY.md`](OBSERVABILITY.md)). A value that is not
+a positive whole number is ignored, with a warning, and the default is used.
 
 ## Packaging notes
 
