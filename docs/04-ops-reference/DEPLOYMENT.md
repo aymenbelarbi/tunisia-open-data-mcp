@@ -197,9 +197,10 @@ The reasons behind two of the defaults:
 - **The bind is loopback.** Exposing the port to a network should be something
   someone typed. When you do, a warning is logged saying so.
 - **The rate limit tracks what the *portals* can absorb**, not what this process
-  could serve. `tn-http` governs each portal at 2–4 requests per second, and
-  unthrottled probing has already taken the INS portal down once during this
-  project.
+  could serve. The HTTP client holds each portal host to 5 requests a second, except
+  `catalog.data.gov.tn` at 10 and `dataportal.ins.tn` at 2; the evidence for each rate is in
+  [`ENDPOINT-REFERENCE.md`](ENDPOINT-REFERENCE.md#which-tool-calls-which-endpoint).
+  Unthrottled probing has already taken the INS portal down once during this project.
 
 ### Endpoints
 
