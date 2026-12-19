@@ -45,7 +45,9 @@ When a portal drifts, update in this order:
   the tree, a superseded figure goes into `SUPERSEDED_NUMBERS` as a number rather than as
   one spelling of it, and the README's fenced sections are read by the release packaging.
   The rules and their reasons are in `tests/conformance/tests/documented_counts.rs` and
-  `tests/conformance/tests/archive_readme.rs`.
+  `tests/conformance/tests/archive_readme.rs`. A figure in text a model reads (instructions, tool
+  descriptions, result caveats) carries its date (`dated_figures.rs`) and is recomputed from the
+  constant or fixture it came from (`quoted_figures.rs`); a new one adds a row there, or goes.
 - **A change to a tool's arguments or output updates the tool reference.** Its
   [conventions and per-tool tables](docs/04-ops-reference/TOOL-REFERENCE.md#conventions-and-exceptions)
   say what `limit` counts, the order, the continuation, which output fields may be

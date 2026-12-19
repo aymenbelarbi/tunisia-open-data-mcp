@@ -136,6 +136,55 @@ pub struct Subject {
     pub caveat: Option<&'static str>,
 }
 
+/// What the agridata schema survey found, as quoted in the result caveat that says the
+/// tables are not reconciled. The caveat is built from these numbers, so a re-survey changes
+/// one place (#264).
+#[derive(Debug, Clone, Copy)]
+pub struct SchemaSurvey {
+    /// Distinct schemas among the surveyed resources.
+    pub distinct_schemas: u32,
+    /// Resources surveyed.
+    pub resources: u32,
+    /// When, as `YYYY-MM-DD`.
+    pub measured: &'static str,
+}
+
+/// The survey behind "these tables are not reconciled with one another".
+pub const SCHEMA_SURVEY: SchemaSurvey = SchemaSurvey {
+    distinct_schemas: 309,
+    resources: 360,
+    measured: "2026-08-03",
+};
+
+/// What the cooperatives survey found, as quoted in [`COOPERATIVES`]' caveat. The caveat is a
+/// `const` string and cannot be formatted from these; `the_cooperatives_caveat_quotes_its_survey`
+/// fails when the two differ (#264).
+#[derive(Debug, Clone, Copy)]
+pub struct CooperativeSurvey {
+    /// Governorates that published a cooperative dataset.
+    pub governorates: u32,
+    /// Governorates in Tunisia.
+    pub governorates_in_total: u32,
+    /// Datasets in the subject.
+    pub datasets: u32,
+    /// Tables returned among them.
+    pub tables: u32,
+    /// Producing organisations among those.
+    pub organisations: u32,
+    /// When, as `YYYY-MM-DD`.
+    pub measured: &'static str,
+}
+
+/// The survey behind [`COOPERATIVES`]' caveat.
+pub const COOPERATIVE_SURVEY: CooperativeSurvey = CooperativeSurvey {
+    governorates: 13,
+    governorates_in_total: 24,
+    datasets: 16,
+    tables: 9,
+    organisations: 6,
+    measured: "2026-08-17",
+};
+
 /// Crop, livestock and fisheries output. 403 datasets, measured 2026-08-03.
 pub const CROP_PRODUCTION: Subject = Subject {
     label: "crop production",
@@ -644,10 +693,12 @@ pub async fn find_tables(
     // a caller comparing two of these tables needs to know they were not
     // reconciled.
     result = result.with_caveat(Caveat::PartialCoverage {
-        detail: "these tables are not reconciled with one another: a survey on 2026-08-03 \
-                 found 309 distinct schemas across 360 resources, with the crop and the unit \
-                 written into column names rather than into a shared vocabulary"
-            .to_owned(),
+        detail: format!(
+            "these tables are not reconciled with one another: a survey on {} found {} \
+             distinct schemas across {} resources, with the crop and the unit written into \
+             column names rather than into a shared vocabulary",
+            SCHEMA_SURVEY.measured, SCHEMA_SURVEY.distinct_schemas, SCHEMA_SURVEY.resources
+        ),
     });
 
     Ok(result)
@@ -658,6 +709,28 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// #264: the survey figures a caveat quotes are the ones held in the constants.
+    #[test]
+    fn the_cooperatives_caveat_quotes_its_survey() {
+        let s = COOPERATIVE_SURVEY;
+        let caveat = COOPERATIVES
+            .caveat
+            .expect("the cooperatives subject has one");
+        for needle in [
+            format!(
+                "on {}, {} of Tunisia's {} governorates",
+                s.measured, s.governorates, s.governorates_in_total
+            ),
+            format!(
+                "Measured {}: {} datasets in the subject, {} tables returned, {} producing \
+                 organisations",
+                s.measured, s.datasets, s.tables, s.organisations
+            ),
+        ] {
+            assert!(caveat.contains(&needle), "`{needle}` is not in: {caveat}");
+        }
+    }
 
     #[test]
     fn the_agridata_table_tools_document_the_window_they_apply() {

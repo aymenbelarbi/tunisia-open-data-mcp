@@ -172,6 +172,26 @@ impl DatastoreCoverage {
     }
 }
 
+/// How many of a sample of PDF resources had a real text layer, as the `read_pdf_resource`
+/// description quotes it. Held here so the quoted figure has one source, which
+/// `quoted_figures.rs` in the conformance suite compares with the description (#264).
+#[derive(Debug, Clone, Copy)]
+pub struct PdfTextSample {
+    /// Sampled PDFs with a text layer.
+    pub with_text: u32,
+    /// PDFs sampled.
+    pub sampled: u32,
+    /// When, as `YYYY-MM-DD`.
+    pub measured: &'static str,
+}
+
+/// The sample behind "23 of 35 sampled on 2026-12-07".
+pub const PDF_TEXT_LAYER_SAMPLE: PdfTextSample = PdfTextSample {
+    with_text: 23,
+    sampled: 35,
+    measured: "2026-12-07",
+};
+
 /// Static configuration for one portal.
 ///
 /// Everything here is a measured fact about the portal rather than a

@@ -2202,7 +2202,28 @@ pub(crate) mod tests {
 
         let instructions = info.instructions.expect("instructions");
         // The three facts a model most needs before its first call.
-        assert!(instructions.contains("3.7%"), "coverage reality");
+        // The coverage figures are the profile's own measurement, not frozen text (#264): the
+        // percentage, its sample size's date and the portal each belongs to.
+        let figure = |id| {
+            let coverage = PortalProfile::of(id).datastore_coverage;
+            let DatastoreCoverage::Measured { measured, .. } = coverage else {
+                unreachable!("{id} has no measurement")
+            };
+            (coverage.share_percent().expect("measured"), measured)
+        };
+        let (national, national_date) = figure(PortalId::DataGovTn);
+        assert!(
+            instructions.contains(&format!(
+                "Only {national:.1}% of the national catalog was DataStore-queryable when \
+                 counted on {national_date}"
+            )),
+            "the national coverage sentence does not match the profile: {instructions}"
+        );
+        let (agri, agri_date) = figure(PortalId::Agridata);
+        assert!(
+            instructions.contains(&format!("roughly {agri:.0}% in a {agri_date} sample")),
+            "the agridata coverage sentence does not match the profile: {instructions}"
+        );
         assert!(instructions.contains("harvests"), "the fallback portal");
         assert!(
             instructions.contains("untrusted"),

@@ -60,7 +60,7 @@ ministry's own access-to-information reports.
 Five things to know before you rely on it:
 
 1. This is an archive more than a live feed. Most of the catalogue was published between \
-2013 and 2015, and the newest dataset of any kind dates from 2022. Quote the coverage \
+2013 and 2015, and on 2026-08-17 the newest dataset of any kind dated from 2022. Quote the coverage \
 dates this server returns rather than implying the figures are current.
 2. Every dataset carries its own table with its own column names. Nothing is normalised \
 across datasets, so read the column names each one returns instead of assuming a shape.
