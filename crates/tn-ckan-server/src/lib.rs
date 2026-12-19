@@ -47,6 +47,8 @@ mod catalog;
 mod climate;
 mod columns;
 mod fanout;
+#[cfg(test)]
+mod partial_answers;
 mod places;
 mod profile;
 mod registry;
