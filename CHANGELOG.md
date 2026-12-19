@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Changed — the deployment guide and the observability reference edited into plain words (#434)
+
+`docs/04-ops-reference/DEPLOYMENT.md` and `docs/04-ops-reference/OBSERVABILITY.md` got the same hand edit as the eight documents of #432, 39 wording edits in all.
+
+- **What changed.** Asides set off by dashes became commas, brackets or their own sentence, and staged openings and filler words were cut. No section moved and no setting, default or limit changed.
+- **Two corrections.** The metrics section of `OBSERVABILITY.md` announced three choices and lists four; it now says four. The `uptime_seconds` row of its counter table had dashes for its meaning and its source; it now says the counter holds the seconds since the process started.
+- **No fact lost.** A comparison of every number, date, identifier and link target in the old and new text of each document found nothing missing.
+- **Measured** with the copy checker, in flags per 100 words, before and after: `DEPLOYMENT.md` 1.65 and 0.65; `OBSERVABILITY.md` 1.91 and 0.53. The score points at passages to re-read; a low score does not prove a document is clear.
+
+### Fixed — numbers and dates are read by one shared parser in every crate (#314)
+
+Spreadsheet cells, climate readings, INS values, place coordinates, Interior capital coordinates and Interior division counts now all read text through `tn_mcp_common::number`, and climate dates through `tn_mcp_common::date`, instead of five separate conversions. A value that is refused has a named reason (`ambiguous`, `percent`, `non_finite`, `code`, `not_a_number`, `empty`) and the portal's text is kept beside it. What changes: INS values read a comma decimal and space-grouped thousands (an ambiguous `1,234` and a percent cell stay text with no value, and an exponent such as `1E3` is no longer read as a number); Arabic-Indic digits read as digits, so a column of them is typed `integer` or `float`; a coordinate with a comma decimal is read as a decimal whatever follows the comma; division counts accept thousands grouped by spaces. `get_climate_observations` now compares `from` and `to` as dates, so a `to` of a year, month or day covers all of it whichever separator the portal uses, and it reports `unreadable_dates`, the rows whose `Date` is not a readable date (left out when `from` or `to` is given, named in a caveat). The output schema gains that one field. The grammar is in `docs/07-reference/value-conventions.md`. A `from` or `to` that has the date shape but is not a real date (`2019-13`, `2019-02-30`) is refused with the same message as any other malformed bound.
+
+### Added — an INS point with no value says why, and a page records which value states each source shows (#358)
+
+`get_ins_observations` points whose `value` is null now carry `value_state` when the portal's text says so: `empty` for a blank, `unknown` for a bare `n/a`, `N/A`, `null` or `-`. A point with a number or other text carries none, and the raw text stays in `raw_value` as before. `not_applicable` and `suppressed` are never written, because no source documents such a marker. The new page `docs/07-reference/value-states.md` lists, per source family, the recorded fixture that shows each of the five states or `not observed`, and a conformance test opens each fixture to check it. The output schema of the INS tool gains the one optional field.
+
+### Added — a glossary and a crosswalk, with a test that every output term is defined (#359)
+
+Two new reference pages: `docs/07-reference/glossary.md` defines the words the tools' answers use as enumerated values (caveat tags, field classes, outcomes, portal reachability and source statuses, frequencies, coverage kinds and the five value states), and lists the first source-only terms the product passes through without defining. `docs/07-reference/crosswalk.md` records how two institutions' words relate, with one of five relations, evidence and a `reviewed` or `unresolved` status. The first entries are the climate stations' `Température` and `HC Air temperature` (related, reviewed) and the two Interior delegation datasets, 264 listed and 274 counted (related, unresolved; the current legal count is left to qualified review). A conformance test fails when an output schema gains an enumerated value with no glossary entry.
+
+### Test: the MCP wire behaviour inherited from the SDK is pinned over raw HTTP (#172)
+
+A new test file, `crates/tn-mcp-remote/tests/wire.rs`, starts the real remote edge and speaks to it with a plain HTTP client and a raw socket: the required-header rejection (`-32020`), the unsupported-version error (`-32022`), the status of each refusal, no `Mcp-Session-Id` in any answer, `405` for `GET` and `DELETE` on `/mcp`, `resultType` on call and list results, the `serverInfo` entry in the `server/discover` `_meta`, and cancellation of a running call when the client closes its connection. An SDK upgrade that changes any of these now fails a test. `docs/01-program/COMPATIBILITY.md` lists the observed answers.
+
+### Test: a second MCP client and the single-portal binaries are covered (#173)
+
+`tests/second-client/run.mjs` drives the TypeScript SDK (1.32.3) through `initialize`, `tools/list` and one `tools/call` of `list_portals` against the real `tn-opendata-mcp` over stdio and over the HTTP edge, with every portal blackholed; the recorded run and how to repeat it are in `docs/07-reference/SECOND-CLIENT-RUN.md`. It is a pre-release step, not part of the CI gate. The protocol and portability suites that check every advertised tool (names, descriptions, annotations, both schemas, schema subset, closed schemas, Rust paths) and the tool-list size budget now also run over `tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp`, so an unannotated tool in a filtered list fails a test.
+
+### Documentation: protocol-feature support and client-capability behaviour, checked by tests (#174)
+
+`docs/01-program/COMPATIBILITY.md` has a table of every MCP server and client feature (supported, declined for v1, deprecated or not supported) with what a client observes and the test that shows it, a section on how the servers treat clients with different capabilities, and a statement of the oldest revision served (`2024-11-05`). A new conformance test connects a client declaring every capability to all four servers at all five revisions and asserts tool lists and tool results identical to a client declaring none and no request sent by the server; tests fail when a declared server capability, a row of the capability register or a feature of the specification has no table row, when a named test does not exist, or when the stated oldest revision differs from the first one the simulation suite covers.
+
 ### Changed — eight documents edited into plain words (#432)
 
 After the README, eight documents were edited by hand: `SECURITY.md`, `CONTRIBUTING.md`, `docs/01-program/ARCHITECTURE.md`, `docs/01-program/COMPATIBILITY.md`, `docs/01-program/SECURITY-MODEL.md`, `docs/04-ops-reference/ENDPOINT-REFERENCE.md`, `docs/04-ops-reference/KNOWN-LIMITATIONS.md` and `docs/06-runbooks/troubleshooting.md`.
