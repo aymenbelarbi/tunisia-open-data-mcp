@@ -8,7 +8,12 @@
 //! row. The checker is exercised on text that breaks the rule, so a guard that stopped
 //! looking would fail here rather than pass quietly.
 
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 use tn_conformance::root;
 

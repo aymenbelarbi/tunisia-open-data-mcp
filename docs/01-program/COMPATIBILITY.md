@@ -438,11 +438,11 @@ decision 8):
 |---|---|---|---|
 | Claude Desktop | stdio | none needed | **Expected to work, no dated test recorded.** [`examples/claude-desktop/`](../../examples/claude-desktop/); [log](../07-reference/CLIENT-VERIFICATION.md#claude-desktop) |
 | Cursor | stdio | none needed | **Expected to work, no dated test recorded.** [`examples/cursor/`](../../examples/cursor/); [log](../07-reference/CLIENT-VERIFICATION.md#cursor) |
-| Any stdio client | stdio | none needed | **Expected to work.** No credential, no port; the flagship path |
+| Any stdio client | stdio | none needed | **Expected to work.** [`examples/generic-stdio/`](../../examples/generic-stdio/); no credential, no port; the flagship path |
 | A hosted connector, token | Streamable HTTP | bearer | **Expected to work.** [`examples/hosted/`](../../examples/hosted/); exercised over real HTTP by `tn-mcp-remote`'s `edge.rs` |
 | A hosted connector, no auth | Streamable HTTP | none | **Cannot connect, not targeted.** Public mode was removed before the first release; the server answers `401` without a bearer token |
 | A client requiring OAuth 2.1 | Streamable HTTP | OAuth | **Not supported, not targeted.** See below |
-| A deep-research client | either | either | **Expected to work.** Every server offers `search` and `fetch` with the single string argument that contract fixes |
+| A deep-research client | either | either | **Expected to work.** [`examples/generic-stdio/`](../../examples/generic-stdio/), [`examples/hosted/`](../../examples/hosted/); every server offers `search` and `fetch` with the single string argument that contract fixes |
 | An HTTP+SSE-only client | HTTP+SSE | — | **Not supported, not targeted**, and will not be. See below |
 
 ### Long calls: progress, cancellation, and a deadline

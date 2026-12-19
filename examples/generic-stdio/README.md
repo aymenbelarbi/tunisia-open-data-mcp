@@ -1,0 +1,33 @@
+# Any other stdio client
+
+A client that starts MCP servers itself and talks to them over standard input and output
+needs one entry: the path to the program. No credential, no port, no environment variable.
+
+[`mcp.json`](mcp.json) is that entry in the `mcpServers` shape that most clients read
+(Claude Desktop, Cursor and many others use it). Where a client wants the file is in its own
+documentation; look for "MCP servers" in its settings.
+
+## One line
+
+Where the client has no file and takes a command, give it the program and no arguments:
+
+```sh
+/usr/local/bin/tn-opendata-mcp
+```
+
+Claude Code is such a client: `claude mcp add --transport stdio --scope user tn-opendata -- /usr/local/bin/tn-opendata-mcp`.
+
+## Checking
+
+Ask the client to list its MCP servers or tools. `tn-opendata` should appear with its tools,
+and `list_portals` should answer with the state of each portal. If the client shows nothing,
+run the program in a terminal: it prints a startup line to stderr and waits on stdin, which
+is correct. The requests in [`examples/cli/`](../cli/README.md) tell a server fault from a
+client fault.
+
+## What is and is not known
+
+This file was not written from a given client's documentation, and no client has been run
+with it. The state of each client is in the
+[client verification log](../../docs/07-reference/CLIENT-VERIFICATION.md#generic-stdio).
+Do **not** set `TN_MCP_TRANSPORT=http` here: the client starts the server over stdio.
