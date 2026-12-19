@@ -1,6 +1,6 @@
 # Releasing without GitHub Actions
 
-Version 1.0.0 is the first release and 1.1.0 the second. Both were built and checked on a
+Version 1.0.0 was the first release. It and every release since were built and checked on a
 maintainer's machine by one script, `scripts/release-local.sh`. The script publishes nothing: the tag, the
 GitHub release and the upload are a separate step, below, taken by the owner. `release.yml` and `tag.yml` stay in
 the repository for a day when runners are available, but they are not the route of record

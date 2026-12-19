@@ -150,19 +150,21 @@ release notes list it:
 | 2026-12-19 | The remote edge limits the total time a request body may take to arrive | #297 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The remote edge refuses zero limits, trims the transport value and pauses after accept failures | #298 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The hosted example ships no token, and the server refuses placeholder tokens | #248 | every step passed; the counts are in the pull request |
+| 2026-12-19 | **Version 1.2.0 is cut**: the workspace version, the changelog section and the README say 1.2.0 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
 
 ## What is next
 
-As of 2026-12-19, version 1.1.0 is cut: it holds everything merged after 1.0.0, including the
-rewritten README (#405) and the document corrections (#406). Version 1.0.0 was cut and built on
+As of 2026-12-19, version 1.2.0 is cut: it holds everything merged after 1.1.0, mostly
+remote-mode hardening and the tool-contract reference. Version 1.1.0, cut and built the same
+day, holds the rewritten README (#405) and the document corrections (#406). Version 1.0.0 was cut and built on
 2026-12-18. Every priority 1 issue that an engineer can close is merged.
 
 - The owner publishes the release pages with the commands in
   [`release-local.md`](../06-runbooks/release-local.md); #55 records the commit and the
-  files of each version, and stays open until the Releases page lists them. Neither v1.0.0
-  nor v1.1.0 is published as of 2026-12-19.
-- A new version is cut after each batch of merged issues: a patch version when no result
-  or argument changes, a minor version when results gain fields.
+  files of each version, and stays open until the Releases page lists them. No version
+  is published as of 2026-12-19.
+- A new version is cut after each batch of merged issues: a patch version when it holds
+  only fixes, a minor version when results gain fields or remote mode gains settings.
 - Issues that were merged in part and stay open, with what is left written on each: the
   Linux ARM archive (#395), the cap on simultaneous per-item reads (#160), the ceiling on
   climate paging (#188). The filter for person-level columns (#231) stays unstarted until a
