@@ -241,6 +241,7 @@ release notes list it:
 | 2026-12-19 | Text a client or a portal sent can no longer forge a log line | #222 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Every tool is classed as platform or domain | #356 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Two conformance tests no longer leave a gap or a stray directory | #311 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The contributor guide lists what a tool change touches | #192 | every step passed; the counts are in the pull request |
 
 ## What is next
 

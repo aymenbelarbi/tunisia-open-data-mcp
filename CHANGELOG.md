@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added — the contributor guide lists what a tool change touches (#192)
+
+`CONTRIBUTING.md` has a section "Adding or renaming a tool". After the six questions it already asked, it now holds two tables.
+
+- **What a tool change touches:** eleven places, from the golden surface file to the changelog, each with the test or script that fails when it is missed.
+- **Rules for names, descriptions and arguments:** fifteen rules. Eleven are held by a named test and four are marked as convention, which the reviewer checks.
+- The pull request template links to the section. `tests/conformance/tests/contributor_guide.rs` fails when the heading or a table goes, and when the section names a test that is not defined where it says.
+
+### Fixed — the description length rule measures the author's words (#192)
+
+Every tool whose answer carries source terms gets one sentence appended to its description, 183 characters long. The test that requires a description of at least 80 characters counted that sentence, so a two-word description passed it. The test now measures the description without the appended sentence. No shipped description changes: the shortest has 196 characters of its own.
+
 ### Fixed — text a client or a portal sent can no longer forge a log line (#222)
 
 In the human log format, a value recorded as written was written exactly as it came. The tool name of a call is such a value, and it is logged before it is checked against the tool list. A client that sent a tool name holding a line break got a second log line the server never wrote, and a terminal escape in the name reached the operator's terminal.
