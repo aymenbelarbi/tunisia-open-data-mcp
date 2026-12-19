@@ -66,7 +66,9 @@
 //! - **XML parsing is XXE-safe.** This is untrusted XML arriving over plaintext
 //!   HTTP — the worst combination in the family.
 //! - **Attribution is mandatory.** No observation may be returned without it;
-//!   the observation type is unconstructable without an attribution.
+//!   attribution is enforced where a series is built
+//!   (`AttributedSeries::build`) and by the schema test
+//!   `no_tool_can_emit_an_observation_without_attribution`.
 //! - **Upstream text is dirty.** Cube names contain literal `&#x9;` tab
 //!   entities and descriptions contain mojibake. Normalise for display; never
 //!   let a decoding failure drop a whole response.

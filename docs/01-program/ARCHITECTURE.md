@@ -65,7 +65,7 @@ what actually distinguishes them:
 | Implementation | Binaries | State it holds |
 |---|---|---|
 | `tn-ckan-server` | 5 — the bundled `tn-opendata-mcp` and four single-portal debug builds | One parsed-spreadsheet cache. Discovery and row queries hold nothing between calls. |
-| `tn-ins-client`'s server | `tn-ins-mcp` | Catalogue and dimension-element caches; disk when `TN_INS_CACHE_DIR` is set, memory otherwise — 67 KB and 2.3 MB from a slow portal. |
+| `tn-ins-client`'s server | `tn-ins-mcp` | Catalogue and dimension-element caches; only the catalogue goes to disk when `TN_INS_CACHE_DIR` is set, the dimension elements (the indicator dictionary) stay in memory — 67 KB and 2.3 MB from a slow portal. |
 | `tn-html-crawl`'s interior server | `tn-interieur-mcp` | A dataset index and a page cache; the portal has no API, so the index is the product. |
 | `tn-html-crawl`'s environment server | `tn-environnement-mcp` | A workbook list and parsed workbooks. |
 

@@ -88,7 +88,9 @@ each carrying `Period`, `UNITS` and one attribute per dimension, with the value 
 Two consequences for the model. `Attribution` is mandatory on every data-bearing response,
 so `AttributedSeries::build` is the only constructor and an observation cannot exist
 without it. And an unrecognised `<Dimension Id>` is dropped rather than rejected, so
-dimension ids are resolved from the cube and never accepted as tool arguments — see
+the indicator and region dimensions are resolved from the cube, and any other dimension id
+a caller names in `filters` is checked against the cube's declared dimensions by
+`Selection::validate_against` and refused if unknown — see
 [`KNOWN-LIMITATIONS.md`](./KNOWN-LIMITATIONS.md).
 
 ## Domain models, as built

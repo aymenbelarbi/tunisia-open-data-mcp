@@ -174,7 +174,7 @@ Stateful where the cost is real:
 
 | Cache | Where | Policy |
 |---|---|---|
-| INS catalogue and indicator dictionary | `tn-ins-client` | Disk when `TN_INS_CACHE_DIR` is set, memory otherwise. 67 KB + 2.3 MB from a slow portal. |
+| INS catalogue and indicator dictionary | `tn-ins-client` | Catalogue: disk when `TN_INS_CACHE_DIR` is set, memory otherwise. Indicator dictionary: memory only. 67 KB + 2.3 MB from a slow portal. |
 | Parsed spreadsheets | `tn-ckan-server`, `tn-html-crawl` | Memory, TTL from `tn_cache::policy::presets` |
 | Culture and transport resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml` | Committed, not cached — revalidated by a live test |
 

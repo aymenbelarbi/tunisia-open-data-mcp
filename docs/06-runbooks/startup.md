@@ -114,7 +114,7 @@ What an operator actually sets:
 | `TN_LOG_FORMAT` | `human` on a terminal, `json` otherwise | `json` for structured logs, `human` for readable lines. Always stderr. |
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal-shape baselines are recorded |
 | `TN_DRIFT_ACCEPT` | unset | `1` for one start: accept reported capability changes as the new baseline |
-| `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only. Persists the catalogue and indicator dictionary. |
+| `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only. Persists the cube catalogue only; the indicator dictionary is always held in memory. |
 | `RUST_LOG` | `info` | Standard `tracing` filter. The MCP library stays at `info` whatever it says |
 | `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request; the openculture and INS portals then cannot be reached |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included. For a protocol diagnosis only |

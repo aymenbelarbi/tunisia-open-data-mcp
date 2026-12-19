@@ -1,6 +1,6 @@
 //! The INS MCP server.
 //!
-//! Four tools over all four WebApi operations: discovery — which of the 78
+//! Six tools over all four WebApi operations: discovery — which of the 78
 //! cubes exists, what each measures, and the exact key and attribution for any
 //! of 7,361 indicators — and the observations themselves.
 //!
@@ -905,10 +905,9 @@ impl InsMcpServer {
             selection = selection.with(dimension.clone(), element.clone());
         }
 
-        // Belt and braces: the dimensions above came from the cube, so this
-        // cannot fail today. It is here because the consequence of it ever
-        // failing is a 29 MB response, and a check that costs nothing is worth
-        // keeping between the caller and that.
+        // The indicator and region dimensions came from the cube, but `filters` ids are the
+        // caller's. The consequence of an unknown id is a 29 MB response, because the
+        // portal drops the constraint, so every id is checked here before the request.
         let available: Vec<String> = cube.dimensions.iter().map(|d| d.id.clone()).collect();
         selection.validate_against(&available).map_err(to_failure)?;
 
