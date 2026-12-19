@@ -125,6 +125,7 @@ the current facts.
 | [`ADR-0012`](../05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md) | The performance objectives, the deadline, and how they are measured. |
 | [`ADR-0013`](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md) | How personal data in relayed portal rows is treated. |
 | [`ADR-0014`](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md) | Why a table preview page is served to clients that support MCP Apps. |
+| [`ADR-0015`](../05-architecture/decisions/ADR-0015-multi-identifier-operations-and-per-call-caps.md) | Which operations take several identifiers, and the per-call caps. |
 
 ## Change the code
 
