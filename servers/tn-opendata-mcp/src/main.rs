@@ -2,8 +2,10 @@
 //!
 //! This is the default artifact, serving all four CKAN portals from one
 //! process. That matters beyond convenience: because the national catalog
-//! harvests the sector portals, a bundled server can answer from a sibling when
-//! one portal is down, which a single-portal binary cannot.
+//! harvests the sector portals, when one portal is down the error can name the
+//! national catalog as a place to try, which a single-portal binary cannot. The
+//! server never re-runs the call there itself; the caller does (failure
+//! semantics in `docs/01-program/COMPATIBILITY.md`).
 //!
 //! The four per-portal binaries exist for debugging and specialist installs.
 //!

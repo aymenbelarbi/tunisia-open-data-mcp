@@ -10,7 +10,7 @@
 //! invisible.
 //!
 //! So these are an **adapter, not a replacement**. `search_tunisian_open_data`
-//! knows about DataStore coverage, format filters and portal fallback;
+//! knows about DataStore coverage and format filters;
 //! `search` knows a query string. Every named tool stays exactly as it was, and
 //! their descriptions say which to prefer — a model given both should be
 //! choosing the specific one, and only a client that can *only* call these two

@@ -136,8 +136,9 @@ their own binary because they share no client with the CKAN four: `tn-ins-mcp`
 `tn-interieur-mcp` (`opendata.interieur.gov.tn`).
 
 The bundle is not merely convenient — because the national catalog harvests the sector
-portals, it can answer from a sibling when one portal is down, which a single-portal binary
-cannot.
+portals, when one portal is down its error can name the national catalog as a place to try,
+which a single-portal binary cannot. The server does not re-run the call there; the caller
+does ([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)).
 
 ## 6. Tool surface
 
@@ -205,6 +206,7 @@ tests/
         ├── drift_report.rs
         ├── drift_signals_emitted.rs
         ├── english_queries.rs
+        ├── failure_policy.rs
         ├── field_classes.rs
         ├── handshake_examples.rs
         ├── instrumentation.rs

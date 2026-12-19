@@ -351,8 +351,9 @@ revalidated is in
 ### Copies in the national catalog
 
 The national catalog harvests the sector portals, so it usually holds a copy of what they
-publish. That is why `tn-opendata-mcp` can often answer from the national catalog when a
-sector portal is down. A copy says it is one: on 2026-12-11, 1,440 of the national catalog's
+publish. That is why the error for a down sector portal suggests the national catalog: the
+assistant repeats the call with `portal` set, and the server never does it for it
+([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)). A copy says it is one: on 2026-12-11, 1,440 of the national catalog's
 datasets were copies, and `get_dataset_metadata` says so for each. For the 271 copied from
 openculture and agridata it also names the portal and id of the original and the call that
 reads it there; for the other 1,169 it names the host they came from. A copy can have other
@@ -424,5 +425,6 @@ serves.
 | `tn-transport-mcp` | 13 | those eleven, plus `find_transport_stops`, `find_taxi_lines` |
 | `tn-openculture-mcp` | 13 | those eleven, plus `find_cultural_sites`, `find_cultural_events` |
 
-A single-portal program cannot answer from a sibling portal when its own is down;
-`tn-opendata-mcp` often can.
+When its own portal is down a single-portal program has no sibling to name;
+`tn-opendata-mcp`'s error can name the national catalog or the other portals that are up.
+Neither re-runs the call itself.

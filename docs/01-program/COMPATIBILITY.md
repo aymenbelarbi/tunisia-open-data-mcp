@@ -175,6 +175,72 @@ Two consequences of that revision shape the code:
 - **Deterministic catalogs.** `tools/list` returns the same order every time, so
   client-side and prompt caches stay stable.
 
+## Failure semantics
+
+What a server does when a portal does not answer, written once
+([ADR-0006](../05-architecture/decisions/ADR-0006-result-paging-completeness-and-failure-semantics.md),
+option F1). Each rule names the test that holds it. The per-tool detail of paging and
+arguments is in the [tool reference](../04-ops-reference/TOOL-REFERENCE.md).
+
+1. **Retry.** The HTTP client retries a transient failure of one request (a reset
+   connection, a 5xx, a rate-limit answer with a `Retry-After` it is willing to honour) with
+   exponential backoff and full jitter: five attempts by default, eight for
+   `registre.data.gov.tn`, and one request, its retries and waits included, ends at 270
+   seconds (`crates/tn-http/src/retry.rs`; tests `default_allows_four_retries_after_the_first_attempt`,
+   `a_host_with_its_own_retry_budget_is_one_this_family_contacts`, and the budget tests in
+   `crates/tn-http/tests/retry_budget.rs`). Nothing else is retried: a refusal, a
+   not-found, a file over its size limit is returned as it is.
+2. **Stale cache.** A cached value past its freshness window but inside its grace period is
+   served, labelled with a `stale` caveat carrying its age, when the refresh fails or has
+   not answered after 20 seconds. A value is cached only when complete; a partial one is
+   never stored (`a_stale_but_complete_value_is_served_when_a_refresh_fails`,
+   `there_is_no_way_to_publish_a_partial_value` in `crates/tn-cache/tests/cache.rs`;
+   `a_stale_value_is_served_at_the_deadline_while_one_refresh_continues_and_fills_the_cache`
+   in `crates/tn-cache/tests/refresh_deadline.rs`). Catalogue metadata and DataStore rows
+   are not cached at all, and the place listings are held five minutes and never served
+   stale ([`cache-refresh.md`](../06-runbooks/cache-refresh.md)).
+3. **Partial result.** A tool that combines several sources may return what it has, on one
+   condition: the answer says what is missing, in a `partial_coverage` caveat and, for the
+   tools that have it, a `source_status` entry per source with status `failed`, `timed_out`,
+   `no_data` or `refused`. A partial answer is a success, never an error. ADR-0006 also
+   decides a `completeness` field and a machine-readable `reason` on the caveat; neither
+   exists in the code yet, so a client reads `partial_coverage` and `source_status`.
+4. **Failure.** When no source answered, or the only source did not, the call is a tool
+   error: `portal_unavailable`, `retryable: true`, naming each source and why
+   (`search_is_a_retryable_error_naming_every_portal_when_none_answered`). Where every
+   source refused the same argument, that argument error is returned instead
+   (`the_same_refusal_from_every_portal_is_returned_as_it_is`).
+5. **No automatic fallback between portals.** No code path re-runs a call on another
+   portal. A `portal_unavailable` error may *suggest* one: the national catalog, which
+   harvests the sector portals and usually holds a copy of their datasets, or the other
+   portals that are up. The calling model repeats the call with `portal` set; the server
+   does not. An answer read from a copy says so (`partial_coverage` naming the original),
+   so provenance never claims the sector portal answered when the national catalog did.
+   Tests: `a_down_portal_points_at_the_harvester_that_has_a_copy`,
+   `when_the_harvester_itself_is_down_the_remaining_portals_are_named`,
+   `with_everything_down_no_false_alternative_is_offered`,
+   `a_shortcut_over_a_down_portal_offers_no_portal_to_try` (all in
+   `crates/tn-ckan-server/src/registry.rs`) and
+   `a_shortcut_over_a_down_portal_says_there_is_no_fallback` (`crates/tn-ckan-server/src/server.rs`).
+   A labelled automatic fallback would need its own decision record first; none exists.
+   `tests/conformance/tests/failure_policy.rs` fails when a document or source file claims
+   one, and when this section names a test that does not exist.
+
+### Partial or fail, tool by tool
+
+| Tool | One source down | Several sources, some down | Test |
+|---|---|---|---|
+| `search` (`tn-opendata-mcp`) | not applicable | the hits of the portals that answered, the others named in `source_status` (`failed`, `timed_out`) and a `partial_coverage` caveat; none answered is a retryable `portal_unavailable` | `search_names_the_portal_that_failed_beside_the_one_that_answered`, `search_names_the_portal_that_timed_out_beside_the_one_that_answered` |
+| `list_portals` | the portal is listed as unavailable with its reason | never fails | `list_portals_reports_downed_portals_as_partial_coverage` |
+| `get_ins_observations` | `portal_unavailable` | an indicator with no series among several is named in `source_status` (`no_data`) and a caveat; all empty is an outcome of its own | `an_indicator_with_no_series_among_several_is_named` |
+| `get_administrative_divisions` | the join needs the governorate list: a source missing governorates is refused | answers from the datasets that respond; a dataset that did not answer is named and its total is absent, never zero | `a_dataset_that_did_not_answer_is_named_and_the_other_three_still_join`, `a_source_that_joins_to_nothing_is_absent_rather_than_zero` |
+| `list_climate_stations` | `portal_unavailable` | a station whose vocabulary query failed is still listed and counted with the kind of failure | `a_station_that_failed_is_named_with_the_kind_of_failure` |
+| `get_climate_observations` | `portal_unavailable` | a later page that fails ends the paging; the rows already read are kept and the failure named | `a_failed_older_page_keeps_the_rows_read_and_names_the_failure` |
+| `find_taxi_lines` | `portal_unavailable` | resources that did not answer are counted in a caveat with the kind of failure | `a_taxi_line_that_failed_is_counted_with_the_kind_of_failure` |
+| `find_cultural_sites`, `find_cultural_events`, `find_transport_stops` | `portal_unavailable` | rows without a name or coordinates are left out and counted with the reason | `dropped_rows_are_counted_with_their_reasons` |
+| `find_crop_production_data`, `find_water_resource_data`, `find_agricultural_cooperatives` | `portal_unavailable` | resources that did not answer a schema query are counted in a caveat | `an_agridata_table_that_failed_is_counted_with_the_kind_of_failure` |
+| every other tool | `portal_unavailable` (retryable), `not_found` or the specific refusal | not applicable | `flaky_portals_become_readable_retryable_tool_errors` in `crates/tn-http/src/mcp.rs` |
+
 ## Semantic versioning, with tools as API
 
 The tool surface **is** the public API, and it is versioned as one:
