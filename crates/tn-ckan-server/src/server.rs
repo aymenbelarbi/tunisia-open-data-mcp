@@ -4463,7 +4463,7 @@ pub(crate) mod tests {
         const DATASET: &str = "11111111-1111-4111-8111-111111111111";
         const CALLERS: usize = 12;
         // The test says nothing unless more callers ask than there are permits.
-        assert!(DEFAULT_MAX_FILES_HELD < CALLERS);
+        const { assert!(DEFAULT_MAX_FILES_HELD < CALLERS) };
         // About 1 MiB: 'row,value' lines of fixed width.
         let mut csv = String::from("a,b\n");
         while csv.len() < 1024 * 1024 {
