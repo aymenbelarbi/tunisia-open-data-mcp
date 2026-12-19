@@ -132,7 +132,7 @@ Keep declared coverage, actual coverage, and availability flags separate.
 - `refreshcatalogue`
 
 ## 6. Security and rate limiting
-- Public keyless source, served over plain HTTP only (port 443 resets); every result carries a `plaintext_transport` caveat, and `TN_REFUSE_PLAINTEXT=1` refuses the portal.
+- Public keyless source, served over plain HTTP only (port 443 resets); every result carries a `plaintext_transport` caveat, and `TN_REFUSE_PLAINTEXT=1` refuses the portal, and remote mode refuses it unless `TN_REFUSE_PLAINTEXT=0`.
 - Rate limit 2 req/s, burst 3, with a 180-second request timeout, because `GetData` calls take minutes and return up to 29 MB (`RateProfile::for_host` in `crates/tn-http/src/rate.rs`).
 - XML parsing must be XXE-safe.
 - Validate response structure before mapping.
@@ -159,7 +159,9 @@ Keep declared coverage, actual coverage, and availability flags separate.
   not a file, because `Cache::open` takes a single-owner lockfile inside it. Unset, the
   catalogue lives in memory and is refetched on the next start; it is opt-in so a
   stdio server spawned by a desktop client does not scatter state through a home
-  directory uninvited.
+  directory uninvited. The directory is created `0700`; an existing one that belongs to another
+  user or that group or others can write to is refused and the catalogue stays in memory
+  (ADR-0009; `docs/04-ops-reference/DEPLOYMENT.md`).
 
 `TN_INS_BASE_URL`, `TN_INS_RPS` and `TN_INS_CATALOGUE_CACHE_PATH` were specified and are **not implemented**:
 the portal host is a compiled security control and the rate limit is a portal profile in `tn-http`, and the cache path became

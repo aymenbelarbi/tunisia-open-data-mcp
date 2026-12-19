@@ -56,8 +56,12 @@ silently: every result that crossed the network in the clear carries a
 logs it. A deployment that must send nothing in the clear sets `TN_REFUSE_PLAINTEXT=1`:
 every plaintext request is then refused before it is sent, so those two portals cannot be
 reached at all. Until 2026-12-08 this paragraph said operators had to opt *in* to
-plaintext; no such switch existed, and plaintext was the default (DOC-21). The default is
-unchanged; the switch is the opt-out.
+plaintext; no such switch existed, and plaintext was the default (DOC-21). Over stdio the default is
+unchanged; the switch is the opt-out. **Remote mode (`TN_MCP_TRANSPORT=http`) refuses by
+default**: unset, or any value but exactly `0`, refuses every plaintext request, and only an
+operator who sets `TN_REFUSE_PLAINTEXT=0` accepts a query leaving the server in the clear.
+The server logs a warning at start when it is `0`, and names a value that is neither `0` nor
+`1` (such as `false`), which refuses.
 
 **One host answers every path with HTTP 200 and an HTML body.** `www.agridata.tn` cannot be
 distinguished from a working API by status code alone, which is why it is excluded from the

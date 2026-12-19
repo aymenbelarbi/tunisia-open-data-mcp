@@ -62,26 +62,55 @@ pub struct PortalClientConfig {
     pub observer: Option<std::sync::Arc<dyn crate::TransportObserver>>,
     /// Refuse every plaintext `http` request, to the two portals that serve no HTTPS
     /// included, with [`HttpError::PlaintextRefused`]. Defaults to whether the operator
-    /// set `TN_REFUSE_PLAINTEXT=1` — see [`plaintext_refused`] — so every client in the
+    /// set `TN_REFUSE_PLAINTEXT` (or run in remote mode) — see [`plaintext_refused`] — so every client in the
     /// process follows one decision; a test sets it directly.
     pub refuse_plaintext: bool,
 }
 
-/// Whether a `TN_REFUSE_PLAINTEXT` value refuses plaintext: only exactly `1`.
+/// Whether a `TN_REFUSE_PLAINTEXT` value refuses plaintext, in the given mode (#371,
+/// ADR-0009).
 ///
-/// Opt-out rather than opt-in, so a deployment that never heard of the variable keeps
-/// reaching the two plaintext portals as before — the rule `COMPATIBILITY.md` sets for a
-/// new variable. Only `1`, so the decision is the operator's and unambiguous.
+/// **Over stdio** the default is to reach the two plaintext portals, with a caveat on every
+/// result, as before: only exactly `1` refuses. The rule `COMPATIBILITY.md` sets for a new
+/// variable is that a deployment that never heard of it behaves as it did.
+///
+/// **In remote mode** the default is to refuse: anything but exactly `0` refuses, so unset,
+/// empty and a typo all keep the server from sending a query in the clear, and only an
+/// operator who wrote `0` accepts it. The server is then reachable by clients the operator
+/// does not control, which is where a request in the clear matters.
 #[must_use]
-pub fn refuses_plaintext(value: Option<&str>) -> bool {
-    value == Some("1")
+pub fn refuses_plaintext(value: Option<&str>, remote: bool) -> bool {
+    if remote {
+        value != Some("0")
+    } else {
+        value == Some("1")
+    }
 }
 
-/// Whether this process refuses plaintext, read from `TN_REFUSE_PLAINTEXT` once.
+/// Whether a `TN_MCP_TRANSPORT` value selects remote mode, read as the servers read it:
+/// `http`, in any case, spaces ignored. Anything else is stdio.
+#[must_use]
+pub fn is_remote_transport(value: Option<&str>) -> bool {
+    value.is_some_and(|v| v.trim().eq_ignore_ascii_case("http"))
+}
+
+/// The refusal decision from the two variables' values: `TN_REFUSE_PLAINTEXT` and
+/// `TN_MCP_TRANSPORT`.
+#[must_use]
+pub fn plaintext_policy(refuse: Option<&str>, transport: Option<&str>) -> bool {
+    refuses_plaintext(refuse, is_remote_transport(transport))
+}
+
+/// Whether this process refuses plaintext, read from `TN_REFUSE_PLAINTEXT` and
+/// `TN_MCP_TRANSPORT` once.
 #[must_use]
 pub fn plaintext_refused() -> bool {
-    static REFUSED: LazyLock<bool> =
-        LazyLock::new(|| refuses_plaintext(std::env::var("TN_REFUSE_PLAINTEXT").ok().as_deref()));
+    static REFUSED: LazyLock<bool> = LazyLock::new(|| {
+        plaintext_policy(
+            std::env::var("TN_REFUSE_PLAINTEXT").ok().as_deref(),
+            std::env::var("TN_MCP_TRANSPORT").ok().as_deref(),
+        )
+    });
     *REFUSED
 }
 
@@ -103,8 +132,8 @@ fn log_plaintext_host(host: &str, refused: bool) {
     if refused {
         tracing::warn!(
             host,
-            "this portal serves no HTTPS and TN_REFUSE_PLAINTEXT=1 refuses plaintext, so \
-             every request to it will be refused"
+            "this portal serves no HTTPS and this deployment refuses plaintext (TN_REFUSE_PLAINTEXT; \
+             remote mode refuses unless TN_REFUSE_PLAINTEXT=0), so every request to it will be refused"
         );
     } else {
         tracing::info!(

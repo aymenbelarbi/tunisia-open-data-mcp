@@ -529,6 +529,11 @@ the openculture portal offline for every deployment on upgrade — a breaking ch
 by the rule above. `TN_LOG_UNTRUSTED`, added the same day, follows the rule: unset
 is the safe outcome.
 
+The exception is narrowed for remote mode (#371, ADR-0009, 2026-12-13): there the absence of
+`TN_REFUSE_PLAINTEXT` is the safe outcome too, because a remote server refuses plaintext
+unless the operator writes `0`. Over stdio the default is unchanged. A remote deployment that
+needs openculture or INS sets `TN_REFUSE_PLAINTEXT=0`.
+
 ### Fourteen variables the specs asked for and this family does not offer
 
 Four specs' § 8 named per-portal overrides for endpoint, request rate, cache lifetime and

@@ -729,7 +729,7 @@ impl CkanMcpServer {
             envelope = envelope.with_caveat(Caveat::PartialCoverage {
                 detail: format!(
                     "{} of {} portals are refused by this deployment ({}): they serve no \
-                     HTTPS, and plaintext HTTP is refused here (TN_REFUSE_PLAINTEXT=1), so \
+                     HTTPS, and plaintext HTTP is refused here (TN_REFUSE_PLAINTEXT; remote mode refuses by default), so \
                      their datasets cannot be reached. Asking again will not change that.",
                     refused.len(),
                     portals.len(),

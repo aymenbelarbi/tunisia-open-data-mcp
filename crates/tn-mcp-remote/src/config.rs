@@ -300,6 +300,7 @@ impl RemoteConfig {
     /// | `TN_MCP_ALLOWED_ORIGINS` | none: every request carrying an `Origin` is refused |
     /// | `TN_MCP_DRAIN_SECONDS` | `20` |
     /// | `TN_MCP_BODY_SECONDS` | `30`; how long a request body may take to arrive, zero refused |
+    /// | `TN_REFUSE_PLAINTEXT` | read by `tn-http`: remote mode refuses plaintext portals unless it is `0` (#371); only noted here |
     ///
     /// # Errors
     ///
@@ -308,10 +309,7 @@ impl RemoteConfig {
     /// default token is not an option this function offers, and neither is serving
     /// without one.
     pub fn from_env() -> Result<Self, ConfigError> {
-        Self::resolve_with(
-            |key| std::env::var(key).ok(),
-            |path| std::fs::read_to_string(path).map_err(|e| e.to_string()),
-        )
+        Self::resolve_with(|key| std::env::var(key).ok(), crate::tokens::read_checked)
     }
 
     /// [`Self::from_env`] with the environment injected.
@@ -351,6 +349,9 @@ impl RemoteConfig {
             token_file = Some(path.trim().to_owned());
         }
         refuse_removed_public_mode(&get)?;
+        if let Some(notice) = plaintext_notice(get("TN_REFUSE_PLAINTEXT").as_deref()) {
+            tracing::warn!("{notice}");
+        }
 
         let entries = crate::tokens::parse(&text)?;
         let tokens = entries.iter().map(|e| e.token.clone()).collect();
@@ -423,6 +424,25 @@ impl RemoteConfig {
     #[must_use]
     pub const fn is_publicly_bound(&self) -> bool {
         !self.bind.ip().is_loopback()
+    }
+}
+
+/// What to say at start-up about `TN_REFUSE_PLAINTEXT` in remote mode (#371): remote mode
+/// refuses plaintext portals unless the value is exactly `0`, so `0` is said out loud, and
+/// a value that is neither `0` nor `1` is named, because it refuses, which may not be what
+/// its writer meant (`false`, `no`).
+fn plaintext_notice(value: Option<&str>) -> Option<String> {
+    match value {
+        Some("0") => Some(
+            "TN_REFUSE_PLAINTEXT=0: this remote server will reach the portals that serve no \
+             HTTPS (openculture, INS) in plaintext, queries included"
+                .to_owned(),
+        ),
+        Some(other) if !other.is_empty() && other != "1" => Some(format!(
+            "TN_REFUSE_PLAINTEXT is `{other}`, which is not `0`: remote mode refuses plaintext \
+             portals for every value but `0`"
+        )),
+        _ => None,
     }
 }
 
@@ -571,6 +591,16 @@ mod tests {
                 assert!(err.to_string().contains(variable), "{err}");
             }
             assert!(RemoteConfig::resolve(env(&[token, (variable, "5")])).is_ok());
+        }
+    }
+
+    /// #371: `0` and an unrecognised value are said at start; unset, empty and `1` are not.
+    #[test]
+    fn the_plaintext_switch_is_reported_when_it_is_off_or_unclear() {
+        assert!(plaintext_notice(Some("0")).is_some_and(|n| n.contains("plaintext")));
+        assert!(plaintext_notice(Some("false")).is_some_and(|n| n.contains("`false`")));
+        for quiet in [None, Some(""), Some("1")] {
+            assert_eq!(plaintext_notice(quiet), None, "{quiet:?}");
         }
     }
 

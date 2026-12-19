@@ -49,7 +49,7 @@ use tn_mcp_security::{Budget, Sanitiser};
 use crate::error::CrawlError;
 use crate::interieur::{
     DatasetSummary, EXPECTED_DATASETS, HOST, InterieurClient, LISTING_PAGE, LISTING_PAGES, Locale,
-    MAX_LISTING_PAGES, ROWS_PER_PAGE, parse_detail_in, parse_listing, stated_total,
+    MAX_LISTING_PAGES, ROWS_PER_PAGE, is_soft_404, parse_detail_in, parse_listing, stated_total,
 };
 
 const INSTRUCTIONS: &str = "\
@@ -502,13 +502,10 @@ impl InterieurMcpServer {
         Parameters(args): Parameters<DeepSearchArgs>,
     ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
         let needle = tn_mcp_common::fold(&args.query);
-        // `SearchHits` is `{ results }` and nothing else, on purpose: a deep-research
-        // client reads that array by position, and the contract has no place to put a
-        // caveat. So this is the one path in this server that cannot say the catalogue it
-        // searched came from a cache the portal would not refresh — `fetch` can, and does,
-        // because `FetchedDocument` carries `metadata`. Named rather than silently
-        // dropped, so that the gap is a decision on the record and not an oversight
-        // repeated.
+        // `SearchHits` has no envelope, so the cache age reaches the caller through each
+        // hit's `retrieved_at`: the time the index was fetched, as on every other tool
+        // (#380). A past-window index has no caveat slot here; `search_interior_datasets`
+        // carries the stale caveat.
         let (rows, catalogue_age) = {
             let cached = self.catalogue().await?;
             let age = cache_age(&cached.freshness);
@@ -865,10 +862,19 @@ impl InterieurMcpServer {
         let cached = self
             .pages
             .get_or_refresh(&key, || async move {
-                client
+                let html = client
                     .dataset_page_in(locale, &wanted)
                     .await
-                    .map_err(to_failure)
+                    .map_err(to_failure)?;
+                // Checked here, inside the refresh, so a refused page is an error from
+                // the refresh and nothing is stored: the home page answered for a wrong
+                // or unpublished slug must not stay cached under that slug (#293).
+                if is_soft_404(&html) {
+                    return Err(to_failure(CrawlError::SoftNotFound {
+                        describing: "a dataset page",
+                    }));
+                }
+                Ok(html)
             })
             .await?;
 
@@ -1386,13 +1392,67 @@ impl InterieurMcpServer {
             .tables
             .iter()
             .map(|table| {
-                if !table.rectangular {
+                if table.repeated_cells > 0 {
                     caveats.push(Caveat::UncertainHeader {
                         detail: format!(
-                            "table {} has rows of differing widths, which upstream markup \
-                           produces with a row-spanning label cell; columns after it may not \
-                           line up with their headers",
-                            table.index
+                            "table {} uses spanning cells (rowspan or colspan): {} cells were \
+                           repeated from the spanning cell into the rows and columns it covers, \
+                           so those values were published once for a group, not in each row",
+                            table.index, table.repeated_cells
+                        ),
+                    });
+                }
+                if !table.unresolved_rows.is_empty() {
+                    let shown: Vec<String> = table
+                        .unresolved_rows
+                        .iter()
+                        .take(10)
+                        .map(|r| (r + 1).to_string())
+                        .collect();
+                    let more = table.unresolved_rows.len().saturating_sub(10);
+                    caveats.push(Caveat::UncertainHeader {
+                        detail: format!(
+                            "table {} has spanning cells that could not be resolved (a span \
+                           that is zero, over the limit or runs past the last row) in data \
+                           rows {}{}; those rows may be short and their columns may not line \
+                           up with their headers",
+                            table.index,
+                            shown.join(", "),
+                            if more > 0 {
+                                format!(" and {more} more")
+                            } else {
+                                String::new()
+                            }
+                        ),
+                    });
+                }
+                if !table.rectangular {
+                    let wrong: Vec<String> = table
+                        .rows
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, r)| r.len() != table.header.len())
+                        .map(|(i, _)| (i + 1).to_string())
+                        .collect();
+                    let more = wrong.len().saturating_sub(10);
+                    caveats.push(Caveat::UncertainHeader {
+                        detail: format!(
+                            "table {} has rows whose width differs from its header's \
+                           ({} columns): data rows {}{}; columns in those rows may not line up \
+                           with their headers",
+                            table.index,
+                            table.header.len(),
+                            wrong
+                                .iter()
+                                .take(10)
+                                .cloned()
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                            if more > 0 {
+                                format!(" and {more} more")
+                            } else {
+                                String::new()
+                            }
                         ),
                     });
                 }

@@ -110,6 +110,29 @@ pub const fn is_hidden_format(c: char) -> bool {
     )
 }
 
+/// `text` without the characters [`Budget::sanitize_text`] removes, or `None` when it has none.
+///
+/// The removal alone, without that function's length cap: it is for a pass over text that
+/// is already bounded (the dispatch-level backstop of #335), where cutting a string short
+/// would change an answer and removing a character that is never displayed would not. The
+/// same rule, from the same list ([`is_hidden_format`], and control characters but `\n` and
+/// `\t`), so a string the [`Sanitiser`] already cleaned comes back `None`: the pass is
+/// idempotent.
+///
+/// [`Budget::sanitize_text`]: crate::Budget::sanitize_text
+/// [`Sanitiser`]: crate::Sanitiser
+#[must_use]
+pub fn strip_hidden(text: &str) -> Option<String> {
+    if !text.chars().any(crate::budget::is_neutralised) {
+        return None;
+    }
+    Some(
+        text.chars()
+            .filter(|c| !crate::budget::is_neutralised(*c))
+            .collect(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

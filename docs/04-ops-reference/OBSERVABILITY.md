@@ -138,6 +138,7 @@ its error answer, a protocol error 0) and a latency histogram. Process-wide:
 | `cache_misses` | cache lookups that needed a refresh, whether or not it succeeded | the same |
 | `cache_stale_served` | answers served from an entry past its age because its refresh failed; each carried a `Stale` caveat | the same |
 | `cache_incomplete_refreshes` | refreshes that came back partial and were discarded, keeping the last complete value | the same; today the environment ministry's discovery, when the page lists fewer workbooks than expected, and the interior ministry's listing, when it no longer parses |
+| `results_scrubbed` | successful tool results the dispatch-level scrub changed (#335): a hidden-format or control character was still in one after the tool's own cleaning. Non-zero means some tool, or a path in one, relies on the backstop; the log line names the tool, never the content | `tn_mcp_common::dispatch` |
 | `drift_signals` | drift signals emitted (below) | the drift detectors |
 | `auth_failures` | remote mode: requests refused for want of a valid bearer token (also the readiness report's `auth_failures`) | the remote edge |
 | `rate_limited` | remote mode: requests refused with `429` because a rate limit was spent (also the readiness report's `rate_limited`) | the remote edge |

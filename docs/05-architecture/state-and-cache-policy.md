@@ -38,6 +38,8 @@ On Linux and macOS the error names the process that holds the lock, read from th
 Windows it says only "another process": the holder's lock covers the file's bytes, and
 Windows refuses other handles' reads of a locked range.
 
+The directory must also be the server user's alone to write (#320, ADR-0009 decision 6): a directory of another user or one that group or others can write to is refused at open, an entry file that is not a regular file, belongs to another user, is writable by others or is over 64 MiB is skipped, and an entry ages from the older of its stored time and its file's modification time. `docs/04-ops-reference/DEPLOYMENT.md` describes each.
+
 The kernel releases the lock when the process ends, however it ends, so a crash leaves
 nothing behind to clear. Until 2026-12-07 ownership was the lock file's *existence*,
 removed on drop, and this section promised that a crash would make the next start fail
@@ -90,7 +92,9 @@ tool result. A stale answer is never presented as a current one.
 minus that age, so a value served from inside its window is dated when it was fetched, not
 when it was read (#159). Only a stale value also carries the caveat; a fresh hit adds no
 caveat, because the true time says it. `fetch` documents inherit the same time from the
-tool they call. Two edge cases have a stated rule:
+tool they call. The generic `search` tools have no envelope: each hit's `retrieved_at` is
+that same time, so a search answered from a cached Interior index reports when the index
+was fetched, in the field the other tools use (#380). Two edge cases have a stated rule:
 
 - A clock that moved backwards makes an entry look newer than it is. The subtraction
   saturates, the age is zero, and the answer is dated at the call, never in the future.
@@ -152,7 +156,7 @@ caller chooses and holding large values has a byte budget as well.
 |---|---|---|---|
 | CKAN servers' parsed files (resource id) | 64 | 256 MiB | Tens of thousands of resource ids, and a table can hold five million cells. |
 | Environment ministry's parsed workbooks | 256 | 256 MiB | Seven workbooks, but each parses to a full table. |
-| Interior ministry's dataset pages (slug) | 256 | 256 MiB | 210 pages of 40 to 250 KB of HTML each, 10 to 20 MB if every one is cached; the budget is a ceiling, not a constraint. |
+| Interior ministry's dataset pages (slug) | 256 | 256 MiB | 210 pages of 40 to 250 KB of HTML each, 10 to 20 MB if every one is cached; the budget is a ceiling, not a constraint. A page the portal refuses (its home page answered for an unknown slug) is detected inside the refresh and never stored, so a repeat request goes upstream again; the request still passes the client's rate limit, and no negative result is cached. |
 | CKAN servers' downloaded PDF files (resource id) | 16 | 256 MiB | A report can run to hundreds of pages and tens of megabytes. |
 | CKAN servers' place listings (portal and collection) | 16 | 32 MiB | The largest, the transport stops, is 10,902 rows and about a megabyte; there are five collections. |
 | INS dimensions (cube and dimension) | 256 | 128 MiB | 78 cubes; the indicator tree is 2.3 MB on the wire. |

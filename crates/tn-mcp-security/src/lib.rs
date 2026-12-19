@@ -45,7 +45,7 @@ pub mod validate;
 
 pub use budget::Budget;
 pub use error::SecurityError;
-pub use hidden::is_hidden_format;
+pub use hidden::{is_hidden_format, strip_hidden};
 pub use redact::{Redacted, redact_url};
 pub use sanitise::Sanitiser;
 pub use validate::SafeKey;

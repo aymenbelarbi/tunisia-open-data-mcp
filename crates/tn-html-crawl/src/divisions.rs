@@ -47,6 +47,24 @@
 //! for the catalogue as a whole. A header this module cannot find is a
 //! [`CrawlError::ShapeChanged`], not a column read from the wrong index.
 
+//! # Exactly 24 rows, and an extra row is refused
+//!
+//! Observed in the recorded pages (2026-08-17): each of the four datasets'
+//! main table holds exactly 24 governorate rows, and no totals or summary row
+//! sits inside it. The ministry prints a total, when it prints one, in a
+//! separate one-row table beside the data (`published_totals` on
+//! `get_interior_dataset`). No live page was fetched for this note.
+//!
+//! The rule is **exactly 24 rows**; any other count is a
+//! [`CrawlError::ShapeChanged`] naming the source and, for an extra row, the
+//! first row past the 24th. The alternative, resolving each name through the
+//! known governorate keys, would accept a row named "Total" only if it were
+//! not a key, and would then have to decide whether an unknown name is noise
+//! or a new governorate. Counting is the cautious rule: it fails on both. Its
+//! cost is that the day the portal legitimately gains a governorate the tool
+//! stops with a typed error naming the row until `GOVERNORATES` is changed,
+//! rather than answering with a number nobody has checked.
+
 use std::collections::BTreeMap;
 
 use crate::error::CrawlError;
@@ -642,7 +660,7 @@ fn counts(
         })
         .collect();
 
-    enough(rows, slug)
+    enough(rows, slug, |row| row.0.as_str())
 }
 
 /// Rows of `(governorate, stated count, delegation names)`.
@@ -666,7 +684,7 @@ fn listed_delegations(
         })
         .collect();
 
-    enough(rows, slug)
+    enough(rows, slug, |row| row.0.as_str())
 }
 
 /// Split the prose delegation column into names.
@@ -705,15 +723,34 @@ fn capitals_of(detail: &DatasetDetail) -> Result<Vec<Capital>, CrawlError> {
         })
         .collect();
 
-    enough(rows, slug)
+    enough(rows, slug, |row| row.name.as_str())
 }
 
-/// Refuse a source that has lost governorates.
-fn enough<T>(rows: Vec<T>, slug: &'static str) -> Result<Vec<T>, CrawlError> {
+/// Refuse a source that does not have exactly one row per governorate.
+///
+/// A source with fewer rows has lost governorates; one with more has gained a
+/// row that is not a governorate, such as a totals line folded into the main
+/// table, which would otherwise become a 25th governorate and double the
+/// delegation total (#295). `name_of` names the first unexpected row.
+fn enough<T>(
+    rows: Vec<T>,
+    slug: &'static str,
+    name_of: impl Fn(&T) -> &str,
+) -> Result<Vec<T>, CrawlError> {
     if rows.len() < GOVERNORATES {
         return Err(CrawlError::ShapeChanged {
             describing: "governorate rows in an administrative-division dataset",
             selector: slug.to_owned(),
+            found: rows.len(),
+            expected: GOVERNORATES,
+        });
+    }
+    if let Some(extra) = rows.get(GOVERNORATES) {
+        return Err(CrawlError::ShapeChanged {
+            describing: "exactly the 24 governorate rows in an administrative-division dataset \
+                 (an extra row, such as a totals line, is refused rather than joined as a \
+                 25th governorate)",
+            selector: format!("{slug} unexpected row `{}`", name_of(extra)),
             found: rows.len(),
             expected: GOVERNORATES,
         });
@@ -1143,6 +1180,82 @@ mod tests {
             !names_governorate(kef, "  "),
             "an all-punctuation query keys to nothing and must not match everything"
         );
+    }
+
+    /// #295: a totals row folded into a main table is refused, not joined as a 25th governorate.
+    #[test]
+    fn an_extra_row_such_as_a_total_is_refused_rather_than_joined() {
+        let base = InterieurClient::base().expect("base");
+        let mut detail =
+            parse_detail(COUNTED, DELEGATIONS_COUNTED, &base).expect("the recorded page");
+        let table = detail.tables.first_mut().expect("a data table");
+        assert_eq!(
+            table.rows.len(),
+            GOVERNORATES,
+            "the recorded table has 24 rows"
+        );
+        let mut total = table.rows.first().expect("a row").clone();
+        for cell in &mut total {
+            *cell = "Total".to_owned();
+        }
+        if let Some(count) = total.last_mut() {
+            *count = "274".to_owned();
+        }
+        table.rows.push(total);
+
+        let error = counts(&detail, DELEGATIONS_COUNTED, "Gouvernorat", "Nombre")
+            .expect_err("25 rows is not 24 governorates");
+        let text = format!("{error}");
+        assert!(matches!(error, CrawlError::ShapeChanged { .. }), "{text}");
+        assert!(text.contains(DELEGATIONS_COUNTED), "{text}");
+        assert!(text.contains("Total"), "{text}");
+    }
+
+    /// The upper bound is in the shared check, so every source is held to it, not only the counted one.
+    #[test]
+    #[allow(clippy::indexing_slicing)]
+    fn an_extra_row_is_refused_in_the_listed_and_capital_sources_too() {
+        let base = InterieurClient::base().expect("base");
+        let mut listed = parse_detail(LISTED, DELEGATIONS_LISTED, &base).expect("listed");
+        let table = listed.tables.first_mut().expect("a table");
+        let mut extra = table.rows.first().expect("a row").clone();
+        for cell in &mut extra {
+            cell.clear();
+        }
+        let name_at = table
+            .header
+            .iter()
+            .position(|h| h.contains("Gouvernorat"))
+            .expect("name column");
+        extra[name_at] = "Total".to_owned();
+        let at = table
+            .header
+            .iter()
+            .position(|h| h.contains("Nbre"))
+            .expect("count column");
+        extra[at] = "274".to_owned();
+        let list_at = table
+            .header
+            .iter()
+            .position(|h| h.contains("légations"))
+            .expect("list column");
+        extra[list_at] = "A - B".to_owned();
+        table.rows.push(extra);
+        let error = listed_delegations(&listed).expect_err("25 rows");
+        assert!(format!("{error}").contains("Total"), "{error}");
+
+        let mut caps = parse_detail(CAPS, CAPITALS, &base).expect("capitals");
+        let table = caps.tables.first_mut().expect("a table");
+        let mut extra = table.rows.first().expect("a row").clone();
+        let name_at = table
+            .header
+            .iter()
+            .position(|h| h.contains("Chef-lieu"))
+            .expect("name column");
+        extra[name_at] = "Total".to_owned();
+        table.rows.push(extra);
+        let error = capitals_of(&caps).expect_err("25 rows");
+        assert!(format!("{error}").contains("Total"), "{error}");
     }
 
     /// A source that has lost rows is refused rather than returned short.

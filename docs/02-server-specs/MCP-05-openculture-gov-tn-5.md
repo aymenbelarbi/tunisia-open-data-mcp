@@ -94,7 +94,7 @@ Port 443 is not served. All traffic to this portal, including any query paramete
 travels in the clear. This is a real security constraint, and it is never silently downgraded: the
 portal's profile declares it, each host is logged once at start-up, every result carries a
 `plaintext_transport` caveat, `list_portals` reports it, and `TN_REFUSE_PLAINTEXT=1` refuses the
-requests (`list_portals` then reports `reachability` as `refused`). It is recorded in
+requests (remote mode does unless `TN_REFUSE_PLAINTEXT=0`; `list_portals` then reports `reachability` as `refused`). It is recorded in
 [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md).
 
 ### CKAN 2.5.3 compatibility

@@ -205,15 +205,53 @@ pub const FRENCH_PLACEHOLDER: &str = "La version française n'est pas encore dis
 /// navigation is rooted at `/pages/`; a real listing or detail page is rooted
 /// at `/datas/` or `/catalog/` and never emits `/pages/` at all.
 ///
-/// The separation is total rather than statistical — **79 occurrences on every
-/// soft-404 in the corpus, and exactly 0 on every real page**, which is why
-/// this is a boolean and not a score. Body length, link count, language and
-/// title were all measured first and all fail: the soft-404 is a legitimate
-/// Arabic listing by every one of them.
+/// The separation is total rather than statistical — **79 anchors rooted at
+/// `/pages/` on every soft-404 in the corpus, and exactly 0 on every real
+/// page**, which is why this is a boolean and not a score. Body length, link
+/// count, language and title were all measured first and all fail: the soft-404
+/// is a legitimate Arabic listing by every one of them.
+///
+/// # Why anchors and not the string
+///
+/// The first version tested whether the page's text contained `/pages/`. A real
+/// dataset description or listing cell that merely *mentions* the string then
+/// became "the dataset does not exist" (#293). What identifies the home page is
+/// its navigation: at least `SOFT_404_NAV_ANCHORS` (10) `<a href>` elements whose
+/// path starts with `/pages/`. Text, a handful of links, or an `href` elsewhere
+/// in the page do not qualify.
 #[must_use]
 pub fn is_soft_404(html: &str) -> bool {
-    html.contains("/pages/")
+    let Ok(anchors) = Selector::parse("a[href]") else {
+        return false;
+    };
+    Html::parse_document(html)
+        .select(&anchors)
+        .filter(|a| {
+            a.value()
+                .attr("href")
+                .is_some_and(|h| href_path(h).starts_with("/pages/"))
+        })
+        .take(SOFT_404_NAV_ANCHORS)
+        .count()
+        >= SOFT_404_NAV_ANCHORS
 }
+
+/// The path of an `href`, whether the portal wrote it relative (`/pages/..`) or absolute
+/// (`https://host/pages/..`): the recorded home page uses both, 52 and 27 times.
+fn href_path(href: &str) -> &str {
+    let href = href.trim_start();
+    let Some(rest) = href
+        .strip_prefix("https://")
+        .or_else(|| href.strip_prefix("http://"))
+    else {
+        return href;
+    };
+    rest.find('/').map_or("", |at| rest.get(at..).unwrap_or(""))
+}
+
+/// How many navigation anchors rooted at `/pages/` make a page the portal's
+/// home page. The recorded home page has 79; no real page has one.
+const SOFT_404_NAV_ANCHORS: usize = 10;
 
 /// The total the portal states in its own paginator, if it says one.
 ///
@@ -498,13 +536,22 @@ pub struct DataTable {
     pub header: Vec<String>,
     /// Every remaining row, as strings.
     pub rows: Vec<Vec<String>>,
-    /// Whether every row has the header's width.
+    /// Whether every row has the header's width, after spans are expanded.
     ///
-    /// One sampled table is ragged, because a `rowspan` in its label column
-    /// makes a naive row-by-row read mis-align every column after it. Reported
-    /// rather than repaired: repairing it would mean guessing which column a
-    /// value belongs to.
+    /// A `rowspan` in a label column used to make a row-by-row read mis-align
+    /// every column after it (the Arabic delegation table: 250 of 274 rows lost
+    /// their governorate). Spanning cells are now expanded into the positions
+    /// they cover, repeating the text, and counted in `repeated_cells`. A table
+    /// is still ragged when a span cannot be resolved (see `unresolved_rows`)
+    /// or the markup is genuinely uneven; it is then reported, not repaired.
     pub rectangular: bool,
+    /// How many cells of `rows` were not published in their own row but copied
+    /// from a spanning cell above or beside them.
+    pub repeated_cells: usize,
+    /// Zero-based indices into `rows` whose spans could not be resolved: a
+    /// declared span over the limit, `rowspan="0"`, or a span running past the
+    /// last row. The span is clipped, so those rows may be short.
+    pub unresolved_rows: Vec<usize>,
     /// Whether row zero looks like data rather than column names.
     ///
     /// Two sampled tables are a single row whose row zero **is** the data —
@@ -737,20 +784,36 @@ pub fn parse_detail_in(
     // correctly before gains a cell — measured across the catalogue, 2026-08-17.
     let mut tables = Vec::new();
     for (index, element) in found.into_iter().enumerate() {
-        let mut grid: Vec<Vec<String>> = Vec::new();
+        let mut raw: Vec<Vec<RawCell>> = Vec::new();
         for row in element.select(&selector("tr")?) {
-            let cells: Vec<String> = row
+            let cells: Vec<RawCell> = row
                 .select(&selector("td, th")?)
-                .map(|c| text_of(&c))
+                .map(|c| RawCell {
+                    text: text_of(&c),
+                    rowspan: c.value().attr("rowspan").map(str::to_owned),
+                    colspan: c.value().attr("colspan").map(str::to_owned),
+                })
                 .collect();
             if !cells.is_empty() {
-                grid.push(cells);
+                raw.push(cells);
             }
         }
-        let Some(header) = grid.first().cloned() else {
+        if raw.is_empty() {
+            continue;
+        }
+        let expanded = expand_spans(&raw);
+        let mut grid = expanded.grid.into_iter();
+        let Some(header) = grid.next() else {
             continue;
         };
-        let rows: Vec<Vec<String>> = grid.into_iter().skip(1).collect();
+        let rows: Vec<Vec<String>> = grid.collect();
+        let repeated_cells = expanded.repeated_cells;
+        // Row zero is the header, so data row `n` is grid row `n + 1`.
+        let unresolved_rows: Vec<usize> = expanded
+            .unresolved
+            .into_iter()
+            .filter_map(|r| r.checked_sub(1))
+            .collect();
         let rectangular = rows.iter().all(|r| r.len() == header.len());
         // A one-row table has no rows left once row zero is taken as a header,
         // which is the shape where row zero was never a header.
@@ -760,6 +823,8 @@ pub fn parse_detail_in(
             header,
             rows,
             rectangular,
+            repeated_cells,
+            unresolved_rows,
             header_is_uncertain,
         });
     }
@@ -794,6 +859,117 @@ pub fn parse_detail_in(
         locale,
         french_only_placeholder: html.contains(FRENCH_PLACEHOLDER),
     })
+}
+
+/// The largest `rowspan` taken at face value. A larger declared span is
+/// treated as unresolvable, so a hostile value cannot make the grid grow.
+const MAX_ROWSPAN: usize = 1000;
+/// The largest `colspan` taken at face value.
+const MAX_COLSPAN: usize = 64;
+
+/// One cell as read from the markup, before spans are expanded.
+struct RawCell {
+    text: String,
+    rowspan: Option<String>,
+    colspan: Option<String>,
+}
+
+/// The result of expanding spans into a rectangular grid.
+struct Expanded {
+    grid: Vec<Vec<String>>,
+    repeated_cells: usize,
+    /// Grid row indices (header included) whose spans were not resolved.
+    unresolved: Vec<usize>,
+}
+
+/// Read a span attribute: `Ok(n)` for a usable value, `Err(())` when it is
+/// zero, not a number or over `max`, in which case the span counts as 1.
+fn span_value(raw: Option<&str>, max: usize) -> Result<usize, ()> {
+    match raw {
+        None => Ok(1),
+        Some(text) => match text.trim().parse::<usize>() {
+            Ok(n) if (1..=max).contains(&n) => Ok(n),
+            _ => Err(()),
+        },
+    }
+}
+
+/// Append, to `out`, the carried cells that cover the next columns.
+fn take_pending(out: &mut Vec<String>, pending: &mut [Option<(String, usize)>]) -> usize {
+    let mut taken = 0;
+    while let Some(slot) = pending.get_mut(out.len()) {
+        let Some((text, left)) = slot.as_mut() else {
+            break;
+        };
+        out.push(text.clone());
+        taken += 1;
+        *left -= 1;
+        if *left == 0 {
+            *slot = None;
+        }
+    }
+    taken
+}
+
+/// Expand `rowspan` and `colspan` so each row lists the cell that covers each
+/// column, repeating the spanning cell's text. Never allocates more than
+/// `MAX_COLSPAN` columns per cell nor carries a span for more than
+/// `MAX_ROWSPAN` rows.
+fn expand_spans(raw: &[Vec<RawCell>]) -> Expanded {
+    let total_rows = raw.len();
+    // Per column: the text still to repeat and how many more rows to repeat it.
+    let mut pending: Vec<Option<(String, usize)>> = Vec::new();
+    let mut grid = Vec::with_capacity(total_rows);
+    let mut repeated_cells = 0;
+    let mut unresolved = Vec::new();
+    for (row_index, row) in raw.iter().enumerate() {
+        let mut out: Vec<String> = Vec::new();
+        let mut bad = false;
+        for cell in row {
+            repeated_cells += take_pending(&mut out, &mut pending);
+            let col = out.len();
+            let rowspan = span_value(cell.rowspan.as_deref(), MAX_ROWSPAN).unwrap_or_else(|()| {
+                bad = true;
+                1
+            });
+            let colspan = span_value(cell.colspan.as_deref(), MAX_COLSPAN).unwrap_or_else(|()| {
+                bad = true;
+                1
+            });
+            // A span running past the last row is clipped, and reported.
+            let rows_left = total_rows - row_index;
+            let rowspan = if rowspan > rows_left {
+                bad = true;
+                rows_left
+            } else {
+                rowspan
+            };
+            if pending.len() < col + colspan {
+                pending.resize(col + colspan, None);
+            }
+            for offset in 0..colspan {
+                out.push(cell.text.clone());
+                if offset > 0 {
+                    repeated_cells += 1;
+                }
+                if rowspan > 1
+                    && let Some(slot) = pending.get_mut(col + offset)
+                {
+                    *slot = Some((cell.text.clone(), rowspan - 1));
+                }
+            }
+        }
+        repeated_cells += take_pending(&mut out, &mut pending);
+        if bad {
+            unresolved.push(row_index);
+        }
+        grid.push(out);
+    }
+    Expanded {
+        grid,
+        repeated_cells,
+        unresolved,
+    }
 }
 
 /// The portal client: one listing page or one dataset page at a time.
@@ -1092,6 +1268,83 @@ mod tests {
         );
     }
 
+    /// #293: the home page is identified by its navigation anchors, so a real
+    /// page that merely quotes `/pages/` is not refused.
+    #[test]
+    fn a_real_detail_page_that_quotes_the_marker_is_still_a_dataset() {
+        let quoted = DETAIL.replacen("</td>", " voir /pages/categorie:1 </td>", 1);
+        assert!(quoted.contains("/pages/"));
+        assert!(!is_soft_404(&quoted));
+        let detail = parse_detail(&quoted, "recorded", &base()).expect("still a dataset");
+        assert!(!detail.title.is_empty());
+    }
+
+    #[test]
+    fn a_real_listing_page_with_the_marker_in_a_cell_still_parses() {
+        let quoted = LISTING.replacen("</td>", " /pages/categorie:1 </td>", 1);
+        assert!(quoted.contains("/pages/"));
+        let rows = parse_listing(&quoted).expect("still a listing");
+        assert_eq!(rows.len(), ROWS_PER_PAGE);
+    }
+
+    /// The home page is still recognised if the portal writes its navigation links as absolute
+    /// addresses, and a real page with a few such links is not taken for it.
+    #[test]
+    fn absolute_navigation_links_count_like_relative_ones() {
+        let nav = |n: usize| {
+            let links: String = (0..n)
+                .map(|i| {
+                    format!("<a href=\"https://opendata.interieur.gov.tn/pages/type:{i}\">x</a>")
+                })
+                .collect();
+            format!("<html><body>{links}</body></html>")
+        };
+        assert!(is_soft_404(&nav(SOFT_404_NAV_ANCHORS)));
+        assert!(!is_soft_404(&nav(SOFT_404_NAV_ANCHORS - 1)));
+        assert!(!is_soft_404(
+            "<a href=\"https://x.example/other/pages/a\">x</a>"
+        ));
+    }
+
+    /// The structural check is true for the recorded home page and false for
+    /// every other recorded interior fixture.
+    #[test]
+    fn the_soft_404_check_separates_every_recorded_fixture() {
+        let fixtures: [(&str, &str, bool); 12] = [
+            ("soft-404", SOFT_404, true),
+            ("listing", LISTING, false),
+            (
+                "listing-ar",
+                include_str!("../fixtures/interieur-listing-ar-2026-12-11.html"),
+                false,
+            ),
+            ("detail", DETAIL, false),
+            ("untagged", UNTAGGED, false),
+            ("totals", TOTALS, false),
+            ("thead", THEAD, false),
+            ("placeholder", PLACEHOLDER, false),
+            ("arabic", ARABIC, false),
+            (
+                "capitals",
+                include_str!("../fixtures/interieur-capitals-2026-08-17.html"),
+                false,
+            ),
+            (
+                "counted",
+                include_str!("../fixtures/interieur-delegations-counted-2026-08-17.html"),
+                false,
+            ),
+            (
+                "imadas",
+                include_str!("../fixtures/interieur-imadas-counted-2026-08-17.html"),
+                false,
+            ),
+        ];
+        for (name, html, expected) in fixtures {
+            assert_eq!(is_soft_404(html), expected, "{name}");
+        }
+    }
+
     #[test]
     fn a_detail_page_yields_its_metadata_keyed_by_icon() {
         let detail = parse_detail(DETAIL, "recorded", &base()).expect("the detail page parses");
@@ -1315,6 +1568,91 @@ mod tests {
             !arabic.french_only_placeholder,
             "the Arabic page carries no French-placeholder sentence"
         );
+    }
+
+    /// Named for #292: the governorate column survives a `rowspan`.
+    #[test]
+    #[allow(clippy::indexing_slicing)]
+    fn delegation_rows_inside_a_governorate_group_carry_the_governorate() {
+        let arabic = parse_detail_in(ARABIC, "recorded", &base(), Locale::Arabic).expect("parses");
+        let table = arabic.tables.first().expect("a table");
+        assert!(table.rectangular, "every row has the header's width");
+        assert!(table.rows.iter().all(|r| r.len() == table.header.len()));
+        assert!(table.unresolved_rows.is_empty());
+        // 24 governorate groups: each group's first row is published in full,
+        // every other cell of the first column is repeated.
+        assert_eq!(table.repeated_cells, 250);
+        // The second row of the first group repeats the first row's governorate.
+        assert_eq!(table.rows[1][0], table.rows[0][0]);
+        assert_eq!(table.rows[1].len(), 4);
+        let first_group = 21;
+        assert_eq!(table.rows[first_group - 1][0], table.rows[0][0]);
+        assert_ne!(
+            table.rows[first_group][0], table.rows[0][0],
+            "the next group"
+        );
+    }
+
+    #[test]
+    fn tables_without_spans_parse_as_before() {
+        for html in [
+            DETAIL,
+            TOTALS,
+            THEAD,
+            include_str!("../fixtures/interieur-capitals-2026-08-17.html"),
+            include_str!("../fixtures/interieur-delegations-counted-2026-08-17.html"),
+            include_str!("../fixtures/interieur-imadas-counted-2026-08-17.html"),
+        ] {
+            let detail = parse_detail_in(html, "x", &base(), Locale::French).expect("parses");
+            for table in &detail.tables {
+                assert_eq!(table.repeated_cells, 0);
+                assert!(table.unresolved_rows.is_empty());
+                assert!(table.rectangular);
+            }
+        }
+    }
+
+    fn one_table(rows: &str) -> DataTable {
+        let html = format!(
+            "<html><body><div class=\"datas\"><table id=\"datatable\">{rows}</table></div></body></html>"
+        );
+        let detail = parse_detail_in(&html, "x", &base(), Locale::French).expect("parses");
+        detail.tables.into_iter().next().expect("a table")
+    }
+
+    #[test]
+    #[allow(clippy::indexing_slicing)]
+    fn a_span_past_the_last_row_is_reported_and_clipped() {
+        let table = one_table(
+            "<tr><th>a</th><th>b</th></tr>\
+             <tr><td rowspan=\"5\">g</td><td>1</td></tr>\
+             <tr><td>2</td></tr>",
+        );
+        assert_eq!(table.unresolved_rows, vec![0]);
+        assert_eq!(table.rows[1], vec!["g".to_owned(), "2".to_owned()]);
+    }
+
+    #[test]
+    fn an_unfittable_span_leaves_the_table_ragged() {
+        let table = one_table(
+            "<tr><th>a</th><th>b</th></tr>\
+             <tr><td>x</td><td>1</td><td>extra</td></tr>",
+        );
+        assert!(!table.rectangular);
+    }
+
+    #[test]
+    #[allow(clippy::indexing_slicing)]
+    fn an_extreme_rowspan_is_not_expanded() {
+        let table = one_table(
+            "<tr><th>a</th><th>b</th></tr>\
+             <tr><td rowspan=\"999999999999\">g</td><td colspan=\"4000000000\">1</td></tr>\
+             <tr><td>2</td></tr>",
+        );
+        assert_eq!(table.unresolved_rows, vec![0]);
+        assert!(table.rows.len() == 2 && table.rows[0].len() <= 2);
+        assert_eq!(table.rows[1], vec!["2".to_owned()]);
+        assert!(!table.rectangular);
     }
 
     fn is_arabic_letter(c: char) -> bool {

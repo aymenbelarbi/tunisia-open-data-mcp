@@ -61,6 +61,7 @@ mod disk;
 mod entry;
 mod error;
 pub mod policy;
+mod private;
 
 pub use budget::ByteBudget;
 pub use cache::{ABANDONED_REFRESH_BOUND, Cache, STALE_REFRESH_DEADLINE};

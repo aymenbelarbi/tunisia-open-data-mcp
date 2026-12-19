@@ -113,9 +113,9 @@ const CACHE_SITES: &[CacheSite] = &[
         file: "crates/tn-html-crawl/src/interieur_server.rs",
         caches: "the 21-page catalogue crawl, and each dataset detail page",
         surfaces: "cache_age(&",
-        reaches_the_caller: "ResultEnvelope::from_cache on three tools, and \
-                             DocumentMetadata on fetch. `search` cannot: SearchHits is \
-                             `{ results }` by contract",
+        reaches_the_caller: "ResultEnvelope::from_cache on three tools, \
+                             DocumentMetadata on fetch, and each hit's `retrieved_at` on \
+                             the generic `search` (#380)",
     },
     CacheSite {
         file: "crates/tn-ins-client/src/server.rs",
@@ -437,12 +437,21 @@ async fn a_value_served_from_inside_its_window_is_dated_when_it_was_fetched() {
             }))
         };
 
+        let generic = || {
+            server.search(Parameters(tn_html_crawl::InteriorSearchArgs {
+                query: String::new(),
+            }))
+        };
         search().await.expect("first search");
         fetch().await.expect("first fetch");
+        generic().await.expect("first generic search");
         let requests = *asked.lock().unwrap();
 
         clock.advance_secs(AGED);
         let second = search().await.expect("second search").0;
+        let hits = generic().await.expect("second generic search").0;
+        let first_hit = hits.results.first().expect("the recorded listing has hits");
+        assert_dated_from_the_fetch("interior generic search", &first_hit.retrieved_at);
         let fetched = fetch().await.expect("second fetch").0;
         assert_eq!(
             *asked.lock().unwrap(),

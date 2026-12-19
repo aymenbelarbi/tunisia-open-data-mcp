@@ -167,6 +167,13 @@ release notes list it:
 | 2026-12-19 | Client support claims need a dated record | #175 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | Client configurations for every v1 target | #190 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | Which hosted clients accept a static header credential | #367 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Interior tables with row-spanned cells keep their governorate column | #292 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The Interior home-page check no longer misfires, and a refused page is never cached | #293 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Interior administrative divisions refuse an extra row instead of adding a 25th governorate | #295 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Interior generic search is covered by the cache-date test | #380 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The INS disk cache and the remote token file are checked for owner, mode and size before use | #320 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Every successful tool result is cleaned of hidden and control characters at dispatch | #335 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Remote mode refuses plaintext portals by default | #371 | every step passed; the counts are in the pull request |
 
 ## What is next
 
