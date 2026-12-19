@@ -72,6 +72,7 @@ pub mod portable;
 pub mod progress;
 pub mod surface;
 pub mod terms;
+pub mod value_state;
 
 mod envelope;
 mod governorates;

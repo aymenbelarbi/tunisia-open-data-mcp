@@ -65,6 +65,7 @@ names, and what did not.
 - 07-reference/fold-rules.md — the comparison rules of `fold`: every Unicode normalisation and letter rule, each marked lossless or lossy, with the gaf policy
 - 07-reference/gazetteer.md — the governorate gazetteer: the file, its columns, where the institute's and ISO codes come from, what is out of scope (delegations), which results carry the codes, and how to update it
 - 07-reference/value-conventions.md — the data-semantics reference: each tool's result family; per family the type model, null and empty rules, number reading (digit grouping, ambiguous `1,234`), precision, dates (Excel serials, patterns seen), units and currency, each tied to code and a test; what is done at parse time, at call time and never; the Africa/Tunis UTC+1 assumption; no per-client quotas, tenants or billing; all values as published
+- 07-reference/value-states.md — the five value states (`missing`, `empty`, `not_applicable`, `suppressed`, `unknown`), which the code emits, and for each source family the recorded fixture that shows a state or `not observed`; checked by a conformance test
 
 ## Engineering handbook
 

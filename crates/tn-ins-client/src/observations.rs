@@ -1288,6 +1288,10 @@ pub struct Point {
     /// cannot be read is reported, not dropped.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub raw_value: Option<String>,
+    /// Why there is no `value` when the text is blank (`empty`) or a bare marker such as `n/a`
+    /// (`unknown`); absent for a value and for other text. ADR-0002 item 8.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value_state: Option<tn_mcp_common::value_state::ValueState>,
 }
 
 impl AttributedLine {
@@ -1441,6 +1445,11 @@ impl AttributedSeries {
                 period_end: bounds.map(|(_, end)| end),
                 value,
                 raw_value: value.is_none().then(|| clean.text(&observation.raw_value)),
+                value_state: if value.is_none() {
+                    tn_mcp_common::value_state::classify_text(&observation.raw_value)
+                } else {
+                    None
+                },
             };
 
             // The key is the one the region dimension itself uses; the gazetteer's INS codes
@@ -2000,6 +2009,37 @@ mod attribution_tests {
                 (None, Some("12%".to_owned())),
             ]
         );
+    }
+
+    /// A point with no value says why when the source's text says so (#358): a blank is
+    /// `empty`, a bare `n/a` or `-` is `unknown`, and nothing is `not_applicable` or
+    /// `suppressed`. An ordinary value and other text carry no state.
+    #[test]
+    fn a_point_with_no_value_carries_its_state() {
+        let xml = sets(&[
+            ("YEARS:2000", "12.5"),
+            ("YEARS:2001", ""),
+            ("YEARS:2002", "n/a"),
+            ("YEARS:2003", "-"),
+            ("YEARS:2004", "x"),
+        ]);
+        let attributed =
+            AttributedSeries::build(parse_series(&xml).unwrap(), DIM, &known()).unwrap();
+        let states: Vec<Option<&str>> = attributed
+            .series()
+            .iter()
+            .flat_map(|line| {
+                line.points()
+                    .iter()
+                    .map(|p| p.value_state.map(|s| s.as_str()))
+            })
+            .collect();
+        assert_eq!(
+            states,
+            [None, Some("empty"), Some("unknown"), Some("unknown"), None]
+        );
+        let json = serde_json::to_string(&attributed).unwrap();
+        assert!(json.contains("\"value_state\":\"empty\""), "{json}");
     }
 
     /// Paging across series of unequal length: a page that ends mid-series, a page that

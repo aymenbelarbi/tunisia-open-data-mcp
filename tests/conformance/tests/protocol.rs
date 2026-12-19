@@ -782,9 +782,12 @@ fn differences(
 ///
 /// Raised again for #314, which adds `unreadable_dates` to climate observations: 93,433
 /// bytes. `tn-opendata-mcp` 93,350 to 93,500.
+///
+/// Raised again for #358, which adds the optional `value_state` to INS points: 23,790 bytes.
+/// `tn-ins-mcp` 23,700 to 23,850.
 const LIST_BUDGET: &[(&str, usize)] = &[
     ("tn-opendata-mcp", 93_500),
-    ("tn-ins-mcp", 23_700),
+    ("tn-ins-mcp", 23_850),
     ("tn-environnement-mcp", 12_250),
     ("tn-interieur-mcp", 19_500),
 ];

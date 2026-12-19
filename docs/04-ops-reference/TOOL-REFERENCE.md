@@ -204,6 +204,9 @@ has a range. A rename is a contract change under the
 - A climate `value` is a number; its `unit` is the portal's text, `null` when the row states
   none; `raw_value` is the portal's own text. An INS `unit` is the portal's text, and a
   money unit also carries `unit_currency` beside it, never instead of it.
+  An INS point with no `value` says why in `value_state` when its text is blank (`empty`) or a
+  bare marker such as `n/a` (`unknown`); the states are in
+  [`value-states.md`](../07-reference/value-states.md).
 - A file size is `size_bytes`, in bytes. `age_seconds` on a `stale` caveat is in seconds.
 - Source values are verbatim; what this product computed or merged is named in
   `field_classes`.
