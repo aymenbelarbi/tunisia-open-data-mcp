@@ -95,12 +95,11 @@ impl InFlightGuard<'_> {
 
 impl Drop for InFlightGuard<'_> {
     fn drop(&mut self) {
-        if self.armed {
-            if let Ok(mut tools) = self.metrics.tools.lock() {
-                if let Some(stats) = tools.get_mut(&self.key) {
-                    stats.in_flight = stats.in_flight.saturating_sub(1);
-                }
-            }
+        if self.armed
+            && let Ok(mut tools) = self.metrics.tools.lock()
+            && let Some(stats) = tools.get_mut(&self.key)
+        {
+            stats.in_flight = stats.in_flight.saturating_sub(1);
         }
     }
 }
