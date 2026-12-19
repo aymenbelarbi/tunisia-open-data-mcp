@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.4.0 — 2026-12-19
+
+Everything merged after the 1.3.0 cut. The Interior reader keeps the governorate column in
+tables with spanned cells, no longer mistakes a real page for the home page, never caches a
+refused page, and refuses an extra row such as a totals line instead of joining a 25th
+governorate. INS answers are compared with what was asked, an invented dimension id is
+refused before any request, and catalogue descriptions keep characters written as XML
+references. Every successful result is cleaned of hidden and control characters at
+dispatch, and the INS cache folder and the remote token file are checked for owner, mode
+and size before use. The tool reference's argument tables and the figures quoted in tool
+text are now checked against the tool schemas and their sources, and a client verification
+log replaces the unbacked "Tested" labels for Claude Desktop and Cursor.
+
+**Two changes tighten behaviour; read these before upgrading.**
+
+- `get_ins_observations` accepts at most 20 indicator keys (#363). A longer list is refused
+  before the portal is asked anything. To migrate, split the keys over several calls.
+- In remote mode (`TN_MCP_TRANSPORT=http`) the two portals that serve no HTTPS, INS and
+  openculture, are refused unless the operator sets `TN_REFUSE_PLAINTEXT=0` (#371). Over
+  stdio nothing changes. To migrate, a remote operator who needs those portals sets
+  `TN_REFUSE_PLAINTEXT=0` and accepts that their answers travel unencrypted between the
+  portal and the server.
+
+Under the table in [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md) a narrowed input
+is a major change. These two are taken in a minor version because no version had been
+published when they merged: as of 2026-12-19 the repository has no tag and no release page.
+The compatibility document records the exception and says that after the first published
+version a change like either of these takes a major version. No tool was renamed or
+removed, and no result field was removed or retyped. It is built and checked like the
+releases before it, by `scripts/release-local.sh`; the gate every change in it passed is
+`./scripts/ci-local.sh` on the exact commit.
+
 ### Fixed — INS answers are checked against what was asked, and an invented dimension id is refused (#261)
 
 - **Why.** The INS portal drops a constraint it does not understand, and nothing compared a response with its request. `search_ins_indicators` also sent any `dimension` it was given to the portal, which answers an unknown id with an empty dimension and a success status; that empty answer was kept in the dimension cache.

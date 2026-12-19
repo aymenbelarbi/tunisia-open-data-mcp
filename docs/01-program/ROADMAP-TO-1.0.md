@@ -177,11 +177,15 @@ release notes list it:
 | 2026-12-19 | INS answers are checked against what was asked, and an invented dimension id is refused | #261 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Monthly INS data is pinned by tests, border text is kept, and the year bounds are stated as whole years | #263 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | INS catalogue descriptions keep characters written as XML entity or numeric references | #342 | every step passed; the counts are in the pull request |
-| 2026-12-19 | Get_ins_observations takes at most 20 indicator keys, stated in the schema | #363 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | `get_ins_observations` takes at most 20 indicator keys, stated in the schema | #363 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | **Version 1.4.0 is cut**: the workspace version, the changelog section and the README say 1.4.0; two tightened behaviours carry migration notes | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
 
 ## What is next
 
-As of 2026-12-19, version 1.3.0 is cut: it holds everything merged after 1.2.0, mostly
+As of 2026-12-19, version 1.4.0 is cut: it holds everything merged after 1.3.0, mostly
+Interior and INS reader fixes, file checks and a dispatch-level clean-up of results, and
+documentation checked against the tool schemas. Two of its changes tighten behaviour and
+carry migration notes in the changelog. Version 1.3.0, cut and built the same day, holds
 admission limits, per-stage timings, remote-edge tests and security events, and the
 data-semantics reference. Version 1.2.0, cut and built the same day, holds remote-mode
 hardening and the tool-contract reference. Version 1.1.0, cut and built the same
