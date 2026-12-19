@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed — nine small leftovers of the older roadmap (#451)
+
+- **One checksum command, for one archive or all of them.** The release-note preambles, `docs/04-ops-reference/RELEASE.md` and the notes script now give `sha256sum -c --ignore-missing SHA256SUMS` and the `shasum -a 256` form for macOS. Without `--ignore-missing` the check failed for anyone who downloaded one archive, because `SHA256SUMS` lists them all. The `shasum` line was run with `shasum` 6.04 on Linux, not on a Mac.
+- **The docs check anchors its refuted-endpoint patterns.** `data.transport.tn/api/3` also matched the real host `catalogue-data.transport.tn`, so a document citing the real host needed a marker comment. It no longer does, and the stale marker is gone from the decisions index.
+- **The changelog says which versions were never published.** The headings of v0.1.0 to v0.6.0 each carry a line: no tag and no release page exist for them (checked 2026-12-19).
+- **`CONTRIBUTING.md` gains "Proving a guard"** (show a new guard failing once, then passing), and the pull request template asks for both outputs. It also records the README's 500-line limit and the guard that fails at 490.
+- **The user guide gains "Citing what you found"**: which fields of an answer make a citation, one worked citation, and three limits.
+- **Three stale statements corrected:** `Claude.md`'s evidence rule now agrees with the family manifest (the latest re-verification wins); the agridata specification no longer says a closed issue is tracking something; a comment explains why the parse cap (64 MiB) is twice the download cap (32 MiB).
+
 ### Fixed — runbooks no longer fetch a trust certificate over plain HTTP (#254)
 
 Two runbooks told an operator to download the intermediate certificate for `*.data.gov.tn` from `http://crt.sectigo.com`, convert it and add it to `/tmp/bundle-fixed.pem`. Every later `curl --cacert` trusted that file. Someone on the network path could replace the download, and another local user could create the file first.

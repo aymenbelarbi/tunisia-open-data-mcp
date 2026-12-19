@@ -243,6 +243,7 @@ release notes list it:
 | 2026-12-19 | Two conformance tests no longer leave a gap or a stray directory | #311 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The contributor guide lists what a tool change touches | #192 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Runbooks no longer fetch a trust certificate over plain HTTP | #254 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Nine small leftovers of the older roadmap | #451 (stays open) | every step passed; the counts are in the pull request |
 
 ## What is next
 
