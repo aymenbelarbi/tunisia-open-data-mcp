@@ -119,11 +119,13 @@ pub struct IndicatorMatch {
     pub name: String,
     /// Full path from the top-level theme — what makes the hit identifiable.
     pub path: String,
-    /// Whether it is a leaf that plausibly carries numbers.
-    pub measurable: bool,
-    /// Attribution, as one line.
-    pub attribution: String,
-    /// Unit of measure, when stated.
+    /// Whether it is a leaf that plausibly carries numbers. Indicator dimension only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub measurable: Option<bool>,
+    /// Attribution, as one line. Indicator dimension only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attribution: Option<String>,
+    /// Unit of measure, when stated. Indicator dimension only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
     /// The institute's governorate code, when the hit is one of the 24 governorates of the
@@ -141,7 +143,7 @@ impl IndicatorMatch {
     /// A method taking a [`Sanitiser`] rather than a `From` impl, because a
     /// `From` has nowhere to record that cleaning happened and this crate has
     /// to be able to say so in a caveat.
-    fn from_match(m: Match, clean: &mut Sanitiser) -> Self {
+    fn from_match(m: Match, indicator: bool, clean: &mut Sanitiser) -> Self {
         Self {
             // An identifier the caller passes back to `get_ins_observations`, so only
             // hidden and control characters go: a real key is digits and comes back
@@ -149,9 +151,13 @@ impl IndicatorMatch {
             key: clean.identifier(&m.key),
             name: clean.text(&m.name),
             path: clean.text(&m.path),
-            measurable: m.measurable,
-            attribution: clean.text(&m.attribution.describe()),
-            unit: clean.optional(m.attribution.unit.as_deref()),
+            measurable: indicator.then_some(m.measurable),
+            attribution: indicator.then(|| clean.text(&m.attribution.describe())),
+            unit: if indicator {
+                clean.optional(m.attribution.unit.as_deref())
+            } else {
+                None
+            },
             ins_code: m.ins_code,
             iso_code: m.iso_code,
         }
@@ -745,10 +751,10 @@ impl InsMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search an INS cube's indicator dictionary by name, ignoring accents. Returns \
-            each hit with its numeric key, its full path through the indicator tree — names repeat \
-            across branches, so the path is what identifies it — and the source attribution the \
-            portal states for it."
+        description = "Search an INS cube's indicator dictionary by name, ignoring accents. Each hit has \
+            its numeric key and full path, which tells repeated names apart. Indicator hits also \
+            carry `measurable`, `unit` and the portal's attribution; region hits carry none of \
+            these, and any region key is selectable."
     )]
     pub async fn search_ins_indicators(
         &self,
@@ -806,10 +812,15 @@ impl InsMcpServer {
         let hits = elements.search(&args.query, limit);
         let dropped = hits.dropped();
         let total_matched = hits.total_matched;
+        // `measurable` and the attribution line describe indicators only (#262).
+        let indicator = cube
+            .dimensions
+            .iter()
+            .any(|d| d.id == dimension_id && d.kind == crate::catalogue::DimensionKind::Indicator);
         let matches: Vec<IndicatorMatch> = hits
             .matches
             .into_iter()
-            .map(|m| IndicatorMatch::from_match(m, &mut clean))
+            .map(|m| IndicatorMatch::from_match(m, indicator, &mut clean))
             .collect();
 
         // Oldest of the two, as in `get_ins_observations`: this answer rests on the

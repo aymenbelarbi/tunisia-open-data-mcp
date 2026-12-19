@@ -426,3 +426,49 @@ async fn more_indicator_keys_than_the_cap_are_refused_and_the_cap_is_in_the_sche
         "the portal was asked for more than the catalogue"
     );
 }
+
+/// #262: `measurable` and the attribution line are indicator concepts. A region hit carries
+/// neither: the national and governorate keys are selectable although they have children,
+/// and the region dimension has no `SOURCES` to state.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_region_hit_carries_no_indicator_only_fields() {
+    let (base, _) = upstream(recorded).await;
+    let server = server_over(&base).await;
+    let answer = server
+        .search_ins_indicators(Parameters(
+            serde_json::from_value(json!({
+                "cube": "C_NSO", "query": "Gouvernorat de Tunis", "dimension": REGIONS
+            }))
+            .expect("args"),
+        ))
+        .await
+        .expect("a region search")
+        .0;
+    assert!(!answer.data.matches.is_empty());
+    let text = serde_json::to_string(&answer.data).unwrap();
+    assert!(!text.contains("measurable"), "{text}");
+    assert!(!text.contains("not stated by the portal"), "{text}");
+    assert!(!text.contains("attribution"), "{text}");
+    let hit = &answer.data.matches[0];
+    assert!(!hit.key.is_empty() && !hit.name.is_empty());
+    assert!(hit.measurable.is_none() && hit.attribution.is_none());
+}
+
+/// The indicator dimension keeps its hit shape: `measurable` and the attribution line.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_indicator_hit_still_carries_measurable_and_its_attribution() {
+    let (base, _) = upstream(recorded).await;
+    let server = server_over(&base).await;
+    let answer = server
+        .search_ins_indicators(Parameters(
+            serde_json::from_value(json!({"cube": "C_NSO", "query": "agricole"})).expect("args"),
+        ))
+        .await
+        .expect("an indicator search")
+        .0;
+    assert!(!answer.data.matches.is_empty());
+    for hit in &answer.data.matches {
+        assert!(hit.measurable.is_some(), "{hit:?}");
+        assert!(hit.attribution.is_some(), "{hit:?}");
+    }
+}
