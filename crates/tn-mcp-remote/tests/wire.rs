@@ -10,7 +10,8 @@
 //!
 //! # Written against
 //!
-//! `rmcp` 3.12.1, observed 2026-12-19. A failure after an SDK upgrade is a change in the
+//! `rmcp` 3.12.1, observed 2026-12-19, and run again against 3.16.0 the same day with no
+//! answer changed. A failure after an SDK upgrade is a change in the
 //! SDK to be judged, and the expected value updated on purpose; it is not a flaky test.
 //! The answers observed are in `docs/01-program/COMPATIBILITY.md`, section "Wire behaviour
 //! pinned over raw HTTP".

@@ -26,6 +26,14 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Held on purpose: `pdf-extract` 0.12.1 takes `lopdf` 0.42, and the PDF guard models
+    # the LZW decoder of `weezl` 0.1. Patch releases still arrive. The decision and what
+    # would change it are in docs/01-program/COMPATIBILITY.md, "Parser dependencies".
+    ignore:
+      - dependency-name: lopdf
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: weezl
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     labels: [dependencies, "area:security"]
 
   # The fuzz workspace has its own lockfile, which the entry above never reads
@@ -40,6 +48,14 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Held on purpose: `pdf-extract` 0.12.1 takes `lopdf` 0.42, and the PDF guard models
+    # the LZW decoder of `weezl` 0.1. Patch releases still arrive. The decision and what
+    # would change it are in docs/01-program/COMPATIBILITY.md, "Parser dependencies".
+    ignore:
+      - dependency-name: lopdf
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: weezl
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     labels: [dependencies, "area:security"]
 
   - package-ecosystem: github-actions

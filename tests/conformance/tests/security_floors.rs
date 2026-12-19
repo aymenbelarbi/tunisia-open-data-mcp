@@ -192,6 +192,55 @@ fn the_tree_holds_one_xml_parser() {
     );
 }
 
+/// The two PDF crates held on purpose are held in Dependabot's file too.
+///
+/// Without the rule Dependabot proposes `lopdf` 0.48 and `weezl` 0.2 every week (it did, in
+/// #350 and #352), and merging either would break the build or model the wrong decoder.
+/// Both Cargo entries need it: the fuzz workspace has its own lockfile.
+#[test]
+fn dependabot_holds_the_pdf_crates_the_compatibility_document_holds() {
+    let text =
+        std::fs::read_to_string(root().join(".github/dependabot.yml")).expect("dependabot.yml");
+    let cargo_entries: Vec<&str> = text
+        .split("  - package-ecosystem: ")
+        .filter(|entry| entry.starts_with("cargo"))
+        .collect();
+    assert_eq!(
+        cargo_entries.len(),
+        2,
+        "expected one Cargo entry for the workspace and one for fuzz/"
+    );
+    let held = ["lopdf", "weezl"];
+    let mut missing = Vec::new();
+    for entry in cargo_entries {
+        let directory = entry
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("directory: "))
+            .unwrap_or("?");
+        for krate in held {
+            let rule = format!("- dependency-name: {krate}");
+            if !entry.lines().any(|l| l.trim() == rule) {
+                missing.push(format!("{krate} in the entry for {directory}"));
+            }
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "Dependabot is not told to hold: {}. The reason is in \
+         docs/01-program/COMPATIBILITY.md, \"Parser dependencies\"; remove the rule only \
+         when that decision changes.",
+        missing.join(", ")
+    );
+    let document = std::fs::read_to_string(root().join("docs/01-program/COMPATIBILITY.md"))
+        .expect("COMPATIBILITY.md");
+    for krate in held {
+        assert!(
+            document.contains(&format!("| `{krate}` |")),
+            "COMPATIBILITY.md no longer records `{krate}`, but Dependabot still holds it"
+        );
+    }
+}
+
 #[test]
 fn crates_removed_on_purpose_have_not_come_back() {
     let locked = locked();

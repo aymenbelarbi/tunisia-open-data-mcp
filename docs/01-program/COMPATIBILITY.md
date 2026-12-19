@@ -592,8 +592,9 @@ one is dropped, and one past its deadline is answered.
 
 The edge's HTTP answers are mostly the SDK's, not this repository's. They are pinned by
 `crates/tn-mcp-remote/tests/wire.rs`, which talks to the real edge with a plain HTTP client
-and a raw socket, written against `rmcp` 3.12.1 (observed 2026-12-19). An SDK upgrade that
-changes one of them fails a test; read that as a change to judge, then update the value.
+and a raw socket, written against `rmcp` 3.12.1 and run again against 3.16.0 with no answer changed (both on
+2026-12-19). An SDK upgrade that changes one of them fails a test; read that as a change to
+judge, then update the value.
 
 | Request | Status and answer | Test |
 |---|---|---|
@@ -1064,6 +1065,11 @@ because a PDF is read in a worker process that is killed at its limits
 ([`parser-worker.md`](../05-architecture/parser-worker.md)). Reconsider if `pdf-extract`
 publishes a release on a newer `lopdf`, or if an advisory without a fix lands on `lopdf` 0.42,
 `pdf-extract` 0.12.1 or `ttf-parser`.
+
+Dependabot is told to hold both crates: `.github/dependabot.yml` ignores minor and major
+updates of `lopdf` and `weezl` in the workspace entry and in the `fuzz/` entry, and patch
+releases still arrive (#438). A test fails if the rule is removed from either entry. Remove
+the rule when the pin is reconsidered.
 
 **Coverage: floors beside the scan.** Options considered. *Scan only*: the weekly
 cargo-audit and cargo-deny scan covers every crate with no list to keep, but it needs the

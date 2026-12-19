@@ -159,6 +159,27 @@ it as a deliberate guardrail on agent-created refs and do not route around it: p
 from a machine with ordinary git access, as the runbook says. `git push --dry-run` is not
 evidence either way, because it never sends the request that carries the ref update.
 
+### Action versions
+
+The actions in `release.yml` were moved to their current major versions on 2026-12-19 from
+their release notes alone. No runner executed the workflow with them.
+
+| Action | From | To | What the release notes and the action's manifest say |
+|---|---|---|---|
+| `actions/attest-build-provenance` | v2 | v4 | The inputs used here (`subject-path`, `subject-name`, `subject-digest`, `push-to-registry`) are still there. From version 4 it is a wrapper around `actions/attest`. |
+| `actions/attest-sbom` | v2 | v4 | `subject-path` and `sbom-path` are still there. Deprecated from version 4.0.0 in favour of `actions/attest`; it keeps working as a wrapper "for some period of time". |
+| `docker/login-action` | v3 | v4 | `registry`, `username` and `password` are still there. Runs on Node 24 and needs Actions Runner v2.327.1 or later. |
+| `docker/setup-buildx-action` | v3 | v4 | Version 4.0.0 removes deprecated inputs and outputs. This workflow passes it no input and reads none of its outputs. |
+| `docker/setup-qemu-action` | v3 | v4 | No change marked as breaking. Node 24, same runner requirement. |
+| `docker/build-push-action` | v6 | v7 | Version 7.0.0 removes the `DOCKER_BUILD_NO_SUMMARY` and `DOCKER_BUILD_EXPORT_RETENTION_DAYS` variables, which this workflow never set. |
+
+Two things are left for the first real run:
+
+- **Check the attestations.** `gh attestation verify` on one archive and on the image is the
+  proof that the two wrapper actions still sign what this guide says they sign.
+- **Move the SBOM attestation to `actions/attest`.** The release notes say its inputs are
+  compatible; that has not been tried here.
+
 ## Versioning
 
 Semantic, with the tool surface treated as the public API: a rename or a newly required
