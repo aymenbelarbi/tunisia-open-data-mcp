@@ -15,19 +15,42 @@ between them, so a figure a little above the one expected is not a finding.
 
 ## Prerequisite: the TLS bundle for `*.data.gov.tn`
 
+`catalog.data.gov.tn` and `registre.data.gov.tn` do not send the certificate that issued
+theirs, so `curl` needs it added to its trust bundle. Take it from this repository, not from
+the network. Run these from the repository root:
+
 ```sh
-curl -sS -o /tmp/inter.crt http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt
-openssl x509 -inform DER -in /tmp/inter.crt -out /tmp/inter.pem
-cat /etc/ssl/certs/ca-certificates.crt /tmp/inter.pem > /tmp/bundle-fixed.pem
+PIN=crates/tn-http/assets/sectigo-public-server-auth-ca-dv-r36.pem
+openssl x509 -in "$PIN" -noout -fingerprint -sha256
+BUNDLE="$(mktemp)"
+cat /etc/ssl/certs/ca-certificates.crt "$PIN" > "$BUNDLE"
 ```
+
+The second command must print this SHA-256 fingerprint, the one of the vendored file as
+computed on 2026-12-19. Stop if it prints anything else:
+
+```text
+sha256 Fingerprint=8C:54:C3:34:B6:6B:A4:E4:26:77:2A:F4:A3:F9:13:6C:19:A1:AE:C7:29:FD:B2:8C:53:5C:07:A5:A4:EF:22:E0
+```
+
+Two rules, which `scripts/check-runbook-trust-anchors.sh` holds every runbook to:
+
+- **No certificate is fetched over plain HTTP.** An earlier version of this runbook
+  downloaded the intermediate from `crt.sectigo.com` over HTTP and then trusted it. Anyone
+  on the path could have supplied another certificate.
+- **The bundle is a new private file from `mktemp`,** not a fixed name under `/tmp` that
+  another local user could create first. Remove it when you are done: `rm "$BUNDLE"`.
+
+`/etc/ssl/certs/ca-certificates.crt` is the Debian and Ubuntu path of the system bundle; use
+your system's own file elsewhere.
 
 ## Per-portal checks
 
 ```sh
 # MCP-01 — expect ckan_version 2.9.7 and count ~2946 (2026-12-11)
-curl -sS --cacert /tmp/bundle-fixed.pem \
+curl -sS --cacert "$BUNDLE" \
   "https://catalog.data.gov.tn/api/3/action/status_show" | jq -r '.result.ckan_version'
-curl -sS --cacert /tmp/bundle-fixed.pem \
+curl -sS --cacert "$BUNDLE" \
   "https://catalog.data.gov.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
 
 # MCP-02 — expect ~1164 (2026-12-11)
@@ -67,7 +90,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' "http://data.industrie.gov.tn/"
 
 # MCP-09 — expect 6 cards (2026-08-17). Registre answers 502 about four times in five;
 # a 502 is the portal being flaky, not a finding — try again.
-curl -sS --cacert /tmp/bundle-fixed.pem \
+curl -sS --cacert "$BUNDLE" \
   "https://registre.data.gov.tn/fr/inventaire/jeux-de-donnees" | grep -c 'data__card"'
 ```
 

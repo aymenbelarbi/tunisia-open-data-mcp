@@ -820,3 +820,120 @@ fn release_image_has_a_trust_store_and_is_smoked_before_push() {
         .expect("image job push step");
     assert!(smoke < push, "the smoke step must run before the push step");
 }
+
+/// Run the runbook guard on a directory holding one runbook with one line.
+fn runbook_guard_passes(line: &str) -> bool {
+    let dir = std::env::temp_dir().join(format!(
+        "tn-runbook-guard-{}-{}",
+        std::process::id(),
+        line.len() + line.bytes().map(usize::from).sum::<usize>()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("a temporary directory");
+    std::fs::write(dir.join("runbook.md"), format!("```sh\n{line}\n```\n"))
+        .expect("the fixture is written");
+    let passes = bash()
+        .arg(posix_path(
+            &root().join("scripts/check-runbook-trust-anchors.sh"),
+        ))
+        .arg(posix_path(&dir))
+        .output()
+        .expect("bash runs")
+        .status
+        .success();
+    let _ = std::fs::remove_dir_all(&dir);
+    passes
+}
+
+/// No runbook fetches a certificate over plain HTTP or keeps a CA bundle at a fixed
+/// path under `/tmp` (#254).
+///
+/// Two runbooks downloaded the intermediate certificate from `http://crt.sectigo.com`,
+/// converted it and added it to `/tmp/bundle-fixed.pem`, which every later `curl --cacert`
+/// trusted. The path to the download and the path of the file were both open to someone
+/// else. The first two lines below are the ones the runbooks held.
+#[test]
+fn the_runbook_guard_catches_a_certificate_fetched_over_http() {
+    for line in [
+        "curl -sS -o inter.crt http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt",
+        "cat /etc/ssl/certs/ca-certificates.crt inter.pem > /tmp/bundle-fixed.pem",
+        "curl -O http://example.invalid/ca/intermediate.pem",
+        "curl -sS --cacert /tmp/inter.pem https://example.invalid/",
+    ] {
+        assert!(!runbook_guard_passes(line), "the guard let through: {line}");
+    }
+    // What it must leave alone: the vendored file, a bundle from mktemp, HTTPS, a plain
+    // HTTP page that is not a certificate, and a temporary file that is not one either.
+    for line in [
+        "openssl x509 -in crates/tn-http/assets/sectigo-public-server-auth-ca-dv-r36.pem -noout -fingerprint -sha256",
+        "BUNDLE=\"$(mktemp)\"; curl -sS --cacert \"$BUNDLE\" https://example.invalid/",
+        "curl -O https://example.invalid/ca/intermediate.pem",
+        "curl -sS -o /dev/null -w '%{http_code}' http://data.industrie.gov.tn/",
+        "curl -sS https://example.invalid/list > /tmp/list.json",
+    ] {
+        assert!(runbook_guard_passes(line), "a false alarm on: {line}");
+    }
+}
+
+/// The docs check runs the runbook guard, and the runbooks of this repository pass it.
+#[test]
+fn the_docs_check_runs_the_runbook_guard() {
+    let docs_check =
+        std::fs::read_to_string(root().join("scripts/check-docs.sh")).expect("check-docs.sh");
+    assert!(
+        docs_check.contains("./scripts/check-runbook-trust-anchors.sh"),
+        "scripts/check-docs.sh no longer runs the runbook guard"
+    );
+    let out = bash()
+        .arg(posix_path(
+            &root().join("scripts/check-runbook-trust-anchors.sh"),
+        ))
+        .output()
+        .expect("bash runs");
+    assert!(
+        out.status.success(),
+        "a runbook of this repository fails the guard:\n{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// The fingerprint the smoke-test runbook states is the one of the vendored file.
+///
+/// The runbook tells an operator to stop when `openssl` prints anything else, so a
+/// replaced certificate with a stale fingerprint in the runbook would stop every operator,
+/// and a stale file with a matching fingerprint is what the check exists to catch. The
+/// test needs `openssl`; where it is absent the comparison is skipped and says so.
+#[test]
+fn the_runbook_states_the_fingerprint_of_the_vendored_certificate() {
+    let runbook = std::fs::read_to_string(root().join("docs/06-runbooks/smoke-tests.md"))
+        .expect("the smoke-test runbook");
+    let stated = runbook
+        .lines()
+        .find_map(|line| line.strip_prefix("sha256 Fingerprint="))
+        .expect("the runbook states a SHA-256 fingerprint on a line of its own");
+    assert_eq!(
+        stated.split(':').count(),
+        32,
+        "the stated fingerprint is not thirty-two bytes: {stated}"
+    );
+    let Ok(out) = std::process::Command::new("openssl")
+        .args(["x509", "-noout", "-fingerprint", "-sha256", "-in"])
+        .arg(root().join("crates/tn-http/assets/sectigo-public-server-auth-ca-dv-r36.pem"))
+        .output()
+    else {
+        eprintln!("openssl is not installed: the fingerprint was not recomputed");
+        return;
+    };
+    let printed = String::from_utf8_lossy(&out.stdout);
+    let computed = printed
+        .trim()
+        .rsplit('=')
+        .next()
+        .expect("openssl prints name=value");
+    assert_eq!(
+        stated, computed,
+        "docs/06-runbooks/smoke-tests.md states a fingerprint the vendored certificate does \
+         not have"
+    );
+}

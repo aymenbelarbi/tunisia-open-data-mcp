@@ -125,12 +125,21 @@ echo | openssl s_client -connect catalog.data.gov.tn:443 -servername catalog.dat
   | grep -E 'verify error|Verification error'
 ```
 
-**Fix.** Ensure the pinned intermediate is present and unexpired:
+**Fix.** Ensure the pinned intermediate is present and unexpired. It is vendored in the
+repository; read it there, from the repository root:
 ```sh
-curl -sS -o /tmp/inter.crt http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt
-openssl x509 -inform DER -in /tmp/inter.crt -noout -subject -dates
+openssl x509 -in crates/tn-http/assets/sectigo-public-server-auth-ca-dv-r36.pem \
+  -noout -subject -enddate -fingerprint -sha256
 ```
-It should be `Sectigo Public Server Authentication CA DV R36`, valid to 2036-03-21.
+It should be `Sectigo Public Server Authentication CA DV R36`, valid to 2036-03-21, with the
+SHA-256 fingerprint stated in [smoke-tests.md](smoke-tests.md#prerequisite-the-tls-bundle-for-datagovtn).
+
+If the certificate authority replaces the intermediate, take the new one from the authority's
+own HTTPS pages, not over plain HTTP, and check that it chains to a root this machine already
+trusts before you vendor it:
+```sh
+openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt new-intermediate.pem
+```
 
 **Never** set `danger_accept_invalid_certs` or pass `-k`. The `Safety guards` step of the
 local gate (`./scripts/ci-local.sh`) greps for these and fails. If the pin has expired or the portal has fixed its chain, update the pin. Do not

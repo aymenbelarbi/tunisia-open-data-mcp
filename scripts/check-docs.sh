@@ -134,6 +134,15 @@ echo "==> Derived inventories"
 ./scripts/regenerate-inventories.sh --check ||
   err "a derived inventory is stale — run ./scripts/regenerate-inventories.sh and commit"
 
+# --- 8. No runbook fetches a certificate over plain HTTP ---------------------
+#
+# A runbook downloaded an intermediate certificate over HTTP and added it to a
+# CA bundle at a fixed path under /tmp (#254). The check is its own script so a
+# test can run it on a fixture.
+echo "==> Runbook trust anchors"
+./scripts/check-runbook-trust-anchors.sh ||
+  err "a runbook fetches a certificate over plain HTTP or keeps a CA bundle at a fixed /tmp path"
+
 if [ "$fail" -eq 0 ]; then
   echo "Doc tree OK."
 else
