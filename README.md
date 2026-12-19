@@ -22,7 +22,7 @@ Questions you can ask:
 - "What does this PDF report on the agriculture portal say?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.6.0 was built and checked on 2026-12-19; 1.0.0, the first
+**Release status.** Version 1.7.0 was built and checked on 2026-12-19; 1.0.0, the first
 release, on 2026-12-18.
 Its release page may not be published yet: publishing the page is a step the repository
 owner performs. [Install](#1-install) says what to do in both cases.
@@ -45,7 +45,7 @@ one page.
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.6.0, download the archive for
+Look at the [Releases page](../../releases). If it lists v1.7.0, download the archive for
 your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
 been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
@@ -61,7 +61,7 @@ In the folder holding both downloaded files, check the archive, unpack it and in
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tn-gov-data-mcp-1.6.0-x86_64-unknown-linux-musl   # the archive's name, without .tar.gz
+A=tn-gov-data-mcp-1.7.0-x86_64-unknown-linux-musl   # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
@@ -352,6 +352,9 @@ is for telling whether it picked well.
 
 The usual sequence is `search_tunisian_open_data`, then `get_dataset_metadata`, then
 `query_tabular_dataset` or `read_tabular_resource`.
+
+An assistant that supports MCP Apps also shows the rows `read_tabular_resource` returns as a
+[table you can sort](docs/04-ops-reference/TABLE-PREVIEW.md). No assistant has been tried with it yet.
 
 Every tool, with its arguments and limits, is in the
 [tool reference](docs/04-ops-reference/TOOL-REFERENCE.md). These are the tools the table

@@ -1,0 +1,11 @@
+{
+  "name": "tn-gov-data-widget-check",
+  "private": true,
+  "type": "module",
+  "description": "Browser check of the MCP Apps table preview page. Not part of the Rust build.",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "2.2.0",
+    "esbuild": "0.25.12"
+  }
+}

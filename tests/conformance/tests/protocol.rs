@@ -465,17 +465,25 @@ async fn every_server_pins_the_same_protocol_version() {
             "{} does not declare the tools capability",
             surface.server
         );
-        // Nothing here implements prompts or resources; advertising them would
-        // invite a client to call a method that returns `method not found`.
+        // Nothing here implements prompts; advertising them would invite a client to
+        // call a method that returns `method not found`.
         assert!(
             surface.info.capabilities.prompts.is_none(),
             "{}",
             surface.server
         );
-        assert!(
-            surface.info.capabilities.resources.is_none(),
-            "{}",
-            surface.server
+        // ADR-0014: `resources` is declared by a program that lists the one tool with a
+        // preview page, and by no other.
+        let previews = surface
+            .tools
+            .iter()
+            .any(|tool| tool.name == tn_ckan_server::PREVIEWED_TOOL);
+        assert_eq!(
+            surface.info.capabilities.resources.is_some(),
+            previews,
+            "{} declares resources: {}, lists the previewed tool: {previews}",
+            surface.server,
+            surface.info.capabilities.resources.is_some()
         );
     }
 }
@@ -792,15 +800,24 @@ fn differences(
 ///
 /// `tn-agridata-mcp` carries the climate tool, so #314's `unreadable_dates` reaches it too:
 /// 73,509 bytes once both changes are in. `tn-agridata-mcp` 73,500 to 73,600.
+///
+/// Raised again for #445 (ADR-0014), which names the table preview page on
+/// `read_tabular_resource`: 210 bytes on each of the five programs that list the tool, 124
+/// for the two `_meta` keys and 86 for one sentence of description. There was nothing in
+/// the addition to trim. `tn-opendata-mcp` 93,500 to 93,750 (93,643 bytes),
+/// `tn-agridata-mcp` 73,600 to 73,800 (73,719), `tn-datagovtn-mcp` 49,600 to 49,850
+/// (49,773), `tn-transport-mcp` 59,650 to 59,850 (59,790), `tn-openculture-mcp` 59,550 to
+/// 59,750 (59,680). The dated entry ADR-0011 decision 4 asks for is in
+/// `docs/01-program/COMPATIBILITY.md`.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 93_500),
+    ("tn-opendata-mcp", 93_750),
     ("tn-ins-mcp", 23_850),
     ("tn-environnement-mcp", 12_250),
     ("tn-interieur-mcp", 19_500),
-    ("tn-agridata-mcp", 73_600),
-    ("tn-datagovtn-mcp", 49_600),
-    ("tn-transport-mcp", 59_650),
-    ("tn-openculture-mcp", 59_550),
+    ("tn-agridata-mcp", 73_800),
+    ("tn-datagovtn-mcp", 49_850),
+    ("tn-transport-mcp", 59_850),
+    ("tn-openculture-mcp", 59_750),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

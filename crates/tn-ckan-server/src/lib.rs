@@ -57,6 +57,7 @@ mod rows;
 mod runtime;
 mod server;
 mod taxi;
+mod widget;
 
 pub use agri::{
     COOPERATIVE_SURVEY, COOPERATIVES, CROP_PRODUCTION, DataArgs, DataTable, DataTables,
@@ -104,3 +105,4 @@ pub use taxi::{
 };
 /// Transport selection, re-exported so the CKAN binaries need one import.
 pub use tn_mcp_remote::Transport;
+pub use widget::{MCP_APP_MIME_TYPE, PREVIEW_SENTENCE, PREVIEWED_TOOL, TABLE_PREVIEW_URI};

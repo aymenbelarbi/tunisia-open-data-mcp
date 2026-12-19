@@ -283,8 +283,8 @@ async fn every_method_of_a_declined_feature_is_method_not_found() {
     let answer: Value = serde_json::from_str(&lines.next_line().await.unwrap().unwrap()).unwrap();
     assert_eq!(
         answer["result"]["capabilities"],
-        json!({"tools": {}}),
-        "the server declares more than tools"
+        json!({"tools": {}, "resources": {}}),
+        "the server declares more than tools and the bare resources of ADR-0014"
     );
     write
         .write_all(b"{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n")
@@ -292,9 +292,9 @@ async fn every_method_of_a_declined_feature_is_method_not_found() {
         .expect("send");
 
     let methods = [
-        ("resources/list", json!({})),
-        ("resources/templates/list", json!({})),
-        ("resources/read", json!({"uri": "x://y"})),
+        // `resources/list`, `resources/read` and `resources/templates/list` are answered
+        // by this server since ADR-0014; `table_preview.rs` covers them, and the servers
+        // that still refuse them.
         ("resources/subscribe", json!({"uri": "x://y"})),
         ("resources/unsubscribe", json!({"uri": "x://y"})),
         ("prompts/list", json!({})),
@@ -462,7 +462,8 @@ fn the_feature_table_has_a_row_for_every_feature_that_matters() {
         }
     }
     // ADR-0011 decision 5: the optional server features are declined for v1, in those words.
-    for name in ["resources", "prompts", "completions", "tasks"] {
+    // `resources` left this list with ADR-0014: one static page is served.
+    for name in ["prompts", "completions", "tasks"] {
         if let Some(row) = rows.iter().find(|r| r.feature == name)
             && row.status != "declined for v1"
         {

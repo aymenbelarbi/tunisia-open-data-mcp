@@ -3340,6 +3340,12 @@
     "title": "Read a PDF resource"
   },
   {
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://tn-gov-data/table-preview.html"
+      },
+      "ui/resourceUri": "ui://tn-gov-data/table-preview.html"
+    },
     "annotations": {
       "destructiveHint": false,
       "idempotentHint": true,
@@ -3347,7 +3353,7 @@
       "readOnlyHint": true,
       "title": "Read a tabular resource"
     },
-    "description": "Download a resource file and return typed rows. Most of the catalog is read this way: XLSX, CSV and XLS resources far outnumber DataStore-backed ones. Column types are inferred from the data, and results say when the header row is uncertain, when rows or cells were cut, when a CSV separator or character set was guessed, when a number written with a comma and three digits reads two ways (it stays text), and when a workbook date cell holds no date. For a PDF, use `read_pdf_resource`; other formats are refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Download a resource file and return typed rows. Most of the catalog is read this way: XLSX, CSV and XLS resources far outnumber DataStore-backed ones. Column types are inferred from the data, and results say when the header row is uncertain, when rows or cells were cut, when a CSV separator or character set was guessed, when a number written with a comma and three digits reads two ways (it stays text), and when a workbook date cell holds no date. For a PDF, use `read_pdf_resource`; other formats are refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted. In an assistant that supports MCP Apps, the user is also shown these rows as a table.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

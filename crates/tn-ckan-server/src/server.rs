@@ -347,6 +347,7 @@ impl CkanMcpServer {
             .list_all()
             .into_iter()
             .map(tn_mcp_common::advertised)
+            .map(crate::widget::with_preview)
             .collect()
     }
 
@@ -2049,6 +2050,33 @@ impl ServerHandler for CkanMcpServer {
             .get(name)
             .cloned()
             .map(tn_mcp_common::advertised)
+            .map(crate::widget::with_preview)
+    }
+
+    /// The one resource this server has: the table preview page (ADR-0014).
+    async fn list_resources(
+        &self,
+        _request: Option<rmcp::model::PaginatedRequestParams>,
+        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::ListResourcesResult, rmcp::ErrorData> {
+        Ok(crate::widget::resource_list())
+    }
+
+    /// The page, for its exact address. Any other address is refused: no resource here
+    /// is computed from a request, so nothing a caller sends can select what is read.
+    async fn read_resource(
+        &self,
+        request: rmcp::model::ReadResourceRequestParams,
+        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::ReadResourceResponse, rmcp::ErrorData> {
+        crate::widget::read(&request.uri)
+            .map(Into::into)
+            .ok_or_else(|| {
+                rmcp::ErrorData::resource_not_found(
+                    "this server has one resource, the table preview page",
+                    None,
+                )
+            })
     }
 
     /// `server/discover`, with the same cache hints as `tools/list`.
@@ -2071,6 +2099,7 @@ impl ServerHandler for CkanMcpServer {
             .with_title("Tunisia open data")
             .with_description("Read-only access to Tunisian government open data on its CKAN portals: search, metadata, and the files and tables themselves.")
             .with_instructions(instructions(&self.registry.ids()))
+            .with_static_resources()
             .into_server_info()
     }
 
@@ -2112,6 +2141,7 @@ impl CkanMcpServer {
             .list_all()
             .into_iter()
             .map(tn_mcp_common::advertised)
+            .map(crate::widget::with_preview)
             .collect()
     }
 }

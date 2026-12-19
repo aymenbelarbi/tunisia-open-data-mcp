@@ -73,6 +73,11 @@ inputs included. The release file is the one to read for timings. To replace a b
 deliberate change, run the commands above and copy the output over the file; the count test then
 holds the new counts.
 
+One count in both files was updated by hand on 2026-12-19, not re-measured with the rest: the
+`tools_list_bytes` of the six handshake cases rose by 210 bytes when `read_tabular_resource` gained
+the keys and the sentence that name its [table preview](TABLE-PREVIEW.md) (#445). The new values
+are the ones the count test measured. The timings in the files are still those of the first run.
+
 What the first numbers show (release build; loopback portals; counts exact, timings approximate):
 
 - A cold call makes one upstream request for most tools. The exceptions are the statistics tools:
@@ -91,7 +96,7 @@ What the first numbers show (release build; loopback portals; counts exact, timi
   stage split shows why: for the divisions the parse stage totals about 44 ms (summed over four pages
   parsed on several threads) against about 1 ms of upstream fetch. The time spent in this code is small
   and dominated by parsing HTML and XML; the time spent waiting for a real portal is not measured here.
-- `tools/list` is 49,573 bytes on every revision with an `initialize` handshake and 49,634 on
+- `tools/list` is 49,783 bytes on every revision with an `initialize` handshake and 49,844 on
   2026-07-28, for the data.gov.tn server's eleven tools; connecting costs about two milliseconds on the
   pipe and four over HTTP.
 - Over HTTP a call costs within about a millisecond of the same call over the pipe on loopback.

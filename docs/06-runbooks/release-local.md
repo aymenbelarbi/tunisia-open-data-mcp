@@ -281,3 +281,23 @@ What the run showed:
   a build older than those.
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
+
+## The 1.6.0 run on 2026-12-19
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `0ae38da`.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.6.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,964 tests passed, 0 failed. The x86_64 archive was built (51,884,512 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. Four bundles were packed, one per server (5,411,581 to 7,169,783 bytes). `SHA256SUMS` verified for the archive and the four bundles. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- This is the first run in which the release route packed the bundles itself (#439). Each
+  was validated by `mcpb` 2.1.2, unpacked into a new folder, and its program started from
+  there. The manifest lists the four under `bundles (one file per server, not signed)`.
+- The manifest says `tool contract: compared with the previous release; every change has its
+  changelog entry`.
+- A minor version: two optional result fields and a new way to install. No tool was renamed
+  or removed.
+- The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
+  #55 carries the commit, the checksum and the commands for each.

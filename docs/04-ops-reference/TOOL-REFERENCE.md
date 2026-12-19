@@ -589,6 +589,9 @@ Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
 ### How `read_tabular_resource` reads a file
 
+An assistant that supports MCP Apps also shows the rows as a table the person can sort; the
+result itself is the same either way. See [`TABLE-PREVIEW.md`](TABLE-PREVIEW.md).
+
 - A workbook's result lists every sheet in `sheets`, and says so when it read only the first
   visible sheet with rows. A hidden sheet is never chosen over a visible one; it is read
   when named, or when it holds the only data, and the result says it is hidden.
