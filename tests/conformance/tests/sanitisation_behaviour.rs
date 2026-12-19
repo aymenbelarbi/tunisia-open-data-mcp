@@ -40,7 +40,7 @@ use tokio::net::TcpListener;
 
 /// What a hostile portal appends to every string it serves: a right-to-left override, a
 /// tag character spelling `I`, a zero-width space, and a visible word.
-const HOSTILE: &str = "\u{202E}\u{E0049}\u{200B}PAYLOAD";
+const HOSTILE: &str = "\u{202E}\u{2066}\u{FEFF}\u{00AD}\u{E0049}\u{200B}PAYLOAD";
 
 /// Whether `text` carries any of the three hidden characters, raw or in any escaped form a
 /// JSON serialiser or a `Debug` rendering would give it.
@@ -60,6 +60,12 @@ fn leaks(text: &str) -> bool {
             "\\u{202e}",
             "\\u{e0049}",
             "\\u{200b}",
+            "\\u2066",
+            "\\ufeff",
+            "\\u00ad",
+            "\\u{2066}",
+            "\\u{feff}",
+            "\\u{ad}",
         ]
         .iter()
         .any(|escaped| lower.contains(escaped))
