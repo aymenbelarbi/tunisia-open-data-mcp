@@ -132,7 +132,7 @@ Keep declared coverage, actual coverage, and availability flags separate.
 - `refreshcatalogue`
 
 ## 6. Security and rate limiting
-- Public keyless source, served over plain HTTP only (port 443 resets); every result carries a `plaintext_transport` caveat, and `TN_REFUSE_PLAINTEXT=1` refuses the portal.
+- Public keyless source, served over plain HTTP only (port 443 resets); every result carries a `plaintext_transport` caveat, and `TN_REFUSE_PLAINTEXT=1` refuses the portal, and remote mode refuses it unless `TN_REFUSE_PLAINTEXT=0`.
 - Rate limit 2 req/s, burst 3, with a 180-second request timeout, because `GetData` calls take minutes and return up to 29 MB (`RateProfile::for_host` in `crates/tn-http/src/rate.rs`).
 - XML parsing must be XXE-safe.
 - Validate response structure before mapping.

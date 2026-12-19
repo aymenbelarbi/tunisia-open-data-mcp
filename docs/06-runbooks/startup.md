@@ -84,7 +84,7 @@ A search whose request only waited in this server's own per-host request limit, 
 never sent before its budget ended, is not counted: it is reported in `source_status` as
 `failed`, saying it waited for this server's request limit.
 
-**A refused portal is not checked.** With `TN_REFUSE_PLAINTEXT=1` a portal that serves no
+**A refused portal is not checked.** With `TN_REFUSE_PLAINTEXT=1`, or in remote mode unless it is `0`, a portal that serves no
 HTTPS is reported by `list_portals` as `reachability: refused`, with the reason, and is
 never contacted or re-checked. The start-up log line counts refused portals separately.
 
@@ -95,8 +95,8 @@ never contacted or re-checked. The start-up log line counts refused portals sepa
 | TLS `unable to get local issuer certificate` on `*.data.gov.tn` | The pinned Sectigo intermediate is missing or expired | See `troubleshooting.md`. **Do not disable verification** |
 | HTTP 200 but non-JSON body from agridata | Pointed at `www.agridata.tn` instead of `catalog.agridata.tn` | Fix the base URL |
 | 404 from a CKAN action | Wrong prefix, or an `/en/` locale (only `fr`/`ar` exist) | Use `/api/3/action/` |
-| Connection reset on 443 | openculture and INS serve **HTTP only** | Expected: their profiles declare plaintext, and the first client for each logs it. `TN_REFUSE_PLAINTEXT=1` refuses them instead |
-| `plaintext HTTP to … is refused by this deployment` | `TN_REFUSE_PLAINTEXT=1` is set, and the portal serves no HTTPS | Expected under that setting; unset it to reach openculture and INS in plaintext |
+| Connection reset on 443 | openculture and INS serve **HTTP only** | Expected: their profiles declare plaintext, and the first client for each logs it. `TN_REFUSE_PLAINTEXT=1` refuses them instead, and remote mode refuses them unless `TN_REFUSE_PLAINTEXT=0` |
+| `plaintext HTTP to … is refused by this deployment` | `TN_REFUSE_PLAINTEXT=1` is set, or the server runs in remote mode without `TN_REFUSE_PLAINTEXT=0`, and the portal serves no HTTPS | Expected under that setting; over stdio unset it, in remote mode set `TN_REFUSE_PLAINTEXT=0`, to reach openculture and INS in plaintext |
 | HTTP 503, 798-byte maintenance page, industrie | Portal is down; cause not observable from outside | Expected as of 2026-08-17. Portal is parked; use MCP-01 |
 | 502 from registre | Known flakiness — recovered after ~10 attempts during recon | No server is built for registre; this appears only in a manual probe. Retry with backoff |
 
@@ -118,7 +118,7 @@ What an operator actually sets:
 | `TN_DRIFT_ACCEPT` | unset | `1` for one start: accept reported capability changes as the new baseline |
 | `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only. Persists the cube catalogue only; the indicator dictionary is always held in memory. |
 | `RUST_LOG` | `info` | Standard `tracing` filter. The MCP library stays at `info` whatever it says |
-| `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request; the openculture and INS portals then cannot be reached |
+| `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request; the openculture and INS portals then cannot be reached. Remote mode refuses unless `0` |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included. For a protocol diagnosis only |
 
 Remote mode adds `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` (one is required), `TN_MCP_READYZ_DETAIL`, `TN_MCP_BIND`, `TN_MCP_RPS`, `TN_MCP_BURST`,

@@ -724,13 +724,14 @@ impl PortalRegistry {
                 if refuse_plaintext && slot.profile.is_plaintext() {
                     tracing::warn!(
                         portal = %slot.profile.id,
-                        "this portal serves no HTTPS and TN_REFUSE_PLAINTEXT=1 refuses \
-                         plaintext: it will not be contacted"
+                        "this portal serves no HTTPS and this deployment refuses plaintext \
+                         (remote mode does unless TN_REFUSE_PLAINTEXT=0): it will not be contacted"
                     );
                     slot.live.send_modify(|live| {
                         live.status = PortalStatus::Refused(
                             "this portal serves no HTTPS, and this deployment refuses \
-                             plaintext HTTP (TN_REFUSE_PLAINTEXT=1)"
+                             plaintext HTTP (TN_REFUSE_PLAINTEXT: remote mode refuses by default, \
+                             `TN_REFUSE_PLAINTEXT=0` allows it)"
                                 .to_owned(),
                         );
                         live.checking = false;

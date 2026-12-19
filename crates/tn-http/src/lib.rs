@@ -71,7 +71,7 @@ mod mcp;
 pub use allowlist::{HostAllowlist, api_hosts, resource_hosts};
 pub use client::{
     DEFAULT_MAX_RESPONSE_BYTES, PortalClient, PortalClientConfig, READ_ONLY_POST_PATHS,
-    iso_date_to_days, plaintext_refused, refuses_plaintext,
+    is_remote_transport, iso_date_to_days, plaintext_policy, plaintext_refused, refuses_plaintext,
 };
 pub use error::HttpError;
 pub use observe::{Observers, TransportObserver};

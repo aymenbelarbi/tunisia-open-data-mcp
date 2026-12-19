@@ -353,7 +353,7 @@ configure every server; [remote mode](#remote-mode) has its own, further down.
 | `TN_LOG_FORMAT` | by destination | `json` or `human`. Unset: human-readable when stderr is a terminal, JSON otherwise. Logs always go to stderr |
 | `RUST_LOG` | `info` | Log filter |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at debug level, portal text included |
-| `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plain-HTTP request, so the two portals with no HTTPS cannot be reached |
+| `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plain-HTTP request, so the two portals with no HTTPS cannot be reached. Remote mode refuses them unless this is `0` |
 | `TN_DRIFT_BASELINE` | a file in the user's state folder | File recording each portal's shape, to detect a change between runs |
 | `TN_DRIFT_ACCEPT` | unset | `1` for one start: accept the portal changes it reports as the new normal (otherwise they are reported again at every start) |
 | `TN_INS_CACHE_DIR` | unset (memory) | `tn-ins-mcp` only: a directory that keeps the cube catalogue across restarts |
@@ -405,7 +405,8 @@ commands that prove a deployment works are in [`examples/hosted/`](examples/host
   `portal_sourced_text` in the answer.
 - **Connections are verified.** TLS certificates are always checked, and no setting turns
   that off. Two portals serve no HTTPS at all: they are read in plaintext, every answer
-  from them says so, and `TN_REFUSE_PLAINTEXT=1` refuses them.
+  from them says so, and `TN_REFUSE_PLAINTEXT=1` refuses them. Remote mode refuses them
+  unless the operator sets `TN_REFUSE_PLAINTEXT=0`.
 - **Nothing needs a key.** The portals are public, so the servers need and store no
   account, key or password. Remote mode has one secret, its token, which the operator
   supplies.

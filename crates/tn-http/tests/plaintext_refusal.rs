@@ -87,9 +87,10 @@ async fn without_the_switch_the_plaintext_portal_is_reached_as_before() {
     assert_eq!(contacted.load(Ordering::SeqCst), 1);
 }
 
+/// Over stdio the switch is an opt-out of nothing: only exactly `1` refuses.
 #[test]
-fn only_exactly_one_refuses() {
-    assert!(tn_http::refuses_plaintext(Some("1")));
+fn over_stdio_only_exactly_one_refuses() {
+    assert!(tn_http::refuses_plaintext(Some("1"), false));
     for value in [
         None,
         Some(""),
@@ -98,8 +99,64 @@ fn only_exactly_one_refuses() {
         Some("yes"),
         Some("1 "),
     ] {
-        assert!(!tn_http::refuses_plaintext(value), "{value:?}");
+        assert!(!tn_http::refuses_plaintext(value, false), "{value:?}");
     }
+}
+
+/// Remote mode refuses unless the operator wrote exactly `0` (#371, ADR-0009): unset, empty
+/// and every value that is not plainly "no" refuse, so a typo cannot open plaintext.
+#[test]
+fn in_remote_mode_only_exactly_zero_allows_plaintext() {
+    assert!(!tn_http::refuses_plaintext(Some("0"), true));
+    for value in [
+        None,
+        Some(""),
+        Some("1"),
+        Some("false"),
+        Some("no"),
+        Some("0 "),
+    ] {
+        assert!(tn_http::refuses_plaintext(value, true), "{value:?}");
+    }
+}
+
+/// The remote transport is read from `TN_MCP_TRANSPORT` the way the server reads it.
+#[test]
+fn the_transport_value_decides_the_mode() {
+    for remote in [Some("http"), Some("HTTP"), Some(" http ")] {
+        assert!(tn_http::is_remote_transport(remote), "{remote:?}");
+    }
+    for local in [None, Some(""), Some("stdio"), Some("htpp")] {
+        assert!(!tn_http::is_remote_transport(local), "{local:?}");
+    }
+}
+
+/// The remote default sends nothing in clear text: a client configured as the remote
+/// default (`TN_MCP_TRANSPORT=http`, `TN_REFUSE_PLAINTEXT` unset) never connects to a
+/// plaintext portal. Process environment cannot be set from a test, so the decision is
+/// computed from the two values and fed to the field it defaults.
+#[tokio::test]
+async fn the_remote_default_sends_nothing_in_the_clear() {
+    let (portal, contacted) = plaintext_portal().await;
+    let refuse = tn_http::plaintext_policy(None, Some("http"));
+    assert!(refuse);
+    match client(&portal, refuse).get_bytes(&portal).await {
+        Err(HttpError::PlaintextRefused { .. }) => {}
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+    assert_eq!(contacted.load(Ordering::SeqCst), 0);
+
+    // The operator's `0` brings the old behaviour back, and it is reached.
+    let allow = tn_http::plaintext_policy(Some("0"), Some("http"));
+    assert!(!allow);
+    client(&portal, allow)
+        .get_bytes(&portal)
+        .await
+        .expect("allowed by the operator");
+    assert_eq!(contacted.load(Ordering::SeqCst), 1);
+
+    // Over stdio the default is unchanged.
+    assert!(!tn_http::plaintext_policy(None, None));
 }
 
 /// A plaintext URL to a host that serves HTTPS is refused as one, by the family's own rule,

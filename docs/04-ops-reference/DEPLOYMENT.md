@@ -66,7 +66,7 @@ Shared by both modes:
 |---|---|---|
 | `RUST_LOG` | `info` | Log filter |
 | `TN_LOG_FORMAT` | terminal-dependent | `json` or `human` (`text` and `pretty` mean `human`). Unset or unrecognised: `human` on a terminal, `json` otherwise |
-| `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request, so the two portals that serve no HTTPS (openculture, INS) cannot be reached; `list_portals` reports them with `reachability` `refused`. Unset, they are reached in plaintext and every affected result says so |
+| `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request, so the two portals that serve no HTTPS (openculture, INS) cannot be reached; `list_portals` reports them with `reachability` `refused`. Unset over stdio, they are reached in plaintext and every affected result says so. **In remote mode (`TN_MCP_TRANSPORT=http`) the default is to refuse**: unset, empty or any value but exactly `0` refuses them, and only `0` reaches them in plaintext (the server then logs a warning at start; a value that is neither `0` nor `1`, such as `false`, is named in a warning and refuses). Set `0` only when the clients and the network between this server and those portals can be trusted with query text |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included; unset, it stops at `info` whatever `RUST_LOG` says. See [OBSERVABILITY.md](OBSERVABILITY.md) |
 | `TN_DRIFT_BASELINE` | platform state directory | Where portal fingerprints persist; see `OBSERVABILITY.md` |
 | `TN_DRIFT_ACCEPT` | unset | Set to `1` for one start to record the capability changes it reports as the new baseline; until then a reported change is reported again at every start |

@@ -30,7 +30,7 @@ sections after this one are for an operator or a developer looking at a portal.
 | A portal that was working turns `unavailable` mid-session, and `list_portals` says it "stopped answering" | Three requests to it in a row got no answer: each failed after its retries, or a search gave up waiting for it after its request was sent. A request that only waited in this server's own request limit is not counted. Any answer in between, even "not found", starts the count again | Nothing to do. It is checked again five minutes later, like any unavailable portal, and used again once it answers |
 | A call fails as `portal_unavailable`, and the message says the time budget was spent | The portal accepted the request and answered too slowly. One upstream request, its retries and waits included, stops after 270 seconds, so that a tool call ends inside the server's own ten-minute limit | The error is retryable: try again later. `list_portals` shows whether the portal answers its checks |
 | Every statistics tool fails with `IncorrectRequest` | INS refused the network the request came from. On 2026-12-11 it answered `IncorrectRequest` to every operation, and 403 on its home page, from the development network, while GitHub's runners had data from it on 2026-12-07 | Try another network before deciding INS is down |
-| `list_portals` shows openculture unavailable, "refused by this deployment", and `tn-ins-mcp` refuses every call that needs its portal | `TN_REFUSE_PLAINTEXT=1` is set, and those two portals serve no HTTPS | Expected under that setting. Unset it to reach them over plain HTTP, with a `plaintext_transport` caveat on every result |
+| `list_portals` shows openculture unavailable, "refused by this deployment", and `tn-ins-mcp` refuses every call that needs its portal | `TN_REFUSE_PLAINTEXT=1` is set, or this is a remote server without `TN_REFUSE_PLAINTEXT=0`, and those two portals serve no HTTPS | Expected under that setting. Over stdio unset it; on a remote server set `TN_REFUSE_PLAINTEXT=0`; they are then reached over plain HTTP, with a `plaintext_transport` caveat on every result |
 | A resource is refused as `host_not_allowed`: a non-standard port, an address that is not public, or a redirect into plaintext | The resource's URL, or a redirect it answered with, points somewhere this family does not go: another port on a portal's host, a portal name that resolved to a private or local address, or an HTTPS download redirected to plain HTTP | Retrying gives the same answer. Try another resource of the same dataset. If a portal's name resolves to a private address for every call, check the machine's DNS |
 
 ### A search or a read gives less than expected
@@ -264,7 +264,7 @@ Plaintext for these two hosts is declared in the compiled portal profiles
 (`TlsProfile::for_host`), not in runtime configuration, and the first client built for each
 logs it once. If a code change forced HTTPS on them, this is the symptom. A deployment that
 must not use plaintext sets `TN_REFUSE_PLAINTEXT=1`, and these portals are then refused
-rather than reset.
+rather than reset; a remote server refuses them unless `TN_REFUSE_PLAINTEXT=0`.
 
 `agridata.tn` (apex, no `www.`) fails differently — its certificate covers `www.` only.
 

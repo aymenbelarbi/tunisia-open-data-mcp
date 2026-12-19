@@ -181,7 +181,7 @@ without a check.
 in the clear carries a `plaintext_transport` caveat naming the host, plus the sentence
 form in `warnings`, and the first client built for each plaintext host logs it.
 
-**And it can be refused.** `TN_REFUSE_PLAINTEXT=1` makes every client refuse a plaintext
+**And it can be refused.** Remote mode refuses by default (#371, ADR-0009): unless the operator sets `TN_REFUSE_PLAINTEXT=0`, a remote server sends nothing in the clear, and `crates/tn-http/tests/plaintext_refusal.rs` shows that default never reaching a loopback server. Over stdio `TN_REFUSE_PLAINTEXT=1` makes every client refuse a plaintext
 request before it is sent (`HttpError::PlaintextRefused`), on the caller's URL and on every
 redirect hop, so the two portals above cannot be reached at all. An opt-out, so a deployment
 that never set it behaves as before; `SECURITY.md` had described an opt-*in* that did not

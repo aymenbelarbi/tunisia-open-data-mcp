@@ -148,13 +148,15 @@ pub enum HttpError {
         host: String,
     },
 
-    /// Plain HTTP was attempted while the operator refuses it (`TN_REFUSE_PLAINTEXT=1`).
+    /// Plain HTTP was attempted while the deployment refuses it (`TN_REFUSE_PLAINTEXT=1`, or remote mode without `TN_REFUSE_PLAINTEXT=0`).
     ///
     /// Distinct from [`Self::PlaintextNotPermitted`], which is this family's own rule and
     /// still lets the two hosts that serve no HTTPS through: this is a deployment's
     /// decision to reach no host in the clear, those two included, so the reason and
     /// the remedy differ.
-    #[error("plaintext HTTP to `{host}` is refused by this deployment (TN_REFUSE_PLAINTEXT=1)")]
+    #[error(
+        "plaintext HTTP to `{host}` is refused by this deployment (TN_REFUSE_PLAINTEXT: remote mode refuses by default, `TN_REFUSE_PLAINTEXT=0` allows it)"
+    )]
     PlaintextRefused {
         /// The host that would have been contacted over plain HTTP.
         host: String,
