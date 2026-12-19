@@ -131,6 +131,59 @@ fn gated_lines(text: &str) -> Vec<bool> {
     gated
 }
 
+/// Whether a line opens a test attribute, with or without arguments.
+///
+/// `#[test]` and `#[tokio::test]` are the two in use. The check once compared
+/// the whole line with those two strings, so
+/// `#[tokio::test(flavor = "multi_thread")]` was not a test to it, and a live
+/// test written that way would have run without `#[ignore]` and without a
+/// word from this guard.
+fn is_test_attribute(trimmed: &str) -> bool {
+    ["#[test", "#[tokio::test"].iter().any(|head| {
+        trimmed
+            .strip_prefix(head)
+            .is_some_and(|rest| rest.starts_with(']') || rest.starts_with('('))
+    })
+}
+
+/// The 1-based lines of the live-gated tests in `text` that carry no `#[ignore]`.
+///
+/// `#[ignore]` counts on the test attribute's own line and on any attribute
+/// line directly above or below it, which are the places Rust accepts it.
+fn unignored_live_tests(text: &str) -> Vec<usize> {
+    let gated = gated_lines(text);
+    let lines: Vec<&str> = text.lines().collect();
+    let is_attribute = |line: &str| line.trim_start().starts_with('#');
+    let ignores = |line: &str| line.contains("#[ignore");
+
+    let mut open = Vec::new();
+    for (number, line) in lines.iter().enumerate() {
+        if !is_test_attribute(line.trim_start()) {
+            continue;
+        }
+        if !gated.get(number).copied().unwrap_or(false) {
+            continue;
+        }
+        let below = lines
+            .get(number + 1..)
+            .unwrap_or_default()
+            .iter()
+            .take_while(|l| is_attribute(l))
+            .any(|l| ignores(l));
+        let above = lines
+            .get(..number)
+            .unwrap_or_default()
+            .iter()
+            .rev()
+            .take_while(|l| is_attribute(l))
+            .any(|l| ignores(l));
+        if !(ignores(line) || below || above) {
+            open.push(number + 1);
+        }
+    }
+    open
+}
+
 #[test]
 fn every_live_test_is_ignored_as_well_as_feature_gated() {
     let root = root();
@@ -155,30 +208,11 @@ fn every_live_test_is_ignored_as_well_as_feature_gated() {
         }
         gated_files += 1;
 
-        let gated = gated_lines(&text);
-        let lines: Vec<&str> = text.lines().collect();
-        for (number, line) in lines.iter().enumerate() {
-            let trimmed = line.trim_start();
-            if trimmed != "#[test]" && trimmed != "#[tokio::test]" {
-                continue;
-            }
-            if !gated.get(number).copied().unwrap_or(false) {
-                continue;
-            }
-            // `#[ignore]` sits between the test attribute and the `fn`.
-            let ignored = lines
-                .get(number + 1..)
-                .unwrap_or_default()
-                .iter()
-                .take_while(|l| l.trim_start().starts_with('#'))
-                .any(|l| l.trim_start().starts_with("#[ignore"));
-            if !ignored {
-                open.push(format!(
-                    "{}:{}",
-                    target.strip_prefix(&root).unwrap_or(target).display(),
-                    number + 1
-                ));
-            }
+        for number in unignored_live_tests(&text) {
+            open.push(format!(
+                "{}:{number}",
+                target.strip_prefix(&root).unwrap_or(target).display()
+            ));
         }
     }
 
@@ -216,4 +250,55 @@ fn the_gate_detection_recognises_both_shapes_used_here() {
     assert!(!at(0), "a test before the gated module is not gated");
     assert!(at(5), "a test inside the gated module is gated");
     assert!(!at(9), "a test after the gated module is not gated again");
+}
+
+/// An attribute with arguments is a test too, and `#[ignore]` counts wherever
+/// Rust accepts it.
+///
+/// The first case is the one the guard used to miss. The others hold the guard
+/// to the three places an `#[ignore]` can sit, so widening what counts as a
+/// test did not turn correctly ignored tests into false alarms.
+#[test]
+fn an_unignored_attribute_with_arguments_is_reported() {
+    let gate = "#![cfg(feature = \"live-tests\")]\n\n";
+
+    let open = format!(
+        "{gate}#[tokio::test(flavor = \"multi_thread\")]\nasync fn reaches_a_portal() {{}}\n"
+    );
+    assert_eq!(
+        unignored_live_tests(&open),
+        vec![3],
+        "a live test whose attribute has arguments and no #[ignore] must be reported"
+    );
+
+    let below = format!(
+        "{gate}#[tokio::test(flavor = \"multi_thread\")]\n#[ignore = \"contacts a portal\"]\nasync fn a() {{}}\n"
+    );
+    let same_line = format!(
+        "{gate}#[tokio::test(flavor = \"multi_thread\")] #[ignore = \"contacts a portal\"]\nasync fn a() {{}}\n"
+    );
+    let above = format!("{gate}#[ignore = \"contacts a portal\"]\n#[test]\nfn a() {{}}\n");
+    for (place, text) in [
+        ("below", below),
+        ("on the same line", same_line),
+        ("above", above),
+    ] {
+        assert!(
+            unignored_live_tests(&text).is_empty(),
+            "#[ignore] {place} the test attribute must count"
+        );
+    }
+
+    let bare = format!("{gate}#[test]\nfn a() {{}}\n\n#[tokio::test]\nasync fn b() {{}}\n");
+    assert_eq!(
+        unignored_live_tests(&bare),
+        vec![3, 6],
+        "the two bare forms are still reported"
+    );
+
+    let helper = format!("{gate}#[tested]\nfn not_a_test() {{}}\n");
+    assert!(
+        unignored_live_tests(&helper).is_empty(),
+        "an attribute that only starts with the same letters is not a test"
+    );
 }
