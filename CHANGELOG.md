@@ -28,14 +28,14 @@ ADR-0011, item 7, names four classes of change and what a pull request must show
 ### Fixed — the survey script dates its own runs, and the licence comment names the one copyleft licence allowed (#250)
 
 - **`scripts/survey-portal.sh`** wrote `"surveyed": "2026-08-03"` into every survey it produced, whatever the day. It now writes the UTC date of the run.
-- **`deny.toml`** said "no copyleft" above a list that allows MPL-2.0. The comment now says MPL-2.0 is the one copyleft licence allowed and names the four crates that carry it (`cssparser`, `cssparser-macros`, `dtoa-short` and `selectors`, all reached through the HTML reader's `scraper` dependency). The list of allowed licences did not change, and `cargo deny check licenses` still passes.
+- **`deny.toml`** said "no copyleft" above a list that allows MPL-2.0. The comment now says MPL-2.0 is the one copyleft licence allowed and names the four dependencies that carry it (`cssparser`, `cssparser-macros`, `dtoa-short` and `selectors`, all reached through the HTML reader's `scraper` dependency). The list of allowed licences did not change, and `cargo deny check licenses` still passes.
 
 ### Fixed — the certificate file's header names the hosts and the test that exist (#290)
 
 The header of `crates/tn-http/assets/tuntrust-services-ca.pem` explains why the file exists. Two of its statements were out of date.
 
 - **The hosts.** It said the anchor served two hosts. The code routes three to it: `catalog.agridata.tn`, `catalogue-data.transport.tn` and `www.marchespublics.gov.tn`, a download host found on 2026-08-16. The header now lists all three and names the test that holds the list.
-- **The test.** It cited `tuntrust_live.rs`, a file that does not exist. It now names `agridata_verifies_through_the_vendored_tuntrust_anchor` in `tests/live_tls.rs`, and says that this is a live test, so nothing in the default run notices a change of chain.
+- **The test.** It cited `tuntrust_live.rs`, a file that does not exist. It now names `agridata_verifies_through_the_vendored_tuntrust_anchor` in `crates/tn-http/tests/live_tls.rs`, and says that this is a live test, so nothing in the default run notices a change of chain.
 - **Unrecorded figures.** The comment on the environment host's rate in `crates/tn-http/src/rate.rs` quotes latency figures from two runs on 2026-08-06 whose output was never committed. The comment now says so.
 
 ### Added — an offline performance harness measures each tool's latency, upstream requests, bytes and memory on the recorded fixtures (#147)
