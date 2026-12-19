@@ -225,11 +225,11 @@ three.
 The body also carries `auth_failures`, the requests refused for want of a valid token, and
 `rate_limited`, the requests refused with `429`, both counted since the process started and
 both in the metrics snapshot too. **Refused requests are logged with the peer address**, as
-`peer=<ip>` on the `request refused` (a `401`) and `rate limited` (a `429`) lines, and a
+`peer=<ip>` on the `auth_refused` (a `401`) and `rate_limited` (a `429`) events, and a
 `429` line also names the token label. To keep a flood from writing a line per request, the
-first ten refusals of one kind from one peer in a minute are logged and after that one in a
-hundred is, each line saying how many were left out (`lines_left_out`); the counters still
-count every refusal. **Nobody is blocked** for failing authentication: behind a reverse
+first ten refusals of one kind from one peer in a minute are logged (the events are listed
+in [`OBSERVABILITY.md`](OBSERVABILITY.md)) and after that one in a hundred is, each line
+saying how many were left out (`lines_left_out`); the counters still count every refusal. **Nobody is blocked** for failing authentication: behind a reverse
 proxy the peer address is the proxy's, and refusing it would lock out every client behind
 it. Find a prober in the log, then block its address at the proxy or the firewall.
 
@@ -360,8 +360,10 @@ the `Host` allowlist is the first thing to look at.
 ### Shutdown
 
 `SIGTERM` and `SIGINT` both start a graceful drain: the listener stops
-accepting, open streams are cancelled, in-flight requests get
-`TN_MCP_DRAIN_SECONDS`, and the metrics snapshot is logged on the way out.
+accepting and in-flight requests get `TN_MCP_DRAIN_SECONDS` to finish. Whatever is
+still running when that time is up is cut off, and the metrics snapshot is logged on
+the way out. A call that is running when the signal arrives is answered, not aborted
+(before 2026-12-19 it was aborted at once and the client saw a 500).
 
 ### Not supported yet
 

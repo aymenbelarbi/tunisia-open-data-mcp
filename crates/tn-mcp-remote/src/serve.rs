@@ -178,6 +178,42 @@ where
     S: ServerHandler + Send + 'static,
     F: Fn() -> Result<S, std::io::Error> + Send + Sync + 'static,
 {
+    serve_until(
+        listener,
+        name,
+        config,
+        metrics,
+        portals,
+        factory,
+        shutdown_signal(),
+    )
+    .await
+}
+
+/// As [`serve_on`], stopping when `shutdown` resolves instead of on `SIGINT` or `SIGTERM`.
+///
+/// The seam the drain tests use (#299): a test cannot send the test process a signal, and
+/// a drain that no test drives is a drain nobody notices breaking. Shutdown first waits
+/// for the open connections or `config.drain_timeout`, whichever is first, and cancels
+/// rmcp only after that, so a running call is answered; both are asserted in
+/// `tests/drain.rs`.
+///
+/// # Errors
+///
+/// As [`serve_on`].
+pub async fn serve_until<S, F>(
+    listener: TcpListener,
+    name: &str,
+    config: &RemoteConfig,
+    metrics: Arc<Metrics>,
+    portals: PortalReporter,
+    factory: F,
+    shutdown: impl std::future::Future<Output = ()> + Send,
+) -> Result<(), RemoteError>
+where
+    S: ServerHandler + Send + 'static,
+    F: Fn() -> Result<S, std::io::Error> + Send + Sync + 'static,
+{
     let cancellation = CancellationToken::new();
 
     // `StreamableHttpServerConfig` is `#[non_exhaustive]`, so it is built by
@@ -239,7 +275,11 @@ where
     // port 0 was requested, and logging the configured value would print `:0`.
     let bound = listener.local_addr().unwrap_or(config.bind);
 
+    // The start-up security event is this line: the boot identifier every later event
+    // carries first appears here (ADR-0007 item 7).
     tracing::info!(
+        event = "startup",
+        boot = tn_observability::boot_id(),
         server = name,
         bind = %bound,
         auth = edge.authenticator.mode(),
@@ -282,7 +322,7 @@ where
     // At most this many connections at once, each holding a permit until it closes.
     let open = Arc::new(tokio::sync::Semaphore::new(config.max_connections));
     let graceful = GracefulShutdown::new();
-    let mut shutdown = std::pin::pin!(shutdown_signal());
+    let mut shutdown = std::pin::pin!(shutdown);
     let mut pause = AcceptPause::new();
 
     loop {
@@ -353,12 +393,11 @@ where
     }
 
     tracing::info!("shutdown signal received; draining");
-    // Cancel first so rmcp stops accepting new work and closes open streams,
-    // then give in-flight requests their window. Without the cancellation an
-    // open SSE stream would keep the drain waiting for the full timeout every
-    // time.
-    cancellation.cancel();
-
+    // Drain first, cancel after. The connections are told to finish (no new request is
+    // taken on any of them) and are given the drain window. rmcp's cancellation token is
+    // fired only when that wait ends: fired first, as this once did, it aborted a tool call
+    // already running — a 500 for the client — so the window drained nothing (#299). No
+    // stream stays open to keep the wait going: sessions are off and a `GET` is refused.
     tokio::select! {
         () = graceful.shutdown() => tracing::info!("all connections closed"),
         () = tokio::time::sleep(config.drain_timeout) => {
@@ -368,6 +407,7 @@ where
             );
         }
     }
+    cancellation.cancel();
 
     metrics.log_snapshot();
     Ok(())
@@ -445,6 +485,9 @@ where
                 .observe(Kind::AuthFailure, peer, std::time::Instant::now())
             {
                 tracing::warn!(
+                    event = "auth_refused",
+                    boot = tn_observability::boot_id(),
+                    status = 401_u16,
                     reason = failure.as_str(),
                     %peer,
                     refused_from_peer_this_minute = in_window,
@@ -469,6 +512,10 @@ where
             .observe(Kind::RateLimited, peer, std::time::Instant::now())
         {
             tracing::warn!(
+                event = "rate_limited",
+                boot = tn_observability::boot_id(),
+                status = 429_u16,
+                reason = "over_limit",
                 retry_after_seconds = after,
                 token = %label,
                 bucket = denied.scope.as_str(),
@@ -488,10 +535,25 @@ where
     // limit cannot hold its connection for the whole of a large body (#297).
     let limit = edge.slow_client_timeout;
     let total = edge.body_timeout;
-    edge.mcp
+    let response = edge
+        .mcp
         .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)))
         .await
-        .unwrap_or_else(|never| match never {})
+        .unwrap_or_else(|never| match never {});
+    // The one event for a request that got past authentication and the rate limit: who,
+    // from where, and how it was answered. Never the tool, its arguments or a target:
+    // the tool-call line says which tool, and nothing here can be linked to a portal
+    // payload. Refusals above carry the same field names.
+    tracing::info!(
+        event = "request",
+        boot = tn_observability::boot_id(),
+        token = %label,
+        %peer,
+        status = response.status().as_u16(),
+        reason = "authenticated",
+        "security event"
+    );
+    response
 }
 
 /// How long to wait after the first failed accept, doubling to [`ACCEPT_PAUSE_MAX`].

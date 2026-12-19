@@ -48,8 +48,10 @@ When a portal drifts, update in this order:
   `tests/conformance/tests/archive_readme.rs`.
 - **A change to a tool's arguments or output updates the tool reference.** Its
   [conventions and per-tool tables](docs/04-ops-reference/TOOL-REFERENCE.md#conventions-and-exceptions)
-  say what `limit` counts, the order, the continuation and which output fields may be
-  omitted. `tests/conformance/tests/tool_contract_page.rs` fails when a tool in
+  say what `limit` counts, the order, the continuation, which output fields may be
+  omitted and, for each tool, which fields this product owns and which it passes through from
+  the portal (a new tool declares both) and what it does to the data between the portal and the
+  result, citing the code (`tool_contract_page.rs` checks that the cited symbols exist). `tests/conformance/tests/tool_contract_page.rs` fails when a tool in
   `tests/conformance/golden/tool-schemas/` has no row or a row that disagrees. One that adds or alters a filter, sort, projection,
   range or paging argument also updates
   [the query-capability table](docs/01-program/QUERY-CAPABILITIES.md), which

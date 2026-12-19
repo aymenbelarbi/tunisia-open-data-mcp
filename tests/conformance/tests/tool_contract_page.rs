@@ -30,6 +30,8 @@ use tn_conformance::root;
 const PAGE: &str = "docs/04-ops-reference/TOOL-REFERENCE.md";
 const INPUTS: &str = "### Inputs, window, order and continuation, per tool";
 const OUTPUTS: &str = "### Output fields, per tool";
+const STEPS: &str = "## What each tool does to the data";
+const OWNERS: &str = "### Which fields the interface owns";
 
 struct Tool {
     server: String,
@@ -313,6 +315,132 @@ fn every_golden_tool_has_a_row_and_its_derived_columns_are_current() {
         problems.is_empty(),
         "{PAGE} disagrees with tests/conformance/golden/tool-schemas/ (regenerate the derived \
          columns with TN_WRITE_TOOL_TABLES=<file>):\n{}",
+        problems.join("\n")
+    );
+}
+
+/// The names in a cell of backticked fields: `a`, `b`; or `none`.
+fn names(cell: &str) -> Vec<String> {
+    cell.split(',')
+        .map(|n| n.trim().trim_matches('`').to_owned())
+        .filter(|n| !n.is_empty() && n != "none")
+        .collect()
+}
+
+/// #203: every field of every tool's `data` is classed as interface-owned or source-owned,
+/// in exactly one of the two columns, and the page names no field the schema does not have.
+#[test]
+fn every_output_field_is_classified_as_interface_or_source_owned() {
+    let all = golden();
+    let owners = table(&page(), OWNERS);
+    let mut problems = Vec::new();
+    let mut labels = Vec::new();
+    for tool in &all {
+        let name = label(tool, &all);
+        labels.push(name.clone());
+        let Some(cells) = owners.get(&name) else {
+            problems.push(format!("no ownership row for {name}"));
+            continue;
+        };
+        if cells.len() != 4 {
+            problems.push(format!("{name} has {} columns, not 4", cells.len()));
+            continue;
+        }
+        if cells[3].is_empty() || cells[3] == "TODO" {
+            problems.push(format!(
+                "{name} does not say which nested fields are the other kind"
+            ));
+        }
+        let mut schema: Vec<String> = variants(&tool.output)
+            .iter()
+            .flat_map(|b| {
+                b["properties"]
+                    .as_object()
+                    .map(|p| p.keys().cloned().collect::<Vec<_>>())
+                    .unwrap_or_default()
+            })
+            .collect();
+        schema.sort();
+        schema.dedup();
+        let (interface, source) = (names(&cells[1]), names(&cells[2]));
+        for field in interface.iter().filter(|f| source.contains(f)) {
+            problems.push(format!("{name}: `{field}` is in both columns"));
+        }
+        let mut classed: Vec<String> = interface.into_iter().chain(source).collect();
+        classed.sort();
+        classed.dedup();
+        if classed != schema {
+            problems.push(format!(
+                "{name}: classed fields {classed:?} are not the schema's fields {schema:?}"
+            ));
+        }
+    }
+    for row in owners.keys().filter(|r| !labels.contains(r)) {
+        problems.push(format!("row {row} is not a tool in the golden surface"));
+    }
+    assert!(
+        problems.is_empty(),
+        "{PAGE}, \"Which fields the interface owns\", disagrees with the golden schemas:\n{}",
+        problems.join("\n")
+    );
+}
+
+/// #185: every tool has a row naming what it does to the data, and every `file#symbol` the row
+/// cites is a function, type or constant defined in that file.
+#[test]
+fn every_tool_has_a_transformations_row_with_symbols_that_exist() {
+    let all = golden();
+    let text = page();
+    let rows = table(&text, STEPS);
+    let mut problems = Vec::new();
+    let mut labels = Vec::new();
+    for tool in &all {
+        let name = label(tool, &all);
+        labels.push(name.clone());
+        let Some(cells) = rows.get(&name) else {
+            problems.push(format!("no transformations row for {name}"));
+            continue;
+        };
+        if cells.len() != 4 || cells[1..3].iter().any(String::is_empty) {
+            problems.push(format!("{name}: the row needs four filled columns"));
+            continue;
+        }
+        let cited: Vec<&str> = cells[3]
+            .split(',')
+            .map(|c| c.trim().trim_matches('`'))
+            .collect();
+        if cited.iter().all(|c| c.is_empty()) {
+            problems.push(format!("{name} cites no code"));
+        }
+        for entry in cited.into_iter().filter(|c| !c.is_empty()) {
+            let Some((file, symbol)) = entry.split_once('#') else {
+                problems.push(format!("{name}: `{entry}` is not `file#symbol`"));
+                continue;
+            };
+            let Ok(source) = fs::read_to_string(root().join(file)) else {
+                problems.push(format!("{name}: `{file}` does not exist"));
+                continue;
+            };
+            let defined = ["fn", "struct", "enum", "const", "type", "trait"]
+                .iter()
+                .any(|kw| {
+                    let needle = format!("{kw} {symbol}");
+                    source.match_indices(&needle).any(|(at, _)| {
+                        !source[at + needle.len()..]
+                            .starts_with(|c: char| c.is_alphanumeric() || c == '_')
+                    })
+                });
+            if !defined {
+                problems.push(format!("{name}: `{symbol}` is not defined in `{file}`"));
+            }
+        }
+    }
+    for row in rows.keys().filter(|r| !labels.contains(r)) {
+        problems.push(format!("row {row} is not a tool in the golden surface"));
+    }
+    assert!(
+        problems.is_empty(),
+        "{PAGE}, \"What each tool does to the data\", disagrees with the tools or the code:\n{}",
         problems.join("\n")
     );
 }

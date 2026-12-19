@@ -624,6 +624,11 @@ in [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md)) and by the drift sign
 [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md) — never by silently returning
 less and never by a compatibility bump.
 
+Which fields a drift can change and which it cannot is written per tool in the tool
+reference, ["Which fields the interface owns"](../04-ops-reference/TOOL-REFERENCE.md#which-fields-the-interface-owns):
+the fields this product names and shapes are the contract; the values and column names a
+portal publishes are passed through and are not.
+
 ## Every tool the original specs named, and what became of it
 
 The nine server specs uploaded on 2026-07-31 name **33 tools**. This table is the single

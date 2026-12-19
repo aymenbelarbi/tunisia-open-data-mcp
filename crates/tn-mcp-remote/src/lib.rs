@@ -82,4 +82,6 @@ pub use health::{
     UpstreamCounts,
 };
 pub use runtime::{StartupError, preflight, run};
-pub use serve::{HEALTH_PATH, MCP_PATH, READY_PATH, RemoteError, serve_http, serve_on};
+pub use serve::{
+    HEALTH_PATH, MCP_PATH, READY_PATH, RemoteError, serve_http, serve_on, serve_until,
+};

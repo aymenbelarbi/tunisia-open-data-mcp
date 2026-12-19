@@ -50,6 +50,21 @@ are needed; only the second is a test.
   before matching prose** — a line wrap hid a wrong tool count from a literal match — and
   **generate every spelling of a banned number** — a Rust underscore hid a superseded
   figure from a ban written with a comma.
+- Protocol abuse over a real socket. `crates/tn-mcp-remote/tests/protocol_abuse.rs` sends
+  invalid JSON, a JSON-RPC batch, an unknown method, a disagreeing `MCP-Protocol-Version`
+  header, an unsupported HTTP method, an oversize header block and a call before
+  `initialize` to the remote edge, and asserts each is a 4xx or a JSON-RPC error with no
+  source path, Rust path, panic text or stack in the answer, and that a valid call still
+  succeeds afterwards. Structural validation is delegated to rmcp, so these tests are the
+  only observation of its answers: **re-run them after every rmcp upgrade** and read a
+  failure as a change in the SDK to be judged, not as a flaky test. The file header records
+  the answers seen and the review of rmcp's request path.
+- The remote edge over a real socket. `crates/tn-mcp-remote/tests/edge.rs` covers wrong,
+  malformed, prefix and wrong-length tokens, concurrent clients, Host and Origin, rate
+  limits and slow clients; `body_deadline.rs` a body that trickles; `drain.rs` shutdown
+  with a request in flight (through `serve_until`, the seam that takes the shutdown
+  trigger as a future) and the drain timeout. Weakening the token comparison to accept
+  any non-empty bearer value fails ten of them.
 - Offline means offline. A unit test that names a portal host asks the policy object —
   the allowlist, the rate profile, the retry budget — and never opens a socket. One that
   called `download()` to check an allowlist fetched from three portals on every

@@ -49,6 +49,24 @@ impl fmt::Display for CallId {
     }
 }
 
+/// The identifier of this process run: the time it started, in seconds since the Unix
+/// epoch, fixed on first use.
+///
+/// Every security event of the remote edge and every tool-call line carries it, so an
+/// operator reading a log that spans restarts can tell which run a line belongs to, and
+/// a restart shows as a new value (ADR-0007 item 7). Not a secret and not unique across
+/// hosts; the process id in [`CallId`] and the host separate those.
+#[must_use]
+pub fn boot_id() -> &'static str {
+    static BOOT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    BOOT.get_or_init(|| {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs())
+            .to_string()
+    })
+}
+
 /// The span every tool call runs inside.
 ///
 /// Lives here rather than in each server so the field names are identical
@@ -65,12 +83,53 @@ pub fn tool_call_span(server: &str, tool: &str, call: CallId) -> Span {
         server = %server,
         tool = %tool,
         call_id = %call,
+        boot = boot_id(),
     )
 }
 
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    #[derive(Clone, Default)]
+    struct Sink(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+    impl std::io::Write for Sink {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().expect("lock").extend_from_slice(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn the_boot_identifier_is_fixed_for_the_run_and_every_tool_call_line_carries_it() {
+        let boot = boot_id();
+        assert!(
+            !boot.is_empty() && boot.bytes().all(|b| b.is_ascii_digit()),
+            "{boot}"
+        );
+        assert_eq!(boot_id(), boot, "it must not change within a run");
+
+        let sink = Sink::default();
+        let writer = sink.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(move || writer.clone())
+            .with_ansi(false)
+            .finish();
+        tracing::subscriber::with_default(subscriber, || {
+            let span = tool_call_span("s", "t", CallId::next());
+            let _entered = span.enter();
+            tracing::info!("tool call");
+        });
+        let log = String::from_utf8(sink.0.lock().expect("lock").clone()).expect("utf-8");
+        assert!(
+            log.contains(&format!("boot=\"{boot}\"")) || log.contains(&format!("boot={boot}")),
+            "{log}"
+        );
+    }
 
     use std::collections::BTreeSet;
 

@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Fixed — a call running when the server is asked to stop is answered instead of aborted (#299)
+
+Shutdown used to cancel the protocol layer first and wait for connections second, so a tool call already running was aborted at once and its client got a 500; the drain window of `TN_MCP_DRAIN_SECONDS` drained nothing. The server now stops accepting, gives running requests the window, and cancels only what is left when it ends. New tests drive this and the rest of the edge over a real socket: malformed, prefix and wrong-length credentials, concurrent clients holding valid and invalid tokens, and the drain timeout. `serve_until` is a new public function that takes the shutdown trigger as a future; `serve_on` is unchanged.
+
+### Added — the remote edge writes one structured security event per request and one at start-up (#365)
+
+Each `/mcp` request that passes authentication and the rate limit now leaves an `event="request"` line with the boot identifier, the token label, the peer address and the response status; refusals are `event="auth_refused"` (401, no label) and `event="rate_limited"` (429, with the label), and the start-up line is `event="startup"`. The boot identifier, the process start time in seconds since the epoch, is also on every `tool call` line. No event carries the tool, its arguments or a portal payload. The refusal lines keep their fields and gain `event`, `boot` and `status`; their message text is unchanged. `docs/04-ops-reference/OBSERVABILITY.md` lists the events and fields; storage and retention stay the operator's duty.
+
+### The tool reference says which output fields the interface owns and which come from the portal (#203)
+
+`docs/04-ops-reference/TOOL-REFERENCE.md` has a new section, "Which fields the interface owns", with one row per tool: the top-level fields of the answer that this product names and shapes, the ones it passes through from the portal, and which nested fields are the other kind. A client can tell that a place's `name` key is stable while the value in it is the portal's, and that a renamed portal column changes values and column names, not the keys the interface defines. A conformance test checks every tool's row against the published output schemas, so a new tool fails the build until it says which of its fields are which, and a test in `tn-ckan-server` renames a column in a portal answer and shows the keys unchanged and the drift signal raised. No output changed.
+
+### A data-semantics reference states how numbers, nulls, dates and units behave for every tool (#234)
+
+`docs/07-reference/value-conventions.md` is now the data-semantics reference. It gives every tool a result family (DataStore rows, spreadsheet tables, INS observations, climate readings, crawled pages, places and lines, catalogue records, and the others) and, per family, states the type model, the null and empty rules, decimal and thousands handling, precision and rounding, date and period forms and the unit and scale policy. Each statement is marked implemented, intended or unknown and cites the code and the test behind it, or says it is untested. A field dictionary covers the climate reading, the taxi line and the INS series and point, a table says what is done when a file is parsed, at call time and never, and the page states that per-client quotas, tenants and billing are not supported. A conformance test fails when a tool has no family, a cited symbol does not exist or a dictionary disagrees with the published schemas. Two tests record behaviour that was already true: DataStore nulls, empty strings and numbers pass through as sent, and a distance is rounded to hundredths of a kilometre. No output changed.
+
+### The tool reference lists what each tool does to the data, and the decision on a transformations list is recorded (#185)
+
+`docs/04-ops-reference/TOOL-REFERENCE.md` has a new section, "What each tool does to the data": for every tool, the steps it applies between the portal's answer and its result (parsing, grouping, joining, filtering, windowing, type inference, number and date handling), what is returned unchanged beside them, and the function or type in the code that does it. A conformance test fails when a tool has no row or a cited symbol is not in its file. ADR-0004 records that the result envelope does not carry a list of applied transformations in version 1: a step is named in the tool description and on this page, and a value this product calculated or merged is marked in `field_classes`. No output changed.
+
 ### Added — the server refuses excess work at once instead of queueing it, and bounds the downloaded files it holds (#161)
 
 - **Why.** Nothing capped the tool calls in flight, a portal that never answered held one connection per caller for up to ten minutes, and a spreadsheet was fully downloaded before its caller asked for a parsing slot, so ten callers asking for ten large files held ten buffers while two were parsed.
