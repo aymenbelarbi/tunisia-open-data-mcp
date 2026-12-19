@@ -90,6 +90,20 @@ pub fn tool_call_span(server: &str, tool: &str, call: CallId) -> Span {
 /// The longest client-supplied name written to a log, in characters.
 const LOG_SAFE_MAX_CHARS: usize = 96;
 
+/// Whether `c` must be written as an escape in a human-readable log line.
+///
+/// Three kinds: control characters, which end a line or drive a terminal; the
+/// Unicode line and paragraph separators, which some viewers break a line on; and
+/// the hidden formatting characters of [`tn_mcp_security::is_hidden_format`] —
+/// bidirectional overrides, zero-width spaces, tag characters — which change what
+/// a reader sees without showing themselves. The last list is the family's one
+/// definition, shared with the result sanitiser, so a character is hidden for a
+/// log line exactly when it is hidden for an answer.
+#[must_use]
+pub(crate) fn breaks_a_log_line(c: char) -> bool {
+    c.is_control() || matches!(c, '\u{2028}' | '\u{2029}') || tn_mcp_security::is_hidden_format(c)
+}
+
 /// A client-supplied string in a form that cannot start a second log line.
 ///
 /// The tool name of a call arrives from the client and is written into the span of
@@ -99,19 +113,13 @@ const LOG_SAFE_MAX_CHARS: usize = 96;
 /// escape reached the operator's terminal (#222). The JSON format was never affected:
 /// it encodes every string.
 ///
-/// Control characters, the Unicode line and paragraph separators and the bidirectional
-/// controls are written as escapes (`\n`, `\u{1b}`), and a name longer than 96
+/// Control characters, the Unicode line and paragraph separators and the hidden
+/// formatting characters are written as escapes (`\n`, `\u{1b}`), and a name longer than 96
 /// characters is cut and marked with `…`. A name with none of these is returned
 /// unchanged, so the tool names of this family look as they always did.
 #[must_use]
 pub fn log_safe(text: &str) -> std::borrow::Cow<'_, str> {
-    let clean = |c: char| {
-        !c.is_control()
-            && !matches!(
-                c,
-                '\u{2028}' | '\u{2029}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
-            )
-    };
+    let clean = |c: char| !breaks_a_log_line(c);
     if text.chars().all(clean) && text.chars().count() <= LOG_SAFE_MAX_CHARS {
         return std::borrow::Cow::Borrowed(text);
     }
@@ -242,6 +250,10 @@ mod tests {
             std::borrow::Cow::Borrowed("read_tabular_resource")
         ));
         assert_eq!(log_safe("a\nb\u{202e}c"), "a\\nb\\u{202e}c");
+        // A zero-width space and a tag character: hidden for an answer, so hidden here.
+        assert_eq!(log_safe("a\u{200b}b\u{e0041}"), "a\\u{200b}b\\u{e0041}");
+        // The joiner Arabic text needs is content, in a log line as in an answer.
+        assert_eq!(log_safe("a\u{200d}b"), "a\u{200d}b");
         let long = "x".repeat(200);
         let cut = log_safe(&long);
         assert_eq!(cut.chars().count(), 97);

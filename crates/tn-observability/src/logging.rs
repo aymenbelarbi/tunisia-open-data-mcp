@@ -170,7 +170,7 @@ where
 /// can hold text this process did not write: a tool name from a client, an error that
 /// quotes a portal. A line break in it started a second log line that the process never
 /// logged, and a terminal escape reached the operator's terminal (#222). Here every
-/// control character, line or paragraph separator and bidirectional control in a value
+/// control character, line or paragraph separator and hidden formatting character in a value
 /// is written as an escape instead. The JSON format needs none of this: it encodes
 /// every string.
 fn one_line_fields()
@@ -181,12 +181,7 @@ fn one_line_fields()
         let raw = format!("{value:?}");
         let mut text = String::with_capacity(raw.len());
         for c in raw.chars() {
-            let hidden = c.is_control()
-                || matches!(
-                    c,
-                    '\u{2028}' | '\u{2029}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
-                );
-            if hidden {
+            if crate::correlation::breaks_a_log_line(c) {
                 text.extend(c.escape_default());
             } else {
                 text.push(c);

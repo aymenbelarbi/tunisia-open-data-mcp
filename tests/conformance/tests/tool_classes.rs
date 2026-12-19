@@ -78,8 +78,12 @@ fn takes_portal() -> BTreeMap<String, bool> {
         let text = std::fs::read_to_string(&path).expect("a schema file");
         let tools: serde_json::Value = serde_json::from_str(&text).expect("JSON");
         for tool in tools.as_array().expect("a list of tools") {
-            let name = tool["name"].as_str().expect("a tool name").to_owned();
-            let portal = tool["inputSchema"]["properties"].get("portal").is_some();
+            let name = tool
+                .get("name")
+                .and_then(serde_json::Value::as_str)
+                .expect("a tool name")
+                .to_owned();
+            let portal = tool.pointer("/inputSchema/properties/portal").is_some();
             *out.entry(name).or_insert(false) |= portal;
         }
     }

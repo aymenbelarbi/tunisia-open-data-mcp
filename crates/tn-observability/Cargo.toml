@@ -18,6 +18,11 @@ serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+# For the one definition of hidden formatting characters: the human log format
+# escapes them in text a client or a portal sent (#222), and a second list here
+# is what `one_implementation` forbids. `tn-mcp-security` depends on no crate
+# of this workspace, so the edge cannot close a cycle.
+tn-mcp-security.workspace = true
 
 [lints]
 workspace = true

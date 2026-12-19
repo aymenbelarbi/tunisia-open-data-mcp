@@ -46,6 +46,7 @@ flowchart TD
     HTTP --> SEC
     CACHE --> OBS
     REM --> OBS
+    OBS --> SEC
 ```
 
 Edges point from dependant to dependency. Nothing points back up.
@@ -58,9 +59,9 @@ explicitly because an unstated boundary is how the last one was missed.
 
 | Crate | Depends on (internal) | Notes |
 |---|---|---|
-| `tn-observability` | — | A leaf, with `tn-mcp-security`. Logging, metrics, drift signals. Everything may depend on it; it depends on nothing in this repository. |
-| `tn-mcp-security` | — | Validators, redaction, output budgets. No async, no I/O. |
-| `tn-mcp-common` | `tn-observability`, `tn-mcp-security` | Owns and re-exports `rmcp`. Deliberately knows nothing about CKAN, HTTP or spreadsheets. Both dependencies are leaves, so this stays acyclic; the security edge is what lets `dispatch` enforce the response-byte budget once for the whole family. |
+| `tn-observability` | `tn-mcp-security` | Logging, metrics, drift signals. Everything may depend on it. Its one edge is for the single definition of hidden formatting characters, which the human log format escapes (#222). |
+| `tn-mcp-security` | — | The one leaf: it depends on nothing in this repository. Validators, redaction, output budgets. No async, no I/O. |
+| `tn-mcp-common` | `tn-observability`, `tn-mcp-security` | Owns and re-exports `rmcp`. Deliberately knows nothing about CKAN, HTTP or spreadsheets. Neither dependency depends on this crate (`tn-observability` depends only on `tn-mcp-security`, which depends on nothing here), so this stays acyclic; the security edge is what lets `dispatch` enforce the response-byte budget once for the whole family. |
 | `tn-cache` | `tn-mcp-security`, `tn-observability` | Keys become filenames, so they are validated rather than trusted. The observability edge is for `Cache::counted_in`: hits, misses, stale answers and discarded refreshes reach the process counters. |
 | `tn-mcp-remote` | `tn-http`, `tn-observability` | Streamable HTTP, edge auth, health probes. Transport only — no tools. |
 | `tn-tabular` | `tn-mcp-common`, `tn-mcp-security` *(the second, feature `mcp`)* | Parsing only. Takes bytes, returns a table; never fetches. The common edge is for the one number grammar (`tn_mcp_common::number`) that cell reading and column typing share with the other crates (#314). The security edge is for the error path: a parser message quotes the file it failed on. |

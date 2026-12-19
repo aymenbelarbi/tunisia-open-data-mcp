@@ -27,12 +27,14 @@
 //! - [`drift`] — the signals above, and the [`Baseline`] that makes
 //!   "changed since last startup" answerable.
 //!
-//! # A leaf, deliberately
+//! # One dependency inside the workspace, deliberately
 //!
-//! This crate depends on no other crate in the workspace. Servers call *into*
-//! it; it calls into nothing. That keeps it usable from `tn-http` and
-//! `tn-cache` — the two places retries and cache outcomes are actually known —
-//! without creating a cycle.
+//! This crate depends on one other crate in the workspace: `tn-mcp-security`,
+//! for the single definition of hidden formatting characters that the human
+//! log format escapes. That crate depends on nothing here. Servers call *into*
+//! this crate; it calls into nothing that could call back. That keeps it
+//! usable from `tn-http` and `tn-cache` — the two places retries and cache
+//! outcomes are actually known — without creating a cycle.
 //!
 //! # Example
 //!
