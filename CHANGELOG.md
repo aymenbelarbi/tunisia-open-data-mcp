@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.5.0 — 2026-12-19
+
+Everything merged after the 1.4.0 cut. A governorate gazetteer, taken from the statistics
+institute's own region dimension, gives each of the 24 governorates its INS and ISO 3166-2
+codes: administrative divisions, taxi lines, INS search and INS observations now carry the
+codes in their results, and a place filter accepts a code as well as a name. Name comparison
+handles Unicode variants, no-break spaces, full-width and Arabic presentation forms. Every
+tool's contract is now pinned for all eight programs, with their instructions and one
+recorded answer per tool family, and the gate fails when a contract change has no changelog
+entry. Seven issues that had been kept open for one unmet point are finished, among them
+the hostile-portal sweeps, which now call every tool of all four servers with and without
+every optional argument.
+
+**One change tightens behaviour; read this before upgrading.** A `governorate` filter no
+longer matches by partial text (#228): `Tunisie` no longer matches `Tunis`, and `Arous` no
+longer matches `Ben Arous`. A filter matches a governorate's name, a listed spelling or a
+code, or a text in which every word of the filter is a whole word. To migrate, pass the
+full name or a code such as `TN-61`; the error for an unknown name lists the known ones.
+A wrong place was judged worse than none.
+
+No tool was renamed or removed, and no result field was removed or retyped. Results gained
+optional fields (`ins_code`, `iso_code`, `region_ins_code`, `region_iso_code`,
+`match_kind`), so this is a minor version under
+[`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md). It is built and checked like the
+releases before it, by `scripts/release-local.sh`; the gate every change in it passed is
+`./scripts/ci-local.sh` on the exact commit.
+
 ### The CKAN server instructions name TSV, and the README says which client steps were not run (#411)
 
 The instructions a model reads on connect said `read_tabular_resource` reads CSV, XLSX and XLS files; they now name TSV too, which the tool has always read. The README says that the client menu paths and the `claude mcp add` flags were written from the vendors' documentation and not run, and no longer quotes a first-build time that was never measured. The dated audit records and the old setup note point at the reorganised README.

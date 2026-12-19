@@ -188,13 +188,18 @@ release notes list it:
 | 2026-12-19 | A versioned gazetteer gives each governorate its INS and ISO codes | #224 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | Place filters match by code and whole words, and say how they matched | #228 | every step passed; the counts are in the pull request |
 | 2026-12-19 | Name comparison handles Unicode variants, no-break spaces and the Tunisian gaf | #229 | every step passed; the counts are in the pull request |
+| 2026-12-19 | **Version 1.5.0 is cut**: the workspace version, the changelog section and the README say 1.5.0; the stricter place filter carries a migration note | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
 
 ## What is next
 
-As of 2026-12-19, version 1.4.0 is cut: it holds everything merged after 1.3.0, mostly
-Interior and INS reader fixes, file checks and a dispatch-level clean-up of results, and
-documentation checked against the tool schemas. Two of its changes tighten behaviour and
-carry migration notes in the changelog. Version 1.3.0, cut and built the same day, holds
+As of 2026-12-19, version 1.5.0 is cut: it holds everything merged after 1.4.0, mostly the
+governorate gazetteer with INS and ISO codes in results, a pinned contract for all eight
+programs with a gate check on contract changes, and seven issues finished that had been
+kept open for one unmet point. Its stricter place filter carries a migration note in the
+changelog. Version 1.4.0, cut and built the same day, holds Interior and INS reader fixes,
+file checks and a dispatch-level clean-up of results, and documentation checked against the
+tool schemas; two of its changes tighten behaviour and carry migration notes. Version 1.3.0,
+cut and built the same day, holds
 admission limits, per-stage timings, remote-edge tests and security events, and the
 data-semantics reference. Version 1.2.0, cut and built the same day, holds remote-mode
 hardening and the tool-contract reference. Version 1.1.0, cut and built the same
