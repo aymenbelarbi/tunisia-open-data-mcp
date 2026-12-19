@@ -48,12 +48,14 @@ In short: one archive per target that was built and smoke-tested on the release 
 (`sbom/workspace.cdx.json`), the release notes and `release-manifest.txt`. Every release so far
 has one archive, Linux x86_64 (musl). Linux ARM is built on an ARM machine and none has one yet;
 macOS and Windows build from source. There are no build-provenance attestations and no
-container image.
+container image. From 1.6.0 the local route also packs the four servers as MCP Bundles, one
+`.mcpb` file each, from the programs it has just smoke-tested ([BUNDLES.md](BUNDLES.md)).
 
 | Artifact | Name | Route |
 |---|---|---|
 | Archive | `tn-gov-data-mcp-<version>-<target>.tar.gz` (`.zip` for Windows) | local (Linux musl targets); workflow (all targets below) |
-| Checksums | `<archive>.sha256` and `SHA256SUMS` | both |
+| MCP Bundle | `<server>-<version>-<platform>-<processor>.mcpb`, one per server, not signed | local only, Linux targets, from 1.6.0 |
+| Checksums | `<archive>.sha256`, `<bundle>.sha256` and `SHA256SUMS` | both; bundle checksums local only |
 | Software bill of materials | `*.cdx.json` (CycloneDX) | both |
 | Container image | `ghcr.io/aymenbelarbi/tn-gov-data-mcp`, remote mode only | workflow only; none so far |
 | Attestations | build provenance, signed through the workflow's OIDC identity | workflow only; none so far |

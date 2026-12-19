@@ -228,10 +228,16 @@ release notes list it:
 | 2026-12-19 | Parser crates brought to one XML parser and the current HTML parser, with the held ones recorded | #304 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | A PDF the worker cannot finish is refused from memory for a minute | #437 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The twelve open Dependabot pull requests are settled | #438 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Each server can be packed as one MCP Bundle file | #439 | every step passed; the counts are in the pull request |
+| 2026-12-19 | **Version 1.6.0 is cut**: a minor version with MCP Bundles, the parser worker, two optional result fields and the rewritten README; the workspace version, the changelog section and the README say 1.6.0 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
 
 ## What is next
 
-As of 2026-12-19, version 1.5.1 is cut: a patch version that holds the fixes, tests and
+As of 2026-12-19, version 1.6.0 is cut: a minor version that holds everything merged after
+1.5.1, among them one-file MCP Bundles for the four servers (Linux x86_64, not signed), a
+worker process that parses legacy XLS and PDF files under a time and memory limit, two
+optional result fields (`value_state`, `unreadable_dates`), the offline performance harness
+and the rewritten README. Version 1.5.1, cut and built the same day, is a patch version that holds the fixes, tests and
 documents merged after 1.5.0, among them the current-view paragraph in each server's
 instructions, the threat model and data-handling statement, and the release check that now
 finds the previous release on `main`. Version 1.5.0, cut and built the same day, holds everything merged after 1.4.0, mostly the

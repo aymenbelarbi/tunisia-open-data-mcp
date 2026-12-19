@@ -87,6 +87,14 @@ Deployment: [`examples/hosted/`](../../examples/hosted/). A row names the actual
 | Date | Client and version | Operating system | Transport | Server commit | Separate `search` and `fetch` | Transcript | Run by |
 |---|---|---|---|---|---|---|---|
 
+## Installing from a bundle
+
+No run has installed a server from an MCP Bundle (`.mcpb`, see
+[`BUNDLES.md`](../04-ops-reference/BUNDLES.md)). As of 2026-12-19 a bundle is checked by the
+official packaging tool and by starting the program from the unpacked file, not in a client.
+A run that installs from a bundle goes in the client's table like any other, with the
+bundle's file name in the "Server commit" column.
+
 ## Not targeted
 
 Clients that need OAuth 2.1, clients that speak only HTTP+SSE and a hosted connector with no

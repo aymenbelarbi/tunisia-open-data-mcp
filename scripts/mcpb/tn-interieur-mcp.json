@@ -1,0 +1,43 @@
+{
+  "$schema": "https://raw.githubusercontent.com/anthropics/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
+  "manifest_version": "0.4",
+  "name": "tn-interieur-mcp",
+  "display_name": "Tunisian interior ministry data",
+  "version": "0.0.0",
+  "description": "Read the open-data catalogue of Tunisia's Ministry of the Interior: road safety, administrative divisions and municipal figures.",
+  "long_description": "Search and read the datasets that the Ministry of the Interior publishes on opendata.interieur.gov.tn, mostly from 2013 to 2015.\n\nThe program only reads: it has no tool that writes to a portal, and it needs no account or key. Every answer names its source, the terms the source states and any caveats. It runs on your computer with your own rights, like any program you install, and contacts only the portals it reads. This is an independent open-source project. It is not run or endorsed by the Tunisian government.",
+  "author": {
+    "name": "tn-gov-data-mcp maintainers"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aymenbelarbi/tn-gov-data-mcp"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "tunisia",
+    "open-data",
+    "government",
+    "statistics",
+    "ckan"
+  ],
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/tn-interieur-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/tn-interieur-mcp",
+      "args": [],
+      "platform_overrides": {
+        "win32": {
+          "command": "${__dirname}/server/tn-interieur-mcp.exe"
+        }
+      }
+    }
+  },
+  "tools": [],
+  "tools_generated": false,
+  "compatibility": {
+    "platforms": []
+  }
+}

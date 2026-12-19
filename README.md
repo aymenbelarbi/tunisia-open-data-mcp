@@ -22,7 +22,7 @@ Questions you can ask:
 - "What does this PDF report on the agriculture portal say?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.5.1 was built and checked on 2026-12-19; 1.0.0, the first
+**Release status.** Version 1.6.0 was built and checked on 2026-12-19; 1.0.0, the first
 release, on 2026-12-18.
 Its release page may not be published yet: publishing the page is a step the repository
 owner performs. [Install](#1-install) says what to do in both cases.
@@ -45,7 +45,7 @@ one page.
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.5.1, download the archive for
+Look at the [Releases page](../../releases). If it lists v1.6.0, download the archive for
 your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
 been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
@@ -61,7 +61,7 @@ In the folder holding both downloaded files, check the archive, unpack it and in
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tn-gov-data-mcp-1.5.1-x86_64-unknown-linux-musl   # the archive's name, without .tar.gz
+A=tn-gov-data-mcp-1.6.0-x86_64-unknown-linux-musl   # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
@@ -98,6 +98,14 @@ elsewhere, that folder can be deleted.
 To build another server, name it, as in `--bin tn-ins-mcp`; `cargo build --release` builds
 them all. On Windows there is no `install` step: the program is
 `target\release\tn-opendata-mcp.exe`, and step 2 takes its full path.
+
+### Option C — open a bundle
+
+From version 1.6.0 a release also carries one `.mcpb` file per server: an MCP Bundle, which
+an assistant that supports bundles installs from the file itself, in place of steps 1 and 2.
+So far the bundles are built for Linux on Intel or AMD only, none is signed, and none was
+tried in a real assistant here. [`BUNDLES.md`](docs/04-ops-reference/BUNDLES.md) says how to
+check one, what it can do on your computer and how to build one for another system.
 
 ## 2. Connect it to your assistant
 

@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.6.0 — 2026-12-19
+
+A minor version: it adds two optional result fields and a new way to install. No tool was renamed or removed, and no result field was removed or retyped.
+
+- **One-file install.** Each of the four servers is also packed as an MCP Bundle (`.mcpb`), for Linux x86_64. The bundles are not signed, and none is built for macOS or Windows yet (#439).
+- **Legacy XLS and PDF files are parsed in a worker process** that the server stops when it passes 28 seconds or 512 MiB, so one hostile file cannot take the server with it (#369, #370). A PDF the worker cannot finish is refused from memory for a minute (#437).
+- **New result fields.** An INS point with no value says why (`value_state`), and climate observations count the rows whose date could not be read (`unreadable_dates`) (#358, #314).
+- **Measured, not estimated.** An offline harness records each tool's latency, bytes and memory, the heaviest legal call of each tool is held to a budget, and response sizes are tabled (#147, #241, #364).
+- **Dependencies.** rmcp 3.16.0 and the other lockfile updates, one XML parser (quick-xml 0.42) and scraper 0.29; `lopdf` and `weezl` are held with the reason recorded (#304, #438).
+- **Documents.** The README is rewritten and shorter; ten reference documents are edited into plain words; a glossary, a protocol-feature table and a bundle reference are new (#431, #432, #434, #359, #174).
+
+### Added — each server can be packed as one MCP Bundle file (#439)
+
+An MCP Bundle (`.mcpb`) is one file that holds a server and a manifest telling an assistant how to start it, so an assistant that installs bundles needs no unpacked archive and no configuration file.
+
+- **Four manifests in `scripts/mcpb/`**, one each for `tn-opendata-mcp`, `tn-ins-mcp`, `tn-environnement-mcp` and `tn-interieur-mcp`, with one icon. A manifest asks for no setting and passes no environment variable: the servers need no account and no key. The four single-portal programs get no bundle.
+- **`scripts/package-mcpb.sh` packs one server.** It starts the program with no network and takes the tool list from the program itself, checks the manifest with the official tool (`@anthropic-ai/mcpb`, pinned at 2.1.2), packs the bundle, unpacks it into a new folder and starts the program from there. It fails if the unpacked program is not executable, does not answer `initialize` and `tools/list`, lists tools that differ from the manifest's, or does not exit when its input closes.
+- **`scripts/release-local.sh` packs the four bundles** for each Linux target that passed the smoke test, from the programs it has just tested, and lists them in `release-manifest.txt` and `SHA256SUMS`. Without `npx` the run stays releasable and the manifest says no bundle was packed. A bundle that fails a check is deleted and listed with the reason.
+- **Checked on 2026-12-19:** the four bundles were packed from the 1.5.1 Linux x86_64 programs (5.3 MB to 7.0 MB each); each passed `mcpb validate` and each program started from its unpacked bundle and listed the manifest's tools (20, 6, 4 and 5).
+- **`docs/04-ops-reference/BUNDLES.md`** says which bundles exist, how to check and open one, what a bundle can do on your computer, and how to build one. The README (Option C), the user guide, the release reference, the release runbook, the deployment notes and the client verification page each say their part.
+- **Not done:** no bundle for macOS, Windows or Linux ARM (each needs the program built on that system); no bundle is signed; no install in a real assistant has been recorded.
+- `tests/conformance/tests/mcpb_bundles.rs` fails if a manifest names a server that does not exist, asks for a setting, omits the licence or the statement that the project is independent, or if the packaging tool is no longer pinned.
+
 ### Fixed — a PDF the worker cannot finish is refused from memory for a minute (#437)
 
 The text of a held PDF is extracted on every call, for the pages asked for. A document that ran the worker to its time limit or its memory ceiling therefore cost a worker process and a parsing slot, for up to 28 seconds, each time the same pages were asked for. A spreadsheet did not have this gap.

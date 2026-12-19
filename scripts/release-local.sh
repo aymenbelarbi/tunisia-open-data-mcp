@@ -17,8 +17,10 @@
 #   3. ./scripts/ci-local.sh passes, every step, the security scan included;
 #   4. each supported target is built with `--locked` by package-release.sh;
 #   5. each built server binary is smoke-tested: it starts, answers `initialize` and
-#      `tools/list` over stdio, and exits when its input closes;
-#   6. SHA256SUMS is written over the archives that passed;
+#      `tools/list` over stdio, and exits when its input closes; the four servers are then
+#      packed as MCP Bundles from those same binaries (package-mcpb.sh), where npx is
+#      installed;
+#   6. SHA256SUMS is written over the archives and bundles that passed;
 #   7. a software bill of materials for the commit is written;
 #   8. the release notes for the version are written from CHANGELOG.md, in a size a release
 #      page takes (write-release-notes.sh);
@@ -48,6 +50,9 @@ DEFAULT_TARGETS=(x86_64-unknown-linux-musl aarch64-unknown-linux-musl)
 # making the run unreleasable, when it cannot (a plain x86_64 host cannot run ARM binaries).
 OPTIONAL_TARGETS=(aarch64-unknown-linux-musl)
 CYCLONEDX_VERSION="0.5.9"
+# The servers packed as one-file bundles. The four single-portal programs are for debugging
+# a portal and get none.
+BUNDLE_PROGRAMS=(tn-opendata-mcp tn-ins-mcp tn-environnement-mcp tn-interieur-mcp)
 
 die() { printf 'release-local: %s\n' "$*" >&2; exit 2; }
 
@@ -162,6 +167,38 @@ smoke_one() {
   return 0
 }
 
+# Pack the servers of one smoke-tested target as MCP Bundles, beside its archive. A bundle
+# is an extra: without npx, or for a target with no bundle platform, none is packed, the
+# manifest says why, and the run stays releasable. package-mcpb.sh starts each program
+# again from the unpacked bundle, with no network.
+BUNDLES=()
+BUNDLES_NOT_BUILT=()
+bundle_target() {
+  local target="$1" unpack="$2" platform arch program bin name
+  case "$target" in
+    *-linux-*) platform=linux ;;
+    *-apple-darwin) platform=darwin ;;
+    *) BUNDLES_NOT_BUILT+=("$target: bundles are packed for Linux and macOS targets only"); return 0 ;;
+  esac
+  arch="${target%%-*}"
+  if [ -z "${MCPB_CLI:-}" ] && ! command -v npx >/dev/null 2>&1; then
+    BUNDLES_NOT_BUILT+=("$target: npx is not installed (it comes with Node.js), so no bundle was packed")
+    return 0
+  fi
+  for program in "${BUNDLE_PROGRAMS[@]}"; do
+    name="$program-$VERSION-$platform-$arch.mcpb"
+    bin="$(find "$unpack" -type f -name "$program" | head -n 1)"
+    if [ -n "$bin" ] && MCPB_PLATFORM="$platform" MCPB_ARCH="$arch" \
+        "$ROOT/scripts/package-mcpb.sh" "$program" "$VERSION" "$bin" "$OUT/archives" > "$WORK/bundle-$program.log" 2>&1; then
+      BUNDLES+=("$name")
+      echo "    bundle ok: $name"
+    else
+      rm -f "$OUT/archives/$name" "$OUT/archives/$name.sha256"
+      BUNDLES_NOT_BUILT+=("$name: $(tail -n 1 "$WORK/bundle-$program.log" 2>/dev/null | cut -c1-160)")
+    fi
+  done
+}
+
 BUILT=()
 NOT_BUILT=()
 OPTIONAL_MISSED=0
@@ -207,7 +244,8 @@ for target in "${TARGETS[@]}"; do
   done
   [ $count -gt 0 ] || { verdict=fail; detail="no server binary in the archive"; }
   case "$verdict" in
-    ok) BUILT+=("$target ($count binaries, each answered initialize and tools/list and exited)") ;;
+    ok) BUILT+=("$target ($count binaries, each answered initialize and tools/list and exited)")
+      bundle_target "$target" "$unpack" ;;
     foreign)
       rm -f "$archive" "$archive.sha256"
       miss "$target" "$target: built, but not smoke-tested ($detail), so its archive is not part of the release" ;;
@@ -218,7 +256,8 @@ for target in "${TARGETS[@]}"; do
   esac
 done
 
-# 6. SHA256SUMS over what passed. Verified from the folder it will be downloaded into.
+# 6. SHA256SUMS over what passed, bundles included. Verified from the folder it will be
+#    downloaded into.
 if [ ${#BUILT[@]} -gt 0 ]; then
   (
     cd "$OUT/archives" || exit 1
@@ -266,7 +305,13 @@ required_missed=$(( ${#NOT_BUILT[@]} - OPTIONAL_MISSED ))
   [ ${#BUILT[@]} -gt 0 ] && printf '  %s\n' "${BUILT[@]}" || echo "  none"
   echo "not built:"
   [ ${#NOT_BUILT[@]} -gt 0 ] && printf '  %s\n' "${NOT_BUILT[@]}" || echo "  none"
-  echo "not provided by this route: build-provenance attestations, a container image"
+  echo "bundles (one file per server, not signed):"
+  [ ${#BUNDLES[@]} -gt 0 ] && printf '  %s\n' "${BUNDLES[@]}" || echo "  none"
+  if [ ${#BUNDLES_NOT_BUILT[@]} -gt 0 ]; then
+    echo "bundles not packed:"
+    printf '  %s\n' "${BUNDLES_NOT_BUILT[@]}"
+  fi
+  echo "not provided by this route: build-provenance attestations, a container image, signed bundles, bundles for macOS and Windows"
 } > "$OUT/release-manifest.txt"
 
 printf '\n'

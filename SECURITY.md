@@ -114,4 +114,4 @@ control named beside it is. The full statement is in
 
 ## Supported versions
 
-Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18); the latest is 1.5.1 (2026-12-19).
+Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18); the latest is 1.6.0 (2026-12-19).

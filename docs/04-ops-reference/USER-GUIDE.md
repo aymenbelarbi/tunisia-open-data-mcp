@@ -15,7 +15,9 @@ MCP servers for Tunisian government data.
 Three things to know before you start:
 
 - **It runs on your own computer.** Your AI app starts the program and talks to it over a
-  pipe. The project runs no service, and the program sends nothing to its authors.
+  pipe. The project runs no service, and the program sends nothing to its authors. It runs
+  with your own rights, like any program you install, whether you installed it from an
+  archive, built it, or opened a one-file bundle ([`BUNDLES.md`](BUNDLES.md)).
 - **You need no account and no API key.** Every portal read here is public.
 - **It cannot change or delete government data.** There are no write operations anywhere in
   the code: not disabled by a setting, absent.
