@@ -619,6 +619,20 @@ fn the_per_server_argument_columns_follow_the_golden_schemas() {
             ));
         }
     }
+    // A tool whose per-server row was deleted would otherwise go unchecked (#239). `search`
+    // and `fetch` are described once, for all four servers, and their argument cells are
+    // derived from the schemas in the first table.
+    for tool in &all {
+        if tool.name != "search"
+            && tool.name != "fetch"
+            && !rows.contains_key(&format!("`{}`", tool.name))
+        {
+            problems.push(format!(
+                "{}: no row in the per-server tables, so its arguments are not checked",
+                tool.name
+            ));
+        }
+    }
     assert!(
         checked >= 25,
         "only {checked} per-server rows were found; the table layout changed"
