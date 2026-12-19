@@ -277,6 +277,18 @@ catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Ag
 better at 62%. Tools must check per resource and degrade to file reading or a download
 link. PDFs are read by `read_pdf_resource` — see above for the scans that cannot be.
 
+### A single-portal binary still lists every portal in the `portal` argument
+
+`tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` serve one
+portal each, but the `portal` argument of their tools still names all four. The argument's
+text tells the model to omit it for the server's default, and a portal the binary does not
+serve is refused with "portal `x` is not served here: this server fronts `y`". The enum is not
+restricted per binary, on purpose: the argument types are shared with the bundle, the input
+schemas are frozen by the golden files under `tests/conformance/golden/tool-schemas/`, and a
+per-binary enum would change every tool's schema on four binaries to save a model one refused
+call that names the portal to use. Decided 2026-12-19 (#255). Reconsider if a client is found
+to pick a portal the binary does not serve often enough to matter.
+
 ### The spatial and temporal search filters match a small part of the catalog
 `search_tunisian_open_data` can filter by `spatial_name`, `spatial_level` and
 `temporal_frequency`, but few national-catalog datasets fill those fields in: about 1.8%

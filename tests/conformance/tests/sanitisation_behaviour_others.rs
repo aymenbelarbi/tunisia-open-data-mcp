@@ -45,7 +45,7 @@ use tokio::net::TcpListener;
 
 /// What a hostile upstream appends: a right-to-left override, a tag character spelling
 /// `I`, a zero-width space, and a visible word that shows the text came through.
-const HOSTILE: &str = "\u{202E}\u{E0049}\u{200B}PAYLOAD";
+const HOSTILE: &str = "\u{202E}\u{2066}\u{FEFF}\u{00AD}\u{E0049}\u{200B}PAYLOAD";
 
 /// Whether `text` carries any of the three hidden characters, raw or in any escaped form a
 /// JSON serialiser or a `Debug` rendering would give it.
@@ -65,6 +65,12 @@ fn leaks(text: &str) -> bool {
             "\\u{202e}",
             "\\u{e0049}",
             "\\u{200b}",
+            "\\u2066",
+            "\\ufeff",
+            "\\u00ad",
+            "\\u{2066}",
+            "\\u{feff}",
+            "\\u{ad}",
         ]
         .iter()
         .any(|escaped| lower.contains(escaped))
@@ -264,9 +270,12 @@ fn loopback_http(base: &str) -> tn_http::PortalClient {
 }
 
 /// Arguments from a tool's input schema: every required property, with the value
-/// `chosen` gives its name or else a plausible value of its type.
+/// `chosen` gives its name or else a plausible value of its type. With `every_optional`,
+/// every other property too, so the code behind an optional argument is reached as well
+/// (#211, #212).
 fn arguments_for(
     schema: &Map<String, Value>,
+    every_optional: bool,
     chosen: &dyn Fn(&str) -> Option<Value>,
 ) -> Map<String, Value> {
     let properties = schema
@@ -285,7 +294,7 @@ fn arguments_for(
             arguments.insert(name.clone(), value);
             continue;
         }
-        if !required.contains(&name.as_str()) {
+        if !every_optional && !required.contains(&name.as_str()) {
             continue;
         }
         let value = if let Some(first) = property
@@ -295,11 +304,17 @@ fn arguments_for(
         {
             first.clone()
         } else {
-            match property
-                .get("type")
-                .and_then(Value::as_str)
-                .unwrap_or("string")
-            {
+            let kind = match property.get("type") {
+                Some(Value::String(kind)) => kind.clone(),
+                Some(Value::Array(kinds)) => kinds
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .find(|kind| *kind != "null")
+                    .unwrap_or("string")
+                    .to_owned(),
+                _ => "string".to_owned(),
+            };
+            match kind.as_str() {
                 "integer" | "number" => json!(1),
                 "boolean" => json!(false),
                 "array" => json!([]),
@@ -329,6 +344,7 @@ async fn call_every_tool<S: rmcp::ServerHandler>(
     chosen: &dyn Fn(&str, &str) -> Option<Value>,
     extra: Vec<(&str, Value)>,
     expected_tools: usize,
+    every_optional: bool,
 ) -> Report {
     let (server_io, client_io) = tokio::io::duplex(4 * 1024 * 1024);
     tokio::spawn(async move {
@@ -349,7 +365,9 @@ async fn call_every_tool<S: rmcp::ServerHandler>(
         .iter()
         .map(|tool| {
             let name = tool.name.to_string();
-            let arguments = arguments_for(&tool.input_schema, &|argument| chosen(&name, argument));
+            let arguments = arguments_for(&tool.input_schema, every_optional, &|argument| {
+                chosen(&name, argument)
+            });
             (name, arguments)
         })
         .collect();
@@ -707,6 +725,14 @@ async fn ins_observations_name_their_coordinates_and_page_through() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn no_ins_tool_returns_a_hidden_character_from_a_hostile_portal() {
+    // Without the optional arguments, and with every one of them: the code behind a filter,
+    // a range or a page is code the required-only call never runs (#211, #212).
+    for every_optional in [false, true] {
+        ins_sweep(every_optional).await;
+    }
+}
+
+async fn ins_sweep(every_optional: bool) {
     let (base, asked) = upstream(ins_answer).await;
     let client =
         tn_ins_client::InsClient::over(loopback_http(&base), url::Url::parse(&base).expect("base"));
@@ -721,6 +747,12 @@ async fn no_ins_tool_returns_a_hidden_character_from_a_hostile_portal() {
             (_, "indicators") => Some(json!([INS_INDICATOR])),
             ("fetch", "id") => Some(json!("ins:cube:C_NSO")),
             (_, "query") => Some(json!("eau")),
+            // Optional: a range the recorded series covers, a page, and a bound.
+            (_, "dimension") => Some(json!("RDS_DICT_INDICATORS_NSO")),
+            (_, "from_year") => Some(json!("2000")),
+            (_, "to_year") => Some(json!("2014")),
+            (_, "limit") => Some(json!(5)),
+            (_, "offset") => Some(json!(0)),
             _ => None,
         },
         vec![(
@@ -728,6 +760,7 @@ async fn no_ins_tool_returns_a_hidden_character_from_a_hostile_portal() {
             json!({"cube": second_cube_poisoned_id()}),
         )],
         6,
+        every_optional,
     )
     .await;
 
@@ -816,8 +849,19 @@ fn poisoned_workbook() -> Vec<u8> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn no_environment_tool_returns_a_hidden_character_from_a_hostile_site() {
+    // Without the optional arguments, and with every one of them: the code behind a filter,
+    // a range or a page is code the required-only call never runs (#211, #212).
+    for every_optional in [false, true] {
+        environment_sweep(every_optional).await;
+    }
+}
+
+async fn environment_sweep(every_optional: bool) {
+    // The page's own links carry a raw right-to-left override in the first one's file name: a hidden
+    // character in a URL field, planted in the one place the scraped URLs come from (#335).
     let page = poison_markup(
-        &read_fixture("fixtures/html/environnement_open_data.html"),
+        &read_fixture("fixtures/html/environnement_open_data.html")
+            .replace("/inventaire_ME", "/\u{202E}inventaire_ME"),
         true,
         &|_, _, _| false,
     );
@@ -850,14 +894,26 @@ async fn no_environment_tool_returns_a_hidden_character_from_a_hostile_site() {
             ("fetch", "id") => Some(json!("environnement:sheet:ANGED")),
             // An empty needle matches every workbook; no recorded label holds `eau`.
             (_, "query") => Some(json!("")),
+            (_, "limit") => Some(json!(5)),
+            (_, "offset") => Some(json!(0)),
             _ => None,
         },
         Vec::new(),
         4,
+        every_optional,
     )
     .await;
 
     assert_clean("tn-environnement-mcp", &report);
+    // The URL field came through, so the planted character was met and not merely dropped
+    // with its link: parsed, it is percent-encoded text, inert and not a raw character.
+    assert!(
+        report.answers.iter().any(|(tool, text)| {
+            tool == "list_environment_inventories" && text.contains("%E2%80%AEinventaire_ME")
+        }),
+        "no inventory link carried the planted character, so the URL fields were not exercised:\n\n{}",
+        shown(&report)
+    );
     tn_conformance::requests::assert_read_only(&base, 2);
     let paths = asked.lock().unwrap().clone();
     assert!(
@@ -917,6 +973,14 @@ fn interior_page(path: &str) -> String {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn no_interior_tool_returns_a_hidden_character_from_a_hostile_site() {
+    // Without the optional arguments, and with every one of them: the code behind a filter,
+    // a range or a page is code the required-only call never runs (#211, #212).
+    for every_optional in [false, true] {
+        interior_sweep(every_optional).await;
+    }
+}
+
+async fn interior_sweep(every_optional: bool) {
     let (base, asked) = upstream(|asked| {
         (
             "200 OK",
@@ -936,6 +1000,9 @@ async fn no_interior_tool_returns_a_hidden_character_from_a_hostile_site() {
             (_, "slug") => Some(json!("eau")),
             ("fetch", "id") => Some(json!("interieur:dataset:eau")),
             (_, "query") => Some(json!("")),
+            (_, "limit") => Some(json!(5)),
+            (_, "offset") => Some(json!(0)),
+            (_, "include_delegation_names") => Some(json!(true)),
             _ => None,
         },
         vec![
@@ -946,6 +1013,7 @@ async fn no_interior_tool_returns_a_hidden_character_from_a_hostile_site() {
             ),
         ],
         5,
+        every_optional,
     )
     .await;
 

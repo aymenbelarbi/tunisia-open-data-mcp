@@ -449,6 +449,49 @@ pub(crate) async fn query_rows(
     .with_terms(terms))
 }
 
+/// Both texts that route a model from a resource to the tool that reads it: the catalog's
+/// access hint and, for a resource outside the DataStore, the `next_step` of
+/// `query_tabular_dataset`'s refusal. Built from a format, a DataStore flag and a URL so the
+/// conformance suite can check them without a portal (`routing.rs`, #255). Not part of the
+/// tool contract.
+#[doc(hidden)]
+#[must_use]
+pub fn resource_routing_hints(
+    portal: PortalId,
+    format: Option<&str>,
+    datastore_active: bool,
+    url: &str,
+) -> Vec<String> {
+    let resource = Resource {
+        id: "7940df8b-7f90-4b59-83e4-fa58b37c8a7b".into(),
+        package_id: None,
+        name: Some("f".into()),
+        name_ar: None,
+        description: None,
+        format: format.map(str::to_owned),
+        url: url.into(),
+        datastore_active,
+        mimetype: None,
+        size: None,
+        last_modified: None,
+        created: None,
+        extra: Default::default(),
+    };
+    let mut hints = vec![catalog::access_hint(
+        &resource,
+        &mut Sanitiser::new(Budget::default()),
+    )];
+    if !datastore_active
+        && let QueryOutcome::NotQueryable { next_step, .. } =
+            not_queryable(&PortalProfile::of(portal), "res-1", &resource)
+                .data
+                .outcome
+    {
+        hints.push(next_step);
+    }
+    hints
+}
+
 /// The degradation path: a structured answer, not a failure.
 fn not_queryable(
     profile: &PortalProfile,
@@ -1864,60 +1907,6 @@ mod tests {
             let catalog_hint =
                 crate::catalog::access_hint(&dead, &mut Sanitiser::new(Budget::default()));
             assert!(catalog_hint.contains("not retrievable"), "{catalog_hint}");
-        }
-    }
-
-    /// #255: every tool a resource hint names is served by this family and accepts that
-    /// resource: `read_tabular_resource` only spreadsheets and delimited text,
-    /// `read_pdf_resource` only PDFs, `query_tabular_dataset` only DataStore resources.
-    /// Both hints are checked, the catalog's `access` and this module's `next_step`.
-    #[test]
-    fn every_hint_names_a_tool_that_accepts_the_resource() {
-        let served: Vec<String> =
-            crate::server::CkanMcpServer::advertised_for(&[PortalId::DataGovTn])
-                .iter()
-                .map(|tool| tool.name.to_string())
-                .collect();
-        let accepts = |tool: &str, format: &str, active: bool| match tool {
-            "read_tabular_resource" => !active && matches!(format, "CSV" | "TSV" | "XLSX" | "XLS"),
-            "read_pdf_resource" => !active && format == "PDF",
-            "query_tabular_dataset" => active,
-            // Naming a tool this table does not know is a hint nobody checked.
-            _ => false,
-        };
-        let profile = PortalProfile::of(PortalId::DataGovTn);
-        for format in ["CSV", "TSV", "XLSX", "XLS", "PDF", "GEOJSON", "ZIP"] {
-            for active in [false, true] {
-                let resource = resource(Some(format), active);
-                let mut hints = vec![crate::catalog::access_hint(
-                    &resource,
-                    &mut Sanitiser::new(Budget::default()),
-                )];
-                if !active
-                    && let QueryOutcome::NotQueryable { next_step, .. } =
-                        not_queryable(&profile, "res-1", &resource).data.outcome
-                {
-                    hints.push(next_step);
-                }
-                for hint in hints {
-                    for name in hint.split('`').skip(1).step_by(2) {
-                        if !name.contains('_') || name.contains(' ') {
-                            continue;
-                        }
-                        if name == "resource_id" || name.starts_with("resource_id") {
-                            continue;
-                        }
-                        assert!(
-                            served.iter().any(|t| t == name),
-                            "{name} is not served: {hint}"
-                        );
-                        assert!(
-                            accepts(name, format, active),
-                            "`{name}` does not accept a {format} resource (datastore {active}): {hint}"
-                        );
-                    }
-                }
-            }
         }
     }
 

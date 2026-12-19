@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-Nothing yet.
+### Changed — the culture tool description separates rows surveyed from places returned (#264)
+
+- **Why.** `find_cultural_sites` quoted 1,452 rows, but about a sixth of them have no usable name or coordinates and are left out, so a caller counting places came back short of the figure.
+- **What a caller sees.** The description of `find_cultural_sites` now says the count is rows surveyed on 2026-08-03, not rows mapped, and that omitted rows are counted, with the reason, in a caveat. Nothing in the result changes. The Interior server's claim about its newest dataset is now checked against the recorded listing.
 
 ## v1.4.0 — 2026-12-19
 
