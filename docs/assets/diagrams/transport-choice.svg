@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:18811fb3a42a79b73f7997520dabe144b9ea518fa2b51f2dc94be0c4112ec6c2" width="456pt" height="311pt"
+ viewBox="0.00 0.00 455.50 311.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">How a program chooses its transport</title>
+<desc id="d">At start, the program reads TN_MCP_TRANSPORT. If the value is http, it serves Streamable HTTP, where the MCP edge applies bearer authentication, Host and Origin allowlists, a global rate limit, a request body cap and a graceful drain window, and answers health probes that do not depend on the portals. Any other value, or none, serves stdio, where no HTTP machinery is reachable.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 293)">
+<rect x="-17.50" y="-292.50" width="454.50" height="310.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M177.5,-275C177.5,-275 54.5,-275 54.5,-275 48.5,-275 42.5,-269 42.5,-263 42.5,-263 42.5,-251 42.5,-251 42.5,-245 48.5,-239 54.5,-239 54.5,-239 177.5,-239 177.5,-239 183.5,-239 189.5,-245 189.5,-251 189.5,-251 189.5,-263 189.5,-263 189.5,-269 183.5,-275 177.5,-275"/>
+<text text-anchor="start" x="58.5" y="-260" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">Transport::from_env</text>
+<text text-anchor="start" x="54.5" y="-250" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">reads </text>
+<text text-anchor="start" x="80.5" y="-250" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#475569">TN_MCP_TRANSPORT</text>
+</g>
+<g id="node2" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="116,-208 6.8,-190 116,-172 225.2,-190 116,-208"/>
+<text text-anchor="start" x="61.5" y="-193.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Is </text>
+<text text-anchor="start" x="73.5" y="-193.2" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">TN_MCP_TRANSPORT</text>
+<text text-anchor="start" x="85" y="-182.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">set to </text>
+<text text-anchor="start" x="115" y="-182.2" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">http</text>
+<text text-anchor="start" x="140" y="-182.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">?</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M116,-238.92C116,-231.81 116,-223.42 116,-215.66"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="118.45,-215.19 116,-208.19 113.55,-215.19 118.45,-215.19"/>
+</g>
+<g id="node3" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M148,-131.5C148,-131.5 12,-131.5 12,-131.5 6,-131.5 0,-125.5 0,-119.5 0,-119.5 0,-102.5 0,-102.5 0,-96.5 6,-90.5 12,-90.5 12,-90.5 148,-90.5 148,-90.5 154,-90.5 160,-96.5 160,-102.5 160,-102.5 160,-119.5 160,-119.5 160,-125.5 154,-131.5 148,-131.5"/>
+<text text-anchor="start" x="66.5" y="-117.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">stdio</text>
+<text text-anchor="start" x="15.5" y="-108.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">JSON&#45;RPC on stdin and stdout.</text>
+<text text-anchor="start" x="12" y="-99.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">No HTTP machinery is reachable</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M108.54,-173.05C103.86,-163.03 97.71,-149.87 92.31,-138.34"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="94.43,-137.07 89.24,-131.77 89.99,-139.15 94.43,-137.07"/>
+<text text-anchor="middle" x="125.5" y="-149.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no, or unset</text>
+</g>
+<g id="node4" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M317.5,-132C317.5,-132 190.5,-132 190.5,-132 184.5,-132 178.5,-126 178.5,-120 178.5,-120 178.5,-102 178.5,-102 178.5,-96 184.5,-90 190.5,-90 190.5,-90 317.5,-90 317.5,-90 323.5,-90 329.5,-96 329.5,-102 329.5,-102 329.5,-120 329.5,-120 329.5,-126 323.5,-132 317.5,-132"/>
+<text text-anchor="start" x="208" y="-118.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Streamable HTTP</text>
+<text text-anchor="start" x="219.5" y="-108.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">served by rmcp&#39;s</text>
+<text text-anchor="start" x="190.5" y="-99" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#475569">StreamableHttpService</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M139.72,-175.76C159.46,-164.75 188.05,-148.8 211.69,-135.61"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="212.98,-137.69 217.9,-132.14 210.59,-133.41 212.98,-137.69"/>
+<text text-anchor="middle" x="197.5" y="-149.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M248.5,-59C248.5,-59 67.5,-59 67.5,-59 61.5,-59 55.5,-53 55.5,-47 55.5,-47 55.5,-12 55.5,-12 55.5,-6 61.5,0 67.5,0 67.5,0 248.5,0 248.5,0 254.5,0 260.5,-6 260.5,-12 260.5,-12 260.5,-47 260.5,-47 260.5,-53 254.5,-59 248.5,-59"/>
+<text text-anchor="start" x="105.5" y="-45.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">The MCP edge adds</text>
+<text text-anchor="start" x="74" y="-35.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">bearer authentication, a token is required</text>
+<text text-anchor="start" x="106" y="-26.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">Host and Origin allowlists</text>
+<text text-anchor="start" x="123" y="-17.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">a global rate limit</text>
+<text text-anchor="start" x="67.5" y="-8.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">a request body cap, a graceful drain window</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M229.78,-89.94C220.22,-82.03 208.98,-72.72 198.28,-63.85"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="199.69,-61.84 192.73,-59.26 196.56,-65.62 199.69,-61.84"/>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M407.5,-47.5C407.5,-47.5 290.5,-47.5 290.5,-47.5 284.5,-47.5 278.5,-41.5 278.5,-35.5 278.5,-35.5 278.5,-23.5 278.5,-23.5 278.5,-17.5 284.5,-11.5 290.5,-11.5 290.5,-11.5 407.5,-11.5 407.5,-11.5 413.5,-11.5 419.5,-17.5 419.5,-23.5 419.5,-23.5 419.5,-35.5 419.5,-35.5 419.5,-41.5 413.5,-47.5 407.5,-47.5"/>
+<text text-anchor="start" x="290.5" y="-31.7" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">/healthz</text>
+<text text-anchor="start" x="339.5" y="-31.7" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a"> and </text>
+<text text-anchor="start" x="364.5" y="-31.7" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">/readyz</text>
+<text text-anchor="start" x="299" y="-22.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">do not look at the portals</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M277.97,-89.94C291.75,-78.41 309.07,-63.92 323.15,-52.13"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="324.78,-53.96 328.58,-47.59 321.64,-50.2 324.78,-53.96"/>
+</g>
+</g>
+</svg>

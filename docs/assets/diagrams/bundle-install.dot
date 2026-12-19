@@ -1,0 +1,27 @@
+// title: Installing a server from a bundle
+// alt: If the release page has a bundle for your system, download it with SHA256SUMS and check the checksum. If it has none, build a bundle for your own machine, or install the program as the README describes. Open the bundle with the assistant, which shows the bundle's name, description and tools and may warn that it is not signed. Then check that it works, as for any other install.
+digraph bundle_install {
+  // @style
+  rankdir=TB;
+  nodesep="0.4";
+
+  start    [kind=actor label=<<B>You want to install from a bundle</B>>];
+  q_system [kind=decision label=<Does the release page have<BR/>a bundle for your system?>];
+
+  download [kind=step label=<<B>Download the bundle</B><BR/><small>and&#160;</small><code>SHA256SUMS</code><small>, into one folder</small>>];
+  checksum [kind=step label=<<B>Check the checksum</B><BR/><small>it prints the bundle's name and OK</small>>];
+  build    [kind=step label=<<B>Build a bundle yourself</B><BR/><code>scripts/package-mcpb.sh</code>>];
+  readme   [kind=doc label=<<B>Or install the program</B><BR/><small>as the README describes</small>>];
+
+  open     [kind=step label=<<B>Open it with the assistant</B><BR/><small>it shows the name and the tools,<BR/>and may warn that it is not signed</small>>];
+  works    [kind=ok label=<<B>Check that it works</B><BR/><small>as for any other install</small>>];
+
+  start -> q_system;
+  q_system -> download [label="yes"];
+  q_system -> build [label="no: build one"];
+  q_system -> readme [label="no: skip the bundle" kind=no];
+  download -> checksum -> open;
+  build -> open;
+  open -> works;
+  { rank=same; download; build; readme; }
+}

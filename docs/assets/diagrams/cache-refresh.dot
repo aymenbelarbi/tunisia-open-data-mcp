@@ -1,0 +1,27 @@
+// title: What a caller gets when a cached value expires
+// alt: A call that finds a value inside its freshness window gets it. After the window, the call starts one refresh per key. If the expired value is still inside its grace period, the caller waits for the refresh at most 20 seconds and then gets the value labelled stale with its age, while the refresh goes on and fills the cache. If the refresh fails inside the grace, the caller also gets the stale value. Outside the grace the caller waits for the refresh. A drift signal refreshes nothing.
+digraph cache_refresh {
+  // @style
+  rankdir=TB;
+  nodesep="0.3";
+
+  call    [kind=actor label=<<B>A call needs a value</B>>];
+  q_fresh [kind=decision label=<Is the value inside<BR/>its freshness window?>];
+  fresh   [kind=ok label=<<B>Served from the cache</B>>];
+  refresh [kind=step label=<<B>One refresh starts per key</B><BR/><small>concurrent calls share it</small>>];
+  q_grace [kind=decision label=<Is the expired value<BR/>inside its grace period?>];
+  wait    [kind=step label=<<B>Caller waits for the refresh</B>>];
+  q_20    [kind=decision label=<Done within 20 seconds<BR/>and not failed?>];
+  newval  [kind=ok label=<<B>The refreshed value</B><BR/><small>the cache now holds it</small>>];
+  stale   [kind=stop label=<<B>The stale value</B><BR/><small>labelled with its age</small>>];
+
+  call -> q_fresh;
+  q_fresh -> fresh [label="yes"];
+  q_fresh -> refresh [label="no"];
+  refresh -> q_grace;
+  q_grace -> q_20 [label="yes"];
+  q_grace -> wait [label="no" kind=no];
+  wait -> newval;
+  q_20 -> newval [label="yes"];
+  q_20 -> stale [label="no" kind=no];
+}

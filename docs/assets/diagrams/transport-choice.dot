@@ -1,0 +1,20 @@
+// title: How a program chooses its transport
+// alt: At start, the program reads TN_MCP_TRANSPORT. If the value is http, it serves Streamable HTTP, where the MCP edge applies bearer authentication, Host and Origin allowlists, a global rate limit, a request body cap and a graceful drain window, and answers health probes that do not depend on the portals. Any other value, or none, serves stdio, where no HTTP machinery is reachable.
+digraph transport_choice {
+  // @style
+  rankdir=TB;
+  ranksep="0.4";
+  nodesep="0.25";
+
+  start [kind=step label=<<code>Transport::from_env</code><BR/><small>reads <code>TN_MCP_TRANSPORT</code></small>>];
+  q     [kind=decision label=<Is <code>TN_MCP_TRANSPORT</code><BR/>set to <code>http</code>?>];
+  stdio [kind=ok label=<<B>stdio</B><BR/><small>JSON-RPC on stdin and stdout.<BR/>No HTTP machinery is reachable</small>>];
+  http  [kind=ok label=<<B>Streamable HTTP</B><BR/><small>served by rmcp's<BR/><code>StreamableHttpService</code></small>>];
+  mcpedge [kind=step label=<<B>The MCP edge adds</B><BR/><small>bearer authentication, a token is required<BR/>Host and Origin allowlists<BR/>a global rate limit<BR/>a request body cap, a graceful drain window</small>>];
+  probe [kind=step label=<<code>/healthz</code>&#160;and&#160;<code>/readyz</code><BR/><small>do not look at the portals</small>>];
+
+  start -> q;
+  q -> stdio [label="no, or unset" kind=no];
+  q -> http [label="yes"];
+  http -> mcpedge; http -> probe;
+}

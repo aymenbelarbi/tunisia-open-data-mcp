@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:8253ab00268edfbe35a27f8a50f49ec64e160fb8ce099c379400e1d62eb73527" width="618pt" height="568pt"
+ viewBox="0.00 0.00 618.00 568.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">What a server does when it starts</title>
+<desc id="d">A server that serves CKAN portals reads its configuration from environment variables, checks the pinned certificate, then answers initialize and tools/list at once. In the background it checks each portal with status_show, records the capabilities and compares them with the baseline, and marks the portal available, or unavailable with a reason and checks it again later. A server that does not serve CKAN portals makes no request at startup and discovers on first use.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 550)">
+<rect x="-17.50" y="-549.50" width="617.00" height="567.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M169.5,-532C169.5,-532 48.5,-532 48.5,-532 42.5,-532 36.5,-526 36.5,-520 36.5,-520 36.5,-508 36.5,-508 36.5,-502 42.5,-496 48.5,-496 48.5,-496 169.5,-496 169.5,-496 175.5,-496 181.5,-502 181.5,-508 181.5,-508 181.5,-520 181.5,-520 181.5,-526 175.5,-532 169.5,-532"/>
+<text text-anchor="start" x="48.5" y="-516.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Read the configuration</text>
+<text text-anchor="start" x="53.5" y="-506.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">environment variables only</text>
+</g>
+<g id="node2" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="109,-455 0,-429 109,-403 218,-429 109,-455"/>
+<text text-anchor="start" x="70.5" y="-432.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Does the server</text>
+<text text-anchor="start" x="57.5" y="-420.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">serve CKAN portals?</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M109,-495.8C109,-486.14 109,-473.77 109,-462.37"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="111.45,-462.05 109,-455.05 106.55,-462.05 111.45,-462.05"/>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M146,-353C146,-353 34,-353 34,-353 28,-353 22,-347 22,-341 22,-341 22,-329 22,-329 22,-323 28,-317 34,-317 34,-317 146,-317 146,-317 152,-317 158,-323 158,-329 158,-329 158,-341 158,-341 158,-347 152,-353 146,-353"/>
+<text text-anchor="start" x="34" y="-337.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">No request at startup</text>
+<text text-anchor="start" x="47" y="-327.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">discovers on first use</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M104.01,-403.83C101.22,-390.35 97.77,-373.62 94.99,-360.15"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="97.33,-359.4 93.52,-353.04 92.54,-360.39 97.33,-359.4"/>
+<text text-anchor="middle" x="105.5" y="-375.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">no</text>
+</g>
+<g id="node4" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M339.5,-353C339.5,-353 192.5,-353 192.5,-353 186.5,-353 180.5,-347 180.5,-341 180.5,-341 180.5,-329 180.5,-329 180.5,-323 186.5,-317 192.5,-317 192.5,-317 339.5,-317 339.5,-317 345.5,-317 351.5,-323 351.5,-329 351.5,-329 351.5,-341 351.5,-341 351.5,-347 345.5,-353 339.5,-353"/>
+<text text-anchor="start" x="192.5" y="-333.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Check the pinned certificate</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M139.64,-410.04C165.67,-394.79 203.04,-372.89 230.39,-356.87"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="231.96,-358.79 236.76,-353.13 229.48,-354.56 231.96,-358.79"/>
+<text text-anchor="middle" x="209.5" y="-375.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node5" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M270.5,-276C270.5,-276 143.5,-276 143.5,-276 137.5,-276 131.5,-270 131.5,-264 131.5,-264 131.5,-252 131.5,-252 131.5,-246 137.5,-240 143.5,-240 143.5,-240 270.5,-240 270.5,-240 276.5,-240 282.5,-246 282.5,-252 282.5,-252 282.5,-264 282.5,-264 282.5,-270 276.5,-276 270.5,-276"/>
+<text text-anchor="start" x="166" y="-260.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Answer at once</text>
+<text text-anchor="start" x="143.5" y="-250.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#475569">initialize</text>
+<text text-anchor="start" x="204.5" y="-250.5" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">, </text>
+<text text-anchor="start" x="209.5" y="-250.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#475569">tools/list</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M252.61,-316.98C244.45,-306.6 233.91,-293.2 225.02,-281.9"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="226.79,-280.2 220.54,-276.21 222.94,-283.23 226.79,-280.2"/>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M513,-276C513,-276 317,-276 317,-276 311,-276 305,-270 305,-264 305,-264 305,-252 305,-252 305,-246 311,-240 317,-240 317,-240 513,-240 513,-240 519,-240 525,-246 525,-252 525,-252 525,-264 525,-264 525,-270 519,-276 513,-276"/>
+<text text-anchor="start" x="317" y="-260.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Check each portal, in the background</text>
+<text text-anchor="start" x="351.5" y="-250.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#475569">status_show</text>
+<text text-anchor="start" x="418.5" y="-250.5" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">, one call each</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M299.81,-316.98C322.02,-305.8 351.19,-291.12 374.62,-279.33"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="375.91,-281.42 381.07,-276.08 373.71,-277.04 375.91,-281.42"/>
+</g>
+<g id="node8" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="415,-199 319.65,-181 415,-163 510.35,-181 415,-199"/>
+<text text-anchor="start" x="356" y="-178.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Does the portal answer?</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M415,-239.98C415,-230.08 415,-217.43 415,-206.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="417.45,-206.21 415,-199.21 412.55,-206.21 417.45,-206.21"/>
+</g>
+<g id="node7" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M387.5,-113C387.5,-113 266.5,-113 266.5,-113 260.5,-113 254.5,-107 254.5,-101 254.5,-101 254.5,-89 254.5,-89 254.5,-83 260.5,-77 266.5,-77 266.5,-77 387.5,-77 387.5,-77 393.5,-77 399.5,-83 399.5,-89 399.5,-89 399.5,-101 399.5,-101 399.5,-107 393.5,-113 387.5,-113"/>
+<text text-anchor="start" x="266.5" y="-97.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Record the capabilities</text>
+<text text-anchor="start" x="273" y="-87.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">compare with the baseline</text>
+</g>
+<g id="node9" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M350,-36C350,-36 304,-36 304,-36 298,-36 292,-30 292,-24 292,-24 292,-12 292,-12 292,-6 298,0 304,0 304,0 350,0 350,0 356,0 362,-6 362,-12 362,-12 362,-24 362,-24 362,-30 356,-36 350,-36"/>
+<text text-anchor="start" x="304" y="-16.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">available</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M327,-76.98C327,-67.08 327,-54.43 327,-43.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="329.45,-43.21 327,-36.21 324.55,-43.21 329.45,-43.21"/>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M400.07,-165.75C386.41,-152.71 365.99,-133.22 350.21,-118.15"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="351.8,-116.29 345.05,-113.23 348.42,-119.83 351.8,-116.29"/>
+<text text-anchor="middle" x="380.5" y="-135.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node10" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M570,-113C570,-113 434,-113 434,-113 428,-113 422,-107 422,-101 422,-101 422,-89 422,-89 422,-83 428,-77 434,-77 434,-77 570,-77 570,-77 576,-77 582,-83 582,-89 582,-89 582,-101 582,-101 582,-107 576,-113 570,-113"/>
+<text text-anchor="start" x="434" y="-97.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">unavailable, with a reason</text>
+<text text-anchor="start" x="461.5" y="-87.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">checked again later</text>
+</g>
+<g id="edge9" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M429.76,-165.75C443.26,-152.71 463.45,-133.22 479.06,-118.15"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="480.82,-119.85 484.16,-113.23 477.42,-116.33 480.82,-119.85"/>
+<text text-anchor="middle" x="466.5" y="-135.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+</g>
+</svg>

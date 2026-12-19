@@ -1,8 +1,9 @@
 # A throwaway CA for `scripts/check-pinned-intermediate.sh`
 
-Made on 2026-12-11 with `openssl`, solely so `tests/conformance/tests/pinned_intermediate.rs`
-can show that the script fails on a revoked intermediate. Sectigo's real CRL lists one
-serial, which is not the pinned one, so it cannot show that.
+This directory holds a certificate authority made on 2026-12-11 with `openssl`, solely so that
+`tests/conformance/tests/pinned_intermediate.rs` can show that the script fails on a revoked
+intermediate. Sectigo's real CRL lists one serial, which is not the pinned one, so the real CRL
+cannot show that.
 
 | File | What it is |
 |---|---|
@@ -12,5 +13,5 @@ serial, which is not the pinned one, so it cannot show that.
 | `revokes-nothing.crl` | Its CRL, DER, revoking nothing |
 | `expires-soon-0E5D1E.pem` | Self-signed, serial `0E5D1E`, valid for one day from 2026-12-11, so it is "within 180 days of expiry" for good: the expiry check's failing case |
 
-No private key is kept; nothing here can sign anything again. None of it is trusted
+No private key is kept, so nothing here can sign anything again. None of it is trusted
 anywhere.

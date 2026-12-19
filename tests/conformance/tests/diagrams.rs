@@ -28,8 +28,19 @@ const MAX_WIDTH_PT: u32 = 700;
 /// without this list being edited in the same change.
 const CARRY_A_DIAGRAM: &[&str] = &[
     "README.md",
+    "docs/01-program/ARCHITECTURE.md",
+    "docs/01-program/THREAT-MODEL.md",
+    "docs/01-program/TRANSPORTS.md",
+    "docs/04-ops-reference/BUNDLES.md",
+    "docs/04-ops-reference/TABLE-PREVIEW.md",
     "docs/04-ops-reference/USER-GUIDE.md",
     "docs/05-architecture/dependency-matrix.md",
+    "docs/05-architecture/parser-worker.md",
+    "docs/05-architecture/state-and-cache-policy.md",
+    "docs/06-runbooks/cache-refresh.md",
+    "docs/06-runbooks/incident-response.md",
+    "docs/06-runbooks/startup.md",
+    "docs/06-runbooks/troubleshooting.md",
 ];
 
 fn names_with(extension: &str) -> BTreeSet<String> {

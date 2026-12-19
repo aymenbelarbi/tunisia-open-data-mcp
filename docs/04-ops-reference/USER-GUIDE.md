@@ -1,52 +1,60 @@
 # User guide
 
-Background for a first-time user: what MCP is, why these servers read files, and one
-question followed from start to finish. To install a server and connect it, follow the
-steps in the [README](../../README.md). For each tool's arguments and for what every answer
-carries, see [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
+This guide is for you if you have installed a server and want to understand what it does
+with your question. It explains what MCP is, why the servers read files, and follows one
+question from start to finish; it ends with how to cite what you found. To install a server
+and connect it, follow the steps in the [README](../../README.md). For each tool's arguments
+and for what every answer carries, see [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
+
+## Contents
+
+- [What MCP is](#what-mcp-is)
+- [Why these servers read files](#why-these-servers-read-files)
+- [A worked example](#a-worked-example)
+- [Citing what you found](#citing-what-you-found)
 
 ## What MCP is
 
-An AI assistant on its own can only use what it was trained on. It cannot look anything up.
+An AI assistant on its own can only use what it was trained on: it cannot look anything up.
 MCP, the Model Context Protocol, is an open standard for plugging tools into an assistant so
 that it can. An **MCP server** is one of the things you plug in. This repository is a set of
 MCP servers for Tunisian government data.
 
-Three things to know before you start:
+The server runs on your own computer. Your assistant starts the program and talks to it over
+a pipe. The project runs no service, and the program sends nothing to its authors. It runs
+with your own rights, like any program you install, whether you installed it from an
+archive, built it, or opened a one-file bundle ([`BUNDLES.md`](BUNDLES.md)).
 
-- **It runs on your own computer.** Your AI app starts the program and talks to it over a
-  pipe. The project runs no service, and the program sends nothing to its authors. It runs
-  with your own rights, like any program you install, whether you installed it from an
-  archive, built it, or opened a one-file bundle ([`BUNDLES.md`](BUNDLES.md)).
-- **You need no account and no API key.** Every portal read here is public.
-- **It cannot change or delete government data.** There are no write operations anywhere in
-  the code: not disabled by a setting, absent.
+You need no account and no API key. Every portal the servers read is public.
+
+The server cannot change or delete government data. The code contains no write operation,
+so there is none for a setting to turn on.
 
 ### How a question becomes an answer
 
 ![How a question becomes an answer: you ask your assistant, the assistant calls a tool of a server program on your computer, the program reads a public government portal and never writes to it, and the answer comes back naming its source.](../assets/diagrams/question-to-answer.svg)
 
-The assistant and the program talk over a pipe on your machine (MCP over stdio). The program
-reaches the portal over HTTPS, or over plain HTTP for the two portals that have no HTTPS.
-
-You type a question. Your AI app decides which tool can answer it and calls the program.
+You type a question. Your assistant decides which tool can answer it and calls the program.
 The program asks the government portal, puts what comes back into one shape, and returns it
 with the source, the terms the source states and any caveats. Your assistant writes the
-answer.
+answer from that.
+
+The assistant and the program talk over a pipe on your machine (MCP over stdio). The program
+reaches the portal over HTTPS, or over plain HTTP for the two portals that have no HTTPS.
 
 The assistant does not make up the figures. It asks the program, and the program asks the
 portal. If the portal is down, the answer says the portal is down.
 
-### Learn more about MCP
+### Where to learn more about MCP
 
 | Link | What it is |
 |---|---|
 | [modelcontextprotocol.io](https://modelcontextprotocol.io/) | The official MCP site |
 | [Specification](https://modelcontextprotocol.io/specification) | The protocol. These servers implement revision `2026-07-28` and answer clients on every revision back to `2024-11-05`. |
-| [Connect a local server](https://modelcontextprotocol.io/docs/develop/connect-local-servers) | The general steps, if your app is not covered in the README |
+| [Connect a local server](https://modelcontextprotocol.io/docs/develop/connect-local-servers) | The general steps, if your assistant is not covered in the README |
 | [MCP in Claude Code](https://code.claude.com/docs/en/mcp) | `claude mcp add` and related commands |
 
-| App | Where to get it | Where its MCP settings are |
+| Assistant | Where to get it | Where its MCP settings are |
 |---|---|---|
 | Claude Desktop | [claude.ai/download](https://claude.ai/download) | Settings → Developer → Edit Config |
 | Claude Code | [claude.com/claude-code](https://claude.com/claude-code) | `claude mcp add` |
@@ -65,7 +73,7 @@ are files, mostly XLSX, CSV, XLS and PDF. The breakdown is in
 
 A server that only queried the DataStore would answer "no data" for the rest, which is
 false. So `read_tabular_resource` downloads the file and parses it, and `read_pdf_resource`
-extracts a PDF's text. What you will see as a result:
+extracts a PDF's text. You see three consequences in the answers:
 
 - Column types are inferred from the data, because nothing upstream declares them.
 - When the header row cannot be identified with confidence, the answer carries an
@@ -74,11 +82,11 @@ extracts a PDF's text. What you will see as a result:
 
 ## A worked example
 
-The path these servers exist for: find a dataset, learn that its rows are not queryable,
-and read the spreadsheet anyway.
+This is the path the servers exist for: find a dataset, learn that its rows are not
+queryable, and read the spreadsheet anyway.
 
-This is a session run against the live portals on 2026-08-03 with `tn-opendata-mcp`.
-Responses are shortened where marked; nothing is invented. It is a record of that day. The
+The session was run against the live portals on 2026-08-03 with `tn-opendata-mcp`, and this
+is a record of that day. Responses are shortened where marked; nothing is invented. The
 portals' data may have changed since, and answers carry more fields today:
 [what has been added](#what-answers-carry-today-that-this-record-does-not-show) is listed
 after the example.
@@ -202,12 +210,13 @@ the answer carries an `uncertain_header` caveat. `next_offset: 3` is where the n
 starts.
 
 The `Toponyme` value `"Fej El Rahalÿ; Draa El Damous"` holds a `ÿ` that is wrong upstream.
-It is passed through as published, not corrected into a different place name.
+The server passes it through as published and does not correct it into a different place
+name.
 
 ### A shortcut for the same subject
 
-"Where is it and what is it called" is a common question, so the culture data is also
-available already joined:
+"Where is it and what is it called" is a common question, so `find_cultural_sites` answers
+it from the culture data already joined:
 
 ```jsonc
 find_cultural_sites({ "query": "mus", "near_latitude": 35.83,
@@ -240,8 +249,10 @@ find_cultural_sites({ "query": "mus", "near_latitude": 35.83,
 ```
 
 Five resources were read and merged in one call. Each result names the dataset it came
-from, and the same museum appears twice because two datasets list it under two spellings.
-The servers do not merge the two: you can see that they are two records.
+from.
+
+The same museum appears twice because two datasets list it under two spellings. The servers
+do not merge the two, so you can see that they are two records.
 
 ### What answers carry today that this record does not show
 
@@ -261,7 +272,9 @@ The fields above are still returned. Since 2026-08-03 answers also carry:
 
 Each is described in
 [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md#what-every-result-carries). A current answer is shown
-in the README, under "How to read an answer". To run the session yourself, use the prompts in
+in the README, under [How to read an answer](../../README.md#how-to-read-an-answer).
+
+To run the session yourself, use the prompts in
 [`examples/prompts/flagship-path.md`](../../examples/prompts/flagship-path.md) or the
 command-line requests in [`examples/cli/`](../../examples/cli/).
 
@@ -285,12 +298,13 @@ Built from the answer shown in the README under "How to read an answer", a citat
 > `https://catalog.data.gov.tn/api/3/action/package_show?id=987a03fc-e505-4e8a-acd2-5de181daa2d3`.
 > Licence stated by the source: `other-open`.
 
-Three limits apply to every citation:
+Three limits apply to every citation.
 
-- **The licence is what the source states.** `terms_review_status: "unreviewed"` means
-  nobody qualified has reviewed those terms, and the answer never says what reuse is
-  permitted.
-- **A missing publisher stays missing.** When `producer` is `null`, write that the source
-  names no producer. Do not let the assistant fill one in.
-- **Caveats belong in the citation.** If `caveats` holds `partial_coverage`, say so beside
-  the figure; the `warnings` sentence gives the wording.
+The licence is what the source states. `terms_review_status: "unreviewed"` means nobody
+qualified has reviewed those terms, and the answer never says what reuse is permitted.
+
+A missing publisher stays missing. When `producer` is `null`, write that the source names
+no producer. Do not let the assistant fill one in.
+
+Caveats belong in the citation. If `caveats` holds `partial_coverage`, say so beside the
+figure; the `warnings` sentence gives the wording.

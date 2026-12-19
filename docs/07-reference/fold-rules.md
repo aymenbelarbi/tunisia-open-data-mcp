@@ -1,11 +1,15 @@
 # Comparison rules of `fold`
 
 `tn_mcp_common::fold` (`crates/tn-mcp-common/src/text.rs`) turns a name into a key so that two
-spellings of one name compare equal. It is for comparing only: display text is never
-altered, and both sides of every comparison go through it. It is idempotent. A rule is
-**lossless** when it merges only spellings of the same thing, and **lossy** when it can merge
-two things a reader would call different. There is no normalisation crate: the rules below
-are written by hand, and `crates/tn-mcp-common/src/text.rs` holds the tests of each.
+spellings of one name compare equal. This page lists every rule and says whether it is lossless
+or lossy, for a user who wants to know why two names matched and a contributor who changes a
+rule.
+
+`fold` is for comparing only. Display text is never altered, both sides of every comparison go
+through it, and it is idempotent. A rule is **lossless** when it merges only spellings of the
+same thing, and **lossy** when it can merge two things a reader would call different. There is
+no normalisation crate: the rules are written by hand, and `crates/tn-mcp-common/src/text.rs`
+holds the tests of each.
 
 ## Unicode normalisation, applied first (#229)
 
@@ -32,6 +36,6 @@ are written by hand, and `crates/tn-mcp-common/src/text.rs` holds the tests of e
 | Hamza forms of alef to `ا`; `ة` to `ه`; `ى` `ئ` `ی` to `ي`; `ؤ` to `و`; `ک` to `ك` | lossy: they are distinct letters that writers confuse |
 | Arabic-Indic digits, both sets, to ASCII digits | lossless |
 
-Not done: transliteration between scripts, edit-distance matching, stemming. Names that need
+The rules do not transliterate between scripts, match by edit distance or stem. Names that need
 a bridge between Arabic and Latin go through the gazetteer, not through `fold`
 ([gazetteer](gazetteer.md)).

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:9cb5201b9abc2a8c5f7024bd252aab87babc57abd8eac96c15aeb724269e03d3" width="345pt" height="323pt"
+ viewBox="0.00 0.00 344.50 323.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">How a legacy XLS or a PDF is parsed</title>
+<desc id="d">The server process receives a legacy XLS file or a PDF. It starts its own executable again in worker mode, sends one request on the worker's standard input and reads one JSON answer on its standard output. The answer is a table, page text or a refusal, and it reaches the caller. If the worker runs too long, holds too much resident memory, writes too much, or dies without an answer, the server kills it and the call fails with budget_exceeded.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 305)">
+<rect x="-17.50" y="-304.50" width="343.50" height="322.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<polygon fill="#ffffff" stroke="#64748b" stroke-width="1.2" points="190.5,-287 60.5,-287 60.5,-251 196.5,-251 196.5,-281 190.5,-287"/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="190.5,-287 190.5,-281 "/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="196.5,-281 190.5,-281 "/>
+<text text-anchor="start" x="77" y="-271.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Legacy XLS or PDF</text>
+<text text-anchor="start" x="72.5" y="-261.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">a resource the server reads</text>
+</g>
+<g id="node2" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M168.5,-220C168.5,-220 88.5,-220 88.5,-220 82.5,-220 76.5,-214 76.5,-208 76.5,-208 76.5,-196 76.5,-196 76.5,-190 82.5,-184 88.5,-184 88.5,-184 168.5,-184 168.5,-184 174.5,-184 180.5,-190 180.5,-196 180.5,-196 180.5,-208 180.5,-208 180.5,-214 174.5,-220 168.5,-220"/>
+<text text-anchor="start" x="88.5" y="-204.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Server process</text>
+<text text-anchor="start" x="89" y="-194.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">watches the worker</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M128.5,-250.92C128.5,-243.81 128.5,-235.42 128.5,-227.66"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="130.95,-227.19 128.5,-220.19 126.05,-227.19 130.95,-227.19"/>
+</g>
+<g id="node3" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M180,-134C180,-134 77,-134 77,-134 71,-134 65,-128 65,-122 65,-122 65,-104 65,-104 65,-98 71,-92 77,-92 77,-92 180,-92 180,-92 186,-92 192,-98 192,-104 192,-104 192,-122 192,-122 192,-128 186,-134 180,-134"/>
+<text text-anchor="start" x="86.5" y="-120.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Worker process</text>
+<text text-anchor="start" x="92" y="-110.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">same executable,</text>
+<text text-anchor="start" x="77" y="-101" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#475569">&#45;&#45;tn&#45;parse&#45;worker</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M128.5,-183.81C128.5,-171.67 128.5,-155.14 128.5,-141.21"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="130.95,-141.21 128.5,-134.21 126.05,-141.21 130.95,-141.21"/>
+<text text-anchor="middle" x="173.5" y="-161.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">request on stdin:</text>
+<text text-anchor="middle" x="173.5" y="-151.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">header, then file bytes</text>
+</g>
+<g id="node4" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M107,-41.5C107,-41.5 12,-41.5 12,-41.5 6,-41.5 0,-35.5 0,-29.5 0,-29.5 0,-12.5 0,-12.5 0,-6.5 6,-0.5 12,-0.5 12,-0.5 107,-0.5 107,-0.5 113,-0.5 119,-6.5 119,-12.5 119,-12.5 119,-29.5 119,-29.5 119,-35.5 113,-41.5 107,-41.5"/>
+<text text-anchor="start" x="12" y="-27.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">One JSON answer</text>
+<text text-anchor="start" x="28" y="-18.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">table, page text</text>
+<text text-anchor="start" x="36.5" y="-9.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">or a refusal</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M112.78,-91.65C109.07,-86.85 105.14,-81.75 101.5,-77 94.05,-67.29 85.88,-56.6 78.74,-47.25"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="80.64,-45.7 74.44,-41.62 76.74,-48.67 80.64,-45.7"/>
+<text text-anchor="middle" x="136.5" y="-64.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">answer on stdout</text>
+</g>
+<g id="node5" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M244,-42C244,-42 153,-42 153,-42 147,-42 141,-36 141,-30 141,-30 141,-12 141,-12 141,-6 147,0 153,0 153,0 244,0 244,0 250,0 256,-6 256,-12 256,-12 256,-30 256,-30 256,-36 250,-42 244,-42"/>
+<text text-anchor="start" x="163.5" y="-28.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Worker killed</text>
+<text text-anchor="start" x="165" y="-18.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the call fails with</text>
+<text text-anchor="start" x="153" y="-9" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#475569">budget_exceeded</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M157.71,-91.9C163.04,-87.4 168.26,-82.35 172.5,-77 179.15,-68.61 184.61,-58.24 188.78,-48.77"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="191.14,-49.48 191.59,-42.08 186.62,-47.58 191.14,-49.48"/>
+<text text-anchor="middle" x="246.5" y="-69.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">too long, too much memory,</text>
+<text text-anchor="middle" x="246.5" y="-59.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">too much output, or no answer</text>
+</g>
+</g>
+</svg>

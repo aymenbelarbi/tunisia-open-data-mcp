@@ -1,16 +1,16 @@
 # Crosswalk
 
-Where two institutions use different words for what may be the same thing, this file records how
-the words relate. The rule is: never equate, always map. A relation never merges two values in an
-answer; it says what a reader may and may not conclude, and the evidence for it.
+The crosswalk records how two institutions' words relate when they use different terms for what
+may be the same thing. The rule is: never equate, always map. A relation never merges two values
+in an answer. It says what a reader may and may not conclude, and gives the evidence.
 
-Five relations are used (ADR-0002 item 6): `exact`, `broader`, `narrower`, `related`,
-`not-equivalent`. A status is `reviewed` (a maintainer read the evidence) or `unresolved` (the
-evidence does not settle it). Nothing here is a legal reading: where a legal answer would settle an
-entry, the entry says it is left open for qualified review.
+Each entry uses one of five relations (ADR-0002 item 6): `exact`, `broader`, `narrower`,
+`related`, `not-equivalent`. Its status is `reviewed` when a maintainer read the evidence, or
+`unresolved` when the evidence does not settle it. No entry is a legal reading: where a legal
+answer would settle an entry, the entry says it is left open for qualified review.
 
-`tests/conformance/tests/glossary.rs` checks that each entry uses one of the five relations and one
-of the two statuses, that its evidence exists, and that both terms are in
+`tests/conformance/tests/glossary.rs` checks that each entry uses one of the five relations and
+one of the two statuses, that its evidence exists, and that both terms are in
 [`glossary.md`](glossary.md) as source-only terms.
 
 | Term A | Source A | Term B | Source B | Relation | Evidence | Reviewer | Status |
@@ -20,11 +20,16 @@ of the two statuses, that its evidence exists, and that both terms are in
 
 ## Notes on the entries
 
-- **Température and HC Air temperature.** Both name an air-temperature series, from stations
-  with different firmware. They are `related` and not `exact`: the repository holds no
-  statement from the data's owner that the sensors, averaging or units agree. A caller who asks
-  for one name at a station that records the other gets a named question back, not the other series.
-- **The two delegation datasets.** The Interior portal publishes one dataset that lists
-  delegations by name (264) and one that counts them (274). The division join reports the
-  disagreement beside both and chooses neither. Which figure is the current legal count needs the
-  decrees, which were not found; it is left to qualified legal review (ADR-0002, "What stays open").
+### Température and HC Air temperature
+
+Both terms name an air-temperature series, from stations with different firmware. The relation
+is `related` and not `exact` because the repository holds no statement from the data's owner
+that the sensors, averaging or units agree. A caller who asks for one name at a station that
+records the other gets a named question back, and never the other series.
+
+### The two delegation datasets
+
+The Interior portal publishes one dataset that lists delegations by name (264) and one that
+counts them (274). The division join reports the disagreement beside both and chooses neither.
+Which figure is the current legal count depends on the decrees, which were not found. The
+question is left to qualified legal review (ADR-0002, "What stays open").

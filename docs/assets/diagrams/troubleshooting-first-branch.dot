@@ -1,0 +1,28 @@
+// title: Where to start when something failed
+// alt: First run the program from a terminal. If it does not start, the path, its permissions or the macOS quarantine is the cause, and the terminal shows the error. If it starts but the assistant lists no tools, restart the assistant completely and check that its configuration is valid JSON. If the tools are listed but a call fails, read the error: a portal may be unavailable, the server busy, or the file refused. If the call succeeds but the answer is empty or looks wrong, the search words, the kind of file or a defect of the portal is the usual cause.
+digraph troubleshooting_first_branch {
+  // @style
+  rankdir=TB;
+  nodesep="0.45";
+
+  start   [kind=actor label=<<B>Something failed</B>>];
+  q_start [kind=decision label=<Does the program start<BR/>from a terminal?>];
+  q_list  [kind=decision label=<Does the assistant<BR/>list its tools?>];
+  q_call  [kind=decision label=<Does a call<BR/>return an error?>];
+
+  no_start [kind=stop label=<<B>The program does not start</B><BR/><small>wrong path, not executable,<BR/>or quarantined on macOS</small>>];
+  no_list  [kind=stop label=<<B>The assistant shows no tools</B><BR/><small>restart it completely;<BR/>check the JSON</small>>];
+  failed   [kind=stop label=<<B>A call fails</B><BR/><small>portal unavailable, server busy,<BR/>or the file refused</small>>];
+  short    [kind=step label=<<B>The answer is empty or odd</B><BR/><small>search words, kind of file,<BR/>or a defect of the portal</small>>];
+
+  start -> q_start;
+  q_start -> no_start [label="no" kind=no];
+  q_start -> q_list [label="yes"];
+  q_list -> no_list [label="no" kind=no];
+  q_list -> q_call [label="yes"];
+  q_call -> failed [label="yes" kind=no];
+  q_call -> short [label="no"];
+  { rank=same; q_start; no_start; }
+  { rank=same; q_list; no_list; }
+  { rank=same; failed; short; }
+}

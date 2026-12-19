@@ -1,10 +1,11 @@
 # Offline fixtures served by loopback portals (#306)
 
-These files feed the offline tests of `tn-ckan-server` (`crates/tn-ckan-server/src/partial_answers.rs`).
-None was recorded from a live portal: the audit environment could not reach any, and a recording run is
-a deliberate, opt-in act. Each is built by hand from the documented CKAN 2.x response shape and the
-column names the repository already records in `fixtures/ckan/`, and it says so here so that no test is
-read as having checked the portal's real behaviour. The opt-in live tests stay the drift detector.
+These files feed the offline tests of `tn-ckan-server`
+(`crates/tn-ckan-server/src/partial_answers.rs`). None was recorded from a live portal: the
+audit environment could not reach any, and a recording run is a deliberate, opt-in act. Each
+file is built by hand from the documented CKAN 2.x response shape and the column names the
+repository already records in `fixtures/ckan/`. This page says so, so that no test is read as
+having checked the portal's real behaviour. The opt-in live tests stay the drift detector.
 
 | File | What it is | Built | Method |
 |---|---|---|---|
@@ -17,13 +18,21 @@ The one-sheet workbook, the CSV and the PDF the same tests read are the recorded
 
 ## Current-version openculture fixtures (#276), under `fixtures/ckan/openculture/`
 
-`status_show_2_11_7_handbuilt.json` and `package_search_rows1_2_11_7_handbuilt.json` stand beside the recorded
-2016-era pair (`status_show.json`, `package_search_rows1.json`, CKAN 2.5.3), which stays as the legacy case.
-They are **hand-built, not recorded**: no live portal could be reached when they were made (2026-12-19). The
-version string `2.11.7` is the one recorded by the 2026-12-11 re-verification (`docs/02-server-specs/MCP-05-openculture-gov-tn-5.md`);
-the extension list is a minimal stand-in for what a 2.11 portal reports, and the dataset is the old recorded one
-with the members CKAN dropped by 2.9 removed (`revision_id`, the cache and webstore resource members) and the
-2.11 shape added (HTTPS resource URLs, `url_type` and `resource_type` null). A maintainer replaces them with a
-recording by running, from a network that reaches the portal, `curl -sS https://www.openculture.gov.tn/api/3/action/status_show`
-and `curl -sS 'https://www.openculture.gov.tn/api/3/action/package_search?rows=1'`, keeping the response bodies
-unchanged and noting the date here.
+`status_show_2_11_7_handbuilt.json` and `package_search_rows1_2_11_7_handbuilt.json` stand
+beside the recorded 2016-era pair (`status_show.json`, `package_search_rows1.json`, CKAN 2.5.3),
+which stays as the legacy case. They are **hand-built and not recorded**: no live portal could
+be reached when they were made (2026-12-19).
+
+The version string `2.11.7` is the one recorded by the 2026-12-11 re-verification
+(`docs/02-server-specs/MCP-05-openculture-gov-tn-5.md`). The extension list is a minimal
+stand-in for what a 2.11 portal reports. The dataset is the old recorded one with the members
+CKAN dropped by 2.9 removed (`revision_id`, the cache and webstore resource members) and the
+2.11 shape added (HTTPS resource URLs, `url_type` and `resource_type` null).
+
+To replace them with a recording, a maintainer runs these two commands from a network that
+reaches the portal, keeps the response bodies unchanged, and notes the date here:
+
+```sh
+curl -sS https://www.openculture.gov.tn/api/3/action/status_show
+curl -sS 'https://www.openculture.gov.tn/api/3/action/package_search?rows=1'
+```
