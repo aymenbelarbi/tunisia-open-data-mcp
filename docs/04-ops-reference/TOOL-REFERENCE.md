@@ -674,6 +674,14 @@ on `C_NSO`, omitting `region` returned the national total; on `OBJ6943049` the s
 returned all 31 regions. When that happens the result names the expanded dimension in
 `stratified_by` and carries a caveat. Name a key to be certain.
 
+**Cube descriptions keep the characters the portal wrote as references.** `&amp;`, `&lt;`,
+`&#233;` and the other three predefined entities, numeric character references and CDATA
+sections in a catalogue description are resolved to the characters they stand for, so
+`A &amp; B` reads `A & B`. A name that is not one of the five predefined entities, or a
+numeric reference that is not a character, makes the catalogue read fail instead of dropping
+the text. A line break the portal wrote as an escaped tag (`&lt;br&gt;`) is shown as the text
+`<br>`, exactly as published, and is not turned into a newline.
+
 **Monthly cubes: whole-year bounds only.** `from_year` and `to_year` take `yyyy`; a bound such
 as `3.2014` is refused with a message that says so. A cube that reports monthly values returns
 every month of the years asked for, oldest first by year and month, each period as the portal
