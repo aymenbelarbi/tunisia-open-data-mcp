@@ -28,6 +28,7 @@ mod probe;
 mod report;
 mod run;
 mod sizes;
+mod throughput;
 mod worst;
 
 /// The measuring tests share one process, and CPU time and resident memory are

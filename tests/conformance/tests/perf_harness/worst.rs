@@ -166,7 +166,7 @@ pub(crate) const CASES: &[Case] = &[
     },
 ];
 
-fn xlsx(rows: usize, columns: usize) -> Vec<u8> {
+pub(crate) fn xlsx(rows: usize, columns: usize) -> Vec<u8> {
     use std::io::Write as _;
     let mut out = Vec::new();
     {
@@ -207,7 +207,7 @@ fn xlsx(rows: usize, columns: usize) -> Vec<u8> {
     out
 }
 
-fn csv(rows: usize, columns: usize) -> Vec<u8> {
+pub(crate) fn csv(rows: usize, columns: usize) -> Vec<u8> {
     let mut out = String::new();
     for c in 0..columns {
         if c > 0 {
@@ -229,7 +229,7 @@ fn csv(rows: usize, columns: usize) -> Vec<u8> {
 }
 
 /// A text PDF of `pages` pages, one content stream each, built by hand.
-fn pdf(pages: usize) -> Vec<u8> {
+pub(crate) fn pdf(pages: usize) -> Vec<u8> {
     let mut objects: Vec<String> = Vec::new();
     let kids: String = (0..pages).map(|i| format!("{} 0 R ", 4 + 2 * i)).collect();
     objects.push("<< /Type /Catalog /Pages 2 0 R >>".to_owned());

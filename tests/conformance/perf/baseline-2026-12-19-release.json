@@ -10,11 +10,12 @@
       "family": "ckan",
       "timing": {
         "per_caller": {
-          "max_ms": 0.65,
-          "p50_ms": 0.51,
-          "p90_ms": 0.65
+          "max_ms": 3.79,
+          "min_ms": 0.44,
+          "p50_ms": 1.38,
+          "p90_ms": 3.79
         },
-        "wall_ms": 2.95
+        "wall_ms": 6.0
       },
       "tool": "search_tunisian_open_data",
       "transport": "stdio"
@@ -29,11 +30,12 @@
       "family": "ckan",
       "timing": {
         "per_caller": {
-          "max_ms": 3.69,
-          "p50_ms": 2.78,
-          "p90_ms": 3.69
+          "max_ms": 5.1,
+          "min_ms": 1.17,
+          "p50_ms": 2.33,
+          "p90_ms": 5.1
         },
-        "wall_ms": 3.73
+        "wall_ms": 6.57
       },
       "tool": "search_tunisian_open_data",
       "transport": "http"
@@ -48,11 +50,12 @@
       "family": "ins",
       "timing": {
         "per_caller": {
-          "max_ms": 1.38,
-          "p50_ms": 0.85,
-          "p90_ms": 1.38
+          "max_ms": 1.8,
+          "min_ms": 1.44,
+          "p50_ms": 1.5,
+          "p90_ms": 1.8
         },
-        "wall_ms": 1.39
+        "wall_ms": 1.8
       },
       "tool": "describe_ins_cube",
       "transport": "stdio"
@@ -67,11 +70,12 @@
       "family": "ins",
       "timing": {
         "per_caller": {
-          "max_ms": 2.51,
-          "p50_ms": 2.17,
-          "p90_ms": 2.51
+          "max_ms": 2.96,
+          "min_ms": 1.1,
+          "p50_ms": 1.83,
+          "p90_ms": 2.96
         },
-        "wall_ms": 3.38
+        "wall_ms": 3.16
       },
       "tool": "describe_ins_cube",
       "transport": "http"
@@ -86,11 +90,12 @@
       "family": "environment",
       "timing": {
         "per_caller": {
-          "max_ms": 6.82,
-          "p50_ms": 6.21,
-          "p90_ms": 6.82
+          "max_ms": 16.08,
+          "min_ms": 11.07,
+          "p50_ms": 15.04,
+          "p90_ms": 16.08
         },
-        "wall_ms": 6.86
+        "wall_ms": 16.3
       },
       "tool": "read_environment_inventory",
       "transport": "stdio"
@@ -105,11 +110,12 @@
       "family": "environment",
       "timing": {
         "per_caller": {
-          "max_ms": 8.13,
-          "p50_ms": 6.19,
-          "p90_ms": 8.13
+          "max_ms": 14.33,
+          "min_ms": 11.24,
+          "p50_ms": 12.96,
+          "p90_ms": 14.33
         },
-        "wall_ms": 8.21
+        "wall_ms": 14.58
       },
       "tool": "read_environment_inventory",
       "transport": "http"
@@ -118,30 +124,32 @@
   "environment": {
     "arch": "x86_64",
     "build_profile": "release",
-    "commit": "68cebcc93215a64fe26039122dd05b5149b05d21",
+    "commit": "e90848a8d4e1d7f66b97273eb862649bd0bb8743",
     "cpu_clock_ticks_per_second": 100,
     "cpus": 4,
     "date": "2026-12-19",
-    "iterations_per_case": 15,
+    "iterations_per_case": 21,
     "os": "linux"
   },
   "handshakes": [
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 50354
+        "tools_list_bytes": 49783
       },
       "revision": "2024-11-05",
       "timing": {
         "connect": {
-          "max_ms": 2.25,
-          "p50_ms": 2.19,
-          "p90_ms": 2.24
+          "max_ms": 2.83,
+          "min_ms": 2.14,
+          "p50_ms": 2.25,
+          "p90_ms": 2.47
         },
         "tools_list": {
-          "max_ms": 2.02,
-          "p50_ms": 1.89,
-          "p90_ms": 1.99
+          "max_ms": 2.66,
+          "min_ms": 1.85,
+          "p50_ms": 1.93,
+          "p90_ms": 2.28
         }
       },
       "transport": "stdio"
@@ -149,19 +157,21 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 50354
+        "tools_list_bytes": 49783
       },
       "revision": "2025-03-26",
       "timing": {
         "connect": {
-          "max_ms": 2.17,
-          "p50_ms": 2.12,
-          "p90_ms": 2.16
+          "max_ms": 4.61,
+          "min_ms": 2.09,
+          "p50_ms": 2.19,
+          "p90_ms": 2.61
         },
         "tools_list": {
-          "max_ms": 1.95,
-          "p50_ms": 1.86,
-          "p90_ms": 1.92
+          "max_ms": 2.41,
+          "min_ms": 1.84,
+          "p50_ms": 1.93,
+          "p90_ms": 2.16
         }
       },
       "transport": "stdio"
@@ -169,19 +179,21 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 50354
+        "tools_list_bytes": 49783
       },
       "revision": "2025-06-18",
       "timing": {
         "connect": {
-          "max_ms": 2.21,
-          "p50_ms": 2.08,
-          "p90_ms": 2.18
+          "max_ms": 2.52,
+          "min_ms": 2.11,
+          "p50_ms": 2.16,
+          "p90_ms": 2.31
         },
         "tools_list": {
-          "max_ms": 1.96,
-          "p50_ms": 1.88,
-          "p90_ms": 1.93
+          "max_ms": 2.26,
+          "min_ms": 1.8,
+          "p50_ms": 1.91,
+          "p90_ms": 2.01
         }
       },
       "transport": "stdio"
@@ -189,19 +201,21 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 50354
+        "tools_list_bytes": 49783
       },
       "revision": "2025-11-25",
       "timing": {
         "connect": {
-          "max_ms": 2.26,
-          "p50_ms": 2.18,
-          "p90_ms": 2.21
+          "max_ms": 7.44,
+          "min_ms": 2.1,
+          "p50_ms": 2.23,
+          "p90_ms": 3.42
         },
         "tools_list": {
-          "max_ms": 1.89,
-          "p50_ms": 1.85,
-          "p90_ms": 1.89
+          "max_ms": 7.76,
+          "min_ms": 1.84,
+          "p50_ms": 1.95,
+          "p90_ms": 2.43
         }
       },
       "transport": "stdio"
@@ -209,19 +223,21 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 50415
+        "tools_list_bytes": 49844
       },
       "revision": "2026-07-28",
       "timing": {
         "connect": {
-          "max_ms": 2.2,
-          "p50_ms": 2.12,
-          "p90_ms": 2.18
+          "max_ms": 13.21,
+          "min_ms": 2.12,
+          "p50_ms": 2.7,
+          "p90_ms": 10.25
         },
         "tools_list": {
-          "max_ms": 2.01,
-          "p50_ms": 1.89,
-          "p90_ms": 1.94
+          "max_ms": 11.87,
+          "min_ms": 1.86,
+          "p50_ms": 2.24,
+          "p90_ms": 7.74
         }
       },
       "transport": "stdio"
@@ -229,19 +245,21 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 50415
+        "tools_list_bytes": 49844
       },
       "revision": "2026-07-28",
       "timing": {
         "connect": {
-          "max_ms": 4.48,
-          "p50_ms": 4.38,
-          "p90_ms": 4.47
+          "max_ms": 19.37,
+          "min_ms": 5.36,
+          "p50_ms": 9.22,
+          "p90_ms": 15.81
         },
         "tools_list": {
-          "max_ms": 2.18,
-          "p50_ms": 2.07,
-          "p90_ms": 2.17
+          "max_ms": 9.28,
+          "min_ms": 2.15,
+          "p50_ms": 5.7,
+          "p90_ms": 7.42
         }
       },
       "transport": "http"
@@ -272,28 +290,31 @@
       "family": "ckan",
       "timing": {
         "cold_call": {
-          "max_ms": 3.1,
-          "p50_ms": 0.56,
-          "p90_ms": 1.89
+          "max_ms": 4.92,
+          "min_ms": 0.46,
+          "p50_ms": 0.53,
+          "p90_ms": 2.53
         },
         "connect": {
-          "max_ms": 0.35,
-          "p50_ms": 0.11,
-          "p90_ms": 0.16
+          "max_ms": 1.26,
+          "min_ms": 0.09,
+          "p50_ms": 0.12,
+          "p90_ms": 0.94
         },
-        "cpu_ms_per_cold_call": 1.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 15052,
+        "cpu_ms_per_cold_call": 0.48,
+        "iterations": 21,
+        "peak_rss_growth_kib": 15984,
         "repeat_call": {
-          "max_ms": 3.98,
-          "p50_ms": 0.48,
-          "p90_ms": 3.89
+          "max_ms": 5.69,
+          "min_ms": 0.38,
+          "p50_ms": 0.5,
+          "p90_ms": 3.63
         },
         "stage_us_one_cold_call": {
           "serialise": 25,
           "size_check": 2,
-          "upstream_fetch": 458,
-          "validate": 29
+          "upstream_fetch": 3386,
+          "validate": 32
         }
       },
       "tool": "search_tunisian_open_data",
@@ -323,28 +344,31 @@
       "family": "ckan",
       "timing": {
         "cold_call": {
-          "max_ms": 0.99,
-          "p50_ms": 0.91,
-          "p90_ms": 0.95
+          "max_ms": 8.44,
+          "min_ms": 0.86,
+          "p50_ms": 3.01,
+          "p90_ms": 6.19
         },
         "connect": {
-          "max_ms": 10.49,
-          "p50_ms": 2.26,
-          "p90_ms": 2.38
+          "max_ms": 22.95,
+          "min_ms": 2.32,
+          "p50_ms": 4.63,
+          "p90_ms": 8.92
         },
-        "cpu_ms_per_cold_call": 1.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 2108,
+        "cpu_ms_per_cold_call": 0.48,
+        "iterations": 21,
+        "peak_rss_growth_kib": 2708,
         "repeat_call": {
-          "max_ms": 0.94,
-          "p50_ms": 0.86,
-          "p90_ms": 0.92
+          "max_ms": 7.03,
+          "min_ms": 0.73,
+          "p50_ms": 3.33,
+          "p90_ms": 4.93
         },
         "stage_us_one_cold_call": {
-          "serialise": 21,
+          "serialise": 25,
           "size_check": 2,
-          "upstream_fetch": 3045,
-          "validate": 22
+          "upstream_fetch": 2428,
+          "validate": 28
         }
       },
       "tool": "search_tunisian_open_data",
@@ -374,1214 +398,300 @@
       "family": "ckan",
       "timing": {
         "cold_call": {
-          "max_ms": 3.31,
-          "p50_ms": 0.6,
-          "p90_ms": 2.2
+          "max_ms": 6.6,
+          "min_ms": 0.46,
+          "p50_ms": 1.38,
+          "p90_ms": 4.95
         },
         "connect": {
-          "max_ms": 0.2,
-          "p50_ms": 0.11,
-          "p90_ms": 0.18
-        },
-        "cpu_ms_per_cold_call": 0.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 396,
-        "repeat_call": {
-          "max_ms": 3.93,
-          "p50_ms": 0.48,
-          "p90_ms": 3.92
-        },
-        "stage_us_one_cold_call": {
-          "serialise": 23,
-          "size_check": 2,
-          "upstream_fetch": 336,
-          "validate": 18
-        }
-      },
-      "tool": "get_dataset_metadata",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 5756,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 8066,
-          "rows_read": null,
-          "rows_returned": 3,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 5756,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 8066,
-          "rows_read": null,
-          "rows_returned": 3,
-          "upstream_requests": 1
-        }
-      },
-      "family": "ckan",
-      "timing": {
-        "cold_call": {
-          "max_ms": 1.01,
-          "p50_ms": 0.82,
-          "p90_ms": 0.86
-        },
-        "connect": {
-          "max_ms": 19.56,
-          "p50_ms": 2.21,
-          "p90_ms": 2.34
-        },
-        "cpu_ms_per_cold_call": 0.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 736,
-        "repeat_call": {
-          "max_ms": 4.44,
-          "p50_ms": 0.8,
-          "p90_ms": 3.47
-        },
-        "stage_us_one_cold_call": {
-          "serialise": 43,
-          "size_check": 2,
-          "upstream_fetch": 1750,
-          "validate": 20
-        }
-      },
-      "tool": "get_dataset_metadata",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 803,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 2696,
-          "rows_read": null,
-          "rows_returned": 23,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 803,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 2696,
-          "rows_read": null,
-          "rows_returned": 23,
-          "upstream_requests": 1
-        }
-      },
-      "family": "ckan",
-      "timing": {
-        "cold_call": {
-          "max_ms": 2.06,
-          "p50_ms": 0.49,
-          "p90_ms": 1.86
-        },
-        "connect": {
-          "max_ms": 0.23,
-          "p50_ms": 0.1,
-          "p90_ms": 0.15
-        },
-        "cpu_ms_per_cold_call": 0.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 432,
-        "repeat_call": {
-          "max_ms": 3.94,
-          "p50_ms": 0.42,
-          "p90_ms": 3.9
-        },
-        "stage_us_one_cold_call": {
-          "serialise": 16,
-          "size_check": 2,
-          "upstream_fetch": 392,
-          "validate": 18
-        }
-      },
-      "tool": "list_themes",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 803,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 2720,
-          "rows_read": null,
-          "rows_returned": 23,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 803,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 2720,
-          "rows_read": null,
-          "rows_returned": 23,
-          "upstream_requests": 1
-        }
-      },
-      "family": "ckan",
-      "timing": {
-        "cold_call": {
-          "max_ms": 0.7,
-          "p50_ms": 0.63,
-          "p90_ms": 0.69
-        },
-        "connect": {
-          "max_ms": 2.34,
-          "p50_ms": 2.21,
-          "p90_ms": 2.23
-        },
-        "cpu_ms_per_cold_call": 0.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 496,
-        "repeat_call": {
-          "max_ms": 0.64,
-          "p50_ms": 0.58,
-          "p90_ms": 0.64
-        },
-        "stage_us_one_cold_call": {
-          "serialise": 14,
-          "size_check": 2,
-          "upstream_fetch": 1446,
-          "validate": 18
-        }
-      },
-      "tool": "list_themes",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 5242,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 3480,
-          "rows_read": null,
-          "rows_returned": null,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 5242,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 3480,
-          "rows_read": null,
-          "rows_returned": null,
-          "upstream_requests": 1
-        }
-      },
-      "family": "ckan",
-      "timing": {
-        "cold_call": {
-          "max_ms": 1.81,
-          "p50_ms": 0.49,
-          "p90_ms": 1.78
-        },
-        "connect": {
-          "max_ms": 0.16,
-          "p50_ms": 0.1,
-          "p90_ms": 0.15
-        },
-        "cpu_ms_per_cold_call": 0.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 492,
-        "repeat_call": {
-          "max_ms": 3.92,
-          "p50_ms": 0.48,
-          "p90_ms": 3.92
-        },
-        "stage_us_one_cold_call": {
-          "serialise": 16,
-          "size_check": 2,
-          "upstream_fetch": 438,
-          "validate": 16
-        }
-      },
-      "tool": "search",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 5242,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 3504,
-          "rows_read": null,
-          "rows_returned": null,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 5242,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 3504,
-          "rows_read": null,
-          "rows_returned": null,
-          "upstream_requests": 1
-        }
-      },
-      "family": "ckan",
-      "timing": {
-        "cold_call": {
-          "max_ms": 3.59,
-          "p50_ms": 0.75,
-          "p90_ms": 0.83
-        },
-        "connect": {
-          "max_ms": 22.13,
-          "p50_ms": 2.31,
-          "p90_ms": 2.43
-        },
-        "cpu_ms_per_cold_call": 2.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 652,
-        "repeat_call": {
-          "max_ms": 4.01,
-          "p50_ms": 0.73,
-          "p90_ms": 3.13
-        },
-        "stage_us_one_cold_call": {
-          "serialise": 16,
-          "size_check": 2,
-          "upstream_fetch": 364,
-          "validate": 29
-        }
-      },
-      "tool": "search",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 2338,
-          "rows_read": null,
-          "rows_returned": 1,
-          "upstream_requests": 0
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 2338,
-          "rows_read": null,
-          "rows_returned": 1,
-          "upstream_requests": 0
-        }
-      },
-      "family": "ckan",
-      "timing": {
-        "cold_call": {
-          "max_ms": 0.26,
-          "p50_ms": 0.14,
-          "p90_ms": 0.19
-        },
-        "connect": {
-          "max_ms": 0.13,
-          "p50_ms": 0.09,
-          "p90_ms": 0.12
-        },
-        "cpu_ms_per_cold_call": 0.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 116,
-        "repeat_call": {
-          "max_ms": 0.14,
+          "max_ms": 5.31,
+          "min_ms": 0.09,
           "p50_ms": 0.12,
-          "p90_ms": 0.13
+          "p90_ms": 4.52
+        },
+        "cpu_ms_per_cold_call": 0.95,
+        "iterations": 21,
+        "peak_rss_growth_kib": 596,
+        "repeat_call": {
+          "max_ms": 12.19,
+          "min_ms": 0.44,
+          "p50_ms": 0.57,
+          "p90_ms": 3.94
         },
         "stage_us_one_cold_call": {
-          "serialise": 10,
+          "serialise": 24,
           "size_check": 2,
-          "validate": 14
+          "upstream_fetch": 343,
+          "validate": 20
         }
       },
-      "tool": "list_portals",
+      "tool": "get_dataset_metadata",
       "transport": "stdio"
     },
     {
       "counts": {
         "cold": {
-          "bytes_down": 0,
+          "bytes_down": 5756,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 2362,
+          "response_bytes": 8066,
           "rows_read": null,
-          "rows_returned": 1,
-          "upstream_requests": 0
+          "rows_returned": 3,
+          "upstream_requests": 1
         },
         "repeat_on_same_server": {
-          "bytes_down": 0,
+          "bytes_down": 5756,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 2362,
+          "response_bytes": 8066,
           "rows_read": null,
-          "rows_returned": 1,
-          "upstream_requests": 0
+          "rows_returned": 3,
+          "upstream_requests": 1
         }
       },
       "family": "ckan",
       "timing": {
         "cold_call": {
-          "max_ms": 0.53,
-          "p50_ms": 0.46,
-          "p90_ms": 0.51
+          "max_ms": 7.8,
+          "min_ms": 0.88,
+          "p50_ms": 3.03,
+          "p90_ms": 6.35
         },
         "connect": {
-          "max_ms": 2.4,
-          "p50_ms": 2.23,
-          "p90_ms": 2.33
+          "max_ms": 13.32,
+          "min_ms": 2.4,
+          "p50_ms": 4.07,
+          "p90_ms": 9.05
         },
-        "cpu_ms_per_cold_call": 0.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 548,
+        "cpu_ms_per_cold_call": 0.95,
+        "iterations": 21,
+        "peak_rss_growth_kib": 820,
         "repeat_call": {
-          "max_ms": 0.52,
-          "p50_ms": 0.4,
-          "p90_ms": 0.48
+          "max_ms": 6.78,
+          "min_ms": 0.72,
+          "p50_ms": 3.01,
+          "p90_ms": 6.48
         },
         "stage_us_one_cold_call": {
-          "serialise": 11,
+          "serialise": 27,
           "size_check": 2,
+          "upstream_fetch": 5049,
           "validate": 21
         }
       },
-      "tool": "list_portals",
+      "tool": "get_dataset_metadata",
       "transport": "http"
     },
     {
       "counts": {
         "cold": {
-          "bytes_down": 67236,
-          "bytes_up": 29,
+          "bytes_down": 803,
+          "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 31036,
+          "response_bytes": 2696,
           "rows_read": null,
-          "rows_returned": 78,
+          "rows_returned": 23,
           "upstream_requests": 1
         },
         "repeat_on_same_server": {
-          "bytes_down": 0,
+          "bytes_down": 803,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 31036,
+          "response_bytes": 2696,
           "rows_read": null,
-          "rows_returned": 78,
-          "upstream_requests": 0
+          "rows_returned": 23,
+          "upstream_requests": 1
         }
       },
-      "family": "ins",
+      "family": "ckan",
       "timing": {
         "cold_call": {
-          "max_ms": 1.69,
-          "p50_ms": 1.53,
-          "p90_ms": 1.59
+          "max_ms": 5.41,
+          "min_ms": 0.41,
+          "p50_ms": 2.63,
+          "p90_ms": 4.56
         },
         "connect": {
-          "max_ms": 0.18,
+          "max_ms": 4.74,
+          "min_ms": 0.09,
           "p50_ms": 0.11,
-          "p90_ms": 0.16
-        },
-        "cpu_ms_per_cold_call": 2.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 10328,
-        "repeat_call": {
-          "max_ms": 0.7,
-          "p50_ms": 0.63,
-          "p90_ms": 0.68
-        },
-        "stage_us_one_cold_call": {
-          "parse": 560,
-          "serialise": 86,
-          "size_check": 2,
-          "upstream_fetch": 353,
-          "validate": 17
-        }
-      },
-      "tool": "list_ins_cubes",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 67236,
-          "bytes_up": 29,
-          "is_error": false,
-          "response_bytes": 31060,
-          "rows_read": null,
-          "rows_returned": 78,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 31060,
-          "rows_read": null,
-          "rows_returned": 78,
-          "upstream_requests": 0
-        }
-      },
-      "family": "ins",
-      "timing": {
-        "cold_call": {
-          "max_ms": 5.07,
-          "p50_ms": 1.75,
-          "p90_ms": 2.75
-        },
-        "connect": {
-          "max_ms": 3.08,
-          "p50_ms": 2.26,
-          "p90_ms": 2.39
-        },
-        "cpu_ms_per_cold_call": 2.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 7580,
-        "repeat_call": {
-          "max_ms": 0.98,
-          "p50_ms": 0.88,
-          "p90_ms": 0.97
-        },
-        "stage_us_one_cold_call": {
-          "parse": 574,
-          "serialise": 83,
-          "size_check": 2,
-          "upstream_fetch": 272,
-          "validate": 18
-        }
-      },
-      "tool": "list_ins_cubes",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 67236,
-          "bytes_up": 29,
-          "is_error": false,
-          "response_bytes": 2832,
-          "rows_read": null,
-          "rows_returned": 3,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 2832,
-          "rows_read": null,
-          "rows_returned": 3,
-          "upstream_requests": 0
-        }
-      },
-      "family": "ins",
-      "timing": {
-        "cold_call": {
-          "max_ms": 1.03,
-          "p50_ms": 0.97,
-          "p90_ms": 0.99
-        },
-        "connect": {
-          "max_ms": 0.14,
-          "p50_ms": 0.09,
-          "p90_ms": 0.11
-        },
-        "cpu_ms_per_cold_call": 2.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 7184,
-        "repeat_call": {
-          "max_ms": 0.18,
-          "p50_ms": 0.15,
-          "p90_ms": 0.17
-        },
-        "stage_us_one_cold_call": {
-          "parse": 510,
-          "serialise": 14,
-          "size_check": 2,
-          "upstream_fetch": 254,
-          "validate": 18
-        }
-      },
-      "tool": "describe_ins_cube",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 67236,
-          "bytes_up": 29,
-          "is_error": false,
-          "response_bytes": 2856,
-          "rows_read": null,
-          "rows_returned": 3,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 2856,
-          "rows_read": null,
-          "rows_returned": 3,
-          "upstream_requests": 0
-        }
-      },
-      "family": "ins",
-      "timing": {
-        "cold_call": {
-          "max_ms": 5.85,
-          "p50_ms": 1.4,
-          "p90_ms": 4.8
-        },
-        "connect": {
-          "max_ms": 13.3,
-          "p50_ms": 2.22,
-          "p90_ms": 7.94
-        },
-        "cpu_ms_per_cold_call": 0.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 7200,
-        "repeat_call": {
-          "max_ms": 1.48,
-          "p50_ms": 0.44,
-          "p90_ms": 1.45
-        },
-        "stage_us_one_cold_call": {
-          "parse": 496,
-          "serialise": 15,
-          "size_check": 2,
-          "upstream_fetch": 258,
-          "validate": 20
-        }
-      },
-      "tool": "describe_ins_cube",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 303203,
-          "bytes_up": 134,
-          "is_error": false,
-          "response_bytes": 3764,
-          "rows_read": null,
-          "rows_returned": 0,
-          "upstream_requests": 2
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 3764,
-          "rows_read": null,
-          "rows_returned": 0,
-          "upstream_requests": 0
-        }
-      },
-      "family": "ins",
-      "timing": {
-        "cold_call": {
-          "max_ms": 10.96,
-          "p50_ms": 5.31,
-          "p90_ms": 6.91
-        },
-        "connect": {
-          "max_ms": 0.31,
-          "p50_ms": 0.11,
-          "p90_ms": 0.28
-        },
-        "cpu_ms_per_cold_call": 6.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 11360,
-        "repeat_call": {
-          "max_ms": 1.86,
-          "p50_ms": 1.81,
-          "p90_ms": 1.86
-        },
-        "stage_us_one_cold_call": {
-          "parse": 2665,
-          "serialise": 14,
-          "size_check": 2,
-          "upstream_fetch": 638,
-          "validate": 19
-        }
-      },
-      "tool": "search_ins_indicators",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 303203,
-          "bytes_up": 134,
-          "is_error": false,
-          "response_bytes": 3788,
-          "rows_read": null,
-          "rows_returned": 0,
-          "upstream_requests": 2
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 3788,
-          "rows_read": null,
-          "rows_returned": 0,
-          "upstream_requests": 0
-        }
-      },
-      "family": "ins",
-      "timing": {
-        "cold_call": {
-          "max_ms": 23.42,
-          "p50_ms": 5.65,
-          "p90_ms": 14.06
-        },
-        "connect": {
-          "max_ms": 5.15,
-          "p50_ms": 2.29,
-          "p90_ms": 2.78
-        },
-        "cpu_ms_per_cold_call": 6.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 8380,
-        "repeat_call": {
-          "max_ms": 6.64,
-          "p50_ms": 2.16,
-          "p90_ms": 2.2
-        },
-        "stage_us_one_cold_call": {
-          "parse": 2604,
-          "serialise": 30,
-          "size_check": 2,
-          "upstream_fetch": 11130,
-          "validate": 21
-        }
-      },
-      "tool": "search_ins_indicators",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 472783,
-          "bytes_up": 595,
-          "is_error": false,
-          "response_bytes": 6458,
-          "rows_read": null,
-          "rows_returned": 15,
-          "upstream_requests": 5
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 1858,
-          "bytes_up": 272,
-          "is_error": false,
-          "response_bytes": 6458,
-          "rows_read": null,
-          "rows_returned": 15,
-          "upstream_requests": 1
-        }
-      },
-      "family": "ins",
-      "timing": {
-        "cold_call": {
-          "max_ms": 20.52,
-          "p50_ms": 12.7,
-          "p90_ms": 20.44
-        },
-        "connect": {
-          "max_ms": 2.74,
-          "p50_ms": 0.59,
           "p90_ms": 1.76
         },
-        "cpu_ms_per_cold_call": 6.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 9004,
+        "cpu_ms_per_cold_call": 1.43,
+        "iterations": 21,
+        "peak_rss_growth_kib": 540,
         "repeat_call": {
-          "max_ms": 4.75,
-          "p50_ms": 1.74,
-          "p90_ms": 4.04
+          "max_ms": 6.7,
+          "min_ms": 0.36,
+          "p50_ms": 2.27,
+          "p90_ms": 4.63
         },
         "stage_us_one_cold_call": {
-          "parse": 6410,
-          "serialise": 31,
-          "size_check": 2,
-          "upstream_fetch": 8819,
-          "validate": 34
-        }
-      },
-      "tool": "get_ins_observations",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 472783,
-          "bytes_up": 595,
-          "is_error": false,
-          "response_bytes": 6482,
-          "rows_read": null,
-          "rows_returned": 15,
-          "upstream_requests": 5
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 1858,
-          "bytes_up": 272,
-          "is_error": false,
-          "response_bytes": 6482,
-          "rows_read": null,
-          "rows_returned": 15,
-          "upstream_requests": 1
-        }
-      },
-      "family": "ins",
-      "timing": {
-        "cold_call": {
-          "max_ms": 22.2,
-          "p50_ms": 14.42,
-          "p90_ms": 20.99
-        },
-        "connect": {
-          "max_ms": 6.64,
-          "p50_ms": 2.98,
-          "p90_ms": 3.6
-        },
-        "cpu_ms_per_cold_call": 6.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 7868,
-        "repeat_call": {
-          "max_ms": 7.46,
-          "p50_ms": 4.02,
-          "p90_ms": 4.98
-        },
-        "stage_us_one_cold_call": {
-          "parse": 5277,
-          "serialise": 30,
-          "size_check": 2,
-          "upstream_fetch": 12781,
-          "validate": 23
-        }
-      },
-      "tool": "get_ins_observations",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 67236,
-          "bytes_up": 29,
-          "is_error": false,
-          "response_bytes": 11478,
-          "rows_read": null,
-          "rows_returned": null,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 11478,
-          "rows_read": null,
-          "rows_returned": null,
-          "upstream_requests": 0
-        }
-      },
-      "family": "ins",
-      "timing": {
-        "cold_call": {
-          "max_ms": 7.75,
-          "p50_ms": 3.7,
-          "p90_ms": 5.07
-        },
-        "connect": {
-          "max_ms": 0.63,
-          "p50_ms": 0.15,
-          "p90_ms": 0.23
-        },
-        "cpu_ms_per_cold_call": 2.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 7340,
-        "repeat_call": {
-          "max_ms": 3.99,
-          "p50_ms": 0.39,
-          "p90_ms": 0.46
-        },
-        "stage_us_one_cold_call": {
-          "parse": 472,
-          "serialise": 36,
-          "size_check": 2,
-          "upstream_fetch": 279,
-          "validate": 21
-        }
-      },
-      "tool": "search",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 67236,
-          "bytes_up": 29,
-          "is_error": false,
-          "response_bytes": 11502,
-          "rows_read": null,
-          "rows_returned": null,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 11502,
-          "rows_read": null,
-          "rows_returned": null,
-          "upstream_requests": 0
-        }
-      },
-      "family": "ins",
-      "timing": {
-        "cold_call": {
-          "max_ms": 8.22,
-          "p50_ms": 2.49,
-          "p90_ms": 7.54
-        },
-        "connect": {
-          "max_ms": 6.5,
-          "p50_ms": 2.37,
-          "p90_ms": 6.28
-        },
-        "cpu_ms_per_cold_call": 1.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 7456,
-        "repeat_call": {
-          "max_ms": 3.03,
-          "p50_ms": 0.62,
-          "p90_ms": 2.94
-        },
-        "stage_us_one_cold_call": {
-          "parse": 546,
-          "serialise": 34,
-          "size_check": 2,
-          "upstream_fetch": 747,
-          "validate": 20
-        }
-      },
-      "tool": "search",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 41580,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 4510,
-          "rows_read": null,
-          "rows_returned": 7,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 4510,
-          "rows_read": null,
-          "rows_returned": 7,
-          "upstream_requests": 0
-        }
-      },
-      "family": "environment",
-      "timing": {
-        "cold_call": {
-          "max_ms": 5.38,
-          "p50_ms": 3.75,
-          "p90_ms": 5.33
-        },
-        "connect": {
-          "max_ms": 9.36,
-          "p50_ms": 0.15,
-          "p90_ms": 8.6
-        },
-        "cpu_ms_per_cold_call": 2.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 2380,
-        "repeat_call": {
-          "max_ms": 0.23,
-          "p50_ms": 0.17,
-          "p90_ms": 0.2
-        },
-        "stage_us_one_cold_call": {
-          "parse": 734,
-          "serialise": 19,
-          "size_check": 2,
-          "upstream_fetch": 421,
-          "validate": 18
-        }
-      },
-      "tool": "list_environment_inventories",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 41580,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 4534,
-          "rows_read": null,
-          "rows_returned": 7,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 4534,
-          "rows_read": null,
-          "rows_returned": 7,
-          "upstream_requests": 0
-        }
-      },
-      "family": "environment",
-      "timing": {
-        "cold_call": {
-          "max_ms": 6.89,
-          "p50_ms": 4.04,
-          "p90_ms": 6.51
-        },
-        "connect": {
-          "max_ms": 4.75,
-          "p50_ms": 2.31,
-          "p90_ms": 2.6
-        },
-        "cpu_ms_per_cold_call": 2.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 1312,
-        "repeat_call": {
-          "max_ms": 1.18,
-          "p50_ms": 0.45,
-          "p90_ms": 0.52
-        },
-        "stage_us_one_cold_call": {
-          "parse": 759,
           "serialise": 18,
           "size_check": 2,
-          "upstream_fetch": 267,
+          "upstream_fetch": 3997,
           "validate": 22
         }
       },
-      "tool": "list_environment_inventories",
+      "tool": "list_themes",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 803,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 2720,
+          "rows_read": null,
+          "rows_returned": 23,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 803,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 2720,
+          "rows_read": null,
+          "rows_returned": 23,
+          "upstream_requests": 1
+        }
+      },
+      "family": "ckan",
+      "timing": {
+        "cold_call": {
+          "max_ms": 5.05,
+          "min_ms": 0.59,
+          "p50_ms": 2.5,
+          "p90_ms": 4.24
+        },
+        "connect": {
+          "max_ms": 16.23,
+          "min_ms": 2.48,
+          "p50_ms": 5.66,
+          "p90_ms": 10.92
+        },
+        "cpu_ms_per_cold_call": 0.0,
+        "iterations": 21,
+        "peak_rss_growth_kib": 732,
+        "repeat_call": {
+          "max_ms": 8.9,
+          "min_ms": 0.53,
+          "p50_ms": 3.89,
+          "p90_ms": 7.93
+        },
+        "stage_us_one_cold_call": {
+          "serialise": 49,
+          "size_check": 2,
+          "upstream_fetch": 2903,
+          "validate": 25
+        }
+      },
+      "tool": "list_themes",
       "transport": "http"
     },
     {
       "counts": {
         "cold": {
-          "bytes_down": 64503,
+          "bytes_down": 5242,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 63926,
-          "rows_read": 63,
-          "rows_returned": 50,
-          "upstream_requests": 2
+          "response_bytes": 3480,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 1
         },
         "repeat_on_same_server": {
-          "bytes_down": 0,
+          "bytes_down": 5242,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 63926,
-          "rows_read": 63,
-          "rows_returned": 50,
-          "upstream_requests": 0
+          "response_bytes": 3480,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 1
         }
       },
-      "family": "environment",
+      "family": "ckan",
       "timing": {
         "cold_call": {
-          "max_ms": 13.61,
-          "p50_ms": 8.48,
-          "p90_ms": 12.3
+          "max_ms": 4.38,
+          "min_ms": 0.43,
+          "p50_ms": 1.84,
+          "p90_ms": 4.22
         },
         "connect": {
-          "max_ms": 5.99,
-          "p50_ms": 0.13,
-          "p90_ms": 4.35
+          "max_ms": 6.17,
+          "min_ms": 0.09,
+          "p50_ms": 0.14,
+          "p90_ms": 1.66
         },
-        "cpu_ms_per_cold_call": 3.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 1868,
+        "cpu_ms_per_cold_call": 0.95,
+        "iterations": 21,
+        "peak_rss_growth_kib": 564,
         "repeat_call": {
-          "max_ms": 1.04,
-          "p50_ms": 0.9,
-          "p90_ms": 0.99
+          "max_ms": 5.2,
+          "min_ms": 0.4,
+          "p50_ms": 2.27,
+          "p90_ms": 5.08
         },
         "stage_us_one_cold_call": {
-          "parse": 3606,
-          "serialise": 107,
+          "serialise": 19,
           "size_check": 2,
-          "upstream_fetch": 562,
+          "upstream_fetch": 7325,
           "validate": 24
         }
       },
-      "tool": "read_environment_inventory",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 64503,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 63950,
-          "rows_read": 63,
-          "rows_returned": 50,
-          "upstream_requests": 2
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 63950,
-          "rows_read": 63,
-          "rows_returned": 50,
-          "upstream_requests": 0
-        }
-      },
-      "family": "environment",
-      "timing": {
-        "cold_call": {
-          "max_ms": 15.7,
-          "p50_ms": 9.73,
-          "p90_ms": 14.57
-        },
-        "connect": {
-          "max_ms": 7.75,
-          "p50_ms": 2.27,
-          "p90_ms": 6.98
-        },
-        "cpu_ms_per_cold_call": 4.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 1292,
-        "repeat_call": {
-          "max_ms": 3.37,
-          "p50_ms": 1.12,
-          "p90_ms": 1.53
-        },
-        "stage_us_one_cold_call": {
-          "parse": 2820,
-          "serialise": 95,
-          "size_check": 2,
-          "upstream_fetch": 5292,
-          "validate": 21
-        }
-      },
-      "tool": "read_environment_inventory",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 41580,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 1454,
-          "rows_read": null,
-          "rows_returned": null,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 1454,
-          "rows_read": null,
-          "rows_returned": null,
-          "upstream_requests": 0
-        }
-      },
-      "family": "environment",
-      "timing": {
-        "cold_call": {
-          "max_ms": 4.06,
-          "p50_ms": 1.69,
-          "p90_ms": 3.99
-        },
-        "connect": {
-          "max_ms": 1.5,
-          "p50_ms": 0.19,
-          "p90_ms": 1.21
-        },
-        "cpu_ms_per_cold_call": 2.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 1020,
-        "repeat_call": {
-          "max_ms": 0.29,
-          "p50_ms": 0.14,
-          "p90_ms": 0.25
-        },
-        "stage_us_one_cold_call": {
-          "parse": 692,
-          "serialise": 9,
-          "size_check": 2,
-          "upstream_fetch": 201,
-          "validate": 18
-        }
-      },
       "tool": "search",
       "transport": "stdio"
     },
     {
       "counts": {
         "cold": {
-          "bytes_down": 41580,
+          "bytes_down": 5242,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 1478,
+          "response_bytes": 3504,
           "rows_read": null,
           "rows_returned": null,
           "upstream_requests": 1
         },
         "repeat_on_same_server": {
-          "bytes_down": 0,
+          "bytes_down": 5242,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 1478,
+          "response_bytes": 3504,
           "rows_read": null,
           "rows_returned": null,
-          "upstream_requests": 0
+          "upstream_requests": 1
         }
       },
-      "family": "environment",
+      "family": "ckan",
       "timing": {
         "cold_call": {
-          "max_ms": 7.18,
-          "p50_ms": 2.04,
-          "p90_ms": 4.97
+          "max_ms": 7.77,
+          "min_ms": 0.7,
+          "p50_ms": 4.07,
+          "p90_ms": 7.16
         },
         "connect": {
-          "max_ms": 4.35,
-          "p50_ms": 2.28,
-          "p90_ms": 3.42
+          "max_ms": 13.77,
+          "min_ms": 2.52,
+          "p50_ms": 6.62,
+          "p90_ms": 10.63
         },
-        "cpu_ms_per_cold_call": 3.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 1144,
+        "cpu_ms_per_cold_call": 0.48,
+        "iterations": 21,
+        "peak_rss_growth_kib": 696,
         "repeat_call": {
-          "max_ms": 5.06,
-          "p50_ms": 0.42,
-          "p90_ms": 0.74
+          "max_ms": 7.95,
+          "min_ms": 0.64,
+          "p50_ms": 1.65,
+          "p90_ms": 4.99
         },
         "stage_us_one_cold_call": {
-          "parse": 703,
-          "serialise": 9,
+          "serialise": 15,
           "size_check": 2,
-          "upstream_fetch": 291,
+          "upstream_fetch": 2658,
           "validate": 21
         }
       },
@@ -1591,258 +701,1259 @@
     {
       "counts": {
         "cold": {
-          "bytes_down": 51944,
+          "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 8738,
-          "rows_read": 10,
-          "rows_returned": 10,
-          "upstream_requests": 1
+          "response_bytes": 2338,
+          "rows_read": null,
+          "rows_returned": 1,
+          "upstream_requests": 0
         },
         "repeat_on_same_server": {
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 8738,
-          "rows_read": 10,
-          "rows_returned": 10,
+          "response_bytes": 2338,
+          "rows_read": null,
+          "rows_returned": 1,
           "upstream_requests": 0
         }
       },
-      "family": "interior",
+      "family": "ckan",
       "timing": {
         "cold_call": {
-          "max_ms": 6.53,
-          "p50_ms": 2.57,
-          "p90_ms": 5.42
-        },
-        "connect": {
-          "max_ms": 4.76,
-          "p50_ms": 0.12,
-          "p90_ms": 1.31
-        },
-        "cpu_ms_per_cold_call": 2.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 10384,
-        "repeat_call": {
-          "max_ms": 1.08,
-          "p50_ms": 0.27,
-          "p90_ms": 0.8
-        },
-        "stage_us_one_cold_call": {
-          "parse": 2287,
-          "serialise": 52,
-          "size_check": 2,
-          "upstream_fetch": 284,
-          "validate": 17
-        }
-      },
-      "tool": "search_interior_datasets",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 51944,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 8762,
-          "rows_read": 10,
-          "rows_returned": 10,
-          "upstream_requests": 1
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 8762,
-          "rows_read": 10,
-          "rows_returned": 10,
-          "upstream_requests": 0
-        }
-      },
-      "family": "interior",
-      "timing": {
-        "cold_call": {
-          "max_ms": 4.81,
-          "p50_ms": 2.9,
-          "p90_ms": 4.59
-        },
-        "connect": {
-          "max_ms": 7.32,
-          "p50_ms": 2.35,
-          "p90_ms": 3.71
-        },
-        "cpu_ms_per_cold_call": 2.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 9820,
-        "repeat_call": {
-          "max_ms": 0.66,
-          "p50_ms": 0.54,
-          "p90_ms": 0.63
-        },
-        "stage_us_one_cold_call": {
-          "parse": 2291,
-          "serialise": 31,
-          "size_check": 2,
-          "upstream_fetch": 450,
-          "validate": 19
-        }
-      },
-      "tool": "search_interior_datasets",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 161970,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 119050,
-          "rows_read": null,
-          "rows_returned": 10,
-          "upstream_requests": 2
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 119050,
-          "rows_read": null,
-          "rows_returned": 10,
-          "upstream_requests": 0
-        }
-      },
-      "family": "interior",
-      "timing": {
-        "cold_call": {
-          "max_ms": 16.59,
-          "p50_ms": 11.7,
-          "p90_ms": 14.31
-        },
-        "connect": {
-          "max_ms": 0.44,
-          "p50_ms": 0.12,
-          "p90_ms": 0.18
-        },
-        "cpu_ms_per_cold_call": 11.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 13108,
-        "repeat_call": {
-          "max_ms": 11.92,
-          "p50_ms": 7.81,
-          "p90_ms": 9.52
-        },
-        "stage_us_one_cold_call": {
-          "parse": 15980,
-          "serialise": 182,
-          "size_check": 2,
-          "upstream_fetch": 466,
-          "validate": 23
-        }
-      },
-      "tool": "get_interior_dataset",
-      "transport": "stdio"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 161970,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 119074,
-          "rows_read": null,
-          "rows_returned": 10,
-          "upstream_requests": 2
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 119074,
-          "rows_read": null,
-          "rows_returned": 10,
-          "upstream_requests": 0
-        }
-      },
-      "family": "interior",
-      "timing": {
-        "cold_call": {
-          "max_ms": 12.2,
-          "p50_ms": 11.37,
-          "p90_ms": 11.76
-        },
-        "connect": {
-          "max_ms": 2.54,
-          "p50_ms": 2.35,
-          "p90_ms": 2.46
-        },
-        "cpu_ms_per_cold_call": 12.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 10420,
-        "repeat_call": {
-          "max_ms": 8.1,
-          "p50_ms": 7.98,
-          "p90_ms": 8.07
-        },
-        "stage_us_one_cold_call": {
-          "parse": 15629,
-          "serialise": 183,
-          "size_check": 2,
-          "upstream_fetch": 425,
-          "validate": 22
-        }
-      },
-      "tool": "get_interior_dataset",
-      "transport": "http"
-    },
-    {
-      "counts": {
-        "cold": {
-          "bytes_down": 391879,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 27876,
-          "rows_read": null,
-          "rows_returned": 24,
-          "upstream_requests": 4
-        },
-        "repeat_on_same_server": {
-          "bytes_down": 0,
-          "bytes_up": 0,
-          "is_error": false,
-          "response_bytes": 27876,
-          "rows_read": null,
-          "rows_returned": 24,
-          "upstream_requests": 0
-        }
-      },
-      "family": "interior",
-      "timing": {
-        "cold_call": {
-          "max_ms": 30.35,
-          "p50_ms": 27.05,
-          "p90_ms": 28.03
-        },
-        "connect": {
-          "max_ms": 0.19,
+          "max_ms": 1.26,
+          "min_ms": 0.11,
           "p50_ms": 0.12,
           "p90_ms": 0.14
         },
-        "cpu_ms_per_cold_call": 27.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 9856,
+        "connect": {
+          "max_ms": 5.27,
+          "min_ms": 0.08,
+          "p50_ms": 0.1,
+          "p90_ms": 0.15
+        },
+        "cpu_ms_per_cold_call": 0.0,
+        "iterations": 21,
+        "peak_rss_growth_kib": 360,
         "repeat_call": {
-          "max_ms": 19.72,
-          "p50_ms": 18.1,
-          "p90_ms": 18.38
+          "max_ms": 0.13,
+          "min_ms": 0.07,
+          "p50_ms": 0.08,
+          "p90_ms": 0.09
         },
         "stage_us_one_cold_call": {
-          "parse": 44110,
-          "serialise": 107,
+          "serialise": 17,
           "size_check": 2,
-          "upstream_fetch": 1003,
+          "validate": 19
+        }
+      },
+      "tool": "list_portals",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 2362,
+          "rows_read": null,
+          "rows_returned": 1,
+          "upstream_requests": 0
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 2362,
+          "rows_read": null,
+          "rows_returned": 1,
+          "upstream_requests": 0
+        }
+      },
+      "family": "ckan",
+      "timing": {
+        "cold_call": {
+          "max_ms": 1.52,
+          "min_ms": 0.38,
+          "p50_ms": 0.45,
+          "p90_ms": 1.03
+        },
+        "connect": {
+          "max_ms": 8.69,
+          "min_ms": 2.33,
+          "p50_ms": 3.64,
+          "p90_ms": 5.01
+        },
+        "cpu_ms_per_cold_call": 0.48,
+        "iterations": 21,
+        "peak_rss_growth_kib": 616,
+        "repeat_call": {
+          "max_ms": 1.77,
+          "min_ms": 0.34,
+          "p50_ms": 0.44,
+          "p90_ms": 1.76
+        },
+        "stage_us_one_cold_call": {
+          "serialise": 12,
+          "size_check": 2,
+          "validate": 22
+        }
+      },
+      "tool": "list_portals",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 67236,
+          "bytes_up": 29,
+          "is_error": false,
+          "response_bytes": 31036,
+          "rows_read": null,
+          "rows_returned": 78,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 31036,
+          "rows_read": null,
+          "rows_returned": 78,
+          "upstream_requests": 0
+        }
+      },
+      "family": "ins",
+      "timing": {
+        "cold_call": {
+          "max_ms": 8.46,
+          "min_ms": 1.39,
+          "p50_ms": 4.44,
+          "p90_ms": 6.72
+        },
+        "connect": {
+          "max_ms": 6.05,
+          "min_ms": 0.1,
+          "p50_ms": 0.16,
+          "p90_ms": 3.14
+        },
+        "cpu_ms_per_cold_call": 1.43,
+        "iterations": 21,
+        "peak_rss_growth_kib": 13352,
+        "repeat_call": {
+          "max_ms": 6.41,
+          "min_ms": 0.55,
+          "p50_ms": 0.61,
+          "p90_ms": 3.26
+        },
+        "stage_us_one_cold_call": {
+          "parse": 496,
+          "serialise": 95,
+          "size_check": 2,
+          "upstream_fetch": 1289,
+          "validate": 23
+        }
+      },
+      "tool": "list_ins_cubes",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 67236,
+          "bytes_up": 29,
+          "is_error": false,
+          "response_bytes": 31060,
+          "rows_read": null,
+          "rows_returned": 78,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 31060,
+          "rows_read": null,
+          "rows_returned": 78,
+          "upstream_requests": 0
+        }
+      },
+      "family": "ins",
+      "timing": {
+        "cold_call": {
+          "max_ms": 10.9,
+          "min_ms": 1.76,
+          "p50_ms": 4.71,
+          "p90_ms": 7.85
+        },
+        "connect": {
+          "max_ms": 10.19,
+          "min_ms": 2.28,
+          "p50_ms": 6.8,
+          "p90_ms": 8.45
+        },
+        "cpu_ms_per_cold_call": 1.9,
+        "iterations": 21,
+        "peak_rss_growth_kib": 10316,
+        "repeat_call": {
+          "max_ms": 5.11,
+          "min_ms": 0.87,
+          "p50_ms": 0.97,
+          "p90_ms": 3.74
+        },
+        "stage_us_one_cold_call": {
+          "parse": 520,
+          "serialise": 91,
+          "size_check": 2,
+          "upstream_fetch": 1289,
+          "validate": 26
+        }
+      },
+      "tool": "list_ins_cubes",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 67236,
+          "bytes_up": 29,
+          "is_error": false,
+          "response_bytes": 2832,
+          "rows_read": null,
+          "rows_returned": 3,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 2832,
+          "rows_read": null,
+          "rows_returned": 3,
+          "upstream_requests": 0
+        }
+      },
+      "family": "ins",
+      "timing": {
+        "cold_call": {
+          "max_ms": 19.02,
+          "min_ms": 1.11,
+          "p50_ms": 3.84,
+          "p90_ms": 8.47
+        },
+        "connect": {
+          "max_ms": 5.61,
+          "min_ms": 0.11,
+          "p50_ms": 1.22,
+          "p90_ms": 4.55
+        },
+        "cpu_ms_per_cold_call": 1.43,
+        "iterations": 21,
+        "peak_rss_growth_kib": 10028,
+        "repeat_call": {
+          "max_ms": 2.98,
+          "min_ms": 0.13,
+          "p50_ms": 0.16,
+          "p90_ms": 0.55
+        },
+        "stage_us_one_cold_call": {
+          "parse": 490,
+          "serialise": 15,
+          "size_check": 2,
+          "upstream_fetch": 360,
+          "validate": 21
+        }
+      },
+      "tool": "describe_ins_cube",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 67236,
+          "bytes_up": 29,
+          "is_error": false,
+          "response_bytes": 2856,
+          "rows_read": null,
+          "rows_returned": 3,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 2856,
+          "rows_read": null,
+          "rows_returned": 3,
+          "upstream_requests": 0
+        }
+      },
+      "family": "ins",
+      "timing": {
+        "cold_call": {
+          "max_ms": 8.44,
+          "min_ms": 1.3,
+          "p50_ms": 3.76,
+          "p90_ms": 5.9
+        },
+        "connect": {
+          "max_ms": 10.48,
+          "min_ms": 2.31,
+          "p50_ms": 5.57,
+          "p90_ms": 9.51
+        },
+        "cpu_ms_per_cold_call": 1.9,
+        "iterations": 21,
+        "peak_rss_growth_kib": 10084,
+        "repeat_call": {
+          "max_ms": 1.74,
+          "min_ms": 0.37,
+          "p50_ms": 0.46,
+          "p90_ms": 0.54
+        },
+        "stage_us_one_cold_call": {
+          "parse": 3774,
+          "serialise": 18,
+          "size_check": 2,
+          "upstream_fetch": 3482,
           "validate": 24
+        }
+      },
+      "tool": "describe_ins_cube",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 303203,
+          "bytes_up": 134,
+          "is_error": false,
+          "response_bytes": 3764,
+          "rows_read": null,
+          "rows_returned": 0,
+          "upstream_requests": 2
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 3764,
+          "rows_read": null,
+          "rows_returned": 0,
+          "upstream_requests": 0
+        }
+      },
+      "family": "ins",
+      "timing": {
+        "cold_call": {
+          "max_ms": 17.3,
+          "min_ms": 5.33,
+          "p50_ms": 9.51,
+          "p90_ms": 13.48
+        },
+        "connect": {
+          "max_ms": 5.82,
+          "min_ms": 0.12,
+          "p50_ms": 0.39,
+          "p90_ms": 4.66
+        },
+        "cpu_ms_per_cold_call": 8.1,
+        "iterations": 21,
+        "peak_rss_growth_kib": 15728,
+        "repeat_call": {
+          "max_ms": 6.12,
+          "min_ms": 1.38,
+          "p50_ms": 1.5,
+          "p90_ms": 4.11
+        },
+        "stage_us_one_cold_call": {
+          "parse": 4196,
+          "serialise": 17,
+          "size_check": 2,
+          "upstream_fetch": 7321,
+          "validate": 22
+        }
+      },
+      "tool": "search_ins_indicators",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 303203,
+          "bytes_up": 134,
+          "is_error": false,
+          "response_bytes": 3788,
+          "rows_read": null,
+          "rows_returned": 0,
+          "upstream_requests": 2
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 3788,
+          "rows_read": null,
+          "rows_returned": 0,
+          "upstream_requests": 0
+        }
+      },
+      "family": "ins",
+      "timing": {
+        "cold_call": {
+          "max_ms": 19.01,
+          "min_ms": 5.51,
+          "p50_ms": 10.72,
+          "p90_ms": 16.99
+        },
+        "connect": {
+          "max_ms": 14.51,
+          "min_ms": 2.58,
+          "p50_ms": 6.42,
+          "p90_ms": 9.62
+        },
+        "cpu_ms_per_cold_call": 9.05,
+        "iterations": 21,
+        "peak_rss_growth_kib": 11876,
+        "repeat_call": {
+          "max_ms": 9.56,
+          "min_ms": 1.78,
+          "p50_ms": 2.09,
+          "p90_ms": 6.08
+        },
+        "stage_us_one_cold_call": {
+          "parse": 2978,
+          "serialise": 18,
+          "size_check": 2,
+          "upstream_fetch": 5762,
+          "validate": 64
+        }
+      },
+      "tool": "search_ins_indicators",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 472783,
+          "bytes_up": 595,
+          "is_error": false,
+          "response_bytes": 6458,
+          "rows_read": null,
+          "rows_returned": 15,
+          "upstream_requests": 5
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 1858,
+          "bytes_up": 272,
+          "is_error": false,
+          "response_bytes": 6458,
+          "rows_read": null,
+          "rows_returned": 15,
+          "upstream_requests": 1
+        }
+      },
+      "family": "ins",
+      "timing": {
+        "cold_call": {
+          "max_ms": 32.38,
+          "min_ms": 8.33,
+          "p50_ms": 14.39,
+          "p90_ms": 21.23
+        },
+        "connect": {
+          "max_ms": 6.08,
+          "min_ms": 0.13,
+          "p50_ms": 0.4,
+          "p90_ms": 5.26
+        },
+        "cpu_ms_per_cold_call": 8.1,
+        "iterations": 21,
+        "peak_rss_growth_kib": 13000,
+        "repeat_call": {
+          "max_ms": 9.21,
+          "min_ms": 0.8,
+          "p50_ms": 3.18,
+          "p90_ms": 6.85
+        },
+        "stage_us_one_cold_call": {
+          "parse": 17156,
+          "serialise": 36,
+          "size_check": 2,
+          "upstream_fetch": 6877,
+          "validate": 26
+        }
+      },
+      "tool": "get_ins_observations",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 472783,
+          "bytes_up": 595,
+          "is_error": false,
+          "response_bytes": 6482,
+          "rows_read": null,
+          "rows_returned": 15,
+          "upstream_requests": 5
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 1858,
+          "bytes_up": 272,
+          "is_error": false,
+          "response_bytes": 6482,
+          "rows_read": null,
+          "rows_returned": 15,
+          "upstream_requests": 1
+        }
+      },
+      "family": "ins",
+      "timing": {
+        "cold_call": {
+          "max_ms": 25.34,
+          "min_ms": 8.16,
+          "p50_ms": 17.97,
+          "p90_ms": 22.18
+        },
+        "connect": {
+          "max_ms": 11.05,
+          "min_ms": 2.65,
+          "p50_ms": 5.82,
+          "p90_ms": 9.29
+        },
+        "cpu_ms_per_cold_call": 9.05,
+        "iterations": 21,
+        "peak_rss_growth_kib": 9268,
+        "repeat_call": {
+          "max_ms": 9.67,
+          "min_ms": 1.31,
+          "p50_ms": 3.77,
+          "p90_ms": 6.7
+        },
+        "stage_us_one_cold_call": {
+          "parse": 5427,
+          "serialise": 35,
+          "size_check": 2,
+          "upstream_fetch": 8597,
+          "validate": 28
+        }
+      },
+      "tool": "get_ins_observations",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 67236,
+          "bytes_up": 29,
+          "is_error": false,
+          "response_bytes": 11478,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 11478,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 0
+        }
+      },
+      "family": "ins",
+      "timing": {
+        "cold_call": {
+          "max_ms": 6.85,
+          "min_ms": 1.21,
+          "p50_ms": 3.32,
+          "p90_ms": 4.97
+        },
+        "connect": {
+          "max_ms": 10.6,
+          "min_ms": 0.11,
+          "p50_ms": 0.13,
+          "p90_ms": 5.61
+        },
+        "cpu_ms_per_cold_call": 0.48,
+        "iterations": 21,
+        "peak_rss_growth_kib": 10104,
+        "repeat_call": {
+          "max_ms": 4.34,
+          "min_ms": 0.32,
+          "p50_ms": 0.36,
+          "p90_ms": 0.42
+        },
+        "stage_us_one_cold_call": {
+          "parse": 568,
+          "serialise": 35,
+          "size_check": 2,
+          "upstream_fetch": 3501,
+          "validate": 22
+        }
+      },
+      "tool": "search",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 67236,
+          "bytes_up": 29,
+          "is_error": false,
+          "response_bytes": 11502,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 11502,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 0
+        }
+      },
+      "family": "ins",
+      "timing": {
+        "cold_call": {
+          "max_ms": 10.0,
+          "min_ms": 1.66,
+          "p50_ms": 4.92,
+          "p90_ms": 8.74
+        },
+        "connect": {
+          "max_ms": 11.55,
+          "min_ms": 2.33,
+          "p50_ms": 6.5,
+          "p90_ms": 7.73
+        },
+        "cpu_ms_per_cold_call": 1.43,
+        "iterations": 21,
+        "peak_rss_growth_kib": 10080,
+        "repeat_call": {
+          "max_ms": 2.68,
+          "min_ms": 0.58,
+          "p50_ms": 0.61,
+          "p90_ms": 0.8
+        },
+        "stage_us_one_cold_call": {
+          "parse": 573,
+          "serialise": 36,
+          "size_check": 2,
+          "upstream_fetch": 3551,
+          "validate": 24
+        }
+      },
+      "tool": "search",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 41580,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 4510,
+          "rows_read": null,
+          "rows_returned": 7,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 4510,
+          "rows_read": null,
+          "rows_returned": 7,
+          "upstream_requests": 0
+        }
+      },
+      "family": "environment",
+      "timing": {
+        "cold_call": {
+          "max_ms": 9.28,
+          "min_ms": 4.09,
+          "p50_ms": 5.37,
+          "p90_ms": 9.05
+        },
+        "connect": {
+          "max_ms": 4.65,
+          "min_ms": 0.11,
+          "p50_ms": 0.16,
+          "p90_ms": 0.46
+        },
+        "cpu_ms_per_cold_call": 0.48,
+        "iterations": 21,
+        "peak_rss_growth_kib": 2640,
+        "repeat_call": {
+          "max_ms": 0.25,
+          "min_ms": 0.17,
+          "p50_ms": 0.21,
+          "p90_ms": 0.23
+        },
+        "stage_us_one_cold_call": {
+          "parse": 714,
+          "serialise": 19,
+          "size_check": 2,
+          "upstream_fetch": 4125,
+          "validate": 22
+        }
+      },
+      "tool": "list_environment_inventories",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 41580,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 4534,
+          "rows_read": null,
+          "rows_returned": 7,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 4534,
+          "rows_read": null,
+          "rows_returned": 7,
+          "upstream_requests": 0
+        }
+      },
+      "family": "environment",
+      "timing": {
+        "cold_call": {
+          "max_ms": 9.77,
+          "min_ms": 2.49,
+          "p50_ms": 4.63,
+          "p90_ms": 7.61
+        },
+        "connect": {
+          "max_ms": 8.21,
+          "min_ms": 2.3,
+          "p50_ms": 4.09,
+          "p90_ms": 6.64
+        },
+        "cpu_ms_per_cold_call": 0.95,
+        "iterations": 21,
+        "peak_rss_growth_kib": 1740,
+        "repeat_call": {
+          "max_ms": 2.81,
+          "min_ms": 0.42,
+          "p50_ms": 0.44,
+          "p90_ms": 0.53
+        },
+        "stage_us_one_cold_call": {
+          "parse": 718,
+          "serialise": 20,
+          "size_check": 2,
+          "upstream_fetch": 3389,
+          "validate": 22
+        }
+      },
+      "tool": "list_environment_inventories",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 64503,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 63926,
+          "rows_read": 63,
+          "rows_returned": 50,
+          "upstream_requests": 2
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 63926,
+          "rows_read": 63,
+          "rows_returned": 50,
+          "upstream_requests": 0
+        }
+      },
+      "family": "environment",
+      "timing": {
+        "cold_call": {
+          "max_ms": 15.62,
+          "min_ms": 7.94,
+          "p50_ms": 10.92,
+          "p90_ms": 14.51
+        },
+        "connect": {
+          "max_ms": 1.98,
+          "min_ms": 0.11,
+          "p50_ms": 0.14,
+          "p90_ms": 0.26
+        },
+        "cpu_ms_per_cold_call": 4.29,
+        "iterations": 21,
+        "peak_rss_growth_kib": 2324,
+        "repeat_call": {
+          "max_ms": 6.5,
+          "min_ms": 0.91,
+          "p50_ms": 0.96,
+          "p90_ms": 4.16
+        },
+        "stage_us_one_cold_call": {
+          "parse": 2120,
+          "serialise": 104,
+          "size_check": 2,
+          "upstream_fetch": 6062,
+          "validate": 54
+        }
+      },
+      "tool": "read_environment_inventory",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 64503,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 63950,
+          "rows_read": 63,
+          "rows_returned": 50,
+          "upstream_requests": 2
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 63950,
+          "rows_read": 63,
+          "rows_returned": 50,
+          "upstream_requests": 0
+        }
+      },
+      "family": "environment",
+      "timing": {
+        "cold_call": {
+          "max_ms": 15.34,
+          "min_ms": 7.01,
+          "p50_ms": 10.31,
+          "p90_ms": 14.09
+        },
+        "connect": {
+          "max_ms": 9.84,
+          "min_ms": 2.53,
+          "p50_ms": 5.49,
+          "p90_ms": 9.63
+        },
+        "cpu_ms_per_cold_call": 5.24,
+        "iterations": 21,
+        "peak_rss_growth_kib": 1772,
+        "repeat_call": {
+          "max_ms": 8.25,
+          "min_ms": 1.16,
+          "p50_ms": 1.29,
+          "p90_ms": 1.44
+        },
+        "stage_us_one_cold_call": {
+          "parse": 2281,
+          "serialise": 102,
+          "size_check": 2,
+          "upstream_fetch": 1776,
+          "validate": 26
+        }
+      },
+      "tool": "read_environment_inventory",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 41580,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 1454,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 1454,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 0
+        }
+      },
+      "family": "environment",
+      "timing": {
+        "cold_call": {
+          "max_ms": 9.08,
+          "min_ms": 2.4,
+          "p50_ms": 4.86,
+          "p90_ms": 7.7
+        },
+        "connect": {
+          "max_ms": 5.61,
+          "min_ms": 0.09,
+          "p50_ms": 0.17,
+          "p90_ms": 4.51
+        },
+        "cpu_ms_per_cold_call": 1.9,
+        "iterations": 21,
+        "peak_rss_growth_kib": 1484,
+        "repeat_call": {
+          "max_ms": 3.12,
+          "min_ms": 0.12,
+          "p50_ms": 0.17,
+          "p90_ms": 0.19
+        },
+        "stage_us_one_cold_call": {
+          "parse": 715,
+          "serialise": 11,
+          "size_check": 2,
+          "upstream_fetch": 3766,
+          "validate": 25
+        }
+      },
+      "tool": "search",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 41580,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 1478,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 1478,
+          "rows_read": null,
+          "rows_returned": null,
+          "upstream_requests": 0
+        }
+      },
+      "family": "environment",
+      "timing": {
+        "cold_call": {
+          "max_ms": 10.8,
+          "min_ms": 2.32,
+          "p50_ms": 4.66,
+          "p90_ms": 5.66
+        },
+        "connect": {
+          "max_ms": 15.09,
+          "min_ms": 2.37,
+          "p50_ms": 6.68,
+          "p90_ms": 12.3
+        },
+        "cpu_ms_per_cold_call": 2.38,
+        "iterations": 21,
+        "peak_rss_growth_kib": 1660,
+        "repeat_call": {
+          "max_ms": 2.67,
+          "min_ms": 0.37,
+          "p50_ms": 0.4,
+          "p90_ms": 0.53
+        },
+        "stage_us_one_cold_call": {
+          "parse": 760,
+          "serialise": 12,
+          "size_check": 2,
+          "upstream_fetch": 3646,
+          "validate": 30
+        }
+      },
+      "tool": "search",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 51944,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 9234,
+          "rows_read": 10,
+          "rows_returned": 10,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 9234,
+          "rows_read": 10,
+          "rows_returned": 10,
+          "upstream_requests": 0
+        }
+      },
+      "family": "interior",
+      "timing": {
+        "cold_call": {
+          "max_ms": 11.85,
+          "min_ms": 2.68,
+          "p50_ms": 6.24,
+          "p90_ms": 10.15
+        },
+        "connect": {
+          "max_ms": 5.31,
+          "min_ms": 0.1,
+          "p50_ms": 0.24,
+          "p90_ms": 4.68
+        },
+        "cpu_ms_per_cold_call": 2.38,
+        "iterations": 21,
+        "peak_rss_growth_kib": 14560,
+        "repeat_call": {
+          "max_ms": 1.77,
+          "min_ms": 0.22,
+          "p50_ms": 0.26,
+          "p90_ms": 0.34
+        },
+        "stage_us_one_cold_call": {
+          "parse": 6036,
+          "serialise": 34,
+          "size_check": 2,
+          "upstream_fetch": 479,
+          "validate": 28
+        }
+      },
+      "tool": "search_interior_datasets",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 51944,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 9258,
+          "rows_read": 10,
+          "rows_returned": 10,
+          "upstream_requests": 1
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 9258,
+          "rows_read": 10,
+          "rows_returned": 10,
+          "upstream_requests": 0
+        }
+      },
+      "family": "interior",
+      "timing": {
+        "cold_call": {
+          "max_ms": 21.98,
+          "min_ms": 5.1,
+          "p50_ms": 9.81,
+          "p90_ms": 15.27
+        },
+        "connect": {
+          "max_ms": 22.23,
+          "min_ms": 2.51,
+          "p50_ms": 6.68,
+          "p90_ms": 12.74
+        },
+        "cpu_ms_per_cold_call": 4.29,
+        "iterations": 21,
+        "peak_rss_growth_kib": 13732,
+        "repeat_call": {
+          "max_ms": 2.17,
+          "min_ms": 0.54,
+          "p50_ms": 0.62,
+          "p90_ms": 0.73
+        },
+        "stage_us_one_cold_call": {
+          "parse": 14030,
+          "serialise": 33,
+          "size_check": 2,
+          "upstream_fetch": 2230,
+          "validate": 27
+        }
+      },
+      "tool": "search_interior_datasets",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 161970,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 119014,
+          "rows_read": null,
+          "rows_returned": 10,
+          "upstream_requests": 2
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 119014,
+          "rows_read": null,
+          "rows_returned": 10,
+          "upstream_requests": 0
+        }
+      },
+      "family": "interior",
+      "timing": {
+        "cold_call": {
+          "max_ms": 43.58,
+          "min_ms": 18.09,
+          "p50_ms": 26.27,
+          "p90_ms": 38.51
+        },
+        "connect": {
+          "max_ms": 5.07,
+          "min_ms": 0.14,
+          "p50_ms": 0.92,
+          "p90_ms": 4.25
+        },
+        "cpu_ms_per_cold_call": 12.86,
+        "iterations": 21,
+        "peak_rss_growth_kib": 17124,
+        "repeat_call": {
+          "max_ms": 38.82,
+          "min_ms": 8.0,
+          "p50_ms": 14.17,
+          "p90_ms": 23.82
+        },
+        "stage_us_one_cold_call": {
+          "parse": 30935,
+          "serialise": 238,
+          "size_check": 2,
+          "upstream_fetch": 5180,
+          "validate": 32
+        }
+      },
+      "tool": "get_interior_dataset",
+      "transport": "stdio"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 161970,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 119038,
+          "rows_read": null,
+          "rows_returned": 10,
+          "upstream_requests": 2
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 119038,
+          "rows_read": null,
+          "rows_returned": 10,
+          "upstream_requests": 0
+        }
+      },
+      "family": "interior",
+      "timing": {
+        "cold_call": {
+          "max_ms": 32.09,
+          "min_ms": 11.74,
+          "p50_ms": 22.06,
+          "p90_ms": 30.62
+        },
+        "connect": {
+          "max_ms": 17.45,
+          "min_ms": 2.48,
+          "p50_ms": 4.74,
+          "p90_ms": 8.29
+        },
+        "cpu_ms_per_cold_call": 14.29,
+        "iterations": 21,
+        "peak_rss_growth_kib": 15824,
+        "repeat_call": {
+          "max_ms": 28.01,
+          "min_ms": 8.01,
+          "p50_ms": 12.43,
+          "p90_ms": 17.88
+        },
+        "stage_us_one_cold_call": {
+          "parse": 16321,
+          "serialise": 200,
+          "size_check": 2,
+          "upstream_fetch": 4066,
+          "validate": 34
+        }
+      },
+      "tool": "get_interior_dataset",
+      "transport": "http"
+    },
+    {
+      "counts": {
+        "cold": {
+          "bytes_down": 391879,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 27876,
+          "rows_read": null,
+          "rows_returned": 24,
+          "upstream_requests": 4
+        },
+        "repeat_on_same_server": {
+          "bytes_down": 0,
+          "bytes_up": 0,
+          "is_error": false,
+          "response_bytes": 27876,
+          "rows_read": null,
+          "rows_returned": 24,
+          "upstream_requests": 0
+        }
+      },
+      "family": "interior",
+      "timing": {
+        "cold_call": {
+          "max_ms": 71.9,
+          "min_ms": 40.62,
+          "p50_ms": 48.03,
+          "p90_ms": 57.83
+        },
+        "connect": {
+          "max_ms": 5.11,
+          "min_ms": 0.19,
+          "p50_ms": 0.44,
+          "p90_ms": 4.89
+        },
+        "cpu_ms_per_cold_call": 29.52,
+        "iterations": 21,
+        "peak_rss_growth_kib": 13964,
+        "repeat_call": {
+          "max_ms": 43.23,
+          "min_ms": 22.28,
+          "p50_ms": 33.1,
+          "p90_ms": 42.52
+        },
+        "stage_us_one_cold_call": {
+          "parse": 73460,
+          "serialise": 139,
+          "size_check": 2,
+          "upstream_fetch": 8412,
+          "validate": 73
         }
       },
       "tool": "get_administrative_divisions",
@@ -1872,29 +1983,32 @@
       "family": "interior",
       "timing": {
         "cold_call": {
-          "max_ms": 31.36,
-          "p50_ms": 27.46,
-          "p90_ms": 27.76
+          "max_ms": 75.86,
+          "min_ms": 39.67,
+          "p50_ms": 55.06,
+          "p90_ms": 69.55
         },
         "connect": {
-          "max_ms": 15.06,
-          "p50_ms": 2.42,
-          "p90_ms": 2.55
+          "max_ms": 8.85,
+          "min_ms": 2.61,
+          "p50_ms": 6.94,
+          "p90_ms": 8.28
         },
-        "cpu_ms_per_cold_call": 28.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 9976,
+        "cpu_ms_per_cold_call": 29.52,
+        "iterations": 21,
+        "peak_rss_growth_kib": 13960,
         "repeat_call": {
-          "max_ms": 18.85,
-          "p50_ms": 18.52,
-          "p90_ms": 18.71
+          "max_ms": 43.92,
+          "min_ms": 18.67,
+          "p50_ms": 27.28,
+          "p90_ms": 35.37
         },
         "stage_us_one_cold_call": {
-          "parse": 44484,
-          "serialise": 103,
+          "parse": 83858,
+          "serialise": 117,
           "size_check": 2,
-          "upstream_fetch": 1141,
-          "validate": 23
+          "upstream_fetch": 12258,
+          "validate": 34
         }
       },
       "tool": "get_administrative_divisions",
@@ -1924,29 +2038,32 @@
       "family": "interior",
       "timing": {
         "cold_call": {
-          "max_ms": 2.52,
-          "p50_ms": 2.42,
-          "p90_ms": 2.5
+          "max_ms": 11.92,
+          "min_ms": 3.56,
+          "p50_ms": 6.36,
+          "p90_ms": 10.1
         },
         "connect": {
-          "max_ms": 0.19,
-          "p50_ms": 0.11,
+          "max_ms": 4.83,
+          "min_ms": 0.14,
+          "p50_ms": 0.23,
+          "p90_ms": 2.76
+        },
+        "cpu_ms_per_cold_call": 3.81,
+        "iterations": 21,
+        "peak_rss_growth_kib": 13600,
+        "repeat_call": {
+          "max_ms": 0.28,
+          "min_ms": 0.13,
+          "p50_ms": 0.15,
           "p90_ms": 0.17
         },
-        "cpu_ms_per_cold_call": 4.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 9760,
-        "repeat_call": {
-          "max_ms": 0.21,
-          "p50_ms": 0.13,
-          "p90_ms": 0.2
-        },
         "stage_us_one_cold_call": {
-          "parse": 2249,
-          "serialise": 6,
+          "parse": 3694,
+          "serialise": 9,
           "size_check": 2,
-          "upstream_fetch": 339,
-          "validate": 18
+          "upstream_fetch": 3774,
+          "validate": 28
         }
       },
       "tool": "search",
@@ -1976,29 +2093,32 @@
       "family": "interior",
       "timing": {
         "cold_call": {
-          "max_ms": 4.28,
-          "p50_ms": 2.75,
-          "p90_ms": 2.8
+          "max_ms": 17.01,
+          "min_ms": 3.78,
+          "p50_ms": 6.24,
+          "p90_ms": 11.93
         },
         "connect": {
-          "max_ms": 4.35,
-          "p50_ms": 2.33,
-          "p90_ms": 2.45
+          "max_ms": 8.85,
+          "min_ms": 2.62,
+          "p50_ms": 6.63,
+          "p90_ms": 7.73
         },
-        "cpu_ms_per_cold_call": 2.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 9760,
+        "cpu_ms_per_cold_call": 4.76,
+        "iterations": 21,
+        "peak_rss_growth_kib": 13660,
         "repeat_call": {
-          "max_ms": 0.52,
-          "p50_ms": 0.44,
-          "p90_ms": 0.49
+          "max_ms": 1.86,
+          "min_ms": 0.39,
+          "p50_ms": 0.48,
+          "p90_ms": 1.25
         },
         "stage_us_one_cold_call": {
-          "parse": 2274,
-          "serialise": 6,
+          "parse": 7746,
+          "serialise": 37,
           "size_check": 2,
-          "upstream_fetch": 459,
-          "validate": 21
+          "upstream_fetch": 3400,
+          "validate": 26
         }
       },
       "tool": "search",
@@ -2060,13 +2180,20 @@
       },
       "family": "ckan",
       "timing": {
-        "cpu_ms_per_run": 1.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 240,
+        "cpu_ms_per_run": 2.86,
+        "iterations": 21,
+        "peak_rss_growth_kib": 556,
+        "stage_us_one_run": {
+          "serialise": 29,
+          "size_check": 2,
+          "upstream_fetch": 6648,
+          "validate": 22
+        },
         "wall": {
-          "max_ms": 1.11,
-          "p50_ms": 1.05,
-          "p90_ms": 1.1
+          "max_ms": 9.76,
+          "min_ms": 4.94,
+          "p50_ms": 9.05,
+          "p90_ms": 9.17
         }
       },
       "transport": "stdio",
@@ -2109,13 +2236,20 @@
       },
       "family": "ckan",
       "timing": {
-        "cpu_ms_per_run": 0.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 444,
+        "cpu_ms_per_run": 1.9,
+        "iterations": 21,
+        "peak_rss_growth_kib": 660,
+        "stage_us_one_run": {
+          "serialise": 28,
+          "size_check": 2,
+          "upstream_fetch": 4838,
+          "validate": 31
+        },
         "wall": {
-          "max_ms": 1.93,
-          "p50_ms": 1.78,
-          "p90_ms": 1.84
+          "max_ms": 14.84,
+          "min_ms": 5.3,
+          "p50_ms": 6.8,
+          "p90_ms": 10.29
         }
       },
       "transport": "http",
@@ -2182,13 +2316,21 @@
       },
       "family": "ins",
       "timing": {
-        "cpu_ms_per_run": 11.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 7264,
+        "cpu_ms_per_run": 10.95,
+        "iterations": 21,
+        "peak_rss_growth_kib": 10628,
+        "stage_us_one_run": {
+          "parse": 9326,
+          "serialise": 86,
+          "size_check": 4,
+          "upstream_fetch": 21188,
+          "validate": 42
+        },
         "wall": {
-          "max_ms": 13.22,
-          "p50_ms": 10.02,
-          "p90_ms": 13.07
+          "max_ms": 35.68,
+          "min_ms": 22.31,
+          "p50_ms": 26.47,
+          "p90_ms": 31.03
         }
       },
       "transport": "stdio",
@@ -2255,13 +2397,21 @@
       },
       "family": "ins",
       "timing": {
-        "cpu_ms_per_run": 10.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 7224,
+        "cpu_ms_per_run": 12.86,
+        "iterations": 21,
+        "peak_rss_growth_kib": 10684,
+        "stage_us_one_run": {
+          "parse": 10549,
+          "serialise": 86,
+          "size_check": 4,
+          "upstream_fetch": 17903,
+          "validate": 51
+        },
         "wall": {
-          "max_ms": 11.44,
-          "p50_ms": 11.25,
-          "p90_ms": 11.43
+          "max_ms": 38.65,
+          "min_ms": 18.2,
+          "p50_ms": 30.35,
+          "p90_ms": 37.37
         }
       },
       "transport": "http",
@@ -2304,13 +2454,21 @@
       },
       "family": "environment",
       "timing": {
-        "cpu_ms_per_run": 3.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 1224,
+        "cpu_ms_per_run": 4.29,
+        "iterations": 21,
+        "peak_rss_growth_kib": 1744,
+        "stage_us_one_run": {
+          "parse": 12544,
+          "serialise": 66,
+          "size_check": 2,
+          "upstream_fetch": 5739,
+          "validate": 30
+        },
         "wall": {
-          "max_ms": 4.07,
-          "p50_ms": 3.7,
-          "p90_ms": 3.79
+          "max_ms": 20.16,
+          "min_ms": 8.12,
+          "p50_ms": 12.88,
+          "p90_ms": 19.82
         }
       },
       "transport": "stdio",
@@ -2353,13 +2511,21 @@
       },
       "family": "environment",
       "timing": {
-        "cpu_ms_per_run": 5.33,
-        "iterations": 15,
-        "peak_rss_growth_kib": 1232,
+        "cpu_ms_per_run": 4.76,
+        "iterations": 21,
+        "peak_rss_growth_kib": 1764,
+        "stage_us_one_run": {
+          "parse": 2254,
+          "serialise": 65,
+          "size_check": 2,
+          "upstream_fetch": 571,
+          "validate": 28
+        },
         "wall": {
-          "max_ms": 4.42,
-          "p50_ms": 4.28,
-          "p90_ms": 4.39
+          "max_ms": 28.85,
+          "min_ms": 5.47,
+          "p50_ms": 8.88,
+          "p90_ms": 18.31
         }
       },
       "transport": "http",
@@ -2368,7 +2534,7 @@
     {
       "counts": {
         "bytes_down": 213914,
-        "response_bytes": 127788,
+        "response_bytes": 128248,
         "rows_read": 10,
         "rows_returned": 20,
         "steps": [
@@ -2377,7 +2543,7 @@
               "bytes_down": 51944,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 8738,
+              "response_bytes": 9234,
               "rows_read": 10,
               "rows_returned": 10,
               "upstream_requests": 1
@@ -2389,7 +2555,7 @@
               "bytes_down": 161970,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 119050,
+              "response_bytes": 119014,
               "rows_read": null,
               "rows_returned": 10,
               "upstream_requests": 2
@@ -2402,13 +2568,21 @@
       },
       "family": "interior",
       "timing": {
-        "cpu_ms_per_run": 12.67,
-        "iterations": 15,
-        "peak_rss_growth_kib": 10132,
+        "cpu_ms_per_run": 15.71,
+        "iterations": 21,
+        "peak_rss_growth_kib": 15156,
+        "stage_us_one_run": {
+          "parse": 10439,
+          "serialise": 117,
+          "size_check": 2,
+          "upstream_fetch": 4896,
+          "validate": 24
+        },
         "wall": {
-          "max_ms": 17.45,
-          "p50_ms": 14.23,
-          "p90_ms": 14.39
+          "max_ms": 33.19,
+          "min_ms": 15.09,
+          "p50_ms": 19.37,
+          "p90_ms": 24.31
         }
       },
       "transport": "stdio",
@@ -2417,7 +2591,7 @@
     {
       "counts": {
         "bytes_down": 213914,
-        "response_bytes": 127836,
+        "response_bytes": 128296,
         "rows_read": 10,
         "rows_returned": 20,
         "steps": [
@@ -2426,7 +2600,7 @@
               "bytes_down": 51944,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 8762,
+              "response_bytes": 9258,
               "rows_read": 10,
               "rows_returned": 10,
               "upstream_requests": 1
@@ -2438,7 +2612,7 @@
               "bytes_down": 161970,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 119074,
+              "response_bytes": 119038,
               "rows_read": null,
               "rows_returned": 10,
               "upstream_requests": 2
@@ -2451,13 +2625,21 @@
       },
       "family": "interior",
       "timing": {
-        "cpu_ms_per_run": 16.0,
-        "iterations": 15,
-        "peak_rss_growth_kib": 10148,
+        "cpu_ms_per_run": 14.76,
+        "iterations": 21,
+        "peak_rss_growth_kib": 14380,
+        "stage_us_one_run": {
+          "parse": 10393,
+          "serialise": 114,
+          "size_check": 2,
+          "upstream_fetch": 5318,
+          "validate": 25
+        },
         "wall": {
-          "max_ms": 15.36,
-          "p50_ms": 14.47,
-          "p90_ms": 15.02
+          "max_ms": 22.57,
+          "min_ms": 14.92,
+          "p50_ms": 18.53,
+          "p90_ms": 19.96
         }
       },
       "transport": "http",
@@ -2471,8 +2653,8 @@
       "id": "xlsx-largest-recorded",
       "input_bytes": 22923,
       "note": "",
-      "parse_ms": 1.11,
-      "peak_rss_growth_kib": 2632,
+      "parse_ms": 1.23,
+      "peak_rss_growth_kib": 3052,
       "tool": "read_environment_inventory"
     },
     {
@@ -2481,58 +2663,58 @@
       "id": "xls-far-cell-refused",
       "input_bytes": 5632,
       "note": "workbook's sheets span 16777216 cell(s), blanks included, more than the 5000000-cell grid this server expands",
-      "parse_ms": 0.01,
-      "peak_rss_growth_kib": 1736,
+      "parse_ms": 0.02,
+      "peak_rss_growth_kib": 2060,
       "tool": "read_tabular_resource"
     },
     {
       "call": "PDF, 200 pages of text built in memory, from page 1 with the default window",
-      "cpu_ms": 53.33,
+      "cpu_ms": 56.67,
       "id": "pdf-200-pages",
       "input_bytes": 402845,
       "note": "",
-      "parse_ms": 54.95,
-      "peak_rss_growth_kib": 3756,
+      "parse_ms": 64.86,
+      "peak_rss_growth_kib": 3640,
       "tool": "read_pdf_resource"
     },
     {
       "call": "the widest window (limit 50) over a 50-row recorded-shape answer",
-      "cpu_ms": 3.33,
+      "cpu_ms": 6.67,
       "id": "tool-search_tunisian_open_data",
       "input_bytes": 229407,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 3520,
+      "peak_rss_growth_kib": 3556,
       "tool": "search_tunisian_open_data"
     },
     {
       "call": "the recorded package record",
-      "cpu_ms": 0.0,
+      "cpu_ms": 3.33,
       "id": "tool-get_dataset_metadata",
       "input_bytes": 5756,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 1360,
+      "peak_rss_growth_kib": 1300,
       "tool": "get_dataset_metadata"
     },
     {
       "call": "the recorded group list",
-      "cpu_ms": 0.0,
+      "cpu_ms": 3.33,
       "id": "tool-list_themes",
       "input_bytes": 803,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 1160,
+      "peak_rss_growth_kib": 1296,
       "tool": "list_themes"
     },
     {
       "call": "generic search over the recorded catalogue answer",
-      "cpu_ms": 0.0,
+      "cpu_ms": 3.33,
       "id": "tool-search-ckan",
       "input_bytes": 5242,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 1328,
+      "peak_rss_growth_kib": 1232,
       "tool": "search"
     },
     {
@@ -2542,17 +2724,17 @@
       "input_bytes": 0,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 580,
+      "peak_rss_growth_kib": 668,
       "tool": "list_portals"
     },
     {
       "call": "the recorded 78-cube catalogue",
-      "cpu_ms": 0.0,
+      "cpu_ms": 6.67,
       "id": "tool-list_ins_cubes",
       "input_bytes": 67236,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 2156,
+      "peak_rss_growth_kib": 1880,
       "tool": "list_ins_cubes"
     },
     {
@@ -2562,17 +2744,17 @@
       "input_bytes": 67236,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 1668,
+      "peak_rss_growth_kib": 1660,
       "tool": "describe_ins_cube"
     },
     {
       "call": "a query scanning the largest recorded dimension (236 KB of XML)",
-      "cpu_ms": 6.67,
+      "cpu_ms": 10.0,
       "id": "tool-search_ins_indicators",
       "input_bytes": 303203,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 2808,
+      "peak_rss_growth_kib": 2416,
       "tool": "search_ins_indicators"
     },
     {
@@ -2582,17 +2764,17 @@
       "input_bytes": 472783,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 4440,
+      "peak_rss_growth_kib": 4356,
       "tool": "get_ins_observations"
     },
     {
       "call": "generic search over the recorded catalogue",
-      "cpu_ms": 0.0,
+      "cpu_ms": 3.33,
       "id": "tool-search-ins",
       "input_bytes": 67236,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 1860,
+      "peak_rss_growth_kib": 1408,
       "tool": "search"
     },
     {
@@ -2602,27 +2784,27 @@
       "input_bytes": 41580,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 2252,
+      "peak_rss_growth_kib": 1852,
       "tool": "list_environment_inventories"
     },
     {
       "call": "ANGED, the widest window",
-      "cpu_ms": 6.67,
+      "cpu_ms": 3.33,
       "id": "tool-read_environment_inventory",
       "input_bytes": 64503,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 3576,
+      "peak_rss_growth_kib": 3072,
       "tool": "read_environment_inventory"
     },
     {
       "call": "generic search over the recorded page",
-      "cpu_ms": 3.33,
+      "cpu_ms": 0.0,
       "id": "tool-search-environment",
       "input_bytes": 41580,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 1984,
+      "peak_rss_growth_kib": 1736,
       "tool": "search"
     },
     {
@@ -2632,7 +2814,7 @@
       "input_bytes": 51944,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 2944,
+      "peak_rss_growth_kib": 2188,
       "tool": "search_interior_datasets"
     },
     {
@@ -2642,47 +2824,47 @@
       "input_bytes": 161970,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 5072,
+      "peak_rss_growth_kib": 5044,
       "tool": "get_interior_dataset"
     },
     {
       "call": "all governorates with delegation names (four pages, 392 KB)",
-      "cpu_ms": 23.33,
+      "cpu_ms": 30.0,
       "id": "tool-get_administrative_divisions",
       "input_bytes": 391879,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 4816,
+      "peak_rss_growth_kib": 4972,
       "tool": "get_administrative_divisions"
     },
     {
       "call": "generic search over the recorded listing",
-      "cpu_ms": 0.0,
+      "cpu_ms": 3.33,
       "id": "tool-search-interior",
       "input_bytes": 51944,
       "note": "",
       "parse_ms": null,
-      "peak_rss_growth_kib": 2332,
+      "peak_rss_growth_kib": 2220,
       "tool": "search"
     },
     {
       "call": "CSV, 100,000 rows by 49 columns (4.9 million cells, 29 MB), parsed with the default limits",
-      "cpu_ms": 1263.33,
+      "cpu_ms": 1486.67,
       "id": "csv-at-the-cell-cap",
       "input_bytes": 28855796,
       "note": "",
-      "parse_ms": 1228.19,
-      "peak_rss_growth_kib": 303180,
+      "parse_ms": 1502.29,
+      "peak_rss_growth_kib": 302712,
       "tool": "read_tabular_resource"
     },
     {
       "call": "XLSX, 100,000 rows by 10 numeric columns, one sheet",
-      "cpu_ms": 580.0,
+      "cpu_ms": 576.67,
       "id": "xlsx-at-the-row-cap",
       "input_bytes": 3314655,
       "note": "",
-      "parse_ms": 576.5,
-      "peak_rss_growth_kib": 42456,
+      "parse_ms": 651.49,
+      "peak_rss_growth_kib": 42096,
       "tool": "read_tabular_resource"
     }
   ]

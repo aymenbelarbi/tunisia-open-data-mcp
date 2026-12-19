@@ -88,16 +88,19 @@ pub(crate) fn markdown(document: &Value) -> String {
         t(env, "/iterations_per_case"),
         t(env, "/cpus"),
     ));
-    out.push_str("### Per tool\n\n| tool | transport | cold p50/p90/max ms | repeat p50 ms | requests cold/repeat | bytes down cold | response bytes | rows returned/read | CPU ms per cold call | peak RSS growth KiB |\n|---|---|---|---|---|---|---|---|---|---|\n");
+    out.push_str("### Per tool\n\n| tool | transport | cold min/p50/p90/max ms | repeat min/p50/max ms | requests cold/repeat | bytes down cold | response bytes | rows returned/read | CPU ms per cold call | peak RSS growth KiB |\n|---|---|---|---|---|---|---|---|---|---|\n");
     for row in document["tools"].as_array().into_iter().flatten() {
         out.push_str(&format!(
-            "| {} | {} | {}/{}/{} | {} | {}/{} | {} | {} | {}/{} | {} | {} |\n",
+            "| {} | {} | {}/{}/{}/{} | {}/{}/{} | {}/{} | {} | {} | {}/{} | {} | {} |\n",
             t(row, "/tool"),
             t(row, "/transport"),
+            t(row, "/timing/cold_call/min_ms"),
             t(row, "/timing/cold_call/p50_ms"),
             t(row, "/timing/cold_call/p90_ms"),
             t(row, "/timing/cold_call/max_ms"),
+            t(row, "/timing/repeat_call/min_ms"),
             t(row, "/timing/repeat_call/p50_ms"),
+            t(row, "/timing/repeat_call/max_ms"),
             t(row, "/counts/cold/upstream_requests"),
             t(row, "/counts/repeat_on_same_server/upstream_requests"),
             t(row, "/counts/cold/bytes_down"),
