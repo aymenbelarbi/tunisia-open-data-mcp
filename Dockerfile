@@ -2,9 +2,14 @@
 # binary — a container between a desktop client and its MCP server adds a
 # process boundary for nothing.
 #
-# It consumes binaries the release workflow already built and attested, rather
-# than compiling here. Building twice would mean the image and the archive could
-# differ, and only one of them would carry provenance.
+# It consumes binaries the `image` job of `.github/workflows/release.yml` built
+# and attested, rather than compiling here. Building twice would mean the image
+# and the archive could differ, and only one of them would carry provenance.
+#
+# That workflow is not the route of record: owner decision of 2026-12-13 (#345)
+# made `scripts/release-local.sh` the route, and it publishes no image and no
+# attestation. Version 1.0.0 was released that way, so no image of it exists.
+# This file describes the image the workflow builds if it is ever dispatched.
 
 # Trust anchors. The HTTP client verifies portal certificates with the platform
 # verifier (`crates/tn-http/src/tls.rs`), which on Linux reads the system
@@ -38,7 +43,7 @@ COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certifica
 # absent cannot error.
 #
 # The directory contains exactly the release binaries, unpacked by the `image`
-# job from the musl archives this same workflow built, so copying all of it is
+# job of that workflow from the musl archives it built, so copying all of it is
 # narrower than it looks — it is the same set, without the transcription.
 COPY oci/${TARGETARCH}/ /
 

@@ -1,5 +1,7 @@
 # GitHub roadmap
 
+> The README was reorganised on 2026-12-19 (#405). The section numbers (`§ N`) and line numbers it is cited by below are those of the text of the audit date, and are kept as written. Install and connect steps are now in README sections 1 to 4, the tool and portal overview in `## The tools you will use most` and `## The portals`, configuration and remote mode under `## Configuration`, and per-tool detail in [`TOOL-REFERENCE.md`](../../04-ops-reference/TOOL-REFERENCE.md).
+
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Audit of 2026-12-11. This file mirrors the issues and milestones that exist in GitHub; it is an index of them, not a substitute. Every number below was returned by the GitHub API when the issue or milestone was created or reused. Index: [README](README.md).

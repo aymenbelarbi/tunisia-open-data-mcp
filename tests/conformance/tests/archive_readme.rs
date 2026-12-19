@@ -91,7 +91,7 @@ fn the_archive_readme_makes_no_claim_that_the_release_does_not_exist() {
 /// runners stopped. That guard kept two copies of a claim equal and could not tell that both
 /// had become false: runners came back on 2026-10-05, and for seven weeks five documents and a
 /// test went on saying none had been allocated since 2026-09-14. Availability changed four
-/// times in three months. It belongs in the Actions tab, which is the record, not in prose
+/// times in three months. It belongs in a record that is checked, not in prose
 /// that has to be noticed and rewritten each time.
 ///
 /// Dated history is fine and stays: `after-pushing.md` and the changelog say what happened
@@ -133,8 +133,8 @@ fn no_document_says_this_repository_has_no_runners() {
     assert!(
         found.is_empty(),
         "these documents say, in the present tense, that the repository has no runners:\n  {}\n\n\
-         Runners have been allocated every week since 2026-10-05. Point the reader at the \
-         Actions tab instead of stating availability, and keep dated history in \
+         GitHub Actions does not run on this account, so the verdict is `./scripts/ci-local.sh`. \
+         Point the reader at that script instead of stating runner availability, and keep dated history in \
          docs/06-runbooks/after-pushing.md.",
         found.join("\n  ")
     );

@@ -1,0 +1,4567 @@
+[
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Fetch an open-data dataset"
+    },
+    "description": "Read one document returned by `search`. Takes an `id` from a `search` result, copied exactly. Ids are opaque and encode which portal the document is on; one that was guessed rather than copied is refused rather than resolved against the wrong portal. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "An `id` from a `search` result, copied exactly.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "fetch",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "metadata": {
+          "properties": {
+            "caveats": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "text"
+      ],
+      "type": "object"
+    },
+    "title": "Fetch an open-data dataset"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Find cultural events"
+    },
+    "description": "Find Tunisian festivals by name or near a point, with coordinates, venue and category where the portal records them. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names the dataset it came from, because these cover different years and regions. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_sites for museums and monuments. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "default": 50,
+          "description": "How many results to return, 1–200. Defaults to 50.",
+          "maximum": 200,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "near_latitude": {
+          "description": "Latitude of a point to search near, in decimal degrees.\n\nBoth `near_latitude` and `near_longitude` must be given, or neither.",
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "near_longitude": {
+          "description": "Longitude of a point to search near, in decimal degrees.",
+          "maximum": 180.0,
+          "minimum": -180.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Results to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "query": {
+          "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored. Names are in French or Arabic, as the portal\nwrote them: `musée`, not `museum`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "within_km": {
+          "description": "How far from that point to look, in kilometres. Defaults to 25. Needs a point.",
+          "minimum": 0.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "name": "find_cultural_events",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "collection": {
+              "type": "string"
+            },
+            "map_validated_at": {
+              "type": "string"
+            },
+            "matched": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "places": {
+              "items": {
+                "properties": {
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "distance_km": {
+                    "format": "double",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "latitude": {
+                    "format": "double",
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "format": "double",
+                    "type": "number"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "source_dataset": {
+                    "type": "string"
+                  },
+                  "venue": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "latitude",
+                  "longitude",
+                  "source_dataset"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "portal": {
+              "type": "string"
+            },
+            "resources_read": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "resources_unavailable": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "portal",
+            "collection",
+            "places",
+            "matched",
+            "map_validated_at",
+            "resources_read"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Find cultural events"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Find cultural sites"
+    },
+    "description": "Find Tunisian museums, classified monuments, archaeological sites and regional libraries by name or near a point, with coordinates. Reads five pinned resources on the culture portal — 1,452 rows surveyed on 2026-08-03 — rather than returning datasets to search yourself. That count is rows surveyed, not rows mapped: a row with no usable name or coordinates is left out, so fewer places come back than rows exist, and the omitted rows are counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "default": 50,
+          "description": "How many results to return, 1–200. Defaults to 50.",
+          "maximum": 200,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "near_latitude": {
+          "description": "Latitude of a point to search near, in decimal degrees.\n\nBoth `near_latitude` and `near_longitude` must be given, or neither.",
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "near_longitude": {
+          "description": "Longitude of a point to search near, in decimal degrees.",
+          "maximum": 180.0,
+          "minimum": -180.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Results to skip: the `next_offset` a result gave.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "query": {
+          "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored. Names are in French or Arabic, as the portal\nwrote them: `musée`, not `museum`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "within_km": {
+          "description": "How far from that point to look, in kilometres. Defaults to 25. Needs a point.",
+          "minimum": 0.0,
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "name": "find_cultural_sites",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "collection": {
+              "type": "string"
+            },
+            "map_validated_at": {
+              "type": "string"
+            },
+            "matched": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "places": {
+              "items": {
+                "properties": {
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "distance_km": {
+                    "format": "double",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "latitude": {
+                    "format": "double",
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "format": "double",
+                    "type": "number"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "source_dataset": {
+                    "type": "string"
+                  },
+                  "venue": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "latitude",
+                  "longitude",
+                  "source_dataset"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "portal": {
+              "type": "string"
+            },
+            "resources_read": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "resources_unavailable": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "portal",
+            "collection",
+            "places",
+            "matched",
+            "map_validated_at",
+            "resources_read"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Find cultural sites"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Get dataset metadata"
+    },
+    "description": "Fetch one dataset's full metadata, including every resource with its format, size, and whether its rows are queryable. Each resource carries an `access` sentence naming the tool to use on it next. Accepts either the dataset's slug or its UUID. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "dataset": {
+          "description": "Dataset UUID or slug, from a search result, with the `portal` that result named.\nPrefer the UUID: a slug can name another dataset on another portal.",
+          "type": "string"
+        },
+        "portal": {
+          "description": "Portal holding the dataset. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "enum": [
+            "data-gov-tn",
+            "agridata",
+            "transport",
+            "openculture",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "dataset"
+      ],
+      "type": "object"
+    },
+    "name": "get_dataset_metadata",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "created": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "last_modified": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "license": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "notes": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "notes_ar": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "organization": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "page_url": {
+              "type": "string"
+            },
+            "portal": {
+              "enum": [
+                "data-gov-tn",
+                "agridata",
+                "transport",
+                "openculture"
+              ],
+              "type": "string"
+            },
+            "queryable_resource_count": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "resources": {
+              "items": {
+                "properties": {
+                  "access": {
+                    "type": "string"
+                  },
+                  "datastore_active": {
+                    "type": "boolean"
+                  },
+                  "format": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "page_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "portal": {
+                    "enum": [
+                      "data-gov-tn",
+                      "agridata",
+                      "transport",
+                      "openculture"
+                    ],
+                    "type": "string"
+                  },
+                  "size_bytes": {
+                    "format": "uint64",
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "portal",
+                  "id",
+                  "datastore_active",
+                  "url",
+                  "access"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "spatial_geo_level": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "spatial_geo_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "temporal_end_date": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "temporal_frequency": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "temporal_start_date": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "themes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": {
+              "type": "string"
+            },
+            "title_ar": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "name",
+            "id",
+            "page_url",
+            "title",
+            "themes",
+            "tags",
+            "queryable_resource_count",
+            "resources"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Get dataset metadata"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Get a resource schema"
+    },
+    "description": "Describe a resource's columns. For DataStore-backed resources this is the real field list with types, plus the publisher's own `label` and `notes` for a column when the portal supplies them, verbatim as portal-supplied text (absent means the portal gave none). For the majority that are plain files it says so plainly and names the tool that can read them, because a missing schema is the normal case here rather than an error. Governorate names are the `governorates` of `find_taxi_lines`; climate measurements and units come from `list_climate_stations`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "portal": {
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "enum": [
+            "data-gov-tn",
+            "agridata",
+            "transport",
+            "openculture",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource_id": {
+          "description": "Resource UUID, from `get_dataset_metadata`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resource_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_resource_schema",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "fields": {
+              "items": {
+                "properties": {
+                  "datastore_type": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "datastore_type"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "has_schema": {
+              "type": "boolean"
+            },
+            "portal": {
+              "enum": [
+                "data-gov-tn",
+                "agridata",
+                "transport",
+                "openculture"
+              ],
+              "type": "string"
+            },
+            "resource": {
+              "properties": {
+                "access": {
+                  "type": "string"
+                },
+                "datastore_active": {
+                  "type": "boolean"
+                },
+                "format": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "page_url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "portal": {
+                  "enum": [
+                    "data-gov-tn",
+                    "agridata",
+                    "transport",
+                    "openculture"
+                  ],
+                  "type": "string"
+                },
+                "size_bytes": {
+                  "format": "uint64",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "portal",
+                "id",
+                "datastore_active",
+                "url",
+                "access"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "portal",
+            "resource",
+            "fields",
+            "has_schema"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Get a resource schema"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "List publishing organizations"
+    },
+    "description": "List a portal's publishing bodies, for the `organization` argument of `search_tunisian_open_data`. There is no other way to learn the slugs: they are things like `dgacta` and `avfa`, and search matches dataset text, not publisher. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. Slugs only — fetching a title for each would be one request per organisation to answer a question asked in one. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "portal": {
+          "description": "Portal to query. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "enum": [
+            "data-gov-tn",
+            "agridata",
+            "transport",
+            "openculture",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_organizations",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "count": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "organizations": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "portal": {
+              "enum": [
+                "data-gov-tn",
+                "agridata",
+                "transport",
+                "openculture"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "portal",
+            "count",
+            "organizations"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "List publishing organizations"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "List open-data portals"
+    },
+    "description": "List the Tunisian open-data portals this server can reach, with each portal's live availability, detected CKAN capabilities, measured DataStore coverage, and whether it is served over plain HTTP. Call this first when unsure which portal holds the data you need. Each dataset count is the one recorded on its `dataset_count_measured` date, not a live figure: `search_tunisian_open_data` on that portal with no query or filter returns today's as `total_matched`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "list_portals",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "items": {
+            "properties": {
+              "available": {
+                "type": "boolean"
+              },
+              "base_url": {
+                "type": "string"
+              },
+              "bulk_export": {
+                "type": "boolean"
+              },
+              "checked_at": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "ckan_version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dataset_count": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "dataset_count_measured": {
+                "type": "string"
+              },
+              "datastore_coverage": {
+                "oneOf": [
+                  {
+                    "properties": {
+                      "active": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "kind": {
+                        "const": "measured",
+                        "type": "string"
+                      },
+                      "measured": {
+                        "type": "string"
+                      },
+                      "sampled": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "active",
+                      "sampled",
+                      "measured"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "unsampled",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "datastore_coverage_note": {
+                "type": "string"
+              },
+              "datastore_installed": {
+                "type": "boolean"
+              },
+              "id": {
+                "enum": [
+                  "data-gov-tn",
+                  "agridata",
+                  "transport",
+                  "openculture"
+                ],
+                "type": "string"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "plaintext_http": {
+                "type": "boolean"
+              },
+              "reachability": {
+                "enum": [
+                  "connecting",
+                  "available",
+                  "unavailable",
+                  "refused"
+                ],
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "unavailable_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "base_url",
+              "available",
+              "reachability",
+              "dataset_count",
+              "dataset_count_measured",
+              "datastore_installed",
+              "datastore_coverage",
+              "datastore_coverage_note",
+              "plaintext_http",
+              "bulk_export",
+              "notes"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "List open-data portals"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "List dataset themes"
+    },
+    "description": "List a portal's theme slugs, for use as the `theme` filter on search_tunisian_open_data. Themes come from CKAN groups, which are clean and indexed — unlike the portal's `national_theme` field, which is polluted with test values and raw UUIDs and is deliberately not used. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "portal": {
+          "description": "Portal to query. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "enum": [
+            "data-gov-tn",
+            "agridata",
+            "transport",
+            "openculture",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_themes",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "count": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "portal": {
+              "enum": [
+                "data-gov-tn",
+                "agridata",
+                "transport",
+                "openculture"
+              ],
+              "type": "string"
+            },
+            "themes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "portal",
+            "count",
+            "themes"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "List dataset themes"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Query a tabular dataset"
+    },
+    "description": "Query rows from a resource loaded into CKAN's DataStore, with exact-match column filters, full-text search, field selection and paging. When the resource has no DataStore entry — the common case: 3.7% of the national catalog did on 2026-08-17 — this returns a successful result saying so, with the download URL and the name of the tool that can read the file, rather than an error. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "description": "Columns to return. Empty or absent returns all.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "filters": {
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "Exact-match column filters, as `{\"column\": \"value\"}`, by the column names this tool\nreturns. A control character in a name is shown, and accepted, written `\\u{82}`,\nhere and in `fields` and `sort`.\n\nCKAN's DataStore supports equality and full text only: no comparisons. Its SQL\nendpoint would add them and is not used by design: SQL written by a model is an\ninjection surface.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "limit": {
+          "default": 50,
+          "description": "Rows to return, 1–500. Defaults to 50.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Rows to skip.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "portal": {
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "enum": [
+            "data-gov-tn",
+            "agridata",
+            "transport",
+            "openculture",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "query": {
+          "description": "Full-text search within the resource, in the language of its rows, usually\nFrench or Arabic: translate an English word first.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource_id": {
+          "description": "Resource UUID, from `get_dataset_metadata`.",
+          "type": "string"
+        },
+        "sort": {
+          "description": "Sort expression, such as `annee desc`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "resource_id"
+      ],
+      "type": "object"
+    },
+    "name": "query_tabular_dataset",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "oneOf": [
+            {
+              "properties": {
+                "columns": {
+                  "items": {
+                    "properties": {
+                      "datastore_type": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "datastore_type"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "next_offset": {
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "outcome": {
+                  "const": "rows",
+                  "type": "string"
+                },
+                "returned": {
+                  "format": "uint",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "rows": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "total": {
+                  "format": "uint64",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "outcome",
+                "columns",
+                "rows",
+                "returned"
+              ],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "download_url": {
+                  "type": "string"
+                },
+                "format": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "next_step": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "const": "not_queryable",
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "outcome",
+                "reason",
+                "download_url",
+                "next_step"
+              ],
+              "type": "object"
+            }
+          ],
+          "properties": {
+            "portal": {
+              "enum": [
+                "data-gov-tn",
+                "agridata",
+                "transport",
+                "openculture"
+              ],
+              "type": "string"
+            },
+            "resource_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "portal",
+            "resource_id"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Query a tabular dataset"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Read a PDF resource"
+    },
+    "description": "Extract the text of a PDF resource, page by page. Most Tunisian government PDFs are reports, decrees and price lists with a real text layer — 23 of 35 sampled on 2026-12-07 — and this reads those. A PDF that is a scanned image is refused with a clear reason rather than returned empty, because there is no text in it to find. Use read_tabular_resource for XLSX, XLS and CSV. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "from_page": {
+          "description": "The page to start from, from 1: the `next_page` a result gave. Defaults to 1.",
+          "maximum": 4294967295,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "pages": {
+          "default": 10,
+          "description": "Pages to return, 1–50. Defaults to 10.\n\nSmall by default because a page of a government report is far more text\nthan a row of a table, and the budget is the model's context.",
+          "maximum": 50,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "portal": {
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "enum": [
+            "data-gov-tn",
+            "agridata",
+            "transport",
+            "openculture",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource_id": {
+          "description": "Resource UUID, from `get_dataset_metadata`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resource_id"
+      ],
+      "type": "object"
+    },
+    "name": "read_pdf_resource",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "from_page": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "next_page": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "pages": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "portal": {
+              "enum": [
+                "data-gov-tn",
+                "agridata",
+                "transport",
+                "openculture"
+              ],
+              "type": "string"
+            },
+            "resource_id": {
+              "type": "string"
+            },
+            "returned": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "source_url": {
+              "type": "string"
+            },
+            "total_pages": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "portal",
+            "resource_id",
+            "pages",
+            "from_page",
+            "returned",
+            "total_pages",
+            "source_url"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Read a PDF resource"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Read a tabular resource"
+    },
+    "description": "Download a resource file and return typed rows. Most of the catalog is read this way: XLSX, CSV and XLS resources far outnumber DataStore-backed ones. Column types are inferred from the data, and results say when the header row is uncertain, when rows or cells were cut, when a CSV separator or character set was guessed, when a number written with a comma and three digits reads two ways (it stays text), and when a workbook date cell holds no date. For a PDF, use `read_pdf_resource`; other formats are refused. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "default": 50,
+          "description": "Rows to return, 1–500. Defaults to 50.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Rows to skip.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "portal": {
+          "description": "Portal holding the resource. Omit for this server's default portal.\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "enum": [
+            "data-gov-tn",
+            "agridata",
+            "transport",
+            "openculture",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource_id": {
+          "description": "Resource UUID, from `get_dataset_metadata`.",
+          "type": "string"
+        },
+        "sheet": {
+          "description": "Sheet to read, for a workbook, matched ignoring case. Omitted, the first sheet\nwith rows is read, and the result lists the others in `sheets`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "resource_id"
+      ],
+      "type": "object"
+    },
+    "name": "read_tabular_resource",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "columns": {
+              "items": {
+                "properties": {
+                  "inferred_type": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "inferred_type"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "format": {
+              "type": "string"
+            },
+            "header_confidence": {
+              "type": "string"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "portal": {
+              "enum": [
+                "data-gov-tn",
+                "agridata",
+                "transport",
+                "openculture"
+              ],
+              "type": "string"
+            },
+            "resource_id": {
+              "type": "string"
+            },
+            "returned": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "rows": {
+              "items": {
+                "items": true,
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "sheet": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sheets": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "source_url": {
+              "type": "string"
+            },
+            "total_rows_parsed": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "portal",
+            "resource_id",
+            "format",
+            "columns",
+            "rows",
+            "returned",
+            "total_rows_parsed",
+            "header_confidence",
+            "source_url"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Read a tabular resource"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Search open-data datasets"
+    },
+    "description": "Search Tunisian government open data by free text, across every portal this server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic titles, descriptions and tags. Generic entry point, for clients that can only call `search` and `fetch`. Portals that failed or timed out, or held more matches than returned, are named in `source_status` and `caveats`; if none answers it is a retryable error. Every other tool returns more: typed fields, coverage caveats and portal provenance. Prefer them when you can call them. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "description": "What to look for. Matches French and Arabic titles, descriptions and tags, so\nwrite it in French or Arabic, translating an English query first: `eau`, not\n`water`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "search",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "detail": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "tag": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tag",
+              "reason",
+              "detail"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "results": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "portal": {
+                "default": "",
+                "type": "string"
+              },
+              "retrieved_at": {
+                "default": "",
+                "type": "string"
+              },
+              "terms": {
+                "default": {
+                  "derived": false,
+                  "licence": null,
+                  "period_end": null,
+                  "period_start": null,
+                  "producer": null,
+                  "source_updated_at": null,
+                  "update_frequency": null
+                },
+                "properties": {
+                  "conditions_text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "derived": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "licence": {
+                    "default": null,
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "stated": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "url": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "stated",
+                      "id",
+                      "title",
+                      "url"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "period_end": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "period_start": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "producer": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "source_updated_at": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "terms_ref": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "terms_refs": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "terms_review_status": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "update_frequency": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "producer",
+                  "licence",
+                  "source_updated_at",
+                  "period_start",
+                  "period_end",
+                  "update_frequency",
+                  "derived"
+                ],
+                "type": "object"
+              },
+              "text": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "text",
+              "terms",
+              "portal",
+              "retrieved_at"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source_status": {
+          "items": {
+            "properties": {
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "answered",
+                  "no_data",
+                  "failed",
+                  "timed_out",
+                  "refused"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "status"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "results"
+      ],
+      "type": "object"
+    },
+    "title": "Search open-data datasets"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+      "title": "Search Tunisian open data"
+    },
+    "description": "Search Tunisian government open data by free text and filters. The query matches French and Arabic titles, descriptions and tags. Filters cover theme, resource format, geographic scope and update frequency. Results say how many resources of each dataset are DataStore-queryable, which decides how to read them next. Spatial and temporal filters are sparsely populated on the national catalog and unmeasured on the other three; any result using one carries a caveat saying which of those it is. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "datastore_only": {
+          "description": "Keep only datasets with at least one DataStore-queryable resource.\n\nApplied to the returned page, not in the query — CKAN does not index\n`datastore_active` — so it narrows the page rather than the search.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "format": {
+          "description": "Resource format, such as `CSV`, `XLSX` or `XLS`. Matches datasets\nhaving at least one resource in that format.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "default": 10,
+          "description": "Results per page, 1–50. Defaults to 10.",
+          "maximum": 50,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "description": "Offset for paging. Defaults to 0.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "organization": {
+          "description": "Publisher slug from `list_organizations`, for example `ministere-industrie`.\nKeeps only that publisher's datasets.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "portal": {
+          "description": "Portal to search. Omit for this server's default portal (the national\ncatalog, which harvests the sector portals, where the server has it).\n\nA portal in the CKAN family.\n\nValues: `data-gov-tn` — The national catalog. Largest, and the one that harvests the others; `agridata` — Agriculture. Small catalog, but by far the best DataStore coverage; `transport` — Transport; `openculture` — Culture. **Plaintext HTTP only** — it serves no HTTPS at all.",
+          "enum": [
+            "data-gov-tn",
+            "agridata",
+            "transport",
+            "openculture",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "query": {
+          "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together. The portals treat accents inconsistently —\n`pêche` and `peche` find different datasets — so a common catalogue word\nis searched under every spelling the catalogues use, listed in the\nresult's `spellings_searched`; write accents where you know them. Write it in\nFrench or Arabic, translating English first: `eau` or `مياه`, not `water`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "spatial_level": {
+          "description": "Geographic level, lowercase English such as `national`. Present on ~7.2% of the\nnational catalog's datasets in 2026-08; unmeasured elsewhere.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "spatial_name": {
+          "description": "Geographic name, matched exactly as the publisher wrote it: mostly French in the\npublisher's own spelling on 2026-12-11 (`Mednine`, `Kbelli`), Arabic for\nnationwide scope. A governorate is matched under its French and Arabic names and the\nspellings the catalogue used on 2026-12-11; a dataset filed under any other spelling\nis not found. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage on the other three portals is\nunmeasured — see the caveat any filtered result carries.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "description": "Tags, written exactly as `get_dataset_metadata` shows them: case and accents\ncount. A dataset must carry every one given. At most 10.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "temporal_frequency": {
+          "description": "Update frequency, such as `monthly` or `annual`. Present on ~21.7% of the national\ncatalog's datasets in 2026-08; unmeasured elsewhere.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "theme": {
+          "description": "Theme slug from `list_themes`, for example\n`agriculture-ressources-hydrauliques-et-peche-maritime`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "name": "search_tunisian_open_data",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caveats": {
+          "items": {
+            "properties": {
+              "caveat": {
+                "enum": [
+                  "stale",
+                  "truncated",
+                  "uncertain_header",
+                  "partial_coverage",
+                  "plaintext_transport",
+                  "portal_sourced_text"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "caveat"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "data": {
+          "properties": {
+            "datasets": {
+              "items": {
+                "properties": {
+                  "datastore_resource_count": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "formats": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "last_modified": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "organization": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "page_url": {
+                    "type": "string"
+                  },
+                  "portal": {
+                    "enum": [
+                      "data-gov-tn",
+                      "agridata",
+                      "transport",
+                      "openculture"
+                    ],
+                    "type": "string"
+                  },
+                  "resource_count": {
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "spatial_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "temporal_frequency": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "terms": {
+                    "properties": {
+                      "conditions_text": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "derived": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "licence": {
+                        "default": null,
+                        "properties": {
+                          "id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "stated": {
+                            "type": "boolean"
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "stated",
+                          "id",
+                          "title",
+                          "url"
+                        ],
+                        "type": [
+                          "object",
+                          "null"
+                        ]
+                      },
+                      "period_end": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "period_start": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "producer": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "source_updated_at": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "terms_ref": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "terms_refs": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "terms_review_status": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "update_frequency": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "producer",
+                      "licence",
+                      "source_updated_at",
+                      "period_start",
+                      "period_end",
+                      "update_frequency",
+                      "derived"
+                    ],
+                    "type": "object"
+                  },
+                  "themes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "title_ar": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "portal",
+                  "name",
+                  "id",
+                  "page_url",
+                  "title",
+                  "themes",
+                  "formats",
+                  "resource_count",
+                  "datastore_resource_count",
+                  "terms"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "next_offset": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "portal": {
+              "enum": [
+                "data-gov-tn",
+                "agridata",
+                "transport",
+                "openculture"
+              ],
+              "type": "string"
+            },
+            "returned": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "spellings_searched": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "total_matched": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "portal",
+            "total_matched",
+            "returned",
+            "datasets"
+          ],
+          "type": "object"
+        },
+        "field_classes": {
+          "items": {
+            "properties": {
+              "class": {
+                "enum": [
+                  "source",
+                  "transformed",
+                  "calculated",
+                  "merged"
+                ],
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source": {
+          "properties": {
+            "portal": {
+              "type": "string"
+            },
+            "retrieved_at": {
+              "type": "string"
+            },
+            "terms": {
+              "default": {
+                "derived": false,
+                "licence": null,
+                "period_end": null,
+                "period_start": null,
+                "producer": null,
+                "source_updated_at": null,
+                "update_frequency": null
+              },
+              "properties": {
+                "conditions_text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "derived": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "licence": {
+                  "default": null,
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stated": {
+                      "type": "boolean"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stated",
+                    "id",
+                    "title",
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "period_end": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "period_start": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "producer": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source_updated_at": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terms_refs": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "terms_review_status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "update_frequency": {
+                  "default": null,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "producer",
+                "licence",
+                "source_updated_at",
+                "period_start",
+                "period_end",
+                "update_frequency",
+                "derived"
+              ],
+              "type": "object"
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "retrieved_at",
+            "terms"
+          ],
+          "type": "object"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "source"
+      ],
+      "type": "object"
+    },
+    "title": "Search Tunisian open data"
+  }
+]

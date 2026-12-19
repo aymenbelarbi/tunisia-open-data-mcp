@@ -11,7 +11,9 @@
 # run when it fails:
 #
 #   1. the working tree is clean (a release is of a commit, not of a tree plus edits);
-#   2. the version is the workspace version and has changelog notes (check-release-tag.sh);
+#   2. the version is the workspace version and has changelog notes (check-release-tag.sh), and
+#      every change to the tool contract since the previous release has its Breaking or
+#      Deprecated entry (check-contract-change.sh);
 #   3. ./scripts/ci-local.sh passes, every step, the security scan included;
 #   4. each supported target is built with `--locked` by package-release.sh;
 #   5. each built server binary is smoke-tested: it starts, answers `initialize` and
@@ -83,6 +85,19 @@ COMMIT="$(git rev-parse HEAD)" || die "not a git repository"
 #    refuses a version whose tag already exists.
 TAG_MESSAGE="$("$ROOT/scripts/check-release-tag.sh" "$VERSION")" || die "check-release-tag.sh refused $VERSION"
 echo "==> Version $VERSION: $TAG_MESSAGE"
+
+# The contract against the previous release. A comparison that could not be made (the first
+# release, or a clone without the previous release's commit) is not a failure, and is not hidden:
+# it is printed and written in the manifest.
+CONTRACT_LINE="compared with the previous release; every change has its changelog entry"
+CONTRACT_OUT="$("$ROOT/scripts/check-contract-change.sh" --release "$VERSION" 2>&1)"
+CONTRACT_RC=$?
+printf '%s\n' "$CONTRACT_OUT"
+case "$CONTRACT_RC" in
+  0) ;;
+  3) CONTRACT_LINE="NOT COMPARED (no previous release to compare with): $(printf '%s\n' "$CONTRACT_OUT" | sed -n 's/^check-contract-change: SKIPPED: //p' | head -n 1)" ;;
+  *) die "check-contract-change.sh failed: a change to the tool contract has no changelog entry (see above)" ;;
+esac
 
 if [ -e "$OUT" ] && [ -n "$(ls -A "$OUT" 2>/dev/null)" ]; then
   die "$OUT already holds files; a release folder is never reused"
@@ -243,6 +258,7 @@ required_missed=$(( ${#NOT_BUILT[@]} - OPTIONAL_MISSED ))
   echo "commit: $COMMIT"
   echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ) on $(uname -sm)"
   echo "gate: $GATE"
+  echo "tool contract: $CONTRACT_LINE"
   echo "smoke test isolation: $ISOLATION"
   echo "release page notes: $NOTES_LINE"
   echo "releasable: $RELEASABLE${REASONS:+ ($(IFS=';'; echo "${REASONS[*]}" | sed 's/;/; /g'))}"

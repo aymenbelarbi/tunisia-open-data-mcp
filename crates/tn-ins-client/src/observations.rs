@@ -1182,6 +1182,14 @@ pub struct AttributedLine {
     /// `RDS_DICT_REGIONS_NSO` to `Tunisie`.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     coordinate_labels: BTreeMap<String, String>,
+    /// The institute's code for the governorate the region coordinate names, from the
+    /// gazetteer (#224). Absent when the region is not one of the 24 governorates (`0` is
+    /// Tunisia), or the series has no region coordinate.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    region_ins_code: Option<&'static str>,
+    /// The ISO 3166-2:TN code of that governorate, from the same gazetteer row.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    region_iso_code: Option<&'static str>,
     /// How often.
     frequency: Frequency,
     /// The values, oldest first when every period reads as `yyyy` or `m.yyyy`; otherwise
@@ -1328,6 +1336,9 @@ pub struct IndicatorAttribution {
     pub unit: Option<String>,
 }
 
+/// The region dimension's id: its element keys for governorates are the gazetteer's INS codes.
+const REGION_DIMENSION: &str = "RDS_DICT_REGIONS_NSO";
+
 /// Element names for the coordinates of a result: `(dimension id, element key)` to name.
 pub type CoordinateLabels = BTreeMap<(String, String), String>;
 
@@ -1434,6 +1445,12 @@ impl AttributedSeries {
                 raw_value: value.is_none().then(|| clean.text(&observation.raw_value)),
             };
 
+            // The key is the one the region dimension itself uses; the gazetteer's INS codes
+            // are those keys (#224).
+            let region = observation
+                .coordinates
+                .get(REGION_DIMENSION)
+                .and_then(|key| tn_mcp_common::governorate_by_ins_code(key));
             let group = (
                 key.clone(),
                 coordinates.clone().into_iter().collect(),
@@ -1456,6 +1473,8 @@ impl AttributedSeries {
                         .as_deref()
                         .and_then(currency_of_unit)
                         .is_some_and(|(_, sub)| sub),
+                    region_ins_code: region.map(|g| g.ins_code),
+                    region_iso_code: region.map(|g| g.iso_code),
                     coordinates,
                     coordinate_labels,
                     frequency,
@@ -1642,6 +1661,39 @@ mod attribution_tests {
             !json.contains("0000000000"),
             "a raw value that parsed is repeated beside its number"
         );
+    }
+
+    /// #224: a series for a governorate carries the gazetteer's two codes, a national series
+    /// carries none, and the key is looked up in the region dimension only.
+    #[test]
+    fn a_governorate_series_carries_its_gazetteer_codes() {
+        let xml = SERIES.replacen(
+            "RDS_DICT_REGIONS_NSO=\"0\">9031580",
+            "RDS_DICT_REGIONS_NSO=\"34\">9031580",
+            1,
+        );
+        let attributed = super::AttributedSeries::build(
+            parse_series(&xml).unwrap(),
+            DIM,
+            &known(),
+            &CoordinateLabels::new(),
+            &mut tn_mcp_security::Sanitiser::default(),
+        )
+        .unwrap();
+        let json = serde_json::to_value(&attributed).unwrap();
+        let lines = json.as_array().unwrap();
+        let sfax = lines
+            .iter()
+            .find(|l| l.pointer("/coordinates/RDS_DICT_REGIONS_NSO") == Some(&"34".into()))
+            .expect("the Sfax series");
+        assert_eq!(sfax.get("region_ins_code"), Some(&"34".into()));
+        assert_eq!(sfax.get("region_iso_code"), Some(&"TN-61".into()));
+        let national = lines
+            .iter()
+            .find(|l| l.pointer("/coordinates/RDS_DICT_REGIONS_NSO") == Some(&"0".into()))
+            .expect("the national series");
+        assert!(national.get("region_ins_code").is_none());
+        assert!(national.get("region_iso_code").is_none());
     }
 
     /// Each combination of the other coordinates is its own series, named where the

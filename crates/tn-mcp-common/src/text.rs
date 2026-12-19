@@ -141,6 +141,16 @@ pub fn no_match_caveat(query: &str) -> Option<crate::Caveat> {
 ///
 /// And the French ligatures `œ` and `æ` become `oe` and `ae`, so `cœur` meets `coeur`.
 ///
+/// # Unicode normalisation (#229)
+///
+/// Before those rules, input is normalised: decomposed accents (a base letter and a combining
+/// mark) lose the mark like their precomposed forms do; no-break, thin, narrow and ideographic
+/// spaces become a space; hidden format characters (zero-width space, soft hyphen) are dropped; full-width
+/// ASCII becomes ASCII; Arabic Presentation Forms-B become their letters (the lam-alef
+/// ligatures two letters); the modifier apostrophe and both single quotation marks become
+/// `'`; and the Tunisian gaf `ڨ` (U+06A8) becomes `ق`, a lossy merge that makes `ڨابس` Gabès.
+/// Every rule, whether it is lossy and why is in `docs/07-reference/fold-rules.md`.
+///
 /// None of this is a spelling correction; it is the variance a French or Arabic reader
 /// would not call a different word. Both sides of a comparison go through it.
 ///
@@ -175,7 +185,13 @@ pub fn no_match_caveat(query: &str) -> Option<crate::Caveat> {
 #[must_use]
 pub fn fold(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    for c in text.trim().chars().flat_map(char::to_lowercase) {
+    let mut chars = text.chars().flat_map(normalise).collect::<Vec<char>>();
+    // Spaces from the pre-pass can lead or trail: trimmed here, as the original did.
+    let trimmed = {
+        let s: String = chars.drain(..).collect();
+        s.trim().to_owned()
+    };
+    for c in trimmed.chars().flat_map(char::to_lowercase) {
         let mapped = match c {
             'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
             'é' | 'è' | 'ê' | 'ë' => 'e',
@@ -201,6 +217,9 @@ pub fn fold(text: &str) -> String {
                 out.push_str("ae");
                 continue;
             }
+            // A combining mark that lowercasing itself makes: `İ` lowercases to `i` and U+0307.
+            // Dropped here too so that a second fold changes nothing.
+            '\u{0300}'..='\u{036F}' => continue,
             // Arabic vowel marks, the superscript alef and tatweel carry no letter.
             '\u{064B}'..='\u{065F}' | '\u{0670}' | '\u{0640}' => continue,
             'أ' | 'إ' | 'آ' | 'ٱ' => 'ا',
@@ -216,6 +235,96 @@ pub fn fold(text: &str) -> String {
         out.push(mapped);
     }
     out
+}
+
+/// The Unicode normalisation `fold` applies before its letter rules (#229), one character in,
+/// zero or more out. Each rule is in `docs/07-reference/fold-rules.md`, marked lossless or
+/// lossy. Written by hand rather than with a normalisation crate: the cases a Tunisian caller
+/// meets are few, and a dependency would add supply-chain surface for the rest of Unicode.
+fn normalise(c: char) -> impl Iterator<Item = char> {
+    let one = |c: char| -> (Option<char>, Option<char>) { (Some(c), None) };
+    let (first, second) = match c {
+        // Combining marks (U+0300-U+036F): a decomposed accent folds as the precomposed
+        // letter does, which loses the accent. The same loss `é` to `e` already has.
+        '\u{0300}'..='\u{036F}' => (None, None),
+        // Invisible format characters (zero-width space, the BOM, the soft hyphen, bidirectional
+        // overrides and the rest of the family's one list) are not part of a name.
+        c if tn_mcp_security::is_hidden_format(c) => (None, None),
+        // Space variants: no-break, en and em spaces, thin, narrow no-break, ideographic.
+        '\u{00A0}'
+        | '\u{1680}'
+        | '\u{2000}'..='\u{200A}'
+        | '\u{202F}'
+        | '\u{205F}'
+        | '\u{3000}' => one(' '),
+        // Full-width ASCII (U+FF01-U+FF5E) is the ASCII character 0xFEE0 below.
+        '\u{FF01}'..='\u{FF5E}' => {
+            one(char::from_u32(u32::from(c).saturating_sub(0xFEE0)).unwrap_or(c))
+        }
+        // Apostrophes: the modifier letter and both single quotation marks.
+        '\u{02BC}' | '\u{2018}' | '\u{2019}' => one('\''),
+        // The Tunisian gaf is written with the qaf's letter in the national spelling.
+        '\u{06A8}' => one('\u{0642}'),
+        '\u{FB8E}'..='\u{FB91}' => one('\u{0643}'),
+        '\u{FBFC}'..='\u{FBFF}' => one('\u{064A}'),
+        '\u{FE70}'..='\u{FEFC}' => presentation(c),
+        other => one(other),
+    };
+    first.into_iter().chain(second)
+}
+
+/// The letters an Arabic Presentation Forms-B character stands for (U+FE70-U+FEFC): the
+/// isolated, final, initial and medial shapes of one letter, and the lam-alef ligatures,
+/// which are two letters. The letter rules of `fold` then unify hamza and alef variants.
+fn presentation(c: char) -> (Option<char>, Option<char>) {
+    // Lam-alef ligatures (U+FEF5-U+FEFC) are lam plus an alef.
+    let lam_alef = |alef: char| (Some('\u{0644}'), Some(alef));
+    let code = u32::from(c);
+    let letter = |u: u32| (char::from_u32(u), None);
+    match code {
+        0xFE70..=0xFE7F => (None, None), // spacing vowel marks: dropped like the combining ones
+        0xFE80 => letter(0x0621),
+        0xFE81..=0xFE82 => letter(0x0622),
+        0xFE83..=0xFE84 => letter(0x0623),
+        0xFE85..=0xFE86 => letter(0x0624),
+        0xFE87..=0xFE88 => letter(0x0625),
+        0xFE89..=0xFE8C => letter(0x0626),
+        0xFE8D..=0xFE8E => letter(0x0627),
+        0xFE8F..=0xFE92 => letter(0x0628),
+        0xFE93..=0xFE94 => letter(0x0629),
+        0xFE95..=0xFE98 => letter(0x062A),
+        0xFE99..=0xFE9C => letter(0x062B),
+        0xFE9D..=0xFEA0 => letter(0x062C),
+        0xFEA1..=0xFEA4 => letter(0x062D),
+        0xFEA5..=0xFEA8 => letter(0x062E),
+        0xFEA9..=0xFEAA => letter(0x062F),
+        0xFEAB..=0xFEAC => letter(0x0630),
+        0xFEAD..=0xFEAE => letter(0x0631),
+        0xFEAF..=0xFEB0 => letter(0x0632),
+        0xFEB1..=0xFEB4 => letter(0x0633),
+        0xFEB5..=0xFEB8 => letter(0x0634),
+        0xFEB9..=0xFEBC => letter(0x0635),
+        0xFEBD..=0xFEC0 => letter(0x0636),
+        0xFEC1..=0xFEC4 => letter(0x0637),
+        0xFEC5..=0xFEC8 => letter(0x0638),
+        0xFEC9..=0xFECC => letter(0x0639),
+        0xFECD..=0xFED0 => letter(0x063A),
+        0xFED1..=0xFED4 => letter(0x0641),
+        0xFED5..=0xFED8 => letter(0x0642),
+        0xFED9..=0xFEDC => letter(0x0643),
+        0xFEDD..=0xFEE0 => letter(0x0644),
+        0xFEE1..=0xFEE4 => letter(0x0645),
+        0xFEE5..=0xFEE8 => letter(0x0646),
+        0xFEE9..=0xFEEC => letter(0x0647),
+        0xFEED..=0xFEEE => letter(0x0648),
+        0xFEEF..=0xFEF0 => letter(0x0649),
+        0xFEF1..=0xFEF4 => letter(0x064A),
+        0xFEF5..=0xFEF6 => lam_alef('\u{0622}'),
+        0xFEF7..=0xFEF8 => lam_alef('\u{0623}'),
+        0xFEF9..=0xFEFA => lam_alef('\u{0625}'),
+        0xFEFB..=0xFEFC => lam_alef('\u{0627}'),
+        _ => (Some(c), None),
+    }
 }
 
 /// The ASCII digit at `c`'s distance from `zero`, which callers keep within 0–9.
@@ -306,6 +415,71 @@ mod tests {
         assert_eq!(fold("  Sfax "), "sfax");
     }
 
+    /// #229: decomposed accents, space variants, full-width Latin, Arabic presentation forms
+    /// and apostrophe variants fold to the key of their canonical form.
+    #[test]
+    fn unicode_variants_fold_to_their_canonical_form() {
+        for (variant, canonical) in [
+            // NFD: base letter and combining accent.
+            ("Gabe\u{0300}s", "Gabès"),
+            ("Be\u{0301}ja", "Béja"),
+            ("Ke\u{0301}bili", "Kébili"),
+            ("c\u{0327}a", "ça"),
+            // Non-breaking and other spaces inside a name.
+            ("Sidi\u{00A0}Bouzid", "Sidi Bouzid"),
+            ("Sidi\u{2009}Bouzid", "Sidi Bouzid"),
+            ("Sidi\u{202F}Bouzid", "Sidi Bouzid"),
+            ("Sidi\u{3000}Bouzid", "Sidi Bouzid"),
+            ("\u{00A0}Sfax\u{00A0}", "Sfax"),
+            // Zero-width space and the soft hyphen.
+            ("Sf\u{200B}ax", "Sfax"),
+            ("Sf\u{00AD}ax", "Sfax"),
+            // Full-width Latin and digits.
+            ("\u{FF33}\u{FF46}\u{FF41}\u{FF58}", "Sfax"),
+            ("\u{FF12}\u{FF10}\u{FF12}\u{FF14}", "2024"),
+            // Arabic presentation forms: the lam-alef ligature and isolated and medial letters.
+            ("\u{FEFB}", "\u{0644}\u{0627}"),
+            ("\u{FEF5}", "\u{0644}\u{0627}"),
+            ("\u{FED5}\u{FE92}\u{FEE6}", "\u{0642}\u{0628}\u{0646}"),
+            ("\u{FEB3}\u{FEE8}\u{FE92}", "\u{0633}\u{0646}\u{0628}"),
+            // Apostrophes: the modifier letter, the right and left single quotation marks.
+            ("L\u{02BC}Ariana", "L'Ariana"),
+            ("L\u{2019}Ariana", "L'Ariana"),
+            ("L\u{2018}Ariana", "L'Ariana"),
+            // The Tunisian gaf is folded to qaf, a lossy merge (docs/07-reference/fold-rules.md).
+            (
+                "\u{06A8}\u{0627}\u{0628}\u{0633}",
+                "\u{0642}\u{0627}\u{0628}\u{0633}",
+            ),
+        ] {
+            assert_eq!(
+                fold(variant),
+                fold(canonical),
+                "{variant:?} vs {canonical:?}"
+            );
+        }
+        assert_eq!(fold("Gabe\u{0300}s"), "gabes");
+        assert_eq!(fold("\u{FEFB}"), "\u{0644}\u{0627}");
+    }
+
+    /// #229: display text is never altered, and the new rules are idempotent.
+    #[test]
+    fn the_new_rules_are_idempotent() {
+        for input in [
+            "Gabe\u{0300}s",
+            "Sidi\u{00A0}Bouzid",
+            "\u{FF33}fax",
+            "\u{FEFB}\u{FED5}",
+            "L\u{02BC}Ariana",
+            "\u{06A8}\u{0627}\u{0628}\u{0633}",
+            "e\u{0301}\u{0301}",
+            "\u{FDF2}",
+        ] {
+            let once = fold(input);
+            assert_eq!(fold(&once), once, "{input:?}");
+        }
+    }
+
     #[test]
     fn folding_is_idempotent() {
         // It is applied to both sides of a comparison, sometimes to a value
@@ -319,6 +493,13 @@ mod tests {
             "مَدِينَة",
             "Cœur",
             "٢٠٢٤",
+            // #229: decomposed accents, NBSP, full-width, presentation forms, apostrophes, gaf.
+            "Gabe\u{0300}s",
+            "Sidi\u{00A0}Bouzid",
+            "\u{FF33}\u{FF46}\u{FF41}\u{FF58}",
+            "\u{FEFB}",
+            "L\u{02BC}Ariana",
+            "\u{06A8}\u{0627}\u{0628}\u{0633}",
         ] {
             let once = fold(input);
             assert_eq!(fold(&once), once, "folding {input:?} twice changed it");
@@ -712,5 +893,29 @@ mod accent_variant_tests {
     fn a_word_with_no_accentable_letter_has_no_variants() {
         assert!(accent_variants("").is_empty());
         assert!(accent_variants("SMSA").is_empty());
+    }
+
+    /// #229: no single character, alone or between letters or before a combining accent, changes
+    /// when folded a second time (`İ` lowercases to a letter and a combining dot).
+    #[test]
+    fn every_char_folds_idempotently() {
+        let mut bad = Vec::new();
+        for u in 0u32..0x2FFFF {
+            if let Some(c) = char::from_u32(u) {
+                for s in [c.to_string(), format!("a{c}b"), format!("{c}\u{0301}")] {
+                    let once = fold(&s);
+                    if fold(&once) != once {
+                        bad.push(format!("U+{u:04X}"));
+                        break;
+                    }
+                }
+            }
+        }
+        assert!(
+            bad.is_empty(),
+            "{} {:?}",
+            bad.len(),
+            bad.iter().take(30).collect::<Vec<_>>()
+        );
     }
 }

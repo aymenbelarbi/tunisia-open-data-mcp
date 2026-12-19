@@ -96,6 +96,9 @@ pub use server::{
     CkanMcpServer, DatasetArgs, DatasetDetail, OrganizationList, PortalArgs, PortalReport,
     Reachability, ResourceArgs, ResourceSchema, SchemaField, ThemeList,
 };
-pub use taxi::{TaxiArgs, TaxiLine, TaxiLines, find_lines as find_taxi_lines};
+pub use taxi::{
+    TaxiArgs, TaxiLine, TaxiLines, derived_field_inventory as taxi_field_inventory,
+    find_lines as find_taxi_lines,
+};
 /// Transport selection, re-exported so the CKAN binaries need one import.
 pub use tn_mcp_remote::Transport;

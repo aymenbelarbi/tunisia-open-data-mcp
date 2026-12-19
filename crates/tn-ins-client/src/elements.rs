@@ -191,7 +191,8 @@ impl Element {
     /// Every node in this subtree, in the order [`Element::walk`] gives, without paths.
     ///
     /// For the lookups that need no path: linear in the tree's size whatever its depth.
-    fn nodes(&self) -> Vec<&Self> {
+    #[must_use]
+    pub fn nodes(&self) -> Vec<&Self> {
         let mut out = Vec::new();
         let mut pending: Vec<&Self> = vec![self];
         while let Some(element) = pending.pop() {
@@ -318,6 +319,23 @@ pub struct Match {
     pub measurable: bool,
     /// Where its numbers come from.
     pub attribution: Attribution,
+    /// The institute's governorate code, when this element is one of the 24 governorates of
+    /// the gazetteer (#224): the element's key, confirmed by the gazetteer and by the ISO
+    /// attribute the element carries. Absent for every other element.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ins_code: Option<String>,
+    /// The ISO 3166-2:TN code of that governorate, as the element's `ISO` attribute states it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub iso_code: Option<String>,
+}
+
+/// The gazetteer's governorate for an element, when its key and its `ISO` attribute both say so.
+///
+/// Both, because a key alone is only a number in some dimension: `11` names Tunis in the
+/// region dimension and may name anything elsewhere. The attribute exists only on regions.
+fn governorate_of(element: &Element) -> Option<&'static tn_mcp_common::Governorate> {
+    let iso = element.iso.as_deref()?;
+    tn_mcp_common::governorate_by_ins_code(&element.key).filter(|g| g.iso_code == iso)
 }
 
 impl DimensionElements {
@@ -384,6 +402,8 @@ impl DimensionElements {
                         path: path.join(" > "),
                         measurable: element.is_measurable(),
                         attribution: element.attribution.clone(),
+                        ins_code: governorate_of(element).map(|g| g.ins_code.to_owned()),
+                        iso_code: governorate_of(element).map(|g| g.iso_code.to_owned()),
                     },
                 ));
             }
@@ -1048,6 +1068,45 @@ mod tests {
         };
         assert!(!attribution.has_source());
         assert_eq!(attribution.describe(), "Source: not stated by the portal");
+    }
+
+    /// #224: a region hit that is one of the 24 governorates carries the institute's code and
+    /// the ISO code; the country, a delegation and an indicator carry none; and every one of
+    /// the 24 recorded governorate elements agrees with the gazetteer.
+    #[test]
+    fn a_governorate_hit_carries_its_codes_and_nothing_else_does() {
+        let regions = regions();
+        let sfax = regions.search("Gouvernorat de Sfax", 5).matches;
+        let hit = sfax.first().expect("Sfax is found");
+        assert_eq!(hit.key, "34");
+        assert_eq!(hit.ins_code.as_deref(), Some("34"));
+        assert_eq!(hit.iso_code.as_deref(), Some("TN-61"));
+        let mut coded = 0;
+        for element in regions.roots.iter().flat_map(Element::nodes) {
+            if let Some(g) = governorate_of(element) {
+                coded += 1;
+                assert_eq!(Some(g.ins_code), Some(element.key.as_str()));
+                assert_eq!(Some(g.iso_code), element.iso.as_deref());
+            } else {
+                assert!(
+                    !element.name.starts_with("Gouvernorat"),
+                    "`{}` is a governorate the gazetteer does not match",
+                    element.name
+                );
+            }
+        }
+        assert_eq!(coded, 24);
+        for other in ["Tunisie", "Délégation de Carthage"] {
+            let hits = regions.search(other, 1).matches;
+            let hit = hits.first().expect("found");
+            assert_eq!(
+                (hit.ins_code.as_deref(), hit.iso_code.as_deref()),
+                (None, None)
+            );
+        }
+        let hits = indicators().search("agricole", 1).matches;
+        let indicator = hits.first().expect("found");
+        assert!(indicator.ins_code.is_none() && indicator.iso_code.is_none());
     }
 
     #[test]

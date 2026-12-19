@@ -124,6 +124,13 @@ pub struct IndicatorMatch {
     /// Unit of measure, when stated.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
+    /// The institute's governorate code, when the hit is one of the 24 governorates of the
+    /// region dimension (#224). Absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ins_code: Option<String>,
+    /// The ISO 3166-2:TN code of that governorate, as the portal's `ISO` attribute states it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub iso_code: Option<String>,
 }
 
 impl IndicatorMatch {
@@ -143,6 +150,8 @@ impl IndicatorMatch {
             measurable: m.measurable,
             attribution: clean.text(&m.attribution.describe()),
             unit: clean.optional(m.attribution.unit.as_deref()),
+            ins_code: m.ins_code,
+            iso_code: m.iso_code,
         }
     }
 }
@@ -306,6 +315,15 @@ pub(crate) const OBSERVATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)]
     (
         "series[].unit_is_subunit",
         tn_mcp_common::FieldClass::Transformed,
+    ),
+    // The gazetteer's codes for the region the series is for (#224), joined by the region key.
+    (
+        "series[].region_ins_code",
+        tn_mcp_common::FieldClass::Merged,
+    ),
+    (
+        "series[].region_iso_code",
+        tn_mcp_common::FieldClass::Merged,
     ),
 ];
 

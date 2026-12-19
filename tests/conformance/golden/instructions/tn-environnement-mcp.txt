@@ -1,0 +1,7 @@
+Tunisia's Ministry of Environment publishes seven data inventories, one per agency: ANGED (waste), ANPE (protection), APAL (coastline), BNG, CITET, ME (the ministry itself) and ONAS (sanitation).
+
+These are spreadsheets on a website, not an API. Each inventory lists what data that agency holds — it is a catalogue of holdings rather than the measurements themselves. `list_environment_inventories` lists the seven; `read_environment_inventory` reads one, by agency.
+
+The inventories are written in French and Arabic, and `search` matches agency acronyms and file names, not topics: translate an English request into the agency that covers it (waste is ANGED, sanitation ONAS, the coastline APAL) rather than searching the English word.
+
+If the ministry redesigns its page, this server reports a shape-change error rather than an empty list, because zero workbooks means the page changed and not that the agencies withdrew their data.

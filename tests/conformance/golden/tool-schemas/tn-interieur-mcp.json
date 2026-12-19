@@ -370,6 +370,18 @@
                       "null"
                     ]
                   },
+                  "ins_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "iso_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "latitude": {
                     "format": "double",
                     "type": [
@@ -390,6 +402,8 @@
                 },
                 "required": [
                   "name",
+                  "ins_code",
+                  "iso_code",
                   "also_spelled",
                   "delegation_names",
                   "delegations_listed",

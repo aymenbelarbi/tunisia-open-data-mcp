@@ -779,6 +779,18 @@
                     },
                     "type": "array"
                   },
+                  "region_ins_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "region_iso_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "unit": {
                     "type": [
                       "string",
@@ -1662,6 +1674,18 @@
                 "properties": {
                   "attribution": {
                     "type": "string"
+                  },
+                  "ins_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "iso_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "key": {
                     "type": "string"

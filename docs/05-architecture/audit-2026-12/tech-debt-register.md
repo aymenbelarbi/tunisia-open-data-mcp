@@ -1,5 +1,7 @@
 # Technical debt register: whole repository
 
+> The README was reorganised on 2026-12-19 (#405). The section numbers (`§ N`) and line numbers it is cited by below are those of the text of the audit date, and are kept as written. Install and connect steps are now in README sections 1 to 4, the tool and portal overview in `## The tools you will use most` and `## The portals`, configuration and remote mode under `## Configuration`, and per-tool detail in [`TOOL-REFERENCE.md`](../../04-ops-reference/TOOL-REFERENCE.md).
+
 <!-- refuted-endpoint-documented: this record cites the transport portal API host, which the unanchored pattern in check-docs.sh also matches, and quotes refuted endpoints only as evidence. -->
 
 Assessment of 2026-12-11 at commit `ce34489`. Each item is scored for impact, risk and effort from 1 to 5; priority is (impact + risk) × (6 − effort), so high-impact, low-effort work comes first. Items were re-checked by a second, adversarial reviewer and refuted items are not listed. Index: [README](README.md).

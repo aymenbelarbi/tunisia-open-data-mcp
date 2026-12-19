@@ -58,10 +58,11 @@ pub enum DriftSignal {
         /// Extensions present before and absent now. The dangerous direction.
         removed: Vec<String>,
     },
-    /// A resource id written into a `resources.toml` no longer resolves.
+    /// A resource id pinned in a server's source no longer resolves.
     ///
-    /// Portal-specific domain tools are built on these mappings, so a
-    /// disappeared id turns a working tool into one that always fails.
+    /// Portal-specific domain tools (the place listings of `tn-ckan-server`, which
+    /// emits this) are built on these pinned ids, so a disappeared id turns a working
+    /// tool into one that always fails. No `resources.toml` file is read.
     MappedResourceMissing {
         /// Portal identifier.
         portal: String,

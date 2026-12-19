@@ -29,6 +29,7 @@ fn declared() -> BTreeSet<String> {
     tn_ckan_server::place_field_inventory()
         .into_iter()
         .chain(tn_ckan_server::climate_field_inventory())
+        .chain(tn_ckan_server::taxi_field_inventory())
         .chain(tn_html_crawl::interior_field_inventory())
         .chain(tn_ins_client::ins_field_inventory())
         .map(|(tool, path, class)| format!("{tool} {path} {}", class.as_str()))

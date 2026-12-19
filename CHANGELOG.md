@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+### The CKAN server instructions name TSV, and the README says which client steps were not run (#411)
+
+The instructions a model reads on connect said `read_tabular_resource` reads CSV, XLSX and XLS files; they now name TSV too, which the tool has always read. The README says that the client menu paths and the `claude mcp add` flags were written from the vendors' documentation and not run, and no longer quotes a first-build time that was never measured. The dated audit records and the old setup note point at the reorganised README.
+
+### The golden contract record pins all eight binaries, their instructions and one recorded answer per tool family (#201)
+
+`tests/conformance/golden/tool-schemas/` now holds the whole tool objects (title, description, both schemas, annotations) of all eight binaries; the four single-portal ones, which were pinned by name only, have their own files. `golden/instructions/<binary>.txt` pins each binary's whole `instructions` string, and the new test `the_server_instructions_match_the_golden_record` names the first line that changed and the command that accepts it. `golden/recorded-answers/` holds one complete result envelope for each tool family (catalogue search, dataset metadata, INS, environment ministry, interior ministry), produced through a client from the recorded fixtures with only the loopback address and `retrieved_at` scrubbed, so a reworded caveat or warning fails `recorded_answers.rs`. All of it runs offline. No tool, schema or answer changed. `docs/01-program/TESTING-STRATEGY.md` says how a deliberate change updates the goldens, and that the diff is read in review rather than copied.
+
+### A change to the tool contract needs its changelog entry, and the gate checks it (#202)
+
+`docs/01-program/COMPATIBILITY.md` has a Deprecation convention: a deprecated tool or argument starts its description with `DEPRECATED since <version>: use <name>.` (or `no replacement.`), stays for at least one minor release, and is removed with a `### Breaking` entry in `CHANGELOG.md` that names the binary and the item in backticks and says what replaces it. `scripts/check-contract-change.sh` compares the golden contract record with the last release (read from the changelog headings, found by its tag or its `Cut version` commit) and fails for each removed tool, removed or retyped argument or output field, newly required argument and newly deprecated tool without its entry, and for a removal that never carried the marker. With no release to compare with it prints SKIPPED and says the contract was not compared. It runs in the CI job `contract` (so in `ci-local.sh`), in `release.yml` and in `release-local.sh`, whose manifest records the result. No tool changed.
+
+### `search` and `fetch` are held to the facts the typed tools return, and a new tool answers an overlap checklist (#217)
+
+`CONTRIBUTING.md` has an "Adding or changing a tool" checklist: which layer owns the tool, which existing tool it could be, the verb, the golden files that change, the contract fields it shares, and where it is documented. A new conformance test, `tests/conformance/tests/search_fetch_consistency.rs`, asks the generic `search` and `fetch` and the typed tools the same question of one recorded portal answer and fails when they disagree on the datasets, ids, titles, page links, terms, counts, resources, the harvested-copy caveat, the Arabic title on the interior server, or the window `search` asks a portal for. Three differences remain and are pinned and written in the tool reference: `search` asks each CKAN portal for ten datasets and says so when more matched, the interior and environment `search` return every match, and INS `search` reads cubes only. No tool or answer changed.
+
+### A versioned gazetteer gives each governorate its INS and ISO codes (#224)
+
+The 24 governorates now live in one committed file, `crates/tn-mcp-common/data/gazetteer-governorates.tsv`, with the institute's code and the ISO 3166-2:TN code as separate fields (Sfax is `34` and `TN-61`; the two differ for 17 of 24), the edition (the institute's region dimension of 2024-02-26), validity and replaced-by fields, the institute's stated terms read on 2026-12-19, and an update procedure in `docs/07-reference/gazetteer.md`. Validity dates that no source states are recorded as "not established". Delegations are not seeded: no delegation code was found in a source this repository holds, and the two Interior lists (264 and 274) still disagree.
+
+Results gained a field. `get_administrative_divisions` rows and `find_taxi_lines` lines carry `ins_code` and `iso_code`; `search_ins_indicators` hits on a governorate carry the same two fields; `get_ins_observations` series carry `region_ins_code` and `region_iso_code` when the region coordinate is a governorate. The codes the product adds are declared `merged` in `field_classes`. The places and climate tools name no governorate, so they carry none. The comment that claimed the table was ordered by codes 11 to 83 is corrected, the Interior join's private `Tatouine` workaround is replaced by an alias in the shared gazetteer, and a drift check (`cargo test -p tn-conformance --test gazetteer_drift -- --nocapture`) prints any difference between the gazetteer, the INS region dimension and the recorded Interior pages.
+
+### Place filters match by code and whole words, and say how they matched (#228)
+
+A place name now resolves through the governorate gazetteer to one of three results: a match with its kind (`code`, `name`, `alias` or `words`), an ambiguous result listing its candidates with their validity dates, or none. The folded-substring fallback is gone: `Tunisie` no longer matches `Tunis`, `Arous` no longer matches `Ben Arous` and `Sfax Sud` no longer matches `Sfax`. A name that is not a governorate matches only when every word of the filter is a whole word of the text (`Djerba Houmt Souk` for `djerba`). There is no fuzzy mode.
+
+Results gained a field. With a `governorate` filter, each `find_taxi_lines` line carries `match_kind`; the filter also accepts the codes `34` and `TN-61`. `get_administrative_divisions` uses the same resolver, so a partial name that used to match by containment now returns "no governorate matches" with the list of known names. Callers who relied on partial names lose recall on purpose: a wrong place was worse than none.
+
+### Name comparison handles Unicode variants, no-break spaces and the Tunisian gaf (#229)
+
+The shared `fold` function now normalises before it compares: decomposed accents (`e` plus a combining accent), no-break and other space variants, full-width Latin, Arabic presentation forms such as the lam-alef ligature U+FEFB, and the modifier apostrophe U+02BC fold to the same key as their canonical forms. The gaf `ڨ` folds to `ق`, a recorded lossy merge, so `ڨابس` resolves to Gabès. Displayed text is never altered. The rule table, with each rule marked lossless or lossy, is `docs/07-reference/fold-rules.md`. No new dependency was added.
+
 ### Changed — the culture tool description separates rows surveyed from places returned (#264)
 
 - **Why.** `find_cultural_sites` quoted 1,452 rows, but about a sixth of them have no usable name or coordinates and are left out, so a caller counting places came back short of the figure.

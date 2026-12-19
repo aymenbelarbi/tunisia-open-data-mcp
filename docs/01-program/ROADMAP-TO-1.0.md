@@ -181,6 +181,13 @@ release notes list it:
 | 2026-12-19 | **Version 1.4.0 is cut**: the workspace version, the changelog section and the README say 1.4.0; two tightened behaviours carry migration notes | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
 | 2026-12-19 | The culture tool description separates rows surveyed from places returned | #264 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The unmet points of six issues kept open after earlier merges are finished: routing hints checked in the conformance suite, the real spreadsheet read path tested against the download ceiling, and the hostile-portal sweeps run with every optional argument for all four servers | #255, #161, #165, #211, #212, #335 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The CKAN server instructions name TSV, and the README says which client steps were not run | #411 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The golden contract record pins all eight binaries, their instructions and one recorded answer per tool family | #201 | every step passed; the counts are in the pull request |
+| 2026-12-19 | A change to the tool contract needs its changelog entry, and the gate checks it | #202 | every step passed; the counts are in the pull request |
+| 2026-12-19 | `search` and `fetch` are held to the facts the typed tools return, and a new tool answers an overlap checklist | #217 | every step passed; the counts are in the pull request |
+| 2026-12-19 | A versioned gazetteer gives each governorate its INS and ISO codes | #224 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | Place filters match by code and whole words, and say how they matched | #228 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Name comparison handles Unicode variants, no-break spaces and the Tunisian gaf | #229 | every step passed; the counts are in the pull request |
 
 ## What is next
 

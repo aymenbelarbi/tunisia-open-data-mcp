@@ -37,6 +37,39 @@ use std::collections::BTreeMap;
 
 use tn_conformance::surfaces;
 
+mod common;
+
+/// One binary's whole advertised contract: its tools and what it says at `initialize`.
+struct Contract {
+    server: String,
+    tools: Vec<rmcp::model::Tool>,
+    instructions: String,
+}
+
+/// All eight shipped binaries: the four recommended servers, then the four single-portal
+/// ones, which are the bundle's router with routes removed and instructions rewritten.
+async fn contracts() -> Vec<Contract> {
+    use rmcp::ServerHandler as _;
+    let mut all: Vec<Contract> = surfaces()
+        .await
+        .into_iter()
+        .map(|s| Contract {
+            server: s.server.to_owned(),
+            tools: s.tools,
+            instructions: s.info.instructions.unwrap_or_default(),
+        })
+        .collect();
+    for (name, portal) in common::BINARIES {
+        let server = common::single_portal_server(name, portal);
+        all.push(Contract {
+            server: name.to_owned(),
+            tools: server.tool_router_surface(),
+            instructions: server.get_info().instructions.unwrap_or_default(),
+        });
+    }
+    all
+}
+
 // ------------------------------------------------------------------- naming
 
 #[tokio::test]
@@ -73,6 +106,9 @@ async fn tool_names_are_unique_within_and_across_servers() {
     // cannot be renamed apart — they would have to be merged into one that fans
     // out across the composed portals, which is a design decision and not a
     // rename. That is the debt this exemption carries.
+    //
+    // What the four `search` tools return is held against the typed tools they mirror
+    // by `search_fetch_consistency.rs`, with its three standing differences (#217).
     let mut seen: BTreeMap<String, &'static str> = BTreeMap::new();
     for surface in surfaces().await {
         for tool in &surface.tools {
@@ -495,7 +531,7 @@ async fn the_tool_surface_matches_the_golden_record() {
 }
 
 /// Every tool's whole advertised shape — title, description, both schemas and
-/// annotations — matches a reviewed record (CODE-18).
+/// annotations — matches a reviewed record, for all eight binaries (CODE-18, #201).
 ///
 /// `tool-surface.txt` pins names, and a name is only half of what a client binds to.
 /// Renaming an argument, narrowing its type, dropping an output field or rewording the
@@ -513,7 +549,7 @@ async fn the_tool_schemas_match_the_golden_record() {
     let seen_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("tool-schemas");
     let mut failures = Vec::new();
 
-    for surface in surfaces().await {
+    for surface in contracts().await {
         let actual = serde_json::to_value(&surface.tools).expect("tools serialise");
         let file = format!("{}.json", surface.server);
         let golden = std::fs::read_to_string(golden_dir.join(&file))
@@ -553,6 +589,69 @@ async fn the_tool_schemas_match_the_golden_record() {
         failures.is_empty(),
         "\nThe advertised tool schemas changed. If deliberate — and COMPATIBILITY.md says \
          whether it is a breaking change — accept each file below.\n\n{}\n",
+        failures.join("\n\n")
+    );
+}
+
+/// Every binary's `instructions` string — what a model reads before it calls anything — is a
+/// reviewed record (#201).
+///
+/// The text is a compile-time constant, rewritten per portal for the single-portal binaries,
+/// and until now was held only by substring assertions: a reworded sentence, a dropped
+/// caveat or a renumbered list passed every test. Each binary's text is kept whole in
+/// `golden/instructions/<server>.txt`. On a mismatch the test writes what it saw under
+/// `target/`, names the first differing line and prints the `cp` that accepts it; a golden
+/// diff is read by the reviewer, not copied blindly.
+#[tokio::test]
+async fn the_server_instructions_match_the_golden_record() {
+    let golden_dir = tn_conformance::root().join("tests/conformance/golden/instructions");
+    let seen_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("instructions");
+    let mut failures = Vec::new();
+
+    for contract in contracts().await {
+        let file = format!("{}.txt", contract.server);
+        // The file ends in the newline an editor adds; the text itself does not.
+        let golden = std::fs::read_to_string(golden_dir.join(&file)).ok();
+        let golden = golden.as_deref().map(|t| t.strip_suffix('\n').unwrap_or(t));
+        if golden == Some(contract.instructions.as_str()) {
+            continue;
+        }
+        std::fs::create_dir_all(&seen_dir).expect("target dir");
+        std::fs::write(seen_dir.join(&file), format!("{}\n", contract.instructions))
+            .expect("write what was seen");
+        let first = golden.map_or_else(
+            || "(no golden record)".to_owned(),
+            |g| {
+                let mut old = g.lines();
+                let mut new = contract.instructions.lines();
+                let mut number = 1;
+                loop {
+                    match (old.next(), new.next()) {
+                        (Some(a), Some(b)) if a == b => number += 1,
+                        (a, b) => {
+                            break format!(
+                                "line {number}: was {:?}, now {:?}",
+                                a.unwrap_or("(end)"),
+                                b.unwrap_or("(end)")
+                            );
+                        }
+                    }
+                }
+            },
+        );
+        failures.push(format!(
+            "{} — {first}\n  accept with: cp {} {}",
+            contract.server,
+            seen_dir.join(&file).display(),
+            golden_dir.join(&file).display(),
+        ));
+    }
+
+    assert!(
+        failures.is_empty(),
+        "\nA server's instructions changed. If deliberate — models read this text before \
+         every call, and COMPATIBILITY.md says whether it is a breaking change — read the \
+         diff and accept each file below.\n\n{}\n",
         failures.join("\n\n")
     );
 }
@@ -670,11 +769,17 @@ fn differences(
 /// `unit_not_stated` to climate measurements and four optional companions to INS series and
 /// points (`period_start`, `period_end`, `unit_currency`, `unit_is_subunit`): 93,028 and
 /// 23,477 bytes. `tn-opendata-mcp` 93,050 to 93,150, `tn-ins-mcp` 23,400 to 23,550.
+///
+/// Raised again for #224 and #228, which add the gazetteer's optional codes (`ins_code`,
+/// `iso_code`; `region_ins_code`, `region_iso_code` on INS series) to the division, taxi and
+/// INS search and series outputs and `match_kind` to taxi lines: 93,228, 23,643 and 19,425
+/// bytes. `tn-opendata-mcp` 93,150 to 93,350, `tn-ins-mcp` 23,550 to 23,700,
+/// `tn-interieur-mcp` 19,400 to 19,500.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 93_150),
-    ("tn-ins-mcp", 23_550),
+    ("tn-opendata-mcp", 93_350),
+    ("tn-ins-mcp", 23_700),
     ("tn-environnement-mcp", 12_250),
-    ("tn-interieur-mcp", 19_400),
+    ("tn-interieur-mcp", 19_500),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

@@ -15,7 +15,7 @@
 use rmcp::handler::server::wrapper::Parameters;
 use tn_html_crawl::{
     DatasetArgs, DivisionArgs, EXPECTED_DATASETS, FRENCH_PLACEHOLDER, InterieurClient,
-    InterieurMcpServer, LISTING_PAGES, Locale, MISSPELLINGS, SearchArgs, parse_detail,
+    InterieurMcpServer, LISTING_PAGES, Locale, PORTAL_TYPOS, SearchArgs, parse_detail,
     parse_detail_in, parse_listing,
 };
 use tn_mcp_common::ToolErrorKind;
@@ -277,7 +277,7 @@ async fn the_administrative_hierarchy_joins_and_still_contradicts_itself() {
 
 /// A workaround must not outlive the defect it works around.
 ///
-/// `divisions::MISSPELLINGS` maps `Tatouine` — the coordinates dataset's
+/// `divisions::PORTAL_TYPOS` names `Tatouine`, which the shared gazetteer carries as an alias — the coordinates dataset's
 /// spelling of Tataouine, one letter short — onto the key the other three
 /// datasets produce. Folding cannot reach it and no fuzzy match should, so it
 /// is written down; and a written-down workaround needs something that notices
@@ -289,7 +289,7 @@ async fn the_administrative_hierarchy_joins_and_still_contradicts_itself() {
 /// actually checks; this one asks the portal.
 ///
 /// If this fails, the ministry has fixed the spelling: delete the
-/// `MISSPELLINGS` entry rather than relaxing the test.
+/// `PORTAL_TYPOS` entry rather than relaxing the test.
 #[tokio::test]
 #[ignore = "reads four pages on opendata.interieur.gov.tn; run deliberately"]
 async fn every_worked_around_misspelling_is_still_one_the_portal_publishes() {
@@ -336,11 +336,11 @@ async fn every_worked_around_misspelling_is_still_one_the_portal_publishes() {
     // The no-op check (`misspelling != meant`, and that `key_of` routes through
     // the entry) is compile-time knowledge and lives in the offline test in
     // `divisions.rs`, not behind a network fetch.
-    for (misspelling, _) in MISSPELLINGS {
+    for misspelling in PORTAL_TYPOS {
         assert!(
             spellings.iter().any(|name| name.contains(misspelling)),
             "no interior dataset publishes `{misspelling}` any more. Delete that \
-             `MISSPELLINGS` entry — the portal has fixed the spelling and the workaround is \
+             `PORTAL_TYPOS` entry and the gazetteer alias — the portal has fixed the spelling and the workaround is \
              now mapping a string nothing emits. Spellings seen: {spellings:?}"
         );
     }

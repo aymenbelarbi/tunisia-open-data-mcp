@@ -49,7 +49,9 @@ from source, and the README says so. No archive is claimed that was not built an
 The commands on this page name 1.0.0; put the version being released in its place.
 
 In order, each step stopping the run when it fails: the tree is clean; the version matches the
-workspace and the changelog; `ci-local.sh` passes every step; each target is built with
+workspace and the changelog; every change to the tool contract since the previous release has its
+`Breaking` or `Deprecated` changelog entry (`scripts/check-contract-change.sh`); `ci-local.sh`
+passes every step; each target is built with
 `--locked` by `scripts/package-release.sh`; every server binary in each archive starts,
 answers `initialize` and `tools/list` over stdio and exits when its input closes (with no
 network, so no portal is contacted); `SHA256SUMS` is written and verified; the SBOM is
@@ -83,6 +85,10 @@ and is not a supported setting of this runbook.
 Open `release-manifest.txt` in the output folder.
 
 1. `gate:` says `PASSED on <the commit>`, and the commit is the one to be tagged.
+   `tool contract:` says whether the comparison with the previous release was made. `NOT
+   COMPARED (...)` means it could not be (the first release, or a clone that lacks the previous
+   release's commit): read the reason, and compare by hand with
+   `./scripts/check-contract-change.sh --release <version>` where the commit exists.
 2. `releasable:` says `yes`. A real run that came out short exits 1 and says why.
 3. `built and smoke-tested:` lists the targets that will be attached, and `not built:` lists
    the rest with the reason. The README's platform table must match the first list.

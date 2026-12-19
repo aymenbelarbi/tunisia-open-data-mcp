@@ -132,6 +132,13 @@ jobs:
         if: steps.resolve.outputs.publish != 'true'
         run: ./scripts/check-release-tag.sh "${{ steps.resolve.outputs.version }}"
 
+      # Every change to the tool contract since the previous release has its `Breaking` or
+      # `Deprecated` changelog entry (`check-contract-change.sh`, #202). A release with no
+      # earlier release to compare with says SKIPPED and does not stop here.
+      - name: The contract changes since the last release are in the changelog
+        if: steps.resolve.outputs.publish == 'true'
+        run: ./scripts/check-contract-change.sh --release "${{ steps.resolve.outputs.version }}" --skip-ok
+
       # `--locked`, as in CI: the release is tested against the lockfile it is
       # built from (`package-release.sh` builds with `--locked`), not against
       # whatever a fresh resolution would pick on the day of the tag.

@@ -284,6 +284,15 @@ per tool — `query_tabular_dataset/inputSchema/properties/query/description cha
 the `cp` that accepts it. Whether accepting it is a major, minor or patch change is this
 table's call, not the test's.
 
+All eight binaries are held this way, the four single-portal ones included
+(`tn-agridata-mcp.json`, `tn-datagovtn-mcp.json`, `tn-transport-mcp.json` and
+`tn-openculture-mcp.json`, whose descriptions and `instructions` differ from the bundle's).
+Each binary's `instructions` string is kept whole in
+[`tests/conformance/golden/instructions/`](../../tests/conformance/golden/instructions/),
+and one recorded answer per tool family, caveat and warning wording included, in
+[`tests/conformance/golden/recorded-answers/`](../../tests/conformance/golden/recorded-answers/)
+(#201). Rewording any of them is a change to what models read, and is judged by this table.
+
 ### Two tightened behaviours taken in a minor version (#363, #371)
 
 Version 1.4.0 holds two changes that the table above calls major, and takes them in a minor
@@ -604,6 +613,68 @@ project had been published, so no user had a version to upgrade from. Steps 1–
 written in `CHANGELOG.md`, naming each old field and its new form, so a reader of the
 history can follow it. TOOL-15's change to `get_ins_observations` is the first case
 (review API-02).
+
+## Deprecation convention
+
+The procedure above is mechanised (#202). What each step looks like in the tree, and what a
+script checks:
+
+- **The marker.** A deprecated tool, argument or output field has a description that *starts*
+  with `DEPRECATED since <major.minor.patch>: use <name>.` where `<name>` is the replacement
+  tool or argument in lowercase snake case, or `DEPRECATED since <major.minor.patch>: no
+  replacement.` The text after the first sentence is the old description. The model reads it
+  where it chooses a tool, which is why it comes first. A description that begins `DEPRECATED`
+  in any other form fails `every_deprecation_marker_in_the_golden_record_is_well_formed`.
+- **The minimum period** is one minor release in which both the old and the replacement are
+  served and the old one carries the marker. A tool that is removed without having carried
+  the marker in the release it is compared with is refused by the check, whatever the
+  changelog says. Removal is a major release.
+- **The migration note** is a `###` section of `CHANGELOG.md` whose heading starts `Deprecated`
+  (when the marker is added) or `Breaking` (when the item is removed, an argument or output field
+  is removed or retyped, or an optional argument becomes required). The section names the
+  binary and the item in backticks, a tool as `` `old_tool` ``, an argument or output field as
+  `` `old_tool.argument` ``, and says what replaces it (`Use `new_tool``, with the argument
+  mapping) or `No replacement`. Example:
+
+  ```text
+  ### Breaking — `old_tool` removed from `tn-opendata-mcp` (#123)
+
+  Removed `old_tool` from `tn-opendata-mcp`. Use `new_tool`; argument `q` is now `query`.
+  ```
+
+  The note names the version it belongs to by sitting under that version's heading.
+- **Before the first release** the pre-release exception above stands; from 1.0.0 the check
+  applies to every change.
+
+`scripts/check-contract-change.sh` does the comparison. It reads the last release from the
+`## vX.Y.Z` headings of `CHANGELOG.md` (not from git tags, which are the owner's step and may not
+exist), finds that release's commit as the tag `vX.Y.Z` or else the newest commit whose subject
+starts `Cut version X.Y.Z`, compares the golden contract record at that commit
+(`tests/conformance/golden/`: the tool objects of all eight binaries, and each `instructions`
+string) with the record now, and requires the entries above for each removed tool, removed or
+retyped argument or output field, newly required argument and newly deprecated tool. Added tools
+and reworded descriptions or instructions are listed and need no entry: rewording is a patch
+change by the table above, and the golden diff in review is what reads it. With no earlier
+release to compare with it prints `SKIPPED`, exits 3 (0 under `--skip-ok`, which the CI job and
+the release workflow pass), and says the contract was not compared; it never reports a pass.
+
+It runs in the CI `contract` job, so `./scripts/ci-local.sh` runs it on every change; in
+`scripts/release-local.sh` with `--release <version>`, so the comparison is against the release
+before the one being cut, and the manifest line `tool contract:` records whether it was made;
+and in `release.yml` before the build. The check proves a note exists and names the item, not
+that the note is right.
+
+**Rehearsal.** `a_tool_is_deprecated_then_removed_and_each_step_needs_its_note`
+(`tests/conformance/tests/contract_change.rs`) runs the sequence on a throwaway repository:
+release 1.0.0 serves `old_tool` and `new_tool`; marking `old_tool` deprecated without a
+`Deprecated` entry fails (`marked deprecated: old_tool in tn-a-mcp ... no ### Deprecated entry`)
+and passes with it; release 1.1.0 is cut with both; removing `old_tool` without a `Breaking` entry
+fails (`tool removed: old_tool in tn-a-mcp ... no ### Breaking entry`) and, as release 2.0.0 with
+the entry, passes. The sibling tests cover an entry that names the wrong binary or item or
+does not say what replaces the tool (fails), a removal that was never deprecated (fails even
+with an entry), an argument removed, retyped or made required (needs a `Breaking` entry), and no
+earlier release (SKIPPED, exit 3). The release workflow itself has not run on a hosted runner (#55);
+the rehearsal is of the script the workflow calls.
 
 ## Verifying a build
 

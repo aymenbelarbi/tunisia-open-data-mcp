@@ -45,14 +45,7 @@ struct Tool {
 }
 
 fn golden() -> Vec<Tool> {
-    let dir = root().join("tests/conformance/golden/tool-schemas");
-    let mut files: Vec<_> = fs::read_dir(dir)
-        .expect("golden directory")
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|e| e == "json"))
-        .collect();
-    files.sort();
+    let files = tn_conformance::recommended_schema_files();
     let mut tools = Vec::new();
     for file in files {
         let server = file.file_stem().unwrap().to_string_lossy().into_owned();

@@ -280,6 +280,9 @@ required and nullable, and *omitted when empty* is not required. The meaning col
 |---|---|---|---|
 | `description` | text | always | The portal's free-text description of one collective-taxi line, verbatim; not split into origin, destination or number. |
 | `from_consumed_header` | boolean | always | `true` for the one line per resource that the portal stored as the column name because its header row was consumed. |
+| `ins_code` | string | omitted when empty | The institute's code of the governorate the resource title names, from the gazetteer (`docs/07-reference/gazetteer.md`); declared `merged`. |
+| `iso_code` | string | omitted when empty | The ISO 3166-2:TN code of the same governorate; declared `merged`. |
+| `match_kind` | string | omitted when empty | How a `governorate` filter matched the line: `code`, `name`, `alias` or `words`; absent without a filter. |
 | `governorate` | text | always, `null` when empty | The governorate the resource's title names; `null` when the title names none. |
 | `source_resource` | text | always | The title of the resource the line was read from. |
 
@@ -297,6 +300,8 @@ required and nullable, and *omitted when empty* is not required. The meaning col
 | `unit` | text | omitted when empty | The portal's unit text; scale words in it are not applied to the values. |
 | `unit_currency` | text | omitted when empty | `TND` when the unit is `Dt` or `DT`, or `millime` or `millimes`; declared `transformed`. |
 | `unit_is_subunit` | boolean | omitted when empty | `true` for `millime` and `millimes`; declared `transformed`. |
+| `region_ins_code` | string | omitted when empty | The gazetteer's institute code, when the `RDS_DICT_REGIONS_NSO` coordinate is one of the 24 governorates; declared `merged`. |
+| `region_iso_code` | string | omitted when empty | The ISO 3166-2:TN code of the same governorate; declared `merged`. |
 
 ### INS point: `get_ins_observations`, `data.series[].points[]`
 

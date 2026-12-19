@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-16 scripts, 8 workflows, 55 conformance suites.
+17 scripts, 8 workflows, 60 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -200,6 +200,7 @@ tests/
         ├── client_portability.rs
         ├── client_simulation.rs
         ├── client_verification.rs
+        ├── contract_change.rs
         ├── data_semantics.rs
         ├── dated_figures.rs
         ├── decisions_live.rs
@@ -213,6 +214,7 @@ tests/
         ├── english_queries.rs
         ├── failure_policy.rs
         ├── field_classes.rs
+        ├── gazetteer_drift.rs
         ├── handshake_examples.rs
         ├── ins_request_checks.rs
         ├── instrumentation.rs
@@ -222,6 +224,7 @@ tests/
         ├── paging.rs
         ├── parked_live.rs
         ├── pinned_intermediate.rs
+        ├── place_resolution.rs
         ├── protocol.rs
         ├── provenance.rs
         ├── query_capabilities.rs
@@ -229,6 +232,7 @@ tests/
         ├── read_only.rs
         ├── readme_licence.rs
         ├── recon_entry_template.rs
+        ├── recorded_answers.rs
         ├── release_local.rs
         ├── release_tag.rs
         ├── remote_lifecycle.rs
@@ -239,6 +243,7 @@ tests/
         ├── sanitisation_behaviour.rs
         ├── sanitisation_behaviour_others.rs
         ├── sbom.rs
+        ├── search_fetch_consistency.rs
         ├── security_floors.rs
         ├── single_portal.rs
         ├── source_terms.rs
@@ -295,6 +300,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 | Script | Does |
 |---|---|
 | `check-commit-refs.sh` | Every commit in a range references the issue it serves, or says why it does not (ISS-20). |
+| `check-contract-change.sh` | Fail when the tool contract changed since the last release in a way CHANGELOG.md does not |
 | `check-docs.sh` | Validate the documentation tree. |
 | `check-pinned-intermediate.sh` | Is each pinned intermediate still one a browser would accept? (SEC-29) |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |

@@ -1,0 +1,228 @@
+//! One recorded answer per tool family, pinned whole (#201).
+//!
+//! `golden/tool-schemas/` pins what a tool *advertises*. This pins what it *says*: a fixed
+//! request, the portal's recorded bytes served from a local socket, and the complete result
+//! envelope that comes back through a real client — values, provenance, caveat wording and
+//! warnings included. Rewording a caveat, renaming a warning or dropping a field the portal
+//! sent now fails a named test instead of passing every other check.
+//!
+//! # The families
+//!
+//! A family is a server crate's way of reading a portal, which is what the caveats and
+//! warnings are written per:
+//!
+//! | Family | Tool | Recorded bytes |
+//! |---|---|---|
+//! | CKAN catalogue search | `search_tunisian_open_data` | `fixtures/ckan/data-gov-tn/package_search_rows1.json` |
+//! | CKAN dataset metadata | `get_dataset_metadata` | `fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json` |
+//! | INS statistics | `list_ins_cubes` | `fixtures/ins/get_structure.xml` |
+//! | Environment ministry | `list_environment_inventories` | `fixtures/html/environnement_open_data.html` |
+//! | Interior ministry | `search_interior_datasets` | `crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html` |
+//!
+//! # What is scrubbed
+//!
+//! Only what differs between runs by construction: the loopback address of the local portal
+//! (written `MOCK`) and the clock (`retrieved_at` and the fields the envelope derives from it,
+//! written `NOW`). Nothing else is touched, so a changed value is a failure.
+//!
+//! # Accepting a change
+//!
+//! On a mismatch the test writes what it saw under `target/` and prints the `cp` that
+//! accepts it. The golden diff is read in review, as for the tool schemas; see
+//! `docs/01-program/TESTING-STRATEGY.md`.
+
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+mod common;
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use rmcp::model::{CallToolRequestParams, ProtocolVersion};
+use serde_json::{Value, json};
+
+use common::{fixture, loopback_http, serve_routes};
+
+/// Where the recorded answers live.
+fn golden_dir() -> std::path::PathBuf {
+    tn_conformance::root().join("tests/conformance/golden/recorded-answers")
+}
+
+/// Replace what differs between runs by construction, and nothing else.
+fn scrub(value: &mut Value, address: &str) {
+    match value {
+        Value::String(text) => {
+            if text.contains(address) {
+                *text = text.replace(address, "MOCK");
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(|v| scrub(v, address)),
+        Value::Object(map) => {
+            for (key, inner) in map.iter_mut() {
+                if key == "retrieved_at" && inner.is_string() {
+                    *inner = json!("NOW");
+                } else {
+                    scrub(inner, address);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Call `tool` with `arguments` on `server` and return the request and the whole answer.
+async fn record<S>(server: S, address: &str, tool: &str, arguments: Value) -> Value
+where
+    S: rmcp::ServerHandler + Send + 'static,
+{
+    let client = common::connect(server, ProtocolVersion::V_2025_06_18).await;
+    let mut request = CallToolRequestParams::new(tool.to_owned());
+    if let Value::Object(map) = &arguments {
+        request = request.with_arguments(map.clone());
+    }
+    let result = client
+        .call_tool(request)
+        .await
+        .expect("the call is answered");
+    let mut answer = json!({
+        "request": { "tool": tool, "arguments": arguments },
+        "is_error": result.is_error.unwrap_or(false),
+        "result": result.structured_content.clone().unwrap_or(Value::Null),
+    });
+    scrub(&mut answer, address);
+    let _ = client.cancel().await;
+    answer
+}
+
+/// Compare `answer` with `golden/recorded-answers/<name>.json`, whole.
+fn matches_golden(name: &str, answer: &Value) {
+    let file = format!("{name}.json");
+    let golden = std::fs::read_to_string(golden_dir().join(&file))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    if golden.as_ref() == Some(answer) {
+        return;
+    }
+    let seen_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("recorded-answers");
+    std::fs::create_dir_all(&seen_dir).expect("target dir");
+    let mut rendered = serde_json::to_string_pretty(answer).expect("renders");
+    rendered.push('\n');
+    std::fs::write(seen_dir.join(&file), rendered).expect("write what was seen");
+    panic!(
+        "\nThe recorded answer `{name}` changed. If deliberate — caveat and warning wording is \
+         part of the contract, see COMPATIBILITY.md — read the diff against the golden file and \
+         accept it with:\n  cp {} {}\n",
+        seen_dir.join(&file).display(),
+        golden_dir().join(&file).display(),
+    );
+}
+
+fn ckan_server(address: &str) -> tn_ckan_server::CkanMcpServer {
+    let http = loopback_http(address);
+    let base = format!("http://{address}");
+    let mut config = tn_ckan_client::CkanClientConfig::new(&base).expect("base URL");
+    config.allowlist = tn_http::HostAllowlist::from_hosts([address]);
+    let client =
+        tn_ckan_client::CkanClient::over(http, config, tn_ckan_client::Capabilities::default());
+    let clients: BTreeMap<tn_ckan_server::PortalId, tn_ckan_client::CkanClient> =
+        [(tn_ckan_server::PortalId::DataGovTn, client)]
+            .into_iter()
+            .collect();
+    tn_ckan_server::CkanMcpServer::new(
+        "tn-datagovtn-mcp",
+        Arc::new(tn_ckan_server::PortalRegistry::from_clients(clients)),
+    )
+}
+
+fn ckan_portal() -> String {
+    serve_routes(vec![
+        (
+            "package_search",
+            fixture("ckan/data-gov-tn/package_search_rows1.json"),
+            "application/json",
+        ),
+        (
+            "package_show",
+            fixture("ckan/data-gov-tn/package_show_harvested_2026-12-11.json"),
+            "application/json",
+        ),
+    ])
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_catalogue_search_answer_is_pinned() {
+    let address = ckan_portal();
+    let answer = record(
+        ckan_server(&address),
+        &address,
+        "search_tunisian_open_data",
+        json!({ "query": "climat" }),
+    )
+    .await;
+    matches_golden("ckan-search_tunisian_open_data", &answer);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_dataset_metadata_answer_is_pinned() {
+    let address = ckan_portal();
+    let answer = record(
+        ckan_server(&address),
+        &address,
+        "get_dataset_metadata",
+        json!({ "dataset": "987a03fc-e505-4e8a-acd2-5de181daa2d3" }),
+    )
+    .await;
+    matches_golden("ckan-get_dataset_metadata", &answer);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_ins_answer_is_pinned() {
+    let address = serve_routes(vec![(
+        "GetStructure",
+        fixture("ins/get_structure.xml"),
+        "text/xml",
+    )]);
+    let client = tn_ins_client::InsClient::over(
+        loopback_http(&address),
+        url::Url::parse(&format!("http://{address}/")).expect("url"),
+    );
+    let server = tn_ins_client::InsMcpServer::over(
+        client,
+        tn_cache::Cache::in_memory(tn_cache::policy::presets::ins_catalogue()),
+    );
+    let answer = record(server, &address, "list_ins_cubes", json!({})).await;
+    matches_golden("ins-list_ins_cubes", &answer);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_environment_answer_is_pinned() {
+    let address = serve_routes(vec![(
+        "open-data",
+        fixture("html/environnement_open_data.html"),
+        "text/html; charset=utf-8",
+    )]);
+    let client = tn_html_crawl::EnvironnementClient::over(
+        loopback_http(&address),
+        url::Url::parse(&format!("http://{address}/open-data")).expect("url"),
+    );
+    let server = tn_html_crawl::EnvironnementMcpServer::over(client);
+    let answer = record(server, &address, "list_environment_inventories", json!({})).await;
+    matches_golden("environnement-list_environment_inventories", &answer);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_interior_answer_is_pinned() {
+    let page = std::fs::read_to_string(
+        tn_conformance::root()
+            .join("crates/tn-html-crawl/fixtures/interieur-listing-2026-08-15.html"),
+    )
+    .expect("fixture");
+    let address = serve_routes(vec![("GET", page, "text/html; charset=utf-8")]);
+    let client = tn_html_crawl::InterieurClient::over(
+        loopback_http(&address),
+        url::Url::parse(&format!("http://{address}/")).expect("url"),
+    );
+    let server = tn_html_crawl::InterieurMcpServer::over(client);
+    let answer = record(server, &address, "search_interior_datasets", json!({})).await;
+    matches_golden("interieur-search_interior_datasets", &answer);
+}

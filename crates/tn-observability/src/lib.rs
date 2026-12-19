@@ -11,7 +11,7 @@
 //! - a mapped `resource_id` no longer resolves
 //! - a resource stopped being `datastore_active`
 //! - a scraper's selectors matched zero elements on a previously populated page
-//! - the pinned TLS intermediate expired, or stopped being necessary
+//! - the pinned TLS intermediate is expiring, or has expired (emitted by `tn-mcp-remote`)
 //!
 //! Each is a silent-wrong-answer risk rather than a crash — exactly the class
 //! of failure that metrics, not exceptions, have to catch.
