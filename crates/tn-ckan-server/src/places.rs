@@ -2340,10 +2340,10 @@ mod tests {
 
     /// #203: a column the portal renames changes what the answer holds, never what the
     /// answer is made of. The keys of a place and the fields of the answer are named by
-    /// this product; a renamed `venue` column empties that source-owned value, and a
-    /// renamed `name` column drops the rows it named and says so. The page that lists
-    /// which fields are which is `docs/04-ops-reference/TOOL-REFERENCE.md`, "Which fields
-    /// the interface owns".
+    /// this product; when the portal renames a mapped column the resource is not read
+    /// and is reported in `resources_unavailable` with the column that moved. The page
+    /// that lists which fields are which is `docs/04-ops-reference/TOOL-REFERENCE.md`,
+    /// "Which fields the interface owns".
     #[allow(clippy::indexing_slicing)] // indexes JSON the test just built
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_renamed_upstream_column_changes_source_owned_values_only() {
