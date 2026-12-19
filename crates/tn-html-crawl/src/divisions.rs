@@ -1213,6 +1213,7 @@ mod tests {
 
     /// The upper bound is in the shared check, so every source is held to it, not only the counted one.
     #[test]
+    #[allow(clippy::indexing_slicing)]
     fn an_extra_row_is_refused_in_the_listed_and_capital_sources_too() {
         let base = InterieurClient::base().expect("base");
         let mut listed = parse_detail(LISTED, DELEGATIONS_LISTED, &base).expect("listed");
