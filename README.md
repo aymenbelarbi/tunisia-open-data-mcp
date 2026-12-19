@@ -55,8 +55,7 @@ been published yet: use [Option B](#option-b--build-from-source).
 | macOS, Windows | none: [build from source](#option-b--build-from-source) |
 
 An archive holds every program, statically linked, so it runs on any Linux distribution.
-In the folder that holds both downloaded files, check the archive, unpack it and install
-the server:
+In the folder holding both downloaded files, check the archive, unpack it and install it:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
@@ -69,9 +68,8 @@ Without `sudo`, copy `$A/tn-opendata-mcp` to a folder of your own, such as `~/.l
 and give step 2 its full path. The other programs install the same way.
 
 The checksum is the only proof that an archive arrived intact. A release also carries a
-CycloneDX SBOM, the list of every dependency compiled into the programs. A release built on
-a maintainer's machine, as 1.0.0 and 1.1.0 were, carries no build-provenance attestation and no
-container image.
+CycloneDX SBOM, the list of every dependency compiled into the programs. Releases built on a
+maintainer's machine, as all so far, carry no build-provenance attestation or container image.
 
 ### Option B — build from source
 
@@ -102,8 +100,7 @@ elsewhere, that folder can be deleted.
 
 ## 2. Connect it to your assistant
 
-The assistant needs one entry that says "run this program". There is no credential and no
-port.
+The assistant needs one entry that says "run this program": no credential and no port.
 
 ```json
 {
@@ -166,8 +163,7 @@ date of that count. A portal whose check failed is listed as unavailable, with t
 that check as the reason. On 2026-12-18 that was the transport portal, which last answered
 on 2026-10-05
 ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
-In the first minute after the assistant starts, a portal that is failing can still show as
-connecting.
+In the first minute after a start, a failing portal can still show as connecting.
 
 Then ask for data:
 
@@ -412,9 +408,8 @@ commands that prove a deployment works are in [`examples/hosted/`](examples/host
 - **Nothing needs a key.** The portals are public, so the servers need and store no
   account, key or password. Remote mode has one secret, its token, which the operator
   supplies.
-- **Requests go only to the portals.** Outbound requests are held to a list of the
-  portals' hosts and the hosts their files are stored on, and every redirect is checked
-  against it.
+- **Requests go only to the portals.** Outbound requests are held to a list of the portals'
+  hosts and the hosts storing their files, and every redirect is checked against it.
 
 The threat model, each control and the test that holds it are in
 [`SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md). To report a vulnerability, see
