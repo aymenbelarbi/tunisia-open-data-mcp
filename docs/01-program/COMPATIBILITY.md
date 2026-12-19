@@ -426,18 +426,24 @@ without the client in the room:
   `structuredContent`, because that is what an old client can see.
 
 What neither can check is a specific product's behaviour. So the column below is
-about *evidence*, not about quality:
+about *evidence*, not about quality. "Tested." appears only beside a link to a dated row in
+the [client verification log](../07-reference/CLIENT-VERIFICATION.md), and
+`tests/conformance/tests/client_verification.rs` fails on one without it. No row exists
+yet: no client product has been run from the machine that keeps this repository, and the
+log says so. The v1 targets are those the table does not mark "not targeted"
+([ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md),
+decision 8):
 
 | Client family | Transport | Auth | Status |
 |---|---|---|---|
-| Claude Desktop | stdio | none needed | **Tested.** [`examples/claude-desktop/`](../../examples/claude-desktop/) |
-| Cursor | stdio | none needed | **Tested.** [`examples/cursor/`](../../examples/cursor/) |
+| Claude Desktop | stdio | none needed | **Expected to work, no dated test recorded.** [`examples/claude-desktop/`](../../examples/claude-desktop/); [log](../07-reference/CLIENT-VERIFICATION.md#claude-desktop) |
+| Cursor | stdio | none needed | **Expected to work, no dated test recorded.** [`examples/cursor/`](../../examples/cursor/); [log](../07-reference/CLIENT-VERIFICATION.md#cursor) |
 | Any stdio client | stdio | none needed | **Expected to work.** No credential, no port; the flagship path |
 | A hosted connector, token | Streamable HTTP | bearer | **Expected to work.** [`examples/hosted/`](../../examples/hosted/); exercised over real HTTP by `tn-mcp-remote`'s `edge.rs` |
-| A hosted connector, no auth | Streamable HTTP | none | **Cannot connect.** Public mode was removed before the first release; the server answers `401` without a bearer token |
-| A client requiring OAuth 2.1 | Streamable HTTP | OAuth | **Not supported.** See below |
+| A hosted connector, no auth | Streamable HTTP | none | **Cannot connect, not targeted.** Public mode was removed before the first release; the server answers `401` without a bearer token |
+| A client requiring OAuth 2.1 | Streamable HTTP | OAuth | **Not supported, not targeted.** See below |
 | A deep-research client | either | either | **Expected to work.** Every server offers `search` and `fetch` with the single string argument that contract fixes |
-| An HTTP+SSE-only client | HTTP+SSE | — | **Not supported**, and will not be. See below |
+| An HTTP+SSE-only client | HTTP+SSE | — | **Not supported, not targeted**, and will not be. See below |
 
 ### Long calls: progress, cancellation, and a deadline
 

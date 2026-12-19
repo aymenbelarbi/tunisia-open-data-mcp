@@ -198,6 +198,7 @@ tests/
         ├── ci_parity.rs
         ├── client_portability.rs
         ├── client_simulation.rs
+        ├── client_verification.rs
         ├── data_semantics.rs
         ├── dated_figures.rs
         ├── decisions_live.rs
