@@ -1101,7 +1101,7 @@ impl InterieurClient {
 
     /// Fetch one dataset's page in a chosen locale.
     ///
-    /// The slug is checked against [`is_dataset_slug`] before any request, so `../x` or
+    /// The slug is checked against `is_dataset_slug` before any request, so `../x` or
     /// `a/b` cannot reshape the path.
     ///
     /// Only reached for the datasets whose French page is a
