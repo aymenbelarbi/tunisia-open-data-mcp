@@ -1045,3 +1045,98 @@ async fn a_single_token_still_has_the_one_global_budget() {
     }
     assert!((2..=3).contains(&ok), "{ok} requests passed a burst of 2");
 }
+
+// ------------------------------------------------------------------ near-miss credentials (#299)
+
+/// A POST to `/mcp` with `authorization` as the whole header value, whatever it says.
+async fn post_with_header(url: &str, authorization: &str) -> reqwest::Response {
+    client()
+        .post(format!("{url}/mcp"))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json, text/event-stream")
+        .header("Authorization", authorization)
+        .json(&initialize())
+        .send()
+        .await
+        .expect("request")
+}
+
+#[tokio::test]
+async fn a_malformed_authorization_header_is_refused_like_a_missing_one() {
+    // The unit tests in `auth.rs` prove the parser; this proves the route uses it, and
+    // that no shape of header is told apart from no header at all.
+    let (url, metrics) = start(config(&[])).await;
+    let missing = post(&url, None).await;
+    let challenge = missing.headers().get("www-authenticate").cloned();
+    let expected = missing.text().await.expect("body");
+
+    let wrong_length = format!("Bearer {}", "a".repeat(10_000));
+    let cases = [
+        ("no scheme", TOKEN.to_owned()),
+        ("scheme only", "Bearer".to_owned()),
+        ("scheme and a space", "Bearer ".to_owned()),
+        ("wrong scheme", format!("Basic {TOKEN}")),
+        ("empty value", String::new()),
+        ("two tokens", format!("Bearer {TOKEN} {TOKEN}")),
+        ("a long wrong token", wrong_length),
+    ];
+    for (case, header) in &cases {
+        let response = post_with_header(&url, header).await;
+        assert_eq!(response.status(), 401, "{case}");
+        assert_eq!(
+            response.headers().get("www-authenticate").cloned(),
+            challenge,
+            "{case}: the challenge differs from the one a missing credential gets"
+        );
+        assert_eq!(response.text().await.expect("body"), expected, "{case}");
+    }
+    // The cases, and the missing credential the expected answer came from.
+    assert_eq!(metrics.snapshot().auth_failures, cases.len() as u64 + 1);
+}
+
+#[tokio::test]
+async fn a_prefix_of_the_token_and_a_token_of_another_length_are_refused() {
+    let (url, _metrics) = start(config(&[])).await;
+    let mut attempts: Vec<String> = (1..TOKEN.len())
+        .map(|length| TOKEN.get(..length).unwrap_or_default().to_owned())
+        .collect();
+    attempts.push(format!("{TOKEN}x"));
+    attempts.push(format!("{TOKEN}{TOKEN}"));
+    attempts.push(TOKEN.get(1..).unwrap_or_default().to_owned());
+    for attempt in &attempts {
+        assert_eq!(
+            post(&url, Some(attempt)).await.status(),
+            401,
+            "{attempt:?} was accepted"
+        );
+    }
+    assert_eq!(post(&url, Some(TOKEN)).await.status(), 200);
+}
+
+#[tokio::test]
+async fn concurrent_clients_each_get_the_answer_their_token_deserves() {
+    let (url, _metrics) = start(config(&[
+        ("TN_MCP_TOKEN", &format!("{TOKEN},{OTHER}")),
+        ("TN_MCP_RPS", "1000"),
+        ("TN_MCP_BURST", "1000"),
+    ]))
+    .await;
+    let wrong = "ffffffffffffffffffffffffffffffff";
+    let mut tasks = Vec::new();
+    for n in 0..60_usize {
+        let url = url.clone();
+        tasks.push(tokio::spawn(async move {
+            let (token, expected) = match n % 3 {
+                0 => (Some(TOKEN), 200),
+                1 => (Some(OTHER), 200),
+                _ => (Some(wrong), 401),
+            };
+            let response = post(&url, token).await;
+            (n, response.status().as_u16(), expected)
+        }));
+    }
+    for task in tasks {
+        let (n, status, expected) = task.await.expect("task");
+        assert_eq!(status, expected, "client {n}");
+    }
+}

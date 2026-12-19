@@ -178,6 +178,41 @@ where
     S: ServerHandler + Send + 'static,
     F: Fn() -> Result<S, std::io::Error> + Send + Sync + 'static,
 {
+    serve_until(
+        listener,
+        name,
+        config,
+        metrics,
+        portals,
+        factory,
+        shutdown_signal(),
+    )
+    .await
+}
+
+/// As [`serve_on`], stopping when `shutdown` resolves instead of on `SIGINT` or `SIGTERM`.
+///
+/// The seam the drain tests use (#299): a test cannot send the test process a signal, and
+/// a drain that no test drives is a drain nobody notices breaking. Shutdown first cancels
+/// rmcp, then waits for the open connections or `config.drain_timeout`, whichever is
+/// first; both orders are asserted in `tests/drain.rs`.
+///
+/// # Errors
+///
+/// As [`serve_on`].
+pub async fn serve_until<S, F>(
+    listener: TcpListener,
+    name: &str,
+    config: &RemoteConfig,
+    metrics: Arc<Metrics>,
+    portals: PortalReporter,
+    factory: F,
+    shutdown: impl std::future::Future<Output = ()> + Send,
+) -> Result<(), RemoteError>
+where
+    S: ServerHandler + Send + 'static,
+    F: Fn() -> Result<S, std::io::Error> + Send + Sync + 'static,
+{
     let cancellation = CancellationToken::new();
 
     // `StreamableHttpServerConfig` is `#[non_exhaustive]`, so it is built by
@@ -282,7 +317,7 @@ where
     // At most this many connections at once, each holding a permit until it closes.
     let open = Arc::new(tokio::sync::Semaphore::new(config.max_connections));
     let graceful = GracefulShutdown::new();
-    let mut shutdown = std::pin::pin!(shutdown_signal());
+    let mut shutdown = std::pin::pin!(shutdown);
     let mut pause = AcceptPause::new();
 
     loop {
@@ -353,12 +388,11 @@ where
     }
 
     tracing::info!("shutdown signal received; draining");
-    // Cancel first so rmcp stops accepting new work and closes open streams,
-    // then give in-flight requests their window. Without the cancellation an
-    // open SSE stream would keep the drain waiting for the full timeout every
-    // time.
-    cancellation.cancel();
-
+    // Drain first, cancel after. The connections are told to finish (no new request is
+    // taken on any of them) and are given the drain window. rmcp's cancellation token is
+    // fired only when that wait ends: fired first, as this once did, it aborted a tool call
+    // already running — a 500 for the client — so the window drained nothing (#299). No
+    // stream stays open to keep the wait going: sessions are off and a `GET` is refused.
     tokio::select! {
         () = graceful.shutdown() => tracing::info!("all connections closed"),
         () = tokio::time::sleep(config.drain_timeout) => {
@@ -368,6 +402,7 @@ where
             );
         }
     }
+    cancellation.cancel();
 
     metrics.log_snapshot();
     Ok(())

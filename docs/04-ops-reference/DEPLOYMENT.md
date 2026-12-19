@@ -360,8 +360,10 @@ the `Host` allowlist is the first thing to look at.
 ### Shutdown
 
 `SIGTERM` and `SIGINT` both start a graceful drain: the listener stops
-accepting, open streams are cancelled, in-flight requests get
-`TN_MCP_DRAIN_SECONDS`, and the metrics snapshot is logged on the way out.
+accepting and in-flight requests get `TN_MCP_DRAIN_SECONDS` to finish. Whatever is
+still running when that time is up is cut off, and the metrics snapshot is logged on
+the way out. A call that is running when the signal arrives is answered, not aborted
+(before 2026-12-19 it was aborted at once and the client saw a 500).
 
 ### Not supported yet
 
