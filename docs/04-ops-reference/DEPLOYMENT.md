@@ -370,7 +370,7 @@ refresh rule.
 
 ## Packaging notes
 
-- The native binary is the primary artifact. Releases 1.0.0 and 1.1.0 each ship a Linux x86_64 archive;
+- The native binary is the primary artifact. Every release so far ships one Linux x86_64 archive;
   other platforms build from source ([RELEASE.md](RELEASE.md#what-a-release-produces)).
 - The OCI image is optional and mainly useful for remote servers. The `Dockerfile` exists;
   it copies a directory `oci/<arch>/` of unpacked musl binaries, which the release workflow's
@@ -382,5 +382,5 @@ refresh rule.
   refreshed by publishing a new image, never at run time. Mount your own bundle over
   that path to trust a corporate proxy's root.
 - Verify a download with `sha256sum -c SHA256SUMS`. Build-provenance attestations exist only
-  for a release built by the workflow route; releases 1.0.0 and 1.1.0 have none
+  for a release built by the workflow route; no release so far has any
   ([RELEASE.md](RELEASE.md#verifying-a-download)).

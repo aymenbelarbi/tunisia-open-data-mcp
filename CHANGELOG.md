@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.2.0 — 2026-12-19
+
+Everything merged after the 1.1.0 cut. Remote mode re-reads its token file while it runs,
+counts refused requests, keeps its rate limit per token, limits the total time a request
+body may take, and refuses zero limits and placeholder tokens at startup. Every documented
+drift signal is now emitted, and a parse that outlives its caller is counted and reported.
+The failure policy, the tool-contract conventions and a query-capability table are written
+down and checked against the tool schemas; the README lists the licence value observed for
+each source.
+
+No tool was renamed or removed and no tool argument or result schema changed since 1.1.0.
+Remote mode gained settings and readiness fields, and a remote server whose configuration
+has a zero limit or a placeholder token no longer starts, so this is a minor version under
+[`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md). It is built and checked like the
+releases before it, by `scripts/release-local.sh`; the gate every change in it passed is
+`./scripts/ci-local.sh` on the exact commit.
+
 ### The failure policy is written down, and the sibling-portal fallback claims are corrected (#156)
 
 `docs/01-program/COMPATIBILITY.md` now has a Failure semantics section: what is retried, when a stale cached answer is served, when a tool may answer in part (and must say so), and when a call fails, with a per-tool table and the test behind each claim. The documents and the binaries' own documentation said the bundled server can answer from a sibling portal when one is down. It never did: the error names a portal to try and the caller repeats the call. They now say so, and a conformance test fails if the claim returns.

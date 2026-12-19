@@ -9,7 +9,7 @@
 - **Dependency model:** `html-crawl` — scraping is the only access path.
 - **Endpoints verified:** 2026-08-01 — see `docs/07-reference/RECON-2026-08.md`
 - **Scale:** **6 entries, 3 of them test records, 0 open.** Lowest priority in the family.
-- **Spec status:** **NO SERVER BUILT**, and none ships as of v1.1.0. The host answers about one
+- **Spec status:** **NO SERVER BUILT**, and no release ships one. The host answers about one
   request in five (re-measured 2026-08-17: flaky, not absent; HTTP 502 again in the weekly run of
   2026-12-11), as `RECON-2026-08.md` § 6.2 and `REVERIFY-2026-08-17.md` § 1.5 record. Tracked in issue
   #34. Even reachable, three usable records would not justify a binary. The spec below is design intent.
