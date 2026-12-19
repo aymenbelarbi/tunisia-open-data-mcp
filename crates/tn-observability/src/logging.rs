@@ -156,11 +156,49 @@ where
             .with_filter(gate)
             .boxed(),
         LogFormat::Human => tracing_subscriber::fmt::layer()
+            .fmt_fields(one_line_fields())
             .with_writer(writer)
             .with_filter(gate)
             .boxed(),
     };
     tracing_subscriber::registry().with(layer)
+}
+
+/// How the human format writes the fields of an event and of a span: on one line.
+///
+/// The stock formatter writes a value recorded with `%` exactly as it is. Such a value
+/// can hold text this process did not write: a tool name from a client, an error that
+/// quotes a portal. A line break in it started a second log line that the process never
+/// logged, and a terminal escape reached the operator's terminal (#222). Here every
+/// control character, line or paragraph separator and bidirectional control in a value
+/// is written as an escape instead. The JSON format needs none of this: it encodes
+/// every string.
+fn one_line_fields()
+-> impl for<'writer> tracing_subscriber::fmt::FormatFields<'writer> + Send + Sync + 'static {
+    use tracing_subscriber::field::MakeExt as _;
+
+    tracing_subscriber::fmt::format::debug_fn(|writer, field, value| {
+        let raw = format!("{value:?}");
+        let mut text = String::with_capacity(raw.len());
+        for c in raw.chars() {
+            let hidden = c.is_control()
+                || matches!(
+                    c,
+                    '\u{2028}' | '\u{2029}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+                );
+            if hidden {
+                text.extend(c.escape_default());
+            } else {
+                text.push(c);
+            }
+        }
+        if field.name() == "message" {
+            write!(writer, "{text}")
+        } else {
+            write!(writer, "{}={text}", field.name())
+        }
+    })
+    .delimited(" ")
 }
 
 /// Log the standard startup line.
@@ -245,6 +283,39 @@ mod tests {
             tracing::debug!(target: "tn_ckan_server::server", "OUR-DEBUG-LINE");
         });
         captured.text()
+    }
+
+    /// #222: text this process did not write cannot start a second line or carry a
+    /// terminal escape into the human log, wherever it is recorded: in the span of a tool
+    /// call, or in an event field written with `%`.
+    #[test]
+    fn foreign_text_stays_on_its_own_log_line_in_the_human_format() {
+        let hostile = "x\n2026-01-01T00:00:00Z  INFO forged \u{1b}]0;title\u{7}\u{202e}";
+        let captured = Captured::default();
+        let sink = captured.clone();
+        let subscriber = subscriber(EnvFilter::new("info"), false, LogFormat::Human, move || {
+            sink.clone()
+        });
+        tracing::subscriber::with_default(subscriber, || {
+            let span = tracing::info_span!("tool_call", tool = %hostile);
+            let _inside = span.enter();
+            tracing::warn!(error = %hostile, reason = hostile, "tool call failed");
+        });
+        let log = captured.text();
+        assert_eq!(log.matches('\n').count(), 1, "more than one line: {log:?}");
+        assert!(log.ends_with('\n'), "{log:?}");
+        for raw in ['\u{7}', '\u{202e}'] {
+            assert!(!log.contains(raw), "a raw {raw:?} was written: {log:?}");
+        }
+        assert!(
+            !log.contains("\u{1b}]0;"),
+            "a raw escape sequence was written: {log:?}"
+        );
+        // Still readable, and the message keeps its place.
+        assert!(
+            log.contains("tool call failed") && log.contains("forged"),
+            "{log:?}"
+        );
     }
 
     /// SEC-26: `RUST_LOG=debug` turns on this family's debug lines and not rmcp's payloads,

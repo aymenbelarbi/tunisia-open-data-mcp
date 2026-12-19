@@ -61,7 +61,7 @@ pub mod parse_slots;
 pub mod stage;
 
 pub use admission::{AdmissionGauges, PROCESS_ADMISSION};
-pub use correlation::{CallId, boot_id, tool_call_span};
+pub use correlation::{CallId, boot_id, log_safe, tool_call_span};
 pub use drift::{Baseline, BaselineError, DriftSignal};
 pub use logging::{
     LogFormat, RMCP_CEILING, init, init_with, log_startup, untrusted_payloads_allowed,

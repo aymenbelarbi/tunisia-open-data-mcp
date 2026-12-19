@@ -81,10 +81,53 @@ pub fn tool_call_span(server: &str, tool: &str, call: CallId) -> Span {
     tracing::info_span!(
         "tool_call",
         server = %server,
-        tool = %tool,
+        tool = %log_safe(tool),
         call_id = %call,
         boot = boot_id(),
     )
+}
+
+/// The longest client-supplied name written to a log, in characters.
+const LOG_SAFE_MAX_CHARS: usize = 96;
+
+/// A client-supplied string in a form that cannot start a second log line.
+///
+/// The tool name of a call arrives from the client and is written into the span of
+/// every line of that call before anything has checked it against the tool list. In
+/// the human log format a field recorded with `%` is written as it is, so a name
+/// holding a line break started a second, forged line, and one holding a terminal
+/// escape reached the operator's terminal (#222). The JSON format was never affected:
+/// it encodes every string.
+///
+/// Control characters, the Unicode line and paragraph separators and the bidirectional
+/// controls are written as escapes (`\n`, `\u{1b}`), and a name longer than 96
+/// characters is cut and marked with `…`. A name with none of these is returned
+/// unchanged, so the tool names of this family look as they always did.
+#[must_use]
+pub fn log_safe(text: &str) -> std::borrow::Cow<'_, str> {
+    let clean = |c: char| {
+        !c.is_control()
+            && !matches!(
+                c,
+                '\u{2028}' | '\u{2029}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+            )
+    };
+    if text.chars().all(clean) && text.chars().count() <= LOG_SAFE_MAX_CHARS {
+        return std::borrow::Cow::Borrowed(text);
+    }
+    let mut out = String::new();
+    for (position, c) in text.chars().enumerate() {
+        if position == LOG_SAFE_MAX_CHARS {
+            out.push('…');
+            break;
+        }
+        if clean(c) {
+            out.push(c);
+        } else {
+            out.extend(c.escape_default());
+        }
+    }
+    std::borrow::Cow::Owned(out)
 }
 
 #[cfg(test)]
@@ -129,6 +172,80 @@ mod tests {
             log.contains(&format!("boot=\"{boot}\"")) || log.contains(&format!("boot={boot}")),
             "{log}"
         );
+    }
+
+    /// What one tool call writes, in the given format, when the client named the tool
+    /// `name` and the call's failure reason is `reason`.
+    fn logged(format: crate::LogFormat, name: &str, reason: &str) -> String {
+        let sink = Sink::default();
+        let writer = sink.clone();
+        let layer = tracing_subscriber::fmt::layer().with_writer(move || writer.clone());
+        let log = |subscriber: Box<dyn tracing::Subscriber + Send + Sync>| {
+            tracing::subscriber::with_default(subscriber, || {
+                let span = tool_call_span("s", name, CallId::next());
+                let _entered = span.enter();
+                tracing::warn!(
+                    outcome = "error",
+                    kind = "invalid_arguments",
+                    reason,
+                    "tool call failed"
+                );
+            });
+        };
+        {
+            use tracing_subscriber::layer::SubscriberExt;
+            match format {
+                crate::LogFormat::Json => log(Box::new(
+                    tracing_subscriber::registry().with(layer.json().flatten_event(true)),
+                )),
+                crate::LogFormat::Human => {
+                    log(Box::new(tracing_subscriber::registry().with(layer)))
+                }
+            }
+        }
+        String::from_utf8(sink.0.lock().expect("lock").clone()).expect("utf-8")
+    }
+
+    /// #222: the tool name and the text of a refusal come from the client. Neither may
+    /// start a second log line or carry a terminal escape into the log, in either format.
+    #[test]
+    fn a_client_supplied_name_cannot_forge_or_corrupt_a_log_line() {
+        let name = "read\n2026-01-01T00:00:00Z  INFO forged line \u{1b}]0;title\u{7}";
+        let reason = "unknown argument `x\nERROR forged \u{1b}]0;title\u{7}`";
+        for format in [crate::LogFormat::Human, crate::LogFormat::Json] {
+            let log = logged(format, name, reason);
+            assert_eq!(
+                log.matches('\n').count(),
+                1,
+                "{format:?} wrote more than one line: {log:?}"
+            );
+            assert!(log.ends_with('\n'), "{log:?}");
+            assert!(
+                !log.contains('\u{7}'),
+                "{format:?} wrote a raw BEL: {log:?}"
+            );
+            assert!(
+                !log.contains("\u{1b}]0;"),
+                "{format:?} wrote a raw escape sequence: {log:?}"
+            );
+            assert!(
+                log.contains("forged line"),
+                "the name is still readable: {log:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_plain_name_is_logged_unchanged_and_a_long_one_is_cut() {
+        assert!(matches!(
+            log_safe("read_tabular_resource"),
+            std::borrow::Cow::Borrowed("read_tabular_resource")
+        ));
+        assert_eq!(log_safe("a\nb\u{202e}c"), "a\\nb\\u{202e}c");
+        let long = "x".repeat(200);
+        let cut = log_safe(&long);
+        assert_eq!(cut.chars().count(), 97);
+        assert!(cut.ends_with('…'));
     }
 
     use std::collections::BTreeSet;
