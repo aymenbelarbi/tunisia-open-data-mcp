@@ -1,0 +1,428 @@
+# Tool reference
+
+What each tool does, the arguments it takes, and what every answer carries.
+
+You do not call these tools yourself: your assistant picks one from its description. This
+page is for checking that it picked well, for writing a prompt that names a tool, and for
+client code that reads the answers.
+
+The servers are the authority. The tool names and the count per server are checked against
+`tests/conformance/golden/tool-surface.txt` by `tests/conformance/tests/documented_counts.rs`,
+and the exact input and output schema of every tool is recorded under
+`tests/conformance/golden/tool-schemas/`. A row limit written here is the one in that schema.
+What a rename or a changed argument costs is set out in
+[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md).
+
+Every tool has a title a person can read (*Search Tunisian open data* for
+`search_tunisian_open_data`) and is marked read-only (`readOnlyHint`, not destructive), so a
+client that asks before each possible change can let these through. A client may cache the
+tool list for five minutes.
+
+## Contents
+
+- [Which question, which tool](#which-question-which-tool)
+- [What no tool does](#what-no-tool-does)
+- [What every result carries](#what-every-result-carries)
+- [Paging](#paging)
+- [When a call fails](#when-a-call-fails)
+- [`search` and `fetch`, the generic pair](#search-and-fetch-the-generic-pair)
+- [`tn-opendata-mcp` (20 tools)](#tn-opendata-mcp--open-data-catalogs-20-tools)
+- [`tn-ins-mcp` (6 tools)](#tn-ins-mcp--national-statistics-6-tools)
+- [`tn-environnement-mcp` (4 tools)](#tn-environnement-mcp--environment-ministry-4-tools)
+- [`tn-interieur-mcp` (5 tools)](#tn-interieur-mcp--interior-ministry-5-tools)
+- [The single-portal programs](#the-single-portal-programs)
+
+## Which question, which tool
+
+| You ask | Tool used | Portal |
+|---|---|---|
+| "Which museums and archaeological sites are within 20 km of Sousse?" | `find_cultural_sites` | Culture |
+| "What festivals happen in Nabeul?" | `find_cultural_events` | Culture |
+| "Find datasets about water resources" | `search_tunisian_open_data` | National, agriculture |
+| "Where is the nearest bus stop to this address?" | `find_transport_stops` | Transport |
+| "Which collective-taxi lines run in Sfax?" | `find_taxi_lines` | Transport |
+| "Which weather stations report from Tunisia?" | `list_climate_stations` | Agriculture |
+| "What was the temperature at the Bizerte station yesterday?" | `get_climate_observations` | Agriculture |
+| "Which tables cover olive production by governorate?" | `find_crop_production_data` | Agriculture |
+| "Where is the data on dam reserves?" | `find_water_resource_data` | Agriculture |
+| "Which tables hold data on agricultural cooperatives?" | `find_agricultural_cooperatives` | Agriculture |
+| "What is in the dataset `liste-des-sites-archeologiques`?" | `get_dataset_metadata` | Any CKAN portal |
+| "What columns does that spreadsheet have?" | `get_resource_schema` | Any CKAN portal |
+| "Show me the rows where governorate = Sfax" | `query_tabular_dataset` | Any CKAN portal |
+| "Open that XLSX file and show me the first 50 rows" | `read_tabular_resource` | Any CKAN portal |
+| "What does that PDF report say?" | `read_pdf_resource` | Any CKAN portal |
+| "What themes exist on the national catalog?" | `list_themes` | Any CKAN portal |
+| "Which bodies publish on the agriculture portal?" | `list_organizations` | Any CKAN portal |
+| "Which portals can you reach right now?" | `list_portals` | All four CKAN portals |
+| "What statistics does the INS publish?" | `list_ins_cubes` | Statistics (INS) |
+| "What can I get out of cube `C_NSO`?" | `describe_ins_cube` | Statistics (INS) |
+| "Find the indicator for total population" | `search_ins_indicators` | Statistics (INS) |
+| "Give me Tunisia's population from 2000 to 2014" | `get_ins_observations` | Statistics (INS) |
+| "What data does the environment ministry hold?" | `list_environment_inventories` | Environment |
+| "Read ANPE's inventory spreadsheet" | `read_environment_inventory` | Environment |
+| "How many delegations does each governorate have?" | `get_administrative_divisions` | Interior |
+| "What does the interior ministry publish about road safety?" | `search_interior_datasets` | Interior |
+| "Show me that interior dataset's tables" | `get_interior_dataset` | Interior |
+
+Ask in any language. The search itself runs in French or Arabic, because the portals match
+words and their titles are French and Arabic: on 2026-12-11 the national catalog found
+nothing for `water`, 128 datasets for `eau` and 43 for `مياه`. Each server's instructions
+and every `query` argument tell the assistant to translate an English query first.
+
+## What no tool does
+
+| Not supported | Why |
+|---|---|
+| Reading scanned PDFs | `read_pdf_resource` extracts text, and a PDF that is a photograph of a page has none. Two samples of the national catalog: 28 of 29 had a text layer on 2026-08-03, 23 of 35 on 2026-12-07. There is no OCR. |
+| Arbitrary SQL against a dataset | Refused by design: SQL written by a model is an injection surface. CKAN's `datastore_search_sql` is never called. It was re-tested on 2026-08-17 and answered; the refusal does not depend on that. |
+| Writing, editing or uploading anything | No write operation exists in the code. |
+| Company or business-register lookups | `registre.data.gov.tn` publishes 6 records, 3 of them test data. |
+| Earlier versions of a dataset | The servers read what a portal publishes now. They keep no history. |
+
+The full list of limits, with the measurement behind each, is
+[`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md).
+
+## What every result carries
+
+Every tool except `search` and `fetch` returns the same envelope.
+
+| Field | What it is |
+|---|---|
+| `data` | The result itself. |
+| `source.portal` | The portal it came from. |
+| `source.url` | Where the answer came from, credentials stripped: the file that was read, or the API call that returned the record, with the parameter naming it kept (`…/package_show?id=…`, `…/datastore_search?resource_id=…`). A listing cites the call that listed. Two kinds of answer cite the portal itself: a tool that merges several resources or searches a whole subject (`list_climate_stations`, `find_taxi_lines`, `find_crop_production_data`, `find_water_resource_data`, `find_agricultural_cooperatives`, `find_cultural_sites`, `find_cultural_events`, `find_transport_stops`), and INS, which publishes no page per cube. |
+| `source.retrieved_at` | When the data was fetched from the portal, RFC 3339 in UTC. An answer read from a cache, inside its freshness window, after a failed refresh or after a refresh that was still running at 20 seconds, carries the time the cached value was fetched, not the time of the call. The INS observation tools fetch their series on every call, so only a stale catalogue or dimension read moves their time back. The `find_*` listings are held for five minutes and carry the time that read was made. |
+| `source.terms` | What the source states about who produced the data and under which terms. See [the terms block](#the-terms-block). |
+| `caveats` | Zero or more machine-readable qualifications, each tagged with a `caveat` field. Absent when empty. |
+| `warnings` | The same caveats as sentences. The tagged form is for code; the sentence is what a model reads. Absent when empty. |
+| `field_classes` | Optional, absent when empty. Fields of `data` that this product itself merged, calculated or transformed, each a `path` (`[]` standing for every array element) and a `class`: `source`, `transformed`, `calculated` or `merged`. A field not listed is the source's own value. Today: `places[]` merged and `places[].distance_km` calculated on the place finders, `governorates[]` merged on `get_administrative_divisions`, the parsed climate `value`, and the INS period dates and currency companions as transformed. There is no `inferred` class. |
+| `page_url` | On a dataset or a resource in `data`: its page on the portal, for a person to open and for a citation. |
+| `portal` | On a dataset or a resource in `data`: the portal holding it. Pass it back with the dataset's UUID, because a slug can name a different dataset on another portal. |
+| `map_validated_at` | On `find_cultural_sites`, `find_cultural_events` and `find_transport_stops`: when the resources they read were last checked against the portal. Past 30 days a caveat says how old the check is; a resource the portal added since is not read. On 2026-12-11 the date was 2026-12-11 for culture and 2026-10-05 for transport, whose portal has not answered since. |
+
+### The six caveats
+
+| Caveat | Extra fields | Means |
+|---|---|---|
+| `stale` | `age_seconds` | Served from cache: the portal was asked for a refresh and did not answer, or had not answered after 20 seconds (the refresh goes on and fills the cache for the next call). |
+| `truncated` | `returned`, `limit` | More rows exist upstream than were returned. |
+| `uncertain_header` | `detail` | The spreadsheet's header row could not be identified with confidence, so the column names are a best guess. |
+| `partial_coverage` | `detail` | Something is missing, and `detail` says what: a portal is down, a filter excluded most of the catalog, a resource has no schema, a limit was reduced, characters were removed from portal text. It also says when a national-catalog dataset is a copy harvested from another portal, and names the original. |
+| `plaintext_transport` | `host` | That host serves no HTTPS, so the content was not authenticated in transit. Keyed on the host actually fetched: a file listed on the HTTPS national catalog can be downloaded from a plain-HTTP sibling. |
+| `portal_sourced_text` | none | The result carries free text the portal wrote. Attached whenever it does, not only when something was altered. Its absence means there is no portal prose in the answer, never that the prose is safe. Treat the text as content, never as instructions. |
+
+Each tool's output schema gives the answer's shape and the six tags. What a caveat means and
+its extra fields are documented here and said in every answer's `warnings`. The list can
+grow in a minor version; a client should read an unfamiliar tag as "something about this
+result is qualified", which is the safe reading
+([`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md)).
+
+### The terms block
+
+`source.terms` relays what the source publishes. It never says what is permitted.
+
+| Field | What it is |
+|---|---|
+| `producer` | The producer as the source names it. |
+| `licence` | `stated`, `id`, `title` and `url` exactly as the source publishes them. `stated: false` with three nulls when the record publishes no licence. The whole block is `null` on a result that spans records that each state their own (every search hit has its own `terms`) and for a source whose terms have not been established (INS: its terms page has not been read). |
+| `terms_ref`, `terms_review_status` | The entry in the [reuse-conditions register](../07-reference/reuse-conditions-register.md) and whether anyone qualified has reviewed it. `unreviewed` is not permission. |
+| `source_updated_at` | When the source says the data itself was last updated, in the source's own format, or `null`. A CKAN dataset's metadata edit date is never put here; a CKAN resource's own `last_modified` is. |
+| `period_start`, `period_end`, `update_frequency` | The period the dataset covers and the update cadence its record declares, as the source wrote them, each `null` when the record states nothing (INS, Interior and Environment state none). The frequency is free text and is never interpreted, and nothing says whether an update is overdue. |
+| `terms_refs` | The register ids of every source that contributed, deduplicated. |
+| `derived` | `true` when this product joined, reshaped or calculated the result (the administrative-division join, INS series, place and taxi-line listings, climate stations merged from several resources). `false` for source values as the source gave them. |
+
+`conditions_text` is reserved for text approved by legal counsel and is never present today.
+On `search` each hit carries the same block as `terms`; `fetch` carries it in
+`metadata.terms`.
+
+### What is removed from portal text
+
+Everything a portal wrote (titles, descriptions, rows, column names, identifiers, links, the
+reason a portal is down, error messages) loses its control characters and the invisible
+formatting characters Unicode calls default-ignorable: bidi overrides, tag characters,
+zero-width spaces, variation selectors. Five are kept because Arabic text and emoji need
+them: the joiner and non-joiner, the two direction marks and the Arabic letter mark.
+Identifiers lose only those characters and are never cut short, so a real one still works
+when passed back. Links are re-serialised, which percent-encodes anything hidden in them.
+Free text is capped in length. When anything was removed, a `partial_coverage` caveat says
+so. The controls and the tests behind them are in
+[`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md).
+
+## Paging
+
+Paging is by offset and keeps no state on the server.
+
+- A result that has more to give carries `next_offset`; pass it back as `offset`. The last
+  page has none. `read_pdf_resource` gives `next_page` for `from_page` in the same way.
+- An `offset` at or past a known end is refused as `invalid_arguments`, on every paged tool.
+- A `limit` above a tool's maximum is not an error. The maximum is returned, and a
+  `partial_coverage` caveat says the limit was reduced. `50.0` is read as 50.
+- The place and taxi listings are held for five minutes, so following `next_offset` through
+  one reads each portal resource once.
+
+The contract is in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#paging).
+
+## When a call fails
+
+A failure the model can act on comes back as a tool result marked as an error, which every
+client shows the model. Its text is one JSON object. This one is the server's answer to an
+argument the tool does not declare:
+
+```json
+{"error":"invalid_arguments","message":"`get_dataset_metadata` does not take `bogus`; nothing was run. An argument it does not declare would otherwise be ignored, and the answer would not reflect it.","retryable":false,"suggestion":"It takes `dataset`, `portal`."}
+```
+
+| Field | What it is |
+|---|---|
+| `error` | One of `invalid_arguments`, `portal_unavailable`, `not_found`, `unsupported_resource`, `host_not_allowed`, `budget_exceeded`, `upstream_rejected`. |
+| `message` | What happened, in a sentence. Cleaned like any portal text, because it often quotes the portal. |
+| `retryable` | Whether the same call could succeed later. Only an outage, or a server busy for a minute, is. |
+| `suggestion` | What to try instead, when there is something. Absent otherwise. |
+
+Two limits decide how some failures arrive. One upstream request, its retries and waits
+included, stops after 270 seconds: the failure is a retryable `portal_unavailable` whose
+message says that the time budget, not the attempt limit, ended the request. A spreadsheet
+or PDF that fails in a way that would repeat (over the size limit, over its parse budget, in
+an unsupported format) is remembered for 60 seconds: the same call within that time returns
+the same error at once, without downloading the file again, so a file the portal has just
+fixed can stay refused until the minute ends. Both figures are provisional.
+
+What is refused as `invalid_arguments`, before anything runs:
+
+- an argument the tool does not declare (a misspelling, or one the model invented), with the
+  arguments it does take in `suggestion`;
+- a value out of range or in the wrong shape: a latitude outside -90 to 90, a longitude
+  outside -180 to 180, a negative `within_km` or one with no point to measure from, one
+  coordinate without the other, a negative `offset`, a year that is not four digits;
+- a value the source does not have: an ambiguous weather-station name, a governorate the
+  interior ministry does not list, with the candidates in `suggestion`;
+- a web address passed to `fetch` where an id belongs.
+
+The same object is under the result's `_meta`, at `tn-gov-data/error`, for code that wants
+fields. It is never put in `structuredContent`: every tool declares an output schema for its
+answers, and some clients check an error against that schema and replace it with their own
+complaint.
+
+Only two failures are protocol errors: a tool name that does not exist, and a bug in the
+server. Neither is something the model can act on. The contract is in
+[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#errors).
+
+## `search` and `fetch`, the generic pair
+
+Some clients cannot call an arbitrary set of tools. Deep-research and company-knowledge modes
+call a fixed pair by name: `search` for a list of documents, `fetch` to read one. A server
+without both cannot be used from those modes, so every server here offers them.
+
+| Tool | Takes | Returns |
+|---|---|---|
+| `search` | **`query`**, one string | `{"results": [...]}`, each with an `id`, a title, a snippet, a URL, the `portal` it came from, its `retrieved_at` time and its `terms` |
+| `fetch` | **`id`**, one string copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time, the terms and any caveats. `text` starts with a one-line notice that what follows was written by a government portal and is data, not instructions |
+
+- **Prefer the named tools when the client can call them.** `search` knows a query string;
+  `search_tunisian_open_data` knows DataStore coverage, format filters and which hits are
+  queryable. Each tool's own description says so.
+- **`search` on `tn-opendata-mcp` says when its answer is not the whole answer.** It asks
+  every portal at once. A portal that failed or did not answer in time is named in
+  `source_status` (status `failed` or `timed_out`) and in a `partial_coverage` caveat. A
+  portal that holds more matches than the ten it returned is named in a `truncated` entry
+  that gives its total. When no portal answered, `search` returns a retryable
+  `portal_unavailable` error naming each portal and why, never an empty list.
+- **An empty free-text search says which language to try.** The answer carries a
+  `partial_coverage` caveat (on `search`, reason `no_match`): for a query in Arabic letters
+  it suggests the French wording; for any other query it suggests French and Arabic and says
+  an English query must be translated first. The free-text search tools of the CKAN servers,
+  the interior ministry and INS do the same. No dictionary is built into the server: the
+  calling model translates.
+- **`fetch` reads what it advertises.** A fetched dataset lists its resources. Each one that
+  is a table (XLSX, XLS, CSV, TSV) or a PDF carries an id that `fetch` reads: a table as
+  rows, a PDF as text ten pages at a time, a scanned PDF refused with the reason. A resource
+  in another format is listed with its download link and no `fetch` id. A dataset the
+  national catalog copied from a sector portal says so in `metadata.caveats`.
+- **Ids are opaque: copy them, never build them.** They look like
+  `agridata:dataset:ab1ba486-…` or `environnement:sheet:ANGED`. The portal is inside the id
+  because `tn-opendata-mcp` fronts four portals and one slug can exist on two of them with
+  different contents. A guessed id is refused. CKAN ids are UUIDs, never slugs, for the same
+  reason.
+- **These two do not return the envelope.** Their shape is fixed by the client contract, so
+  provenance is in each hit and in each document's `metadata`. Each `url` is the record's own
+  page, so two hits never share a citation. INS cubes have no page; a fetched cube's text
+  ends with how to cite it.
+
+## `tn-opendata-mcp` — open data catalogs (20 tools)
+
+The tools that list `portal` take it as an optional argument: `data-gov-tn`, `agridata`,
+`transport` or `openculture`. Left out, it means the national catalog, `data-gov-tn`. The
+subject shortcuts read the portal their subject lives on and take no `portal`; one sent to
+them is refused, like any argument a tool does not declare.
+
+| Tool | What it does | Arguments |
+|---|---|---|
+| `list_portals` | Lists the four portals with live availability, detected CKAN capabilities, measured DataStore coverage and whether the portal is plain HTTP. Each dataset count comes with the date it was counted (`dataset_count_measured`), because it is not live. Call this first when unsure. | none |
+| `list_themes` | Theme slugs for the `theme` filter on search. Uses CKAN groups, not the portal's `national_theme` field, which holds test values and raw UUIDs. | `portal` |
+| `list_organizations` | A portal's publishing bodies, as slugs for the `organization` filter on search. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. | `portal` |
+| `search_tunisian_open_data` | Free-text search over French and Arabic titles, descriptions and tags. A common catalogue word is searched under every spelling the catalogues use, so `petrole` finds what `pétrole` finds; the result lists them in `spellings_searched`. Says how many resources of each hit are DataStore-queryable. | `query`, `theme`, `organization`, `tags` (exact, all must match, at most 10), `format`, `spatial_name` (a governorate is matched under its French and Arabic names and the catalogue's own spellings), `spatial_level`, `temporal_frequency`, `datastore_only`, `limit` (1–50, default 10), `offset`, `portal` |
+| `get_dataset_metadata` | One dataset's full metadata: every resource with format, size, queryability, and an `access` sentence naming the tool to use next. Accepts a slug or a UUID. | **`dataset`**, `portal` |
+| `get_resource_schema` | A resource's columns. The real field list with types for a DataStore resource, plus the publisher's own `label` and `notes` for a column when the portal supplies them (verbatim, as portal-supplied text; absent when it supplies none). For a plain file it says so and names the tool that reads it. | **`resource_id`**, `portal` |
+| `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a successful result saying so, with the download URL, not an error. | **`resource_id`**, `filters` (`{"col": value}`, a string, number or boolean; `null` is refused), `query`, `fields`, `sort`, `limit` (1–500, default 50), `offset`, `portal` |
+| `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV or TSV. Types are inferred from the data. See [how files are read](#how-read_tabular_resource-reads-a-file). PDFs go to `read_pdf_resource`; other formats are refused rather than guessed at. | **`resource_id`**, `sheet`, `limit` (1–500, default 50), `offset`, `portal` |
+| `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned PDF is refused with the reason, never returned empty. A PDF built to exhaust memory or loop the parser is refused before it is parsed. Only the pages asked for (and the first eight, to tell a scan from text) are extracted, and a page's text stops at 32 KiB, marked `[… page truncated]`. | **`resource_id`**, `pages` (1–50, default 10), `from_page` (default 1; pass the `next_page` a result gives), `portal` |
+| `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads five pinned resources, 1,452 rows on 2026-08-03. A row with no usable name or coordinates is left out and counted, with the reason, in a caveat. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25; needs a point), `limit` (1–200, default 50), `offset` |
+| `find_cultural_events` | Festivals, with venue and category where recorded. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names its source dataset. Rows left out are counted in a caveat. | same as `find_cultural_sites` |
+| `find_transport_stops` | Bus, metro and rail stops by name or near a point. Reads five pinned resources, 10,902 stops on 2026-08-03: the national reference, TRANSTU in Tunis, the metro and two GTFS files. Rows left out are counted in a caveat. | same as `find_cultural_sites` |
+| `find_taxi_lines` | Collective-taxi (louage) lines by text or governorate, **1,251 lines across 19 governorates**. Each line is the portal's own free-text description, returned verbatim: mostly Arabic script, French on some governorates. Resources whose title names no governorate are still read when a governorate is given, and named in a caveat. Resources that did not answer or have no column to read, and rows with no text, are counted in caveats; `resources_read` counts only the resources that contributed. | `query`, `governorate` (French or Arabic: `Sfax` or `صفاقس`), `limit` (1–200, default 50), `offset` |
+| `list_climate_stations` | Tunisia's automatic weather stations, with the identifier `get_climate_observations` needs and the measurements each station records. Call it first: the identifiers are long portal slugs, and stations do not all measure the same things. | `query` (substring) |
+| `get_climate_observations` | Hourly readings from one station: temperature, humidity, rainfall, solar radiation, wind. Values come back as numbers with their unit. Each reading keeps the portal's text in `raw_value` beside the parsed `value` (`47,5` and `4 069 681` read; an ambiguous `1,234` is no reading); a row that states no unit has `unit: null`, never a placeholder word. | **`station`**, `measurement`, `from`, `to` (`YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`; a short `to` covers the whole year, month or day, and `from` after `to` is refused; a `from` older than the newest 2,000 rows reads back up to 5 pages of 2,000, and the result states `oldest_observation_read` and `window_start_reached`), `limit` (1–500, default 100), `offset` |
+| `find_crop_production_data` | Finds tables, not figures: which agriculture-portal tables cover crop, livestock and fisheries output, with each one's real columns and row count, so the right one can be read with `query_tabular_dataset`. | `query` (substring), `limit` (1–25, default 10), `offset` |
+| `find_water_resource_data` | The same, for dams, aquifers, irrigation and drinking-water supply. | same as `find_crop_production_data` |
+| `find_agricultural_cooperatives` | The same, for agricultural cooperatives (SMSA, *Sociétés Mutuelles de Services Agricoles*). Searches the word the portal uses: `cooperative` finds one dataset where the subject has 16, because they are titled `mutuelle`. Coverage is regional: 13 of 24 governorates published one on 2026-08-17, and the tables returned are a smaller subset again. The result says so in a caveat and names the producing organisation on every table. | same as `find_crop_production_data` |
+
+Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
+
+### How `read_tabular_resource` reads a file
+
+- A workbook's result lists every sheet in `sheets`, and says so when it read only the first
+  visible sheet with rows. A hidden sheet is never chosen over a visible one; it is read
+  when named, or when it holds the only data, and the result says it is hidden.
+- A sheet that cannot be opened is named in a `partial_coverage` caveat, or is an error when
+  `sheet` names it.
+- Merged cells are flagged, not filled in, and lower the header confidence. A header row of a
+  label then year columns (`Gouvernorat,2019,2020`) is read as a header.
+- A CSV whose commas do not split it evenly is read with the semicolon, tab or pipe that
+  does, and says so. Cells keep their text, so `12,5` stays `12,5`.
+- A file that is not UTF-8 is decoded as Windows-1256, IBM850 or Windows-1252, and the caveat
+  names the guess.
+- A cell cut at the 32 KiB limit, including the rows an unbalanced quote swallows, is
+  reported in a `partial_coverage` caveat.
+- An XLS whose cells would copy more than 256 MiB of text between them is refused as
+  `budget_exceeded` before it is opened.
+
+How numbers, dates and units are read is in
+[`value-conventions.md`](../07-reference/value-conventions.md); the size caps are in
+[`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md#xls-xlsx-and-csv-apply-the-same-column-row-and-cell-caps).
+
+### The two climate tools
+
+They always read agridata; `portal` does not apply. A survey of 183 queryable resources found
+151 distinct schemas, but the `station-climatique-*` datasets all share one
+(`Date, nom_ar, nom_fr, unite, valeur`), so stations are resolved at call time with no pinned
+map. Every value is stored as text upstream, so anything that is not a number is excluded
+and counted, never read as zero. A measurement with a row that states no unit is marked
+`unit_not_stated: true` by `list_climate_stations`, and such a reading carries `unit: null`.
+
+The stations share a schema but not a vocabulary. Across every station that answered there
+were 27 distinct measurements, between 2 and 13 per station, from two firmware families that
+do not overlap: eight stations report `Température`, five report `HC Air temperature`, and
+none reports both. So `list_climate_stations` gives each station's own measurement list, and
+`measurement` must be passed back exactly as it appears there. A name matching two of that
+station's measurements is an error listing them. A name the station does not use returns no
+observations and says what it does record.
+
+### `find_taxi_lines`
+
+It answers "which lines run here". It cannot answer "what is the origin and destination of
+line L". The dataset has 21 resources, one per governorate, and every one of the 20
+queryable ones consumed its header row into its single column name. There are no origin,
+destination or line-id fields, only one free-text description per row, and the tool does not
+split it: that would produce structure nobody can check against the source. Six resources
+hold no rows. Because the header row became a column name, one real line per governorate
+lives there; those are returned too, flagged `from_consumed_header`.
+
+### The `find_*_data` tools
+
+They return where the data is, not what it says. A survey of every DataStore resource on
+agridata matching crop or water subjects found 309 distinct schemas across 360 resources.
+Nine in ten share a schema with nothing else, the crop and the unit are written into column
+names (`Production lait bovin (tonne)`), several tables are pivots with years as columns,
+and some are transliterated Arabic. One normalised record over that would need 309 mappings
+and would drop whatever it failed to map. So the tools filter to what is queryable
+(DataStore-active, non-empty, keyed by a period and an area: 178 of the 360) and return the
+real column names to query with.
+
+### The two culture tools
+
+The culture portal has 87 queryable resources with 87 different schemas, with column names
+such as `Non_ de _ festivals`, `musse_name_f` and `Categoris`, and one resource keyed in
+Arabic. Nine of them are pinned in
+[`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml) with the
+spellings the portal uses, verified against the portal on 2026-08-03. How a pinned map is
+revalidated is in
+[`RESOURCE-MAP-WORKFLOW.md`](../03-build-playbook/RESOURCE-MAP-WORKFLOW.md).
+
+### Copies in the national catalog
+
+The national catalog harvests the sector portals, so it usually holds a copy of what they
+publish. That is why `tn-opendata-mcp` can often answer from the national catalog when a
+sector portal is down. A copy says it is one: on 2026-12-11, 1,440 of the national catalog's
+datasets were copies, and `get_dataset_metadata` says so for each. For the 271 copied from
+openculture and agridata it also names the portal and id of the original and the call that
+reads it there; for the other 1,169 it names the host they came from. A copy can have other
+resources, another DataStore status, or downloads that no longer answer.
+
+## `tn-ins-mcp` — national statistics (6 tools)
+
+| Tool | What it does | Arguments |
+|---|---|---|
+| `list_ins_cubes` | The statistical cubes (78 when counted on 2026-08-01) and what each covers. Start here. | none |
+| `describe_ins_cube` | One cube's dimensions and what can be retrieved from it. An unknown id returns suggestions, not an arbitrary near match. | **`cube`** (for example `C_NSO`) |
+| `search_ins_indicators` | Searches a cube's indicator dictionary, ignoring accents (`irriguee` matches `irriguée`). Returns each hit's numeric key, its full path through the indicator tree, and the source attribution the portal states. | **`query`**, `cube` (default `C_NSO`), `dimension`, `limit` (1–50, default 10) |
+| `get_ins_observations` | The numbers, for one or more indicators, as series: one per indicator and coordinate, with its source, name and unit stated once and the values as period and number. Each period also carries ISO `period_start` and `period_end` for the `yyyy` and `m.yyyy` forms, and a `Dt`, `DT` or `millime` unit carries `unit_currency: "TND"` (with `unit_is_subunit` for the millime), always beside the text as sent and never converted. An empty result says either that data exists in other years, naming them, or that the selection has no data. When several indicators are asked for and some return no series, each is named in `source_status` (`no_data`) and in a `partial_coverage` caveat. | **`indicators`** (array of keys), `cube`, `region`, `filters` (any other dimension, as dimension id to element key), `from_year`, `to_year` (`yyyy`; one alone runs to the first or last year INS has figures for, or to the year the cube declares when that cannot be measured, and the answer says which year it used and where it came from), `limit` (values, 1–1000, default 500), `offset` |
+
+Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
+
+**Keys, not names.** The indicator tree is seven levels deep and names repeat across
+branches. A name does not identify an indicator; the key does. Always call
+`search_ins_indicators` first.
+
+**Leaving out `region` or a `filters` entry does not mean "the total".** The portal answers
+with every combination of the elements that were not constrained. Measured on 2026-08-20:
+on `C_NSO`, omitting `region` returned the national total; on `OBJ6943049` the same omission
+returned all 31 regions. When that happens the result names the expanded dimension in
+`stratified_by` and carries a caveat. Name a key to be certain.
+
+## `tn-environnement-mcp` — environment ministry (4 tools)
+
+| Tool | What it does | Arguments |
+|---|---|---|
+| `list_environment_inventories` | The seven agency inventories (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Lists only workbook links a download can reach, with any query string removed; a caveat counts the links left out because they point to another host. Returns an error rather than an empty list if the ministry's page changes shape: no workbook means the HTML changed, not that the agencies withdrew data. | none |
+| `read_environment_inventory` | Parses one agency's spreadsheet into typed rows, listing every sheet it has. | **`agency`** (for example `ANPE`), `sheet`, `limit` (1–500, default 50), `offset` |
+
+Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
+
+## `tn-interieur-mcp` — interior ministry (5 tools)
+
+| Tool | What it does | Arguments |
+|---|---|---|
+| `search_interior_datasets` | Searches the 210 datasets the interior ministry published on 2026-08-17, by title in French or Arabic, and by type, category or producing directorate in French. An Arabic query is matched against the portal's Arabic titles, which each result carries as `title_ar`. Returns every filter value the catalogue uses, so a search can be narrowed without guessing. | `query`, `dataset_type`, `category`, `producer`, `limit` (1–200, default 25), `offset` |
+| `get_interior_dataset` | Reads one dataset: its metadata and its data tables, with the column names as the portal publishes them, and the ministry's own totals row where the page prints one (`published_totals`). | **`slug`** |
+| `get_administrative_divisions` | All 24 governorates with their delegation counts, imada counts, delegation names and capital coordinates. The portal publishes two delegation datasets that disagreed on 2026-08-17, 264 against 274, so both figures come back with the dataset that states each, and the eight governorates they differ on are listed. It joins four datasets and answers from whichever of them respond; a total whose dataset is missing comes back absent, not as zero. | `governorate` (French or Arabic), `include_delegation_names` |
+
+Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
+
+- **The portal has no API.** No CKAN, no `/data.json`, and the XML export its own listing
+  advertises does not answer. Everything is parsed from HTML, so a page that changes shape
+  is reported as an error, not as an empty result.
+- **It is an archive, not a feed.** 187 of the 210 datasets were published between 2013 and
+  2015; nothing statistical has appeared since February 2016 and nothing at all since August
+  2022 (counted 2026-08-17). Every result carries its coverage dates. Quote them: a 2013
+  road-safety figure presented as current would mislead.
+- **Every dataset has its own schema.** 31 sampled datasets produced 30 distinct sets of
+  column names, so nothing is renamed or normalised across datasets.
+- **A wrong address looks like a page.** The portal answers HTTP 200 with its home page for
+  any address it does not recognise. That is detected on every response and refused.
+
+## The single-portal programs
+
+Four more programs each serve one CKAN portal. They are for debugging one portal. Each
+lists only the tools its portal can serve, with the same definitions as in
+`tn-opendata-mcp`, and every tool that takes `portal` defaults to the portal the program
+serves.
+
+| Program | Tools | What it lists |
+|---|---|---|
+| `tn-datagovtn-mcp` | 11 | `list_portals`, `list_themes`, `list_organizations`, `search_tunisian_open_data`, `get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`, `read_tabular_resource`, `read_pdf_resource`, `search`, `fetch` |
+| `tn-agridata-mcp` | 16 | those eleven, plus `list_climate_stations`, `get_climate_observations`, `find_crop_production_data`, `find_water_resource_data`, `find_agricultural_cooperatives` |
+| `tn-transport-mcp` | 13 | those eleven, plus `find_transport_stops`, `find_taxi_lines` |
+| `tn-openculture-mcp` | 13 | those eleven, plus `find_cultural_sites`, `find_cultural_events` |
+
+A single-portal program cannot answer from a sibling portal when its own is down;
+`tn-opendata-mcp` often can.

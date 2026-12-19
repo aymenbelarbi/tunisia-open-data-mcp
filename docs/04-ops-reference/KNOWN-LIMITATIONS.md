@@ -263,6 +263,15 @@ catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Ag
 better at 62%. Tools must check per resource and degrade to file reading or a download
 link. PDFs are read by `read_pdf_resource` — see above for the scans that cannot be.
 
+### The spatial and temporal search filters match a small part of the catalog
+`search_tunisian_open_data` can filter by `spatial_name`, `spatial_level` and
+`temporal_frequency`, but few national-catalog datasets fill those fields in: about 1.8%
+carried `spatial_name`, 7.2% `spatial_level` and 21.7% `temporal_frequency` (measured
+2026-08). A result that used one of them carries a caveat saying how much of the catalog the
+filter excluded. A governorate passed as `spatial_name` is matched under every name it is
+filed as, French, Arabic and the catalogue's own spellings: Béja's datasets are filed as
+`Beja` and Kébili's as `Kbelli`.
+
 ### XLS, XLSX and CSV apply the same column, row and cell caps
 
 One definition serves the three readers (`tn_tabular::IngestLimits`, default 100,000 rows,
@@ -363,6 +372,10 @@ this project's development network on **2026-12-11**
   connection timeout*.
 - `www.transport.tn`, on another address in the same network, answers 200 over HTTPS.
 
+On **2026-12-18** `list_portals`, run from the same network, still reported the portal
+unavailable: *transport failure contacting catalogue-data.transport.tn after 5 attempt(s):
+… client error (Connect): operation timed out*.
+
 From outside Tunisia, a dead TLS service and a filter on foreign addresses look the same.
 Telling them apart needs a probe from a Tunisian network or a word with the portal's
 contact (`opendata-to@transport.tn`), which is #68's to do.
@@ -376,7 +389,7 @@ unavailable, with the reason and when it was checked. The generic tools refuse
 national catalog harvests the transport catalog's metadata.
 
 **What is unverified.** The five pinned transport resources, the 10,902 stops and 1,251
-taxi lines the README cites, and the 136-dataset count were all last confirmed on or before
+taxi lines [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md) cites, and the 136-dataset count were all last confirmed on or before
 2026-10-05. `portal-drift.yml` counts the weeks in #66 and from the third labels the issue P1; it needs a
 runner, so until Actions runs again the count moves when someone runs the live suites
 ([`incident-response.md`](../06-runbooks/incident-response.md)).

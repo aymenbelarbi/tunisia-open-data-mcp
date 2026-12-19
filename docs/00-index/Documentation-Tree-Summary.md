@@ -14,7 +14,7 @@ I need?"; the index answers "which file?".
 | 1 | `01-program/` | Cross-family policy: architecture, transports, security model, compatibility, testing strategy | **Before any implementation.** These constrain every server. |
 | 2 | `02-server-specs/` | One spec per portal, `MCP-01` … `MCP-10`, each with an implementation-status block | Before building or changing one portal's server |
 | 3 | `03-build-playbook/` | Guidance that spans more than one MCP: the crate list and the resource-map workflow | While coding |
-| 4 | `04-ops-reference/` | Deployment, operations, observability, portal matrix, endpoint and data-model references, known limitations, release | When deploying, monitoring or troubleshooting |
+| 4 | `04-ops-reference/` | Deployment, operations, observability, portal matrix, endpoint and data-model references, the tool reference and user guide, known limitations, release | When deploying, monitoring or troubleshooting, or to look up a tool |
 | 5 | `05-architecture/` | Repo-wide technical decisions too large for `ARCHITECTURE.md`: the crate inventory, dependency rules, cache policy, the architecture decision records, and the dated architecture audit of 2026-12 | When adding a crate, a dependency edge, or a cache |
 | 6 | `06-runbooks/` | Procedures a human executes: startup, smoke tests, troubleshooting, cache refresh, incident response, the local merge gate, reading a workflow result, building a release locally | When something is wrong at 3 a.m. |
 | 7 | `07-reference/` | **Measured evidence** — `RECON-2026-08.md` — and the compact lookups derived from it | **Before trusting any endpoint claim anywhere else** |

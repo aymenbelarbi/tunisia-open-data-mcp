@@ -6,6 +6,90 @@ recorded in `docs/07-reference/RECON-2026-08.md`.
 
 ---
 
+## On your own machine: the client and the first calls
+
+The failures a person meets after installing a server and connecting it to an AI app. The
+sections after this one are for an operator or a developer looking at a portal.
+
+### The client does not show the tools
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| No tools icon in Claude Desktop | The app was not fully restarted | Quit completely (⌘Q on macOS, right-click the tray icon on Windows), then reopen |
+| "Server disconnected" immediately | Wrong path to the binary, or it is not executable | Run the path from a terminal. On macOS and Linux: `chmod +x /path/to/tn-opendata-mcp` |
+| Config edits seem ignored | The JSON is invalid | Paste it into a JSON validator. A trailing comma, or a single backslash in a Windows path, breaks it without a message |
+| macOS: "cannot be opened because the developer cannot be verified" | Gatekeeper quarantine on a downloaded binary | `xattr -d com.apple.quarantine /usr/local/bin/tn-opendata-mcp` |
+
+### Calls fail, or a portal is unavailable
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Tools appear but every call fails | No network, or the network needs a proxy | Ask "which portals can you reach?". `list_portals` reports each portal's live status and, for one that is `unavailable`, the reason. Where the portals are reached only through a proxy, set `HTTPS_PROXY` for the server: its HTTP client honours the standard proxy variables ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#environment)). A portal reported as `refused` serves no HTTPS and this deployment refuses plaintext: it is never contacted or re-checked. In the first minute after launch a failing portal may still show `connecting`, with no reason yet |
+| A call says a portal "has not answered yet", or `list_portals` shows it `connecting` | Portals are checked in the background after launch, and this one has not answered its first check: it is slow, or failing and retrying | Ask again in a minute. A call gives a portal's first check ten seconds before saying so; the reason it failed, once its check gives up, is in `list_portals` and in the log |
+| One portal is always unavailable | That portal is down. `catalogue-data.transport.tn` last answered on 2026-10-05 and had not answered by 2026-12-18 ([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)) | Use `tn-opendata-mcp`, which can often answer from the national catalog's copy. No restart is needed when the portal comes back: an unavailable portal is checked again every five minutes, and by the first call that needs it after that |
+| A portal that was working turns `unavailable` mid-session, and `list_portals` says it "stopped answering" | Three requests to it in a row got no answer: each failed after its retries, or a search gave up waiting for it after its request was sent. A request that only waited in this server's own request limit is not counted. Any answer in between, even "not found", starts the count again | Nothing to do. It is checked again five minutes later, like any unavailable portal, and used again once it answers |
+| A call fails as `portal_unavailable`, and the message says the time budget was spent | The portal accepted the request and answered too slowly. One upstream request, its retries and waits included, stops after 270 seconds, so that a tool call ends inside the server's own ten-minute limit | The error is retryable: try again later. `list_portals` shows whether the portal answers its checks |
+| Every statistics tool fails with `IncorrectRequest` | INS refused the network the request came from. On 2026-12-11 it answered `IncorrectRequest` to every operation, and 403 on its home page, from the development network, while GitHub's runners had data from it on 2026-12-07 | Try another network before deciding INS is down |
+| `list_portals` shows openculture unavailable, "refused by this deployment", and `tn-ins-mcp` refuses every call that needs its portal | `TN_REFUSE_PLAINTEXT=1` is set, and those two portals serve no HTTPS | Expected under that setting. Unset it to reach them over plain HTTP, with a `plaintext_transport` caveat on every result |
+| A resource is refused as `host_not_allowed`: a non-standard port, an address that is not public, or a redirect into plaintext | The resource's URL, or a redirect it answered with, points somewhere this family does not go: another port on a portal's host, a portal name that resolved to a private or local address, or an HTTPS download redirected to plain HTTP | Retrying gives the same answer. Try another resource of the same dataset. If a portal's name resolves to a private address for every call, check the machine's DNS |
+
+### A search or a read gives less than expected
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| A search returns nothing for an obvious term | Titles are in French and Arabic, and the search matches words, not meanings | Use the French or Arabic term (`sites archéologiques`, not `archaeological sites`). On 2026-12-11, `water` found 0 datasets, `eau` 128 and `مياه` 43 |
+| A search fails with "web firewall blocked this request (attack id …)" | The national catalog's web firewall refused the request for what it contained, not because the portal is down. Several quoted values joined by OR have tripped it | Search with fewer or simpler values, one at a time. The same request is refused again, so the tool does not retry it |
+| `query_tabular_dataset` says the resource is not queryable | Normal: 3.7% of the national catalog's resources are in the DataStore (2026-08-17) | Use `read_tabular_resource` on the same `resource_id` |
+| A file read fails with "a redirect that leads nowhere" (`upstream_rejected`) | The portal answered the download with a redirect loop, or with a redirect that names no target. Such an answer is an error, never read as the file | Retrying gives the same answer. Try another resource of the same dataset, or read the dataset's metadata for a direct link |
+| A PDF resource cannot be read | It is a scan: a photograph of a page, with no text layer. `read_pdf_resource` refuses it | None: reading it needs OCR, which is not implemented. 23 of 35 sampled national-catalog PDFs had a text layer on 2026-12-07, so try another resource |
+| A PDF is refused before it is read, as `budget_exceeded` or as encrypted | A property of the file: its streams would expand past 256 MB, its objects would take more than 1 GiB once parsed, something in it would recurse without end, a font's character map writes more than 512 bytes of text for one code, or it is encrypted and has a cross-reference or object stream | Open it from the download URL in the error. Retrying gives the same answer. The same refusal for a spreadsheet or PDF (over the size limit, over its parse budget, unsupported) is remembered for 60 seconds, so a repeat call within the minute is answered at once without downloading the file again; a file the portal has just fixed can stay refused until the minute ends |
+| A PDF page comes back empty, and the answer says it was not read | Reading it would take more than 256 MB: about 600 bytes per drawing operation, counting the forms it draws and its fonts' maps | The other pages are read as normal. The skipped page is in the file at the download URL |
+| The assistant gives up on a slow call after about a minute, though the server is still working | The client has a request timeout. Reading a large file can take minutes: a download of up to 32 MiB, possibly retried, then a parse | The server reports progress every five seconds to a client that asks for it, and a client that resets its timeout on progress waits. If yours does not, raise its timeout, or ask again: a spreadsheet goes on downloading into the cache for up to 20 seconds after the client gives up (then the download is stopped), so a second request made soon after is often answered at once. A call is answered after ten minutes in any case |
+| The first indicator search on `tn-ins-mcp` after each start is slow | It downloads the 2.3 MB indicator dictionary from a slow portal. The dictionary is then kept in memory for 24 hours | Wait for the first answer; the next ones do not download it again. `TN_INS_CACHE_DIR` keeps the 78-cube catalogue on disk across restarts. It does not keep the dictionary |
+
+### Remote mode
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| The server refuses to start | No token in `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE`, a token that is too short, or an entry in `TN_MCP_ALLOWED_ORIGINS` that is not `null` or a scheme, host and port | `export TN_MCP_TOKEN=$(openssl rand -hex 32)`; write origins as `https://app.example.org:443`, or `:*` for any port |
+| Every request to a hosted server is refused, while `/readyz` answers | `TN_MCP_ALLOWED_HOSTS` is still loopback only | Set it to the hostname clients use ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md)) |
+| A client's connection is closed after ten seconds | The connection made no request in that time, or stopped sending a request or reading a response for that long | An MCP client does not do this. A browser page calling the server also needs a proxy that answers CORS preflights, which the server does not |
+
+## Where the logs are
+
+Every server writes its logs to **stderr**, never stdout: stdout carries the JSON-RPC
+stream. Where stderr lands depends on what started the process.
+
+| How it was started | Where to look |
+|---|---|
+| Claude Desktop, macOS | `~/Library/Logs/Claude/mcp-server-<name>.log`, where `<name>` is the key used in `mcpServers` |
+| Claude Desktop, Windows | `%APPDATA%\Claude\logs\mcp-server-<name>.log` |
+| Cursor | The MCP panel's output pane, per server |
+| You, from a terminal | The terminal |
+| Remote mode | The container's or the service manager's log stream |
+
+The two Claude Desktop paths and the Cursor pane are those applications' behaviour, as
+recorded when this table was written; they are not checked by this repository.
+
+Lines are JSON unless stderr is a terminal, where they are human-readable.
+`TN_LOG_FORMAT=json` or `TN_LOG_FORMAT=human` chooses one. `RUST_LOG=debug` turns on this
+family's own debug lines. It does not turn on the MCP library's dump of whole requests and
+results, which carry portal text: that needs `TN_LOG_UNTRUSTED=1` as well, and should be
+unset afterwards.
+
+Running the binary yourself is the fastest way to see a startup failure, because a client
+that cannot start a server often reports only that it disconnected:
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  | /usr/local/bin/tn-opendata-mcp
+```
+
+It prints one line of JSON naming the protocol revisions the server supports, with its log
+lines on stderr around it.
+
+---
+
 ## TLS: "unable to get local issuer certificate" on `*.data.gov.tn`
 
 **Cause.** The portal ships the wrong intermediate. The leaf `CN=*.data.gov.tn` is issued

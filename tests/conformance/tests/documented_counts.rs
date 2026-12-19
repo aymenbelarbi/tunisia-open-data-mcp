@@ -300,16 +300,30 @@ async fn every_document_that_states_a_tool_count_states_a_real_one() {
 
     // The README still has to state the counts, not merely avoid wrong ones —
     // absence is its own kind of drift.
+    //
+    // The per-server tables these counts headed moved to the tool reference (#405). So the
+    // count is held in both places a reader meets it: in the README, where each server's
+    // remaining tools are listed under `## The tools you will use most`, and in the
+    // reference, in the heading over that server's table.
     let readme = include_str!("../../../README.md");
+    let reference = include_str!("../../../docs/04-ops-reference/TOOL-REFERENCE.md");
     for surface in &surfaces {
         let count = surface.tools.len();
-        let heading = format!("({count} tools)");
+        let stated = format!("({count} tools)");
         assert!(
-            readme.contains(&heading),
-            "README has no `{heading}` heading for {} — it serves {count} tools. \
-             The per-server headings live under `## 7. All {} tools`.",
+            readme.contains(&stated),
+            "README never says `{stated}` for {} — it serves {count} tools. The per-server \
+             counts live under `## The tools you will use most`.",
             surface.server,
-            spelled(total)
+        );
+        let named = format!("`{}`", surface.server);
+        assert!(
+            reference.lines().any(|line| line.starts_with("## ")
+                && line.contains(&named)
+                && line.contains(&stated)),
+            "docs/04-ops-reference/TOOL-REFERENCE.md has no `## {named} … {stated}` heading — \
+             {} serves {count} tools, and that heading is over the table that lists them.",
+            surface.server,
         );
     }
     assert!(
@@ -370,12 +384,14 @@ fn single_portal_counts() -> Vec<usize> {
 /// both silently, in a document written for someone who has never used an MCP
 /// server:
 ///
-/// - § 3's table has a **`Tools` column**, and every one of its seven rows said
+/// - The program table (under `## Which program to install`; § 3 when this was
+///   written) has a **`Tools` column**, and every one of its seven rows said
 ///   `13` against a surface of 17. The mermaid diagram four lines below it said
 ///   17, so the page disagreed with itself on the screen.
-/// - § 4 tells a reader to pipe `tools/list` into `wc -l` and says
-///   **`# expect: 9`**. That is the very first command the install instructions
-///   give, and following it produced 17.
+/// - The terminal check (under `## 3. Check that it works`; § 4 then) tells a
+///   reader to pipe `tools/list` into `wc -l` and says **`# expect: 9`**. That was
+///   the very first command the install instructions gave, and following it
+///   produced 17.
 ///
 /// Neither is prose, so neither can be caught by looking for words. This reads
 /// the two shapes structurally and holds them to the same set of real counts.
@@ -1285,16 +1301,22 @@ fn the_superseded_coverage_figure_appears_only_where_its_correction_is_recorded(
     );
 }
 
-/// Every tool the family serves must be findable in the README.
+/// Every tool the family serves must be findable in the README, and described in the tool
+/// reference the README points at.
 ///
 /// The count guards above check the *numbers* and passed while this was wrong.
-/// `README.md` § 7 is headed "all thirty-five tools" over
-/// `#### tn-opendata-mcp (20 tools)`, and both numerals are correct — the golden
+/// `README.md` § 7 was headed "all thirty-five tools" over
+/// `#### tn-opendata-mcp (20 tools)`, and both numerals were correct — the golden
 /// surface holds exactly 35, split 20/6/5/4. What they cannot see is that the
 /// table underneath held seventeen rows plus a note about `search` and `fetch`,
 /// and **`find_agricultural_cooperatives` appeared nowhere in the file at all**.
 /// A shipped tool that no reader of the README can discover, behind two
 /// perfectly accurate headings.
+///
+/// The full tables now live in `docs/04-ops-reference/TOOL-REFERENCE.md` (#405); the README
+/// keeps a line for the tools used most and names the rest under
+/// `## The tools you will use most`. Both files are held to the whole surface, so the move
+/// cannot lose a name from either.
 ///
 /// So this asks the question the numerals cannot: is each name *there*. Matched
 /// backticked, because that is how the README writes a tool name, and matching
@@ -1307,24 +1329,40 @@ fn the_superseded_coverage_figure_appears_only_where_its_correction_is_recorded(
 #[tokio::test]
 async fn every_tool_the_family_serves_appears_in_the_readme() {
     let surfaces = surfaces().await;
-    let readme = include_str!("../../../README.md");
+    let documents = [
+        ("README.md", include_str!("../../../README.md")),
+        (
+            "docs/04-ops-reference/TOOL-REFERENCE.md",
+            include_str!("../../../docs/04-ops-reference/TOOL-REFERENCE.md"),
+        ),
+    ];
 
     let mut missing = Vec::new();
-    for surface in &surfaces {
-        for tool in &surface.tools {
-            let name = &tool.name;
-            if !readme.contains(&format!("`{name}`")) {
-                missing.push(format!("{} {name}", surface.server));
+    for (path, text) in documents {
+        for surface in &surfaces {
+            for tool in &surface.tools {
+                let name = &tool.name;
+                if !text.contains(&format!("`{name}`")) {
+                    missing.push(format!("{path}: {} {name}", surface.server));
+                }
             }
         }
     }
 
     assert!(
         missing.is_empty(),
-        "these tools ship and the README never names them:\n{}\n\n\
-         § 7 is the reference a reader is pointed at. A tool absent from it is a \
+        "these tools ship and a document a reader is pointed at never names them:\n{}\n\n\
+         The README names every tool under `## The tools you will use most`, and \
+         TOOL-REFERENCE.md is the reference it links to. A tool absent from either is a \
          tool nobody outside this repository knows exists.",
         missing.join("\n")
+    );
+
+    assert!(
+        documents.iter().any(|(path, text)| *path == "README.md"
+            && text.contains("](docs/04-ops-reference/TOOL-REFERENCE.md)")),
+        "the README no longer links to docs/04-ops-reference/TOOL-REFERENCE.md, where each \
+         tool's arguments are described"
     );
 }
 
@@ -1842,17 +1880,18 @@ fn every_live_suite_is_named_in_the_drift_workflow() {
 
 /// The README's headline dataset total is the sum of its own portal table.
 ///
-/// It said "roughly 4,700" after §8 had been re-measured to 4,784, because nothing tied
-/// the two together (review DOC-07). The headline is rounded, so it is held to the
-/// nearest hundred of the table's sum.
+/// It said "roughly 4,700" after the portal table had been re-measured to 4,784, because
+/// nothing tied the two together (review DOC-07). The headline is rounded, so it is held to
+/// the nearest hundred of the table's sum. The table is under `## The portals` (it was § 8
+/// until #405).
 #[test]
 fn the_headline_dataset_total_is_the_portal_tables_sum() {
     let readme = include_str!("../../../README.md");
     let section = readme
-        .split_once("## 8. The portals, and what is in them")
+        .split_once("\n## The portals\n")
         .map(|(_, rest)| rest)
         .and_then(|rest| rest.split("\n## ").next())
-        .expect("README §8");
+        .expect("the README has a `## The portals` section");
     let mut sum = 0_u64;
     let mut rows = 0;
     for line in section.lines().filter(|l| l.starts_with("| [")) {
@@ -1867,7 +1906,7 @@ fn the_headline_dataset_total_is_the_portal_tables_sum() {
     }
     assert!(
         rows >= 5,
-        "README §8 lists {rows} portals counted in datasets"
+        "the README's `## The portals` table lists {rows} portals counted in datasets"
     );
 
     let headline = readme
@@ -1879,7 +1918,7 @@ fn the_headline_dataset_total_is_the_portal_tables_sum() {
     let nearest = (sum + 50) / 100 * 100;
     assert_eq!(
         headline, nearest,
-        "the README's headline says roughly {headline} datasets; README §8's portals sum to \
-         {sum}, which rounds to {nearest}"
+        "the README's headline says roughly {headline} datasets; the portals under \
+         `## The portals` sum to {sum}, which rounds to {nearest}"
     );
 }

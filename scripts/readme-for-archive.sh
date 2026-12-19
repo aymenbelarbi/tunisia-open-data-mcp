@@ -73,13 +73,19 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
     print "> **This is release v" version " of the Tunisia government open-data MCP servers.**"
     print "> " servers " server programs, **" tools " tools**. You are reading the copy"
     print "> bundled with the archive, which names the release you are holding; the"
-    print "> repository copy points at building from source instead."
+    print "> repository copy cannot know whether a release is published, and gives both"
+    print "> ways to install."
     print ">"
-    print "> **Verify what you downloaded** before installing it — see *Install*. Each archive"
-    print "> carries every binary listed in § 3 and needs nothing else installed."
+    print "> **Verify what you downloaded** before installing it: see step 1, *Install*. Each"
+    print "> archive carries every program listed under *Which program to install* and needs"
+    print "> nothing else installed."
     print ">"
-    print "> For measured, dated evidence about every portal this talks to, see"
-    print "> `docs/07-reference/RECON-2026-08.md` in the repository."
+    print "> The archive carries `LICENSE`, `examples/` and `DEPLOYMENT.md` beside this file"
+    print "> (this file links the last as `docs/04-ops-reference/DEPLOYMENT.md`). Every other"
+    print "> link, into `docs/`, to `CHANGELOG.md` and to the Releases and issue pages, leads"
+    print "> to the repository: <https://github.com/aymenbelarbi/tn-gov-data-mcp>. For"
+    print "> measured, dated evidence about every portal this talks to, see"
+    print "> `docs/07-reference/RECON-2026-08.md` there."
     skipping = 1
     next
   }
@@ -87,8 +93,9 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
   /<!-- release-option-a:start -->/ {
     print "### Option A — download a pre-built binary *(recommended)*"
     print ""
-    print "Go to the [**Releases page**](../../releases) and download the archive for your"
-    print "machine."
+    print "You are holding the archive for one kind of machine. The archives for the others,"
+    print "and `SHA256SUMS`, the file the check below reads, are on the"
+    print "[**Releases page**](https://github.com/aymenbelarbi/tn-gov-data-mcp/releases)."
     # The repository copy says the opposite -- that nothing is published and this path is
     # shut -- which is why the sentence lives here rather than being passed through. It was
     # passed through, three lines below a paragraph telling the reader to skip the section.

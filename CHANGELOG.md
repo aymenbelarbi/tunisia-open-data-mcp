@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.1.0 — 2026-12-19
+
+Everything merged after the 1.0.0 cut. Results now carry the producer, the licence as
+published and the source's update date; file reads, listings and fan-outs are cached and
+bounded; every paged tool refuses an offset past the end in the same way; spreadsheets are
+read without silent alteration and say what was cut or guessed; search hits name their
+portal and retrieval time; a redirect loop is an error, not data. The README was rewritten
+for a first-time user and its reference material moved under `docs/`, and every living
+document was read against the code and corrected.
+
+No tool was renamed or removed and no input schema changed since 1.0.0. Results gained
+fields that are always present (`source.terms`, and `portal`, `retrieved_at` and `terms` on
+search hits) and `list_portals` gained the reachability value `refused`: additions, so this
+is a minor version under [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md). It is built
+and checked like 1.0.0, by `scripts/release-local.sh`; the gate every change in it passed is
+`./scripts/ci-local.sh` on the exact commit.
+
+### Changed — the README rewritten for a first-time reader; its reference material moved to `docs/` (#405)
+
+- **Why.** `README.md` was 1,392 lines in 16 numbered sections: a tutorial on MCP, a 170-line worked example, the reference for all thirty-five tools, portal notes, configuration, troubleshooting and a link collection. It had been patched one sentence at a time and never re-read as a whole.
+- **What a reader gains.** The README is 484 lines, in the order a new user acts: what the project is and what to ask it, install, connect, check, a first question; then how to read an answer, which program to install, the portals, the tools used most, configuration, safety, troubleshooting, and where developers go next. Terms are explained where they first appear (MCP, queryable, remote mode). The commands were run: the download check against the 1.0.0 archive, the terminal check that counts the tools, and the remote-mode start line. The sample answer is a real call made on 2026-12-18.
+- **Statements corrected on the way.** `TN_LOG_FORMAT` defaults to human-readable only on a terminal. `TN_INS_CACHE_DIR` keeps the cube catalogue, not the indicator dictionary. The servers also honour the standard proxy variables (`HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY`, `NO_PROXY`), which no document said; the README and `docs/04-ops-reference/DEPLOYMENT.md` now do. `read_tabular_resource` reads TSV as well as XLSX, XLS and CSV. The transport portal last answered on 2026-10-05, and `list_portals` gives the failed check's error as the reason, not a date; `docs/04-ops-reference/KNOWN-LIMITATIONS.md` records that it was still unavailable on 2026-12-18. A release build of all eight programs left 0.8 GB in `target/` on 2026-12-18; the old text said "about 3 GB", a figure with no measurement on record.
+- **Where the moved material lives.** `docs/04-ops-reference/USER-GUIDE.md` (new): what MCP is, why the servers read files, the worked example, links for learning MCP. `docs/04-ops-reference/TOOL-REFERENCE.md` (new): which question goes to which tool, what no tool does, what every result carries, paging, failures, `search` and `fetch`, and every tool of every server. `docs/06-runbooks/troubleshooting.md`: the full table of symptoms on a user's machine, and where each assistant keeps the log. `docs/04-ops-reference/KNOWN-LIMITATIONS.md`: the sparse search filters. `CONTRIBUTING.md`: what the build enforces, and how to run a live suite. `examples/claude-desktop/README.md` and `examples/cursor/README.md`: where each assistant keeps its configuration file. Sections that only repeated another document (the documentation map, the release-status history, the fixed limits of remote mode, the full limitations table) were dropped in favour of a link to the document that owns the subject.
+- **Changes that merged during the rewrite.** The result fields and limits of #149, #151, #165, #167, #184 and #233 had been patched into the old README. They are now in the new one where a reader needs them (the stale caveat, `field_classes`, the covered period in `source.terms`, the 20 seconds a download goes on after a client gives up) and in full in `docs/04-ops-reference/TOOL-REFERENCE.md` and `docs/06-runbooks/troubleshooting.md`.
+- **Guards.** `tests/conformance/tests/documented_counts.rs` holds every tool name and each server's tool count to the README and to the tool reference. `tests/conformance/tests/archive_readme.rs` lists the reworded release-status sentence. The copy of the README that ships inside a release archive (`scripts/readme-for-archive.sh`) now says which links lead to the repository and where to get `SHA256SUMS`.
+
 ### Fixed — one upstream request has an overall time budget (#149)
 
 - **Why.** The HTTP client bounded the number of attempts and the length of each, never the whole. A portal that accepted a connection and never answered cost five attempts at the full timeout: about five minutes for the CKAN portals and fifteen for the statistics portal, past the 600-second tool deadline.

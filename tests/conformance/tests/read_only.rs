@@ -2,7 +2,7 @@
 //!
 //! # The claim being defended
 //!
-//! `README.md` § 1 tells a first-time reader, in a table, that this family
+//! `README.md` tells a first-time reader, under *Safety*, that this family
 //! **cannot** change or delete government data: *"There are no write operations
 //! anywhere in the code — not disabled by a setting, simply absent."* That is
 //! the strongest promise this project makes to someone about to run it on a

@@ -161,6 +161,41 @@ After pushing, read the workflow result for the commit you just pushed:
 written on 2026-09-03 and not followed on 2026-09-03; the two weeks of red that followed are
 the reason the list above is now derived from `ci.yml` rather than from memory.
 
+## What the build enforces
+
+| | |
+|---|---|
+| Toolchain | Pinned to 1.94 in `rust-toolchain.toml`; workspace MSRV **1.89**, checked with `cargo +1.89` |
+| Edition | 2024, resolver 3 |
+| Lints | `unsafe_code = "forbid"`; `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` denied in production code |
+| Panics | Denied by those lints here, but a dependency can still panic on a hostile file. A tool call that panics is caught at dispatch and answered as an internal error, never left unanswered |
+| Output safety | `tests/conformance/tests/sanitisation_behaviour.rs` and `tests/conformance/tests/sanitisation_behaviour_others.rs` serve every server a poisoned upstream from loopback and check every byte of every tool's answer; a new tool is covered without being named |
+| Time | Parsers run on the blocking pool, two at a time: a parse waits at most 30 s for a slot, then runs at most 30 s before it is abandoned. A call the client cancels is stopped, and any call is stopped after 10 minutes, which can cut short an INS request still retrying |
+| Protocol | MCP revision **2026-07-28** via `rmcp` 3.12; clients on `2024-11-05` to `2025-11-25` initialize, `2026-07-28` clients use `server/discover`. `tests/conformance/tests/client_simulation.rs` connects a client at every revision the SDK knows to every server, and fails if the SDK learns one it does not test; `tests/conformance/tests/remote_lifecycle.rs` does the same for both lifecycles over real HTTP. `tools/list` and `server/discover` are cacheable by anyone for five minutes; tool errors are text, never `structuredContent` |
+| Layout | 11 library crates in `crates/`, 8 binaries in `servers/`, conformance suite in `tests/conformance/` |
+
+## Running a live suite
+
+Live portal tests open real sockets to ministry websites, so they are gated twice: behind
+the `live-tests` feature and `#[ignore]`. Ask for both. The feature alone would not survive
+`cargo test --all-features`.
+
+```sh
+# One suite:
+cargo test -p tn-ckan-server --features live-tests --test culture_live -- --ignored --nocapture
+
+# The search/fetch round trip, across every server type:
+cargo test -p tn-conformance --features live-tests --test deep_research_live -- --ignored --nocapture
+```
+
+Keep `--nocapture`: these suites skip when a portal is down, and the reason is printed, not
+raised. **A skipped run is not evidence the tools work.**
+
+Two are worth running on purpose. `resource_map_live` checks the pinned column names against
+the live culture portal and names the file to edit when one drifts; run it when a culture
+tool starts returning nothing. `deep_research_live` shows that an id `search` hands out is
+one `fetch` takes back, which no offline test can.
+
 ## Commit size, as measured rather than as wished
 
 A change passes review when it is correct, tested and documented — not when it compiles.

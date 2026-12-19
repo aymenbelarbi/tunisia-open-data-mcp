@@ -10,7 +10,7 @@ commit. The runbook [`../06-runbooks/release-local.md`](../06-runbooks/release-l
 holds the prerequisites, the command, what to check in its output, the publishing step and
 how to withdraw a release; where this guide and the runbook disagree, the runbook decides.
 
-The first release, 1.0.0, was cut on 2026-12-18 this way. The release workflow
+The first release, 1.0.0, was cut on 2026-12-18 this way, and 1.1.0 on 2026-12-19. The release workflow
 ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) and the tag workflow
 ([`.github/workflows/tag.yml`](../../.github/workflows/tag.yml)) stay in the repository for a
 day when runners are available. They have never run and nothing here depends on them; see
@@ -45,8 +45,8 @@ What the local route produces for a version is listed, with what it does not pro
 [release-local.md](../06-runbooks/release-local.md#what-this-route-produces-and-what-it-does-not).
 In short: one archive per target that was built and smoke-tested on the release machine,
 `SHA256SUMS` with one `.sha256` per archive, a merged CycloneDX software bill of materials
-(`sbom/workspace.cdx.json`), the release notes and `release-manifest.txt`. Release 1.0.0 has
-one archive, Linux x86_64 (musl). Linux ARM is built on an ARM machine and 1.0.0 has none;
+(`sbom/workspace.cdx.json`), the release notes and `release-manifest.txt`. Releases 1.0.0 and 1.1.0
+each have one archive, Linux x86_64 (musl). Linux ARM is built on an ARM machine and neither has one;
 macOS and Windows build from source. There are no build-provenance attestations and no
 container image.
 
@@ -55,8 +55,8 @@ container image.
 | Archive | `tn-gov-data-mcp-<version>-<target>.tar.gz` (`.zip` for Windows) | local (Linux musl targets); workflow (all targets below) |
 | Checksums | `<archive>.sha256` and `SHA256SUMS` | both |
 | Software bill of materials | `*.cdx.json` (CycloneDX) | both |
-| Container image | `ghcr.io/aymenbelarbi/tn-gov-data-mcp`, remote mode only | workflow only; none for 1.0.0 |
-| Attestations | build provenance, signed through the workflow's OIDC identity | workflow only; none for 1.0.0 |
+| Container image | `ghcr.io/aymenbelarbi/tn-gov-data-mcp`, remote mode only | workflow only; none so far |
+| Attestations | build provenance, signed through the workflow's OIDC identity | workflow only; none so far |
 
 The workflow builds `x86_64` and `aarch64` for Linux (musl) and macOS, and `x86_64` for
 Windows. The local route builds the two Linux musl targets

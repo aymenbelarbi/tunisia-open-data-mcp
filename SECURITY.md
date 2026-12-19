@@ -76,9 +76,9 @@ allowlist and why responses are validated by content type and payload shape, not
 - No write operations anywhere in the codebase
 - Dependency scanning and SBOM generation. Release archives carry SHA-256 checksums;
   build-provenance attestations exist only for a release built by GitHub Actions, and the
-  1.0.0 release was built locally without them
+  1.0.0 and 1.1.0 releases were built locally without them
   ([`docs/04-ops-reference/RELEASE.md`](docs/04-ops-reference/RELEASE.md))
 
 ## Supported versions
 
-Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18).
+Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18); the latest is 1.1.0 (2026-12-19).
