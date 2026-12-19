@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Fixed — Interior tables with row-spanned cells keep their governorate column (#292)
+
+The Arabic delegation table repeats the governorate only on the first row of each group (a `rowspan`), so 250 of its 274 rows came back one cell short and every column after the governorate shifted left. `get_interior_dataset` now expands `rowspan` and `colspan` into every position they cover, so each row has the header's width, and adds a caveat saying how many cells were repeated from a spanning cell rather than published in their own row. Span sizes are capped; a span that cannot be resolved leaves the table ragged and the caveat names the table and the affected rows instead of the old generic wording.
+
+### Fixed — the Interior home-page check no longer misfires, and a refused page is never cached (#293)
+
+The Interior portal answers an unknown slug with its home page, and the server recognised that page by finding the text `/pages/` anywhere in it, so a real dataset or listing page that merely quoted the string was refused as missing. It now counts the navigation links rooted at `/pages/` (the home page has dozens, no real page has any). The check also used to run after the page was cached, so a wrong or not-yet-published slug kept answering not-found for the cache window; it now runs inside the refresh and nothing is stored, so the next request asks the portal again.
+
+### Interior administrative divisions refuse an extra row instead of adding a 25th governorate (#295)
+
+`get_administrative_divisions` now requires each of the four datasets to hold exactly 24 governorate rows. A totals line or any other extra row in a main table stops the tool with a changed-page-shape error naming the dataset and the extra row, instead of being joined as a 25th governorate that doubled the delegation total.
+
+### Interior generic search is covered by the cache-date test (#380)
+
+The Interior generic `search` dates each hit from when its cached index was fetched, in `retrieved_at`, as the other tools do. A controlled-clock test now proves it, and the cache policy document states it.
+
+### The INS disk cache and the remote token file are checked for owner, mode and size before use (#320)
+
+A cache directory the INS server creates is now private (`0700`). One that belongs to another user, or that its group or other users can write to, is refused: the server logs why and keeps the catalogue in memory. A cache entry file that is a link, belongs to another user, is writable by others or is over 64 MiB is skipped with a warning, and an entry now ages from the older of the time stored inside it and its file's modification time, so a forged recent timestamp does not make an old entry fresh. The token file named by `TN_MCP_TOKEN_FILE` is refused at start and at every reload when others can write to it, it is over 64 KiB, or it belongs to a user other than the server's or root; a file others can read is used with a warning. `DEPLOYMENT.md` and the troubleshooting runbook describe each case. The checks need Unix permissions; elsewhere only file type and size are checked.
+
+### Every successful tool result is cleaned of hidden and control characters at dispatch (#335)
+
+Until now a successful result was cleaned only where each tool chose to use the sanitiser. Dispatch now removes hidden-format characters (bidi overrides, tag characters, zero-width characters and the rest of the one shared list) and control characters other than newline and tab from every text block and from the structured content of every successful result, keys included, whatever the tool did. It does not cut or trim anything, so a result a tool already cleaned is unchanged and the Arabic joiners and direction marks are kept. A change is counted in the new `results_scrubbed` metric and logged with the tool's name, so a tool that relies on it is visible. Visible adversarial text is still not detected; the security model says so.
+
+### Remote mode refuses plaintext portals by default (#371)
+
+Over `TN_MCP_TRANSPORT=http`, the two portals that serve no HTTPS (openculture, INS) are no longer reached in plaintext unless the operator sets `TN_REFUSE_PLAINTEXT=0`. Unset, empty or any other value refuses them, `list_portals` reports them as refused, and the error names the switch. Over stdio nothing changes: they are still reached, with the caveat on every result. Setting `0` in remote mode logs a warning at start.
+
 ### The tool reference's argument tables are checked against the tool schemas (#239)
 
 `docs/04-ops-reference/TOOL-REFERENCE.md` describes each tool's arguments, which are required, and their bounds and defaults in hand-written tables. A new conformance test in `tests/conformance/tests/tool_contract_page.rs` compares every per-server row with the golden schemas: argument names, required flags, minimum, maximum, default and item caps. It fails naming the tool and the argument, and it fails when a tool has no row. A second test refuses an argument table in the README, which no longer holds one. `CONTRIBUTING.md` says where to update when a schema changes. Defaults stated only in prose, which the schemas do not carry, are not compared.
