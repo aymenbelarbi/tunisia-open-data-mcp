@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.6.0 — 2026-12-19
+
+A minor version: it adds two optional result fields and a new way to install. No tool was renamed or removed, and no result field was removed or retyped.
+
+- **One-file install.** Each of the four servers is also packed as an MCP Bundle (`.mcpb`), for Linux x86_64. The bundles are not signed, and none is built for macOS or Windows yet (#439).
+- **Legacy XLS and PDF files are parsed in a worker process** that the server stops when it passes 28 seconds or 512 MiB, so one hostile file cannot take the server with it (#369, #370). A PDF the worker cannot finish is refused from memory for a minute (#437).
+- **New result fields.** An INS point with no value says why (`value_state`), and climate observations count the rows whose date could not be read (`unreadable_dates`) (#358, #314).
+- **Measured, not estimated.** An offline harness records each tool's latency, bytes and memory, the heaviest legal call of each tool is held to a budget, and response sizes are tabled (#147, #241, #364).
+- **Dependencies.** rmcp 3.16.0 and the other lockfile updates, one XML parser (quick-xml 0.42) and scraper 0.29; `lopdf` and `weezl` are held with the reason recorded (#304, #438).
+- **Documents.** The README is rewritten and shorter; ten reference documents are edited into plain words; a glossary, a protocol-feature table and a bundle reference are new (#431, #432, #434, #359, #174).
+
 ### Added — each server can be packed as one MCP Bundle file (#439)
 
 An MCP Bundle (`.mcpb`) is one file that holds a server and a manifest telling an assistant how to start it, so an assistant that installs bundles needs no unpacked archive and no configuration file.
