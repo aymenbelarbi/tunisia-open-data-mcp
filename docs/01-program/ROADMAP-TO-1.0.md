@@ -197,6 +197,10 @@ release notes list it:
 | 2026-12-19 | The partial-answer, caveat and row-reading branches of the CKAN tools are tested offline | #306 | every step passed; the counts are in the pull request |
 | 2026-12-19 | CKAN and INS client call paths are tested over a local portal; the recorder keeps off the committed fixtures | #276 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | The contract-change check finds the previous release on `main` | #427 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The README and the compatibility policy say what is not measured, and a test keeps the quality signals in step | #361 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The servers say they show the current view only | #373 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Only prompts and resources were checked against being declared. docs/01-program/SECURITY-MODEL.md now holds a capability register (tools declared; prompts, reso | #374 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The conformance suite checked snake_case and uniqueness of tool names but no verb list, and the document identifier grammar had only unit tests. protocol.rs now | #375 | every step passed; the counts are in the pull request |
 
 ## What is next
 
