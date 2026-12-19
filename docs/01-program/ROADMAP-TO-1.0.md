@@ -137,6 +137,9 @@ release notes list it:
 | 2026-12-18 | The climate tool wrote the word unknown as a unit and read readings with a bare comma replacement, so 1,234 became 1.234, and INS periods and dinar units were o | #233 (stays open) | every step passed; the counts are in the pull request |
 | 2026-12-19 | The README rewritten for a first-time reader; its reference material moved to `docs/` | #405 | every step passed; the counts are in the pull request |
 | 2026-12-19 | **Version 1.1.0 is cut**: the workspace version, the changelog section and the README say 1.1.0 | #55 (stays open until the release pages are published) | every step passed; the counts are in the pull request |
+| 2026-12-19 | The remote edge re-reads its token file, so a removed token is refused within seconds | #219 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The remote edge counts refused requests and logs the peer, with the refusal log sampled | #220 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The remote edge's rate limit is kept per token, with a server-wide ceiling behind it | #249 | every step passed; the counts are in the pull request |
 
 ## What is next
 
