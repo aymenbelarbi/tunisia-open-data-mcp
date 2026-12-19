@@ -129,6 +129,17 @@ pub struct HealthReport {
     /// Requests refused with `429` since startup, because a caller's or the whole
     /// server's rate limit was spent.
     pub rate_limited: u64,
+    /// The parsing slots, right now.
+    pub parsing: ParseCounts,
+}
+
+/// The process's parsing slots (#321): gauges, so they fall as parses end.
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct ParseCounts {
+    /// Slots held, of two.
+    pub slots_held: u64,
+    /// Of those, parses whose caller was answered at the deadline and which still run.
+    pub abandoned: u64,
 }
 
 /// Portal-request totals.
@@ -216,6 +227,10 @@ impl HealthReport {
             },
             auth_failures: snapshot.auth_failures,
             rate_limited: snapshot.rate_limited,
+            parsing: ParseCounts {
+                slots_held: snapshot.parse_slots_held,
+                abandoned: snapshot.parses_abandoned,
+            },
         }
     }
 

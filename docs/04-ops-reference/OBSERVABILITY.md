@@ -90,10 +90,12 @@ and a bucketed latency histogram. Process-wide:
 | `cache_hits` | cache lookups answered from a fresh entry, without waiting on a portal | every cache a server builds, through `Cache::counted_in` |
 | `cache_misses` | cache lookups that needed a refresh, whether or not it succeeded | the same |
 | `cache_stale_served` | answers served from an entry past its age because its refresh failed; each carried a `Stale` caveat | the same |
-| `cache_incomplete_refreshes` | refreshes that came back partial and were discarded, keeping the last complete value | the same; today the environment ministry's discovery, when the page lists fewer workbooks than expected |
+| `cache_incomplete_refreshes` | refreshes that came back partial and were discarded, keeping the last complete value | the same; today the environment ministry's discovery, when the page lists fewer workbooks than expected, and the interior ministry's listing, when it no longer parses |
 | `drift_signals` | drift signals emitted (below) | the drift detectors |
 | `auth_failures` | remote mode: requests refused for want of a valid bearer token (also the readiness report's `auth_failures`) | the remote edge |
 | `rate_limited` | remote mode: requests refused with `429` because a rate limit was spent (also the readiness report's `rate_limited`) | the remote edge |
+| `parse_slots_held` | parsing slots held right now, of the two each process has: gauges, not counts, so they fall | `tn_mcp_common::off_the_workers`; a process-wide value, carrying no file name |
+| `parses_abandoned` | of those, parses whose caller was answered at the 30 s deadline and which still run; at two, new spreadsheet and PDF reads are refused at once until one ends ([`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md)) | the same |
 | `uptime_seconds` | — | — |
 
 **Until 2026-12-08 the upstream and cache counters were never fed** (CODE-09). They were

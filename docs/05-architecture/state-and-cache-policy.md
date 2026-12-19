@@ -312,7 +312,7 @@ portal has just fixed stays hidden until it ends.
 
 | Remembered (the same call returns the same classified failure, with no download or parse) | Not remembered (the next call asks the portal again) |
 |---|---|
-| `budget_exceeded` that is not marked retryable: a response over the size limit, a parse over its budget (`took longer than N s and was abandoned`) | `budget_exceeded` marked retryable: no parsing slot came free |
+| `budget_exceeded` that is not marked retryable: a response over the size limit, a parse over its budget (`took longer than N s and was abandoned`) | `budget_exceeded` marked retryable: no parsing slot came free, or every slot is held by an abandoned parse |
 | `unsupported_resource`: a format nothing reads, a parser that failed on the file | `portal_unavailable`, `upstream_rejected`, `not_found`, and every other kind |
 
 It applies to the two CKAN file caches, parsed tabular files and downloaded PDFs

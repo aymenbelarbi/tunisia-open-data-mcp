@@ -200,7 +200,8 @@ restarted.
 The body also carries the process-wide counters from
 [`OBSERVABILITY.md`](OBSERVABILITY.md#metrics), as they stand when the probe asks: `calls`
 by outcome, `upstream` (`retries`, `failures`) and `cache` (`hits`, `misses`,
-`stale_served`, `incomplete_refreshes`). `upstream.failures` counts requests a portal did
+`stale_served`, `incomplete_refreshes`) and `parsing` (`slots_held`, `abandoned`: the two parsing
+slots and those held by a parse whose caller was answered at the deadline). `upstream.failures` counts requests a portal did
 not serve — unreachable, server errors or rate limiting past the retries, a refused
 certificate — and not a 404 for an id a model guessed, which is the portal answering. A
 rising count with every portal reported available is a portal failing calls between its

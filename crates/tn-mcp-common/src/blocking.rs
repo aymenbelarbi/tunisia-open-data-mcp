@@ -23,6 +23,12 @@
 //!   which ran out. No slot in time is marked retryable: the file was never read. A
 //!   thread cannot be killed, so an abandoned parse runs on in the background, holding
 //!   its slot.
+//! - Counts the slots held and, of those, the parses abandoned (`parse_slots_held` and
+//!   `parses_abandoned` in the metrics snapshot), and when [`MAX_ABANDONED_PARSES`] of them
+//!   run, answers a new parse at once with a retryable `budget_exceeded` failure that says
+//!   every slot is held by an abandoned parse, instead of making the caller wait out the
+//!   deadline for a slot that will not free (#321). A slot held by a live caller is still
+//!   waited for. This bounds the damage; it does not end the abandoned parses.
 //! - Turns a panic inside the parser into an `unsupported_resource` failure: on hostile
 //!   input it is a property of the file. The dispatch-level catch in
 //!   [`crate::dispatch`] remains for panics anywhere else.
@@ -33,9 +39,12 @@
 //! thread it happens on; the per-format checks in `tn-tabular` exist for those. Only a
 //! separate process would contain them, which is an owner decision (#68).
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
-use tokio::sync::Semaphore;
+use tn_observability::{PROCESS_PARSE_SLOTS, ParseSlotGauges};
+use tokio::sync::{Semaphore, SemaphorePermit};
 
 use crate::error::{ToolErrorKind, ToolFailure};
 
@@ -52,7 +61,61 @@ pub const PARSE_SLOTS: usize = 2;
 /// 1.5 MB PDF, release build), and far past anything a real portal file has needed.
 pub const PARSE_DEADLINE: Duration = Duration::from_secs(30);
 
-static SLOTS: Semaphore = Semaphore::const_new(PARSE_SLOTS);
+/// How many parses may be running past their deadline at once, with no caller waiting.
+///
+/// Today equal to the slot count: when every slot is held by an abandoned parse a new one is
+/// refused at once instead of after [`PARSE_DEADLINE`] (#321). Lower than the slot count it
+/// would keep a slot for live callers, at the price of refusing parses a free slot could have
+/// run. The number is the owner's to set after measuring how long pathological files run; it
+/// bounds the damage, it does not stop the threads, which only a separate process does (#68).
+pub const MAX_ABANDONED_PARSES: usize = PARSE_SLOTS;
+
+/// The parsing slots, and the count of those held by an abandoned parse.
+#[derive(Debug)]
+pub struct ParseSlots {
+    semaphore: Semaphore,
+    gauges: &'static ParseSlotGauges,
+    max_abandoned: u64,
+}
+
+impl ParseSlots {
+    /// `slots` slots, refusing a new parse at once when `max_abandoned` abandoned parses
+    /// still run. Their counts are published through `gauges`.
+    #[must_use]
+    pub const fn new(slots: usize, max_abandoned: usize, gauges: &'static ParseSlotGauges) -> Self {
+        Self {
+            semaphore: Semaphore::const_new(slots),
+            gauges,
+            max_abandoned: max_abandoned as u64,
+        }
+    }
+}
+
+static SLOTS: ParseSlots = ParseSlots::new(PARSE_SLOTS, MAX_ABANDONED_PARSES, &PROCESS_PARSE_SLOTS);
+
+/// A parse is running, and its caller is waiting for it.
+const RUNNING: u8 = 0;
+/// A parse is running and its caller was answered at the deadline.
+const ABANDONED: u8 = 1;
+/// The parse ended.
+const DONE: u8 = 2;
+
+/// A slot held by a parse, for as long as the parse actually runs, deadline or not.
+///
+/// Dropped by the blocking task when the parse ends, panic included, so the gauges and the
+/// semaphore come back together.
+struct HeldSlot {
+    _permit: SemaphorePermit<'static>,
+    state: Arc<AtomicU8>,
+    gauges: &'static ParseSlotGauges,
+}
+
+impl Drop for HeldSlot {
+    fn drop(&mut self) {
+        let was = self.state.swap(DONE, Ordering::AcqRel);
+        self.gauges.slot_released(was == ABANDONED);
+    }
+}
 
 /// Run `work`, a synchronous parse, off the async workers, in a slot, within the deadline.
 ///
@@ -106,14 +169,30 @@ where
 async fn within<T, F>(
     what: &str,
     deadline: Duration,
-    slots: &'static Semaphore,
+    slots: &'static ParseSlots,
     work: F,
 ) -> Result<T, ToolFailure>
 where
     F: FnOnce() -> Result<T, ToolFailure> + Send + 'static,
     T: Send + 'static,
 {
-    let Ok(Ok(permit)) = tokio::time::timeout(deadline, slots.acquire()).await else {
+    // Told at once, not after the deadline, when waiting cannot help: every slot a caller
+    // could be waiting for is held by a parse nobody is waiting for, and none of them ends
+    // on its own schedule. A slot held by a live caller is still waited for below (#321).
+    if slots.gauges.abandoned() >= slots.max_abandoned {
+        return Err(ToolFailure::new(
+            ToolErrorKind::BudgetExceeded,
+            format!(
+                "{what} was not started: every parsing slot is held by an abandoned parse, a                  file that took longer than {} s and is still being read",
+                deadline.as_secs()
+            ),
+        )
+        .retryable()
+        .suggesting(
+            "Try again in a few minutes, or give the user the file's download URL; the file              itself may be fine.",
+        ));
+    }
+    let Ok(Ok(permit)) = tokio::time::timeout(deadline, slots.semaphore.acquire()).await else {
         // Not the file's fault, and over once a slot frees: said so in the flag a client
         // reads as well as in the words.
         return Err(ToolFailure::new(
@@ -127,12 +206,28 @@ where
         .retryable()
         .suggesting("Try again in a minute; the file itself may be fine."));
     };
+    let state = Arc::new(AtomicU8::new(RUNNING));
+    slots.gauges.slot_taken();
+    let held = HeldSlot {
+        _permit: permit,
+        state: Arc::clone(&state),
+        gauges: slots.gauges,
+    };
     let task = tokio::task::spawn_blocking(move || {
         // Held for as long as the parse actually runs, deadline or not.
-        let _permit = permit;
+        let _held = held;
         work()
     });
-    match tokio::time::timeout(deadline, task).await {
+    let outcome = tokio::time::timeout(deadline, task).await;
+    if outcome.is_err()
+        && state
+            .compare_exchange(RUNNING, ABANDONED, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+    {
+        // The thread cannot be stopped: the parse runs on with its slot, and is counted.
+        slots.gauges.parse_abandoned();
+    }
+    match outcome {
         Ok(Ok(result)) => result,
         Ok(Err(join)) => {
             tracing::warn!(what, panicked = join.is_panic(), "parser task failed");
@@ -160,6 +255,29 @@ mod tests {
 
     use super::*;
 
+    /// A set of slots and gauges of the test's own, so tests that run in parallel do not
+    /// read each other's counts.
+    macro_rules! slots {
+        ($slots:expr, $cap:expr) => {{
+            static GAUGES: ParseSlotGauges = ParseSlotGauges::new();
+            static SLOTS: ParseSlots = ParseSlots::new($slots, $cap, &GAUGES);
+            &SLOTS
+        }};
+    }
+
+    /// A parse that runs until the test lets it go, so "never ends" stays inside the test.
+    fn until_released(
+        release: &Arc<std::sync::atomic::AtomicBool>,
+    ) -> impl FnOnce() -> Result<(), ToolFailure> + Send + 'static {
+        let release = Arc::clone(release);
+        move || {
+            while !release.load(Ordering::Relaxed) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Ok(())
+        }
+    }
+
     /// The worker stays free while a parse runs.
     ///
     /// On a runtime with one worker, a parse called inline holds that worker, and a timer
@@ -167,11 +285,11 @@ mod tests {
     /// time. Calling `work()` directly instead of `spawn_blocking` makes this fail.
     #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
     async fn a_slow_parse_does_not_hold_the_worker() {
-        static TEST_SLOTS: Semaphore = Semaphore::const_new(2);
+        let test_slots = slots!(2, 2);
         let parse = tokio::spawn(within(
             "parsing a slow file",
             Duration::from_secs(10),
-            &TEST_SLOTS,
+            test_slots,
             || {
                 std::thread::sleep(Duration::from_millis(1500));
                 Ok(())
@@ -191,12 +309,12 @@ mod tests {
 
     #[tokio::test]
     async fn a_slow_parse_is_abandoned_at_the_deadline() {
-        static TEST_SLOTS: Semaphore = Semaphore::const_new(2);
+        let test_slots = slots!(2, 2);
         let started = std::time::Instant::now();
         let failure = within(
             "parsing a slow file",
             Duration::from_millis(200),
-            &TEST_SLOTS,
+            test_slots,
             || {
                 std::thread::sleep(Duration::from_secs(2));
                 Ok(())
@@ -215,28 +333,28 @@ mod tests {
 
     #[tokio::test]
     async fn a_parser_panic_becomes_a_tool_error() {
-        static TEST_SLOTS: Semaphore = Semaphore::const_new(2);
+        let test_slots = slots!(2, 2);
         let failure = within::<(), _>(
             "parsing a hostile file",
             Duration::from_secs(5),
-            &TEST_SLOTS,
+            test_slots,
             || panic!("a parser met a file it did not expect"),
         )
         .await
         .unwrap_err();
         assert_eq!(failure.kind(), ToolErrorKind::UnsupportedResource);
         // The slot came back: the panic did not leak it.
-        assert_eq!(TEST_SLOTS.available_permits(), 2);
+        assert_eq!(test_slots.semaphore.available_permits(), 2);
     }
 
     /// An abandoned parse keeps its slot until it stops, so they cannot pile up.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn an_abandoned_parse_keeps_its_slot_until_it_stops() {
-        static TEST_SLOTS: Semaphore = Semaphore::const_new(1);
+        let test_slots = slots!(1, 1);
         let slow = within(
             "parsing a slow file",
             Duration::from_millis(100),
-            &TEST_SLOTS,
+            test_slots,
             || {
                 std::thread::sleep(Duration::from_millis(800));
                 Ok(())
@@ -245,7 +363,7 @@ mod tests {
         .await;
         assert!(slow.is_err(), "the first parse is abandoned");
         assert_eq!(
-            TEST_SLOTS.available_permits(),
+            test_slots.semaphore.available_permits(),
             0,
             "the abandoned parse still runs, and still holds its slot"
         );
@@ -253,13 +371,15 @@ mod tests {
         let queued = within(
             "parsing the next file",
             Duration::from_millis(100),
-            &TEST_SLOTS,
+            test_slots,
             || Ok(()),
         )
         .await
         .unwrap_err();
+        // Since #321 told at once, and in words that name the cause, rather than after the
+        // deadline with "did not start": the only slot is held by an abandoned parse.
         assert!(
-            queued.message().contains("did not start"),
+            queued.message().contains("held by an abandoned parse"),
             "{}",
             queued.message()
         );
@@ -268,7 +388,7 @@ mod tests {
 
         tokio::time::sleep(Duration::from_millis(1200)).await;
         assert_eq!(
-            TEST_SLOTS.available_permits(),
+            test_slots.semaphore.available_permits(),
             1,
             "returned once it stopped"
         );
@@ -281,11 +401,11 @@ mod tests {
     /// too costly to read.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_parse_that_waited_for_its_slot_still_gets_its_whole_deadline() {
-        static TEST_SLOTS: Semaphore = Semaphore::const_new(1);
+        let test_slots = slots!(1, 1);
         let first = tokio::spawn(within(
             "parsing the first file",
             Duration::from_secs(1),
-            &TEST_SLOTS,
+            test_slots,
             || {
                 std::thread::sleep(Duration::from_millis(800));
                 Ok(())
@@ -295,7 +415,7 @@ mod tests {
         let second = within(
             "parsing the second file",
             Duration::from_secs(1),
-            &TEST_SLOTS,
+            test_slots,
             || {
                 std::thread::sleep(Duration::from_millis(300));
                 Ok(())
@@ -308,5 +428,157 @@ mod tests {
             second.err().map(|e| e.message().to_owned())
         );
         assert!(first.await.unwrap().is_ok());
+    }
+
+    /// #321: with two parses that never end, a third request fails at once, well before the
+    /// deadline, and says why.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_third_request_fails_at_once_when_two_abandoned_parses_hold_every_slot() {
+        let test_slots = slots!(2, 2);
+        let release = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        for _ in 0..2 {
+            let abandoned = within(
+                "parsing a pathological file",
+                Duration::from_millis(100),
+                test_slots,
+                until_released(&release),
+            )
+            .await;
+            assert!(abandoned.is_err(), "the parse is abandoned at its deadline");
+        }
+
+        let started = std::time::Instant::now();
+        let third = within(
+            "parsing the third file",
+            Duration::from_secs(5),
+            test_slots,
+            || Ok(()),
+        )
+        .await
+        .unwrap_err();
+        assert!(
+            started.elapsed() < Duration::from_millis(500),
+            "waited {:?} of a 5 s deadline",
+            started.elapsed()
+        );
+        assert_eq!(third.kind(), ToolErrorKind::BudgetExceeded);
+        assert!(third.is_retryable());
+        assert!(
+            third.message().contains("held by an abandoned parse"),
+            "{}",
+            third.message()
+        );
+        release.store(true, Ordering::Relaxed);
+    }
+
+    /// #321: the held-slot gauge rises when a parse takes a slot, the abandoned gauge when its
+    /// caller gives up, and both fall when the parse ends.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_gauges_rise_when_a_parse_is_abandoned_and_fall_when_it_ends() {
+        let test_slots = slots!(2, 2);
+        let gauges = test_slots.gauges;
+        assert_eq!((gauges.held(), gauges.abandoned()), (0, 0));
+
+        let release = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let abandoned = within(
+            "parsing a slow file",
+            Duration::from_millis(100),
+            test_slots,
+            until_released(&release),
+        )
+        .await;
+        assert!(abandoned.is_err());
+        assert_eq!((gauges.held(), gauges.abandoned()), (1, 1));
+
+        release.store(true, Ordering::Relaxed);
+        for _ in 0..100 {
+            if gauges.held() == 0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert_eq!((gauges.held(), gauges.abandoned()), (0, 0));
+    }
+
+    /// #321: a parse that finishes in time is held, never abandoned.
+    #[tokio::test]
+    async fn a_parse_that_finishes_is_held_while_it_runs_and_never_abandoned() {
+        let test_slots = slots!(2, 2);
+        let gauges = test_slots.gauges;
+        within(
+            "parsing a file",
+            Duration::from_secs(5),
+            test_slots,
+            move || {
+                assert_eq!(gauges.held(), 1);
+                Ok(())
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!((gauges.held(), gauges.abandoned()), (0, 0));
+    }
+
+    /// #321: the bound. With a bound of one over two slots, one abandoned parse is allowed and
+    /// the next request is refused at once; below the bound a parse is still accepted.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn abandoned_parses_never_exceed_the_bound_and_a_parse_below_it_is_accepted() {
+        let test_slots = slots!(2, 1);
+        let release = Arc::new(std::sync::atomic::AtomicBool::new(false));
+
+        // Below the bound: accepted, and it runs.
+        within("parsing a file", Duration::from_secs(5), test_slots, || {
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+        let abandoned = within(
+            "parsing a slow file",
+            Duration::from_millis(100),
+            test_slots,
+            until_released(&release),
+        )
+        .await;
+        assert!(abandoned.is_err());
+        assert_eq!(test_slots.gauges.abandoned(), 1);
+
+        // At the bound, with a free slot still in the semaphore: refused, not run.
+        assert_eq!(test_slots.semaphore.available_permits(), 1);
+        let refused = within("parsing a file", Duration::from_secs(5), test_slots, || {
+            Ok(())
+        })
+        .await
+        .unwrap_err();
+        assert!(refused.message().contains("held by an abandoned parse"));
+        assert_eq!(test_slots.gauges.abandoned(), 1, "the bound held");
+        release.store(true, Ordering::Relaxed);
+    }
+
+    /// #321: slots held by live callers are still waited for, not refused: the wait is for a
+    /// slot to free, and the failure after the deadline is the old one.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_slot_held_by_a_live_caller_is_waited_for() {
+        let test_slots = slots!(1, 1);
+        let first = tokio::spawn(within(
+            "parsing the first file",
+            Duration::from_secs(5),
+            test_slots,
+            || {
+                std::thread::sleep(Duration::from_millis(300));
+                Ok(())
+            },
+        ));
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        let second = within(
+            "parsing the second file",
+            Duration::from_secs(5),
+            test_slots,
+            || Ok(()),
+        )
+        .await;
+        assert!(second.is_ok(), "it waited for the live caller's slot");
+        assert!(first.await.unwrap().is_ok());
+        assert_eq!(test_slots.gauges.abandoned(), 0);
     }
 }
