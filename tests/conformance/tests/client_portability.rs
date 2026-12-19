@@ -342,7 +342,7 @@ const CAVEAT_UNION: &str = "$.properties.caveats.items";
 #[tokio::test]
 async fn every_output_union_is_one_we_chose() {
     let mut found = Vec::new();
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let Some(schema) = tool.output_schema.as_ref() else {
                 continue;
@@ -459,7 +459,7 @@ fn stated_window(text: &str) -> Option<(u64, u64, u64)> {
 async fn every_count_states_its_window_in_the_schema() {
     let mut offenders = Vec::new();
     let mut checked = 0;
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             let schema = schema_value(&tool.input_schema);
             let Some(properties) = schema.get("properties").and_then(Value::as_object) else {
@@ -502,7 +502,7 @@ async fn every_count_states_its_window_in_the_schema() {
 #[tokio::test]
 async fn value_formats_are_stated_in_the_schema() {
     let mut found = std::collections::BTreeMap::new();
-    for surface in surfaces().await {
+    for surface in common::all_surfaces().await {
         for tool in &surface.tools {
             if let Some(properties) = schema_value(&tool.input_schema)
                 .get("properties")
