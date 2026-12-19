@@ -88,9 +88,14 @@ async fn the_culture_row_count_is_the_sum_of_the_pinned_site_resources() {
         sites.len()
     );
     assert!(
-        text.contains(&format!("{} rows on", grouped(rows))),
-        "the description does not quote {} rows: {text}",
+        text.contains(&format!("{} rows surveyed on", grouped(rows))),
+        "the description does not quote {} rows surveyed: {text}",
         grouped(rows)
+    );
+    // The figure counts rows read, not places returned (CR:U03-F14).
+    assert!(
+        text.contains("rows surveyed, not rows mapped"),
+        "the description does not separate rows surveyed from rows mapped: {text}"
     );
 }
 

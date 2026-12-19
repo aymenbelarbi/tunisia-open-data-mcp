@@ -2187,4 +2187,34 @@ mod tests {
         // `EXPECTED_DATASETS` is changed and the strings are not.
         assert_ne!(stated, "0");
     }
+
+    /// The instructions' "newest dataset of any kind dated from 2022" is bound to the
+    /// recorded listing page (#264): the newest coverage end year among its rows is the year
+    /// the sentence quotes. The fixture is one page of the listing, recorded on 2026-08-15,
+    /// so this binds the claim to a measurement; it cannot prove no other page is newer.
+    #[test]
+    fn the_newest_dataset_year_in_the_instructions_is_the_recorded_listings() {
+        let rows = parse_listing(include_str!(
+            "../fixtures/interieur-listing-2026-08-15.html"
+        ))
+        .expect("the recorded listing parses");
+        let newest = rows
+            .iter()
+            .filter_map(|r| r.temporal_coverage.as_deref())
+            .filter_map(|c| c.rsplit('-').next())
+            .filter_map(|end| end.split('/').next())
+            .filter_map(|year| year.parse::<u32>().ok())
+            .max()
+            .expect("the recorded listing carries coverage dates");
+        let squeezed = INSTRUCTIONS
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            squeezed.contains(&format!(
+                "on 2026-08-17 the newest dataset of any kind dated from {newest}"
+            )),
+            "the instructions do not quote {newest} as the newest year: {squeezed}"
+        );
+    }
 }

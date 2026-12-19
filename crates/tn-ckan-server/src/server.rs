@@ -376,8 +376,8 @@ impl CkanMcpServer {
         ),
         description = "Find Tunisian museums, classified monuments, archaeological sites and \
             regional libraries by name or near a point, with coordinates. Reads five pinned \
-            resources on the culture portal — 1,452 rows on 2026-08-03 — rather than returning \
-            datasets to search yourself. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent."
+            resources on the culture portal — 1,452 rows surveyed on 2026-08-03 — rather than returning \
+            datasets to search yourself. That count is rows surveyed, not rows mapped: a row with no usable name or coordinates is left out, so fewer places come back than rows exist, and the omitted rows are counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent."
     )]
     pub async fn find_cultural_sites(
         &self,
