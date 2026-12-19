@@ -52,7 +52,9 @@ When a portal drifts, update in this order:
   omitted and, for each tool, which fields this product owns and which it passes through from
   the portal (a new tool declares both) and what it does to the data between the portal and the
   result, citing the code (`tool_contract_page.rs` checks that the cited symbols exist). `tests/conformance/tests/tool_contract_page.rs` fails when a tool in
-  `tests/conformance/golden/tool-schemas/` has no row or a row that disagrees. One that adds or alters a filter, sort, projection,
+  `tests/conformance/golden/tool-schemas/` has no row or a row that disagrees, and checks the per-server
+  argument columns (names, required, bounds, defaults) against the same schemas; the README holds no
+  argument table, so a changed argument is updated on that page only. One that adds or alters a filter, sort, projection,
   range or paging argument also updates
   [the query-capability table](docs/01-program/QUERY-CAPABILITIES.md), which
   `tests/conformance/tests/query_capabilities.rs` compares with the same schemas.
