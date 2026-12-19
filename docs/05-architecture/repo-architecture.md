@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-18 scripts, 8 workflows, 72 conformance suites.
+19 scripts, 8 workflows, 72 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -315,6 +315,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 | `check-commit-refs.sh` | Every commit in a range references the issue it serves, or says why it does not (ISS-20). |
 | `check-contract-change.sh` | Fail when the tool contract changed since the last release in a way CHANGELOG.md does not |
 | `check-docs.sh` | Validate the documentation tree. |
+| `check-no-insecure-curl.sh` | Fail when a shell script or a workflow calls curl with certificate |
 | `check-pinned-intermediate.sh` | Is each pinned intermediate still one a browser would accept? (SEC-29) |
 | `check-release-tag.sh` | Answer what release.yml asks about a version: taggable, its notes, its kind. |
 | `ci-local.sh` | Run, on this machine, the steps CI runs: every `run:` step of |

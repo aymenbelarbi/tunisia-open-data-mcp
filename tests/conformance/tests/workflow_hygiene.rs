@@ -700,6 +700,77 @@ fn release_runbook_matches_the_tag_workflow() {
     }
 }
 
+/// Run the curl guard on a directory holding one file with one line.
+fn curl_guard_passes(file: &str, line: &str) -> bool {
+    let dir = std::env::temp_dir().join(format!(
+        "tn-curl-guard-{}-{}-{}",
+        std::process::id(),
+        file.len(),
+        line.len() + line.bytes().map(usize::from).sum::<usize>()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("a temporary directory");
+    std::fs::write(dir.join(file), format!("{line}\n")).expect("the fixture is written");
+    let passes = bash()
+        .arg(posix_path(
+            &root().join("scripts/check-no-insecure-curl.sh"),
+        ))
+        .arg(posix_path(&dir))
+        .output()
+        .expect("bash runs")
+        .status
+        .success();
+    let _ = std::fs::remove_dir_all(&dir);
+    passes
+}
+
+/// The curl guard sees the insecure flag however it is written (#246).
+///
+/// The first guard looked for `--insecure` and for `-k` between two spaces, so `curl -sk`
+/// passed it, and it never read a workflow. The rule it guards is that TLS verification
+/// is never disabled.
+#[test]
+fn the_curl_guard_catches_the_short_flag_inside_a_group() {
+    for line in [
+        "curl -sk https://example.invalid",
+        "curl -fsSk https://example.invalid",
+        "curl -ksS https://example.invalid",
+        "curl --insecure https://example.invalid",
+        "curl -k https://example.invalid",
+        "curl https://example.invalid -k",
+    ] {
+        assert!(
+            !curl_guard_passes("a.sh", line),
+            "the guard let through: {line}"
+        );
+    }
+    assert!(
+        !curl_guard_passes("w.yml", "        run: curl -k https://example.invalid"),
+        "the guard does not read workflows"
+    );
+    // What it must leave alone: other flags, a long option with a k in it, the
+    // upper-case K (a config file), and a k that belongs to another command.
+    for line in [
+        "curl -sS --fail https://example.invalid",
+        "curl --keepalive-time 5 https://example.invalid",
+        "curl -K curl.cfg https://example.invalid",
+        "curl -o pkg.tar -L https://example.invalid",
+        "curl https://example.invalid | sort -k 2",
+    ] {
+        assert!(curl_guard_passes("a.sh", line), "a false alarm on: {line}");
+    }
+}
+
+/// `ci.yml` runs the curl guard script; `read_only.rs` runs it on this repository.
+#[test]
+fn ci_runs_the_curl_guard_script() {
+    let ci = std::fs::read_to_string(root().join(".github/workflows/ci.yml")).expect("ci.yml");
+    assert!(
+        ci.contains("./scripts/check-no-insecure-curl.sh"),
+        "ci.yml no longer runs the curl guard"
+    );
+}
+
 /// The release image carries trust anchors and proves it before the push (#244).
 ///
 /// The platform verifier the HTTP client uses reads the system certificate locations. A
