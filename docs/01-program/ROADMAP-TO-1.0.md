@@ -220,6 +220,12 @@ release notes list it:
 | 2026-12-19 | An offline performance harness measures each tool's latency, upstream requests, bytes and memory on the recorded fixtures | #147 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The heaviest legal call of each tool is measured for CPU time and peak memory and held to a recorded budget | #241 | every step passed; the counts are in the pull request |
 | 2026-12-19 | A table of response size per tool and envelope part on the recorded fixtures, with its regenerating command | #364 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Comments and one settings row that no longer matched the code | #300 | every step passed; the counts are in the pull request |
+| 2026-12-19 | An error message, a policy sentence and a request count that did not match the code | #307 | every step passed; the counts are in the pull request |
+| 2026-12-19 | The architecture document lists every place a new CKAN portal touches | #207 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Legacy XLS and PDF files are read in a worker process | #369 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Measured memory and time of the crafted XLS, PDF and nested XML inputs, and the worker's ceiling | #370 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Parser crates brought to one XML parser and the current HTML parser, with the held ones recorded | #304 (stays open) | every step passed; the counts are in the pull request |
 
 ## What is next
 

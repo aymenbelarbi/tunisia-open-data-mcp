@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Fixed — comments and one settings row that no longer matched the code (#300)
+
+- **`TN_MCP_READYZ_DETAIL`.** `docs/04-ops-reference/DEPLOYMENT.md` and the settings table in `crates/tn-mcp-remote/src/config.rs` said `1` shows the full readiness report. The code accepts `1`, `true` or `yes`; both now say so.
+- **Metrics in remote mode.** `crates/tn-observability` said every binary speaks stdio, so there is nowhere to serve counters, and that remote mode would come later. Remote mode exists and serves them in `/readyz`; the module documentation and the manifest comment now say that.
+- **What text cleaning removes.** The comment on `Budget::sanitize_text` listed a few characters. The code removes every control character but newline and tab and every character `is_hidden_format` defines; the comment now points to that one list and names the five invisible characters kept for Arabic text.
+- **Already true.** The README says `search` and `fetch` have a different shape. The remote no-token message says authentication cannot be disabled, which is now correct: public mode was removed before the first release.
+
+### Fixed — an error message, a policy sentence and a request count that did not match the code (#307)
+
+- **The unknown-field error of a resource map** listed five field names; the code knows eight, so a maintainer who mistyped `year` or `place` was told the valid keys without them. The list is now built from `Field::ALL`, and the test `the_unknown_field_message_lists_every_field` stops compiling when a field is added without being counted.
+- **`docs/05-architecture/state-and-cache-policy.md`** said the resource maps are validated at startup. Nothing checks them at startup: a tool compares a mapped resource with the portal when it is called. The document now says that and names the two files.
+- **`docs/04-ops-reference/ENDPOINT-REFERENCE.md`** gave `search_tunisian_open_data` as one request. With a `format` argument it costs two: the first asks the portal how it spells its formats.
+
+### Changed — the architecture document lists every place a new CKAN portal touches (#207)
+
+`docs/01-program/ARCHITECTURE.md` said everything portal-specific was a value looked up by host or by `PortalId`, "never a branch copied into a server". The code also has a table of tools tied to one portal, a function that recognises which portal a copied dataset came from, and four tool modules that name their portal.
+
+- **The section "What varies by portal"** now says that most of it is a looked-up value and the rest is code that names one portal.
+- **A new section, "Where a new CKAN portal is added",** lists each place with what it holds and what a fifth portal would add there: the profile, the host allowlists, the rate, retry and TLS profiles, the reuse conditions, the table of portal-bound tools, the task-tool modules, the pinned maps, the per-portal programs, and the conformance lists and golden files.
+- **Kept complete by a test.** `tests/conformance/tests/portal_places.rs` fails when a file or a name in the table no longer exists, and when a source file names a sector portal outside its tests without being in the table. Removing one file from the table and misspelling one name made both checks fail.
+- **Already true.** The document states no hand-written count of `rmcp` references, and `docs/05-architecture/dependency-matrix.md` names the crates that depend on `rmcp` directly.
+
+### Legacy XLS and PDF files are read in a worker process (#369)
+
+A legacy XLS workbook or a PDF is now parsed by the server's own executable started again in a hidden worker mode, and the worker is killed after 28 seconds or when it passes 512 MiB of memory. A file that makes the parser run away, or aborts its allocation, now fails that one call with `budget_exceeded` and frees the parsing slot; the server keeps serving. Results and refusals are unchanged for every file that reads. Each such read costs about 15 ms more to start. The memory reader is checked on Linux; the macOS and Windows readers are not run by the repository's checks. XLSX, CSV, the statistics XML and the HTML pages stay in the server process. See `docs/05-architecture/parser-worker.md`.
+
+### Measured memory and time of the crafted XLS, PDF and nested XML inputs, and the worker's ceiling (#370)
+
+`docs/05-architecture/parser-worker.md` records the memory and time of the crafted workbooks, PDFs and XML bodies of the code review under the current guards: every crafted file is refused in under 300 MiB, the largest workbook the guards admit peaks at 263 MiB, and starting a worker costs about 15 ms. The worker's memory ceiling, 512 MiB, is set from that table, and a test fails if the document and the constant disagree.
+
+### Parser crates brought to one XML parser and the current HTML parser, with the held ones recorded (#304)
+
+The INS client now reads XML with quick-xml 0.42, the line calamine already uses, so the dependency tree holds one XML parser instead of two, and the HTML crawlers use scraper 0.29. lopdf 0.42, pdf-extract 0.12.1 and weezl 0.1 stay where they are, because pdf-extract 0.12.1 is the latest release and takes lopdf 0.42; the choice to pin, and the reasons and the trigger to reconsider, are in `docs/01-program/COMPATIBILITY.md`, "Parser dependencies". A conformance test now fails if a parser crate goes back below these lines or a second quick-xml returns. Results are unchanged on every recorded fixture.
+
 ### Fixed — the deployment guide states the request rates the code applies (#251)
 
 `docs/04-ops-reference/DEPLOYMENT.md` said the HTTP client held each portal to "2–4 requests per second". No code path used that range.
