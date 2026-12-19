@@ -179,6 +179,32 @@ GitHub Actions is not counted on; a green run there adds a signal and replaces n
 each workflow is replaced by locally, and what no local run covers, is in
 [`docs/06-runbooks/local-gate.md`](docs/06-runbooks/local-gate.md).
 
+## Diagrams
+
+A diagram is an image. Its source is `docs/assets/diagrams/<name>.dot` and
+`./scripts/render-diagrams.sh` renders `<name>.svg` beside it; commit both. Rendering needs
+Graphviz (`apt-get install graphviz`, `brew install graphviz`); reading and checking do not.
+
+- The script holds the one style: colours, shapes and fonts. A source says what a thing is
+  (`kind=actor`, `kind=program`, `kind=portal`, `kind=step`, `kind=decision`, `kind=ok`,
+  `kind=stop`, `kind=doc`, `kind=store`) and never sets a colour. The script's header lists
+  the vocabulary and shows a complete source.
+- Draw one flow, structure or choice per diagram, in about a dozen boxes: left to right for
+  a sequence, top to bottom for a decision. The script refuses an image wider than 700
+  points, which is about what a GitHub page shows at full size.
+- Keep figures out of the picture. A count or a date that changes stays in the text beside
+  the image, where the count guards read it.
+- Describe the picture. The source's `// alt:` line says what it shows, in sentences; repeat
+  it as the alt text where you embed the image, with Markdown image syntax and no `<img>` tag.
+  `docs/04-ops-reference/USER-GUIDE.md` shows the form.
+- Do not draw with Mermaid: a page that does fails the build.
+
+`tests/conformance/tests/diagrams.rs` holds this: every source has an image rendered from
+it as it is now, every image is self-contained and described, every embedded image exists,
+no image is an orphan, and the documents listed in `CARRY_A_DIAGRAM` each embed one. Add a
+document to that list when you draw its diagram. The tests cannot tell whether a picture is
+true: render it, look at it, and check each box and arrow against the code or the page.
+
 ## Proving a guard
 
 A guard is a test or a check script that exists to fail when a rule is broken. A guard

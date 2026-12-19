@@ -1,0 +1,43 @@
+// title: The crates in layers
+// alt: The server binaries depend on four crates: tn-ckan-server, tn-ins-client, tn-html-crawl and tn-mcp-remote. Those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.
+digraph crate_layers {
+  // @style
+  rankdir=TB;
+  nodesep="0.3";
+  ranksep="0.5";
+
+  servers [kind=program label=<<B>servers/tn-*-mcp</B><BR/><small>the binaries</small>>];
+
+  "tn-ckan-server"   [kind=step label=<<code>tn-ckan-server</code>>];
+  "tn-ins-client"    [kind=step label=<<code>tn-ins-client</code>>];
+  "tn-html-crawl"    [kind=step label=<<code>tn-html-crawl</code>>];
+  "tn-mcp-remote"    [kind=step label=<<code>tn-mcp-remote</code>>];
+  "tn-ckan-client"   [kind=step label=<<code>tn-ckan-client</code>>];
+  "tn-tabular"       [kind=step label=<<code>tn-tabular</code>>];
+  "tn-http"          [kind=step label=<<code>tn-http</code>>];
+  "tn-cache"         [kind=step label=<<code>tn-cache</code>>];
+  "tn-mcp-common"    [kind=step label=<<code>tn-mcp-common</code><BR/><small>owns and re-exports rmcp</small>>];
+  "tn-observability" [kind=step label=<<code>tn-observability</code>>];
+  "tn-mcp-security"  [kind=step label=<<code>tn-mcp-security</code>>];
+
+  servers -> "tn-ckan-server"; servers -> "tn-ins-client"; servers -> "tn-html-crawl"; servers -> "tn-mcp-remote";
+
+  // The edges between library crates: every direct dependency that a longer path does not
+  // already imply. A guard compares these lines with the manifests.
+  "tn-ckan-server" -> "tn-cache";
+  "tn-ckan-server" -> "tn-ckan-client";
+  "tn-ckan-server" -> "tn-mcp-remote";
+  "tn-ckan-server" -> "tn-tabular";
+  "tn-ins-client" -> "tn-cache";
+  "tn-ins-client" -> "tn-http";
+  "tn-html-crawl" -> "tn-cache";
+  "tn-html-crawl" -> "tn-http";
+  "tn-html-crawl" -> "tn-tabular";
+  "tn-mcp-remote" -> "tn-http";
+  "tn-ckan-client" -> "tn-http";
+  "tn-tabular" -> "tn-mcp-common";
+  "tn-http" -> "tn-mcp-common";
+  "tn-cache" -> "tn-observability";
+  "tn-mcp-common" -> "tn-observability";
+  "tn-observability" -> "tn-mcp-security";
+}

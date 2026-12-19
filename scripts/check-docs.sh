@@ -153,6 +153,15 @@ echo "==> Decision records"
 ./scripts/check-decision-records.sh ||
   err "a decision record lacks its status, date or owner"
 
+# --- 10. Every diagram image was rendered from its source as it is now --------
+#
+# The images under docs/assets/diagrams are committed beside their sources. An
+# image records the hash of the source and style it was rendered from, so this
+# needs no Graphviz (#454).
+echo "==> Diagrams"
+./scripts/render-diagrams.sh --check ||
+  err "a diagram image is stale or has no source — run ./scripts/render-diagrams.sh and commit"
+
 if [ "$fail" -eq 0 ]; then
   echo "Doc tree OK."
 else

@@ -12,48 +12,17 @@ the crate and tool inventory is [`repo-architecture.md`](./repo-architecture.md)
 
 ## Layers
 
-```mermaid
-flowchart TD
-    BIN["servers/tn-*-mcp<br/><i>8 binaries, 19–44 lines each</i>"]
+![The crates in layers: the server binaries depend on tn-ckan-server, tn-ins-client, tn-html-crawl and tn-mcp-remote; those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Nothing points back up.](../assets/diagrams/crate-layers.svg)
 
-    BIN --> CKS["tn-ckan-server<br/><i>20 tools</i>"]
-    BIN --> INS["tn-ins-client<br/><i>6 tools</i>"]
-    BIN --> HTML["tn-html-crawl<br/><i>two servers: 4 and 5</i>"]
-    BIN --> REM["tn-mcp-remote"]
+Arrows point from dependant to dependency. Nothing points back up.
 
-    CKS --> CKC["tn-ckan-client"]
-    CKS --> TAB["tn-tabular"]
-    CKS --> REM
-    HTML --> TAB
-
-    CKC --> HTTP["tn-http"]
-    INS --> HTTP
-    HTML --> HTTP
-    REM --> HTTP
-    CKC --> SEC
-    TAB --> SEC
-
-    CKS --> CACHE["tn-cache"]
-    INS --> CACHE
-    HTML --> CACHE
-    CACHE --> SEC["tn-mcp-security"]
-
-    HTTP --> COMMON["tn-mcp-common<br/><i>owns and re-exports rmcp</i>"]
-    TAB --> COMMON
-    COMMON --> OBS["tn-observability"]
-    COMMON --> SEC
-    HTTP --> OBS
-    HTTP --> SEC
-    CACHE --> OBS
-    REM --> OBS
-    OBS --> SEC
-```
-
-Edges point from dependant to dependency. Nothing points back up.
-
-The diagram is a sketch of the shape; **the Matrix below is the checked copy.** The guard
-reads the table, not the mermaid, so an edge added here and not there would pass — said
-explicitly because an unstated boundary is how the last one was missed.
+The picture leaves out an arrow that a longer path already implies: `tn-http` depends on
+`tn-mcp-security` directly, and the picture shows that through `tn-mcp-common` and
+`tn-observability`. **The Matrix below lists every edge.** Both are checked against the
+manifests: the Matrix by `the_dependency_matrix_names_every_internal_edge`, the picture by
+`the_crate_layers_picture_draws_the_declared_graph`, in the same file. How many binaries
+there are and how many tools each crate serves is in
+[`repo-architecture.md`](./repo-architecture.md) § 4.
 
 ## Matrix
 

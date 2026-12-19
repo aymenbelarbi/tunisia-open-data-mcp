@@ -71,6 +71,29 @@ pub fn markdown_sources(dir: &Path, out: &mut Vec<PathBuf>) {
     walk(dir, out, "md");
 }
 
+/// Every Markdown document a reader is sent to: the three trees and the top-level files.
+///
+/// The documentation guards (the diagrams, the README's map, the index) read the same set.
+#[must_use]
+pub fn reader_documents() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for dir in ["docs", "examples", "fuzz"] {
+        markdown_sources(&root().join(dir), &mut out);
+    }
+    for file in [
+        "README.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "CODE_OF_CONDUCT.md",
+        "Claude.md",
+    ] {
+        out.push(root().join(file));
+    }
+    out.sort();
+    out
+}
+
 /// The shared walk. Skips `target/` and anything beginning with a dot, which
 /// covers `.git` without naming it.
 fn walk(dir: &Path, out: &mut Vec<PathBuf>, extension: &str) {

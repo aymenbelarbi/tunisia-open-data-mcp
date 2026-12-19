@@ -348,6 +348,74 @@ fn the_dependency_matrix_names_every_internal_edge() {
     );
 }
 
+/// The picture of the layers draws the graph the manifests declare (#454).
+///
+/// `docs/assets/diagrams/crate-layers.dot` leaves out an arrow that a longer path already
+/// implies, so that the picture stays readable; the Matrix lists every edge. The check is
+/// therefore on reachability: every arrow drawn is a declared dependency, and every declared
+/// dependency is drawn or implied by the arrows drawn.
+#[test]
+fn the_crate_layers_picture_draws_the_declared_graph() {
+    let declared = declared_internal_dependencies();
+    let path = tn_conformance::root().join("docs/assets/diagrams/crate-layers.dot");
+    let text = std::fs::read_to_string(&path).expect("crate-layers.dot");
+
+    let mut drawn: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for line in text.lines() {
+        let Some((from, to)) = line.trim().trim_end_matches(';').split_once(" -> ") else {
+            continue;
+        };
+        let (from, to) = (from.trim_matches('"'), to.trim_matches('"'));
+        if declared.contains_key(from) && declared.contains_key(to) {
+            drawn
+                .entry(from.to_owned())
+                .or_default()
+                .insert(to.to_owned());
+        }
+    }
+    assert!(
+        drawn.len() >= 8,
+        "only {} crates have an arrow in crate-layers.dot; the scan is broken",
+        drawn.len()
+    );
+
+    fn reachable(from: &str, graph: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
+        let mut seen = BTreeSet::new();
+        let mut stack: Vec<String> = graph.get(from).into_iter().flatten().cloned().collect();
+        while let Some(next) = stack.pop() {
+            if seen.insert(next.clone()) {
+                stack.extend(graph.get(&next).into_iter().flatten().cloned());
+            }
+        }
+        seen
+    }
+
+    let mut offenders = Vec::new();
+    for (name, actual) in &declared {
+        for edge in drawn.get(name).into_iter().flatten() {
+            if !actual.contains(edge) {
+                offenders.push(format!(
+                    "the picture draws `{name}` -> `{edge}`, and the manifest declares no such dependency"
+                ));
+            }
+        }
+        let implied = reachable(name, &drawn);
+        for edge in actual {
+            if !implied.contains(edge) {
+                offenders.push(format!(
+                    "`{name}` depends on `{edge}`, and the picture neither draws nor implies it"
+                ));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "docs/assets/diagrams/crate-layers.dot disagrees with the manifests:\n  {}\n\n\
+         Edit the arrows in the source and run ./scripts/render-diagrams.sh.",
+        offenders.join("\n  ")
+    );
+}
+
 /// The README's portal sizes and their dates (the table under `## The portals`) are the ones
 /// `PortalProfile` holds.
 ///
