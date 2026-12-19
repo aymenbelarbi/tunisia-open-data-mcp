@@ -2287,4 +2287,139 @@ mod tests {
             assert_eq!(has_distance, near.is_some());
         }
     }
+
+    /// #203: a column the portal renames changes what the answer holds, never what the
+    /// answer is made of. The keys of a place and the fields of the answer are named by
+    /// this product; a renamed `venue` column empties that source-owned value, and a
+    /// renamed `name` column drops the rows it named and says so. The page that lists
+    /// which fields are which is `docs/04-ops-reference/TOOL-REFERENCE.md`, "Which fields
+    /// the interface owns".
+    #[allow(clippy::indexing_slicing)] // indexes JSON the test just built
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_renamed_upstream_column_changes_source_owned_values_only() {
+        async fn answer(name_column: &str, venue_column: &str) -> serde_json::Value {
+            let record = |i: u32| {
+                let mut r = serde_json::Map::new();
+                r.insert(name_column.to_owned(), format!("Arrêt {i}").into());
+                r.insert(venue_column.to_owned(), "Tunis".into());
+                r.insert("lat".to_owned(), (36.8 + f64::from(i) * 0.001).into());
+                r.insert("lon".to_owned(), 10.18.into());
+                serde_json::Value::Object(r)
+            };
+            let body = serde_json::json!({ "success": true, "result": {
+                "fields": [
+                    { "id": name_column, "type": "text" },
+                    { "id": venue_column, "type": "text" },
+                    { "id": "lat", "type": "numeric" },
+                    { "id": "lon", "type": "numeric" },
+                ],
+                "records": [record(1), record(2)],
+                "total": 2,
+            }});
+            let base =
+                crate::server::tests::routing_portal(vec![("datastore_search", body.to_string())])
+                    .await;
+            let client = Arc::new(crate::server::tests::loopback_client_with(
+                &base,
+                tn_ckan_client::Capabilities {
+                    datastore: true,
+                    ..tn_ckan_client::Capabilities::default()
+                },
+            ));
+            // The map is the pinned one: it names the columns as the portal spelled them
+            // when the map was last checked.
+            let map = ResourceMap {
+                portal: "transport".to_owned(),
+                surveyed: "2026-08-03".to_owned(),
+                validated: "2999-01-01".to_owned(),
+                resources: vec![crate::resource_map::MappedResource {
+                    collection: "stops".to_owned(),
+                    dataset: "stops".to_owned(),
+                    resource_id: "c7b11fad-3da8-4f67-a8da-c7ef33cd1233".to_owned(),
+                    title: "Stops".to_owned(),
+                    rows_when_surveyed: 2,
+                    columns: [
+                        ("name", "nom"),
+                        ("venue", "commune"),
+                        ("latitude", "lat"),
+                        ("longitude", "lon"),
+                    ]
+                    .into_iter()
+                    .map(|(field, column)| (field.to_owned(), column.to_owned()))
+                    .collect(),
+                    map_file: "test.toml".to_owned(),
+                }],
+            };
+            let args = FindArgs {
+                query: None,
+                near_latitude: None,
+                near_longitude: None,
+                within_km: None,
+                limit: Some(10),
+                offset: None,
+            };
+            let found = find_in(
+                &client,
+                &map,
+                crate::PortalId::Transport,
+                "stops",
+                &args,
+                &listing_cache(),
+            )
+            .await
+            .expect("an answer");
+            serde_json::to_value(&found).expect("serialises")
+        }
+        fn keys(value: &serde_json::Value) -> Vec<String> {
+            value
+                .as_object()
+                .expect("an object")
+                .keys()
+                .cloned()
+                .collect()
+        }
+
+        let before = answer("nom", "commune").await;
+        let place_keys = keys(&before["data"]["places"][0]);
+        assert_eq!(before["data"]["places"][0]["venue"], "Tunis");
+        assert_eq!(before["data"]["places"][0]["name"], "Arrêt 1");
+        assert!(before["data"].get("resources_unavailable").is_none());
+
+        // Any mapped column the portal renames makes the resource drifted: it is not read
+        // (zero rows from it would look like "there are none") and it is reported
+        // unavailable, naming the column that is gone or its new spelling, which is the drift signal.
+        // The fields of the answer are the ones it always had, `resources_unavailable`
+        // being the one that is left out when empty.
+        let mut with_unavailable = keys(&before["data"]);
+        with_unavailable.push("resources_unavailable".to_owned());
+        with_unavailable.sort();
+        for (name_column, venue_column, gone) in [
+            ("nom", "ville", "the `venue` column `commune` is gone"),
+            (
+                "nom_arret",
+                "commune",
+                "the `name` column was `nom` and is now `nom_arret`",
+            ),
+        ] {
+            let renamed = answer(name_column, venue_column).await;
+            assert_eq!(keys(&renamed["data"]), with_unavailable);
+            assert_eq!(renamed["data"]["matched"], 0);
+            assert!(
+                renamed["data"]["places"]
+                    .as_array()
+                    .is_some_and(Vec::is_empty)
+            );
+            let unavailable = renamed["data"]["resources_unavailable"].to_string();
+            assert!(
+                unavailable.contains(gone),
+                "the drift signal names the column: {unavailable}"
+            );
+        }
+        // A place's keys (those it has a value for; an empty one is left out) were
+        // fixed above, before any rename, and are this product's names.
+        assert_eq!(
+            place_keys,
+            ["latitude", "longitude", "name", "source_dataset", "venue"]
+        );
+    }
 }

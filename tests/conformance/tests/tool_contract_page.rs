@@ -30,6 +30,7 @@ use tn_conformance::root;
 const PAGE: &str = "docs/04-ops-reference/TOOL-REFERENCE.md";
 const INPUTS: &str = "### Inputs, window, order and continuation, per tool";
 const OUTPUTS: &str = "### Output fields, per tool";
+const OWNERS: &str = "### Which fields the interface owns";
 
 struct Tool {
     server: String,
@@ -313,6 +314,72 @@ fn every_golden_tool_has_a_row_and_its_derived_columns_are_current() {
         problems.is_empty(),
         "{PAGE} disagrees with tests/conformance/golden/tool-schemas/ (regenerate the derived \
          columns with TN_WRITE_TOOL_TABLES=<file>):\n{}",
+        problems.join("\n")
+    );
+}
+
+/// The names in a cell of backticked fields: `a`, `b`; or `none`.
+fn names(cell: &str) -> Vec<String> {
+    cell.split(',')
+        .map(|n| n.trim().trim_matches('`').to_owned())
+        .filter(|n| !n.is_empty() && n != "none")
+        .collect()
+}
+
+/// #203: every field of every tool's `data` is classed as interface-owned or source-owned,
+/// in exactly one of the two columns, and the page names no field the schema does not have.
+#[test]
+fn every_output_field_is_classified_as_interface_or_source_owned() {
+    let all = golden();
+    let owners = table(&page(), OWNERS);
+    let mut problems = Vec::new();
+    let mut labels = Vec::new();
+    for tool in &all {
+        let name = label(tool, &all);
+        labels.push(name.clone());
+        let Some(cells) = owners.get(&name) else {
+            problems.push(format!("no ownership row for {name}"));
+            continue;
+        };
+        if cells.len() != 4 {
+            problems.push(format!("{name} has {} columns, not 4", cells.len()));
+            continue;
+        }
+        if cells[3].is_empty() || cells[3] == "TODO" {
+            problems.push(format!(
+                "{name} does not say which nested fields are the other kind"
+            ));
+        }
+        let mut schema: Vec<String> = variants(&tool.output)
+            .iter()
+            .flat_map(|b| {
+                b["properties"]
+                    .as_object()
+                    .map(|p| p.keys().cloned().collect::<Vec<_>>())
+                    .unwrap_or_default()
+            })
+            .collect();
+        schema.sort();
+        schema.dedup();
+        let (interface, source) = (names(&cells[1]), names(&cells[2]));
+        for field in interface.iter().filter(|f| source.contains(f)) {
+            problems.push(format!("{name}: `{field}` is in both columns"));
+        }
+        let mut classed: Vec<String> = interface.into_iter().chain(source).collect();
+        classed.sort();
+        classed.dedup();
+        if classed != schema {
+            problems.push(format!(
+                "{name}: classed fields {classed:?} are not the schema's fields {schema:?}"
+            ));
+        }
+    }
+    for row in owners.keys().filter(|r| !labels.contains(r)) {
+        problems.push(format!("row {row} is not a tool in the golden surface"));
+    }
+    assert!(
+        problems.is_empty(),
+        "{PAGE}, \"Which fields the interface owns\", disagrees with the golden schemas:\n{}",
         problems.join("\n")
     );
 }

@@ -320,6 +320,76 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `search` on `tn-interieur-mcp` | `results` | none | `caveats`, `source_status` |
 | `search` on `tn-opendata-mcp` | `results` | none | `caveats`, `source_status` |
 
+### Which fields the interface owns
+
+Two kinds of field sit in an answer. An **interface-owned** field is named and shaped by this
+product: the envelope, the counts, `next_offset`, `outcome`, the caveats, the fields it
+calculates or merges (`field_classes`) and the keys of every object it builds. A client can
+build on those: the contract rules in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md)
+govern them. A **source-owned** field is a value the portal published and this product
+passes through: its text, its numbers, and, for a table, the column names and the keys of
+every row. Result contents are not promised ([`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#portal-drift-is-not-a-version-event)),
+so a portal that renames a column or edits a title changes source-owned fields only; a
+change to an interface-owned field is a contract change.
+
+Most objects mix the two, so the table has three columns: the top-level fields of `data`
+that are interface-owned, the ones that are source-owned, and, inside either, which nested
+fields are the other kind. Only the first two are checked, against the golden schemas, by
+`tests/conformance/tests/tool_contract_page.rs`
+(`every_output_field_is_classified_as_interface_or_source_owned`): every top-level field of
+every tool is in exactly one of them. The rule for a new tool is the same test: it fails
+until the tool's row says which of its fields are which.
+
+The three tools that read a pinned resource map (`find_cultural_sites`,
+`find_cultural_events` and `find_transport_stops`) show the difference:
+the keys of a place (`name`, `venue`, `category`, `latitude`, `longitude`,
+`source_dataset`) are fixed by this product, the map says which portal column fills each,
+and a portal that renames one of those columns does not rename a key. The resource is
+reported in `resources_unavailable` as drifted, with the column that moved, and counts as a
+drift signal. `a_renamed_upstream_column_changes_source_owned_values_only` in
+`tn-ckan-server` renames a column in a recorded-shape portal answer and shows this. The
+marking of source-owned fields inside the output schemas themselves is not done: it would
+change the golden schemas, which is a minor-version change under ADR-0011, and this page
+carries the classification instead.
+
+| Tool | Interface-owned | Source-owned | Inside those: the other kind |
+|---|---|---|---|
+| `describe_ins_cube` | `availability`, `dimensions` | `description`, `id`, `name` | `dimensions[].id`, `name` and `last_updated` are the portal's; `dimensions[].kind` is ours |
+| `fetch` on `tn-environnement-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
+| `fetch` on `tn-ins-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
+| `fetch` on `tn-interieur-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
+| `fetch` on `tn-opendata-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
+| `find_agricultural_cooperatives` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
+| `find_crop_production_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
+| `find_cultural_events` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
+| `find_cultural_sites` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
+| `find_taxi_lines` | `governorates`, `lines`, `matched`, `next_offset`, `resources_read` | none | `lines[].description` is the portal's text verbatim; `lines[].governorate` and `governorates[]` are the governorate named in the resource's title; `lines[].source_resource` names the resource; `from_consumed_header` is ours |
+| `find_transport_stops` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
+| `find_water_resource_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
+| `get_administrative_divisions` | `deeper_levels`, `delegations_counted_total`, `delegations_listed_total`, `disagreements`, `governorates`, `imadas_total`, `sources`, `sources_unavailable`, `total_governorates` | none | `governorates[]` is merged by this product (`field_classes`); its `name`, `also_spelled`, `capital`, `latitude`, `longitude`, `delegation_names`, `delegations_counted`, `delegations_listed` and `imadas` are each one source dataset's value; the totals are sums of those values; `disagreements[].figures[].value` is the portal's figure beside the dataset that states it |
+| `get_climate_observations` | `matched`, `next_offset`, `observations`, `oldest_observation_read`, `unparseable_values`, `window_start_reached` | `measurements`, `station` | `observations[].measurement`, `observed_at`, `raw_value` and `unit` are the portal's; `observations[].value` is the number read from `raw_value` (declared in `field_classes`); `oldest_observation_read` is a portal timestamp, as written |
+| `get_dataset_metadata` | `page_url`, `portal`, `queryable_resource_count`, `resources` | `created`, `id`, `last_modified`, `license`, `name`, `notes`, `notes_ar`, `organization`, `spatial_geo_level`, `spatial_geo_name`, `tags`, `temporal_end_date`, `temporal_frequency`, `temporal_start_date`, `themes`, `title`, `title_ar` | `resources[].id`, `name`, `format`, `size_bytes`, `url` and `datastore_active` are the portal's; `resources[].access`, `page_url` and `portal` are ours |
+| `get_ins_observations` | `count`, `cube`, `indicator_dimension`, `next_offset`, `outcome`, `series`, `source_status`, `stratified_by` | `declared_period` | `series[].indicator`, `indicator_key`, `attribution`, `unit`, `coordinates`, `coordinate_labels` and `points[].period`, `value`, `raw_value` are the portal's; `series[].frequency` is ours (`annual`, `monthly` or `other` with the portal's tag); `points[].period_start`, `period_end`, `series[].unit_currency` and `unit_is_subunit` are ours (declared in `field_classes`); `stratified_by[].id` and `name` are the portal's |
+| `get_interior_dataset` | `files`, `metadata`, `published_totals`, `source_page`, `tables` | `slug`, `title` | `files[].url` and `format`, `metadata[].label` and `value`, `tables[].columns` and `rows` and `published_totals` are the page's, cell by cell; `tables[].index` is ours |
+| `get_resource_schema` | `fields`, `has_schema`, `portal`, `resource` | none | `fields[].name`, `datastore_type`, `label` and `notes` are the portal's; `resource` is as in `get_dataset_metadata` |
+| `list_climate_stations` | `matched`, `stations` | none | `stations[].name`, `title`, `organization`, `measurements[].name` and `measurements[].units` are the portal's; `stations[].observations` and `measurements[].unit_not_stated` are ours |
+| `list_environment_inventories` | `count`, `source_page`, `workbooks` | none | `workbooks[].agency`, `file_name`, `label` and `url` are the ministry page's |
+| `list_ins_cubes` | `count`, `cubes` | none | `cubes[].id`, `name`, `description` and the dimension names in `cubes[].dimensions` are the portal's |
+| `list_organizations` | `count`, `organizations`, `portal` | none | `organizations[]` are the portal's slugs |
+| `list_portals` | `available`, `base_url`, `bulk_export`, `checked_at`, `dataset_count`, `dataset_count_measured`, `datastore_coverage`, `datastore_coverage_note`, `datastore_installed`, `id`, `notes`, `plaintext_http`, `reachability`, `title` | `ckan_version`, `unavailable_reason` | the registry entries and the probe results are ours; `ckan_version` and `unavailable_reason` are what the portal answered |
+| `list_themes` | `count`, `portal`, `themes` | none | `themes[]` are the portal's group slugs |
+| `query_tabular_dataset` | `next_offset`, `next_step`, `outcome`, `reason`, `returned` | `columns`, `download_url`, `format`, `rows`, `total` | `columns[].name`, `datastore_type`, the rows' keys and cells are the DataStore's; `total` is the portal's count; `download_url` and `format` are the resource's |
+| `read_environment_inventory` | `agency`, `column_types`, `next_offset`, `returned`, `total_rows` | `columns`, `rows`, `sheet`, `sheets` | `column_types` is inferred by this product; the column names, cells and sheet names are the workbook's |
+| `read_pdf_resource` | `from_page`, `next_page`, `pages`, `portal`, `returned`, `total_pages` | `resource_id`, `source_url` | `pages[].text` is the PDF's text layer, cleaned of invisible characters; the page numbers are ours |
+| `read_tabular_resource` | `format`, `header_confidence`, `next_offset`, `portal`, `returned`, `total_rows_parsed` | `columns`, `resource_id`, `rows`, `sheet`, `sheets`, `source_url` | `columns[].name`, the rows' keys and cells and the sheet names are the file's; `columns[].inferred_type` is inferred by this product; `format` is detected from the file |
+| `search` on `tn-environnement-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
+| `search` on `tn-ins-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
+| `search` on `tn-interieur-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
+| `search` on `tn-opendata-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
+| `search_ins_indicators` | `cube`, `dimension_size`, `matches`, `total_matched` | `dimension` | `matches[].key`, `name`, `path`, `unit`, `attribution` and `measurable` are the portal's (the dictionary's own entries) |
+| `search_interior_datasets` | `available_categories`, `available_producers`, `available_types`, `datasets`, `matched`, `next_offset`, `returned`, `source_page`, `total_in_catalogue` | none | `datasets[]` (`slug`, `title`, `title_ar`, `category`, `dataset_type`, `producer`, `published`, `temporal_coverage`) and the values listed in `available_*` are the catalogue's |
+| `search_tunisian_open_data` | `datasets`, `next_offset`, `portal`, `returned`, `spellings_searched` | `total_matched` | `datasets[].id`, `name`, `title`, `title_ar`, `notes`, `organization`, `spatial_name`, `temporal_frequency`, `last_modified`, `formats` and `themes` are the portal's; `datasets[].datastore_resource_count`, `resource_count`, `page_url`, `portal` and `terms` are ours |
+
 ## When a call fails
 
 A failure the model can act on comes back as a tool result marked as an error, which every
