@@ -271,8 +271,13 @@ pub struct InteriorDataset {
 /// What `search_interior_datasets` returns.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct DatasetSearch {
-    /// Datasets in the whole catalogue, as the portal states it.
+    /// Datasets in the index this server built, one per slug: the rows it read, not the
+    /// portal's own figure (that is `stated_total`).
     pub total_in_catalogue: usize,
+    /// The total the portal's listing states, absent when it could not be read. A figure that
+    /// differs from `total_in_catalogue` comes with a `partial_coverage` caveat.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stated_total: Option<usize>,
     /// How many matched before the window was applied.
     pub matched: usize,
     /// How many are in this window.
@@ -381,11 +386,71 @@ fn cache_age(freshness: &tn_cache::Freshness) -> tn_mcp_common::CacheAge {
     tn_mcp_common::CacheAge::new(freshness.age(), freshness.is_stale())
 }
 
+/// The crawled catalogue index: the rows read, and what the crawl knew about its own coverage.
+///
+/// Cached whole, so a caller served from the cache still learns that the crawl that built
+/// it was short (#340).
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
+pub(crate) struct Catalogue {
+    /// One row per dataset slug, in listing order. A slug listed on two pages is kept at its
+    /// first place: the portal paginates a sorted list whose order can change under a crawl,
+    /// and a repeat is the symptom.
+    pub(crate) rows: Vec<DatasetSummary>,
+    /// The total the portal's paginator stated on the last page read, when it stated one.
+    pub(crate) stated_total: Option<usize>,
+    /// The stated total needs more listing pages than the crawl will read.
+    pub(crate) page_cap_reached: bool,
+}
+
+impl Catalogue {
+    /// Caveats for an index that is not the whole catalogue.
+    ///
+    /// The comparison is with the total the portal states on its own pages, not with a
+    /// figure recorded when this was written. Without a stated total the recorded figure
+    /// is the only yardstick left, and it is used then.
+    fn coverage_caveats(&self) -> Vec<Caveat> {
+        let read = self.rows.len();
+        let mut caveats = Vec::new();
+        if self.page_cap_reached {
+            caveats.push(Caveat::PartialCoverage {
+                detail: format!(
+                    "the portal states {} datasets, more than the {MAX_LISTING_PAGES} listing \
+                     pages this crawl will read hold; the catalogue was not fully read and \
+                     {read} datasets are indexed",
+                    self.stated_total
+                        .map_or_else(String::new, |n| n.to_string())
+                ),
+            });
+        }
+        match self.stated_total {
+            Some(stated) if stated != read && !self.page_cap_reached => {
+                caveats.push(Caveat::PartialCoverage {
+                    detail: format!(
+                        "the portal states {stated} datasets and the crawl indexed {read}, so \
+                         a dataset may be missing from these results (or listed twice and \
+                         counted once): a row can move between listing pages while the crawl \
+                         runs. It is read again when the index expires"
+                    ),
+                });
+            }
+            None if read < EXPECTED_DATASETS => caveats.push(Caveat::PartialCoverage {
+                detail: format!(
+                    "the crawl yielded {read} datasets where {EXPECTED_DATASETS} were expected \
+                     and the portal's own total could not be read; some listing pages may not \
+                     have been read"
+                ),
+            }),
+            _ => {}
+        }
+        caveats
+    }
+}
+
 /// The interior-ministry MCP server.
 #[derive(Clone)]
 pub struct InterieurMcpServer {
     client: Arc<InterieurClient>,
-    index: Arc<Cache<Vec<DatasetSummary>>>,
+    index: Arc<Cache<Catalogue>>,
     pages: Arc<Cache<String>>,
     metrics: Arc<tn_observability::Metrics>,
     /// Page bodies whose markup change has already been signalled, so a page read many
@@ -546,6 +611,7 @@ impl InterieurMcpServer {
             let age = cache_age(&cached.freshness);
             (cached.value, age)
         };
+        let rows = &rows.rows;
         let mut clean = Sanitiser::new(Budget::preview());
         let (portal, retrieved_at) = tn_mcp_common::SearchHit::provenance(
             PORTAL,
@@ -740,7 +806,7 @@ impl InterieurMcpServer {
     /// every tool downstream of it stamp `retrieved_at` with *now* and attach no
     /// `Caveat::Stale`. The whole interior catalogue can be a day old and the answer said
     /// it had just been read.
-    async fn catalogue(&self) -> Result<tn_cache::Cached<Arc<Vec<DatasetSummary>>>, ToolFailure> {
+    async fn catalogue(&self) -> Result<tn_cache::Cached<Arc<Catalogue>>, ToolFailure> {
         self.catalogue_in(Locale::French).await
     }
 
@@ -759,6 +825,7 @@ impl InterieurMcpServer {
         let age = cache_age(&arabic.freshness);
         let titles = arabic
             .value
+            .rows
             .iter()
             .map(|row| (row.slug.clone(), row.title.clone()))
             .collect();
@@ -771,7 +838,7 @@ impl InterieurMcpServer {
     async fn catalogue_in(
         &self,
         locale: Locale,
-    ) -> Result<tn_cache::Cached<Arc<Vec<DatasetSummary>>>, ToolFailure> {
+    ) -> Result<tn_cache::Cached<Arc<Catalogue>>, ToolFailure> {
         let key = tn_mcp_common::cache_key(match locale {
             Locale::French => "interieur-index",
             Locale::Arabic => "interieur-index-ar",
@@ -788,7 +855,11 @@ impl InterieurMcpServer {
         let cached = self
             .index
             .get_or_refresh(&key, || async move {
-                let mut all = Vec::with_capacity(EXPECTED_DATASETS);
+                let mut all: Vec<DatasetSummary> = Vec::with_capacity(EXPECTED_DATASETS);
+                let mut seen: std::collections::HashSet<String> =
+                    std::collections::HashSet::with_capacity(EXPECTED_DATASETS);
+                let mut stated_last: Option<usize> = None;
+                let mut page_cap_reached = false;
                 // How many pages the *portal* says there are, rather than how many there
                 // were when this constant was written. Read off page one and clamped; the
                 // fallback is `LISTING_PAGES` for a page whose paginator cannot be read.
@@ -820,7 +891,10 @@ impl InterieurMcpServer {
                         // Every page states it, and every page is believed: a catalogue
                         // that grows mid-crawl is read to its new size rather than to the
                         // size it had when page one loaded.
-                        pages = stated.div_ceil(ROWS_PER_PAGE).min(MAX_LISTING_PAGES);
+                        let wanted = stated.div_ceil(ROWS_PER_PAGE);
+                        page_cap_reached = wanted > MAX_LISTING_PAGES;
+                        stated_last = Some(stated);
+                        pages = wanted.min(MAX_LISTING_PAGES);
                     }
                     let parsed = tn_mcp_common::off_the_workers_keeping(
                         "parsing a listing page",
@@ -828,7 +902,14 @@ impl InterieurMcpServer {
                     )
                     .await?;
                     match parsed {
-                        Ok(rows) => all.extend(rows),
+                        // By slug, first occurrence kept: a row that moved between two pages
+                        // while the crawl ran is listed twice, and counting it twice would
+                        // hide the dataset that took its place (#340).
+                        Ok(rows) => {
+                            all.extend(
+                                rows.into_iter().filter(|row| seen.insert(row.slug.clone())),
+                            );
+                        }
                         Err(error) => {
                             // Observed here, inside the refresh, which runs once per crawl
                             // however many callers wait on it (#205). A listing that no
@@ -849,7 +930,11 @@ impl InterieurMcpServer {
                         }
                     }
                 }
-                Ok::<_, ToolFailure>(all)
+                Ok::<_, ToolFailure>(Catalogue {
+                    rows: all,
+                    stated_total: stated_last,
+                    page_cap_reached,
+                })
             })
             .await?;
         Ok(cached)
@@ -943,7 +1028,8 @@ impl InterieurMcpServer {
     ) -> Result<Json<ResultEnvelope<DatasetSearch>>, ToolFailure> {
         let cached = self.catalogue().await?;
         let mut stale_age = cache_age(&cached.freshness);
-        let rows = cached.value;
+        let catalogue = cached.value;
+        let rows = &catalogue.rows;
         let total_in_catalogue = rows.len();
 
         // An Arabic query is matched against the Arabic listing's titles, joined to the
@@ -1012,6 +1098,7 @@ impl InterieurMcpServer {
         let mut envelope = ResultEnvelope::from_cache(
             DatasetSearch {
                 total_in_catalogue,
+                stated_total: catalogue.stated_total,
                 matched,
                 returned,
                 next_offset,
@@ -1022,9 +1109,9 @@ impl InterieurMcpServer {
                 // `clean.optional` — so one response carried the same portal text both
                 // sanitised and raw, and the raw copy is the one a caller reads to decide
                 // what to filter on.
-                available_types: distinct(&rows, |r| r.dataset_type.as_ref(), &mut clean),
-                available_categories: distinct(&rows, |r| r.category.as_ref(), &mut clean),
-                available_producers: distinct(&rows, |r| r.producer.as_ref(), &mut clean),
+                available_types: distinct(rows, |r| r.dataset_type.as_ref(), &mut clean),
+                available_categories: distinct(rows, |r| r.category.as_ref(), &mut clean),
+                available_producers: distinct(rows, |r| r.producer.as_ref(), &mut clean),
                 source_page: LISTING_PAGE.to_owned(),
             },
             "interieur",
@@ -1042,13 +1129,8 @@ impl InterieurMcpServer {
         {
             envelope = envelope.with_caveat(hint);
         }
-        if total_in_catalogue < EXPECTED_DATASETS {
-            envelope = envelope.with_caveat(Caveat::PartialCoverage {
-                detail: format!(
-                    "the crawl yielded {total_in_catalogue} datasets where {EXPECTED_DATASETS} \
-                   were expected; some listing pages may not have been read"
-                ),
-            });
+        for caveat in catalogue.coverage_caveats() {
+            envelope = envelope.with_caveat(caveat);
         }
         Ok(Json(envelope))
     }

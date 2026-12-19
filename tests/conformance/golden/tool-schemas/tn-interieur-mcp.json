@@ -1457,6 +1457,14 @@
             "source_page": {
               "type": "string"
             },
+            "stated_total": {
+              "format": "uint",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
             "total_in_catalogue": {
               "format": "uint",
               "minimum": 0,

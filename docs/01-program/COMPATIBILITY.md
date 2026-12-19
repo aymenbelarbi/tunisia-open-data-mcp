@@ -488,6 +488,16 @@ caveat is raised when a source looks overdue: frequency is free text, and CKAN h
 for when the data last changed (ADR-0004). `source_updated_at` stays the source's own update
 indicator, and `retrieved_at` stays when this product fetched the answer.
 
+### Catalogue index coverage on `search_interior_datasets` (#340)
+
+`total_in_catalogue` has always been the number of rows the crawl read; its documentation said
+"as the portal states it". The documentation now says what the code does, so no value changes.
+The portal's own figure is a new optional field, `stated_total`, absent when the listing's
+paginator cannot be read. The index keeps one row per slug, so a dataset listed on two pages is
+counted once in `matched`. A `partial_coverage` caveat names both figures when they differ and
+says when the listing page cap ended the crawl; the recorded count of 210 is compared only when
+the portal states no total. This is an additive change.
+
 ### Which returned fields are not the source's own values (#184)
 
 The result envelope gains an optional `field_classes` list beside `data`, `source`, `caveats`

@@ -1594,7 +1594,7 @@
           "bytes_down": 51944,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 9234,
+          "response_bytes": 8738,
           "rows_read": 10,
           "rows_returned": 10,
           "upstream_requests": 1
@@ -1603,7 +1603,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 9234,
+          "response_bytes": 8738,
           "rows_read": 10,
           "rows_returned": 10,
           "upstream_requests": 0
@@ -1646,7 +1646,7 @@
           "bytes_down": 51944,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 9258,
+          "response_bytes": 8762,
           "rows_read": 10,
           "rows_returned": 10,
           "upstream_requests": 1
@@ -1655,7 +1655,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 9258,
+          "response_bytes": 8762,
           "rows_read": 10,
           "rows_returned": 10,
           "upstream_requests": 0
@@ -1698,7 +1698,7 @@
           "bytes_down": 161970,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 119014,
+          "response_bytes": 119050,
           "rows_read": null,
           "rows_returned": 10,
           "upstream_requests": 2
@@ -1707,7 +1707,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 119014,
+          "response_bytes": 119050,
           "rows_read": null,
           "rows_returned": 10,
           "upstream_requests": 0
@@ -1750,7 +1750,7 @@
           "bytes_down": 161970,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 119038,
+          "response_bytes": 119074,
           "rows_read": null,
           "rows_returned": 10,
           "upstream_requests": 2
@@ -1759,7 +1759,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 119038,
+          "response_bytes": 119074,
           "rows_read": null,
           "rows_returned": 10,
           "upstream_requests": 0
@@ -2368,7 +2368,7 @@
     {
       "counts": {
         "bytes_down": 213914,
-        "response_bytes": 128248,
+        "response_bytes": 127788,
         "rows_read": 10,
         "rows_returned": 20,
         "steps": [
@@ -2377,7 +2377,7 @@
               "bytes_down": 51944,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 9234,
+              "response_bytes": 8738,
               "rows_read": 10,
               "rows_returned": 10,
               "upstream_requests": 1
@@ -2389,7 +2389,7 @@
               "bytes_down": 161970,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 119014,
+              "response_bytes": 119050,
               "rows_read": null,
               "rows_returned": 10,
               "upstream_requests": 2
@@ -2417,7 +2417,7 @@
     {
       "counts": {
         "bytes_down": 213914,
-        "response_bytes": 128296,
+        "response_bytes": 127836,
         "rows_read": 10,
         "rows_returned": 20,
         "steps": [
@@ -2426,7 +2426,7 @@
               "bytes_down": 51944,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 9258,
+              "response_bytes": 8762,
               "rows_read": 10,
               "rows_returned": 10,
               "upstream_requests": 1
@@ -2438,7 +2438,7 @@
               "bytes_down": 161970,
               "bytes_up": 0,
               "is_error": false,
-              "response_bytes": 119038,
+              "response_bytes": 119074,
               "rows_read": null,
               "rows_returned": 10,
               "upstream_requests": 2

@@ -1,5 +1,5 @@
 {
-  "commit": "699e8d0d879a616f1df007ff6f1311ac2fbef4d5",
+  "commit": "5df2b8169095aff6ace278d834a64ff878df7c64",
   "date": "2026-12-19",
   "rows": [
     {
@@ -259,14 +259,14 @@
     },
     {
       "bytes": {
-        "caveats": 172,
-        "data": 579,
+        "caveats": 34,
+        "data": 597,
         "other": 0,
         "source": 546,
-        "structured": 1568,
-        "text_mirror": 1568,
-        "warnings": 229,
-        "whole_result": 3344
+        "structured": 1324,
+        "text_mirror": 1324,
+        "warnings": 105,
+        "whole_result": 2848
       },
       "server_family": "interior",
       "tool": "search_interior_datasets",
@@ -274,14 +274,14 @@
     },
     {
       "bytes": {
-        "caveats": 172,
-        "data": 1784,
+        "caveats": 34,
+        "data": 1802,
         "other": 0,
         "source": 546,
-        "structured": 2773,
-        "text_mirror": 2773,
-        "warnings": 229,
-        "whole_result": 5862
+        "structured": 2529,
+        "text_mirror": 2529,
+        "warnings": 105,
+        "whole_result": 5366
       },
       "server_family": "interior",
       "tool": "search_interior_datasets",
@@ -289,14 +289,14 @@
     },
     {
       "bytes": {
-        "caveats": 172,
-        "data": 3403,
+        "caveats": 34,
+        "data": 3421,
         "other": 0,
         "source": 546,
-        "structured": 4392,
-        "text_mirror": 4392,
-        "warnings": 229,
-        "whole_result": 9234
+        "structured": 4148,
+        "text_mirror": 4148,
+        "warnings": 105,
+        "whole_result": 8738
       },
       "server_family": "interior",
       "tool": "search_interior_datasets",
