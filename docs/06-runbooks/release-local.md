@@ -252,3 +252,22 @@ What the run showed:
   partial text. The changelog section, and so the release notes, open with the migration note.
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
+
+## The 1.5.1 run on 2026-12-19
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `cf834fa`.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.5.1 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 22 of 22 steps, 1,886 tests passed, 0 failed. The x86_64 archive was built (50,967,933 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as before (#395). The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- The manifest says `tool contract: compared with the previous release; every change has its
+  changelog entry`. This is the first run on `main` in which the comparison was made: the
+  check found the 1.5.0 release by its squash-merge subject (#427).
+- A patch version: no tool gained or lost an argument or a result field, so the release
+  notes carry no migration note. The notes of 1.4.0 and 1.5.0 still apply to anyone who ran
+  a build older than those.
+- The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
+  #55 carries the commit, the checksum and the commands for each.
