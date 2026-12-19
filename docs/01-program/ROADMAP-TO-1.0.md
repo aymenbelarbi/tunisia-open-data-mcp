@@ -140,6 +140,8 @@ release notes list it:
 | 2026-12-19 | The remote edge re-reads its token file, so a removed token is refused within seconds | #219 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The remote edge counts refused requests and logs the peer, with the refusal log sampled | #220 | every step passed; the counts are in the pull request |
 | 2026-12-19 | The remote edge's rate limit is kept per token, with a server-wide ceiling behind it | #249 | every step passed; the counts are in the pull request |
+| 2026-12-19 | Every drift signal in the operations reference is now emitted, and the interior server reports markup changes | #205 (stays open) | every step passed; the counts are in the pull request |
+| 2026-12-19 | A parse that outlives its caller is counted, and a full set of such parses is reported at once | #321 | every step passed; the counts are in the pull request |
 
 ## What is next
 
