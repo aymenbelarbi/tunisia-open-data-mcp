@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed — the contract-change check finds the previous release on `main` (#427)
+
+On `main` a release lands as a squash merge titled `Version X.Y.Z: …`, and the check looked only for a tag or a `Cut version X.Y.Z` subject, which exists only on the development branch. Without tags, the 1.5.0 release run on `main` therefore skipped the comparison with 1.4.0 and its manifest says "NOT COMPARED". `scripts/check-contract-change.sh` now accepts either subject, reads subjects only (never message bodies), matches the version's dots literally, and still prefers a tag. Run by hand at the 1.5.0 commit, the comparison with 1.4.0 passes: one reworded description, nothing owed.
+
 ### Accepted security positions are written down and pinned (#372)
 
 The security model, `SECURITY.md` and `CODEOWNERS` now state the positions ADR-0009 accepted: portal content is not verified beyond the channel and destination, the disk cache relies on a private directory with no stored hash, malware and anomaly detection are out of scope, review of security-sensitive files rests on one maintainer, and argument length limits are decided but not yet enforced. `CODEOWNERS` lists the sensitive paths. A conformance test fails if any of these statements is removed.
