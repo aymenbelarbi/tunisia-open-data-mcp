@@ -97,9 +97,11 @@ Always include links to any portal docs pages, API info pages, or public dataset
 
 ## Evidence rule
 An endpoint may be labelled "Confirmed" or "Verified" only if it is backed by a live probe
-recorded in `docs/07-reference/RECON-2026-08.md`. That document is the single source of
-truth for portal facts; `docs/04-ops-reference/ENDPOINT-REFERENCE.md` is the derived
-summary, and the per-MCP specs derive from both.
+recorded in `docs/07-reference/RECON-2026-08.md` or in a re-verification that followed it
+(`docs/07-reference/REVERIFY-2026-08-17.md`, `docs/07-reference/REVERIFY-2026-12-11.md`).
+Where they disagree, the latest re-verification wins, as the family manifest says;
+`docs/04-ops-reference/ENDPOINT-REFERENCE.md` is the derived summary, and the per-MCP
+specs derive from them.
 
 This rule exists because the first generation of specs labelled five base URLs "Confirmed"
 or "Verified" that live probing proved false. When a portal drifts, update the evidence

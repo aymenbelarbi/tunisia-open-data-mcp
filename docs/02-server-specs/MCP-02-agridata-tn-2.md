@@ -77,7 +77,7 @@ Vocabularies are now read per station from its own rows —
 `datastore_search?fields=nom_fr,unite&distinct=true`, which answers in 12 rows out of
 30,768, so there was never an efficiency argument for guessing. An unrecognised name is
 passed through rather than rejected: "no rows for that here" is a claim this code can make,
-"the portal does not record that" is not. Tracked as #40.
+"the portal does not record that" is not. This was #40, closed as completed.
 
 Three names carry more than one unit upstream — `Température` and `Point de Rosée` as both
 `°C` and `°c`, and `Pression atmosphérique` as both `hPa` and `mm/j`, which is a rainfall

@@ -1,7 +1,8 @@
 ## Verifying
 
 ```sh
-sha256sum -c SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS      # Linux
+shasum -a 256 -c --ignore-missing SHA256SUMS  # macOS
 ```
 
 The checksum proves the archive arrived intact. This release was built and checked on a

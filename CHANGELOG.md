@@ -3712,6 +3712,8 @@ consult if a runner ever existed to run it.
 
 ## v0.6.0 — 2026-09-03
 
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
+
 ### Added — `missing_docs = "deny"`, and the thirty-nine it reported are written
 
 I measured this lint last commit and argued against enabling it: 37 of the 39 items are
@@ -5520,6 +5522,8 @@ the document next to it gets it right, is this project's signature defect with a
 unusually clear victim: a reader deciding whether to build against that portal.
 
 ## v0.5.0 — 2026-08-20
+
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
 
 Everything below was previously under `## Unreleased`, which had grown to 1,471 lines
 across 53 sections on top of a v0.4.0 that was never published. The theme, if there is
@@ -7384,6 +7388,8 @@ earlier in this release, caught for the third time this session.
 
 ## v0.4.0 — 2026-08-16, the shippable release
 
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
+
 ### Fixed — the README inside every archive said the release did not exist
 
 `package-release.sh` copied the repository README into every archive, and the repository
@@ -7824,6 +7830,8 @@ tool when they drift.
 
 ## v0.3.0 — 2026-08-06, the measurement release
 
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
+
 **Six portals were throttled at one guessed number. Four have now been measured, and one
 of them changed.**
 
@@ -8070,6 +8078,8 @@ the whole finding, and it belongs upstream alongside the TLS-chain report.
   `every_prescribed_tool_has_a_recorded_outcome`.
 
 ## v0.2.0 — 2026-08-06
+
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
 
 **Twenty-three tools across six Tunisian government portals**, up from fifteen, plus five
 security fixes each of which was a control this project already claimed to have.
@@ -8419,6 +8429,8 @@ and recorded — `3 tools` matching inside `13 tools`, and `one tools` matching 
   being measured rather than merely noted.
 
 ## v0.1.0 — 2026-08-03
+
+_No tag and no release page exist for this version: it was prepared and never published (checked 2026-12-19)._
 
 First release. Fifteen tools across six Tunisian government portals, from three server
 programs, distributed as static binaries for five targets with SLSA provenance and a

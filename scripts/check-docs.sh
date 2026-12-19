@@ -57,18 +57,20 @@ fi
 # mention is greppable.
 MARKER='refuted-endpoint-documented'
 echo "==> Refuted endpoints"
-check_refuted() { # <pattern> <why>
+check_refuted() { # <extended regex> <name shown> <why>
   local hits
-  hits=$(grep -rIl -- "$1" docs/ Claude.md 2>/dev/null || true)
+  hits=$(grep -rIlE -- "$1" docs/ Claude.md 2>/dev/null || true)
   for f in $hits; do
     grep -q "$MARKER" "$f" && continue
-    err "refuted endpoint '$1' ($2) referenced in $f without the '$MARKER' marker"
+    err "refuted endpoint '$2' ($3) referenced in $f without the '$MARKER' marker"
   done
 }
-check_refuted 'www.agridata.tn/api'          'CMS returning 200 HTML for every path'
-check_refuted 'data.transport.tn/api/3'      '404 — API is on catalogue-data.transport.tn'
-check_refuted 'openculture.gov.tn/apiaction' '404 — typo for /api/3/action/'
-check_refuted 'Contenu/Open-Data'            '403 — real path is Contenu/inventaire_donnees'
+# Each pattern is anchored: dots are literal, and the transport one does not match the real
+# host `catalogue-data.transport.tn`, which ends in the same letters.
+check_refuted 'www\.agridata\.tn/api'                       'www.agridata.tn/api'          'CMS returning 200 HTML for every path'
+check_refuted '(^|[^-.[:alnum:]])data\.transport\.tn/api/3' 'data.transport.tn/api/3'      '404 — API is on catalogue-data.transport.tn'
+check_refuted 'openculture\.gov\.tn/apiaction'              'openculture.gov.tn/apiaction' '404 — typo for /api/3/action/'
+check_refuted 'Contenu/Open-Data'                           'Contenu/Open-Data'            '403 — real path is Contenu/inventaire_donnees'
 
 # --- 5. Index files must not name documents that do not exist ---------------
 echo "==> Index integrity"

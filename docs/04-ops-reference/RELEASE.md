@@ -96,8 +96,13 @@ push. No image has been published.
 ## Verifying a download
 
 ```sh
-sha256sum -c SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS      # Linux
+shasum -a 256 -c --ignore-missing SHA256SUMS  # macOS
 ```
+
+`--ignore-missing` lets the check pass when only one archive was downloaded: `SHA256SUMS`
+lists every archive of the release. The `shasum` line was run with `shasum` 6.04 on Linux on
+2026-12-19 and has not been run on a Mac.
 
 The checksum says the archive arrived intact. It does not say who built it. A release built
 by the workflow route also has build-provenance attestations, which say which workflow, from
