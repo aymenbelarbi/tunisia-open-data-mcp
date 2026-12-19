@@ -228,9 +228,12 @@ national-catalog dataset on 2026-12-18, shortened where marked `…`:
 - **`source`** says which portal answered, the exact call or file (`url`) and when it was
   fetched (`retrieved_at`). An answer served from a cache carries the time the cached copy
   was fetched.
-- **`source.terms`** relays who the source names as producer and the licence it publishes.
+- **`source.terms`** relays who the source names as producer and the licence it publishes,
+  and the period a dataset covers and how often it is updated when its record says so.
   `unreviewed` means nobody qualified has reviewed those terms. The block never says what
   reuse is permitted.
+- **`field_classes`**, when present, lists the fields of `data` that this product merged,
+  calculated or transformed. A field not listed is the source's own value.
 - **`caveats`** qualify the answer, and **`warnings`** repeat them as sentences. Read them
   before quoting a figure. The six caveats are in the table below.
 - **Paging.** A result with more to give carries `next_offset`; ask again with that value
@@ -239,7 +242,7 @@ national-catalog dataset on 2026-12-18, shortened where marked `…`:
 
 | Caveat | Extra fields | Means |
 |---|---|---|
-| `stale` | `age_seconds` | Served from cache, because the portal did not answer a refresh |
+| `stale` | `age_seconds` | Served from cache, because the portal did not answer a refresh or had not answered after 20 seconds |
 | `truncated` | `returned`, `limit` | More rows exist upstream than were returned |
 | `uncertain_header` | `detail` | The spreadsheet's header row is a best guess |
 | `partial_coverage` | `detail` | Something is missing or was reduced; `detail` says what |
@@ -427,7 +430,7 @@ The threat model, each control and the test that holds it are in
 | A PDF cannot be read | It is a scan, with no text layer. There is no OCR | Try another resource of the dataset |
 | `find_transport_stops` or `find_taxi_lines` fails with `portal_unavailable` | The transport portal last answered on 2026-10-05 and had not answered by 2026-12-18 ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)) | Nothing to do locally; the server checks it again every five minutes |
 | Every statistics tool fails, and the message names the status `IncorrectRequest` | The statistics portal can refuse a whole network: on 2026-12-11 it answered every request from this project's test network that way | Try from another network before deciding the portal is down |
-| The assistant gives up on a slow call | Its own request timeout; a large file can take minutes | Ask again: a spreadsheet goes on downloading into the cache, so the second request is often answered at once |
+| The assistant gives up on a slow call | Its own request timeout; a large file can take minutes | Ask again soon: a spreadsheet goes on downloading into the cache for up to 20 seconds, so the second request is often answered at once |
 
 More symptoms, and where each assistant keeps the server's log, are in
 [`troubleshooting.md`](docs/06-runbooks/troubleshooting.md). What does not work, and the
