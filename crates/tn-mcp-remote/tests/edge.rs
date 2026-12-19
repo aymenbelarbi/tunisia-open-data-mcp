@@ -736,3 +736,155 @@ async fn a_body_that_never_arrives_is_cut_off() {
         "a request whose body never arrived held its connection"
     );
 }
+
+// ------------------------------------------------------------------ token reload (#219)
+
+/// A configuration whose tokens come from `path`, looked at every 50 ms.
+fn from_file(path: &std::path::Path) -> RemoteConfig {
+    let path = path.to_string_lossy().into_owned();
+    let mut config = RemoteConfig::resolve_with(
+        |key| match key {
+            "TN_MCP_TOKEN_FILE" => Some(path.clone()),
+            "TN_MCP_BIND" => Some("127.0.0.1:0".to_owned()),
+            _ => None,
+        },
+        |p| std::fs::read_to_string(p).map_err(|e| e.to_string()),
+    )
+    .expect("valid configuration");
+    config.token_reload_interval = std::time::Duration::from_millis(50);
+    config
+}
+
+fn token_file(content: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "tn-edge-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let path = dir.join("tokens");
+    std::fs::write(&path, content).expect("write");
+    path
+}
+
+/// Wait until `token` gets `status`, for up to ten seconds.
+async fn becomes(url: &str, token: &str, status: u16) {
+    for _ in 0..200 {
+        if post(url, Some(token)).await.status() == status {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    panic!("the token never got {status}");
+}
+
+#[tokio::test]
+async fn a_token_removed_from_the_file_is_refused_without_a_restart() {
+    let path = token_file(&format!("alice={TOKEN}\nbob={OTHER}\n"));
+    let (url, _metrics) = start(from_file(&path)).await;
+    assert_eq!(post(&url, Some(TOKEN)).await.status(), 200);
+    assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
+
+    std::fs::write(&path, format!("bob={OTHER}\n")).expect("rewrite");
+
+    becomes(&url, TOKEN, 401).await;
+    assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
+
+    // And a token added to the file works without a restart too.
+    std::fs::write(&path, format!("bob={OTHER}\ncarol={TOKEN}\n")).expect("rewrite");
+    becomes(&url, TOKEN, 200).await;
+}
+
+#[tokio::test]
+async fn a_malformed_file_at_reload_keeps_the_previous_tokens() {
+    let path = token_file(&format!("{TOKEN}\n"));
+    let (url, _metrics) = start(from_file(&path)).await;
+    assert_eq!(post(&url, Some(TOKEN)).await.status(), 200);
+
+    for bad in ["", "# every token removed\n", "too-short\n"] {
+        std::fs::write(&path, bad).expect("rewrite");
+        // Long enough for several looks at the file.
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        assert_eq!(
+            post(&url, Some(TOKEN)).await.status(),
+            200,
+            "{bad:?} replaced the token set"
+        );
+    }
+
+    // A good file afterwards still takes effect.
+    std::fs::write(&path, format!("{OTHER}\n")).expect("rewrite");
+    becomes(&url, TOKEN, 401).await;
+    assert_eq!(post(&url, Some(OTHER)).await.status(), 200);
+}
+
+/// A writer the test can read back.
+#[derive(Clone, Default)]
+struct Captured(Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Captured {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().expect("lock").extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Captured {
+    type Writer = Self;
+    fn make_writer(&'a self) -> Self::Writer {
+        self.clone()
+    }
+}
+
+impl Captured {
+    fn text(&self) -> String {
+        String::from_utf8_lossy(&self.0.lock().expect("lock")).into_owned()
+    }
+}
+
+/// The process-wide log capture. Global rather than per-thread: a per-thread subscriber
+/// loses to a callsite another test's thread registered first, and the debug lines vanish.
+/// Every test in this file then logs here, which only widens what the next test checks.
+fn captured_log() -> Captured {
+    static LOG: std::sync::OnceLock<Captured> = std::sync::OnceLock::new();
+    LOG.get_or_init(|| {
+        let captured = Captured::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(captured.clone())
+            .with_max_level(tracing::Level::DEBUG)
+            .with_ansi(false)
+            .finish();
+        let _ = tracing::subscriber::set_global_default(subscriber);
+        captured
+    })
+    .clone()
+}
+
+#[tokio::test]
+async fn log_lines_name_the_token_label_and_never_the_token() {
+    let captured = captured_log();
+
+    let path = token_file(&format!("alice={TOKEN}\nbob={OTHER}\n"));
+    let (url, _metrics) = start(from_file(&path)).await;
+    assert_eq!(post(&url, Some(TOKEN)).await.status(), 200);
+    assert_eq!(
+        post(&url, Some("x".repeat(40).as_str())).await.status(),
+        401
+    );
+    std::fs::write(&path, format!("bob={OTHER}\n")).expect("rewrite");
+    becomes(&url, TOKEN, 401).await;
+
+    let log = captured.text();
+    assert!(log.contains("token=alice"), "{log}");
+    assert!(log.contains("token file reloaded"), "{log}");
+    assert!(log.contains("labels=bob"), "{log}");
+    for secret in [TOKEN, OTHER] {
+        assert!(!log.contains(secret), "a token reached the log: {log}");
+    }
+}

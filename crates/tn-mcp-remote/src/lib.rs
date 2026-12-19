@@ -67,9 +67,11 @@
 pub mod auth;
 pub mod config;
 pub mod health;
+pub mod reload;
 pub mod runtime;
 pub mod serve;
 mod slow;
+pub mod tokens;
 
 pub use auth::{AuthFailure, Authenticator};
 pub use config::{ConfigError, MINIMUM_TOKEN_LENGTH, RemoteConfig, Transport};

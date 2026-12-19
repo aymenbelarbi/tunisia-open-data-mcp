@@ -123,7 +123,7 @@ removed before the first release (ADR-0001, ADR-0007), and a start with
 | Variable | Default | Notes |
 |---|---|---|
 | `TN_MCP_TOKEN` | *required* unless the next is set | Comma-separated; every listed token is accepted. At least 32 characters and 8 different ones each: `openssl rand -hex 32` |
-| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated, read once at startup. Keeps them out of the environment, where `docker inspect` and `/proc/<pid>/environ` show them. Setting this and `TN_MCP_TOKEN` is refused |
+| `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated; a line may be `label=token`, and blank lines, `#` comment lines and a leading byte-order mark are skipped. Read at startup and again whenever the file changes (see [Token rotation](#token-rotation-and-compromise)). Keeps them out of the environment, where `docker inspect` and `/proc/<pid>/environ` show them. Setting this and `TN_MCP_TOKEN` is refused |
 | `TN_MCP_READYZ_DETAIL` | unset | `1` shows the full `/readyz` report to callers without a token; see [Endpoints](#endpoints) |
 | `TN_MCP_AUTH` | `bearer` | The only value. `public` (removed) and anything else refuse to start |
 | `TN_MCP_PUBLIC_ACK` | unset | Removed with public mode. Setting it refuses to start, with a message that says why |
@@ -209,17 +209,52 @@ them, is marked unavailable for that reason and checked again five minutes later
 `upstream.retries` counts retries, not requests: one answered on its fourth attempt adds
 three.
 
-### Token rotation
+### Token rotation and compromise
 
 `TN_MCP_TOKEN` and `TN_MCP_TOKEN_FILE` take a list, so no client is refused during a
-rotation. Tokens are read once, at startup, so a rotation is two restarts, each a
-short interruption:
+rotation. Each token has a **label**, the name the logs use instead of the token. In a
+token file a line is `label=token`; a line with no label is called `token-N`, N being its
+position in the list from one. A label is 1 to 32 characters of letters, digits, `-`, `_`
+and `.`, and no two tokens share one. Blank lines, lines starting with `#` and a leading
+byte-order mark are skipped:
 
-1. `TN_MCP_TOKEN=<old>,<new>` (or both lines in the file) and restart.
-2. Move clients to `<new>`.
-3. `TN_MCP_TOKEN=<new>` and restart.
+```text
+# who holds which token (a comment is a whole line)
+alice=<64 hex characters from openssl rand -hex 32>
+ci-bot=<another one>
+```
 
-Reloading tokens without a restart is not implemented.
+**A token file is re-read while the server runs.** The server looks at the file every
+five seconds. When its modification time or size has changed it reads it again, checks
+every token by the rules it applied at start, and swaps the whole set in. A token removed
+from the file is refused with `401` from the next request after that, so within about five
+seconds of saving and always inside 30. No restart, and no connection is dropped. The log
+shows `token file reloaded` with the token count and the labels now accepted. Tokens given
+in `TN_MCP_TOKEN` are read once: changing one needs a restart.
+
+A file that cannot be used changes nothing. If it is unreadable, empty, holds only
+comments, or holds a weak, repeated or duplicate-labelled token, the previous set stays in
+force and one `token file not reloaded` warning gives the reason (never a token). Fix the
+file and save it again.
+
+Rotating without a window in which a client is refused:
+
+1. Add the new token beside the old one and save the file. Both work from now on.
+2. Move clients to the new token.
+3. Remove the old line and save. The old token is refused within seconds.
+
+If a token leaks:
+
+1. Find the holder from the label. Every accepted request logs `request authenticated`
+   with `token=<label>` at debug level (`RUST_LOG=tn_mcp_remote=debug`), and a reload logs
+   the labels that remain.
+2. Delete that line from the file and save it.
+3. Check the log for `token file reloaded` listing the labels without it, or send one
+   request with the old token and expect `401`.
+4. Issue the holder a new token under a new line, as in the rotation above.
+
+A removed token can still be used for the few seconds until the next look. Only the
+file is watched: with `TN_MCP_TOKEN` the same steps need a restart.
 
 ### Behind a proxy
 

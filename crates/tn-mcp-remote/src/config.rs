@@ -102,6 +102,15 @@ pub enum ConfigError {
         /// What is required.
         minimum: usize,
     },
+    /// Two tokens carry the same label.
+    #[error(
+        "the label `{label}` is used by two tokens. A label names one holder in the logs, so \
+         two tokens sharing it would hide which of them was used."
+    )]
+    DuplicateTokenLabel {
+        /// The label that appears twice.
+        label: String,
+    },
 }
 
 /// Shortest token accepted.
@@ -132,6 +141,14 @@ pub struct RemoteConfig {
     /// Never empty: [`Self::resolve`] refuses a start without one. There is no mode
     /// that serves without a credential.
     pub tokens: Vec<String>,
+    /// The label of each token, in the same order: what logs name instead of the token.
+    /// See [`crate::tokens`] for how one is given.
+    pub token_labels: Vec<String>,
+    /// The file the tokens came from, if they came from `TN_MCP_TOKEN_FILE`. The edge
+    /// re-reads it when it changes; tokens from the environment need a restart.
+    pub token_file: Option<String>,
+    /// How often the token file is looked at for a change.
+    pub token_reload_interval: Duration,
     /// Requests per second across the whole server, before `429`.
     pub requests_per_second: u32,
     /// How many requests may arrive at once without waiting.
@@ -176,6 +193,10 @@ pub struct RemoteConfig {
 /// variable: a limit that has to be found and set is a limit most deployments do not
 /// have.
 pub const MAX_CONNECTIONS: usize = 512;
+
+/// How often the token file is checked for a change, so a removed token is refused within
+/// 30 seconds with room to spare (ADR-0007, #219). A stat call per interval is all it costs.
+pub const TOKEN_RELOAD_INTERVAL: Duration = Duration::from_secs(5);
 
 /// How long a connection may send nothing, and how long a request's headers may take.
 ///
@@ -278,40 +299,23 @@ impl RemoteConfig {
         get: impl Fn(&str) -> Option<String>,
         read_file: impl Fn(&str) -> Result<String, String>,
     ) -> Result<Self, ConfigError> {
-        let mut tokens = split_list(get("TN_MCP_TOKEN").as_deref());
+        let mut text = get("TN_MCP_TOKEN").unwrap_or_default();
+        let mut token_file = None;
         if let Some(path) = get("TN_MCP_TOKEN_FILE").filter(|p| !p.trim().is_empty()) {
-            if !tokens.is_empty() {
+            if !split_list(Some(&text)).is_empty() {
                 return Err(ConfigError::TokensInTwoPlaces);
             }
-            let text = read_file(path.trim()).map_err(|reason| ConfigError::TokenFile {
+            text = read_file(path.trim()).map_err(|reason| ConfigError::TokenFile {
                 path: path.trim().to_owned(),
                 reason,
             })?;
-            tokens = split_list(Some(&text.replace(['\n', '\r'], ",")));
+            token_file = Some(path.trim().to_owned());
         }
         refuse_removed_public_mode(&get)?;
 
-        if tokens.is_empty() {
-            return Err(ConfigError::NoToken);
-        }
-        if let Some(weak) = tokens.iter().find(|t| t.len() < MINIMUM_TOKEN_LENGTH) {
-            return Err(ConfigError::WeakToken {
-                length: weak.len(),
-                minimum: MINIMUM_TOKEN_LENGTH,
-            });
-        }
-        for token in &tokens {
-            let distinct = token
-                .chars()
-                .collect::<std::collections::BTreeSet<_>>()
-                .len();
-            if distinct < MINIMUM_DISTINCT_TOKEN_CHARACTERS {
-                return Err(ConfigError::RepetitiveToken {
-                    distinct,
-                    minimum: MINIMUM_DISTINCT_TOKEN_CHARACTERS,
-                });
-            }
-        }
+        let entries = crate::tokens::parse(&text)?;
+        let tokens = entries.iter().map(|e| e.token.clone()).collect();
+        let token_labels = entries.into_iter().map(|e| e.label).collect();
 
         let raw_bind = get("TN_MCP_BIND").unwrap_or_else(|| DEFAULT_BIND.to_owned());
         let bind = raw_bind
@@ -329,6 +333,9 @@ impl RemoteConfig {
         Ok(Self {
             bind,
             tokens,
+            token_labels,
+            token_file,
+            token_reload_interval: TOKEN_RELOAD_INTERVAL,
             requests_per_second: number(&get, "TN_MCP_RPS", DEFAULT_RPS)?,
             burst: number(&get, "TN_MCP_BURST", DEFAULT_BURST)?,
             max_body_bytes: number(&get, "TN_MCP_MAX_BODY_BYTES", DEFAULT_MAX_BODY_BYTES)?,
@@ -344,6 +351,24 @@ impl RemoteConfig {
             readyz_detail: get("TN_MCP_READYZ_DETAIL")
                 .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
         })
+    }
+
+    /// The tokens with their labels, as the edge accepts them. A token without a label in
+    /// `token_labels` (a configuration built by hand) is called `token-N`.
+    #[must_use]
+    pub fn token_entries(&self) -> Vec<crate::tokens::TokenEntry> {
+        self.tokens
+            .iter()
+            .enumerate()
+            .map(|(i, token)| crate::tokens::TokenEntry {
+                label: self
+                    .token_labels
+                    .get(i)
+                    .cloned()
+                    .unwrap_or_else(|| format!("token-{}", i + 1)),
+                token: token.clone(),
+            })
+            .collect()
     }
 
     /// Whether this configuration exposes the server beyond loopback.

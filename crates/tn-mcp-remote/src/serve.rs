@@ -205,7 +205,7 @@ where
 
     let edge = Edge {
         server: name.to_owned(),
-        authenticator: Authenticator::new(&config.tokens),
+        authenticator: Authenticator::with_labels(&config.token_entries()),
         limiter: Arc::new(RateLimiter::direct(
             Quota::per_second(positive(config.requests_per_second))
                 .allow_burst(positive(config.burst)),
@@ -216,6 +216,17 @@ where
         slow_client_timeout: config.slow_client_timeout,
         readyz_detail: config.readyz_detail,
     };
+
+    // Tokens read from a file are read again when it changes; those from the environment
+    // are not (ADR-0007, #219). Stops with the server.
+    if let Some(path) = &config.token_file {
+        tokio::spawn(crate::reload::watch(
+            edge.authenticator.clone(),
+            path.clone(),
+            config.token_reload_interval,
+            cancellation.clone(),
+        ));
+    }
 
     // The listener's own address, not the configured one: they differ whenever
     // port 0 was requested, and logging the configured value would print `:0`.
@@ -416,12 +427,17 @@ where
         .get(http::header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok());
 
-    if let Err(failure) = edge.authenticator.check(presented) {
-        // The reason is logged, not returned: distinguishing "missing" from
-        // "wrong" in the response would be a free oracle.
-        tracing::warn!(reason = failure.as_str(), "request refused");
-        return unauthorized();
-    }
+    let label = match edge.authenticator.check(presented) {
+        Ok(label) => label,
+        Err(failure) => {
+            // The reason is logged, not returned: distinguishing "missing" from
+            // "wrong" in the response would be a free oracle.
+            tracing::warn!(reason = failure.as_str(), "request refused");
+            return unauthorized();
+        }
+    };
+    // The label, never the token: it says which holder this was.
+    tracing::debug!(token = %label, "request authenticated");
 
     if let Err(denied) = edge.limiter.check() {
         let after = denied
