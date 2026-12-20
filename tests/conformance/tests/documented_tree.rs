@@ -485,3 +485,105 @@ fn the_portal_sizes_and_their_dates_match_the_profile() {
          § 8 have no typed source and are out of scope by construction"
     );
 }
+
+// ---------------------------------------------------------------------------------------------
+// An `install` line after a `cargo build` takes its file from where that build put it (DOC-02).
+// ---------------------------------------------------------------------------------------------
+
+/// The `target/...` paths an `install` line names that do not match the build above it in the
+/// same fenced block.
+///
+/// `cargo build --release` writes to `target/release/`, a plain `cargo build` to
+/// `target/debug/`, and a build with `--target <triple>` to `target/<triple>/release/`. A line
+/// that installs from the wrong one fails on a reader's machine with "No such file", or worse,
+/// installs a stale program from an earlier build.
+fn install_paths_that_miss_their_build(block: &str) -> Vec<String> {
+    let mut expected: Option<String> = None;
+    let mut wrong = Vec::new();
+    for line in block.lines() {
+        let line = line.trim();
+        if line.starts_with("cargo build") {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let profile = if words.contains(&"--release") {
+                "release"
+            } else {
+                "debug"
+            };
+            expected = Some(match words.iter().position(|w| *w == "--target") {
+                Some(at) => format!("target/{}/{profile}/", words.get(at + 1).unwrap_or(&"")),
+                None => format!("target/{profile}/"),
+            });
+        } else if let Some(want) = &expected {
+            let installs = line.starts_with("install ") || line.starts_with("sudo install ");
+            if installs {
+                for word in line.split_whitespace().filter(|w| w.starts_with("target/")) {
+                    if !word.starts_with(want.as_str()) {
+                        wrong.push(format!("{word} (the build above writes {want})"));
+                    }
+                }
+            }
+        }
+    }
+    wrong
+}
+
+fn fenced_blocks(text: &str) -> Vec<String> {
+    let mut blocks = Vec::new();
+    let mut current: Option<String> = None;
+    for line in text.lines() {
+        if line.trim_start().starts_with("```") {
+            match current.take() {
+                Some(done) => blocks.push(done),
+                None => current = Some(String::new()),
+            }
+        } else if let Some(open) = current.as_mut() {
+            open.push_str(line);
+            open.push('\n');
+        }
+    }
+    blocks
+}
+
+#[test]
+fn an_install_after_a_cargo_build_takes_its_file_from_where_the_build_wrote_it() {
+    let mut seen_pair = false;
+    let mut failures = Vec::new();
+    for path in tn_conformance::reader_documents() {
+        let text = std::fs::read_to_string(&path).expect("a reader document is readable");
+        for block in fenced_blocks(&text) {
+            if block.contains("cargo build") && block.contains("install ") {
+                seen_pair = true;
+            }
+            for wrong in install_paths_that_miss_their_build(&block) {
+                failures.push(format!(
+                    "{}: {wrong}",
+                    tn_conformance::relative(&path, &tn_conformance::root())
+                ));
+            }
+        }
+    }
+    assert!(
+        seen_pair,
+        "no document pairs a `cargo build` with an `install` any more; the guard checks nothing"
+    );
+    assert!(
+        failures.is_empty(),
+        "install lines that miss their build:\n{}",
+        failures.join("\n")
+    );
+}
+
+#[test]
+fn the_install_guard_rejects_the_wrong_directory() {
+    let good =
+        "cargo build --release --bin x\nsudo install -m 755 target/release/x /usr/local/bin/\n";
+    assert!(install_paths_that_miss_their_build(good).is_empty());
+    let debug_dir = "cargo build --release --bin x\ninstall target/debug/x /usr/local/bin/\n";
+    assert_eq!(install_paths_that_miss_their_build(debug_dir).len(), 1);
+    let plain_build = "cargo build --bin x\ninstall target/release/x /usr/local/bin/\n";
+    assert_eq!(install_paths_that_miss_their_build(plain_build).len(), 1);
+    let cross = "cargo build --release --target t --bin x\ninstall target/release/x /bin/\n";
+    assert_eq!(install_paths_that_miss_their_build(cross).len(), 1);
+    let cross_ok = "cargo build --release --target t --bin x\ninstall target/t/release/x /bin/\n";
+    assert!(install_paths_that_miss_their_build(cross_ok).is_empty());
+}

@@ -53,6 +53,13 @@ COPY LICENSE /LICENSE
 # escalate to, but a numeric UID still means a container escape lands as nobody.
 USER 65532:65532
 
+# Stdio use. The image defaults to HTTP below. A client that must start the server through
+# a container can override the transport and keep stdin open:
+#   docker run -i --rm -e TN_MCP_TRANSPORT=stdio <image>
+# The program then reads and writes MCP messages on stdin and stdout, and logs go to
+# stderr. This route has not been run against a client here, and no image is published
+# (see above); a native program is the route to prefer for a desktop client.
+
 # HTTP, because a container serving stdio has nothing to talk to. The token is
 # still required — the entrypoint will refuse to start without TN_MCP_TOKEN, and
 # there is no flag to disable that.

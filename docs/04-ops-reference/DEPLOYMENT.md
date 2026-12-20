@@ -462,6 +462,6 @@ server is restarted. Details and the measurements: [`parser-worker.md`](../05-ar
   platform verifier; the TunTrust profile keeps its own single anchor. The bundle is
   refreshed by publishing a new image, never at run time. Mount your own bundle over
   that path to trust a corporate proxy's root.
-- Verify a download with `sha256sum -c SHA256SUMS`. Build-provenance attestations exist only
+- Verify a download with `sha256sum -c --ignore-missing SHA256SUMS` (`shasum -a 256 -c --ignore-missing SHA256SUMS` on macOS). Build-provenance attestations exist only
   for a release built by the workflow route; no release so far has any
   ([RELEASE.md](RELEASE.md#verifying-a-download)).

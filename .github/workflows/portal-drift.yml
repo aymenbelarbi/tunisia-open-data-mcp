@@ -24,7 +24,9 @@ name: Portal drift
 # `portal-unreachable` keeps count of every host it could not reach (CI-05).
 #
 # Every `*_live.rs` suite in the tree is now named below, and
-# `documented_counts.rs` fails the build if one is added and not scheduled. Nine
+# `documented_counts.rs` fails the build if one is added and not scheduled. A live-gated
+# file with another name is either named below or listed with a reason in
+# `live_gating.rs`, which fails when a file is in neither place. Nine
 # of the thirteen were on no schedule at all, including the guards written most
 # recently and at the most cost.
 
@@ -167,6 +169,13 @@ jobs:
           for suite in decisions_live deep_research_live parked_live; do
             run_suite tn-conformance "$suite"
           done
+          # Live-gated suites whose file name does not end in `_live`: the TLS checks of
+          # the shared client and the CKAN client's own drift assertions. The other
+          # live-gated files are surveys and recorders, deliberately not scheduled; the
+          # list, with a reason for each, is in `tests/conformance/tests/live_gating.rs`.
+          run_suite tn-http live_tls
+          run_suite tn-http live_resource_host_tls
+          run_suite tn-ckan-client live_ckan
 
       # SEC-29: tn-http pins a Sectigo intermediate because these hosts send their leaf
       # without it, and `security-scan.yml` checks that pin weekly for revocation. The

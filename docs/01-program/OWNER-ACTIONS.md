@@ -93,7 +93,8 @@ first: the repository is private (checked 2026-12-20).
    each file:
 
    ```sh
-   sha256sum -c --ignore-missing SHA256SUMS
+   sha256sum -c --ignore-missing SHA256SUMS      # Linux
+   shasum -a 256 -c --ignore-missing SHA256SUMS  # macOS
    ```
 
 2. From a clone with ordinary git access, run the commands of `PUBLISH.md` in order: fetch

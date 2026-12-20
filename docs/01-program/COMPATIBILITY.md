@@ -846,7 +846,8 @@ the rehearsal is of the script the workflow calls.
 Every release carries SHA-256 checksums:
 
 ```sh
-sha256sum -c <archive>.sha256
+sha256sum -c <archive>.sha256      # Linux
+shasum -a 256 -c <archive>.sha256  # macOS
 ```
 
 A release built by the GitHub Actions workflow also carries SLSA provenance and an SBOM
