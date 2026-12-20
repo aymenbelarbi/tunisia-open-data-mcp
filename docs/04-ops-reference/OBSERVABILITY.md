@@ -173,7 +173,7 @@ Four choices were made on purpose:
   noise in this corpus. A call the client withdrew, or whose connection closed,
   is neither: it is `cancelled`, logged at `info`, and no answer was sent. Until
   2026-12-07 it was counted as a protocol error.
-- **Latency buckets are `10 / 50 / 250 / 1 000 / 5 000 / 30 000 / +Inf` ms**, listed
+- Latency buckets are `10 / 50 / 250 / 1 000 / 5 000 / 30 000 / +Inf` ms, listed
   in that order as `latency_buckets_ms: [{le_ms, count}, ...]` with **cumulative** counts
   (a 5 ms call is in every bucket, the `+Inf` bucket holds every call), as Prometheus does,
   chosen from measured behaviour: a cached answer lands under 10 ms, a healthy

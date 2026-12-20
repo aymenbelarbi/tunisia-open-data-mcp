@@ -14,6 +14,22 @@ Fifteen new images: the version rule, the checks a remote request passes, what a
 
 Version 1.8.0 was built on 2026-12-20 with both Linux archives; `docs/06-runbooks/release-local.md` records the run. It is the first release with a Linux ARM archive. The run's manifest gave a progress message as the reason the ARM bundles were not packed. The release route now packs no bundle for a Linux target other than x86_64 and says so in words, and `scripts/package-mcpb.sh` reports a program that does not start (its message was unreachable under `set -e`). `docs/04-ops-reference/BUNDLES.md` says there is no bundle for Linux ARM and why.
 
+### Copy pass by hand on the worst-ranked documents (#456)
+
+- `docs/02-server-specs/MCP-01-data-gov-tn.md` is rewritten in the layout of the other
+  specifications: a summary, a table of facts, contents, and tables where it had bold-label
+  lists. Every figure, date and link is kept, and the section numbers other documents cite
+  (§ 0.1 and § 2) are unchanged.
+- `docs/05-architecture/repo-architecture.md` is corrected against the tree. The entry points
+  are 20–24 and 47–52 lines, counted 2026-12-20, and every binary reaches
+  `tn_mcp_remote::run`; the page said the longer ones re-implemented the runtime. The branch
+  `claude/new-project-planning-pj5hei` stopped on 2026-12-11; the page said it was kept
+  identical to `main`. The page now names the merge gate and the local release route.
+- Dash pauses and bold-label bullets are written as plain sentences in the compatibility
+  policy, the security model, the testing strategy, the deployment, known-limitations,
+  observability, release and tool references, `CONTRIBUTING.md`, the decision-record index,
+  the fuzzing README, the code of conduct and two GitHub templates. No fact changes.
+
 ## v1.8.0 — 2026-12-20
 
 A minor version: arguments are checked before a portal is asked, results and errors say more, and the release route gains a Linux ARM archive. No tool was renamed or removed, and no output field was removed or retyped.

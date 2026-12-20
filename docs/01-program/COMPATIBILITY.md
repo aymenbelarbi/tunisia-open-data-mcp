@@ -197,12 +197,12 @@ Every paged tool follows one rule for an `offset` that starts no page, written o
 [`check_offset`](../../crates/tn-mcp-common/src/window.rs) and reached by the tools that
 hold their answer in memory through `slice_page`:
 
-- **When the total is known**, an `offset` at or past it is refused with `invalid_arguments`
+- When the total is known, an `offset` at or past it is refused with `invalid_arguments`
   that names the offset and the total. Offset 0 always starts a page, even of an empty
   answer. This covers `search_interior_datasets`, `read_environment_inventory`,
   `read_tabular_resource`, the agriculture and INS observation windows, and
   `query_tabular_dataset` when the portal's DataStore reports a total.
-- **When the total is not known** (DataStore that reports none), the answer is an empty page
+- When the total is not known (DataStore that reports none), the answer is an empty page
   with no `next_offset`.
 - A client that remembered a `next_offset` and gets this refusal starts again from offset 0:
   the data may have shrunk between the calls.
@@ -236,7 +236,7 @@ within that limit; a text that fits is unchanged (#155).
 
 Two choices in that, both made in M11:
 
-- **An argument the tool refuses is a tool error**, `invalid_arguments`, not a JSON-RPC
+- An argument the tool refuses is a tool error, `invalid_arguments`, not a JSON-RPC
   `-32602`. The `2026-07-28` revision lists input validation among *tool execution
   errors*, which clients should show the model so it can correct the call; a protocol
   error carries a message and no more, and many clients show the model nothing. Eight
@@ -822,7 +822,7 @@ script checks:
   ```
 
   The note names the version it belongs to by sitting under that version's heading.
-- **Before the first release** the pre-release exception above stands; from 1.0.0 the check
+- Before the first release the pre-release exception above stands; from 1.0.0 the check
   applies to every change.
 
 `scripts/check-contract-change.sh` does the comparison. It reads the last release from the

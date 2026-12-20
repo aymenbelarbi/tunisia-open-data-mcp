@@ -209,12 +209,12 @@ published release is 1.0.0.
 
 ## Distribution order
 
-1. **Native binaries**, first, because they make local stdio trivial and remove every
+1. Native binaries, first, because they make local stdio trivial and remove every
    runtime dependency.
-2. **Building from source** with a Rust toolchain, for platforms with no archive.
-3. **OCI image**, for remote mode. Not useful locally: a container between a desktop client
+2. Building from source with a Rust toolchain, for platforms with no archive.
+3. OCI image, for remote mode. Not useful locally: a container between a desktop client
    and its stdio server adds a process boundary for nothing. None is published yet.
-4. **Homebrew and Winget**, only if adoption justifies the maintenance. A package that lags
+4. Homebrew and Winget, only if adoption justifies the maintenance. A package that lags
    two releases behind is worse than a download link.
 
 ## Announcing

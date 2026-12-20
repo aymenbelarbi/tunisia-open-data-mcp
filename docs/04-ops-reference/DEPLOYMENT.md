@@ -114,13 +114,13 @@ not an answer to a user's question.
 A directory the server creates is made `0700`. One that already exists is checked when it is
 opened (ADR-0009, decision 6; a private directory is the control, no hash is stored):
 
-- **Refused**: a directory that belongs to another user, or that its group or other users can
+- Refused: a directory that belongs to another user, or that its group or other users can
   write to. The INS server logs `cannot use the disk cache; continuing in memory` with the
   reason and runs without persistence. Fix: `chmod 700 "$TN_INS_CACHE_DIR"` and make sure the
   server's user owns it.
-- **Used, with a warning**: a directory others can read but not write (a `0755` one made
+- Used, with a warning: a directory others can read but not write (a `0755` one made
   before this check existed). `chmod 700` it.
-- **Entry files skipped**, with a warning and without being deleted: one that is a link or not
+- Entry files skipped, with a warning and without being deleted: one that is a link or not
   a regular file, belongs to another user, is writable by group or others, or is over
   64 MiB. A skipped entry costs one refetch.
 - The stored write time is not taken at its word. An entry ages from the older of the time
@@ -426,14 +426,14 @@ refresh rule.
 Beyond the request rate, three limits bound what a process accepts at once (#161). They
 are the first measured guesses, not tuned values; set them after measuring your own host.
 
-- **Calls in flight**: `TN_MCP_MAX_IN_FLIGHT` (32) in all, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` (16)
+- Calls in flight: `TN_MCP_MAX_IN_FLIGHT` (32) in all, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` (16)
   for one portal. The excess is refused before the tool runs, with a retryable
   `budget_exceeded` error whose message says which limit was reached. No class of call has
   priority over another (ADR-0012).
-- **Files held**: `TN_MCP_MAX_FILES_HELD` (4). The spreadsheet's download used to finish
+- Files held: `TN_MCP_MAX_FILES_HELD` (4). The spreadsheet's download used to finish
   before the caller asked for a parsing slot, so ten callers held ten files while two were
   parsed; now a place is taken before the download starts.
-- **The wait for a portal's rate limit** is cut at 20 s: a request still queued then fails with
+- The wait for a portal's rate limit is cut at 20 s: a request still queued then fails with
   a retryable `budget_exceeded` error, without being sent and without counting against the portal.
 
 The metrics snapshot reports `tool_calls_in_flight`, `tool_calls_refused_busy`,

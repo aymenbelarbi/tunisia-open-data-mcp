@@ -5,7 +5,7 @@
 1. Read the program-level docs in [`docs/01-program/`](docs/01-program/).
 2. Read the spec for the portal you are touching in
    [`docs/02-server-specs/`](docs/02-server-specs/).
-3. **Read [`docs/07-reference/RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md).**
+3. Read [`docs/07-reference/RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md).
    It records what each portal does, with evidence.
 
 ## The evidence rule
@@ -36,11 +36,11 @@ When a portal drifts, update in this order:
   is a pinned intermediate; the bypass is not an acceptable shortcut under deadline.
 - Never invent endpoints, resource IDs or schema fields. If it is not in a spec backed
   by evidence, it does not go in the code.
-- **Treat every portal response as untrusted input**, including metadata and downloaded
+- Treat every portal response as untrusted input, including metadata and downloaded
   files.
 - Prefer a shared crate over copied code. If a rule applies to more than one portal and
   is stable, it belongs in `crates/`.
-- **Portal quirks do not go in shared crates** unless the spec proves they are permanent.
+- Portal quirks do not go in shared crates unless the spec proves they are permanent.
 - A number in prose is a claim the suite checks. Tool and program counts must match
   the tree, a superseded figure goes into `SUPERSEDED_NUMBERS` as a number rather than as
   one spelling of it, and the README's fenced sections are read by the release packaging.
@@ -69,27 +69,27 @@ part 3). For any new tool, for a rename, and for a change to what an existing to
 these in the pull request before the code. The two lists after the questions say which files the
 change touches and how to word the tool.
 
-1. **Which layer owns it?** A generic operation tool (any portal, any dataset), a per-source tool
+1. Which layer owns it? A generic operation tool (any portal, any dataset), a per-source tool
    for a source that is not CKAN, a task tool bound to one portal, or the `search` and `fetch`
    adapter. A task tool is allowed only when a pinned or typed contract exists, measured coverage
    supports a useful answer, and the generic path cannot give the same result.
-2. **Which existing tool could this be?** Name it. If an existing tool answers the question with
+2. Which existing tool could this be? Name it. If an existing tool answers the question with
    one more argument, add the argument. If the new tool overlaps one, say what it returns that the
    other cannot, and which fields they share. The same applies the other way round: a change to
    `search` or `fetch` changes what a deep-research client sees, so it is made in step with the
    typed tool it mirrors (`tests/conformance/tests/search_fetch_consistency.rs` fails when the two
    stop returning the same facts, including the window the portal is asked for and the Arabic
    matching on the interior server).
-3. **Which verb?** One of `search`, `find`, `get`, `list`, `read`, `describe`, `query`, `fetch`;
+3. Which verb? One of `search`, `find`, `get`, `list`, `read`, `describe`, `query`, `fetch`;
    a new verb needs a recorded reason.
-4. **Which golden files change?** `golden/tool-schemas/<binary>.json` for every binary that serves
+4. Which golden files change? `golden/tool-schemas/<binary>.json` for every binary that serves
    the tool (the four single-portal ones included), `golden/tool-surface.txt` and
    `golden/single-portal-surface.txt` for names, `golden/instructions/` if the server's text
    changes, `golden/recorded-answers/` if a family's answer changes. Read each golden diff; do not
    copy it blind.
-5. **Which contract fields does it share?** The result envelope, the caveat tags, the `terms`
+5. Which contract fields does it share? The result envelope, the caveat tags, the `terms`
    block, the field classes. A new field is a minor change; a removed or retyped one is major.
-6. **Is it documented where it is described?** The tool reference row, the query-capability row and
+6. Is it documented where it is described? The tool reference row, the query-capability row and
    the changelog entry (and, for a removal or retyping, the `Breaking` entry the CI job `contract`
    asks for).
 

@@ -251,10 +251,10 @@ the parser's failures on hostile files are aborts, not errors: a 1 MB PDF asked 
 1 GiB, a form that draws itself overflowed the stack, and four megabytes of empty arrays
 became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
 
-- **Streams that expand past 256 MB** (`IngestLimits::max_uncompressed_bytes`), counted on the
+- Streams that expand past 256 MB (`IngestLimits::max_uncompressed_bytes`), counted on the
   raw bytes before lopdf inflates anything: every stage of a filter chain, what a PNG
   predictor hands the next stage, and each page's contents once per time the page lists them.
-- **Objects that would take more than 1 GiB once parsed** (`IngestLimits::max_parsed_bytes`).
+- Objects that would take more than 1 GiB once parsed (`IngestLimits::max_parsed_bytes`).
   lopdf holds about 120 bytes for a number, 210 for a dictionary entry and over 600 for an
   empty array, so the scan charges every object a cross-reference entry points to at those
   costs, every entry of an object stream's index, and every cross-reference entry. A table
@@ -262,7 +262,7 @@ became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
   it that many times. Real documents take ten to sixty times their size: measured on
   2026-12-07, a 2.6 MB catalog report 152 MB and the 22 MB PDF specification 268 MB, which
   the charge over-states by a fifth to a quarter.
-- **Recursion without a bottom**: a page tree or form that loops, forms nested more than 32
+- Recursion without a bottom: a page tree or form that loops, forms nested more than 32
   deep, a chain of stream lengths that loops or runs more than 16 deep (`/Length 12 0 R`,
   where object 12 is a stream whose length is another object), and a font's character map
   or Type 1 program nested more than 64 deep. Each would recurse until the stack overflowed.
@@ -273,7 +273,7 @@ became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
   code's text out again for every glyph drawn with it; real maps write one to four UTF-16
   units (a ligature, an accented letter). Below that, a page's text still stops at the cell
   cap (32 KiB), marked `[… page truncated]`.
-- **A file whose structure costs more to check than the file is long**, eight times over:
+- A file whose structure costs more to check than the file is long, eight times over:
   the scan's own reading, the bytes each decoder consumes included, is capped.
 - An encrypted PDF that has a cross-reference stream or an object stream: lopdf decrypts
   it while loading it and inflates its object streams in the same step, and the bytes are
@@ -358,13 +358,13 @@ filed as, French, Arabic and the catalogue's own spellings: Béja's datasets are
 One definition serves the three readers (`tn_tabular::IngestLimits`, default 100,000 rows,
 512 columns, 32768 bytes a cell):
 
-- **Columns** are counted from column A (the first field of a CSV). A cell in column 513 or
+- Columns are counted from column A (the first field of a CSV). A cell in column 513 or
   later is dropped and `dropped_columns` is set, whatever the file's first used column is.
   Fields that are blank past the cap are not data and set nothing.
-- **Rows** are counted as positions from the first row that holds anything, so a blank row
+- Rows are counted as positions from the first row that holds anything, so a blank row
   between two rows of data costs one of the 100,000. Leading blank rows cost nothing. A CSV
   has no blank rows to count: its blank lines are not records.
-- **Text** is cut at 32768 bytes a cell and the cut cells are counted, in a workbook as in a CSV,
+- Text is cut at 32768 bytes a cell and the cut cells are counted, in a workbook as in a CSV,
   and named in a `partial_coverage` caveat; a workbook sheet is also charged against the 256 MB
   text budget.
 - A sheet whose data lies **only** past the column cap is a cut sheet, not an empty one: it is
@@ -450,10 +450,10 @@ failure contacting catalogue-data.transport.tn after 5 attempt(s)* (#66). Probed
 this project's development network on **2026-12-11**
 ([`RECON-2026-08.md`](../07-reference/RECON-2026-08.md), MCP-04, *2026-12-11*):
 
-- **443** accepts the connection through the proxy and resets it after the TLS ClientHello,
+- 443 accepts the connection through the proxy and resets it after the TLS ClientHello,
   with the portal's own server name, with another (`www.transport.tn`), and with none. So it
   is not a filter on this one name.
-- **80** does not accept a connection: the proxy answers 503 *upstream connect error …
+- 80 does not accept a connection: the proxy answers 503 *upstream connect error …
   connection timeout*.
 - `www.transport.tn`, on another address in the same network, answers 200 over HTTPS.
 
