@@ -7,9 +7,10 @@ about it, and the test that fails if they stop. A row whose proof cannot be name
 all, and is the gate a change must pass.
 
 Specification revision: `2026-07-28`, the newest revision that
-[COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support) records. It was not compared with
-the published specification when this page was written, so a revision newer than the one the
-repository records is not covered. The servers answer `initialize` at revisions `2024-11-05` to
+[COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support) records. The
+specification's own versioning page named `2026-07-28` as the current protocol version when it
+was read on 2026-12-20. A draft exists beyond it; the servers do not implement the draft, and
+this page was not compared with the specification's text line by line. The servers answer `initialize` at revisions `2024-11-05` to
 `2025-11-25` and the stateless `server/discover` handshake of `2026-07-28`; the full feature table
 is in [COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support).
 
@@ -47,7 +48,7 @@ does not name.
 | Untrusted portal text marked | Text a portal wrote is cleaned of hidden characters and labelled as portal text in every result and error that carries it | `every_tool_that_returns_portal_text_cleans_it` in `tests/conformance/tests/sanitisation.rs`; `every_tool_that_returns_portal_text_says_so` in `tests/conformance/tests/sanitisation.rs`; `every_error_path_that_reaches_the_model_cleans_portal_text` in `tests/conformance/tests/sanitisation.rs` | That a model treats labelled text as data |
 | Read-only at the HTTP client | No code can send a write to a portal | `no_code_in_this_family_can_write_to_a_portal` in `tests/conformance/tests/read_only.rs` | |
 | TLS | Certificate checks are never turned off; a redirect to plain HTTP from a TLS host is refused; a refused certificate is not retried | `no_code_in_this_family_bypasses_tls_verification` in `tests/conformance/tests/read_only.rs`; `a_redirect_into_plaintext_is_a_downgrade_for_every_tls_host` in `crates/tn-http/src/tls.rs`; `a_refused_certificate_is_never_retried` in `crates/tn-http/src/error.rs` | The live portals' certificates, which only a live run sees |
-| Stdio hygiene | Nothing but the protocol is written to standard output; logs go to standard error | `nothing_but_the_protocol_writes_to_standard_output` in `tests/conformance/tests/stdio_hygiene.rs`; the running release programs, one stdout line per request: `release_programs_stay_within_their_budgets` in `tests/conformance/tests/release_programs.rs` (needs the release build; `scripts/ci-local.sh` runs it) | |
+| Stdio hygiene | While a program serves, nothing but the protocol is written to standard output, and logs go to standard error. `--version` and `--help` print their text and exit without serving | `nothing_but_the_protocol_writes_to_standard_output` in `tests/conformance/tests/stdio_hygiene.rs`; the running release programs, one stdout line per request: `release_programs_stay_within_their_budgets` in `tests/conformance/tests/release_programs.rs` (needs the release build; `scripts/ci-local.sh` runs it) | |
 | Streamable HTTP: origin check | A request from an origin nobody listed is refused with 403 | `an_origin_nobody_listed_is_refused_with_403` in `crates/tn-mcp-remote/tests/edge.rs` | |
 | Streamable HTTP: bearer token | A wrong token is refused exactly like a missing one; logs name the token's label, never the token | `a_wrong_token_is_refused_exactly_like_a_missing_one` in `crates/tn-mcp-remote/tests/edge.rs`; `log_lines_name_the_token_label_and_never_the_token` in `crates/tn-mcp-remote/tests/edge.rs` | |
 | Streamable HTTP: rate limit | A caller over its rate is refused by its own bucket and counted | `a_caller_over_its_own_rate_is_refused_by_its_own_bucket_and_counted` in `crates/tn-mcp-remote/src/limits.rs` | |

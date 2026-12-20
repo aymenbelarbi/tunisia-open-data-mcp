@@ -15,6 +15,9 @@
 //! - `tn-html-crawl` except `environnement_server.rs` and `interieur_server.rs`, which
 //!   hold the tool routers.
 //!
+//! A child module of a server-layer file belongs to that layer: `src/server/…` beside
+//! `src/server.rs` is not a domain module.
+//!
 //! `tn-ckan-server`, `tn-mcp-common`, `tn-mcp-remote` and `tn-observability` are the server
 //! layer and its plumbing, and are not scanned. Comments are not code, and a file's own
 //! `#[cfg(test)]` tail is not scanned either: a test may build a protocol value to look at
@@ -104,12 +107,17 @@ fn domain_modules() -> Vec<PathBuf> {
             &["environnement_server.rs", "interieur_server.rs"][..],
         ),
     ] {
+        let src = root.join("crates").join(partly).join("src");
         let mut all = Vec::new();
-        rust_files(&root.join("crates").join(partly).join("src"), &mut all);
+        rust_files(&src, &mut all);
         files.extend(all.into_iter().filter(|path| {
-            !path
+            let layer_file = path
                 .file_name()
-                .is_some_and(|n| server_layer.iter().any(|s| n == *s))
+                .is_some_and(|n| server_layer.iter().any(|s| n == *s));
+            let child_of_layer_file = server_layer
+                .iter()
+                .any(|s| path.starts_with(src.join(s.trim_end_matches(".rs"))));
+            !layer_file && !child_of_layer_file
         }));
     }
     files

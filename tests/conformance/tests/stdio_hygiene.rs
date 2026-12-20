@@ -4,7 +4,9 @@
 //! client reads a message that is not one. Logs go to standard error (`tn-observability`).
 //! This scan holds the rule in the source: no code that ships writes to standard output,
 //! except the parse worker, a separate process whose standard output is a pipe to the server
-//! that started it, never the client's (`crates/tn-tabular/src/isolation.rs`). The release
+//! that started it, never the client's (`crates/tn-tabular/src/isolation.rs`), and the answer
+//! to `--version` or `--help`, after which the program exits without serving
+//! (`crates/tn-mcp-remote/src/cli.rs`). The release
 //! programs are also checked running: `release_programs_stay_within_their_budgets` in
 //! `tests/conformance/tests/release_programs.rs` requires exactly one line on standard output
 //! per request.
@@ -14,10 +16,17 @@
 use std::path::Path;
 
 /// Files allowed to write to standard output, and why.
-const ALLOWED: &[(&str, &str)] = &[(
-    "crates/tn-tabular/src/isolation.rs",
-    "the parse worker answers its parent over its own standard output",
-)];
+const ALLOWED: &[(&str, &str)] = &[
+    (
+        "crates/tn-tabular/src/isolation.rs",
+        "the parse worker answers its parent over its own standard output",
+    ),
+    (
+        "crates/tn-mcp-remote/src/cli.rs",
+        "`--version` and `--help` are answered on standard output, and the program then exits \
+         without serving",
+    ),
+];
 
 /// What writes to standard output in Rust.
 const WRITERS: [&str; 4] = ["println!", "print!(", "std::io::stdout", "io::stdout()"];
