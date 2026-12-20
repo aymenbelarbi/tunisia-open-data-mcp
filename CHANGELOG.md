@@ -267,7 +267,12 @@ A server started with `--version` or `--help` used to wait on stdin as if an ass
 ### Added — hostile seeds for the INS fuzz target, and a stable-toolchain replay of them (#260)
 
 - **Why.** The `ins_xml` fuzz target already called all four INS parsers, but its corpus held only a deep dimension, so series and borders replies, which are the largest bodies the INS client reads, started from nothing hostile.
-- **What changed.** `fuzz/seeds/ins_xml/` now holds series, borders and catalogue documents nested 2,000 deep, 4,000 sibling `Set` elements, a 64 KiB attribute value and a 64 KiB padded prolog comment. `fuzz/README.md` lists them and states that no libFuzzer run has been made yet: the build environment had no nightly toolchain or cargo-fuzz, so the fuzz crate was only checked with `cargo check --offline`. The seeds are replayed on stable by a test, which is not fuzzing.
+- **What changed.** `fuzz/seeds/ins_xml/` now holds series, borders and catalogue documents nested 2,000 deep, 4,000 sibling `Set` elements, a 64 KiB attribute value and a 64 KiB padded prolog comment. `fuzz/README.md` lists them. When the seeds were written the build environment had no nightly toolchain or cargo-fuzz, so the fuzz crate was only checked with `cargo check --offline`; the first libFuzzer run is the next entry. The seeds are replayed on stable by a test, which is not fuzzing.
+
+### Added — a first libFuzzer run of all nine targets, with no crash (#260)
+
+- **What was run.** On 2026-12-20, at commit `7e36132`, each of the nine fuzz targets ran for 120 seconds from the seed corpus with `nightly-2026-12-07` and cargo-fuzz 0.13.2, under the memory and time limits the weekly job uses. No target crashed, timed out or passed the memory limit.
+- **What it does not show.** Two minutes a target on a busy machine is a short run: `interieur_html` reached 714 runs. `fuzz/README.md` holds the count for each target and says so. A longer session stays with the owner as OA-37.
 
 ### Added — a test fails when the PDF libraries move away from the versions the PDF guard was measured on (#271)
 
@@ -280,6 +285,45 @@ The PDF guard prices each parsed value with constants measured on `lopdf` 0.42.0
 ### Added — a test that the row-reading path returns source values unchanged, apart from three named changes (#357)
 
 ADR-0001 says source values stay verbatim; no test held it. `crates/tn-tabular/tests/raw_columns.rs` generates 400 CSV rows and 200 workbook rows from a fixed seed, with accents, Arabic script, quotes, commas, line breaks, padding, number-like text, hidden characters and empty cells, and requires every cell to come back unchanged except for three changes it names: control and hidden characters are removed, a whole number in a workbook comes back as an integer, and an empty cell comes back as null. `docs/07-reference/value-conventions.md` describes the check. It covers the shared reading path, not each server's tool end to end.
+
+### Added — the remaining leftovers of the older roadmap epics are settled (#451)
+
+- **Claude Code has an examples folder.** `examples/claude-code/README.md` gives the `claude mcp add` line, the three scopes, and how to check and remove the server. It says no run is recorded, and the client verification log has a `claude-code` section with no row.
+- **A systemd unit for the hosted example.** `examples/hosted/tn-opendata-mcp.service` runs `tn-opendata-mcp` from an environment file with sandboxing options. `systemd-analyze verify` on systemd 255 reported nothing for it on 2026-12-20; it has not been started with the real program.
+- **The checksum command is the same everywhere a download is verified.** `DEPLOYMENT.md`, `BUNDLES.md`, `OWNER-ACTIONS.md` and `COMPATIBILITY.md` give `sha256sum -c --ignore-missing SHA256SUMS` for Linux and the `shasum -a 256` form for macOS.
+- **The Dockerfile says how to run the image over stdio**, and that this route has not been run against a client.
+- **The tool reference states 35 tools under 29 distinct names**, and a test reads both numbers from `tool-surface.txt`.
+- **`MCP-07` explains why the 64 MiB parse cap and the 32 MiB download cap differ.**
+
+### Changed — four guards that held less than they said (#451)
+
+- **An `install` line after a `cargo build` must take its file from the directory that build wrote.** A test reads every fenced block in the reader documents and fails on `target/debug/` after a release build, or `target/release/` after a `--target` build.
+- **A live-gated test file is found by its gate, not its name.** `live_gating.rs` fails when a file with the `live-tests` gate is neither run by `portal-drift.yml` nor listed with a reason. The drift workflow now also runs `live_tls`, `live_resource_host_tls` and `live_ckan`; eleven one-off surveys and recorders are listed as deliberately not scheduled.
+- **Every tool of the surface is named in a counting-server test.** `request_ceilings.rs` fails when a line of `tool-surface.txt` has no call in the `request_ceilings` test of the crate that serves it. It does not prove the call succeeds.
+
+### Changed — `title_ar` and `notes_ar` say which script they hold, and `fetch` no longer prints a title twice (#257)
+
+Some portals fill the fields named for Arabic with the French title and notes. They were described as Arabic, and `fetch` printed the same title twice.
+
+- **Now:** the text is returned as published. `get_dataset_metadata` adds `title_ar_script` and `notes_ar_script`, `search_tunisian_open_data` adds `title_ar_script` to each dataset, and `search_interior_datasets` adds `title_ar_script`. The value is `arabic`, `latin`, `mixed` or `other`, decided from the letters of the text (`tn_mcp_common::script_label`), never from the field name.
+- **A caveat** (`partial_coverage`) names the field when its text has no Arabic letter, so a model does not offer French as an Arabic title.
+- **`fetch`** prints the second title and the second description only when they differ from the first.
+- **Schema change:** additive. The advertised tool lists grow by 16 to 120 bytes per program; the size budgets rose with a dated entry in `docs/01-program/COMPATIBILITY.md`. `tests/conformance/tests/script_labels.rs` fails when an output field ending in `_ar` has no `_script` sibling.
+
+### Changed — the place tools say where to read the full source row (#343)
+
+`find_cultural_sites`, `find_cultural_events` and `find_transport_stops` return the five columns their pinned resource map projects, and their descriptions did not say where the other columns of the row can be read.
+
+- **Now:** each description ends with one sentence: `get_dataset_metadata` on the place's `source_dataset` lists the resources, and `read_tabular_resource` returns the full row. The projected fields are unchanged and no copy of the other columns is added.
+- **Schema change:** the three descriptions grow by 165 bytes each; the size budgets of the three programs that serve them rose with a dated entry in `docs/01-program/COMPATIBILITY.md`.
+- The choice is decision 10 of ADR-0002; the limit is listed in `docs/04-ops-reference/KNOWN-LIMITATIONS.md`.
+
+### Changed — one table decides which tool reads a resource (#266)
+
+The advice that follows "not in the DataStore" was written in three places, and the not-queryable answer of `query_tabular_dataset` said less about a PDF than the resource's `access` sentence.
+
+- **Now:** `tn_mcp_common::routing` holds the format table (CSV, TSV, XLSX and XLS go to `read_tabular_resource`, PDF to `read_pdf_resource`, anything else or nothing to the download link) and the sentences. The `access` sentence, the `next_step` of `query_tabular_dataset` and the suggestion of the tabular reader's unsupported-format refusal all read it, so they name the same tool for every format.
+- **Wording:** the `next_step` text for a not-queryable resource is reworded to match the `access` sentence and now names `fetch` for a PDF; the `access` sentence for a CSV is unchanged. No field or argument changes.
 
 ## v1.7.0 — 2026-12-19
 

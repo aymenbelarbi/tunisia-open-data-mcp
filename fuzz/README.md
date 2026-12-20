@@ -63,12 +63,31 @@ use `cargo +nightly-2026-12-07 fuzz run <target> <artifact>`.
 
 ## Run record
 
-No fuzzing run has been made for the INS target with all four parsers. The environment that
-wrote the extended target had neither a nightly toolchain nor cargo-fuzz, so the target was
-checked with `cargo check --manifest-path fuzz/Cargo.toml --offline` only: it compiles, and it
-was not run under libFuzzer. The weekly job in `.github/workflows/fuzz.yml` builds and runs it;
-record its first result here, with an issue number for each crash or timeout it finds. Until
-then the seeds are replayed on stable by `crates/tn-ins-client/tests/seed_replay.rs`, which runs
+One run has been made, on 2026-12-20, at commit `7e36132`, with `nightly-2026-12-07`
+(rustc 1.102.0-nightly d25cb0721) and cargo-fuzz 0.13.2. Each of the nine targets ran for
+120 seconds from the seed corpus, with `-rss_limit_mb=512 -timeout=60` and
+`ASAN_OPTIONS=quarantine_size_mb=32`. No target crashed, timed out or passed the memory
+limit, and no artifact was written.
+
+| Target | Runs | Coverage points (`cov`) |
+|---|---|---|
+| `ins_xml` | 13,408 | 2,742 |
+| `interieur_html` | 714 | 4,877 |
+| `pdf_text` | 6,717 | 8,340 |
+| `tabular_csv` | 11,209 | 1,525 |
+| `tabular_delimited` | 46,216 | 1,984 |
+| `tabular_sheet` | 710,439 | 1,253 |
+| `tabular_tsv` | 624,371 | 2,020 |
+| `tabular_xls` | 37,659 | 3,129 |
+| `tabular_xlsx` | 414,243 | 4,828 |
+
+Read the table for what it is. Two minutes a target is a fifth of the weekly job's ten, the
+machine was building and testing other work at the same time, and `interieur_html` reached
+only 714 runs. A run this short can find a shallow crash and says little about a deep one.
+
+The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
+first result here, with an issue number for each crash or timeout it finds. Every gate also
+replays the INS seeds on stable (`crates/tn-ins-client/tests/seed_replay.rs`), which runs
 every seed and every cut of it through the four parsers without a panic. That replay is not
 fuzzing and finds nothing a new input would.
 

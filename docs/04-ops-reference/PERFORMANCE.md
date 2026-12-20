@@ -60,7 +60,12 @@ Each case runs on a fresh server and portal ("cold"), then again on the same ser
 ("repeat"). The time is the call as the client sees it, over an in-memory pipe carrying the stdio
 framing. Requests and bytes are counted by the local portal. The full document, both transports
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`.
-The six handshake `tools_list_bytes` and the `response_bytes` of the CKAN search, dataset metadata and fetch cases were updated by hand on 2026-12-20 for #257: the script labels and their caveat added bytes. The new values are the ones the count test measured.
+
+On 2026-12-20 the counts in that file and in the debug baseline were replaced for #257, whose
+script labels and caveat add bytes: the six handshake `tools_list_bytes`, and the
+`response_bytes` of the CKAN search and dataset metadata cases and of the workflow built from
+them. The new counts are those a run on the merged tree measured. Every time, CPU and memory
+figure is still the 2026-12-19 measurement.
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
