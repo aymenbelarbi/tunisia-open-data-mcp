@@ -189,9 +189,9 @@ their release notes alone. No runner executed the workflow with them.
 
 Two things are left for the first real run:
 
-- **Check the attestations.** `gh attestation verify` on one archive and on the image is the
+- Check the attestations. `gh attestation verify` on one archive and on the image is the
   proof that the two wrapper actions still sign what this guide says they sign.
-- **Move the SBOM attestation to `actions/attest`.** The release notes say its inputs are
+- Move the SBOM attestation to `actions/attest`. The release notes say its inputs are
   compatible; that has not been tried here.
 
 ## Versioning

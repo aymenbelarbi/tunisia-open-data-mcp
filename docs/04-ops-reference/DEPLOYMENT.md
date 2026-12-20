@@ -84,14 +84,14 @@ output and exits 0, without serving or reading the network.
 
 A server reads two more things from the environment, in both modes:
 
-- **Proxy variables.** The HTTP client honours `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and
+- Proxy variables: the HTTP client honours `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and
   `NO_PROXY` (and their lower-case forms), so where the portals are reached only through an
   outbound proxy, set them for the server. No setting turns this off. With a proxy variable
   set, the proxy resolves the portals' names and the server's own check that a name does not
   resolve to a loopback, private or other non-public address does not run: the proxy must
   filter egress by address, and the server logs a warning once, naming the variables, when it
   starts with one set ([`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md#proxy-environment-variables-bypass-the-address-check-287)).
-- **The state folder.** When `TN_DRIFT_BASELINE` is unset, the file is
+- The state folder: when `TN_DRIFT_BASELINE` is unset, the file is
   `tn-gov-data-mcp/drift-baseline.json` under `XDG_STATE_HOME`, else under `LOCALAPPDATA`,
   else under `$HOME/.local/state`.
 
@@ -123,7 +123,7 @@ opened (ADR-0009, decision 6; a private directory is the control, no hash is sto
 - **Entry files skipped**, with a warning and without being deleted: one that is a link or not
   a regular file, belongs to another user, is writable by group or others, or is over
   64 MiB. A skipped entry costs one refetch.
-- **The stored write time is not taken at its word.** An entry ages from the older of the time
+- The stored write time is not taken at its word. An entry ages from the older of the time
   written inside it and its file's modification time, so a file forged to say it was written
   just now is not served as fresh once its file is old.
 
@@ -178,12 +178,12 @@ removed before the first release (ADR-0001, ADR-0007), and a start with
 Two limits are fixed rather than set, because a limit that has to be found and set is one
 most deployments do not have:
 
-- **At most 512 connections at once.** One more is closed as soon as it is accepted, and a
+- At most 512 connections at once. One more is closed as soon as it is accepted, and a
   warning says so. A deployment behind a proxy holds far fewer: the proxy pools them. If
   accepting a connection itself fails (descriptor exhaustion), the server waits 50 ms,
   doubling to one second while it keeps failing, and logs the first failure and then one
   in twenty (#298).
-- **Ten seconds to make progress.** A connection that has made no request ten seconds after
+- Ten seconds to make progress. A connection that has made no request ten seconds after
   it opened is closed, whatever it sent: nothing, a few bytes of the HTTP/2 preface, or an
   HTTP/2 preface with no stream. So is a request whose headers take longer than that to
   arrive (the slow-loris pattern), a request body that goes ten seconds without a byte, and
@@ -206,7 +206,7 @@ limits connections per client; this server cannot tell clients apart behind one.
 
 The reasons behind two of the defaults:
 
-- **The bind is loopback.** Exposing the port to a network should be something
+- The bind is loopback. Exposing the port to a network should be something
   someone typed. When you do, a warning is logged saying so.
 - **The rate limit tracks what the *portals* can absorb**, not what this process
   could serve. The HTTP client holds each portal host to 5 requests a second, except
@@ -392,10 +392,10 @@ quiet. It reads exactly like a routing problem.
 
 Two kinds of client cannot connect at all:
 
-- **A client that requires OAuth cannot connect.** There is no OAuth here. If
+- A client that requires OAuth cannot connect. There is no OAuth here. If
   the client's only other option is no authentication at all, it cannot reach
   this server: public mode was removed before the first release.
-- **A client that speaks only HTTP+SSE cannot connect.** That transport is
+- A client that speaks only HTTP+SSE cannot connect. That transport is
   deprecated in the current specification and excluded on purpose. See
   [`COMPATIBILITY.md` § Clients](../01-program/COMPATIBILITY.md#clients).
 

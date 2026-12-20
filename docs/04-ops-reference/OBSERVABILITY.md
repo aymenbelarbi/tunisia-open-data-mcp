@@ -162,7 +162,7 @@ it builds, and a test per server fails if one of them does not report.
 
 Four choices were made on purpose:
 
-- **The two error counters are separate.** A protocol error means *this client
+- The two error counters are separate. A protocol error means *this client
   is broken*, or this server is; a tool error means *the portal or the request was*.
   An argument a tool refuses is a tool error, `invalid_arguments`, since M11 (the
   model is told how to fix it), so `protocol_errors` now counts only unknown tool
@@ -180,7 +180,7 @@ Four choices were made on purpose:
   `package_search` around 250 ms, and the INS indicator dictionary took 40 s to
   deliver 2.3 MB. Buckets stopping at one second would put "fine" and "about to
   time out" in the same place.
-- **P50, P95 and P99 are read from the buckets, as an upper bound.** For a quantile `q` of `N`
+- P50, P95 and P99 are read from the buckets, as an upper bound. For a quantile `q` of `N`
   calls, take the first bucket whose cumulative `count` is at least `ceil(q × N)`; its
   `le_ms` is the answer: "P95 is at most 250 ms". The histogram does not say where in the
   bucket's width the calls fell, so the accuracy is the bucket width: a P95 of "at most
@@ -189,7 +189,7 @@ Four choices were made on purpose:
   the samples, which a long-running stdio process should not keep. Across several tools or
   restarts, add the cumulative counts bucket by bucket and read the sum the same way.
   `ToolStats::latency_quantile_bound_ms` does this reading in code.
-- **Unrecognised tool names are folded into one `<unknown>` bucket.** Names
+- Unrecognised tool names are folded into one `<unknown>` bucket. Names
   arrive from the wire; inserting each one would let a caller looping over
   random strings exhaust memory in a process that runs for days.
 
@@ -273,9 +273,9 @@ portal. A portal seen for the first time is recorded, never reported.
 
 Two rules the implementation enforces:
 
-- **A first observation is never drift.** A fresh install alarming on every
+- A first observation is never drift. A fresh install alarming on every
   portal teaches an operator to mute the alert, and a muted alert reports nothing.
-- **Unavailable portals are not observed.** Recording an unreachable portal as
+- Unavailable portals are not observed. Recording an unreachable portal as
   having no extensions would fire a false "everything removed" now and a false
   "everything added" when it came back. A portal is observed when its check succeeds:
   at startup, or when it comes back. Before 2026-12-07 a portal down at startup was

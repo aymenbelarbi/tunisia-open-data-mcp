@@ -30,25 +30,25 @@ When a portal drifts, update in this order:
 
 ## Hard rules
 
-- **No write operations.** Not to any portal, ever. Not disabled by config: absent.
-- **Never disable TLS verification.** No `danger_accept_invalid_certs`, no `-k`. CI greps
+- No write operations. Not to any portal, ever. Not disabled by config: absent.
+- Never disable TLS verification. No `danger_accept_invalid_certs`, no `-k`. CI greps
   for these and fails the build. `*.data.gov.tn` has a genuinely broken chain and the fix
   is a pinned intermediate; the bypass is not an acceptable shortcut under deadline.
-- **Never invent endpoints, resource IDs or schema fields.** If it is not in a spec backed
+- Never invent endpoints, resource IDs or schema fields. If it is not in a spec backed
   by evidence, it does not go in the code.
 - **Treat every portal response as untrusted input**, including metadata and downloaded
   files.
-- **Prefer a shared crate over copied code.** If a rule applies to more than one portal and
+- Prefer a shared crate over copied code. If a rule applies to more than one portal and
   is stable, it belongs in `crates/`.
 - **Portal quirks do not go in shared crates** unless the spec proves they are permanent.
-- **A number in prose is a claim the suite checks.** Tool and program counts must match
+- A number in prose is a claim the suite checks. Tool and program counts must match
   the tree, a superseded figure goes into `SUPERSEDED_NUMBERS` as a number rather than as
   one spelling of it, and the README's fenced sections are read by the release packaging.
   The rules and their reasons are in `tests/conformance/tests/documented_counts.rs` and
   `tests/conformance/tests/archive_readme.rs`. A figure in text a model reads (instructions, tool
   descriptions, result caveats) carries its date (`dated_figures.rs`) and is recomputed from the
   constant or fixture it came from (`quoted_figures.rs`); a new one adds a row there, or goes.
-- **A change to a tool's arguments or output updates the tool reference.** Its
+- A change to a tool's arguments or output updates the tool reference. Its
   [conventions and per-tool tables](docs/04-ops-reference/TOOL-REFERENCE.md#conventions-and-exceptions)
   say what `limit` counts, the order, the continuation, which output fields may be
   omitted and, for each tool, which fields this product owns and which it passes through from

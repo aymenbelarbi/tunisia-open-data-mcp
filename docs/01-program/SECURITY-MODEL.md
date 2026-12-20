@@ -83,12 +83,12 @@ Every tool declares `readOnlyHint`, and `tests/conformance/tests/read_only.rs` s
 text for names of write operations. Neither sees a name built at run time, another portal's
 write endpoint or an HTTP method, so two checks run code:
 
-- **At the client.** `tn_http::PortalClient::post_bytes` refuses any POST whose path is not
+- At the client, `tn_http::PortalClient::post_bytes` refuses any POST whose path is not
   one of `tn_http::READ_ONLY_POST_PATHS`, the four INS query operations
   (`/WebApi/GetStructure`, `GetDimensionElements`, `GetData`, `GetDataBorders`), with
   `HttpError::PostNotPermitted`, before a request is made. Every other request is a GET.
   A new read-only API that needs a POST is added to that list in review.
-- **At the fake portals.** The hostile-portal sweeps (`sanitisation_behaviour.rs` for CKAN,
+- At the fake portals, the hostile-portal sweeps (`sanitisation_behaviour.rs` for CKAN,
   `sanitisation_behaviour_others.rs` for INS, interior and environment) call every tool each
   server lists against a loopback portal that records the method and path of each request
   (`tn_conformance::requests`). They fail on anything other than a GET or an INS query POST,
@@ -153,11 +153,11 @@ When it fails after a dependency update:
 
 [ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md) decided on 2026-12-13, under the owner's delegation, five positions that are limits rather than controls. The owner can reverse any of them. They are stated here so that a deployer reads them before relying on the rows above; `tests/conformance/tests/security_positions.rs` fails when this section, [`SECURITY.md`](../../SECURITY.md) or `CODEOWNERS` stops saying them.
 
-- **Content integrity: the channel and the destination are verified, the content is not.** TLS is never bypassed and every hop is checked against the host allowlist, but no checksum, signature or fingerprint of a portal file is checked, and well-formed false data cannot be detected. No fingerprints of pinned resources are built. Whether a portal publishes checksums is for its publisher to say.
-- **On-disk cache: a private directory is the control, and no hash is stored.** The directory must belong to the server user; the checks at open are the "Local tampering" row above (#320). A writer who is the server's user can rewrite an entry and any hash beside it, and a keyed MAC needs a stored key.
-- **Detection: out of scope.** There is no malware scan and no value-anomaly detection. Size and ratio caps, format checks and the weekly drift run remain, and they bound resource use and shape; they do not judge whether a value is true.
-- **Review of security-sensitive files: an accepted residual risk.** The project has one maintainer. The golden files, the workflows, the allowlist, the pinned trust anchors and the security crate are listed in `CODEOWNERS` for a future branch ruleset or second reviewer; today the list names the same person on every line, so it adds no second review. A commit that edits a golden file together with the tool it pins is not caught, which is the tool-poisoning residual stated in that row.
-- **Outbound arguments: volume is bounded, a short secret is not.** Free-text arguments go to the portal named by the tool, two of those portals over plaintext. ADR-0009 decision 9 sets a `maxLength` on every free-text argument and a maximum count on every list or map, enforced before any outbound request, with starting values of 256 characters and 16 entries (never above 1,000 characters); issue #213 sets the final values and is not yet implemented, so until it lands the schemas advertise no such limit. A limit bounds volume; it does not stop a short secret typed into a query. Remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` (#371, "Transport confidentiality" below).
+- Content integrity: the channel and the destination are verified, the content is not. TLS is never bypassed and every hop is checked against the host allowlist, but no checksum, signature or fingerprint of a portal file is checked, and well-formed false data cannot be detected. No fingerprints of pinned resources are built. Whether a portal publishes checksums is for its publisher to say.
+- On-disk cache: a private directory is the control, and no hash is stored. The directory must belong to the server user; the checks at open are the "Local tampering" row above (#320). A writer who is the server's user can rewrite an entry and any hash beside it, and a keyed MAC needs a stored key.
+- Detection: out of scope. There is no malware scan and no value-anomaly detection. Size and ratio caps, format checks and the weekly drift run remain, and they bound resource use and shape; they do not judge whether a value is true.
+- Review of security-sensitive files: an accepted residual risk. The project has one maintainer. The golden files, the workflows, the allowlist, the pinned trust anchors and the security crate are listed in `CODEOWNERS` for a future branch ruleset or second reviewer; today the list names the same person on every line, so it adds no second review. A commit that edits a golden file together with the tool it pins is not caught, which is the tool-poisoning residual stated in that row.
+- Outbound arguments: volume is bounded, a short secret is not. Free-text arguments go to the portal named by the tool, two of those portals over plaintext. ADR-0009 decision 9 sets a `maxLength` on every free-text argument and a maximum count on every list or map, enforced before any outbound request, with starting values of 256 characters and 16 entries (never above 1,000 characters); issue #213 sets the final values and is not yet implemented, so until it lands the schemas advertise no such limit. A limit bounds volume; it does not stop a short secret typed into a query. Remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` (#371, "Transport confidentiality" below).
 
 ## Accepted advisories
 
@@ -351,7 +351,7 @@ the family-wide allowlist (which is how `tn-ins-client` is built) was permitted 
 Recorded 2026-11-27 (SEC-22), fixed 2026-12-08. Two gaps, both below the host name every
 check above compares:
 
-- **The port was never read.** `https://catalog.data.gov.tn:22/` or
+- The port was never read. `https://catalog.data.gov.tn:22/` or
   `http://www.openculture.gov.tn:6379/` in a resource record names a family host, passed
   `HostAllowlist::check`, and would have been fetched: a request aimed at SSH or Redis on a
   ministry's machine, from this server. A host is now contacted on its scheme's default port
@@ -359,7 +359,7 @@ check above compares:
   The same check runs on every redirect hop, so a same-host `302` to another port is refused
   before it is sent. Tests that serve a fake portal on a loopback port name it as
   `127.0.0.1:41234`, which permits that one port.
-- **The answer to the name was trusted.** A poisoned or split-horizon DNS answer (or, for
+- The answer to the name was trusted. A poisoned or split-horizon DNS answer (or, for
   the two plaintext hosts, anyone on the path) could point a family name at `127.0.0.1` or
   `169.254.169.254`, and the request went there. Every client now resolves through a filter
   that drops non-public addresses from the answer for any name on its allowlist and refuses

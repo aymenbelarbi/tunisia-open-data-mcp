@@ -266,16 +266,16 @@ became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
   deep, a chain of stream lengths that loops or runs more than 16 deep (`/Length 12 0 R`,
   where object 12 is a stream whose length is another object), and a font's character map
   or Type 1 program nested more than 64 deep. Each would recurse until the stack overflowed.
-- **A character map whose ranges span more than 262,144 codes.** The font parser writes out
+- A character map whose ranges span more than 262,144 codes: the font parser writes out
   every code of a range, so `<00000000> <FFFFFFFF>` is four billion map entries. Four full
   two-byte ranges fit.
-- **A character map that writes more than 512 bytes for one code.** The parser writes a
+- A character map that writes more than 512 bytes for one code: the parser writes a
   code's text out again for every glyph drawn with it; real maps write one to four UTF-16
   units (a ligature, an accented letter). Below that, a page's text still stops at the cell
   cap (32 KiB), marked `[… page truncated]`.
 - **A file whose structure costs more to check than the file is long**, eight times over:
   the scan's own reading, the bytes each decoder consumes included, is capped.
-- **An encrypted PDF that has a cross-reference stream or an object stream.** lopdf decrypts
+- An encrypted PDF that has a cross-reference stream or an object stream: lopdf decrypts
   it while loading it and inflates its object streams in the same step, and the bytes are
   ciphertext until then, so there is no point at which a size can be checked. Whether a file
   has one is read from its dictionaries, not from offsets, which a file can disguise. Encrypted
@@ -401,11 +401,11 @@ XLSX is streamed, so the cap applies per sheet and after the row and column caps
 past column 512, or more than 100,002 rows below the first occupied row seen, is dropped and
 reported, not spanned. Two more XLSX limits close what the cell count does not:
 
-- **The text a sheet keeps is charged against the 256 MB byte budget.** A cell that names a
+- The text a sheet keeps is charged against the 256 MB byte budget. A cell that names a
   shared string costs about 22 bytes in the file whatever the string's length, so one long
   string named by every cell multiplies. Past the budget the sheet is refused as
   `budget_exceeded`.
-- **The style table is measured before the workbook opens.** calamine copies each style's
+- The style table is measured before the workbook opens. calamine copies each style's
   number format, font, fill and border into it when it opens the file. A table whose style
   count times its longest value would pass the budget is refused, unopened. Excel's own
   limits (a format code of 255 characters, 64,000 styles) are far inside it.
@@ -543,7 +543,7 @@ shape rather than from a run that got through. Was issue #62.
 Findings about the portals themselves, not about this client. Recorded because a maintainer
 should know them before pointing new code at these hosts.
 
-- **`www.openculture.gov.tn` answers `user_list` anonymously.** Measured 2026-08-06:
+- `www.openculture.gov.tn` answers `user_list` anonymously. Measured 2026-08-06:
   `GET /api/3/action/user_list` returns HTTP **200** there, where the same call returns
   **403** on transport and agridata. No tool in this family calls that endpoint and none
   should; the contents were deliberately not retrieved, so nothing is recorded here about
@@ -553,7 +553,7 @@ should know them before pointing new code at these hosts.
   then, treat openculture as a portal that may expose more than it means to: it is also
   the one serving no HTTPS at all, so anything it returns crosses the network in the clear.
 
-- **`catalog.data.gov.tn` sits behind a web firewall that blocks some searches.** On
+- `catalog.data.gov.tn` sits behind a web firewall that blocks some searches. On
   2026-12-11 it answered `fq=spatial_geoName:("Sfax" OR "Safaqis")` with HTTP 500 and a
   "Web Page Blocked … Attack ID: 20000008" page, while the same two names in the other
   order passed: a signature on the request's text, most likely for SQL injection. Tools
