@@ -188,11 +188,14 @@ async fn a_retry_delay_longer_than_the_remaining_budget_is_not_waited_for() {
     assert!(matches!(error, HttpError::RateLimited { .. }), "{error:?}");
 }
 
+#[cfg(feature = "mcp")]
 const RATE_LIMITED_WITHOUT_DELAY: &str =
     "HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
 
 /// #155: the delay a portal stated reaches the tool error as a number; a delay this client
-/// chose itself because the portal stated none is not reported.
+/// chose itself because the portal stated none is not reported. The tool error exists only
+/// with the `mcp` feature.
+#[cfg(feature = "mcp")]
 #[tokio::test]
 async fn a_rate_limited_answer_gives_the_delay_the_portal_stated_and_only_that() {
     let portal = serve(vec![RATE_LIMITED]).await;
