@@ -80,8 +80,7 @@ An archive holds every program, statically linked, so it runs on any Linux distr
 In the folder holding both downloaded files, check the archive, unpack it and install it:
 
 ```sh
-sha256sum -c --ignore-missing SHA256SUMS            # Linux; prints "<archive name>: OK"
-shasum -a 256 -c --ignore-missing SHA256SUMS        # macOS
+sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
 A=tn-gov-data-mcp-1.7.0-x86_64-unknown-linux-musl   # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
@@ -211,8 +210,7 @@ are in [`examples/prompts/flagship-path.md`](examples/prompts/flagship-path.md).
 ## Which program to install
 
 There are eight programs. The first four are the servers; between them they list
-**thirty-five tools** under 29 distinct names, because each of the four has its own
-`search` and `fetch`. The last four each serve one portal with a subset of
+**thirty-five tools**. The last four each serve one portal with a subset of
 `tn-opendata-mcp`'s tools.
 
 ![Which program reads which portal: tn-opendata-mcp reads the national catalog and the agriculture, transport and culture portals; tn-ins-mcp reads the statistics institute; tn-environnement-mcp reads the Ministry of Environment; tn-interieur-mcp reads the Ministry of the Interior. Four more programs each read one of the first four portals, for debugging it.](docs/assets/diagrams/programs-and-portals.svg)

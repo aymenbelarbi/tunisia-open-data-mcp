@@ -315,7 +315,7 @@ Some portals fill the fields named for Arabic with the French title and notes. T
 `find_cultural_sites`, `find_cultural_events` and `find_transport_stops` return the five columns their pinned resource map projects, and their descriptions did not say where the other columns of the row can be read.
 
 - **Now:** each description ends with one sentence: `get_dataset_metadata` on the place's `source_dataset` lists the resources, and `read_tabular_resource` returns the full row. The projected fields are unchanged and no copy of the other columns is added.
-- **Schema change:** the three descriptions grow by 165 bytes each; the size budgets of the three programs that serve them rose with a dated entry in `docs/01-program/COMPATIBILITY.md`.
+- **Schema change:** the three descriptions grow by 165 bytes each; the size budgets of `tn-opendata-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` rose with a dated entry in `docs/01-program/COMPATIBILITY.md`.
 - The choice is decision 10 of ADR-0002; the limit is listed in `docs/04-ops-reference/KNOWN-LIMITATIONS.md`.
 
 ### Changed — one table decides which tool reads a resource (#266)
