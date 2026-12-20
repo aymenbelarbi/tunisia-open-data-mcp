@@ -85,6 +85,12 @@ Shape: `single-entity` takes one identifier or none; `several-identifiers` takes
 
 No tool is unbounded.
 
+## What stays open
+
+- **Latency.** The counts here are requests, not time. What each tool costs in time on the recorded fixtures is in [`PERFORMANCE.md`](../../04-ops-reference/PERFORMANCE.md); latency to a live portal is not measured, because no test reaches one.
+- **Target numbers.** The caps are the ones the code enforces. The owner can set different ones, and each change is made in the table, the test and the reference together. The fan-out budgets belong to the decision of [#144](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/144).
+- **Typical workflows.** How many client calls a multi-entity question needs today is not measured. It waits for the client evaluation (epic #83).
+
 ## Consequences and trade-offs
 
 - A client that wants metadata for ten datasets makes ten calls. The calls are independent, run in parallel in a client, and each is cached.
