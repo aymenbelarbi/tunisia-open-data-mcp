@@ -409,7 +409,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Known limitations](docs/04-ops-reference/KNOWN-LIMITATIONS.md) | What does not work, with the measurement behind each limit |
 | | [Troubleshooting](docs/06-runbooks/troubleshooting.md) | From a symptom to its fix, and where each assistant keeps the server's log |
 | | [Bundles](docs/04-ops-reference/BUNDLES.md), [table preview](docs/04-ops-reference/TABLE-PREVIEW.md) | Installing from a `.mcpb` file; the sortable table an assistant with MCP Apps shows |
-| | [Examples](examples/README.md): [Claude Desktop](examples/claude-desktop/), [Cursor](examples/cursor/), [any stdio client](examples/generic-stdio/), [command line](examples/cli/), [hosted](examples/hosted/), [a first prompt](examples/prompts/flagship-path.md) | A configuration file for each assistant, requests to send by hand, a server behind a proxy, a prompt to start from |
+| | [Examples](examples/README.md): [Claude Desktop](examples/claude-desktop/), [Claude Code](examples/claude-code/), [Cursor](examples/cursor/), [any stdio client](examples/generic-stdio/), [command line](examples/cli/), [hosted](examples/hosted/), [a first prompt](examples/prompts/flagship-path.md) | A configuration file for each assistant, requests to send by hand, a server behind a proxy, a prompt to start from |
 | **Run a server for other people** | [Deployment](docs/04-ops-reference/DEPLOYMENT.md) | Installing and running, every environment variable, remote mode |
 | | [Operations](docs/04-ops-reference/OPERATIONS.md) | The standing practice after deployment, and where each topic lives |
 | | [Observability](docs/04-ops-reference/OBSERVABILITY.md) | Logs, metrics and which signal to alert on |
