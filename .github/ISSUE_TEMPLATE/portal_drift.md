@@ -1,6 +1,6 @@
 ---
 name: Portal drift
-about: An upstream portal changed — moved endpoint, altered schema, vanished resource
+about: An upstream portal changed (moved endpoint, altered schema, vanished resource)
 title: "[drift] "
 labels: ["portal-drift", "area:ckan", "type:bug", "blocked:upstream"]
 ---
@@ -31,7 +31,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' "https://..."
 
 ## Impact
 
-- [ ] A tool returns wrong data (**highest severity** — worse than an outage)
+- [ ] A tool returns wrong data (highest severity, worse than an outage)
 - [ ] A tool errors
 - [ ] A cache or resource map is stale
 - [ ] Docs only
