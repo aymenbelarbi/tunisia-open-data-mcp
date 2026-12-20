@@ -182,7 +182,7 @@ conformance test that fails when the line that sets it is removed:
   19,553 to 20,300 bytes; its budget rose from 19,650 to 20,400. 2026-12-19, #257: the script labels `title_ar_script` and
   `notes_ar_script` and the reworded descriptions take the bundled server to 94,557 bytes and the
   other five affected programs by 16 to 57 bytes over their budgets; the budgets rose by 50 to 120
-  bytes above that. Earlier raises, each with its
+  bytes above that. 2026-12-20, #343: one sentence on each of the three place tools names the tools that return the full source row (165 bytes a tool), taking `tn-opendata-mcp` to 95,052, `tn-transport-mcp` to 60,709 and `tn-openculture-mcp` to 60,748 bytes; their budgets rose by 91 to 102 bytes above that. Earlier raises, each with its
   measurement, are in the comment above `LIST_BUDGET`.
 
 ## Paging

@@ -324,6 +324,14 @@ catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Ag
 better at 62%. Tools must check per resource and degrade to file reading or a download
 link. PDFs are read by `read_pdf_resource`; see above for the scans that cannot be.
 
+### Place results keep five columns of the source row
+`find_cultural_sites`, `find_cultural_events` and `find_transport_stops` return the columns that
+the pinned resource map names (name, latitude, longitude, venue, category) and the dataset the row
+came from. Other columns of the row, such as opening hours, are not returned. To read the full
+row, call `get_dataset_metadata` on the place's `source_dataset` to list its resources, then
+`read_tabular_resource` on the resource (decision 10 of
+[ADR-0002](../05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md)).
+
 ### A single-portal binary still lists every portal in the `portal` argument
 
 `tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` serve one

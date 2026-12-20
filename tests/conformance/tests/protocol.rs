@@ -869,15 +869,20 @@ fn differences(
 /// (`tn-interieur-mcp`), 74,553 (`tn-agridata-mcp`), 50,479 (`tn-datagovtn-mcp`), 60,544
 /// (`tn-transport-mcp`) and 60,418 (`tn-openculture-mcp`); their budgets rose by 50 to 120
 /// bytes above that. The dated entry is in `docs/01-program/COMPATIBILITY.md`.
+///
+/// Raised again for #343: each place tool (`find_cultural_sites`, `find_cultural_events`,
+/// `find_transport_stops`) gains one sentence naming the tools that return the full source row,
+/// 165 bytes a tool. 95,052 bytes (`tn-opendata-mcp`), 60,709 (`tn-transport-mcp`) and 60,748
+/// (`tn-openculture-mcp`); their budgets rose by 91 to 102 bytes above that.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 94_650),
+    ("tn-opendata-mcp", 95_150),
     ("tn-ins-mcp", 24_100),
     ("tn-environnement-mcp", 12_350),
     ("tn-interieur-mcp", 20_500),
     ("tn-agridata-mcp", 74_650),
     ("tn-datagovtn-mcp", 50_600),
-    ("tn-transport-mcp", 60_650),
-    ("tn-openculture-mcp", 60_500),
+    ("tn-transport-mcp", 60_800),
+    ("tn-openculture-mcp", 60_850),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

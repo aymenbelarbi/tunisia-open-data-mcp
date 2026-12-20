@@ -383,7 +383,7 @@ impl CkanMcpServer {
         description = "Find Tunisian museums, classified monuments, archaeological sites and \
             regional libraries by name or near a point, with coordinates. Reads five pinned \
             resources on the culture portal — 1,452 rows surveyed on 2026-08-03 — rather than returning \
-            datasets to search yourself. That count is rows surveyed, not rows mapped: a row with no usable name or coordinates is left out, so fewer places come back than rows exist, and the omitted rows are counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent."
+            datasets to search yourself. That count is rows surveyed, not rows mapped: a row with no usable name or coordinates is left out, so fewer places come back than rows exist, and the omitted rows are counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row."
     )]
     pub async fn find_cultural_sites(
         &self,
@@ -410,7 +410,7 @@ impl CkanMcpServer {
             category where the portal records them. Reads four pinned resources covering Nabeul, \
             Sousse, Tozeur and a national list. Each row names the dataset it came from, because \
             these cover different years and regions. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_sites for museums and \
-            monuments."
+            monuments. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row."
     )]
     pub async fn find_cultural_events(
         &self,
@@ -466,7 +466,7 @@ impl CkanMcpServer {
             coordinates. Reads five pinned resources on the transport portal — 10,902 stops on \
             2026-08-03 — covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station \
             files. Each row names the dataset it came from, because the resources overlap and \
-            disagree. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat."
+            disagree. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row."
     )]
     pub async fn find_transport_stops(
         &self,
@@ -2263,6 +2263,32 @@ pub(crate) mod tests {
             .collect();
         assert_eq!(first, again);
         assert!(first.contains(&"list_portals".to_owned()));
+    }
+
+    /// #343: a place keeps only the columns its resource map projects, so each place tool
+    /// names the two tools that return the full source row.
+    #[tokio::test]
+    async fn each_place_tool_names_the_tools_that_return_the_full_row() {
+        let server = CkanMcpServer::new("test", Arc::new(PortalRegistry::connect(&[]).await));
+        let mut seen = 0;
+        for tool in server.tool_router.list_all() {
+            if !matches!(
+                &*tool.name,
+                "find_cultural_sites" | "find_cultural_events" | "find_transport_stops"
+            ) {
+                continue;
+            }
+            seen += 1;
+            let description = tool.description.as_deref().unwrap_or_default();
+            for named in [
+                "get_dataset_metadata",
+                "read_tabular_resource",
+                "source_dataset",
+            ] {
+                assert!(description.contains(named), "{}: {description}", tool.name);
+            }
+        }
+        assert_eq!(seen, 3, "the three place tools are served");
     }
 
     #[tokio::test]
