@@ -20,7 +20,7 @@ Every figure on this page was measured on 2026-12-19 on one machine:
 | Memory | 15 GiB |
 | Load | shared: other builds were running on the same cores, so timings are noisy; minimum, median and maximum are given |
 | Build | release profile (`lto = "thin"`, `codegen-units = 1`, `strip = true`) unless a row says debug |
-| Code | commit `e90848a` plus the changes committed as `9344fcf` and `72dbe91`; the release programs were built before `72dbe91`, which does not touch start-up |
+| Code | commit `468a586` plus the changes committed as `1ffc668` and `72135c2`; the release programs were built before `72135c2`, which does not touch start-up |
 | Network | none: portals are sockets on `127.0.0.1` answering from files in the repository, and the release programs run in a network namespace of their own (`unshare -rn`) |
 | Runs | 21 per figure, unless a row says otherwise |
 
@@ -181,7 +181,7 @@ reported: the workspace forbids `unsafe`, so no counting allocator is installed.
 |---|---|---|---|
 | INS coordinates named through a key map, not a walk of the tree per observation (#198) | 640 ms for 14,400 coordinates on 7,361 elements | 0.83 ms | `naming_coordinates_does_not_grow_with_the_dimension` in `crates/tn-ins-client/tests/lookup_cost.rs` |
 | INS search builds match records only for the hits returned, and the accent fold makes one intermediate string (#198) | 23.5 ms, broad query on 7,361 elements | 8.5 ms | figures from the `report` test in `crates/tn-ins-client/tests/lookup_cost.rs`; no ratio guard, because the scan stays linear by design |
-| The label dimensions of a `get_ins_observations` answer are fetched together (`72dbe91`) | 759 ms with a portal holding each label answer 300 ms | 484 ms | `the_dimensions_that_name_coordinates_are_fetched_together` in `tests/conformance/tests/ins_request_checks.rs` |
+| The label dimensions of a `get_ins_observations` answer are fetched together (`72135c2`) | 759 ms with a portal holding each label answer 300 ms | 484 ms | `the_dimensions_that_name_coordinates_are_fetched_together` in `tests/conformance/tests/ins_request_checks.rs` |
 
 The label-dimension figures are a debug build of the conformance test with the delay it sets,
 21 runs each; the request count is unchanged.

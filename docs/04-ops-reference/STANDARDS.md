@@ -6,8 +6,10 @@ about it, and the test that fails if they stop. A row whose proof cannot be name
 `cargo test --workspace --locked` unless the row says otherwise; `./scripts/ci-local.sh` runs them
 all, and is the gate a change must pass.
 
-Specification checked: revision `2026-07-28`, the current revision on modelcontextprotocol.io when
-the page was read on 2026-12-19. The servers answer `initialize` at revisions `2024-11-05` to
+Specification revision: `2026-07-28`, the newest revision that
+[COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support) records. It was not compared with
+the published specification when this page was written, so a revision newer than the one the
+repository records is not covered. The servers answer `initialize` at revisions `2024-11-05` to
 `2025-11-25` and the stateless `server/discover` handshake of `2026-07-28`; the full feature table
 is in [COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support).
 
