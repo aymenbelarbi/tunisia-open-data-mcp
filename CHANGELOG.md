@@ -219,6 +219,51 @@ The INS catalogue gives each cube a first and a last year. When only one of the 
 - **Why.** `indicators` was the only list argument of any tool and had no count cap; only the response-size refusal bounded it.
 - **What a caller sees.** The input schema now states `maxItems: 20` for `indicators`. A longer list is refused before the portal is asked anything, with the count and the cap, and a suggestion to split the keys over several calls. The value is a cautious choice; reconsider it if the offline measurements (#147) show another number is better.
 
+### Performance budgets with guards, and a page mapping each standard to its proof (#457)
+
+The release programs' size, start-up, tool-list bytes and memory, the readers' parse throughput, upstream requests per call and the structured-output schemas are now held by budgets that tests check. `docs/04-ops-reference/PERFORMANCE.md` lists each figure with its date, machine, method, budget and the test that holds it. The new `docs/04-ops-reference/STANDARDS.md` maps each MCP standard the servers meet to the test that proves it and lists what is not proven. The label dimensions of an INS observation answer are fetched together, not in turn.
+
+### Changed — `get_ins_observations` names large answers in under a millisecond, and `search_ins_indicators` is about three times faster (#198)
+
+Naming the coordinates of an observation answer walked the whole dimension tree once per observation. On a 7,361-element dimension, the size of the live indicator dimension, a 14,400-coordinate answer spent about 640 ms there, on one worker and without yielding. A key map built once per dimension now does it in under a millisecond (0.83 ms at the median, release build, shared machine).
+
+- **Search:** `search_ins_indicators` builds a full match only for the hits it returns, and the accent fold allocates less. A broad query on a 7,361-element tree went from 23.5 ms to 8.5 ms at the median. Results, their order and `total_matched` are unchanged.
+- **Decision:** search stays a scan of the cached dimension; at 8.5 ms it is not a material share of a statistics-portal call. The figures, the method and the guard are in `docs/04-ops-reference/PERFORMANCE.md`.
+
+### Changed — Every tool states the most upstream requests one call makes, and a test counts them (#362, #113)
+
+- **Why.** Nothing counted the requests a call makes, and `find_taxi_lines` read one file per line file the portal lists, with no bound.
+- **What a caller sees.** `docs/04-ops-reference/TOOL-REFERENCE.md` has a section "Requests per call" with the ceiling and failure behaviour of every tool, and ADR-0015 records the decision for #113: no tool gains a list of identifiers and no composite tool is added. `find_taxi_lines` now reads at most 40 line files and names the files it did not read in a `partial_coverage` caveat; today's portal has 21 files, so no answer changes. Tests call each tool against a counting local server and compare with `tests/conformance/golden/request-ceilings.txt`.
+
+### Added — Tool errors name the portals to try and the delay a portal asked for; a cut error message says so (#155)
+
+- **Why.** A model learned which portal to try, or how long to wait, only by reading a sentence, and a message cut at the 4,000-character budget looked complete.
+- **What a caller sees.** An error payload (the text block and `_meta["tn-gov-data/error"]`) may carry two new optional fields. `alternative_portals` lists the ids of the other portals that answered their last check, the national catalog first, on a `portal_unavailable` error; it is absent when none is reachable and for the shortcuts, which have no other portal to try. `retry_after_seconds` is the delay a rate-limited portal stated, in whole seconds; it is absent when the portal stated none. A `message` or `suggestion` that was cut at 4,000 characters ends in ` [… truncated]`, within that limit. Nothing else in an error changes.
+
+### A client that stops reading progress notifications no longer holds a call past its deadline (#180)
+
+A client that asked for progress and then stopped reading could stall the write of a notification, and the call, its deadline and its cancellation were not checked while the write waited. Each progress write now takes at most two seconds; after that the call carries on without further notifications and ends at its deadline or cancellation.
+
+### Changed — a long-running CKAN client re-probes its portal, and a dropped probe frees its slot (#281)
+
+A CKAN server kept the capability list it detected at connect for the life of the process, so a portal that gained or lost the DataStore after start was misjudged until a restart.
+
+- **Now:** a call that depends on a capability asks the portal's `status_show` again when the last probe is an hour old, or five minutes old after the portal rejected a call or the list says the capability is missing. One probe runs at a time and the list is replaced as a whole. A failed probe keeps the previous list and logs a warning.
+- **A probe that finds a different list** updates what `list_portals` reports and counts as `ckan_capabilities_changed`.
+- **A call dropped while it probes** no longer blocks later probes.
+- The rule is in `docs/04-ops-reference/OBSERVABILITY.md` under "Capability refresh while running".
+
+### Documented — an HTTP proxy variable bypasses the public-address check, and the server warns when one is set (#287)
+
+The address guard resolves a portal's name itself. With `HTTP_PROXY`, `HTTPS_PROXY` or `ALL_PROXY` set, the proxy resolves it instead, so the guard does not run. A test now measures this against local stubs.
+
+- **Now:** a server that starts with a proxy variable set logs a warning that names the variable. Proxy support stays, because some deployments need it.
+- The allowlist still applies to every name and redirect hop, and TLS is still verified. The finding is in `docs/01-program/SECURITY-MODEL.md`; `docs/04-ops-reference/DEPLOYMENT.md` says how to deploy with a proxy.
+
+### Added — every server program answers `--version` and `--help` (DOC-27, #451)
+
+A server started with `--version` or `--help` used to wait on stdin as if an assistant had connected. All eight programs now print their version or a short usage text and exit, without serving. `README.md`, `DEPLOYMENT.md`, the troubleshooting runbook and the bug-report template say so.
+
 ## v1.7.0 — 2026-12-19
 
 A minor version: one tool gains a table preview for assistants that support MCP Apps. No tool was renamed or removed, and no result changed.
