@@ -18,7 +18,7 @@ committed and neither is a project directory.
 
 The highest-visibility files stay in the repository root: `README.md`, `LICENSE`,
 `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CODEOWNERS`,
-`Claude.md`, `.gitignore`, `.editorconfig`. Everything else that is design, specification,
+`CLAUDE.md`, `.gitignore`, `.editorconfig`. Everything else that is design, specification,
 build, operations or reference material lives under `docs/`.
 
 ## Where the docs layout is listed

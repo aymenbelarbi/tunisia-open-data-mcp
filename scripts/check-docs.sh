@@ -17,13 +17,13 @@ err() {
   fail=1
 }
 
-# --- 1. Every canonical spec named in Claude.md must exist -------------------
+# --- 1. Every canonical spec named in CLAUDE.md must exist -------------------
 echo "==> Canonical spec files"
 while IFS= read -r spec; do
   if [ ! -f "docs/02-server-specs/$spec" ]; then
-    err "Claude.md names docs/02-server-specs/$spec but it does not exist"
+    err "CLAUDE.md names docs/02-server-specs/$spec but it does not exist"
   fi
-done < <(grep -oE 'MCP-[0-9]{2}-[a-z0-9-]+\.md' Claude.md | sort -u)
+done < <(grep -oE 'MCP-[0-9]{2}-[a-z0-9-]+\.md' CLAUDE.md | sort -u)
 
 # --- 2. No committed doc may be an empty stub -------------------------------
 # A heading and nothing else is worse than no file: the index promises content
@@ -59,7 +59,7 @@ MARKER='refuted-endpoint-documented'
 echo "==> Refuted endpoints"
 check_refuted() { # <extended regex> <name shown> <why>
   local hits
-  hits=$(grep -rIlE -- "$1" docs/ Claude.md 2>/dev/null || true)
+  hits=$(grep -rIlE -- "$1" docs/ CLAUDE.md 2>/dev/null || true)
   for f in $hits; do
     grep -q "$MARKER" "$f" && continue
     err "refuted endpoint '$2' ($3) referenced in $f without the '$MARKER' marker"
@@ -123,7 +123,7 @@ while IFS= read -r file; do
 done < <(find . -name '*.md' -not -path './target/*' -not -path './.git/*' -not -path '*/node_modules/*')
 
 # --- 7. Derived inventory regions must be current ----------------------------
-# `Claude.md` says documents repeating the tree "must be regenerated from the
+# `CLAUDE.md` says documents repeating the tree "must be regenerated from the
 # tree, never edited by hand". For the whole life of the repository nothing
 # regenerated anything, so the rule was intent with no enforcement and the
 # documents drifted. This is the enforcement; `regenerate-inventories.sh` is the

@@ -134,7 +134,7 @@ the current facts.
 | Document | What it answers |
 |---|---|
 | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | The rules a change follows, the commands to run, and what a tool change touches. |
-| [`Claude.md`](../../Claude.md) | The documentation layout, the writing and evidence rules, and which document wins a conflict. |
+| [`CLAUDE.md`](../../CLAUDE.md) | The documentation layout, the writing and evidence rules, and which document wins a conflict. |
 | [`TESTING-STRATEGY.md`](../01-program/TESTING-STRATEGY.md) | What is tested where, and what the opt-in live tests are for. |
 | [`local-gate.md`](../06-runbooks/local-gate.md) | The local run that decides a merge, and what replaces each workflow. |
 | [`after-pushing.md`](../06-runbooks/after-pushing.md) | The check to make before pushing, and what a local run cannot see. |
@@ -162,7 +162,7 @@ longer exists. Each stays readable in git history with the command shown.
 | `docs/09-archive/` | Archived build notes nothing linked to. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/09-archive/` (lists the files) |
 | `docs/MCP-Server-Engineering-Handbook.md` | A generic MCP handbook with unresolved citation markers, not about this product. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/MCP-Server-Engineering-Handbook.md` |
 | `docs/00-index/Documentation-Tree-Summary.md` | A partial index; this file is the only index. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/00-index/Documentation-Tree-Summary.md` |
-| `docs/00-index/00-MCP-FAMILY-MANIFEST.md` | A partial index; its rules are now stated in `Claude.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/00-index/00-MCP-FAMILY-MANIFEST.md` |
+| `docs/00-index/00-MCP-FAMILY-MANIFEST.md` | A partial index; its rules are now stated in `CLAUDE.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/00-index/00-MCP-FAMILY-MANIFEST.md` |
 | `docs/01-program/README.md` | A partial index of the program documents. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/01-program/README.md` |
 | `docs/04-ops-reference/COMPATIBILITY.md` | A pointer to `docs/01-program/COMPATIBILITY.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/04-ops-reference/COMPATIBILITY.md` |
 | `docs/07-reference/data-model-catalog.md` | A pointer to `DATA-MODEL-REFERENCE.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/data-model-catalog.md` |

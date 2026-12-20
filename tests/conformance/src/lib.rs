@@ -86,7 +86,7 @@ pub fn reader_documents() -> Vec<PathBuf> {
         "SECURITY.md",
         "CHANGELOG.md",
         "CODE_OF_CONDUCT.md",
-        "Claude.md",
+        "CLAUDE.md",
     ] {
         out.push(root().join(file));
     }

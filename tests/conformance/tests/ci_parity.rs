@@ -476,7 +476,7 @@ fn the_local_run_covers_the_security_scan_and_is_named_as_the_gate() {
 
     for document in [
         "CONTRIBUTING.md",
-        "Claude.md",
+        "CLAUDE.md",
         ".github/pull_request_template.md",
     ] {
         let text = collapse_whitespace(

@@ -13,7 +13,7 @@ and one is not established (Gemini Enterprise). The OpenAI API guide for remote 
 an `authorization` field it describes as an OAuth access token, which is a request parameter
 for developers and not a connector setting, so it is not a row. A row can be wrong tomorrow:
 where this document and a vendor's current page differ, the page wins, as the latest dated
-observation ([precedence rule](../../Claude.md#precedence-when-documents-disagree), item 2).
+observation ([precedence rule](../../CLAUDE.md#precedence-when-documents-disagree), item 2).
 
 ## What the server needs from a client
 

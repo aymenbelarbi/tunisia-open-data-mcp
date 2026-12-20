@@ -654,7 +654,7 @@ fn every_script_this_repository_names_exists() {
     let root = root();
     let mut sources = Vec::new();
     rust_sources(&root, &mut sources);
-    let docs = ["README.md", "Claude.md", "CONTRIBUTING.md"];
+    let docs = ["README.md", "CLAUDE.md", "CONTRIBUTING.md"];
     for name in docs {
         let path = root.join(name);
         if path.is_file() {
@@ -726,7 +726,7 @@ fn every_script_this_repository_names_exists() {
 fn every_module_path_a_document_names_exists() {
     let root = root();
     let mut docs = Vec::new();
-    for name in ["README.md", "Claude.md", "CONTRIBUTING.md"] {
+    for name in ["README.md", "CLAUDE.md", "CONTRIBUTING.md"] {
         let path = root.join(name);
         if path.is_file() {
             docs.push(path);

@@ -46,7 +46,6 @@ to come back.
 | OA-14 | Set the triage timeline promised in `SECURITY.md` | decision | #68 | A dated promise to vulnerability reporters |
 | OA-15 | Decide whether Windows is a supported platform | decision | #68 | Who owns the Windows tests; OA-36 |
 | OA-16 | Choose the changelog's form | decision | #68 | Shorter release notes, or none of the current work |
-| OA-17 | Decide whether to rename `Claude.md` to `CLAUDE.md` | decision | #68 | Claude Code loading the repository contract by itself |
 | OA-18 | Decide agridata coverage for four subjects | decision | #92 | New search terms or tool descriptions for rain, irrigation, GDA and hill lakes |
 | OA-19 | Choose the guides' languages and appoint an Arabic reviewer | decision | #191, #68 | French and Arabic guides, a three-language glossary, a recorded gallery |
 | OA-20 | Reconsider OAuth 2.1 if a trigger fires | decision | #57, #68 | Clients that accept only OAuth |
@@ -493,17 +492,6 @@ Once you choose, the agent reshapes the changelog and the release-notes script t
 
 From #68, item 12.
 
-### OA-17 Decide whether to rename `Claude.md` to `CLAUDE.md`
-
-Decide whether the repository contract [`Claude.md`](../../Claude.md) is renamed
-`CLAUDE.md`. #68 recorded that Claude Code loads `CLAUDE.md`, so under the current name it
-does not load the file by itself.
-
-Once you decide, the agent renames the file and updates every link to it.
-
-From #68, item 30. The other parts of item 30 are done or no longer apply; see
-[Decisions already taken for you](#decisions-already-taken-for-you).
-
 ### OA-18 Decide agridata coverage for four subjects
 
 For four subjects on the agriculture portal, decide whether to build a shortcut, route the
@@ -947,6 +935,7 @@ appear above:
 | 26, new sources | ADR-0001: the seven built sources are the version 1 scope |
 | 27, dates in answers | Every figure and pinned map carries its date |
 | 30, other conventions | The MSRV is 1.89, pull requests are the workflow, the fuzz crate exists, and the drift footer is gone |
+| 30, the name of the repository contract | Renamed [`CLAUDE.md`](../../CLAUDE.md) on 2026-12-20, so that Claude Code loads it by itself (this was OA-17); renaming it back undoes it |
 
 Item 20 is decided in ADR-0001 and ADR-0007 and stays here as OA-20, because #57 asks to
 reconsider it on a trigger.

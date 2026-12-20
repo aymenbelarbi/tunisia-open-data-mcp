@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-Nothing yet.
+### The repository contract is named `CLAUDE.md` (#68)
+
+`Claude.md` is renamed `CLAUDE.md`, and every link, script and test follows. Claude Code loads a file of that name by itself, so an agent session in this repository now starts with the documentation rules. This was item OA-17 of `docs/01-program/OWNER-ACTIONS.md`. It was decided on 2026-12-20 under the owner's delegation and is listed on that page under "Decisions already taken for you". Renaming the file back undoes it.
 
 ## v1.8.0 — 2026-12-20
 
