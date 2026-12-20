@@ -42,6 +42,14 @@ pub enum CkanError {
         source: url::ParseError,
     },
 
+    /// An argument was refused before any request was made: a filter clause with unbalanced
+    /// quotes or brackets, an identifier that is not one (#214).
+    #[error("{what}")]
+    InvalidArgument {
+        /// What was wrong, in words a caller can act on.
+        what: String,
+    },
+
     /// The caller asked for something the portal does not support.
     ///
     /// Notably bulk export: `dcat_json_interface` is installed on three of the four

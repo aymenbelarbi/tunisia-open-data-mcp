@@ -380,6 +380,16 @@ fn metadata_segments(strip: &ElementRef<'_>, icon: &Selector) -> Vec<(String, St
     out
 }
 
+/// Whether `slug` has the shape of a dataset slug: lowercase ASCII letters, digits and
+/// hyphen, not empty. The one definition shared by the listing parser, the client and the
+/// tools, so a search never returns a slug that a get then refuses (#341).
+pub(crate) fn is_dataset_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && slug
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
 /// Parse one listing page into its rows.
 ///
 /// # Errors
@@ -416,6 +426,7 @@ pub fn parse_listing(html: &str) -> Result<Vec<DatasetSummary>, CrawlError> {
     let icon = selector("i")?;
 
     let mut out = Vec::new();
+    let mut dropped = 0_usize;
     for element in document.select(&row) {
         // The title anchor is the first catalog link that is not the export
         // link beside it. `export/` is filtered rather than positionally
@@ -438,6 +449,16 @@ pub fn parse_listing(html: &str) -> Result<Vec<DatasetSummary>, CrawlError> {
         // Discarding it here is what keeps a full crawl at 231 requests rather
         // than 373.
         if slug.contains("/infographie:") || slug.is_empty() {
+            continue;
+        }
+        // A row whose slug is not one is dropped, so a search never returns an id that
+        // `get_interior_dataset` and `fetch` then refuse (#341).
+        if !is_dataset_slug(slug) {
+            tracing::warn!(
+                slug,
+                "skipping a listing row whose slug is not a dataset slug"
+            );
+            dropped += 1;
             continue;
         }
 
@@ -507,7 +528,8 @@ pub fn parse_listing(html: &str) -> Result<Vec<DatasetSummary>, CrawlError> {
         out.push(summary);
     }
 
-    if out.is_empty() {
+    // A page whose every row was dropped for its slug is still a listing, not a redesign.
+    if out.is_empty() && dropped == 0 {
         return Err(CrawlError::ShapeChanged {
             describing: "datasets on a listing page",
             selector: "table.table tr".to_owned(),
@@ -552,7 +574,12 @@ pub struct DataTable {
     /// declared span over the limit, `rowspan="0"`, or a span running past the
     /// last row. The span is clipped, so those rows may be short.
     pub unresolved_rows: Vec<usize>,
-    /// Whether row zero looks like data rather than column names.
+    /// Whether the table has a single row, so that nothing is left once row zero is taken as
+    /// the header.
+    ///
+    /// That is the whole test: `rows.is_empty()`. It does not look at what row zero holds, so
+    /// a table of two or more rows whose first row is data and which has no header row is
+    /// reported as certain (#294). No recorded table has that shape.
     ///
     /// Two sampled tables are a single row whose row zero **is** the data —
     /// `['Différence', '-152', '-21', '-229']`. Emitting that as a header would
@@ -1074,6 +1101,9 @@ impl InterieurClient {
 
     /// Fetch one dataset's page in a chosen locale.
     ///
+    /// The slug is checked against `is_dataset_slug` before any request, so `../x` or
+    /// `a/b` cannot reshape the path.
+    ///
     /// Only reached for the datasets whose French page is a
     /// [`FRENCH_PLACEHOLDER`]; the catalogue this server indexes is the French
     /// one and that is not changed by this method existing.
@@ -1082,6 +1112,13 @@ impl InterieurClient {
     ///
     /// As [`dataset_page`](Self::dataset_page).
     pub async fn dataset_page_in(&self, locale: Locale, slug: &str) -> Result<String, CrawlError> {
+        if !is_dataset_slug(slug) {
+            return Err(CrawlError::InvalidArgument {
+                what: format!(
+                    "`{slug}` is not a dataset slug; they are lowercase letters, digits and hyphens"
+                ),
+            });
+        }
         let url = self
             .root
             .join(&format!("/{}/catalog/{slug}", locale.path()))?;
@@ -1193,6 +1230,52 @@ mod tests {
     fn a_listing_page_yields_ten_datasets() {
         let rows = parse_listing(LISTING).expect("the recorded listing parses");
         assert_eq!(rows.len(), ROWS_PER_PAGE);
+    }
+
+    #[test]
+    fn a_row_whose_slug_is_not_a_slug_is_dropped_from_the_listing() {
+        // The first row's title anchor now points at a path that is not a slug.
+        let bad = LISTING.replacen(
+            "href=\"/fr/catalog/rapport-du-second-trimestre-2022-sur-l-acces-a-l-information\"",
+            "href=\"/fr/catalog/Not_A_Slug\"",
+            1,
+        );
+        assert_ne!(bad, LISTING, "the fixture row to corrupt is present");
+        let rows = parse_listing(&bad).expect("the rest of the page parses");
+        assert_eq!(rows.len(), ROWS_PER_PAGE - 1);
+        assert!(rows.iter().all(|r| is_dataset_slug(&r.slug)));
+    }
+
+    #[test]
+    fn a_page_whose_every_slug_is_refused_is_empty_not_a_changed_shape() {
+        let bad = LISTING.replace("href=\"/fr/catalog/", "href=\"/fr/catalog/Not_A_Slug/");
+        let rows = parse_listing(&bad).expect("a listing whose rows were all dropped");
+        assert!(rows.is_empty());
+    }
+
+    #[test]
+    fn the_slug_rule_refuses_what_could_reshape_a_path() {
+        for bad in ["", "../x", "a/b", "A", "a b", "a%2Fb", "a?x=1", "é"] {
+            assert!(!is_dataset_slug(bad), "`{bad}`");
+        }
+        assert!(is_dataset_slug("rapport-2022-a"));
+    }
+
+    #[tokio::test]
+    async fn dataset_page_in_refuses_a_bad_slug_without_a_request() {
+        // A client pointed at nothing reachable: were a request made, the failure would be
+        // `Http`, not `InvalidArgument`.
+        let client = InterieurClient::new().expect("client builds");
+        for bad in ["../x", "a/b", ""] {
+            let err = client
+                .dataset_page_in(Locale::French, bad)
+                .await
+                .expect_err("refused");
+            assert!(
+                matches!(err, CrawlError::InvalidArgument { .. }),
+                "`{bad}`: {err}"
+            );
+        }
     }
 
     #[test]
@@ -1475,6 +1558,31 @@ mod tests {
         // empty here rather than becoming `column_3`.
         assert!(table.rectangular, "the recorded table is rectangular");
         assert!(!table.header_is_uncertain);
+    }
+
+    /// What `header_is_uncertain` tests is a single row, and nothing else (#294): the same
+    /// first row is flagged alone and not flagged once a second row follows it.
+    #[test]
+    fn header_uncertainty_is_exactly_the_single_row_condition() {
+        let page = |body: &str| {
+            format!(
+                "<html><body><div class=\"datas\"><table id=\"datatable1\">{body}</table>\
+                 </div></body></html>"
+            )
+        };
+        let one = "<tr><td>Différence</td><td>-152</td><td>-21</td></tr>";
+        let single = parse_detail(&page(one), "synthetic", &base()).expect("parses");
+        let table = single.tables.first().expect("a table");
+        assert!(table.rows.is_empty() && table.header_is_uncertain);
+
+        let two = format!("{one}<tr><td>Total</td><td>-5</td><td>-6</td></tr>");
+        let multi = parse_detail(&page(&two), "synthetic", &base()).expect("parses");
+        let table = multi.tables.first().expect("a table");
+        assert_eq!(table.rows.len(), 1);
+        assert!(
+            !table.header_is_uncertain,
+            "a headerless two-row table is outside the check, as the field's documentation says"
+        );
     }
 
     /// Column names in a `<thead>` are column names, not the first row of data.

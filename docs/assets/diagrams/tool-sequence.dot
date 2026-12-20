@@ -1,0 +1,24 @@
+// title: The usual sequence of tools
+// alt: The assistant starts with list_portals when it does not know where to look, then finds a dataset with search_tunisian_open_data and reads its description with get_dataset_metadata. If the portal keeps the rows in its database, query_tabular_dataset filters them there. Usually it does not, and the resource is a file: read_tabular_resource downloads and reads a spreadsheet or CSV file, and read_pdf_resource reads a PDF that has a text layer. Every result carries the data, its source, the terms the source states and the caveats.
+digraph tool_sequence {
+  // @style
+  rankdir=TB;
+  nodesep="0.2";
+
+  portals [kind=step label=<<code>list_portals</code><BR/><small>which portals answer,<BR/>what each holds</small>>];
+  search  [kind=step label=<<code>search_tunisian_open_data</code><BR/><small>find a dataset</small>>];
+  meta    [kind=step label=<<code>get_dataset_metadata</code><BR/><small>its files, formats, licence</small>>];
+  q       [kind=decision label=<Does the portal keep the rows<BR/>in its database?>];
+  query   [kind=step label=<<code>query_tabular_dataset</code><BR/><small>filter, sort, page</small>>];
+  read    [kind=step label=<<code>read_tabular_resource</code><BR/><small>XLSX, XLS, CSV or TSV file</small>>];
+  pdf     [kind=step label=<<code>read_pdf_resource</code><BR/><small>PDF with a text layer</small>>];
+  result  [kind=ok label=<<B>A result</B><BR/><small>data, source, terms, caveats</small>>];
+
+  { rank=same; portals -> search -> meta; }
+  meta -> q;
+  q -> query [label="yes"];
+  q -> read [label="no: a file\n(the usual case)"];
+  q -> pdf [label="no: a PDF"];
+  { rank=same; query; read; pdf; }
+  query -> result; read -> result; pdf -> result;
+}

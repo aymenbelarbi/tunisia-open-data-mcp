@@ -63,7 +63,7 @@ whatever the host.
 **It reaches further than those two portals.** The national catalog is HTTPS but harvests
 the sector portals, so a resource listed on `catalog.data.gov.tn` frequently downloads
 from `http://www.openculture.gov.tn/…`. A caller reading a file from the "secure" portal
-can therefore still be reading it in the clear. `read_tabular_resource` reports the host
+can therefore still be reading it in the clear. Since 2026-08-03 `read_tabular_resource` reports the host
 it fetched, not the portal that listed the resource: see
 [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md) § Transport confidentiality for
 the defect this corrects and how it is now prevented.
@@ -109,6 +109,11 @@ Transport's `taxis-collectifs` consumed its header row as a column name, so the 
 a full line of text and the table is a single-column dump. Header detection must be
 heuristic and must report low confidence rather than emitting garbage. **It affects all twenty
 resources, not one**; see below.
+
+On the interior portal's detail pages the `uncertain_header` caveat fires for a table with a
+single row, where nothing is left once row zero is read as the header (#294). A table of two or
+more rows whose first row is data and which has no header row is not flagged; no recorded table
+has that shape.
 
 Openculture has a field id containing a stray space (`Nombre_de _emprunteurs`): field ids
 must be used verbatim, never reconstructed.
@@ -194,6 +199,18 @@ has not been measured; see `docs/05-architecture/ins-request-checks.md`.
 
 The same API also disagrees with itself about where `SourceId` goes: an *attribute* of
 `<QueryMessage>` for `GetData`, a *child element* for `GetDimensionElements`.
+
+### Free text in a catalogue search reaches Solr as query syntax
+
+`search_tunisian_open_data` (and the `find_*` tools, which search the same way) send the model's
+`query` to the portal's Solr index as written, so `AND`, `OR`, a leading `-` and quotation marks
+act as operators. Whether plain words should be escaped by default, with the operators behind an
+explicit mode, is not decided; `SearchQuery::solr_text` in `tn-ckan-client` is the one named way
+to send raw text, and a unit test pins that it is sent unchanged. Filter clauses are not free
+text: each goes through `FilterClause::new`, which refuses unbalanced quotes and brackets, and
+`facet.field` is written as JSON. `query_tabular_dataset` checks `sort` and `fields` against the
+resource's own columns before it sends the query, at the cost of one extra DataStore request when
+either is given; a column the portal added a moment ago may be refused until the next call.
 
 ## Coverage limitations
 
@@ -450,6 +467,15 @@ taxi lines [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md) cites, and the 136-dataset c
 2026-10-05. `portal-drift.yml` counts the weeks in #66 and from the third labels the issue P1; it needs a
 runner, so until Actions runs again the count moves when someone runs the live suites
 ([`incident-response.md`](../06-runbooks/incident-response.md)).
+
+### MCP-03 INS — refused every request from the development network on 2026-12-11
+
+On **2026-12-11** every INS operation answered `IncorrectRequest` from this project's
+development network, and the portal's home page answered 403, while the weekly run of
+2026-12-07 had read data from GitHub's runners. Either INS changed its API or it treats some
+networks differently; the record does not settle which, and the client was not changed.
+Until a later run decides it, `get_ins_observations` may answer `upstream_rejected`
+([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 2).
 
 ### MCP-08 industrie — dead
 **HTTP 503 on every path**, with a 798-byte generic maintenance page: no `<title>`, no

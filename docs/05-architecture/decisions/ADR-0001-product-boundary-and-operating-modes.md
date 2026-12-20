@@ -8,23 +8,23 @@
 | Date | 2026-12-12 |
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Product Owner |
-| Questions | [Q001](../audit-2026-12/01-product-boundary-and-value-proposition.md#q001), [Q002](../audit-2026-12/01-product-boundary-and-value-proposition.md#q002), [Q003](../audit-2026-12/01-product-boundary-and-value-proposition.md#q003), [Q004](../audit-2026-12/01-product-boundary-and-value-proposition.md#q004), [Q005](../audit-2026-12/01-product-boundary-and-value-proposition.md#q005), [Q006](../audit-2026-12/01-product-boundary-and-value-proposition.md#q006), [Q007](../audit-2026-12/01-product-boundary-and-value-proposition.md#q007), [Q021](../audit-2026-12/03-source-integration-and-data-acquisition.md#q021), [Q090](../audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q090), [Q095](../audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q095), [Q100](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q100), [Q101](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q101), [Q102](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q102) |
+| Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q001, Q002, Q003, Q004, Q005, Q006, Q007, Q021, Q090, Q095, Q100, Q101, Q102 |
 | Decision issue | [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109) Decide the product definition, derived-value boundary rule, source scope and extension model |
 
 ## Context and problem
 
 The repository ships read-only MCP (Model Context Protocol) servers that fetch Tunisian government data from public portals at call time and hand it to an AI assistant, which writes the answer. The README states this division of labour directly (`README.md:158-168`). Every structured tool result is a `ResultEnvelope` with `data`, `source`, `caveats` and `warnings` (`crates/tn-mcp-common/src/envelope.rs:300-318`). The server advertises the tools capability only (`crates/tn-mcp-common/src/identity.rs:96`). General tools work on any configured CKAN portal (CKAN is the open-data catalogue software behind four of the sources), and nine tools are bound to one named portal in `PORTAL_TOOLS` (`crates/tn-ckan-server/src/server.rs:236-246`). Two operating modes exist: standard input and output (stdio) by default, and Streamable HTTP ("remote mode") selected by configuration, guarded by a shared bearer token or an explicit public mode (`crates/tn-mcp-remote/src/auth.rs:40-54`, `docs/01-program/TRANSPORTS.md:28-37`).
 
-What is missing is a recorded product definition. No document names the primary consumer, the unit of value, the in-scope and out-of-scope workflows, or the rule separating source-faithful values from derived ones ([Q001](../audit-2026-12/01-product-boundary-and-value-proposition.md#q001), [Q003](../audit-2026-12/01-product-boundary-and-value-proposition.md#q003), [Q005](../audit-2026-12/01-product-boundary-and-value-proposition.md#q005)). Values are kept verbatim by documented per-case choices (climate units in `docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-126`; no normalisation across the Interior ministry's datasets in `docs/01-program/COMPATIBILITY.md:530-536`), while distances, the merged administrative hierarchy and assembled statistics series are derived, and nothing in the envelope says which is which ([Q006](../audit-2026-12/01-product-boundary-and-value-proposition.md#q006), [Q007](../audit-2026-12/01-product-boundary-and-value-proposition.md#q007)). The source set is compiled in and new sources are an open owner question (item 26 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68); [Q021](../audit-2026-12/03-source-integration-and-data-acquisition.md#q021)). Which clients are v1 targets is open (item 29 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68); [Q090](../audit-2026-12/08-mcp-protocol-client-interoperability-and-developer-experience.md#q090)), and so is whether third parties may extend the product ([Q101](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q101), [Q102](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q102)).
+What is missing is a recorded product definition. No document names the primary consumer, the unit of value, the in-scope and out-of-scope workflows, or the rule separating source-faithful values from derived ones (Q001, Q003, Q005). Values are kept verbatim by documented per-case choices (climate units in `docs/04-ops-reference/KNOWN-LIMITATIONS.md:113-126`; no normalisation across the Interior ministry's datasets in `docs/01-program/COMPATIBILITY.md:530-536`), while distances, the merged administrative hierarchy and assembled statistics series are derived, and nothing in the envelope says which is which (Q006, Q007). The source set is compiled in and new sources are an open owner question (item 26 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68); Q021). Which clients are v1 targets is open (item 29 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68); Q090), and so is whether third parties may extend the product (Q101, Q102).
 
 The problem this record addresses: the coherent behaviour of the code is precedent, not a stated rule, so roadmap items in [#80](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/80) and [#82](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/82) have no criterion for what belongs in the product.
 
 ## Decision drivers
 
-- A stated criterion for admitting new sources, tools and capabilities, so that growth is chosen rather than accidental ([R-15](../audit-2026-12/architecture-risk-register.md#r-15)).
+- A stated criterion for admitting new sources, tools and capabilities, so that growth is chosen rather than accidental (R-15).
 - Preservation of what the code already does well: provenance on every structured answer, no write path, verbatim source values where they are ambiguous.
-- Clarity for consumers about which values are source facts and which are calculated or merged ([Q007](../audit-2026-12/01-product-boundary-and-value-proposition.md#q007)).
-- A bounded support promise: which operating modes and which clients the project commits to test ([R-21](../audit-2026-12/architecture-risk-register.md#r-21)).
+- Clarity for consumers about which values are source facts and which are calculated or merged (Q007).
+- A bounded support promise: which operating modes and which clients the project commits to test (R-21).
 - The project's security stance that portal hostnames are a security control and are not runtime configuration (`docs/01-program/COMPATIBILITY.md:328-334`).
 
 ## Constraints and requirements
@@ -40,7 +40,7 @@ The problem this record addresses: the coherent behaviour of the code is precede
 
 - Gains: matches the code, so the cost is mostly writing it down; keeps the stateless, read-only design; keeps the evidence-gated tool ledger in `docs/01-program/COMPATIBILITY.md` meaningful.
 - Costs: cross-source questions remain the client's job; the product competes on breadth and honesty rather than on analysis.
-- Proposed as the default for the owner to confirm, because it requires no architectural change and the answer records for [Q001](../audit-2026-12/01-product-boundary-and-value-proposition.md#q001) and [Q005](../audit-2026-12/01-product-boundary-and-value-proposition.md#q005) describe it as the de facto product.
+- Proposed as the default for the owner to confirm, because it requires no architectural change and the answer records for Q001 and Q005 describe it as the de facto product.
 
 **Option B: normalised cross-portal data service.** Add a shared reference layer and normalised views, so one question can span sources.
 
@@ -65,7 +65,7 @@ Operating modes, considered separately:
 - Keep both stdio and remote mode, with stdio as the default (current behaviour). Proposed.
 - Keep the single-portal binaries beside the bundled server. Current behaviour after item 17 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) was acted on; whether an aggregated default server replaces them is item 18 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) and stays with the owner.
 
-Extension model ([Q101](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q101), [Q102](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q102)):
+Extension model (Q101, Q102):
 
 - Composition at the MCP layer: third parties publish their own servers following the envelope, caveat and identifier conventions. Proposed by the answer records; costs a published external conformance profile that becomes a compatibility surface.
 - In-process plugins: rejected in the answer records because they would share an address space with the sanitisers and the host allowlist.
@@ -119,7 +119,7 @@ Positive:
 Negative:
 
 - A written boundary makes some future requests explicit refusals rather than quiet additions.
-- The value-class marker changes the tools-as-API contract; under `docs/01-program/COMPATIBILITY.md:149-185` an added optional field is a minor change, but it must be applied consistently across server families whose dispatch and envelope code is copied ([TD-022](../audit-2026-12/tech-debt-register.md#td-022)).
+- The value-class marker changes the tools-as-API contract; under `docs/01-program/COMPATIBILITY.md:149-185` an added optional field is a minor change, but it must be applied consistently across server families whose dispatch and envelope code is copied (TD-022).
 - Choosing composition for extensions creates a published conformance profile that must be versioned ([ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md)).
 
 ## Affected components, contracts, questions and data domains
@@ -152,6 +152,6 @@ Negative:
 ## Related work
 
 - Gaps: [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#184](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/184), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#110](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/110), [#110](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/110), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109), [#109](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/109).
-- Risks: [R-15](../audit-2026-12/architecture-risk-register.md#r-15), [R-21](../audit-2026-12/architecture-risk-register.md#r-21).
+- Risks: R-15, R-21.
 - Existing issues: [#67](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/67), [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68), [#80](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/80), [#82](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/82).
 - Related records: [ADR-0002](ADR-0002-canonical-data-model-and-semantic-layer.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md), [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md), [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md).

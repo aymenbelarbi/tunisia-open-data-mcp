@@ -254,24 +254,33 @@ impl CkanClient {
         &self,
         query: &SearchQuery,
     ) -> Result<PackageSearchResult, CkanError> {
+        query.check()?;
         let owned = query.params();
         let params: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
         self.call("package_search", &params).await
     }
 
-    /// `package_show` — full metadata for one dataset.
+    /// `package_show` — full metadata for one dataset, by name or UUID.
+    ///
+    /// The id is checked before any request, so it cannot reshape the path or the query.
     ///
     /// # Errors
-    /// See [`CkanError`].
+    /// [`CkanError::InvalidArgument`] for an id that is neither a CKAN name nor a UUID;
+    /// otherwise see [`CkanError`].
     pub async fn package_show(&self, id: &str) -> Result<Package, CkanError> {
+        checked_id(tn_mcp_security::validate::ckan_name_or_uuid(id))?;
         self.call("package_show", &[("id", id)]).await
     }
 
     /// `resource_show` — metadata for one resource, including `datastore_active`.
     ///
+    /// The id must be a resource UUID and is checked before any request.
+    ///
     /// # Errors
-    /// See [`CkanError`].
+    /// [`CkanError::InvalidArgument`] for an id that is not a UUID; otherwise see
+    /// [`CkanError`].
     pub async fn resource_show(&self, id: &str) -> Result<crate::models::Resource, CkanError> {
+        checked_id(tn_mcp_security::validate::ckan_uuid(id))?;
         self.call("resource_show", &[("id", id)]).await
     }
 
@@ -334,8 +343,8 @@ impl CkanClient {
                 capability: "datastore_search",
             });
         }
-        let limit = limit.to_string();
-        let offset = offset.to_string();
+        let limit = limit.min(MAX_PAGE_ROWS).to_string();
+        let offset = offset.min(MAX_OFFSET).to_string();
         self.call(
             "datastore_search",
             &[
@@ -631,8 +640,8 @@ impl DatastoreQuery {
     fn params(&self, resource_id: &str) -> Vec<(&'static str, String)> {
         let mut params = vec![
             ("resource_id", resource_id.to_owned()),
-            ("limit", self.limit.to_string()),
-            ("offset", self.offset.to_string()),
+            ("limit", self.limit.min(MAX_PAGE_ROWS).to_string()),
+            ("offset", self.offset.min(MAX_OFFSET).to_string()),
         ];
         if let Some(filters) = self.filters_json() {
             params.push(("filters", filters));
@@ -656,6 +665,13 @@ impl DatastoreQuery {
     }
 }
 
+/// Turn a validator's refusal into the client's own error.
+fn checked_id(checked: Result<&str, tn_mcp_security::SecurityError>) -> Result<(), CkanError> {
+    checked.map(|_| ()).map_err(|e| CkanError::InvalidArgument {
+        what: e.to_string(),
+    })
+}
+
 #[cfg(test)]
 mod query_tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
@@ -667,6 +683,17 @@ mod query_tests {
             .iter()
             .find(|(k, _)| *k == key)
             .map(|(_, v)| v.as_str())
+    }
+
+    #[test]
+    fn paging_values_are_clamped_to_the_documented_maxima() {
+        let params = DatastoreQuery::new(u32::MAX).offset(u32::MAX).params("r1");
+        assert_eq!(find(&params, "limit"), Some("5000"));
+        assert_eq!(find(&params, "offset"), Some("1000000"));
+        // Values inside the maxima pass through untouched.
+        let params = DatastoreQuery::new(500).offset(31_000).params("r1");
+        assert_eq!(find(&params, "limit"), Some("500"));
+        assert_eq!(find(&params, "offset"), Some("31000"));
     }
 
     #[test]
@@ -714,13 +741,108 @@ mod query_tests {
     }
 }
 
+/// The most rows one request asks a portal for, whatever the caller passed (#213).
+///
+/// Applied to `rows`, `limit` and `facet.limit` where the request is built, so a new caller
+/// of this client cannot ask a portal for an unbounded page. The largest page any tool in
+/// this repository asks for is 2,000 rows (a climate station); a CKAN portal's own ceiling
+/// is 1,000 for `package_search` and 32,000 for `datastore_search`, so a request above the
+/// first is the portal's to trim.
+pub const MAX_PAGE_ROWS: u32 = 5_000;
+
+/// The furthest `start` or `offset` one request asks for, whatever the caller passed.
+///
+/// The largest resource seen on these portals has about 31,000 rows; the cap is thirty
+/// times that, so it never refuses a real page and still bounds a request.
+pub const MAX_OFFSET: u32 = 1_000_000;
+
+/// One Solr filter clause for [`SearchQuery::filter`]: `groups:"agriculture"`,
+/// `spatial_geoName:[* TO *]`.
+///
+/// The only way a filter reaches `fq`. The constructor refuses a clause whose quotes,
+/// parentheses, brackets or braces do not balance, because clauses are joined as
+/// `(a) AND (b)` and one that closes a parenthesis it never opened — `x:y) OR (z:w` —
+/// would widen or break the whole query (#214). A backslash escapes the next character, and
+/// what is inside a quoted phrase is not counted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilterClause(String);
+
+impl FilterClause {
+    /// Validate and wrap a clause.
+    ///
+    /// # Errors
+    ///
+    /// [`CkanError::InvalidArgument`] for an empty clause, a control character, an unclosed
+    /// or stray quote, or a bracket without its partner.
+    pub fn new(clause: impl Into<String>) -> Result<Self, CkanError> {
+        let clause = clause.into();
+        let refuse = |why: &str| {
+            Err(CkanError::InvalidArgument {
+                what: format!("the search filter {clause:?} is refused: {why}"),
+            })
+        };
+        if clause.trim().is_empty() {
+            return refuse("it is empty");
+        }
+        if clause.chars().any(char::is_control) {
+            return refuse("it holds a control character");
+        }
+        let mut open: Vec<char> = Vec::new();
+        let mut quoted = false;
+        let mut chars = clause.chars();
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' => {
+                    chars.next();
+                }
+                '"' => quoted = !quoted,
+                _ if quoted => {}
+                '(' | '[' | '{' => open.push(c),
+                ')' | ']' | '}' => {
+                    let want = match c {
+                        ')' => '(',
+                        ']' => '[',
+                        _ => '{',
+                    };
+                    if open.pop() != Some(want) {
+                        return refuse(&format!("`{c}` closes something that was not opened"));
+                    }
+                }
+                _ => {}
+            }
+        }
+        if quoted {
+            return refuse("a quotation mark is never closed");
+        }
+        if !open.is_empty() {
+            return refuse("a parenthesis or bracket is never closed");
+        }
+        Ok(Self(clause))
+    }
+
+    /// The clause as validated.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// Parameters for [`CkanClient::package_search`].
 #[derive(Debug, Clone)]
 pub struct SearchQuery {
     /// Free-text query. Matches Arabic as well as French, since both are indexed.
+    ///
+    /// Sent as given, so it is **Solr query syntax**: `AND`, `OR`, `-term`, `field:value`
+    /// and quotation marks mean what they mean to Solr (#214: whether a plain-text mode
+    /// should escape them is not decided; the named constructor is [`SearchQuery::solr_text`]).
     pub q: Option<String>,
-    /// Solr filter queries, e.g. `organization:ministere-x` or `res_format:CSV`.
-    pub filters: Vec<String>,
+    /// Solr filter queries, e.g. `organization:ministere-x` or `res_format:CSV`, each
+    /// validated by [`FilterClause::new`].
+    pub filters: Vec<FilterClause>,
+    /// The first filter [`FilterClause::new`] refused, held until [`CkanClient::package_search`]
+    /// is called, which then fails without making a request.
+    #[doc(hidden)]
+    pub rejected: Option<String>,
     /// Page size.
     pub rows: u32,
     /// Offset.
@@ -738,6 +860,7 @@ impl Default for SearchQuery {
         Self {
             q: None,
             filters: Vec::new(),
+            rejected: None,
             rows: 20,
             start: 0,
             facets: (Vec::new(), 0),
@@ -747,20 +870,48 @@ impl Default for SearchQuery {
 }
 
 impl SearchQuery {
-    /// A free-text search.
+    /// A free-text search whose text is passed to Solr as query syntax (see [`Self::q`]).
     #[must_use]
-    pub fn text(q: impl Into<String>) -> Self {
+    pub fn solr_text(q: impl Into<String>) -> Self {
         Self {
             q: Some(q.into()),
             ..Self::default()
         }
     }
 
-    /// Add a Solr filter query.
+    /// A free-text search; the same as [`Self::solr_text`], kept for existing callers.
+    #[must_use]
+    pub fn text(q: impl Into<String>) -> Self {
+        Self::solr_text(q)
+    }
+
+    /// Add a Solr filter query, validated by [`FilterClause::new`].
+    ///
+    /// A clause that fails validation is not added; [`CkanClient::package_search`] then
+    /// returns the error without making a request, so the builder stays chainable.
     #[must_use]
     pub fn filter(mut self, fq: impl Into<String>) -> Self {
-        self.filters.push(fq.into());
+        match FilterClause::new(fq) {
+            Ok(clause) => self.filters.push(clause),
+            Err(error) => {
+                if self.rejected.is_none() {
+                    self.rejected = Some(error.to_string());
+                }
+            }
+        }
         self
+    }
+
+    /// The reason this query cannot be sent, if a filter was refused.
+    ///
+    /// # Errors
+    ///
+    /// The [`CkanError::InvalidArgument`] of the first refused filter.
+    pub fn check(&self) -> Result<(), CkanError> {
+        match &self.rejected {
+            Some(what) => Err(CkanError::InvalidArgument { what: what.clone() }),
+            None => Ok(()),
+        }
     }
 
     /// Set the page size.
@@ -818,8 +969,8 @@ impl SearchQuery {
     #[must_use]
     pub fn params(&self) -> Vec<(&'static str, String)> {
         let mut params: Vec<(&'static str, String)> = vec![
-            ("rows", self.rows.to_string()),
-            ("start", self.start.to_string()),
+            ("rows", self.rows.min(MAX_PAGE_ROWS).to_string()),
+            ("start", self.start.min(MAX_OFFSET).to_string()),
         ];
         if let Some(q) = &self.q {
             params.push(("q", q.clone()));
@@ -834,16 +985,12 @@ impl SearchQuery {
             // A JSON array, which is how CKAN's action API takes a repeated field —
             // and the reason `fq` cannot be sent the same way is that `fq` is not
             // declared as a list, so CKAN interpolates it. See `fq` above.
-            let fields = self
-                .facets
-                .0
-                .iter()
-                .map(|f| format!("\"{f}\""))
-                .collect::<Vec<_>>()
-                .join(",");
+            // Serialised, not formatted: a field name holding a quotation mark is still one
+            // JSON string (#214).
+            let fields = serde_json::to_string(&self.facets.0).unwrap_or_else(|_| "[]".to_owned());
             params.push(("facet", "true".to_owned()));
-            params.push(("facet.field", format!("[{fields}]")));
-            params.push(("facet.limit", self.facets.1.to_string()));
+            params.push(("facet.field", fields));
+            params.push(("facet.limit", self.facets.1.min(MAX_PAGE_ROWS).to_string()));
         }
         params
     }
@@ -855,11 +1002,11 @@ impl SearchQuery {
             // One filter needs no parentheses and no operator, and leaving it verbatim
             // keeps the common case identical to what every recorded fixture was captured
             // against.
-            1 => self.filters.first().cloned(),
+            1 => self.filters.first().map(|f| f.as_str().to_owned()),
             _ => Some(
                 self.filters
                     .iter()
-                    .map(|f| format!("({f})"))
+                    .map(|f| format!("({})", f.as_str()))
                     .collect::<Vec<_>>()
                     .join(" AND "),
             ),
@@ -871,7 +1018,7 @@ impl SearchQuery {
 mod search_query_tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
-    use super::SearchQuery;
+    use super::{FilterClause, SearchQuery};
 
     fn fq_of(query: &SearchQuery) -> Option<String> {
         query
@@ -909,6 +1056,93 @@ mod search_query_tests {
         // byte-for-byte what every recorded fixture was captured against.
         let query = SearchQuery::default().filter("organization:\"sonede\"");
         assert_eq!(fq_of(&query).as_deref(), Some("organization:\"sonede\""));
+    }
+
+    #[test]
+    fn search_paging_values_are_clamped_to_the_documented_maxima() {
+        let params = SearchQuery::default()
+            .rows(u32::MAX)
+            .start(u32::MAX)
+            .faceting("res_format", u32::MAX)
+            .params();
+        let find = |key: &str| {
+            params
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, v)| v.as_str())
+        };
+        assert_eq!(find("rows"), Some("5000"));
+        assert_eq!(find("start"), Some("1000000"));
+        assert_eq!(find("facet.limit"), Some("5000"));
+    }
+
+    #[test]
+    fn an_unbalanced_filter_clause_is_refused_by_its_constructor() {
+        for hostile in [
+            "organization:x) OR (organization:y",
+            "tags:\"never closed",
+            "a:(b",
+            "a:b]",
+            "a:[b)",
+            "",
+            "   ",
+            "a:b\nc:d",
+        ] {
+            assert!(
+                FilterClause::new(hostile).is_err(),
+                "{hostile:?} was accepted"
+            );
+        }
+    }
+
+    #[test]
+    fn balanced_clauses_are_accepted_as_written() {
+        for good in [
+            "groups:\"agriculture\"",
+            "spatial_geoName:[* TO *]",
+            "text:(eau OR \"مياه\")",
+            // A bracket inside a quoted phrase is text, and so is an escaped quote.
+            "tags:\"a (b\"",
+            "tags:\"say \\\"hi\\\" )\"",
+        ] {
+            assert_eq!(FilterClause::new(good).expect(good).as_str(), good);
+        }
+    }
+
+    #[test]
+    fn a_refused_filter_marks_the_query_unsendable() {
+        let query = SearchQuery::default().filter("a:b) OR (c:d");
+        assert!(query.check().is_err());
+        // And it is not in the parameters: nothing the validator refused reaches `fq`.
+        assert!(query.params().iter().all(|(k, _)| *k != "fq"));
+        assert!(SearchQuery::default().filter("a:b").check().is_ok());
+    }
+
+    #[test]
+    fn a_facet_field_with_a_quote_is_valid_json() {
+        let params = SearchQuery::default()
+            .faceting("res\"format", 5)
+            .faceting("tags", 5)
+            .params();
+        let (_, fields) = params
+            .iter()
+            .find(|(k, _)| *k == "facet.field")
+            .expect("facet.field");
+        let parsed: Vec<String> = serde_json::from_str(fields).expect("valid JSON");
+        assert_eq!(parsed, ["res\"format", "tags"]);
+    }
+
+    #[test]
+    fn free_text_is_sent_as_solr_syntax_unchanged() {
+        // The behaviour kept while the plain-text question is open (#214): operators in
+        // `q` mean what they mean to Solr, and nothing is escaped on the way.
+        let query = SearchQuery::solr_text("eau AND -sonede \"nappe phréatique\"");
+        let q = query
+            .params()
+            .into_iter()
+            .find(|(k, _)| *k == "q")
+            .map(|(_, v)| v);
+        assert_eq!(q.as_deref(), Some("eau AND -sonede \"nappe phréatique\""));
     }
 
     #[test]

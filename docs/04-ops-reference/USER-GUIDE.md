@@ -24,15 +24,10 @@ Three things to know before you start:
 
 ### How a question becomes an answer
 
-```mermaid
-flowchart LR
-    U["You ask a question"] --> C["Your AI app<br/>(Claude Desktop, Claude Code, Cursor)"]
-    C -->|"MCP over stdio<br/>(a pipe on your machine)"| S["tn-opendata-mcp<br/>(the program you install)"]
-    S -->|"HTTPS, or plain HTTP for<br/>the two portals with no HTTPS"| P[("A Tunisian<br/>government portal")]
-    P -->|"data as published"| S
-    S -->|"rows, the source, the terms<br/>and any caveats"| C
-    C --> A["An answer you can check"]
-```
+![How a question becomes an answer: you ask your assistant, the assistant calls a tool of a server program on your computer, the program reads a public government portal and never writes to it, and the answer comes back naming its source.](../assets/diagrams/question-to-answer.svg)
+
+The assistant and the program talk over a pipe on your machine (MCP over stdio). The program
+reaches the portal over HTTPS, or over plain HTTP for the two portals that have no HTTPS.
 
 You type a question. Your AI app decides which tool can answer it and calls the program.
 The program asks the government portal, puts what comes back into one shape, and returns it

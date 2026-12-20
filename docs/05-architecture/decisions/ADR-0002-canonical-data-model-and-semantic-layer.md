@@ -8,27 +8,27 @@
 | Date | 2026-12-12 |
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Product Owner |
-| Questions | [Q033](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q033), [Q034](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q034), [Q035](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q035), [Q036](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q036), [Q037](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q037), [Q039](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q039), [Q041](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q041), [Q042](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q042), [Q047](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q047), [Q063](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q063), [Q066](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q066), [Q068](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q068), [Q073](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q073), [Q098](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q098) |
+| Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q033, Q034, Q035, Q036, Q037, Q039, Q041, Q042, Q047, Q063, Q066, Q068, Q073, Q098 |
 | Decision issue | [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) Decide the canonical-model strategy and which entity types receive shared identity first |
 
 ## Context and problem
 
-There is no canonical cross-source data model. A search of the Rust sources for "canonical", "unified" or "common schema" finds nothing ([Q033](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q033)). Each source family keeps its own shapes: the CKAN client keeps every field it does not model in a flattened `extra` map (`crates/tn-ckan-client/src/models.rs:183-187`), and DataStore columns are returned verbatim (`crates/tn-ckan-client/src/models.rs:359-362`). What is shared across sources is response vocabulary rather than content: the document identifier grammar (`crates/tn-mcp-common/src/id.rs:20-30`), a small `Place` shape for culture and transport places filled through pinned resource maps (`crates/tn-ckan-server/src/places.rs:163-185`), and a 24-entry governorate table with no codes (`crates/tn-mcp-common/src/governorates.rs:19-33`). Columns that a resource map does not map are dropped ([Q035](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q035)).
+There is no canonical cross-source data model. A search of the Rust sources for "canonical", "unified" or "common schema" finds nothing (Q033). Each source family keeps its own shapes: the CKAN client keeps every field it does not model in a flattened `extra` map (`crates/tn-ckan-client/src/models.rs:183-187`), and DataStore columns are returned verbatim (`crates/tn-ckan-client/src/models.rs:359-362`). What is shared across sources is response vocabulary rather than content: the document identifier grammar (`crates/tn-mcp-common/src/id.rs:20-30`), a small `Place` shape for culture and transport places filled through pinned resource maps (`crates/tn-ckan-server/src/places.rs:163-185`), and a 24-entry governorate table with no codes (`crates/tn-mcp-common/src/governorates.rs:19-33`). Columns that a resource map does not map are dropped (Q035).
 
-Values are passed as published: dates, units and currencies are not converted ([Q034](../audit-2026-12/04-canonical-data-model-and-semantic-interoperability.md#q034)), and numeric coercion replaces every comma with a dot before parsing (`crates/tn-tabular/src/table.rs:43-49`), so a thousands-separated value such as "1,234" is read as 1.234 ([Q068](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q068), [CR-053](../audit-2026-12/code-review.md#cr-053)). Nulls are represented in three ways across families, and missing, suppressed and not-applicable values share no vocabulary ([Q047](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q047), [Q073](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q073)). The only cross-dataset join is the Interior ministry's administrative-division hierarchy, assembled at call time from four datasets and reporting disagreements rather than resolving them (`crates/tn-html-crawl/src/divisions.rs:288-300`). The compatibility policy says portal changes to result contents are drift, not version changes (`docs/01-program/COMPATIBILITY.md:274-285`), and it is not stated per tool which output fields are owned by the interface and which are source columns ([Q098](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q098)).
+Values are passed as published: dates, units and currencies are not converted (Q034), and numeric coercion replaces every comma with a dot before parsing (`crates/tn-tabular/src/table.rs:43-49`), so a thousands-separated value such as "1,234" is read as 1.234 (Q068, CR-053). Nulls are represented in three ways across families, and missing, suppressed and not-applicable values share no vocabulary (Q047, Q073). The only cross-dataset join is the Interior ministry's administrative-division hierarchy, assembled at call time from four datasets and reporting disagreements rather than resolving them (`crates/tn-html-crawl/src/divisions.rs:288-300`). The compatibility policy says portal changes to result contents are drift, not version changes (`docs/01-program/COMPATIBILITY.md:274-285`), and it is not stated per tool which output fields are owned by the interface and which are source columns (Q098).
 
 All twenty questions in the audit's canonical-data-model category, which this record and [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md) share, are recorded as undecided. The problem: without a recorded strategy, source-specific shapes keep accumulating, and consumers must interpret each source's numbers, dates and missing values themselves.
 
 ## Decision drivers
 
-- Do not alter source meaning silently; the most serious confirmed defects are silent misreadings of numbers and tables ([R-01](../audit-2026-12/architecture-risk-register.md#r-01), [R-11](../audit-2026-12/architecture-risk-register.md#r-11)).
+- Do not alter source meaning silently; the most serious confirmed defects are silent misreadings of numbers and tables (R-01, R-11).
 - Make cross-source questions possible where a shared key exists, without false merges.
-- Keep curation cost proportionate to a small maintainer team ([R-17](../audit-2026-12/architecture-risk-register.md#r-17)).
+- Keep curation cost proportionate to a small maintainer team (R-17).
 - Keep the result contract stable under the tools-as-API policy ([ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md)).
 
 ## Constraints and requirements
 
-- The repository's own rule against inventing schema fields, recorded in the target direction of the versioning answer for [Q098](../audit-2026-12/09-evolution-versioning-and-extensibility.md#q098).
+- The repository's own rule against inventing schema fields, recorded in the target direction of the versioning answer for Q098.
 - Any reference data used for joins needs a named authority and refresh source first ([ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md)).
 - Licence and attribution must survive any mapping ([ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md)).
 - No persistent store exists; a canonical store would be a scope change governed by [ADR-0005](ADR-0005-query-and-analytical-execution-model.md) and [ADR-0010](ADR-0010-caching-persistence-and-history.md).
@@ -39,7 +39,7 @@ All twenty questions in the audit's canonical-data-model category, which this re
 
 - Gains: no curation; no risk of lossy mapping; nothing new to maintain.
 - Costs: callers meet mixed formats and three null forms; cross-source questions are left entirely to the client model; the silent number misreading remains a contract question.
-- Not proposed alone, because it leaves the parsing ambiguities in [Q068](../audit-2026-12/06-data-representation-query-model-and-analytical-execution.md#q068) undecided.
+- Not proposed alone, because it leaves the parsing ambiguities in Q068 undecided.
 
 **Option B: verbatim values plus a thin shared reference layer.** Keep source values verbatim by default, and add beside them a small set of shared, versioned references: geography codes, a period representation, unit and currency tags, language tags, and one vocabulary for missing, suppressed, not-applicable and unknown values. Relationships between datasets are expressed as fields on results, not as a stored link index.
 
@@ -126,7 +126,7 @@ Negative:
 
 - Compatibility: new optional fields and caveat tags are minor changes under `docs/01-program/COMPATIBILITY.md:149-185`; changing a field's type from text to number would be major, so parsed values go beside raw ones rather than replacing them.
 - Migration: none for stored data, because nothing is stored.
-- Performance: parsing once per cache fill rather than per call is proposed in the performance records ([Q198](../audit-2026-12/12-performance-architecture.md#q198)); no figures are claimed.
+- Performance: parsing once per cache fill rather than per call is proposed in the performance records (Q198); no figures are claimed.
 - Tunisia-specific: the portal captures kept as test fixtures contain comma decimals and space thousands separators (for example `"47,5"` and `"4 069 681"` in `fixtures/ckan/agridata_datastore_schemas.json`), French and Arabic month names, and the currency written as `Dt` or `DT` (`fixtures/ins/dimension_indicators_sample.xml`) or in millimes; the contract must name each form.
 
 ## Validation
@@ -144,7 +144,7 @@ Negative:
 ## Related work
 
 - Gaps: [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#124](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/124), [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123), [#233](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/233), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#203](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/203), [#232](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/232).
-- Risks: [R-01](../audit-2026-12/architecture-risk-register.md#r-01), [R-11](../audit-2026-12/architecture-risk-register.md#r-11), [R-10](../audit-2026-12/architecture-risk-register.md#r-10).
-- Code review and debt: [CR-053](../audit-2026-12/code-review.md#cr-053), [CR-009](../audit-2026-12/code-review.md#cr-009), [TD-010](../audit-2026-12/tech-debt-register.md#td-010).
+- Risks: R-01, R-11, R-10.
+- Code review and debt: CR-053, CR-009, TD-010.
 - Existing issues: [#82](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/82).
 - Related records: [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md), [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md).

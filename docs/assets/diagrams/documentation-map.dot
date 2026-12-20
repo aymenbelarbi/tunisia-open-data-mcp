@@ -1,0 +1,26 @@
+// title: Which documents to read
+// alt: Six reasons to read the documentation, each with its documents. To ask questions through an assistant: the user guide, the tool reference, known limitations and troubleshooting. To run a server for other people: deployment, operations, observability, data handling and the runbooks. To check that it is safe: the security policy, the security model and the threat model. To know a portal and its data: the portal matrix, the server specifications, the reference data and the dated evidence. To understand how it is built: architecture, transports, the crate documents and the decision records. To change the code: contributing, the testing strategy, the local gate and the release documents.
+digraph documentation_map {
+  // @style
+  rankdir=LR;
+  ranksep="0.5";
+  nodesep="0.2";
+
+  node [width="1.9"];
+  change  [kind=actor label=<<B>Change the code</B>>];
+  built   [kind=actor label=<<B>Understand</B><BR/><small>how it is built</small>>];
+  portal  [kind=actor label=<<B>Know a portal</B><BR/><small>and its data</small>>];
+  safe    [kind=actor label=<<B>Check that it is safe</B>>];
+  run     [kind=actor label=<<B>Run a server</B><BR/><small>for other people</small>>];
+  use     [kind=actor label=<<B>Ask questions</B><BR/><small>through an assistant</small>>];
+
+  node [width="3.3"];
+  d_change [kind=doc label=<Contributing · Testing strategy<BR/>Local gate · Release>];
+  d_built  [kind=doc label=<Architecture · Transports · Compatibility<BR/>Crates · Decision records>];
+  d_portal [kind=doc label=<Portal matrix · Server specifications<BR/>Reference data · Dated evidence>];
+  d_safe   [kind=doc label=<Security policy · Security model<BR/>Threat model · Registers>];
+  d_run    [kind=doc label=<Deployment · Operations · Observability<BR/>Data handling · Runbooks>];
+  d_use    [kind=doc label=<User guide · Tool reference<BR/>Known limitations · Troubleshooting>];
+
+  change -> d_change; built -> d_built; portal -> d_portal; safe -> d_safe; run -> d_run; use -> d_use;
+}

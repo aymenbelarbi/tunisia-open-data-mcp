@@ -2,7 +2,7 @@
 //!
 //! # Why this exists
 //!
-//! `RESOURCE-MAP-WORKFLOW.md` asks for a `resources.toml` mapping raw column
+//! `docs/06-runbooks/resource-map.md` asks for a `resources.toml` mapping raw column
 //! names to normalised fields. Surveying the culture portal to write one showed
 //! why the mapping cannot be a plain table: **87 queryable resources returned 87
 //! different schemas**, and the same logical field is spelled several ways.

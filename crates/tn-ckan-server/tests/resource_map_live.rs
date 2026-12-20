@@ -1,6 +1,6 @@
 //! Revalidate the committed resource map against the live portal.
 //!
-//! Step 7 of `RESOURCE-MAP-WORKFLOW.md`: *"Revalidate when upstream schemas
+//! Step 7 of `docs/06-runbooks/resource-map.md`: *"Revalidate when upstream schemas
 //! drift."* The offline half runs in CI — `resource_map::tests` checks the map
 //! against the recorded survey — but a recording cannot notice that the portal
 //! changed after it was made. Only this can.

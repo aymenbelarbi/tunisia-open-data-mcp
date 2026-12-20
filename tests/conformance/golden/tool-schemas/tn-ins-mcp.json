@@ -14,6 +14,7 @@
       "properties": {
         "cube": {
           "description": "Cube id, such as `C_NSO`. Get one from `list_ins_cubes`.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -300,6 +301,7 @@
       "properties": {
         "id": {
           "description": "An `id` from a `search` result, copied exactly.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -499,6 +501,7 @@
       "properties": {
         "cube": {
           "description": "Cube id. Defaults to `C_NSO`, the main socio-economic cube.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -506,6 +509,7 @@
         },
         "filters": {
           "additionalProperties": {
+            "maxLength": 256,
             "type": [
               "string",
               "number",
@@ -513,6 +517,7 @@
             ]
           },
           "description": "Any other dimension of the cube, as `dimension id` to `element key`.\n\nCall `describe_ins_cube` for the ids and what each is for, then\n`search_ins_indicators` with that `dimension` for its element keys.\n\n**Omitting one does not mean \"the total\".** The portal answers with every\ncombination of the elements you did not constrain, so a cube stratified by sex and\nage band returns one figure per (sex, age) pair per period rather than one figure\nper period. Measured on `OBJ6943049`, *Projection de la population*, on 2026-08-20: one\nindicator, no other filters, **9,774 observations across 31 years — 54 per year**. The result\nsays so in a caveat when it happens, and this is how to stop it happening.",
+          "maxProperties": 16,
           "type": [
             "object",
             "null"
@@ -520,6 +525,7 @@
         },
         "from_year": {
           "description": "First year, as `yyyy`. Alone, the window runs to the last year the cube\ndeclares, and the answer says so.",
+          "maxLength": 256,
           "pattern": "^\\d{4}$",
           "type": [
             "string",
@@ -529,6 +535,7 @@
         "indicators": {
           "description": "Indicator keys, from `search_ins_indicators`. One to twenty.\n\nKeys, not names: names repeat across branches of a seven-level tree.",
           "items": {
+            "maxLength": 256,
             "type": "string"
           },
           "maxItems": 20,
@@ -555,6 +562,7 @@
         },
         "region": {
           "description": "Region element key, from `search_ins_indicators` on the region dimension.\n\n**Omitting this does not reliably mean \"the national total\".** It sends no region\nconstraint, and what the portal does with that is per-cube. Measured 2026-08-20:\non `C_NSO` the answer comes back with `RDS_DICT_REGIONS_NSO: \"0\"` — Tunisie, the\nnational total, exactly as the old wording here promised. On `OBJ6943049` the same\nomission returned **all 31 regions** on 2026-08-20. This said \"Omit for the national total\"\nflatly, and for the second cube that was a wrong instruction, not an imprecise\none.\n\nWhen a region expands, it appears in `stratified_by` and the result carries a\ncaveat. Name a key here to be certain.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -562,6 +570,7 @@
         },
         "to_year": {
           "description": "Last year, as `yyyy`. Alone, the window starts at the first year the cube\ndeclares, and the answer says so.",
+          "maxLength": 256,
           "pattern": "^\\d{4}$",
           "type": [
             "string",
@@ -1363,6 +1372,7 @@
       "properties": {
         "query": {
           "description": "What to look for, in French: cube and indicator names are French, so translate\nan English query first (`chômage`, not `unemployment`).",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -1612,6 +1622,7 @@
       "properties": {
         "cube": {
           "description": "Cube id. Defaults to `C_NSO`, the main socio-economic cube.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -1619,6 +1630,7 @@
         },
         "dimension": {
           "description": "Dimension id. Defaults to the cube's indicator dimension.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -1636,6 +1648,7 @@
         },
         "query": {
           "description": "What to look for, in French: indicator names are French, so translate an English\nquery first (`chômage`, not `unemployment`). Accents are ignored, so `irriguee`\nmatches `irriguée`.",
+          "maxLength": 256,
           "type": "string"
         }
       },

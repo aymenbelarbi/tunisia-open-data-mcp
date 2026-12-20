@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-20 scripts, 8 workflows, 75 conformance suites.
+22 scripts, 8 workflows, 79 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -193,6 +193,7 @@ tests/
     └── tests/
         ├── admission.rs
         ├── archive_readme.rs
+        ├── argument_limits.rs
         ├── cache_freshness.rs
         ├── cache_keys.rs
         ├── cache_policy_docs.rs
@@ -206,10 +207,13 @@ tests/
         ├── contributor_guide.rs
         ├── data_semantics.rs
         ├── dated_figures.rs
+        ├── decision_records.rs
         ├── decisions_live.rs
         ├── deep_research_live.rs
         ├── derived_docs.rs
         ├── derived_docs_refusal.rs
+        ├── diagrams.rs
+        ├── documentation_map.rs
         ├── documented_counts.rs
         ├── documented_rates.rs
         ├── documented_tree.rs
@@ -317,6 +321,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 |---|---|
 | `check-commit-refs.sh` | Every commit in a range references the issue it serves, or says why it does not (ISS-20). |
 | `check-contract-change.sh` | Fail when the tool contract changed since the last release in a way CHANGELOG.md does not |
+| `check-decision-records.sh` | Fail when a decision record does not state its status, its date and its owner. |
 | `check-docs.sh` | Validate the documentation tree. |
 | `check-no-insecure-curl.sh` | Fail when a shell script or a workflow calls curl with certificate |
 | `check-pinned-intermediate.sh` | Is each pinned intermediate still one a browser would accept? (SEC-29) |
@@ -331,6 +336,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 | `readme-for-archive.sh` | Rewrite README.md for the copy that ships *inside* a release archive. |
 | `regenerate-inventories.sh` | Rewrite the derived inventory regions of the architecture docs from the tree. |
 | `release-local.sh` | Build, check and package a release on this machine. Publishes nothing. |
+| `render-diagrams.sh` | Render the documentation's diagrams: every docs/assets/diagrams/<name>.dot becomes <name>.svg. |
 | `smoke-image-trust.sh` | Prove that a built release image carries the trust anchors the platform verifier |
 | `stamp-resource-map.sh` | Re-check a pinned resource map against its live portal, and date it if it holds. (TOOL-26) |
 | `survey-portal.sh` | Survey a CKAN portal's DataStore schemas over curl. |
@@ -382,7 +388,7 @@ maintainers; specs sit with whoever last probed the portal.
 
 ## 14. Work order
 
-1. Read [`docs/00-index/00-MCP-FAMILY-MANIFEST.md`](../00-index/00-MCP-FAMILY-MANIFEST.md).
+1. Read [`Claude.md`](../../Claude.md) for the layout and the rules of the documents.
 2. Read [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) before trusting any
    endpoint claim.
 3. Read the target spec in `docs/02-server-specs/`.
@@ -414,8 +420,8 @@ server — is reachable only from `history/pre-2026-08-17`. The two histories do
 by a single commit.
 
 Nothing is lost by ignoring it: `main` supersedes it entirely in content, and the only files
-unique to that branch are four `.gitkeep` placeholders and two documents that now live in
-`09-archive/`. What it holds is the **record** — 98 granular commits, in a
+unique to that branch are four `.gitkeep` placeholders and two documents that later lived in
+`09-archive/` (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`). What it holds is the **record** — 98 granular commits, in a
 conventional-commit style this repository no longer uses, which is part of why it reads as
 foreign.
 

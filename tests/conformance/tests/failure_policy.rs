@@ -26,13 +26,9 @@ const FALSE_CLAIMS: [&str; 5] = [
     "fall back to another portal",
 ];
 
-/// Places that quote the claims on purpose: the audit and the decision records say what
-/// was wrong, the reconnaissance notes are dated history.
-const QUOTING: [&str; 3] = [
-    "docs/05-architecture/audit-2026-12/",
-    "docs/05-architecture/decisions/",
-    "docs/07-reference/",
-];
+/// Places that quote the claims on purpose: the decision records say what was wrong, the
+/// reconnaissance notes are dated history.
+const QUOTING: [&str; 2] = ["docs/05-architecture/decisions/", "docs/07-reference/"];
 
 fn strip_comment(line: &str) -> &str {
     let line = line.trim_start();

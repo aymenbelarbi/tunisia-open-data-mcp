@@ -402,3 +402,49 @@ async fn capabilities_are_read_from_a_status_show_served_by_the_portal() {
         assert!(portal.requests()[0].contains("/status_show"), "{label}");
     }
 }
+
+/// A malformed filter is refused by the client itself: the fake portal records no
+/// request at all (#214).
+#[tokio::test]
+async fn a_malformed_filter_makes_no_request() {
+    let portal = Fake::answering(envelope(serde_json::json!({}))).await;
+    let client = portal.client(with_datastore());
+
+    let error = client
+        .package_search(&tn_ckan_client::SearchQuery::default().filter("a:b) OR (c:d"))
+        .await
+        .expect_err("unbalanced");
+    assert!(
+        matches!(error, CkanError::InvalidArgument { .. }),
+        "{error:?}"
+    );
+
+    assert!(portal.requests().is_empty(), "{:?}", portal.requests());
+}
+
+#[tokio::test]
+async fn an_id_that_is_not_a_name_or_uuid_is_refused_without_a_request() {
+    let portal = Fake::answering(serde_json::json!({ "success": true, "result": {} })).await;
+    let client = portal.client(with_datastore());
+    for bad in ["", "../status_show", "a/b", "a?id=1", "A B", "x%2Fy"] {
+        let error = client.package_show(bad).await.expect_err("refused");
+        assert!(
+            matches!(error, CkanError::InvalidArgument { .. }),
+            "`{bad}`: {error:?}"
+        );
+    }
+    // A resource id is a UUID only; a dataset slug is not one.
+    for bad in [
+        "",
+        "../x",
+        "referentiel-national-d-arret",
+        "7940df8b-7f90-4b59-83e4",
+    ] {
+        let error = client.resource_show(bad).await.expect_err("refused");
+        assert!(
+            matches!(error, CkanError::InvalidArgument { .. }),
+            "`{bad}`: {error:?}"
+        );
+    }
+    assert!(portal.requests().is_empty(), "no request was made");
+}

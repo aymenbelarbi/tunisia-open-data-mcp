@@ -14,6 +14,7 @@
       "properties": {
         "id": {
           "description": "An `id` from a `search` result, copied exactly.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -250,6 +251,7 @@
         },
         "query": {
           "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored. Names are in French or Arabic, as the portal\nwrote them: `musée`, not `museum`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -621,6 +623,7 @@
         },
         "query": {
           "description": "Substring to match against the name, case- and accent-insensitively.\n\nOmit to list everything. Matching is substring rather than exact\nbecause these names are free text — `Musée national du Bardo` will not\nbe typed the way it is stored. Names are in French or Arabic, as the portal\nwrote them: `musée`, not `museum`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -955,6 +958,7 @@
       "properties": {
         "dataset": {
           "description": "Dataset UUID or slug, from a search result, with the `portal` that result named.\nPrefer the UUID: a slug can name another dataset on another portal.",
+          "maxLength": 256,
           "type": "string"
         },
         "portal": {
@@ -1403,6 +1407,7 @@
         },
         "resource_id": {
           "description": "Resource UUID, from `get_dataset_metadata`.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -2644,10 +2649,12 @@
       "additionalProperties": false,
       "properties": {
         "fields": {
-          "description": "Columns to return. Empty or absent returns all.",
+          "description": "Columns to return, each a column of the resource. One that is not is refused, with the\nreal columns named. Empty or absent returns all.",
           "items": {
+            "maxLength": 256,
             "type": "string"
           },
+          "maxItems": 16,
           "type": [
             "array",
             "null"
@@ -2655,6 +2662,7 @@
         },
         "filters": {
           "additionalProperties": {
+            "maxLength": 256,
             "type": [
               "string",
               "number",
@@ -2662,6 +2670,7 @@
             ]
           },
           "description": "Exact-match column filters, as `{\"column\": \"value\"}`, by the column names this tool\nreturns. A control character in a name is shown, and accepted, written `\\u{82}`,\nhere and in `fields` and `sort`.\n\nCKAN's DataStore supports equality and full text only: no comparisons. Its SQL\nendpoint would add them and is not used by design: SQL written by a model is an\ninjection surface.",
+          "maxProperties": 16,
           "type": [
             "object",
             "null"
@@ -2702,6 +2711,7 @@
         },
         "query": {
           "description": "Full-text search within the resource, in the language of its rows, usually\nFrench or Arabic: translate an English word first.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -2709,10 +2719,12 @@
         },
         "resource_id": {
           "description": "Resource UUID, from `get_dataset_metadata`.",
+          "maxLength": 256,
           "type": "string"
         },
         "sort": {
-          "description": "Sort expression, such as `annee desc`.",
+          "description": "Sort keys, `column`, `column asc` or `column desc`, separated by commas, such as\n`annee desc, mois`. A column the resource lacks is refused, with the real ones named.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -3095,6 +3107,7 @@
         },
         "resource_id": {
           "description": "Resource UUID, from `get_dataset_metadata`.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -3424,10 +3437,12 @@
         },
         "resource_id": {
           "description": "Resource UUID, from `get_dataset_metadata`.",
+          "maxLength": 256,
           "type": "string"
         },
         "sheet": {
           "description": "Sheet to read, for a workbook, matched ignoring case. Omitted, the first sheet\nwith rows is read, and the result lists the others in `sheets`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -3755,6 +3770,7 @@
       "properties": {
         "query": {
           "description": "What to look for. Matches French and Arabic titles, descriptions and tags, so\nwrite it in French or Arabic, translating an English query first: `eau`, not\n`water`.",
+          "maxLength": 256,
           "type": "string"
         }
       },
@@ -4011,6 +4027,7 @@
         },
         "format": {
           "description": "Resource format, such as `CSV`, `XLSX` or `XLS`. Matches datasets\nhaving at least one resource in that format.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -4037,6 +4054,7 @@
         },
         "organization": {
           "description": "Publisher slug from `list_organizations`, for example `ministere-industrie`.\nKeeps only that publisher's datasets.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -4058,6 +4076,7 @@
         },
         "query": {
           "description": "Free-text query. Matches French and Arabic titles, descriptions and\ntags, because CKAN indexes `title`, `title_ar`, `tag_string_fr` and\n`tag_string_ar` together. The portals treat accents inconsistently —\n`pêche` and `peche` find different datasets — so a common catalogue word\nis searched under every spelling the catalogues use, listed in the\nresult's `spellings_searched`; write accents where you know them. Write it in\nFrench or Arabic, translating English first: `eau` or `مياه`, not `water`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -4065,6 +4084,7 @@
         },
         "spatial_level": {
           "description": "Geographic level, lowercase English such as `national`. Present on ~7.2% of the\nnational catalog's datasets in 2026-08; unmeasured elsewhere.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -4072,6 +4092,7 @@
         },
         "spatial_name": {
           "description": "Geographic name, matched exactly as the publisher wrote it: mostly French in the\npublisher's own spelling on 2026-12-11 (`Mednine`, `Kbelli`), Arabic for\nnationwide scope. A governorate is matched under its French and Arabic names and the\nspellings the catalogue used on 2026-12-11; a dataset filed under any other spelling\nis not found. Only ~1.8% of the national catalog's datasets carried the field in 2026-08. Coverage on the other three portals is\nunmeasured — see the caveat any filtered result carries.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -4080,6 +4101,7 @@
         "tags": {
           "description": "Tags, written exactly as `get_dataset_metadata` shows them: case and accents\ncount. A dataset must carry every one given. At most 10.",
           "items": {
+            "maxLength": 256,
             "type": "string"
           },
           "maxItems": 10,
@@ -4090,6 +4112,7 @@
         },
         "temporal_frequency": {
           "description": "Update frequency, such as `monthly` or `annual`. Present on ~21.7% of the national\ncatalog's datasets in 2026-08; unmeasured elsewhere.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"
@@ -4097,6 +4120,7 @@
         },
         "theme": {
           "description": "Theme slug from `list_themes`, for example\n`agriculture-ressources-hydrauliques-et-peche-maritime`.",
+          "maxLength": 256,
           "type": [
             "string",
             "null"

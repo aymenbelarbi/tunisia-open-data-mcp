@@ -63,10 +63,10 @@ to a caveat, a field or a fixture that moves a size shows up as a failing test a
 | environment | `read_environment_inventory` | limit 10 | 14568 | 7076 | 7076 | 6469 | 426 | 34 | 105 | 0 |
 | environment | `read_environment_inventory` | limit 63 | 75779 | 37152 | 37152 | 36545 | 426 | 34 | 105 | 0 |
 | environment | `search` | recorded answer | 1454 | 657 | 657 | 0 | 0 | 0 | 0 | 645 |
-| interior | `search_interior_datasets` | limit 1 | 3344 | 1568 | 1568 | 579 | 546 | 172 | 229 | 0 |
-| interior | `search_interior_datasets` | limit 5 | 5862 | 2773 | 2773 | 1784 | 546 | 172 | 229 | 0 |
-| interior | `search_interior_datasets` | limit 10 | 9234 | 4392 | 4392 | 3403 | 546 | 172 | 229 | 0 |
-| interior | `get_interior_dataset` | recorded answer | 119014 | 58272 | 58272 | 56089 | 594 | 748 | 799 | 0 |
+| interior | `search_interior_datasets` | limit 1 | 2848 | 1324 | 1324 | 597 | 546 | 34 | 105 | 0 |
+| interior | `search_interior_datasets` | limit 5 | 5366 | 2529 | 2529 | 1802 | 546 | 34 | 105 | 0 |
+| interior | `search_interior_datasets` | limit 10 | 8738 | 4148 | 4148 | 3421 | 546 | 34 | 105 | 0 |
+| interior | `get_interior_dataset` | recorded answer | 119050 | 58289 | 58289 | 56106 | 594 | 748 | 799 | 0 |
 | interior | `get_administrative_divisions` | recorded answer | 27876 | 13120 | 13120 | 10997 | 579 | 700 | 741 | 44 |
 | interior | `search` | recorded answer | 840 | 374 | 374 | 0 | 0 | 349 | 0 | 2 |
 <!-- response-sizes:end -->

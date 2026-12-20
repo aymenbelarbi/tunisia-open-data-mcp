@@ -8,7 +8,7 @@
 | Date | 2026-12-12 |
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Security Owner |
-| Questions | [Q146](../audit-2026-12/11-security-architecture.md#q146), [Q154](../audit-2026-12/11-security-architecture.md#q154), [Q155](../audit-2026-12/11-security-architecture.md#q155), [Q156](../audit-2026-12/11-security-architecture.md#q156), [Q158](../audit-2026-12/11-security-architecture.md#q158), [Q159](../audit-2026-12/11-security-architecture.md#q159), [Q161](../audit-2026-12/11-security-architecture.md#q161), [Q162](../audit-2026-12/11-security-architecture.md#q162), [Q165](../audit-2026-12/11-security-architecture.md#q165) |
+| Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q146, Q154, Q155, Q156, Q158, Q159, Q161, Q162, Q165 |
 | Decision issue | [#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131) Decide parser isolation for portal files: in-process guards only or a resource-limited child process |
 
 ## Context and problem
@@ -19,17 +19,17 @@ What exists today:
 
 - Transport and destination. TLS verification is never bypassed (`tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification`). Each HTTP client carries a host allowlist (`crates/tn-http/src/allowlist.rs:59-90`), applied to every redirect hop with a cap on hops (`crates/tn-http/src/tls.rs:495-538`). No tool takes a URL from the caller.
 - Parser bounds. Size, ratio, cell and PDF-cost limits exist; spreadsheet and PDF parsing runs on the blocking pool behind two process-wide slots with a 30-second wait and a 30-second run limit (`crates/tn-mcp-common/src/blocking.rs:47-53`). Fuzz targets exist under `fuzz/`.
-- Model-facing text. Portal text passes `Sanitiser`, which strips hidden, bidirectional-control and tag characters and caps length (`crates/tn-mcp-security/src/sanitise.rs:46-83`); results keep data, provenance and caveats in separate envelope fields, and a `portal_sourced_text` caveat is attached ([Q158](../audit-2026-12/11-security-architecture.md#q158), [Q161](../audit-2026-12/11-security-architecture.md#q161)). Visible injected text passes through by documented decision. The tool surface is pinned by golden files, so portal content cannot change tool descriptions ([Q159](../audit-2026-12/11-security-architecture.md#q159)).
-- Content integrity. Channel and destination are verified; content is not: no checksum, signature or fingerprint is checked for any portal file ([Q154](../audit-2026-12/11-security-architecture.md#q154)). On-disk cache entries carry no hash or version ([Q156](../audit-2026-12/11-security-architecture.md#q156)).
+- Model-facing text. Portal text passes `Sanitiser`, which strips hidden, bidirectional-control and tag characters and caps length (`crates/tn-mcp-security/src/sanitise.rs:46-83`); results keep data, provenance and caveats in separate envelope fields, and a `portal_sourced_text` caveat is attached (Q158, Q161). Visible injected text passes through by documented decision. The tool surface is pinned by golden files, so portal content cannot change tool descriptions (Q159).
+- Content integrity. Channel and destination are verified; content is not: no checksum, signature or fingerprint is checked for any portal file (Q154). On-disk cache entries carry no hash or version (Q156).
 
 Weaknesses from the code review (confirmed unless marked otherwise):
 
-- Parser bounds can still be exceeded: a 1.2 MB XLS file used 7.7 GB of memory ([CR-007](../audit-2026-12/code-review.md#cr-007)); a small PDF passes the guard and makes the extractor produce gigabytes of text ([CR-010](../audit-2026-12/code-review.md#cr-010)); the PDF guard has a quadratic scan ([CR-052](../audit-2026-12/code-review.md#cr-052)); deep XML nesting from the statistics portal aborts the whole process ([CR-006](../audit-2026-12/code-review.md#cr-006)) ([R-05](../audit-2026-12/architecture-risk-register.md#r-05)).
-- Sanitisation is applied per tool, not where dispatch sees every result: caveats rendered into `fetch` metadata appear to bypass the hidden-character scrub (a plausible finding that the review did not reproduce, [CR-129](../audit-2026-12/code-review.md#cr-129)); scraped workbook URLs are returned unsanitised ([CR-105](../audit-2026-12/code-review.md#cr-105)); the behavioural sanitisation sweep covers less than its name suggests ([CR-062](../audit-2026-12/code-review.md#cr-062)) ([R-07](../audit-2026-12/architecture-risk-register.md#r-07)).
-- Dead and third-party-controlled hosts remain on the download allowlist ([CR-113](../audit-2026-12/code-review.md#cr-113)), and a redirect cap is returned as a success ([CR-037](../audit-2026-12/code-review.md#cr-037)) ([R-19](../audit-2026-12/architecture-risk-register.md#r-19)).
-- Free-text tool arguments are forwarded to portals, two of them over plaintext, with no length limit ([Q162](../audit-2026-12/11-security-architecture.md#q162)).
+- Parser bounds can still be exceeded: a 1.2 MB XLS file used 7.7 GB of memory (CR-007); a small PDF passes the guard and makes the extractor produce gigabytes of text (CR-010); the PDF guard has a quadratic scan (CR-052); deep XML nesting from the statistics portal aborts the whole process (CR-006) (R-05).
+- Sanitisation is applied per tool, not where dispatch sees every result: caveats rendered into `fetch` metadata appear to bypass the hidden-character scrub (a plausible finding that the review did not reproduce, CR-129); scraped workbook URLs are returned unsanitised (CR-105); the behavioural sanitisation sweep covers less than its name suggests (CR-062) (R-07).
+- Dead and third-party-controlled hosts remain on the download allowlist (CR-113), and a redirect cap is returned as a success (CR-037) (R-19).
+- Free-text tool arguments are forwarded to portals, two of them over plaintext, with no length limit (Q162).
 
-Item 13 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) asks the owner to choose between in-process guards and a resource-limited child process for parsers; item 14 asks whether the legacy XLS format and the PDF reader stay on by default. Neither is ticked. The answer records mark four positions as decided: prompt-injection containment ([Q158](../audit-2026-12/11-security-architecture.md#q158)), protection of tool metadata ([Q159](../audit-2026-12/11-security-architecture.md#q159)), separation of data from instructions ([Q161](../audit-2026-12/11-security-architecture.md#q161)) and the bounds on resource exhaustion ([Q165](../audit-2026-12/11-security-architecture.md#q165)), each with implementation still partial. Parser isolation, content integrity, anomaly detection, cache tamper control and the argument channel are undecided ([Q146](../audit-2026-12/11-security-architecture.md#q146), [Q154](../audit-2026-12/11-security-architecture.md#q154), [Q155](../audit-2026-12/11-security-architecture.md#q155), [Q156](../audit-2026-12/11-security-architecture.md#q156), [Q162](../audit-2026-12/11-security-architecture.md#q162)), as is the residual-risk decision on review of security-sensitive files that the [Q159](../audit-2026-12/11-security-architecture.md#q159) record asks for.
+Item 13 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) asks the owner to choose between in-process guards and a resource-limited child process for parsers; item 14 asks whether the legacy XLS format and the PDF reader stay on by default. Neither is ticked. The answer records mark four positions as decided: prompt-injection containment (Q158), protection of tool metadata (Q159), separation of data from instructions (Q161) and the bounds on resource exhaustion (Q165), each with implementation still partial. Parser isolation, content integrity, anomaly detection, cache tamper control and the argument channel are undecided (Q146, Q154, Q155, Q156, Q162), as is the residual-risk decision on review of security-sensitive files that the Q159 record asks for.
 
 ## Decision drivers
 
@@ -47,27 +47,27 @@ Item 13 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) asks
 
 ## Options considered
 
-**Parser isolation ([Q146](../audit-2026-12/11-security-architecture.md#q146), [Q155](../audit-2026-12/11-security-architecture.md#q155), [Q165](../audit-2026-12/11-security-architecture.md#q165)).**
+**Parser isolation (Q146, Q155, Q165).**
 
 - Option P1: in-process guards only (bounds, slots, deadlines), with the confirmed bound violations fixed and regression-tested. Gains: no new process model; lower latency. Costs: an allocation abort or stack overflow still takes the process down.
 - Option P2: parse in a re-executed child process under operating-system resource limits. Gains: contains aborts and memory exhaustion. Costs: process start-up per parse or a worker pool, data transfer between processes, platform differences (the Windows platform question is item 10 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)).
 - Option P3: disable the riskiest formats by default (legacy XLS, PDF) until containment lands. Gains: removes the worst paths quickly. Costs: loses coverage of resources only published in those formats.
 - The answer records ask the Security Owner to choose; P1 fixes are needed under every option.
 
-**Sanitisation placement ([Q158](../audit-2026-12/11-security-architecture.md#q158), [Q161](../audit-2026-12/11-security-architecture.md#q161)).**
+**Sanitisation placement (Q158, Q161).**
 
 - Option S1: keep per-tool sanitisation and close the known gaps. Cheaper; the next new tool can forget again.
-- Option S2: add a success-path backstop at dispatch that scrubs every outgoing text field, keeping per-tool sanitisation for field-specific rules. Proposed by the risk analysis for [R-07](../audit-2026-12/architecture-risk-register.md#r-07).
+- Option S2: add a success-path backstop at dispatch that scrubs every outgoing text field, keeping per-tool sanitisation for field-specific rules. Proposed by the risk analysis for R-07.
 
-**Content integrity ([Q154](../audit-2026-12/11-security-architecture.md#q154), [Q156](../audit-2026-12/11-security-architecture.md#q156)).**
+**Content integrity (Q154, Q156).**
 
 - Option I1: record the accepted limit: transport and destination are verified, content is not, and well-formed false data cannot be detected. Optionally fingerprint pinned resources and compare on read.
 - Option I2: require publisher signatures or checksums. Not available from the sources as far as the records show.
 - Cache tamper control: document a private cache directory, or verify a content hash on read ([#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132)).
 
-**Anomaly and malware detection ([Q155](../audit-2026-12/11-security-architecture.md#q155)).** In scope or explicitly out of scope; the records leave this to the Security Owner.
+**Anomaly and malware detection (Q155).** In scope or explicitly out of scope; the records leave this to the Security Owner.
 
-**Outbound arguments ([Q162](../audit-2026-12/11-security-architecture.md#q162)).** Add length limits and refuse plaintext portals by default for hosted use, or record the channel as an accepted risk.
+**Outbound arguments (Q162).** Add length limits and refuse plaintext portals by default for hosted use, or record the channel as an accepted risk.
 
 ## Proposed decision and rationale
 
@@ -140,7 +140,7 @@ Negative:
 - Regression tests with the hostile inputs from the code review prove memory and time stay within the documented bounds, or that the child process is killed and the call fails cleanly.
 - A conformance test injects hidden characters into every text field of every tool, including `fetch` metadata, and proves none reaches the output.
 - A test proves the allowlist contains no host recorded as dead.
-- A dated red-team run against named clients with injected titles is recorded ([Q158](../audit-2026-12/11-security-architecture.md#q158)).
+- A dated red-team run against named clients with injected titles is recorded (Q158).
 
 ## Review this decision when
 
@@ -152,7 +152,7 @@ Negative:
 ## Related work
 
 - Gaps: [#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131), [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132), [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133), [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133), [#134](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/134), [#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208), [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211), [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211), [#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209), [#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209).
-- Risks: [R-05](../audit-2026-12/architecture-risk-register.md#r-05), [R-07](../audit-2026-12/architecture-risk-register.md#r-07), [R-19](../audit-2026-12/architecture-risk-register.md#r-19), [R-20](../audit-2026-12/architecture-risk-register.md#r-20).
-- Code review and debt: [CR-010](../audit-2026-12/code-review.md#cr-010), [CR-007](../audit-2026-12/code-review.md#cr-007), [CR-052](../audit-2026-12/code-review.md#cr-052), [CR-006](../audit-2026-12/code-review.md#cr-006), [CR-129](../audit-2026-12/code-review.md#cr-129), [CR-105](../audit-2026-12/code-review.md#cr-105), [CR-062](../audit-2026-12/code-review.md#cr-062), [CR-113](../audit-2026-12/code-review.md#cr-113), [CR-037](../audit-2026-12/code-review.md#cr-037), [TD-009](../audit-2026-12/tech-debt-register.md#td-009), [TD-094](../audit-2026-12/tech-debt-register.md#td-094).
+- Risks: R-05, R-07, R-19, R-20.
+- Code review and debt: CR-010, CR-007, CR-052, CR-006, CR-129, CR-105, CR-062, CR-113, CR-037, TD-009, TD-094.
 - Existing issues: [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68), [#93](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/93).
 - Related records: [ADR-0010](ADR-0010-caching-persistence-and-history.md), [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md).

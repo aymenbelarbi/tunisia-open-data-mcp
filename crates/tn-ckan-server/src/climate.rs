@@ -133,6 +133,7 @@ pub struct StationArgs {
     /// long portal slugs nobody types exactly. The slugs are French, built from place
     /// names: search `beja` or `tibar`, not an English word.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
 }
 
@@ -149,6 +150,7 @@ pub struct ObservationArgs {
     ///
     /// From `list_climate_stations`. Matching more than one station is an
     /// error naming the candidates rather than a silent choice between them.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub station: String,
 
     /// Measurement name, as `list_climate_stations` reports it for this station.
@@ -160,6 +162,7 @@ pub struct ObservationArgs {
     /// use returns no observations plus a caveat naming what it does record.
     /// Omit for every measurement the station holds.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub measurement: Option<String>,
 
     /// Earliest observation, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`, as the portal's own clock
@@ -168,11 +171,13 @@ pub struct ObservationArgs {
     /// call. The result states `oldest_observation_read` and `window_start_reached`.
     #[serde(default)]
     #[schemars(pattern(r"^\d{4}(-\d{2}(-\d{2}([ T]\d{2}:\d{2}:\d{2}Z?)?)?)?$"))]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub from: Option<String>,
 
     /// Latest observation to return, same formats as `from`.
     #[serde(default)]
     #[schemars(pattern(r"^\d{4}(-\d{2}(-\d{2}([ T]\d{2}:\d{2}:\d{2}Z?)?)?)?$"))]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub to: Option<String>,
 
     /// How many observations to return, 1–500. Defaults to 100.
@@ -541,11 +546,7 @@ async fn station_index(
     clean: &mut Sanitiser,
 ) -> Result<StationIndex, ToolFailure> {
     let found = client
-        .package_search(&SearchQuery {
-            q: Some(STATION_QUERY.to_owned()),
-            rows: STATION_SEARCH_ROWS,
-            ..SearchQuery::default()
-        })
+        .package_search(&SearchQuery::solr_text(STATION_QUERY).rows(STATION_SEARCH_ROWS))
         .await?;
     // The search is one request of at most `STATION_SEARCH_ROWS` datasets. When the portal
     // reports more than it returned, the stations past the limit are invisible, and a

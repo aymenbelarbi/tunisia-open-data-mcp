@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:902d0368d0f7e6f6e1f6f7a8bfeb010eb5d14a7910a81ec898558a91205652aa" width="588pt" height="441pt"
+ viewBox="0.00 0.00 588.00 441.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">Which program reads which portal</title>
+<desc id="d">Four server programs cover the seven portals. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog and the agriculture, transport and culture portals. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 423)">
+<rect x="-17.50" y="-422.50" width="587.00" height="440.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="clust1" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M20,-8C20,-8 162,-8 162,-8 168,-8 174,-14 174,-20 174,-20 174,-235 174,-235 174,-241 168,-247 162,-247 162,-247 20,-247 20,-247 14,-247 8,-241 8,-235 8,-235 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text text-anchor="middle" x="29.5" y="-235" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">Install</text>
+</g>
+<g id="clust2" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M209,-10C209,-10 356,-10 356,-10 362,-10 368,-16 368,-22 368,-22 368,-385 368,-385 368,-391 362,-397 356,-397 356,-397 209,-397 209,-397 203,-397 197,-391 197,-385 197,-385 197,-22 197,-22 197,-16 203,-10 209,-10"/>
+<text text-anchor="middle" x="222" y="-385" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">It reads</text>
+</g>
+<g id="clust3" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M403,-166C403,-166 532,-166 532,-166 538,-166 544,-172 544,-178 544,-178 544,-385 544,-385 544,-391 538,-397 532,-397 532,-397 403,-397 403,-397 397,-397 391,-391 391,-385 391,-385 391,-178 391,-178 391,-172 397,-166 403,-166"/>
+<text text-anchor="middle" x="466" y="-385" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">One portal each, for debugging</text>
+</g>
+<g id="node1" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M148.5,-218C148.5,-218 33.5,-218 33.5,-218 27.5,-218 21.5,-212 21.5,-206 21.5,-206 21.5,-190 21.5,-190 21.5,-184 27.5,-178 33.5,-178 33.5,-178 148.5,-178 148.5,-178 154.5,-178 160.5,-184 160.5,-190 160.5,-190 160.5,-206 160.5,-206 160.5,-212 154.5,-218 148.5,-218"/>
+<text text-anchor="start" x="45.5" y="-205" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;opendata&#45;mcp</text>
+<text text-anchor="start" x="33.5" y="-195.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">datasets and files, any topic.</text>
+<text text-anchor="start" x="71" y="-186.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">Start here</text>
+</g>
+<g id="node5" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M325,-368C325,-368 240,-368 240,-368 234,-368 228,-362 228,-356 228,-356 228,-344 228,-344 228,-338 234,-332 240,-332 240,-332 325,-332 325,-332 331,-332 337,-338 337,-344 337,-344 337,-356 337,-356 337,-362 331,-368 325,-368"/>
+<text text-anchor="start" x="240" y="-352.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">National catalog</text>
+<text text-anchor="start" x="244" y="-342.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">catalog.data.gov.tn</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M103.55,-218.14C120.53,-245.97 154.81,-295.92 197,-324 204.36,-328.9 212.69,-332.91 221.17,-336.18"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="220.58,-338.57 227.99,-338.65 222.25,-333.97 220.58,-338.57"/>
+</g>
+<g id="node6" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M320.5,-316C320.5,-316 244.5,-316 244.5,-316 238.5,-316 232.5,-310 232.5,-304 232.5,-304 232.5,-292 232.5,-292 232.5,-286 238.5,-280 244.5,-280 244.5,-280 320.5,-280 320.5,-280 326.5,-280 332.5,-286 332.5,-292 332.5,-292 332.5,-304 332.5,-304 332.5,-310 326.5,-316 320.5,-316"/>
+<text text-anchor="start" x="252.5" y="-300.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Agriculture</text>
+<text text-anchor="start" x="244.5" y="-290.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">catalog.agridata.tn</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M116.06,-218.3C136.49,-234.69 167.17,-257.36 197,-272 205.96,-276.4 215.81,-280.23 225.53,-283.52"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="224.81,-285.86 232.23,-285.7 226.33,-281.2 224.81,-285.86"/>
+</g>
+<g id="node7" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M337.5,-264C337.5,-264 227.5,-264 227.5,-264 221.5,-264 215.5,-258 215.5,-252 215.5,-252 215.5,-240 215.5,-240 215.5,-234 221.5,-228 227.5,-228 227.5,-228 337.5,-228 337.5,-228 343.5,-228 349.5,-234 349.5,-240 349.5,-240 349.5,-252 349.5,-252 349.5,-258 343.5,-264 337.5,-264"/>
+<text text-anchor="start" x="256.5" y="-248.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Transport</text>
+<text text-anchor="start" x="227.5" y="-238.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">catalogue&#45;data.transport.tn</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M160.68,-215.4C176.11,-219.31 192.54,-223.47 208.16,-227.42"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="207.88,-229.88 215.27,-229.22 209.08,-225.13 207.88,-229.88"/>
+</g>
+<g id="node8" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M331,-212C331,-212 234,-212 234,-212 228,-212 222,-206 222,-200 222,-200 222,-188 222,-188 222,-182 228,-176 234,-176 234,-176 331,-176 331,-176 337,-176 343,-182 343,-188 343,-188 343,-200 343,-200 343,-206 337,-212 331,-212"/>
+<text text-anchor="start" x="262.5" y="-196.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Culture</text>
+<text text-anchor="start" x="234" y="-186.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">www.openculture.gov.tn</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M160.68,-196.55C178.2,-196.18 197,-195.78 214.44,-195.42"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="214.87,-197.86 221.82,-195.26 214.77,-192.96 214.87,-197.86"/>
+</g>
+<g id="node2" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M142.5,-162C142.5,-162 39.5,-162 39.5,-162 33.5,-162 27.5,-156 27.5,-150 27.5,-150 27.5,-138 27.5,-138 27.5,-132 33.5,-126 39.5,-126 39.5,-126 142.5,-126 142.5,-126 148.5,-126 154.5,-132 154.5,-138 154.5,-138 154.5,-150 154.5,-150 154.5,-156 148.5,-162 142.5,-162"/>
+<text text-anchor="start" x="60.5" y="-146.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;ins&#45;mcp</text>
+<text text-anchor="start" x="39.5" y="-137.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">official statistics over time</text>
+</g>
+<g id="node9" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M344.5,-160C344.5,-160 220.5,-160 220.5,-160 214.5,-160 208.5,-154 208.5,-148 208.5,-148 208.5,-136 208.5,-136 208.5,-130 214.5,-124 220.5,-124 220.5,-124 344.5,-124 344.5,-124 350.5,-124 356.5,-130 356.5,-136 356.5,-136 356.5,-148 356.5,-148 356.5,-154 350.5,-160 344.5,-160"/>
+<text text-anchor="start" x="220.5" y="-144.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Statistics institute (INS)</text>
+<text text-anchor="start" x="249.5" y="-134.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">dataportal.ins.tn</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M154.57,-143.34C169.53,-143.18 185.71,-143.01 201.33,-142.85"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="201.5,-145.29 208.47,-142.77 201.45,-140.39 201.5,-145.29"/>
+</g>
+<g id="node3" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M152,-110C152,-110 30,-110 30,-110 24,-110 18,-104 18,-98 18,-98 18,-86 18,-86 18,-80 24,-74 30,-74 30,-74 152,-74 152,-74 158,-74 164,-80 164,-86 164,-86 164,-98 164,-98 164,-104 158,-110 152,-110"/>
+<text text-anchor="start" x="30.5" y="-94.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;environnement&#45;mcp</text>
+<text text-anchor="start" x="30" y="-85.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the agencies&#39; data inventories</text>
+</g>
+<g id="node10" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M346,-108C346,-108 219,-108 219,-108 213,-108 207,-102 207,-96 207,-96 207,-84 207,-84 207,-78 213,-72 219,-72 219,-72 346,-72 346,-72 352,-72 358,-78 358,-84 358,-84 358,-96 358,-96 358,-102 352,-108 346,-108"/>
+<text text-anchor="start" x="219" y="-92.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Ministry of Environment</text>
+<text text-anchor="start" x="238.5" y="-82.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">environnement.gov.tn</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M164.18,-91.24C175.7,-91.12 187.7,-90.99 199.42,-90.87"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="199.71,-93.31 206.69,-90.79 199.66,-88.41 199.71,-93.31"/>
+</g>
+<g id="node4" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M145,-58C145,-58 37,-58 37,-58 31,-58 25,-52 25,-46 25,-46 25,-30 25,-30 25,-24 31,-18 37,-18 37,-18 145,-18 145,-18 151,-18 157,-24 157,-30 157,-30 157,-46 157,-46 157,-52 151,-58 145,-58"/>
+<text text-anchor="start" x="42.5" y="-45" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;interieur&#45;mcp</text>
+<text text-anchor="start" x="37" y="-35.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">road safety, municipalities,</text>
+<text text-anchor="start" x="43" y="-26.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">administrative divisions</text>
+</g>
+<g id="node11" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M341,-56C341,-56 224,-56 224,-56 218,-56 212,-50 212,-44 212,-44 212,-32 212,-32 212,-26 218,-20 224,-20 224,-20 341,-20 341,-20 347,-20 353,-26 353,-32 353,-32 353,-44 353,-44 353,-50 347,-56 341,-56"/>
+<text text-anchor="start" x="224" y="-40.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Ministry of the Interior</text>
+<text text-anchor="start" x="232" y="-30.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">opendata.interieur.gov.tn</text>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M157.22,-38C172.53,-38 189,-38 204.77,-38"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="204.96,-40.45 211.96,-38 204.96,-35.55 204.96,-40.45"/>
+</g>
+<g id="node12" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M516,-368C516,-368 419,-368 419,-368 413,-368 407,-362 407,-356 407,-356 407,-344 407,-344 407,-338 413,-332 419,-332 419,-332 516,-332 516,-332 522,-332 528,-338 528,-344 528,-344 528,-356 528,-356 528,-362 522,-368 516,-368"/>
+<text text-anchor="start" x="419" y="-347.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;datagovtn&#45;mcp</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M344.43,-350C364.54,-350 386.88,-350 406.89,-350"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="344.42,-347.55 337.42,-350 344.42,-352.45 344.42,-347.55"/>
+</g>
+<g id="node13" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M513,-316C513,-316 422,-316 422,-316 416,-316 410,-310 410,-304 410,-304 410,-292 410,-292 410,-286 416,-280 422,-280 422,-280 513,-280 513,-280 519,-280 525,-286 525,-292 525,-292 525,-304 525,-304 525,-310 519,-316 513,-316"/>
+<text text-anchor="start" x="422" y="-295.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;agridata&#45;mcp</text>
+</g>
+<g id="edge9" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M339.65,-298C361.94,-298 387.53,-298 409.87,-298"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="339.54,-295.55 332.54,-298 339.54,-300.45 339.54,-295.55"/>
+</g>
+<g id="node14" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M516,-264C516,-264 419,-264 419,-264 413,-264 407,-258 407,-252 407,-252 407,-240 407,-240 407,-234 413,-228 419,-228 419,-228 516,-228 516,-228 522,-228 528,-234 528,-240 528,-240 528,-252 528,-252 528,-258 522,-264 516,-264"/>
+<text text-anchor="start" x="419" y="-243.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;transport&#45;mcp</text>
+</g>
+<g id="edge10" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M356.66,-246C373.34,-246 390.87,-246 406.91,-246"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="356.57,-243.55 349.57,-246 356.57,-248.45 356.57,-243.55"/>
+</g>
+<g id="node15" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M522,-212C522,-212 413,-212 413,-212 407,-212 401,-206 401,-200 401,-200 401,-188 401,-188 401,-182 407,-176 413,-176 413,-176 522,-176 522,-176 528,-176 534,-182 534,-188 534,-188 534,-200 534,-200 534,-206 528,-212 522,-212"/>
+<text text-anchor="start" x="413" y="-191.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;openculture&#45;mcp</text>
+</g>
+<g id="edge11" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M350.18,-194C366.71,-194 384.42,-194 400.91,-194"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="350.17,-191.55 343.17,-194 350.17,-196.45 350.17,-191.55"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,31 @@
+// title: Three ways to install, then the same four steps
+// alt: If your assistant installs MCP bundles and you run Linux on Intel or AMD, open the bundle file, which installs and connects in one step. Otherwise, if the release page lists an archive for your machine, download it with SHA256SUMS, check the checksum and install the program. Otherwise build from source with Rust. After the archive or the build, add one entry to the assistant's configuration and restart the assistant. Then check that the tools are listed and ask a first question.
+digraph install_paths {
+  // @style
+  rankdir=TB;
+  nodesep="0.5";
+
+  start    [kind=actor label=<<B>You want a server on your computer</B>>];
+  q_bundle [kind=decision label=<Does your assistant<BR/>install MCP bundles?>];
+  q_arch   [kind=decision label=<Does the release page list<BR/>an archive for your machine?>];
+
+  bundle  [kind=step label=<<B>Option C: open the bundle</B><BR/><small>one&#160;</small><code>.mcpb</code><small>&#160;file per server;<BR/>Linux on Intel or AMD only so far</small>>];
+  archive [kind=step label=<<B>Option A: download the archive</B><BR/><small>check it against&#160;</small><code>SHA256SUMS</code><small>,<BR/>unpack, install the program</small>>];
+  source  [kind=step label=<<B>Option B: build from source</B><BR/><small>Rust and a C compiler;<BR/>the way for macOS and Windows</small>>];
+
+  connect [kind=step label=<<B>Add one entry</B><BR/><small>to the assistant's configuration:<BR/>the path of the program</small>>];
+  restart [kind=step label=<<B>Restart the assistant</B><BR/><small>quit it completely, reopen it</small>>];
+  check   [kind=step label=<<B>Check</B><BR/><small>the assistant lists the tools</small>>];
+  ask     [kind=ok label=<<B>Ask a first question</B><BR/><small>"Which Tunisian open-data<BR/>portals can you reach?"</small>>];
+
+  start -> q_bundle;
+  q_bundle -> bundle [label="yes"];
+  q_bundle -> q_arch [label="no"];
+  q_arch -> archive [label="yes"];
+  q_arch -> source [label="no"];
+  archive -> connect; source -> connect;
+  connect -> restart -> check -> ask;
+  bundle -> check [label="installs and\nconnects"];
+  { rank=same; q_bundle; bundle; }
+  { rank=same; archive; source; }
+}

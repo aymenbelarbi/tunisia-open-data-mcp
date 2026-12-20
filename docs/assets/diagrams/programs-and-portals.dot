@@ -1,0 +1,37 @@
+// title: Which program reads which portal
+// alt: Four server programs cover the seven portals. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog and the agriculture, transport and culture portals. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.
+digraph programs_and_portals {
+  // @style
+  rankdir=LR;
+  ranksep="0.6";
+  nodesep="0.22";
+
+  subgraph cluster_main { kind=group label="Install"; margin="10";
+    opendata [kind=program label=<<code>tn-opendata-mcp</code><BR/><small>datasets and files, any topic.<BR/>Start here</small>>];
+    ins      [kind=program label=<<code>tn-ins-mcp</code><BR/><small>official statistics over time</small>>];
+    env      [kind=program label=<<code>tn-environnement-mcp</code><BR/><small>the agencies' data inventories</small>>];
+    interior [kind=program label=<<code>tn-interieur-mcp</code><BR/><small>road safety, municipalities,<BR/>administrative divisions</small>>];
+  }
+
+  subgraph cluster_portals { kind=group label="It reads"; margin="10";
+    p_national  [kind=portal label=<<B>National catalog</B><BR/><small>catalog.data.gov.tn</small>>];
+    p_agri      [kind=portal label=<<B>Agriculture</B><BR/><small>catalog.agridata.tn</small>>];
+    p_transport [kind=portal label=<<B>Transport</B><BR/><small>catalogue-data.transport.tn</small>>];
+    p_culture   [kind=portal label=<<B>Culture</B><BR/><small>www.openculture.gov.tn</small>>];
+    p_ins       [kind=portal label=<<B>Statistics institute (INS)</B><BR/><small>dataportal.ins.tn</small>>];
+    p_env       [kind=portal label=<<B>Ministry of Environment</B><BR/><small>environnement.gov.tn</small>>];
+    p_int       [kind=portal label=<<B>Ministry of the Interior</B><BR/><small>opendata.interieur.gov.tn</small>>];
+  }
+
+  subgraph cluster_single { kind=group label="One portal each, for debugging"; margin="10";
+    s_national  [kind=program label=<<code>tn-datagovtn-mcp</code>>];
+    s_agri      [kind=program label=<<code>tn-agridata-mcp</code>>];
+    s_transport [kind=program label=<<code>tn-transport-mcp</code>>];
+    s_culture   [kind=program label=<<code>tn-openculture-mcp</code>>];
+  }
+
+  opendata -> p_national; opendata -> p_agri; opendata -> p_transport; opendata -> p_culture;
+  ins -> p_ins; env -> p_env; interior -> p_int;
+  p_national -> s_national [dir=back]; p_agri -> s_agri [dir=back];
+  p_transport -> s_transport [dir=back]; p_culture -> s_culture [dir=back];
+}

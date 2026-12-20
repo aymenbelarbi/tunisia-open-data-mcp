@@ -34,7 +34,7 @@ while IFS= read -r doc; do
   if [ "$lines" -lt 3 ]; then
     err "$doc has $lines non-blank lines — write it or remove it from the index"
   fi
-done < <(find docs -name '*.md' -not -path 'docs/09-archive/*')
+done < <(find docs -name '*.md')
 
 # --- 3. The evidence document must exist and stay current -------------------
 echo "==> Evidence document"
@@ -74,7 +74,7 @@ check_refuted 'Contenu/Open-Data'                           'Contenu/Open-Data' 
 
 # --- 5. Index files must not name documents that do not exist ---------------
 echo "==> Index integrity"
-for index in docs/00-index/DOCS-INDEX.md docs/00-index/00-MCP-FAMILY-MANIFEST.md; do
+for index in docs/00-index/DOCS-INDEX.md; do
   [ -f "$index" ] || continue
   while IFS= read -r name; do
     if [ -z "$(find docs -name "$name" -print -quit)" ]; then
@@ -89,8 +89,8 @@ done
 # 530-line MCP-Server-Engineering-Handbook.md and five reference documents sat
 # unreachable from DOCS-INDEX.md for two milestones, and nothing said so.
 #
-# Matching is by basename, mirroring the forward check. `09-archive/` is exempt
-# because it holds superseded material on purpose.
+# Matching is by basename, mirroring the forward check. No directory is exempt:
+# superseded material is removed, and stays readable in git history.
 echo "==> Index completeness"
 INDEX="docs/00-index/DOCS-INDEX.md"
 if [ -f "$INDEX" ]; then
@@ -98,9 +98,9 @@ if [ -f "$INDEX" ]; then
   while IFS= read -r doc; do
     name=$(basename "$doc")
     if ! printf '%s\n' "$indexed" | grep -qxF "$name"; then
-      err "$doc is not named in $INDEX — add it, or move it to docs/09-archive/"
+      err "$doc is not named in $INDEX — add it, or remove the file"
     fi
-  done < <(find docs -name '*.md' -not -path 'docs/09-archive/*')
+  done < <(find docs -name '*.md')
 fi
 
 # --- 6. Relative markdown links must resolve --------------------------------
@@ -144,6 +144,23 @@ echo "==> Derived inventories"
 echo "==> Runbook trust anchors"
 ./scripts/check-runbook-trust-anchors.sh ||
   err "a runbook fetches a certificate over plain HTTP or keeps a CA bundle at a fixed /tmp path"
+
+# --- 9. Every decision record states its status, date and owner ------------
+#
+# A record without them reads like a proposal (#315). The check is its own
+# script so a test can run it on a fixture.
+echo "==> Decision records"
+./scripts/check-decision-records.sh ||
+  err "a decision record lacks its status, date or owner"
+
+# --- 10. Every diagram image was rendered from its source as it is now --------
+#
+# The images under docs/assets/diagrams are committed beside their sources. An
+# image records the hash of the source and style it was rendered from, so this
+# needs no Graphviz (#454).
+echo "==> Diagrams"
+./scripts/render-diagrams.sh --check ||
+  err "a diagram image is stale or has no source — run ./scripts/render-diagrams.sh and commit"
 
 if [ "$fail" -eq 0 ]; then
   echo "Doc tree OK."

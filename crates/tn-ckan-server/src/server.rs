@@ -162,6 +162,7 @@ pub struct DeepSearchArgs {
     /// What to look for. Matches French and Arabic titles, descriptions and tags, so
     /// write it in French or Arabic, translating an English query first: `eau`, not
     /// `water`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: String,
 }
 
@@ -169,6 +170,7 @@ pub struct DeepSearchArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepFetchArgs {
     /// An `id` from a `search` result, copied exactly.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub id: String,
 }
 
@@ -913,10 +915,12 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<DatasetArgs>,
     ) -> Result<Json<ResultEnvelope<DatasetDetail>>, ToolFailure> {
+        // Checked before the portal lookup: a malformed id is an argument error at once,
+        // not a retryable outage after the lookup's wait (#341).
+        let dataset_id = catalog::checked_dataset_id(&args.dataset)?;
         let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
-        let dataset_id = catalog::checked_dataset_id(&args.dataset)?;
 
         let package = client.package_show(dataset_id).await?;
 
@@ -1013,10 +1017,11 @@ impl CkanMcpServer {
         &self,
         Parameters(args): Parameters<ResourceArgs>,
     ) -> Result<Json<ResultEnvelope<ResourceSchema>>, ToolFailure> {
+        // Checked before the portal lookup, as in `get_dataset_metadata` (#341).
+        let resource_id = catalog::checked_resource_id(&args.resource_id)?;
         let id = self.default_portal(args.portal);
         let (client, profile) = self.portal(id).await?;
         let client = &*client;
-        let resource_id = catalog::checked_resource_id(&args.resource_id)?;
 
         // Column names are whatever the publisher called their columns.
         let mut clean = Sanitiser::new(Budget::default());
@@ -1882,6 +1887,7 @@ pub struct DatasetArgs {
     pub portal: Option<PortalId>,
     /// Dataset UUID or slug, from a search result, with the `portal` that result named.
     /// Prefer the UUID: a slug can name another dataset on another portal.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub dataset: String,
 }
 
@@ -1892,6 +1898,7 @@ pub struct ResourceArgs {
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub resource_id: String,
 }
 
@@ -2261,6 +2268,42 @@ pub(crate) mod tests {
         assert!(
             instructions.contains("untrusted"),
             "portal text is not instructions"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_malformed_id_is_an_argument_error_even_when_the_portal_is_down() {
+        use crate::registry::tests::{Outcome, Scripted, scripted, settle};
+
+        // Every portal is down: a lookup would answer `portal_unavailable`, and a retryable
+        // one at that. An id that can never be valid must not wait for that lookup (#341).
+        let connector = Scripted::new(&[Outcome::Down]);
+        let registry = Arc::new(scripted(&PortalId::ALL, &connector, false));
+        settle(&registry).await;
+        let server = CkanMcpServer::new("test", registry);
+
+        let dataset = serde_json::from_value(serde_json::json!({ "dataset": "../status_show" }))
+            .expect("arguments");
+        let failure = server
+            .get_dataset_metadata(Parameters(dataset))
+            .await
+            .err()
+            .expect("refused");
+        assert_eq!(
+            failure.kind(),
+            tn_mcp_common::ToolErrorKind::InvalidArguments
+        );
+
+        let resource = serde_json::from_value(serde_json::json!({ "resource_id": "not-a-uuid" }))
+            .expect("arguments");
+        let failure = server
+            .get_resource_schema(Parameters(resource))
+            .await
+            .err()
+            .expect("refused");
+        assert_eq!(
+            failure.kind(),
+            tn_mcp_common::ToolErrorKind::InvalidArguments
         );
     }
 
@@ -3134,6 +3177,167 @@ pub(crate) mod tests {
                 refused.message()
             );
         }
+    }
+
+    /// A portal for the `sort` and `fields` checks: one DataStore resource with the columns
+    /// `_id`, `Date` and `Nom de festival`, recording every request line it is sent.
+    async fn sorting_portal() -> (CkanMcpServer, Arc<std::sync::Mutex<Vec<String>>>, String) {
+        let resource_id = "c7b11fad-3da8-4f67-a8da-c7ef33cd1233".to_owned();
+        let resource = serde_json::json!({
+            "id": resource_id,
+            "package_id": "0b0e1b7a-0000-4000-8000-000000000001",
+            "name": "r",
+            "url": "https://catalog.data.gov.tn/r.csv",
+            "format": "CSV",
+            "datastore_active": true,
+        });
+        let rows = serde_json::json!({
+            "success": true,
+            "result": {
+                "resource_id": resource_id,
+                "fields": [
+                    { "id": "_id", "type": "int" },
+                    { "id": "Date", "type": "text" },
+                    { "id": "Nom de festival", "type": "text" },
+                ],
+                "records": [{ "_id": 1, "Date": "2024", "Nom de festival": "x" }],
+                "total": 1,
+            },
+        });
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let recorded = Arc::clone(&seen);
+        let shown = serde_json::json!({ "success": true, "result": resource }).to_string();
+        let base = answering_portal(move |line| {
+            recorded.lock().expect("lock").push(line.to_owned());
+            if line.contains("/resource_show") {
+                shown.clone()
+            } else {
+                rows.to_string()
+            }
+        })
+        .await;
+        let capabilities = tn_ckan_client::Capabilities {
+            datastore: true,
+            ..tn_ckan_client::Capabilities::default()
+        };
+        let clients = [(
+            PortalId::DataGovTn,
+            loopback_client_with(&base, capabilities),
+        )]
+        .into_iter()
+        .collect();
+        let registry = PortalRegistry::from_clients(clients);
+        crate::registry::tests::settle(&registry).await;
+        (
+            CkanMcpServer::new("test", Arc::new(registry)),
+            seen,
+            resource_id,
+        )
+    }
+
+    /// An unknown sort column, a malformed direction and an unknown field are each refused
+    /// before the query is sent, and a malformed `sort` before any request at all (#214).
+    #[tokio::test]
+    async fn a_bad_sort_or_fields_value_is_refused_before_the_query_is_sent() {
+        let (server, seen, resource_id) = sorting_portal().await;
+        let ask = |extra: serde_json::Value| {
+            let mut args = serde_json::json!({ "resource_id": resource_id });
+            args.as_object_mut()
+                .expect("object")
+                .extend(extra.as_object().expect("object").clone());
+            let args = serde_json::from_value(args).expect("args");
+            let server = &server;
+            async move { server.query_tabular_dataset(Parameters(args)).await }
+        };
+        let sent_a_query = |seen: &Arc<std::sync::Mutex<Vec<String>>>| {
+            seen.lock()
+                .expect("lock")
+                .iter()
+                .any(|line| line.contains("sort=") || line.contains("fields="))
+        };
+
+        // Malformed before the resource is known: no request at all.
+        for sort in ["Date desc,", ",Date", "Date\u{0}", " , "] {
+            let refused = ask(serde_json::json!({ "sort": sort }))
+                .await
+                .err()
+                .expect(sort);
+            assert_eq!(
+                refused.kind(),
+                tn_mcp_common::ToolErrorKind::InvalidArguments
+            );
+        }
+        assert!(
+            seen.lock().expect("lock").is_empty(),
+            "a malformed sort made a request: {:?}",
+            seen.lock().expect("lock")
+        );
+
+        // Known only once the resource's columns are: refused, naming them, never sent.
+        let unknown_sort = ask(serde_json::json!({ "sort": "Nope desc" }))
+            .await
+            .err()
+            .expect("unknown");
+        let sideways = ask(serde_json::json!({ "sort": "Date sideways" }))
+            .await
+            .err()
+            .expect("direction");
+        let unknown_field = ask(serde_json::json!({ "fields": ["Date", "Nope"] }))
+            .await
+            .err()
+            .expect("field");
+        for refused in [&unknown_sort, &unknown_field] {
+            assert_eq!(
+                refused.kind(),
+                tn_mcp_common::ToolErrorKind::InvalidArguments
+            );
+            assert!(
+                refused.message().contains("`Nom de festival`"),
+                "the refusal names the real columns: {}",
+                refused.message()
+            );
+        }
+        assert!(
+            unknown_sort.message().contains("`Nope`"),
+            "{}",
+            unknown_sort.message()
+        );
+        assert!(
+            unknown_field.message().contains("`Nope`"),
+            "{}",
+            unknown_field.message()
+        );
+        assert_eq!(
+            sideways.kind(),
+            tn_mcp_common::ToolErrorKind::InvalidArguments
+        );
+        assert!(
+            sideways.message().contains("`sideways`"),
+            "{}",
+            sideways.message()
+        );
+        assert!(
+            !sent_a_query(&seen),
+            "a query with the bad value was sent: {:?}",
+            seen.lock().expect("lock")
+        );
+
+        // The control: a sort and a projection on real columns go through, as written for
+        // CKAN, and a column named with spaces is matched whole.
+        assert!(
+            ask(serde_json::json!({ "sort": "Nom de festival DESC, Date", "fields": ["Date"] }))
+                .await
+                .is_ok()
+        );
+        let lines = seen.lock().expect("lock").clone();
+        let query = lines
+            .iter()
+            .find(|line| line.contains("sort="))
+            .expect("a sorted query was sent");
+        assert!(
+            query.contains("Nom+de+festival+desc") || query.contains("Nom%20de%20festival%20desc"),
+            "{query}"
+        );
     }
 
     /// A server over one portal, data.gov.tn, answering each action with its own body:

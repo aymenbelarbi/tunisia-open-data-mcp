@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:fbf7156bd5ebd9fbd0fca773a24d799f38e0549f3f3d5e219b28f8a3d8dc6063" width="668pt" height="342pt"
+ viewBox="0.00 0.00 667.50 342.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">The usual sequence of tools</title>
+<desc id="d">The assistant starts with list_portals when it does not know where to look, then finds a dataset with search_tunisian_open_data and reads its description with get_dataset_metadata. If the portal keeps the rows in its database, query_tabular_dataset filters them there. Usually it does not, and the resource is a file: read_tabular_resource downloads and reads a spreadsheet or CSV file, and read_pdf_resource reads a PDF that has a text layer. Every result carries the data, its source, the terms the source states and the caveats.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 324)">
+<rect x="-17.50" y="-323.50" width="666.50" height="341.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M100,-306C100,-306 12,-306 12,-306 6,-306 0,-300 0,-294 0,-294 0,-278 0,-278 0,-272 6,-266 12,-266 12,-266 100,-266 100,-266 106,-266 112,-272 112,-278 112,-278 112,-294 112,-294 112,-300 106,-306 100,-306"/>
+<text text-anchor="start" x="19.5" y="-293" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">list_portals</text>
+<text text-anchor="start" x="12" y="-283.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">which portals answer,</text>
+<text text-anchor="start" x="22.5" y="-274.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">what each holds</text>
+</g>
+<g id="node2" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M302.5,-304C302.5,-304 151.5,-304 151.5,-304 145.5,-304 139.5,-298 139.5,-292 139.5,-292 139.5,-280 139.5,-280 139.5,-274 145.5,-268 151.5,-268 151.5,-268 302.5,-268 302.5,-268 308.5,-268 314.5,-274 314.5,-280 314.5,-280 314.5,-292 314.5,-292 314.5,-298 308.5,-304 302.5,-304"/>
+<text text-anchor="start" x="151.5" y="-288.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">search_tunisian_open_data</text>
+<text text-anchor="start" x="199.5" y="-279.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">find a dataset</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M112.11,-286C118.81,-286 125.51,-286 132.21,-286"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="132.49,-288.45 139.49,-286 132.49,-283.55 132.49,-288.45"/>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M475.5,-304C475.5,-304 354.5,-304 354.5,-304 348.5,-304 342.5,-298 342.5,-292 342.5,-292 342.5,-280 342.5,-280 342.5,-274 348.5,-268 354.5,-268 354.5,-268 475.5,-268 475.5,-268 481.5,-268 487.5,-274 487.5,-280 487.5,-280 487.5,-292 487.5,-292 487.5,-298 481.5,-304 475.5,-304"/>
+<text text-anchor="start" x="354.5" y="-288.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">get_dataset_metadata</text>
+<text text-anchor="start" x="366.5" y="-279.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">its files, formats, licence</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M314.76,-286C321.47,-286 328.18,-286 334.89,-286"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="335.17,-288.45 342.17,-286 335.17,-283.55 335.17,-288.45"/>
+</g>
+<g id="node4" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="415,-225 264,-199 415,-173 566,-199 415,-225"/>
+<text text-anchor="start" x="342.5" y="-202.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Does the portal keep the rows</text>
+<text text-anchor="start" x="377" y="-190.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">in its database?</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M415,-267.8C415,-257.68 415,-244.54 415,-232.53"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="417.45,-232.24 415,-225.24 412.55,-232.24 417.45,-232.24"/>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M313.5,-113C313.5,-113 186.5,-113 186.5,-113 180.5,-113 174.5,-107 174.5,-101 174.5,-101 174.5,-89 174.5,-89 174.5,-83 180.5,-77 186.5,-77 186.5,-77 313.5,-77 313.5,-77 319.5,-77 325.5,-83 325.5,-89 325.5,-89 325.5,-101 325.5,-101 325.5,-107 319.5,-113 313.5,-113"/>
+<text text-anchor="start" x="186.5" y="-97.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">query_tabular_dataset</text>
+<text text-anchor="start" x="219" y="-88.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">filter, sort, page</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M383.19,-178.33C354.6,-160.66 312.75,-134.79 283.62,-116.78"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="284.85,-114.66 277.61,-113.07 282.27,-118.83 284.85,-114.66"/>
+<text text-anchor="middle" x="345.5" y="-140.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M478.5,-113C478.5,-113 351.5,-113 351.5,-113 345.5,-113 339.5,-107 339.5,-101 339.5,-101 339.5,-89 339.5,-89 339.5,-83 345.5,-77 351.5,-77 351.5,-77 478.5,-77 478.5,-77 484.5,-77 490.5,-83 490.5,-89 490.5,-89 490.5,-101 490.5,-101 490.5,-107 484.5,-113 478.5,-113"/>
+<text text-anchor="start" x="351.5" y="-97.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">read_tabular_resource</text>
+<text text-anchor="start" x="358.5" y="-88.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">XLSX, XLS, CSV or TSV file</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M415,-172.79C415,-156.87 415,-136.4 415,-120.6"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="417.45,-120.26 415,-113.26 412.55,-120.26 417.45,-120.26"/>
+<text text-anchor="middle" x="448" y="-145.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">no: a file</text>
+<text text-anchor="middle" x="448" y="-135.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">(the usual case)</text>
+</g>
+<g id="node7" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M619.5,-113C619.5,-113 516.5,-113 516.5,-113 510.5,-113 504.5,-107 504.5,-101 504.5,-101 504.5,-89 504.5,-89 504.5,-83 510.5,-77 516.5,-77 516.5,-77 619.5,-77 619.5,-77 625.5,-77 631.5,-83 631.5,-89 631.5,-89 631.5,-101 631.5,-101 631.5,-107 625.5,-113 619.5,-113"/>
+<text text-anchor="start" x="516.5" y="-97.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">read_pdf_resource</text>
+<text text-anchor="start" x="526" y="-88.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">PDF with a text layer</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M445.65,-178.18C457.64,-170.38 471.5,-161.32 484,-153 501.62,-141.28 521.19,-128.02 537,-117.23"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="538.69,-119.05 543.09,-113.08 535.92,-115 538.69,-119.05"/>
+<text text-anchor="middle" x="531.5" y="-140.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">no: a PDF</text>
+</g>
+<g id="node8" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M472,-36C472,-36 358,-36 358,-36 352,-36 346,-30 346,-24 346,-24 346,-12 346,-12 346,-6 352,0 358,0 358,0 472,0 472,0 478,0 484,-6 484,-12 484,-12 484,-24 484,-24 484,-30 478,-36 472,-36"/>
+<text text-anchor="start" x="394.5" y="-20.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">A result</text>
+<text text-anchor="start" x="358" y="-10.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">data, source, terms, caveats</text>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M287.44,-76.98C312.25,-65.71 344.89,-50.87 370.95,-39.02"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="372.06,-41.21 377.42,-36.08 370.04,-36.75 372.06,-41.21"/>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M415,-76.98C415,-67.08 415,-54.43 415,-43.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="417.45,-43.21 415,-36.21 412.55,-43.21 417.45,-43.21"/>
+</g>
+<g id="edge9" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M533.28,-76.98C510.38,-65.75 480.26,-50.99 456.16,-39.17"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="457.21,-36.96 449.85,-36.08 455.05,-41.36 457.21,-36.96"/>
+</g>
+</g>
+</svg>

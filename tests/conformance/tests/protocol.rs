@@ -843,15 +843,34 @@ fn differences(
 /// (49,773), `tn-transport-mcp` 59,650 to 59,850 (59,790), `tn-openculture-mcp` 59,550 to
 /// 59,750 (59,680). The dated entry ADR-0011 decision 4 asks for is in
 /// `docs/01-program/COMPATIBILITY.md`.
+///
+/// Raised again for #213, which declares `maxLength`, `maxItems` and `maxProperties` on every
+/// free-text, list and map argument: 94,204 bytes (`tn-opendata-mcp`), 24,001
+/// (`tn-ins-mcp`), 12,253 (`tn-environnement-mcp`), 19,553 (`tn-interieur-mcp`), 74,200
+/// (`tn-agridata-mcp`), 50,126 (`tn-datagovtn-mcp`), 60,191 (`tn-transport-mcp`) and 60,065
+/// (`tn-openculture-mcp`). The keywords are the point of the change; nothing could be
+/// trimmed. The dated entry is in `docs/01-program/COMPATIBILITY.md`.
+///
+/// Raised again for #214, which rewords the `fields` and `sort` argument descriptions of
+/// `query_tabular_dataset` to state the grammar and the refusal: 218 bytes on each of the
+/// five programs that list the tool. 94,422 bytes (`tn-opendata-mcp`), 74,418
+/// (`tn-agridata-mcp`), 50,344 (`tn-datagovtn-mcp`), 60,409 (`tn-transport-mcp`) and 60,283
+/// (`tn-openculture-mcp`); their budgets rose by 78 to 117 bytes above that. The dated entry
+/// is in `docs/01-program/COMPATIBILITY.md`.
+///
+/// Raised again for #279, which gives `get_interior_dataset` a row window (`table`, `limit`,
+/// `offset` in, `next_offset` and `rows_total` out) and rewrites two descriptions. The
+/// sentences were cut to what a caller needs; the three arguments and two fields are the
+/// feature. `tn-interieur-mcp` 19,650 to 20,400 (20,300 bytes).
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 93_750),
-    ("tn-ins-mcp", 23_850),
-    ("tn-environnement-mcp", 12_250),
-    ("tn-interieur-mcp", 19_500),
-    ("tn-agridata-mcp", 73_800),
-    ("tn-datagovtn-mcp", 49_850),
-    ("tn-transport-mcp", 59_850),
-    ("tn-openculture-mcp", 59_750),
+    ("tn-opendata-mcp", 94_500),
+    ("tn-ins-mcp", 24_100),
+    ("tn-environnement-mcp", 12_350),
+    ("tn-interieur-mcp", 20_400),
+    ("tn-agridata-mcp", 74_500),
+    ("tn-datagovtn-mcp", 50_450),
+    ("tn-transport-mcp", 60_500),
+    ("tn-openculture-mcp", 60_400),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

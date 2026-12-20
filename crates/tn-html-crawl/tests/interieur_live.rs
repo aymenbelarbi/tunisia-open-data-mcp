@@ -155,6 +155,7 @@ async fn a_dataset_reads_with_its_own_column_names() {
         let detail = server
             .get_interior_dataset(Parameters(DatasetArgs {
                 slug: dataset.slug.clone(),
+                ..Default::default()
             }))
             .await
             .expect("a slug from the listing must resolve");
@@ -184,6 +185,7 @@ async fn a_slug_the_portal_does_not_know_is_refused_rather_than_returned_empty()
     let outcome = server
         .get_interior_dataset(Parameters(DatasetArgs {
             slug: "this-dataset-does-not-exist-abcxyz-99".to_owned(),
+            ..Default::default()
         }))
         .await;
 
@@ -409,6 +411,7 @@ async fn a_dataset_with_no_french_version_is_read_in_arabic_rather_than_reported
     let result = server
         .get_interior_dataset(Parameters(DatasetArgs {
             slug: "secteurs-territoriaux-par-gouvernorat-et-delegation".to_owned(),
+            ..Default::default()
         }))
         .await
         .expect("the dataset should read");
@@ -460,6 +463,7 @@ async fn an_ordinary_dataset_is_still_read_in_french_and_says_nothing_about_loca
     let result = server
         .get_interior_dataset(Parameters(DatasetArgs {
             slug: "nombre-de-delegations-par-gouvernorat".to_owned(),
+            ..Default::default()
         }))
         .await
         .expect("the dataset should read");

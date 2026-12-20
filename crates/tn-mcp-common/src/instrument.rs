@@ -235,15 +235,17 @@ where
     let mut context = context;
     let mut adjusted = Vec::new();
     let refused = declared.and_then(|declared| {
-        unknown_arguments(&tool, &accepted, context.arguments.as_ref()).or_else(
-            || match into_range(declared, context.arguments.as_mut()) {
+        unknown_arguments(&tool, &accepted, context.arguments.as_ref()).or_else(|| {
+            match within_limits(declared, context.arguments.as_ref())
+                .and_then(|()| into_range(declared, context.arguments.as_mut()))
+            {
                 Ok(notes) => {
                     adjusted = notes;
                     None
                 }
                 Err(failure) => Some(failure),
-            },
-        )
+            }
+        })
     });
 
     // A call over the in-flight cap, or over its portal's share, is refused here, before the
@@ -348,7 +350,7 @@ where
     // Before the outcome is classified, so a refused oversize result is counted
     // as the tool error it becomes rather than as the success it was.
     let (result, response_bytes) =
-        span.in_scope(|| within_budget_measured(result, &tool, &Budget::default()));
+        span.in_scope(|| within_budget_measured(result, &tool, &accepted, &Budget::default()));
     let elapsed = started.elapsed();
     // A cancelled call is not a protocol error: the client did nothing wrong, and no
     // error reached it. Counted as one, it read on the dashboard as a broken client.
@@ -518,6 +520,23 @@ fn unknown_arguments(
         ))
         .suggesting(takes(accepted)),
     )
+}
+
+/// Strings, lists and maps over the size their schema declares are refused before the
+/// tool runs (#213); see [`crate::limits`].
+fn within_limits(
+    tool: &rmcp::model::Tool,
+    arguments: Option<&rmcp::model::JsonObject>,
+) -> Result<(), crate::ToolFailure> {
+    let (Some(arguments), Some(properties)) = (
+        arguments,
+        tool.input_schema
+            .get("properties")
+            .and_then(serde_json::Value::as_object),
+    ) else {
+        return Ok(());
+    };
+    crate::limits::check(properties, arguments)
 }
 
 /// A schema keyword's number, if the property states one.
@@ -785,7 +804,38 @@ fn within_budget(
     tool: &str,
     budget: &Budget,
 ) -> Result<CallToolResponse, ErrorData> {
-    within_budget_measured(result, tool, budget).0
+    let accepted = ["limit", "query"].map(str::to_owned);
+    within_budget_measured(result, tool, &accepted, budget).0
+}
+
+/// What a caller can narrow with, from the arguments this tool declares.
+///
+/// The refusal used to advise "a smaller `limit`, a `query` or a date range" for every tool,
+/// including tools with none of those (#279). Only arguments the tool takes are named.
+fn narrowing_advice(accepted: &[String]) -> String {
+    let has = |name: &str| accepted.iter().any(|a| a == name);
+    let mut ways: Vec<String> = Vec::new();
+    if has("limit") {
+        ways.push("a smaller `limit`".to_owned());
+    }
+    if has("query") {
+        ways.push("a `query`".to_owned());
+    }
+    if accepted
+        .iter()
+        .any(|a| a.contains("date") || a.contains("year") || a.contains("period"))
+    {
+        ways.push("a date range".to_owned());
+    }
+    let how = match ways.as_slice() {
+        [] => "Ask for less, using the arguments this tool takes".to_owned(),
+        [only] => format!("Narrow the request with {only}"),
+        [head @ .., last] => format!("Narrow the request with {} or {last}", head.join(", ")),
+    };
+    format!(
+        "{how}, and call again. A partial JSON document is not a smaller answer, so this is \
+         refused rather than cut."
+    )
 }
 
 /// [`within_budget`] and the answer's serialised size in bytes, as the metrics record it:
@@ -794,6 +844,7 @@ fn within_budget(
 fn within_budget_measured(
     result: Result<CallToolResponse, ErrorData>,
     tool: &str,
+    accepted: &[String],
     budget: &Budget,
 ) -> (Result<CallToolResponse, ErrorData>, u64) {
     let Ok(response) = result else {
@@ -842,10 +893,7 @@ fn within_budget_measured(
             budget.max_response_bytes
         ),
     )
-    .suggesting(
-        "Narrow the request — a smaller `limit`, a `query` or a date range — and call again. \
-         A partial JSON document is not a smaller answer, so this is refused rather than cut.",
-    )
+    .suggesting(narrowing_advice(accepted))
     .into_tool_response();
     let refusal_bytes = match &refused {
         Ok(CallToolResponse::Complete(complete)) => serialized_len(complete, usize::MAX),
@@ -1192,6 +1240,25 @@ mod tests {
             CallToolResult::success(vec![rmcp::model::ContentBlock::text("x".repeat(bytes))])
                 .into(),
         )
+    }
+
+    /// #279: the refusal names only the narrowing arguments the tool declares.
+    #[test]
+    fn the_budget_refusal_names_only_arguments_the_tool_takes() {
+        let names = |list: &[&str]| list.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+        let both = narrowing_advice(&names(&["limit", "query", "from_date"]));
+        assert!(
+            both.contains("`limit`") && both.contains("`query`") && both.contains("date range")
+        );
+        let only_limit = narrowing_advice(&names(&["slug", "limit", "offset"]));
+        assert!(only_limit.contains("`limit`"), "{only_limit}");
+        assert!(!only_limit.contains("`query`"), "{only_limit}");
+        assert!(!only_limit.contains("date range"), "{only_limit}");
+        let none = narrowing_advice(&names(&["slug"]));
+        assert!(
+            !none.contains("`limit`") && !none.contains("`query`"),
+            "{none}"
+        );
     }
 
     #[test]

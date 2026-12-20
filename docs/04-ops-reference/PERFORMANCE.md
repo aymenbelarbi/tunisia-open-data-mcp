@@ -76,7 +76,11 @@ holds the new counts.
 One count in both files was updated by hand on 2026-12-19, not re-measured with the rest: the
 `tools_list_bytes` of the six handshake cases rose by 210 bytes when `read_tabular_resource` gained
 the keys and the sentence that name its [table preview](TABLE-PREVIEW.md) (#445). The new values
-are the ones the count test measured. The timings in the files are still those of the first run.
+are the ones the count test measured. The timings in the files are still those of the first run. They were updated by hand again on
+2026-12-19 for #213: the same six counts rose by 353 bytes when every text, list and map argument
+began to advertise its size limit, and by 218 more for #214, which words the `sort` and `fields` grammar.
+
+The `response_bytes` of the interior search and dataset cases and of the two workflows that contain them were also updated by hand on 2026-12-19 (#279, #340): the dataset answer gained `rows_total` per table, and the search answer now indexes each recorded slug once and carries a coverage caveat, because the harness serves one recorded listing page for every page of the crawl. The new values are the ones the count test measured.
 
 What the first numbers show (release build; loopback portals; counts exact, timings approximate):
 

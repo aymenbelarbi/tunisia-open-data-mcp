@@ -1271,7 +1271,6 @@ fn the_superseded_coverage_figure_appears_only_where_its_correction_is_recorded(
         "REVERIFY-2026-08-17.md",
         "RECON-2026-08.md",
         "KNOWN-LIMITATIONS.md",
-        "limitation-log.md",
         "profile.rs",
         "decisions_live.rs",
         "documented_counts.rs",
@@ -1464,7 +1463,6 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
     const RECORDS_THE_CORRECTION: &[&str] = &[
         "CHANGELOG.md",
         "REVERIFY-2026-08-17.md",
-        "AUDIT-2026-11-27.md",
         "documented_counts.rs",
     ];
     /// A superseded **number**, and what replaced it.

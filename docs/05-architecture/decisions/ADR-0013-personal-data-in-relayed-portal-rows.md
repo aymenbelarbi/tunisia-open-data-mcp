@@ -8,20 +8,20 @@
 | Date | 2026-12-12 |
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Legal Counsel |
-| Questions | [Q147](../audit-2026-12/11-security-architecture.md#q147), [Q148](../audit-2026-12/11-security-architecture.md#q148), [Q149](../audit-2026-12/11-security-architecture.md#q149), [Q150](../audit-2026-12/11-security-architecture.md#q150), [Q151](../audit-2026-12/11-security-architecture.md#q151), [Q152](../audit-2026-12/11-security-architecture.md#q152), [Q153](../audit-2026-12/11-security-architecture.md#q153), [Q248](../audit-2026-12/11-security-architecture.md#q248) |
+| Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q147, Q148, Q149, Q150, Q151, Q152, Q153, Q248 |
 | Decision issue | [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients |
 
 ## Context and problem
 
-The servers are generic readers. Besides the domain tools, catalogue search, dataset metadata, DataStore querying and file reading reach any public dataset or file on an allowlisted portal, and rows are returned verbatim under size caps ([Q148](../audit-2026-12/11-security-architecture.md#q148)). No classification of datasets or fields by sensitivity or personal-data content exists in code or documents; no detection, masking, filtering or aggregation threshold is applied for privacy; and no document states who decides whether such rows may be relayed ([Q147](../audit-2026-12/11-security-architecture.md#q147), [Q149](../audit-2026-12/11-security-architecture.md#q149)). Size caps and text hygiene are not privacy controls ([Q149](../audit-2026-12/11-security-architecture.md#q149)). The CKAN client has no typed fields for the author and maintainer contact fields of catalogue records (`crates/tn-ckan-client/src/models.rs:101-160`); it keeps them, with every other unmodelled field, in a flattened `extra` map (`crates/tn-ckan-client/src/models.rs:185-187`), and the dataset-metadata output type has no field that carries them (`crates/tn-ckan-server/src/server.rs:1626-1684`). They are therefore not returned, but this is a consequence of structure rather than a stated rule.
+The servers are generic readers. Besides the domain tools, catalogue search, dataset metadata, DataStore querying and file reading reach any public dataset or file on an allowlisted portal, and rows are returned verbatim under size caps (Q148). No classification of datasets or fields by sensitivity or personal-data content exists in code or documents; no detection, masking, filtering or aggregation threshold is applied for privacy; and no document states who decides whether such rows may be relayed (Q147, Q149). Size caps and text hygiene are not privacy controls (Q149). The CKAN client has no typed fields for the author and maintainer contact fields of catalogue records (`crates/tn-ckan-client/src/models.rs:101-160`); it keeps them, with every other unmodelled field, in a flattened `extra` map (`crates/tn-ckan-client/src/models.rs:185-187`), and the dataset-metadata output type has no field that carries them (`crates/tn-ckan-server/src/server.rs:1626-1684`). They are therefore not returned, but this is a consequence of structure rather than a stated rule.
 
 The repository's own recorded schema surveys show that some portal datasets carry columns that can hold names or contact details of identifiable people next to other values: project-owner columns beside subsidy amounts (`fixtures/ckan/openculture_datastore_schemas.json:40-61`), and a directory of regional libraries with director, telephone and e-mail columns (`fixtures/ckan/openculture_datastore_schemas.json:1881-1934`). The fixtures hold column names only. Whether those values refer to natural persons is not shown by the fixtures. The content of the Interior ministry's catalogue is not established, because the portal was unreachable from the audit network and no inventory of its columns exists in the repository.
 
 External research for this audit identified the Tunisian instruments that may be relevant, among them the organic law on the protection of personal data of 27 July 2004 and its implementing decree of 2007, the 2016 law on access to information and the 2021 government decree on open public data, and identified interpretation questions that need a lawyer qualified in Tunisian law, among them whether relaying rows that identify natural persons is processing, who would be responsible for it (publisher, hosted operator or user), and whether relaying rows to a model provider outside Tunisia is a transfer. The research draws no conclusion, and neither does this record.
 
-The servers are stateless; logs go to standard error and hold no portal payloads unless an operator opts in (`crates/tn-observability/src/logging.rs:17-45`). No written data-handling statement says what is kept, logged and cached ([Q151](../audit-2026-12/11-security-architecture.md#q151)).
+The servers are stateless; logs go to standard error and hold no portal payloads unless an operator opts in (`crates/tn-observability/src/logging.rs:17-45`). No written data-handling statement says what is kept, logged and cached (Q151).
 
-All questions here are undecided. The problem: whether and how the product may relay rows that identify people is a legal and data-stewardship decision, and no code control can be designed correctly before it is made ([R-22](../audit-2026-12/architecture-risk-register.md#r-22)).
+All questions here are undecided. The problem: whether and how the product may relay rows that identify people is a legal and data-stewardship decision, and no code control can be designed correctly before it is made (R-22).
 
 ## Decision drivers
 
@@ -61,7 +61,7 @@ These options are set out for Legal Counsel and the Data Steward; this record do
 - Gains: can reduce re-identification risk.
 - Costs: alters source values, which conflicts with the source-faithful default proposed in [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md); requires methodology and is not supported by any current component.
 
-On inference attacks ([Q150](../audit-2026-12/11-security-architecture.md#q150)): the servers are stateless and cannot observe query patterns; the records propose controlling exposure at dataset level rather than building query-history analytics, as a position for the owners to confirm.
+On inference attacks (Q150): the servers are stateless and cannot observe query patterns; the records propose controlling exposure at dataset level rather than building query-history analytics, as a position for the owners to confirm.
 
 ## Proposed decision and rationale
 
@@ -102,7 +102,7 @@ Status: ACCEPTED IN PART. The engineering posture (relay as published, no enrich
 ## Consequences and trade-offs
 
 - Proceeding with the survey and statement now costs little and informs counsel.
-- Waiting for counsel before filtering leaves current behaviour (verbatim relay) in place until the decision; that interim exposure is a risk-acceptance matter for the owners, recorded in [R-22](../audit-2026-12/architecture-risk-register.md#r-22).
+- Waiting for counsel before filtering leaves current behaviour (verbatim relay) in place until the decision; that interim exposure is a risk-acceptance matter for the owners, recorded in R-22.
 - Option 2 or 3, if chosen, changes some answers and needs upkeep as portals publish new datasets.
 
 ## Affected components, contracts, questions and data domains
@@ -134,7 +134,7 @@ Status: ACCEPTED IN PART. The engineering posture (relay as published, no enrich
 ## Related work
 
 - Gaps: [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226), [#231](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/231).
-- Risks: [R-22](../audit-2026-12/architecture-risk-register.md#r-22), [R-03](../audit-2026-12/architecture-risk-register.md#r-03).
-- Code review and debt: [TD-003](../audit-2026-12/tech-debt-register.md#td-003).
+- Risks: R-22, R-03.
+- Code review and debt: TD-003.
 - Existing issues: [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68).
 - Related records: [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md), [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md), [ADR-0010](ADR-0010-caching-persistence-and-history.md).

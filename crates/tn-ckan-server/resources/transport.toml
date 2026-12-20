@@ -1,6 +1,6 @@
 # Resource map for catalogue-data.transport.tn
 #
-# Per docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md: raw and normalised names
+# Per docs/06-runbooks/resource-map.md: raw and normalised names
 # are both visible here, the file is deliberately small, and a resource that
 # disappears fails loudly rather than returning nothing.
 #

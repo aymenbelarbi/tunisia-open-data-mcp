@@ -180,7 +180,7 @@ the only bound (CODE-15).
 
 ### Why these constants live in a shared crate
 
-`RUST-SHARED-CRATES.md` says shared crates must not contain portal-specific business rules.
+[`crate-boundaries.md`](crate-boundaries.md) says shared crates must not contain portal-specific business rules.
 These sit close to that line. They are kept in `presets` anyway, clearly labelled as the
 runbook's defaults and overridable per server, because the alternative is every server
 each inventing an answer to "how long is a catalog listing good for".

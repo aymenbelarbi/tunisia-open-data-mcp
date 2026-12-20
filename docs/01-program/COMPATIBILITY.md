@@ -9,8 +9,7 @@ What this family promises not to break, and what it does when it must.
 
 > **Canonical location.** This document used to exist twice: a stub here and the real
 > policy under `04-ops-reference/`. Five structural documents pointed at the stub, so the
-> content moved here and [`../04-ops-reference/COMPATIBILITY.md`](../04-ops-reference/COMPATIBILITY.md)
-> is now a pointer.
+> content moved here; the pointer left under `04-ops-reference/` was removed on 2026-12-19.
 
 ## Protocol version
 
@@ -153,7 +152,7 @@ conformance test that fails when the line that sets it is removed:
   since M11 it carries structure and no prose: every `description` and `title` keyword is
   dropped, and the caveat union is the list of its six tags. The prose was written for
   maintainers (Rust paths among it) and made the bundled server's tool list 136 KB;
-  `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 93,750 bytes for the bundled server on 2026-12-19) and fails on any Rust path
+  `protocol.rs` holds each server to a budget (`LIST_BUDGET`: 94,500 bytes for the bundled server on 2026-12-19) and fails on any Rust path
   in what a client is sent. What fields mean is in tool descriptions, the server's
   instructions, the README, the
   [tool reference](../04-ops-reference/TOOL-REFERENCE.md#what-every-result-carries), and each
@@ -171,8 +170,17 @@ conformance test that fails when the line that sets it is removed:
   decision 4). 2026-12-19, #445: naming the [table preview](../04-ops-reference/TABLE-PREVIEW.md)
   page on `read_tabular_resource` adds 210 bytes to each program that lists the tool (five of
   the eight), 124 for two `_meta` keys and 86 for one sentence of description. Their budgets rose
-  by 200 to 250 bytes. Earlier raises, each with its measurement, are in the comment above
-  `LIST_BUDGET`.
+  by 200 to 250 bytes. 2026-12-19, #213: every free-text, list and map argument now advertises
+  `maxLength`, `maxItems` or `maxProperties` ([argument limits](../04-ops-reference/TOOL-REFERENCE.md#argument-size-limits)),
+  which adds 44 to 480 bytes per program (94,204 bytes for the bundled server); the budgets rose
+  by 50 to 150 bytes above that. A schema that only adds a bound is a tightening for a caller
+  that sent more than 256 characters, 16 entries or 16 filters, and no recorded legitimate call
+  did. 2026-12-19, #214: the `fields` and `sort` descriptions of `query_tabular_dataset` state the
+  grammar and the refusal, 218 bytes on each of the five programs that list the tool (94,422 bytes
+  for the bundled server); their budgets rose by 78 to 117 bytes above that. 2026-12-19, #279: the row window of `get_interior_dataset` (three
+  arguments in, `next_offset` and `rows_total` out, two descriptions) takes `tn-interieur-mcp` from
+  19,553 to 20,300 bytes; its budget rose from 19,650 to 20,400. Earlier raises, each with its
+  measurement, are in the comment above `LIST_BUDGET`.
 
 ## Paging
 
@@ -322,7 +330,7 @@ arguments is in the [tool reference](../04-ops-reference/TOOL-REFERENCE.md).
 | `search` (`tn-opendata-mcp`) | not applicable | the hits of the portals that answered, the others named in `source_status` (`failed`, `timed_out`) and a `partial_coverage` caveat; none answered is a retryable `portal_unavailable` | `search_names_the_portal_that_failed_beside_the_one_that_answered`, `search_names_the_portal_that_timed_out_beside_the_one_that_answered` |
 | `list_portals` | the portal is listed as unavailable with its reason | never fails | `list_portals_names_a_portal_that_did_not_answer_as_partial_coverage` |
 | `get_ins_observations` | `portal_unavailable` | an indicator with no series among several is named in `source_status` (`no_data`) and a caveat; all empty is an outcome of its own | `an_indicator_with_no_series_among_several_is_named` |
-| `get_administrative_divisions` | the join needs the governorate list: a source missing governorates is refused | answers from the datasets that respond; a dataset that did not answer is named and its total is absent, never zero | `a_dataset_that_did_not_answer_is_named_and_the_other_three_still_join`, `a_source_that_joins_to_nothing_is_absent_rather_than_zero` |
+| `get_administrative_divisions` | the join needs the governorate list: a source missing governorates is refused | answers from the datasets that respond; a dataset that did not answer, or whose page changed shape, is named with the reason and its total is absent, never zero (#279) | `a_dataset_that_did_not_answer_is_named_and_the_other_three_still_join`, `a_source_whose_shape_changed_is_left_out_like_one_that_did_not_answer`, `a_source_that_joins_to_nothing_is_absent_rather_than_zero` |
 | `list_climate_stations` | `portal_unavailable` | a station whose vocabulary query failed is still listed and counted with the kind of failure | `a_station_that_failed_is_named_with_the_kind_of_failure` |
 | `get_climate_observations` | `portal_unavailable` | a later page that fails ends the paging; the rows already read are kept and the failure named | `a_failed_older_page_keeps_the_rows_read_and_names_the_failure` |
 | `find_taxi_lines` | `portal_unavailable` | resources that did not answer are counted in a caveat with the kind of failure | `a_taxi_line_that_failed_is_counted_with_the_kind_of_failure` |
@@ -478,6 +486,16 @@ rows, the file or the metadata edit date, the frequency string is not interprete
 caveat is raised when a source looks overdue: frequency is free text, and CKAN has no date
 for when the data last changed (ADR-0004). `source_updated_at` stays the source's own update
 indicator, and `retrieved_at` stays when this product fetched the answer.
+
+### Catalogue index coverage on `search_interior_datasets` (#340)
+
+`total_in_catalogue` has always been the number of rows the crawl read; its documentation said
+"as the portal states it". The documentation now says what the code does, so no value changes.
+The portal's own figure is a new optional field, `stated_total`, absent when the listing's
+paginator cannot be read. The index keeps one row per slug, so a dataset listed on two pages is
+counted once in `matched`. A `partial_coverage` caveat names both figures when they differ and
+says when the listing page cap ended the crawl; the recorded count of 210 is compared only when
+the portal states no total. This is an additive change.
 
 ### Which returned fields are not the source's own values (#184)
 

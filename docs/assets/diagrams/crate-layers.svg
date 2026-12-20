@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:f1343e143d280589ffdf9ae2c5cf14e70ccdd7ed47efd6caa5ba21ce27b854d2" width="561pt" height="504pt"
+ viewBox="0.00 0.00 561.00 504.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">The crates in layers</title>
+<desc id="d">The server binaries depend on four crates: tn-ckan-server, tn-ins-client, tn-html-crawl and tn-mcp-remote. Those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 486)">
+<rect x="-17.50" y="-485.50" width="560.00" height="503.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M284.5,-468C284.5,-468 196.5,-468 196.5,-468 190.5,-468 184.5,-462 184.5,-456 184.5,-456 184.5,-444 184.5,-444 184.5,-438 190.5,-432 196.5,-432 196.5,-432 284.5,-432 284.5,-432 290.5,-432 296.5,-438 296.5,-444 296.5,-444 296.5,-456 296.5,-456 296.5,-462 290.5,-468 284.5,-468"/>
+<text text-anchor="start" x="196.5" y="-452.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">servers/tn&#45;*&#45;mcp</text>
+<text text-anchor="start" x="216" y="-442.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the binaries</text>
+</g>
+<g id="node2" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M347,-396C347,-396 262,-396 262,-396 256,-396 250,-390 250,-384 250,-384 250,-372 250,-372 250,-366 256,-360 262,-360 262,-360 347,-360 347,-360 353,-360 359,-366 359,-372 359,-372 359,-384 359,-384 359,-390 353,-396 347,-396"/>
+<text text-anchor="start" x="262" y="-375.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;ckan&#45;server</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M256.32,-431.7C264.69,-422.54 275.07,-411.19 284.04,-401.38"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="285.95,-402.92 288.86,-396.1 282.33,-399.62 285.95,-402.92"/>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M91,-396C91,-396 12,-396 12,-396 6,-396 0,-390 0,-384 0,-384 0,-372 0,-372 0,-366 6,-360 12,-360 12,-360 91,-360 91,-360 97,-360 103,-366 103,-372 103,-372 103,-384 103,-384 103,-390 97,-396 91,-396"/>
+<text text-anchor="start" x="12" y="-375.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;ins&#45;client</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M194.27,-431.88C167.05,-421.8 132.53,-409.01 104.26,-398.54"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="105,-396.2 97.58,-396.07 103.3,-400.8 105,-396.2"/>
+</g>
+<g id="node4" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M216,-396C216,-396 137,-396 137,-396 131,-396 125,-390 125,-384 125,-384 125,-372 125,-372 125,-366 131,-360 137,-360 137,-360 216,-360 216,-360 222,-360 228,-366 228,-372 228,-372 228,-384 228,-384 228,-390 222,-396 216,-396"/>
+<text text-anchor="start" x="137" y="-375.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;html&#45;crawl</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M224.68,-431.7C216.31,-422.54 205.93,-411.19 196.96,-401.38"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="198.67,-399.62 192.14,-396.1 195.05,-402.92 198.67,-399.62"/>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M513,-324C513,-324 434,-324 434,-324 428,-324 422,-318 422,-312 422,-312 422,-300 422,-300 422,-294 428,-288 434,-288 434,-288 513,-288 513,-288 519,-288 525,-294 525,-300 525,-300 525,-312 525,-312 525,-318 519,-324 513,-324"/>
+<text text-anchor="start" x="434" y="-303.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;mcp&#45;remote</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M293.3,-431.92C317.69,-422.94 346.5,-410.71 370.5,-396 401.39,-377.07 432.22,-348.89 451.98,-329.34"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="453.79,-330.99 457.01,-324.31 450.33,-327.53 453.79,-330.99"/>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M345.84,-359.88C369.97,-349.88 400.52,-337.23 425.68,-326.81"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="426.76,-329.01 432.29,-324.07 424.89,-324.48 426.76,-329.01"/>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M388,-324C388,-324 303,-324 303,-324 297,-324 291,-318 291,-312 291,-312 291,-300 291,-300 291,-294 297,-288 303,-288 303,-288 388,-288 388,-288 394,-288 400,-294 400,-300 400,-300 400,-312 400,-312 400,-318 394,-324 388,-324"/>
+<text text-anchor="start" x="303" y="-303.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;ckan&#45;client</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M314.63,-359.7C319.85,-350.8 326.27,-339.82 331.91,-330.2"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="334.06,-331.38 335.48,-324.1 329.83,-328.91 334.06,-331.38"/>
+</g>
+<g id="node7" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M257,-324C257,-324 196,-324 196,-324 190,-324 184,-318 184,-312 184,-312 184,-300 184,-300 184,-294 190,-288 196,-288 196,-288 257,-288 257,-288 263,-288 269,-294 269,-300 269,-300 269,-312 269,-312 269,-318 263,-324 257,-324"/>
+<text text-anchor="start" x="196" y="-303.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;tabular</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M285.22,-359.7C274.83,-350.37 261.9,-338.77 250.83,-328.83"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="252.41,-326.96 245.56,-324.1 249.13,-330.6 252.41,-326.96"/>
+</g>
+<g id="node9" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M103,-324C103,-324 54,-324 54,-324 48,-324 42,-318 42,-312 42,-312 42,-300 42,-300 42,-294 48,-288 54,-288 54,-288 103,-288 103,-288 109,-288 115,-294 115,-300 115,-300 115,-312 115,-312 115,-318 109,-324 103,-324"/>
+<text text-anchor="start" x="54" y="-303.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;cache</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M249.79,-360.05C210.6,-347.92 158.53,-331.79 122.13,-320.51"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="122.47,-318.06 115.06,-318.32 121.02,-322.74 122.47,-318.06"/>
+</g>
+<g id="node8" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M303,-252C303,-252 260,-252 260,-252 254,-252 248,-246 248,-240 248,-240 248,-228 248,-228 248,-222 254,-216 260,-216 260,-216 303,-216 303,-216 309,-216 315,-222 315,-228 315,-228 315,-240 315,-240 315,-246 309,-252 303,-252"/>
+<text text-anchor="start" x="260" y="-231.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;http</text>
+</g>
+<g id="edge10" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M39.6,-359.68C27.83,-340.19 13.8,-308.59 30.5,-288 56.5,-255.94 176.43,-242.52 240.65,-237.56"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="241.02,-239.99 247.81,-237.02 240.65,-235.1 241.02,-239.99"/>
+</g>
+<g id="edge9" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M58.17,-359.7C61.54,-350.97 65.68,-340.24 69.34,-330.75"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="71.67,-331.52 71.9,-324.1 67.1,-329.75 71.67,-331.52"/>
+</g>
+<g id="edge13" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M188.86,-359.7C195.28,-350.71 203.2,-339.61 210.13,-329.92"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="212.21,-331.22 214.28,-324.1 208.22,-328.38 212.21,-331.22"/>
+</g>
+<g id="edge12" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M170.62,-359.81C165.22,-340.74 159.93,-309.78 173.5,-288 188.18,-264.45 216.72,-251.06 240.77,-243.64"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="241.71,-245.92 247.75,-241.61 240.34,-241.21 241.71,-245.92"/>
+</g>
+<g id="edge11" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M152.53,-359.88C139.24,-350.38 122.59,-338.5 108.45,-328.4"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="109.69,-326.26 102.57,-324.19 106.84,-330.25 109.69,-326.26"/>
+</g>
+<g id="edge14" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M426.53,-287.88C394.43,-276.17 352.34,-260.83 321.77,-249.68"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="322.46,-247.32 315.04,-247.23 320.78,-251.93 322.46,-247.32"/>
+</g>
+<g id="edge15" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M329.68,-287.7C321.31,-278.54 310.93,-267.19 301.96,-257.38"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="303.67,-255.62 297.14,-252.1 300.05,-258.92 303.67,-255.62"/>
+</g>
+<g id="node10" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M266.5,-180C266.5,-180 160.5,-180 160.5,-180 154.5,-180 148.5,-174 148.5,-168 148.5,-168 148.5,-156 148.5,-156 148.5,-150 154.5,-144 160.5,-144 160.5,-144 266.5,-144 266.5,-144 272.5,-144 278.5,-150 278.5,-156 278.5,-156 278.5,-168 278.5,-168 278.5,-174 272.5,-180 266.5,-180"/>
+<text text-anchor="start" x="174" y="-164.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;mcp&#45;common</text>
+<text text-anchor="start" x="160.5" y="-155.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">owns and re&#45;exports rmcp</text>
+</g>
+<g id="edge16" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M224.93,-287.87C222.64,-262.82 218.36,-216.05 215.73,-187.41"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="218.15,-186.94 215.07,-180.19 213.27,-187.38 218.15,-186.94"/>
+</g>
+<g id="edge17" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M264.69,-215.7C255.8,-206.54 244.77,-195.19 235.24,-185.38"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="236.75,-183.42 230.12,-180.1 233.24,-186.83 236.75,-183.42"/>
+</g>
+<g id="node11" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M200,-108C200,-108 103,-108 103,-108 97,-108 91,-102 91,-96 91,-96 91,-84 91,-84 91,-78 97,-72 103,-72 103,-72 200,-72 200,-72 206,-72 212,-78 212,-84 212,-84 212,-96 212,-96 212,-102 206,-108 200,-108"/>
+<text text-anchor="start" x="103" y="-87.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;observability</text>
+</g>
+<g id="edge18" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M84.35,-287.85C97.3,-249.89 128.41,-158.7 143.29,-115.06"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="145.68,-115.65 145.62,-108.23 141.04,-114.07 145.68,-115.65"/>
+</g>
+<g id="edge19" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M198.17,-143.7C190.07,-134.54 180.02,-123.19 171.32,-113.38"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="173.12,-111.72 166.65,-108.1 169.46,-114.97 173.12,-111.72"/>
+</g>
+<g id="node12" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M197,-36C197,-36 106,-36 106,-36 100,-36 94,-30 94,-24 94,-24 94,-12 94,-12 94,-6 100,0 106,0 106,0 197,0 197,0 203,0 209,-6 209,-12 209,-12 209,-24 209,-24 209,-30 203,-36 197,-36"/>
+<text text-anchor="start" x="106" y="-15.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;mcp&#45;security</text>
+</g>
+<g id="edge20" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M151.5,-71.7C151.5,-63.14 151.5,-52.66 151.5,-43.3"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="153.95,-43.1 151.5,-36.1 149.05,-43.1 153.95,-43.1"/>
+</g>
+</g>
+</svg>

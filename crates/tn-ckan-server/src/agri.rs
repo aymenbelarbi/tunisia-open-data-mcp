@@ -270,6 +270,7 @@ pub struct DataArgs {
     /// "water" to "barrages in Bizerte". Titles are French, sometimes Arabic:
     /// `barrage`, not `dam`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
 
     /// How many tables to describe, 1–25. Defaults to 10.
@@ -401,11 +402,7 @@ pub async fn find_tables(
 
     // Paged to the subject's real size. See `SEARCH_ROWS`.
     let mut found = client
-        .package_search(&SearchQuery {
-            q: Some(subject.terms.to_owned()),
-            rows: SEARCH_ROWS,
-            ..SearchQuery::default()
-        })
+        .package_search(&SearchQuery::solr_text(subject.terms).rows(SEARCH_ROWS))
         .await?;
     let matched_in_catalogue = found.count;
     while (found.results.len() as u64) < matched_in_catalogue
@@ -413,12 +410,11 @@ pub async fn find_tables(
     {
         let start = u32::try_from(found.results.len()).unwrap_or(u32::MAX);
         let page = client
-            .package_search(&SearchQuery {
-                q: Some(subject.terms.to_owned()),
-                rows: SEARCH_ROWS,
-                start,
-                ..SearchQuery::default()
-            })
+            .package_search(
+                &SearchQuery::solr_text(subject.terms)
+                    .rows(SEARCH_ROWS)
+                    .start(start),
+            )
             .await?;
         if page.results.is_empty() {
             // A portal that reports a count it will not paginate to. Stopping here beats

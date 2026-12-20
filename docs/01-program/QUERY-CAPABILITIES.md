@@ -56,7 +56,7 @@ tool has a row, and the cap column starts with the bound its schema declares.
 | `list_environment_inventories` | none | none | none | none | none | none | none | server: parsed from the ministry's page | none |
 | `read_environment_inventory` | `agency`, `sheet` | none | none | none | none | none | `limit`, `offset` | server: the workbook is downloaded and parsed, then windowed | `limit` ≤ 500 (default 50) |
 | `search_interior_datasets` | none | `dataset_type`, `category`, `producer` | `query` | none | none | none | `limit`, `offset` | server: the portal has no API, so the listing is parsed and matched here | `limit` ≤ 200 (default 25) |
-| `get_interior_dataset` | `slug` | none | none | none | none | none | none | server: parsed from the dataset's page | none |
+| `get_interior_dataset` | `slug` | `table` | none | none | none | none | `limit`, `offset` | server: parsed from the dataset's page, then windowed per table | `limit` ≤ 5000 (default 1000) |
 | `get_administrative_divisions` | none | `governorate` | none | none | `include_delegation_names` | none | none | server: four datasets are joined here | none |
 | `search` | none | none | `query` | none | none | none | none | portal for each source; hits are assembled in the server | none; at most ten hits per portal on `tn-opendata-mcp` |
 | `fetch` | `id` | none | none | none | none | none | none | wherever the tool that reads the same record runs | none; one document, see the tool reference for the window of a sheet or PDF |

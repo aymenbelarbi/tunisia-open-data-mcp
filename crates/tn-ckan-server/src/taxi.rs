@@ -83,6 +83,7 @@ pub struct TaxiArgs {
     /// Arabic-only line and vice versa — search in the language the file uses, and
     /// never in English.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
 
     /// Governorate to restrict to, e.g. `Sfax` or `صفاقس`: French, Arabic, a common Latin
@@ -93,6 +94,7 @@ pub struct TaxiArgs {
     /// Taken from the resource title, not from the rows: the data itself does
     /// not name its governorate.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub governorate: Option<String>,
 
     /// How many lines to return, 1–200. Defaults to 50.

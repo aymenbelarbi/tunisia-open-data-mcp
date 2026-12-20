@@ -8,22 +8,22 @@
 | Date | 2026-12-12 |
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Technical Lead |
-| Questions | [Q023](../audit-2026-12/03-source-integration-and-data-acquisition.md#q023), [Q024](../audit-2026-12/03-source-integration-and-data-acquisition.md#q024), [Q026](../audit-2026-12/03-source-integration-and-data-acquisition.md#q026), [Q029](../audit-2026-12/03-source-integration-and-data-acquisition.md#q029), [Q054](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q054), [Q055](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q055), [Q142](../audit-2026-12/11-security-architecture.md#q142), [Q198](../audit-2026-12/12-performance-architecture.md#q198), [Q207](../audit-2026-12/12-performance-architecture.md#q207), [Q211](../audit-2026-12/12-performance-architecture.md#q211), [Q213](../audit-2026-12/12-performance-architecture.md#q213), [Q215](../audit-2026-12/12-performance-architecture.md#q215) |
+| Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q023, Q024, Q026, Q029, Q054, Q055, Q142, Q198, Q207, Q211, Q213, Q215 |
 | Decision issue | [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export |
 
 ## Context and problem
 
-Nothing is ingested or stored long-term. Every tool call fetches, parses, validates and replies ([Q025](../audit-2026-12/03-source-integration-and-data-acquisition.md#q025)). Bounded caches sit in front of some reads, through `crates/tn-cache`, each with a fresh period, a stale grace period, and entry and byte bounds (presets at `crates/tn-cache/src/policy.rs:140-199`): parsed files for 24 hours plus 24 hours of grace, the statistics catalogue for 24 hours plus 12 hours, and the Interior crawl indexes for 12 hours plus 12 hours ([Q213](../audit-2026-12/12-performance-architecture.md#q213)). CKAN catalogue metadata, DataStore rows and statistics observations are read live; the owner settled CKAN metadata caching on 2026-12-11 by deleting the unused presets (item 22 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)). The cache publishes only complete values and serves a stale complete value, with a caveat, when a refresh fails (`crates/tn-cache/src/cache.rs:21-34`). One refresh per key runs at a time (`crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh`). The statistics catalogue can persist to disk behind an opt-in directory setting ([Q211](../audit-2026-12/12-performance-architecture.md#q211)).
+Nothing is ingested or stored long-term. Every tool call fetches, parses, validates and replies (Q025). Bounded caches sit in front of some reads, through `crates/tn-cache`, each with a fresh period, a stale grace period, and entry and byte bounds (presets at `crates/tn-cache/src/policy.rs:140-199`): parsed files for 24 hours plus 24 hours of grace, the statistics catalogue for 24 hours plus 12 hours, and the Interior crawl indexes for 12 hours plus 12 hours (Q213). CKAN catalogue metadata, DataStore rows and statistics observations are read live; the owner settled CKAN metadata caching on 2026-12-11 by deleting the unused presets (item 22 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)). The cache publishes only complete values and serves a stale complete value, with a caveat, when a refresh fails (`crates/tn-cache/src/cache.rs:21-34`). One refresh per key runs at a time (`crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh`). The statistics catalogue can persist to disk behind an opt-in directory setting (Q211).
 
 Known problems:
 
-- A fresh cache hit carries no age and is stamped as retrieved at call time (`crates/tn-cache/src/entry.rs:46-51`, `crates/tn-mcp-common/src/envelope.rs:389-406`; [CR-016](../audit-2026-12/code-review.md#cr-016)) ([R-06](../audit-2026-12/architecture-risk-register.md#r-06)); the fix belongs to [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md).
-- `Cache::invalidate` exists (`crates/tn-cache/src/cache.rs:272`) but nothing outside the cache's own tests calls it, while the cache policy and runbook describe operator-triggered and drift-triggered refresh ([Q215](../audit-2026-12/12-performance-architecture.md#q215), evidence marked conflicting).
-- The parsed-file cache key is built from the resource identifier and sheet only (`crates/tn-ckan-server/src/rows.rs:419-431`); disk entries carry no version or hash; a soft-404 page from the Interior portal can be cached for a day ([R-20](../audit-2026-12/architecture-risk-register.md#r-20)).
-- The portal matrix describes the transport source as "CKAN + local index" (`docs/04-ops-reference/PORTAL-MATRIX.md:18`), and no such index exists ([Q023](../audit-2026-12/03-source-integration-and-data-acquisition.md#q023), recorded as conflicting).
-- No conditional requests exist (no `ETag` or `If-Modified-Since` handling), and per-source update cadence has not been measured; one recorded observation is that all Environment workbooks carried the same `Last-Modified` stamp ([Q024](../audit-2026-12/03-source-integration-and-data-acquisition.md#q024), [Q029](../audit-2026-12/03-source-integration-and-data-acquisition.md#q029)). The CKAN bulk catalogue export is implemented but unused ([Q207](../audit-2026-12/12-performance-architecture.md#q207)).
-- There are no revisions, snapshots, validity periods or as-known-at queries, and this limit is not stated to users ([Q054](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q054), [Q055](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q055)).
-- Operators cannot withdraw a dataset or resource from the servers without a release ([Q142](../audit-2026-12/11-security-architecture.md#q142)).
+- A fresh cache hit carries no age and is stamped as retrieved at call time (`crates/tn-cache/src/entry.rs:46-51`, `crates/tn-mcp-common/src/envelope.rs:389-406`; CR-016) (R-06); the fix belongs to [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md).
+- `Cache::invalidate` exists (`crates/tn-cache/src/cache.rs:272`) but nothing outside the cache's own tests calls it, while the cache policy and runbook describe operator-triggered and drift-triggered refresh (Q215, evidence marked conflicting).
+- The parsed-file cache key is built from the resource identifier and sheet only (`crates/tn-ckan-server/src/rows.rs:419-431`); disk entries carry no version or hash; a soft-404 page from the Interior portal can be cached for a day (R-20).
+- The portal matrix describes the transport source as "CKAN + local index" (`docs/04-ops-reference/PORTAL-MATRIX.md:18`), and no such index exists (Q023, recorded as conflicting).
+- No conditional requests exist (no `ETag` or `If-Modified-Since` handling), and per-source update cadence has not been measured; one recorded observation is that all Environment workbooks carried the same `Last-Modified` stamp (Q024, Q029). The CKAN bulk catalogue export is implemented but unused (Q207).
+- There are no revisions, snapshots, validity periods or as-known-at queries, and this limit is not stated to users (Q054, Q055).
+- Operators cannot withdraw a dataset or resource from the servers without a release (Q142).
 
 The problem: the retrieval mode per source, the acceptable staleness per information type, and whether any persistence or history is in scope are undecided or documented inconsistently.
 
@@ -43,24 +43,24 @@ The problem: the retrieval mode per source, the acceptable staleness per informa
 
 ## Options considered
 
-**Retrieval mode per source ([Q023](../audit-2026-12/03-source-integration-and-data-acquisition.md#q023), [Q026](../audit-2026-12/03-source-integration-and-data-acquisition.md#q026)).**
+**Retrieval mode per source (Q023, Q026).**
 
 - Option R1: on demand with bounded caches (the current behaviour), recorded per source in one checked table, with the portal-matrix claim corrected. Proposed.
 - Option R2: persisted snapshots for unreliable sources only, served with their snapshot date. Gains availability; adds a stored data asset, retention and licence questions, and a snapshot freshness rule.
 - Option R3: a full local mirror. Not proposed: large stewardship and licence obligations.
 
-**Staleness and refresh ([Q213](../audit-2026-12/12-performance-architecture.md#q213), [Q215](../audit-2026-12/12-performance-architecture.md#q215), [Q029](../audit-2026-12/03-source-integration-and-data-acquisition.md#q029)).**
+**Staleness and refresh (Q213, Q215, Q029).**
 
 - Option T1: the Product Owner records acceptable staleness per information type; cache windows are aligned to it; cache age is shown on every answer; the documented refresh triggers are either wired or removed from the documents. Proposed.
 - Option T2: shorten all windows. Simpler; more load on the portals.
 - Conditional revalidation: measure validator support per host first, then decide ([#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200), [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200)).
 
-**History ([Q054](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q054), [Q055](../audit-2026-12/05-data-quality-provenance-temporal-semantics-and-usage-rights.md#q055)).**
+**History (Q054, Q055).**
 
 - Option H1: document the product as a current-view reader: no revisions, no as-known-at queries, with a caveat where it matters. Proposed by the records as the default.
 - Option H2: version-aware retrieval where a source exposes versions, then a store with both valid and recorded time if demand exists. Requires persistence and is a product decision.
 
-**Operator withdrawal ([Q142](../audit-2026-12/11-security-architecture.md#q142)).** A configurable deny list of datasets or resources, or none (withdrawal by release only). The records leave this to the Data Steward.
+**Operator withdrawal (Q142).** A configurable deny list of datasets or resources, or none (withdrawal by release only). The records leave this to the Data Steward.
 
 ## Proposed decision and rationale
 
@@ -125,7 +125,7 @@ Negative:
 
 - Security: disk-cache tamper control is decided in [ADR-0009](ADR-0009-handling-untrusted-portal-content.md); cache keys must not cross tenants if [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md) admits tenancy.
 - Privacy: any snapshot store would hold copies of portal rows, possibly including personal data ([ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md)).
-- Performance: an uncached metadata request precedes every file read today, so a cache hit still costs an upstream call ([CR-023](../audit-2026-12/code-review.md#cr-023)); remedies are measured under [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md).
+- Performance: an uncached metadata request precedes every file read today, so a cache hit still costs an upstream call (CR-023); remedies are measured under [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md).
 - Compatibility: showing cache age adds fields or caveats, which are minor changes.
 - Tunisia-specific: portal reliability varies widely, and at least one Interior ministry dataset appears to carry a 2026 modification date over content that matches the statistics institute's 2012 delegation counts (an inference from comparing the captured fixtures with that classification, not a confirmed fact), so modification dates are weak freshness signals.
 
@@ -146,7 +146,7 @@ Negative:
 ## Related work
 
 - Gaps: [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135), [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#138](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/138), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#136](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/136), [#187](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/187), [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151), [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200), [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200), [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153), [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159).
-- Risks: [R-06](../audit-2026-12/architecture-risk-register.md#r-06), [R-20](../audit-2026-12/architecture-risk-register.md#r-20), [R-09](../audit-2026-12/architecture-risk-register.md#r-09).
-- Code review and debt: [CR-016](../audit-2026-12/code-review.md#cr-016), [CR-023](../audit-2026-12/code-review.md#cr-023), [CR-014](../audit-2026-12/code-review.md#cr-014), [CR-109](../audit-2026-12/code-review.md#cr-109), [TD-074](../audit-2026-12/tech-debt-register.md#td-074).
+- Risks: R-06, R-20, R-09.
+- Code review and debt: CR-016, CR-023, CR-014, CR-109, TD-074.
 - Existing issues: [#66](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/66), [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68).
 - Related records: [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md), [ADR-0009](ADR-0009-handling-untrusted-portal-content.md), [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md).

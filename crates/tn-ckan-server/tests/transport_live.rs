@@ -314,7 +314,7 @@ async fn a_pdf_with_a_text_layer_reads_and_a_scan_is_refused_with_a_reason() {
 
     let found = client
         .package_search(&SearchQuery {
-            filters: vec!["res_format:PDF".to_owned()],
+            filters: vec![tn_ckan_client::FilterClause::new("res_format:PDF").expect("balanced")],
             rows: 20,
             ..SearchQuery::default()
         })

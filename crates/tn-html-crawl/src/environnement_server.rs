@@ -105,6 +105,7 @@ const READ_ROWS: Window = Window::new(50, 500);
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ReadArgs {
     /// Agency code from `list_environment_inventories`, e.g. `ANGED`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub agency: String,
     /// Rows to return, 1–500. Defaults to 50.
     #[serde(default)]
@@ -116,6 +117,7 @@ pub struct ReadArgs {
     /// Sheet to read, matched ignoring case. Omitted, the first sheet with rows is read,
     /// and the result lists the others in `sheets`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub sheet: Option<String>,
 }
 
@@ -125,6 +127,7 @@ pub struct DeepSearchArgs {
     /// An agency's acronym (`ANGED`, `ONAS`) or a French word from an inventory's file
     /// name or label. An English topic matches nothing: translate it into the agency that
     /// covers it, as this server's instructions list them.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: String,
 }
 
@@ -132,6 +135,7 @@ pub struct DeepSearchArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct DeepFetchArgs {
     /// An `id` from a `search` result, copied exactly.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub id: String,
 }
 
@@ -323,8 +327,8 @@ impl EnvironnementMcpServer {
         ),
         description = "List the seven data inventories published by Tunisia's Ministry of \
             Environment, one per agency (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Each is a \
-            spreadsheet cataloguing what data that agency holds. Returns an error rather than an \
-            empty list if the ministry's page changes shape."
+            spreadsheet (.xlsx, or legacy .xls) cataloguing what data that agency holds. Returns an \
+            error rather than an empty list if the ministry's page changes shape."
     )]
     pub async fn list_environment_inventories(
         &self,
@@ -448,6 +452,13 @@ impl EnvironnementMcpServer {
 
         let client = Arc::clone(&self.client);
         let url = workbook.url.clone();
+        // The format the link declares: discovery lists `.xlsx` and `.xls`, and the legacy
+        // reader is not the one that opens a zip container (#294).
+        let format = workbook
+            .file_name
+            .rsplit_once('.')
+            .and_then(|(_, ext)| TabularFormat::parse(ext).ok())
+            .unwrap_or(TabularFormat::Xlsx);
         // One binding, used to parse and then to report: `caveats` needs the cap
         // that was applied, and it cannot read it back off the table.
         let limits = IngestLimits::default();
@@ -460,13 +471,8 @@ impl EnvironnementMcpServer {
                 // Both arms produce a `ToolFailure`: the download via
                 // `to_failure`, the parse via tn-tabular's `mcp` feature.
                 tn_mcp_common::off_the_workers("parsing the workbook", move || {
-                    tn_tabular::parse_sheet(
-                        &bytes,
-                        TabularFormat::Xlsx,
-                        &parse_with,
-                        parse_sheet.as_deref(),
-                    )
-                    .map_err(ToolFailure::from)
+                    tn_tabular::parse_sheet(&bytes, format, &parse_with, parse_sheet.as_deref())
+                        .map_err(ToolFailure::from)
                 })
                 .await
             })

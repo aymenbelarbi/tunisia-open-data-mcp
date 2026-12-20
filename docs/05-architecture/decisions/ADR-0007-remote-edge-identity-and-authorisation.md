@@ -8,7 +8,7 @@
 | Date | 2026-12-12 |
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Security Owner |
-| Questions | [Q117](../audit-2026-12/11-security-architecture.md#q117), [Q118](../audit-2026-12/11-security-architecture.md#q118), [Q119](../audit-2026-12/11-security-architecture.md#q119), [Q121](../audit-2026-12/11-security-architecture.md#q121), [Q123](../audit-2026-12/11-security-architecture.md#q123), [Q124](../audit-2026-12/11-security-architecture.md#q124), [Q125](../audit-2026-12/11-security-architecture.md#q125), [Q126](../audit-2026-12/11-security-architecture.md#q126), [Q127](../audit-2026-12/11-security-architecture.md#q127), [Q128](../audit-2026-12/11-security-architecture.md#q128), [Q163](../audit-2026-12/11-security-architecture.md#q163), [Q164](../audit-2026-12/11-security-architecture.md#q164), [Q166](../audit-2026-12/11-security-architecture.md#q166), [Q168](../audit-2026-12/11-security-architecture.md#q168), [Q169](../audit-2026-12/11-security-architecture.md#q169), [Q170](../audit-2026-12/11-security-architecture.md#q170), [Q171](../audit-2026-12/11-security-architecture.md#q171) |
+| Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q117, Q118, Q119, Q121, Q123, Q124, Q125, Q126, Q127, Q128, Q163, Q164, Q166, Q168, Q169, Q170, Q171 |
 | Decision issue | [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128) Decide the remote-mode authorization model and when credential revocation and external token validation apply |
 
 ## Context and problem
@@ -19,9 +19,9 @@ The module documentation records the author's reasoning: authentication protects
 
 External evidence (the authorization chapter of the 2026-07-28 MCP specification, <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>, retrieved for this audit): in that revision, authorization is optional; when an HTTP server supports it, it acts as an OAuth 2.1 resource server, must publish protected-resource metadata (RFC 9728), must validate that tokens were issued for it as audience, and must not pass tokens through. The base protocol also permits custom strategies. A static shared bearer is such a custom strategy, so a client that implements only the MCP OAuth flow cannot obtain a token here.
 
-What is absent, by searches recorded in the answers: accounts, roles, scopes, token introspection, per-caller quotas, an audit log, per-caller metrics, throttling of failed authentication ([Q123](../audit-2026-12/11-security-architecture.md#q123), [Q168](../audit-2026-12/11-security-architecture.md#q168), [Q171](../audit-2026-12/11-security-architecture.md#q171)). `docs/01-program/TESTING-STRATEGY.md:17-21` says remote mode enforces per-client rate and burst caps; the code has only the global limiter ([Q126](../audit-2026-12/11-security-architecture.md#q126)).
+What is absent, by searches recorded in the answers: accounts, roles, scopes, token introspection, per-caller quotas, an audit log, per-caller metrics, throttling of failed authentication (Q123, Q168, Q171). `docs/01-program/TESTING-STRATEGY.md:17-21` says remote mode enforces per-client rate and burst caps; the code has only the global limiter (Q126).
 
-The answer records describe the shared-bearer position as recorded by the author for [Q117](../audit-2026-12/11-security-architecture.md#q117) and [Q118](../audit-2026-12/11-security-architecture.md#q118), while every authorization, abuse and audit question is undecided. The problem: whether the edge needs caller identity at all is an owner decision that several later choices (per-client limits, revocation, audit, entitlements) depend on ([R-08](../audit-2026-12/architecture-risk-register.md#r-08)).
+The answer records describe the shared-bearer position as recorded by the author for Q117 and Q118, while every authorization, abuse and audit question is undecided. The problem: whether the edge needs caller identity at all is an owner decision that several later choices (per-client limits, revocation, audit, entitlements) depend on (R-08).
 
 ## Decision drivers
 
@@ -61,10 +61,10 @@ The answer records describe the shared-bearer position as recorded by the author
 **Option D: public mode for hosted deployments.**
 
 - Gains: any client can connect.
-- Costs: the global limiter is the only control in front of the portals, and one caller can starve all others ([CR-042](../audit-2026-12/code-review.md#cr-042)).
+- Costs: the global limiter is the only control in front of the portals, and one caller can starve all others (CR-042).
 - Whether this is acceptable is a risk-acceptance decision for the Security Owner and Product Owner (item 16 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)); it is not chosen here.
 
-**Authorization model ([Q123](../audit-2026-12/11-security-architecture.md#q123) to [Q127](../audit-2026-12/11-security-architecture.md#q127)).** Options: a single endpoint-level gate (today), tool-class scopes if OAuth proceeds, or per-dataset authorization (needed only with restricted data). The records propose recording the single gate as the explicit model with stated triggers for scopes, and a rule of per-call independent authorization with no token passthrough before any privileged tool exists.
+**Authorization model (Q123 to Q127).** Options: a single endpoint-level gate (today), tool-class scopes if OAuth proceeds, or per-dataset authorization (needed only with restricted data). The records propose recording the single gate as the explicit model with stated triggers for scopes, and a rule of per-call independent authorization with no token passthrough before any privileged tool exists.
 
 ## Proposed decision and rationale
 
@@ -145,7 +145,7 @@ Negative:
 ## Related work
 
 - Gaps: [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127), [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127), [#127](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/127), [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128), [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128), [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128), [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128), [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128), [#128](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/128), [#129](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/129), [#129](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/129), [#129](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/129), [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130), [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130), [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130), [#130](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/130), [#219](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/219), [#219](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/219), [#220](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/220), [#186](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/186).
-- Risks: [R-08](../audit-2026-12/architecture-risk-register.md#r-08), [R-23](../audit-2026-12/architecture-risk-register.md#r-23).
-- Code review and debt: [CR-042](../audit-2026-12/code-review.md#cr-042), [CR-043](../audit-2026-12/code-review.md#cr-043), [TD-058](../audit-2026-12/tech-debt-register.md#td-058), [TD-072](../audit-2026-12/tech-debt-register.md#td-072).
+- Risks: R-08, R-23.
+- Code review and debt: CR-042, CR-043, TD-058, TD-072.
 - Existing issues: [#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57), [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68), [#93](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/93).
 - Related records: [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md), [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md).

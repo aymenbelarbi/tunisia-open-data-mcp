@@ -1,0 +1,19 @@
+// title: How a question becomes an answer
+// alt: You ask your assistant a question. The assistant calls a tool of a server program running on your computer. The program reads a public Tunisian government portal and never writes to it. The data comes back with its source and its caveats, and the assistant answers naming the source.
+digraph question_to_answer {
+  // @style
+  rankdir=LR;
+  ranksep="0.3";
+
+  you       [kind=actor label=<<B>You</B>>];
+  assistant [kind=actor label=<<B>Your assistant</B><BR/><small>Claude, Cursor or<BR/>another MCP client</small>>];
+  server    [kind=program label=<<B>A server program</B><BR/><small>on your computer, e.g.</small><BR/><code>tn-opendata-mcp</code>>];
+  portal    [kind=portal label=<<B>A government portal</B><BR/><small>public: no account,<BR/>no key</small>>];
+
+  you -> assistant [label="question in\nplain words"];
+  assistant -> server [label="calls a tool"];
+  server -> portal [label="reads,\nnever writes"];
+  portal -> server [label="records,\nrows, files" kind=back];
+  server -> assistant [label="data, source,\ncaveats" kind=back];
+  assistant -> you [label="answer naming\nits source" kind=back];
+}

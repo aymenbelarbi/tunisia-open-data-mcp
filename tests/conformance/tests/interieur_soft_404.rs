@@ -95,6 +95,7 @@ async fn an_unknown_slug_leaves_nothing_in_the_page_cache() {
     let get = || {
         server.get_interior_dataset(Parameters(tn_html_crawl::DatasetArgs {
             slug: "not-published-yet".to_owned(),
+            ..Default::default()
         }))
     };
 
@@ -120,6 +121,7 @@ async fn caveat_text_for(body: Vec<u8>) -> (serde_json::Value, String) {
     let envelope = server
         .get_interior_dataset(Parameters(tn_html_crawl::DatasetArgs {
             slug: "spanned".to_owned(),
+            ..Default::default()
         }))
         .await
         .expect("the page is a dataset")

@@ -52,6 +52,7 @@ pub struct QueryArgs {
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub resource_id: String,
     /// Exact-match column filters, as `{"column": "value"}`, by the column names this tool
     /// returns. A control character in a name is shown, and accepted, written `\u{82}`,
@@ -66,12 +67,17 @@ pub struct QueryArgs {
     /// Full-text search within the resource, in the language of its rows, usually
     /// French or Arabic: translate an English word first.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub query: Option<String>,
-    /// Columns to return. Empty or absent returns all.
+    /// Columns to return, each a column of the resource. One that is not is refused, with the
+    /// real columns named. Empty or absent returns all.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::list)]
     pub fields: Option<Vec<String>>,
-    /// Sort expression, such as `annee desc`.
+    /// Sort keys, `column`, `column asc` or `column desc`, separated by commas, such as
+    /// `annee desc, mois`. A column the resource lacks is refused, with the real ones named.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub sort: Option<String>,
     /// Rows to return, 1–500. Defaults to 50.
     #[serde(default)]
@@ -89,6 +95,7 @@ pub struct ReadArgs {
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub resource_id: String,
     /// Rows to return, 1–500. Defaults to 50.
     #[serde(default)]
@@ -100,6 +107,7 @@ pub struct ReadArgs {
     /// Sheet to read, for a workbook, matched ignoring case. Omitted, the first sheet
     /// with rows is read, and the result lists the others in `sheets`.
     #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub sheet: Option<String>,
 }
 
@@ -305,6 +313,141 @@ fn declared_format(resource: &Resource) -> &str {
         .unwrap_or("")
 }
 
+/// The columns a refusal names, at most this many, each cleaned.
+const NAMED_COLUMNS: usize = 30;
+
+/// A sort direction word, lower-cased, if `word` is one.
+fn direction_of(word: &str) -> Option<&'static str> {
+    if word.eq_ignore_ascii_case("asc") {
+        Some("asc")
+    } else if word.eq_ignore_ascii_case("desc") {
+        Some("desc")
+    } else {
+        None
+    }
+}
+
+/// What a `sort` or `fields` argument is checked for before any request: no control
+/// characters (a column whose true name holds one is written `\u{82}`, so a raw control
+/// character is never a column) and no empty key. The columns themselves are checked
+/// against the resource's own by [`checked_projection`], which needs one request; this
+/// does not, so a malformed value costs none.
+fn check_projection_syntax(
+    sort: Option<&str>,
+    fields: Option<&[String]>,
+) -> Result<(), ToolFailure> {
+    if let Some(sort) = sort {
+        if sort.chars().any(char::is_control) {
+            return Err(ToolFailure::invalid_arguments(
+                "`sort` holds a control character. Write `column`, `column asc` or \
+                 `column desc`, separated by commas. Nothing was run.",
+            ));
+        }
+        if sort.split(',').any(|key| key.trim().is_empty()) {
+            return Err(ToolFailure::invalid_arguments(
+                "`sort` has an empty key. Write `column`, `column asc` or `column desc`, \
+                 separated by commas, such as `Date desc, _id asc`. Nothing was run.",
+            ));
+        }
+    }
+    if let Some(fields) = fields {
+        for field in fields {
+            if field.trim().is_empty() || field.chars().any(char::is_control) {
+                return Err(ToolFailure::invalid_arguments(
+                    "`fields` has an empty entry or one with a control character; name a \
+                     column of the resource in each. Nothing was run.",
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The refusal for a column the resource does not have, naming the ones it does.
+fn unknown_column(what: &str, given: &str, known: &[String]) -> ToolFailure {
+    let mut clean = Sanitiser::new(Budget::default());
+    let shown: Vec<String> = known
+        .iter()
+        .take(NAMED_COLUMNS)
+        .map(|name| format!("`{}`", clean.text(&escape_column(name))))
+        .collect();
+    let more = known.len().saturating_sub(NAMED_COLUMNS);
+    let listed = if more == 0 {
+        shown.join(", ")
+    } else {
+        format!("{} and {more} more", shown.join(", "))
+    };
+    ToolFailure::invalid_arguments(format!(
+        "`{what}` names `{}`, which is not a column of this resource. Its columns are {listed}. \
+         Nothing was run.",
+        clean.text(&escape_column(given))
+    ))
+    .suggesting(
+        "Call `get_resource_schema` for the current columns; the list here is what the portal \
+         reported just now, so a column that is missing was not there.",
+    )
+}
+
+/// `sort` and `fields` checked against the resource's `known` columns, and `sort` written
+/// as CKAN takes it: `column direction` keys joined by commas.
+///
+/// The grammar is `key (, key)*` with `key = column [asc|desc]`, the direction in any
+/// case. A column is matched whole first, because real column names hold spaces
+/// (`Nom de festival`), so `name sideways` is a malformed direction on `name` only when
+/// `name sideways` is not itself a column. A column whose name holds a comma cannot be
+/// sorted on, since CKAN splits the list at commas; it can still be selected in `fields`.
+fn checked_projection(
+    sort: Option<&str>,
+    fields: Option<&[String]>,
+    known: &[String],
+) -> Result<Option<String>, ToolFailure> {
+    if known.is_empty() {
+        // A portal that reported no columns cannot be checked against; leave both to it
+        // rather than refuse every column.
+        return Ok(sort.map(unescape_column));
+    }
+    if let Some(fields) = fields {
+        for field in fields {
+            let column = unescape_column(field);
+            if !known.contains(&column) {
+                return Err(unknown_column("fields", field, known));
+            }
+        }
+    }
+    let Some(sort) = sort else {
+        return Ok(None);
+    };
+    let mut keys = Vec::new();
+    for key in sort.split(',') {
+        let key = unescape_column(key.trim());
+        let is_column = |name: &str| known.iter().any(|k| k == name);
+        if is_column(&key) {
+            keys.push(format!("{key} asc"));
+            continue;
+        }
+        let Some((column, word)) = key.rsplit_once(char::is_whitespace) else {
+            return Err(unknown_column("sort", &key, known));
+        };
+        let column = column.trim_end();
+        match (is_column(column), direction_of(word)) {
+            (true, Some(direction)) => keys.push(format!("{column} {direction}")),
+            (true, None) => {
+                return Err(ToolFailure::invalid_arguments(format!(
+                    "`sort` direction `{}` after `{}` is not `asc` or `desc`. Nothing was run.",
+                    Sanitiser::new(Budget::default()).text(word),
+                    Sanitiser::new(Budget::default()).text(&escape_column(column)),
+                ))
+                .suggesting(
+                    "Write `column`, `column asc` or `column desc`, separated by commas.",
+                ));
+            }
+            (false, Some(_)) => return Err(unknown_column("sort", column, known)),
+            (false, None) => return Err(unknown_column("sort", &key, known)),
+        }
+    }
+    Ok(Some(keys.join(", ")))
+}
+
 /// Run a row query, degrading to a download pointer when there is no DataStore.
 pub(crate) async fn query_rows(
     client: &CkanClient,
@@ -315,12 +458,34 @@ pub(crate) async fn query_rows(
     let limit = ROWS.resolve(args.limit);
     let offset = args.offset.unwrap_or(0);
 
+    // Before any request: what `sort` and `fields` can be refused for without knowing the
+    // resource (#214).
+    let sort_text = args
+        .sort
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let fields_given = args.fields.as_deref().filter(|f| !f.is_empty());
+    check_projection_syntax(sort_text, fields_given)?;
+
     let resource = client.resource_show(resource_id).await?;
     let terms = resource_terms(client, profile, &resource).await;
 
     if !resource.datastore_active {
         return Ok(not_queryable(profile, resource_id, &resource).with_terms(terms));
     }
+
+    // The columns the resource really has, asked for only when `sort` or `fields` name
+    // some, so a plain query costs what it did. A column that is not there is refused here,
+    // with the real ones named, instead of costing a round trip and a retry for CKAN's
+    // own refusal.
+    let sort_checked = if sort_text.is_some() || fields_given.is_some() {
+        let page = client.datastore_search(resource_id, 1, 0).await?;
+        let known: Vec<String> = page.fields.iter().map(|f| f.id.clone()).collect();
+        checked_projection(sort_text, fields_given, &known)?
+    } else {
+        None
+    };
 
     let mut query = DatastoreQuery::new(limit).offset(offset);
     if let Some(filters) = &args.filters {
@@ -356,13 +521,8 @@ pub(crate) async fn query_rows(
     {
         query = query.text(text);
     }
-    if let Some(sort) = args
-        .sort
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        query = query.sort(unescape_column(sort));
+    if let Some(sort) = sort_checked {
+        query = query.sort(sort);
     }
 
     let page = client.datastore_query(resource_id, &query).await?;
@@ -855,6 +1015,7 @@ pub struct PdfArgs {
     #[serde(default)]
     pub portal: Option<PortalId>,
     /// Resource UUID, from `get_dataset_metadata`.
+    #[schemars(transform = tn_mcp_common::limits::text)]
     pub resource_id: String,
     /// Pages to return, 1–50. Defaults to 10.
     ///
@@ -1627,6 +1788,13 @@ mod tests {
     )]
 
     use super::*;
+
+    #[test]
+    fn a_portal_that_reports_no_columns_is_not_refused_every_column() {
+        let sort = checked_projection(Some("Date desc"), Some(&["Date".to_owned()]), &[])
+            .expect("nothing to check against");
+        assert_eq!(sort.as_deref(), Some("Date desc"));
+    }
 
     #[test]
     fn a_column_name_with_control_characters_survives_the_round_trip() {
