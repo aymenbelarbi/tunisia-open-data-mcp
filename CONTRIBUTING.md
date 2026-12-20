@@ -1,5 +1,8 @@
 # Contributing
 
+This page is for anyone who changes the repository. It gives the rules a change must
+follow, the commands to run, and the gate a change passes before it merges.
+
 ## Before you write code
 
 1. Read the program-level docs in [`docs/01-program/`](docs/01-program/).
