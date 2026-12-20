@@ -13,6 +13,10 @@ and the exact input and output schema of every tool is recorded under
 What a rename or a changed argument costs is set out in
 [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md).
 
+The four servers list 35 tools between them, under 29 distinct names: `search` and `fetch`
+are on every server, so a client that connects to all four sees each of those two names four
+times.
+
 Every tool has a title a person can read (*Search Tunisian open data* for
 `search_tunisian_open_data`) and is marked read-only (`readOnlyHint`, not destructive), so a
 client that asks before each possible change can let these through. A client may cache the

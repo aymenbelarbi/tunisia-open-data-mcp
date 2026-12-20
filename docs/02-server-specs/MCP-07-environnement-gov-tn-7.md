@@ -126,6 +126,10 @@ ingestion.
   `crates/tn-tabular/src/limits.rs`: 64 MiB of input, 256 MiB decompressed, a compression ratio
   of 200, 100,000 rows, 512 columns, 32 KiB per cell and 5,000,000 cells. The same caps apply to
   XLSX, XLS and CSV ([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md)).
+  The 64 MiB input cap is twice the 32 MiB cap on one downloaded body in the HTTP client, so
+  for a file the server downloads the download cap binds first. The parse cap is reached only
+  by a caller that raised the download cap or passes bytes it did not download; `tn-tabular`
+  does not depend on the HTTP client, which is why the two numbers are set apart.
 - Only allowlisted formats are parsed.
 - The parser runs in the server process, bounded by those caps. It runs on a worker the call
   abandons at its deadline; a thread cannot be killed, which
