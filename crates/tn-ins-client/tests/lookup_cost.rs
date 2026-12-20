@@ -205,6 +205,22 @@ fn the_index_agrees_with_a_walk() {
     }
 }
 
+/// A key that occurs twice maps to the first element in walk order, as `by_key` finds it.
+#[test]
+fn a_repeated_key_names_the_first_element_in_walk_order() {
+    let xml = r#"<?xml version="1.0" encoding="utf-8"?><Dimension Status="Success" Id="D" Name="D"><Elements>
+        <Element KEY="1" NAME="first root"><Element KEY="7" NAME="deep first"/></Element>
+        <Element KEY="7" NAME="later root"/>
+        <Element KEY="8" NAME="eight"/></Elements></Dimension>"#;
+    let dimension = parse_dimension_elements(xml).expect("it parses");
+    let index = dimension.key_index();
+    for key in ["1", "7", "8"] {
+        let walked = dimension.by_key(key).expect("present");
+        assert!(std::ptr::eq(walked, index[key]), "key {key}");
+    }
+    assert_eq!(dimension.by_key("7").expect("present").name, "deep first");
+}
+
 /// min, median and max over `runs` runs, in milliseconds.
 fn spread<T>(runs: usize, work: impl Fn() -> T) -> String {
     let mut samples: Vec<f64> = (0..runs)
