@@ -264,6 +264,23 @@ The address guard resolves a portal's name itself. With `HTTP_PROXY`, `HTTPS_PRO
 
 A server started with `--version` or `--help` used to wait on stdin as if an assistant had connected. All eight programs now print their version or a short usage text and exit, without serving. `README.md`, `DEPLOYMENT.md`, the troubleshooting runbook and the bug-report template say so.
 
+### Added — hostile seeds for the INS fuzz target, and a stable-toolchain replay of them (#260)
+
+- **Why.** The `ins_xml` fuzz target already called all four INS parsers, but its corpus held only a deep dimension, so series and borders replies, which are the largest bodies the INS client reads, started from nothing hostile.
+- **What changed.** `fuzz/seeds/ins_xml/` now holds series, borders and catalogue documents nested 2,000 deep, 4,000 sibling `Set` elements, a 64 KiB attribute value and a 64 KiB padded prolog comment. `fuzz/README.md` lists them and states that no libFuzzer run has been made yet: the build environment had no nightly toolchain or cargo-fuzz, so the fuzz crate was only checked with `cargo check --offline`. The seeds are replayed on stable by a test, which is not fuzzing.
+
+### Added — a test fails when the PDF libraries move away from the versions the PDF guard was measured on (#271)
+
+The PDF guard prices each parsed value with constants measured on `lopdf` 0.42.0 and `pdf-extract` 0.12.1. Nothing said so when `Cargo.lock` moved to other versions.
+
+- **Now:** `pdf_guard_model_was_measured_on_the_locked_library_versions` reads both versions from `Cargo.lock` and fails when either differs from the versions recorded beside the constants, with a message that names the procedure.
+- **The procedure** is the section "Re-measuring the PDF guard" of `docs/01-program/SECURITY-MODEL.md`: which files to run, which constants to compare and what to update.
+- **Not covered:** a change of behaviour inside one version. On 2026-12-20 the lockfile names the measured versions, so no re-measurement was due and none was made.
+
+### Added — a test that the row-reading path returns source values unchanged, apart from three named changes (#357)
+
+ADR-0001 says source values stay verbatim; no test held it. `crates/tn-tabular/tests/raw_columns.rs` generates 400 CSV rows and 200 workbook rows from a fixed seed, with accents, Arabic script, quotes, commas, line breaks, padding, number-like text, hidden characters and empty cells, and requires every cell to come back unchanged except for three changes it names: control and hidden characters are removed, a whole number in a workbook comes back as an integer, and an empty cell comes back as null. `docs/07-reference/value-conventions.md` describes the check. It covers the shared reading path, not each server's tool end to end.
+
 ## v1.7.0 — 2026-12-19
 
 A minor version: one tool gains a table preview for assistants that support MCP Apps. No tool was renamed or removed, and no result changed.

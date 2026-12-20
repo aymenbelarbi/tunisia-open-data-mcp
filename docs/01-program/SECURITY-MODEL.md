@@ -128,6 +128,9 @@ The memory model in `crates/tn-tabular/src/pdf_guard.rs` (`SCALAR_COST`, `BYTES_
 `Cargo.lock` and fails when either differs from `MEASURED_LOPDF_VERSION` or
 `MEASURED_PDF_EXTRACT_VERSION`. It does not detect a change of behaviour inside the same version.
 
+On 2026-12-20 `Cargo.lock` names `lopdf` 0.42.0 and `pdf-extract` 0.12.1, the versions the
+model was measured on, so no re-measurement was due and none was made.
+
 When it fails after a dependency update:
 
 1. Build release binaries and run the hostile PDFs of `crates/tn-tabular/tests/pdf_hostile.rs`
