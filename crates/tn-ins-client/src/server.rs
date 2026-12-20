@@ -1671,10 +1671,10 @@ fn to_failure(error: InsError) -> ToolFailure {
     };
 
     let mut failure = ToolFailure::new(kind, message);
-    if let InsError::Http(http) = &error {
-        if let Some(seconds) = http.stated_retry_after_seconds() {
-            failure = failure.with_retry_after_seconds(seconds);
-        }
+    if let InsError::Http(http) = &error
+        && let Some(seconds) = http.stated_retry_after_seconds()
+    {
+        failure = failure.with_retry_after_seconds(seconds);
     }
     if matches!(error, InsError::Http(_)) {
         failure.suggesting(
