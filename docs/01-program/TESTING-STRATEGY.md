@@ -5,7 +5,7 @@
 2. Integration tests for live portal behavior.
 3. Contract tests using recorded fixtures.
 4. Conformance tests for MCP protocol shapes.
-5. Failure-path tests. **Load is measured offline, not asserted at a target — see below.**
+5. Failure-path tests. Load is measured offline and is not asserted against a target (see below).
 6. Security-oriented negative tests.
 
 ![Five kinds of test run on every commit and need no network: unit tests of domain logic and parsers, contract tests on recorded fixtures, conformance tests of the MCP protocol shapes, failure-path tests and security negative tests. Integration tests read the live portals and run only when someone asks for them. Load is measured by an offline harness on recorded fixtures and is not asserted against a target.](../assets/diagrams/test-layers.svg)
@@ -42,9 +42,9 @@ what one operator would send is still absent, for the same reason as above.
 
 ### What a survey is, and what it is not
 
-Several suites here are *surveys* — `pdf_survey`, `agridata_survey`, the portal schema
-dumps. They record what a portal contains and write a fixture. **They do not exercise a
-tool**, and treating them as coverage has already cost this project a shipped bug: the
+Several suites here are surveys: `pdf_survey`, `agridata_survey` and the portal schema
+dumps. They record what a portal contains and write a fixture. They do not exercise a
+tool, and treating them as coverage has already cost this project a shipped bug: the
 climate survey recorded the station schema correctly for weeks while the tool built on it
 refused fifteen real measurements, because the defect was in the *values*, not the schema.
 
@@ -86,10 +86,10 @@ are needed; only the second is a test.
   `archive_readme.rs`, `derived_docs.rs` and `decisions_live.rs` hold the prose to the
   tree: tool and program counts, cited source paths, the specs' status blocks against the
   ledger, the archive README against the repository copy, and the figures that closed
-  decisions against the portals. Two rules they were paid for: **normalise whitespace
-  before matching prose** — a line wrap hid a wrong tool count from a literal match — and
-  **generate every spelling of a banned number** — a Rust underscore hid a superseded
-  figure from a ban written with a comma.
+  decisions against the portals. Two rules they were paid for. Normalise whitespace
+  before matching prose: a line wrap hid a wrong tool count from a literal match. Generate
+  every spelling of a banned number: a Rust underscore hid a superseded figure from a ban
+  written with a comma.
 - Protocol abuse over a real socket. `crates/tn-mcp-remote/tests/protocol_abuse.rs` sends
   invalid JSON, a JSON-RPC batch, an unknown method, a disagreeing `MCP-Protocol-Version`
   header, an unsupported HTTP method, an oversize header block and a call before
@@ -105,8 +105,8 @@ are needed; only the second is a test.
   with a request in flight (through `serve_until`, the seam that takes the shutdown
   trigger as a future) and the drain timeout. Weakening the token comparison to accept
   any non-empty bearer value fails ten of them.
-- Offline means offline. A unit test that names a portal host asks the policy object —
-  the allowlist, the rate profile, the retry budget — and never opens a socket. One that
+- Offline means offline. A unit test that names a portal host asks the policy object
+  (the allowlist, the rate profile, the retry budget) and never opens a socket. One that
   called `download()` to check an allowlist fetched from three portals on every
   `cargo test` from 2026-08-17 until it was found, and passed whether they answered or
   not. `live_gating.rs` cannot see a test that never claims to be live, so this is a rule

@@ -104,23 +104,23 @@ specification changes.
 
 How the servers treat clients that differ, in the order a client author meets it:
 
-- **The same for every client.** Nothing a server offers depends on what the client
+- Every client is served the same. Nothing a server offers depends on what the client
   declares: the tool list, every tool result and the one preview page are the same for a
   client declaring no capability and one declaring all of them, at every revision. No
   server reads the client's identity or its capabilities, the MCP Apps declaration included.
-- **The text is always complete.** A successful result is fully readable from `content`
+- The text is always complete. A successful result is fully readable from `content`
   alone; `structuredContent` repeats it for clients that read it. A client that reads only
   text, as a `2024-11-05` one does, loses nothing.
-- **`structuredContent` on success only.** A failure is a tool result with `isError`, text
+- `structuredContent` is sent on success only. A failure is a tool result with `isError`, text
   and `_meta`, with no `structuredContent` (`a_tool_error_carries_no_structured_content`;
   see [Errors](#errors)).
-- **Progress only on request.** `notifications/progress` is sent only for a request that
+- Progress is sent only on request. `notifications/progress` is sent only for a request that
   carries a progress token and only after five seconds; a client that sends none is never
   sent one.
-- **No server-initiated request.** A server never sends sampling, elicitation or roots
+- No request starts at the server. A server never sends sampling, elicitation or roots
   requests, nor a `ping`, whatever the client declares
   (`a_client_declaring_every_capability_gets_the_same_results_and_no_request`).
-- **Nothing is subscribed.** There is no `listChanged` and no subscription; a client that
+- Nothing is subscribed. There is no `listChanged` and no subscription; a client that
   wants a fresh tool list asks again after `ttlMs`.
 
 ## What a client is told besides the tools
@@ -128,7 +128,7 @@ How the servers treat clients that differ, in the order a client author meets it
 Three things every server says on every revision that has them, each checked by a
 conformance test that fails when the line that sets it is removed:
 
-- **The surface may be cached.** `tools/list` and `server/discover` carry
+- The surface may be cached. `tools/list` and `server/discover` carry
   `ttlMs: 300000` and `cacheScope: public`, set once in `tn-mcp-common`'s `surface.rs`.
   The tool list is compiled in and the same for every caller, the hosted server's
   authenticated ones included, so sharing is correct. It can change across a deploy, and
@@ -140,15 +140,15 @@ conformance test that fails when the line that sets it is removed:
   rmcp removes them, and `client_simulation.rs` checks it did
   (`a_modern_client_is_told_the_surface_is_cacheable`,
   `an_older_client_is_not_sent_cache_hints`).
-- **Every tool only reads.** Each `#[tool]` carries a human `title` and the annotations
+- Every tool only reads. Each `#[tool]` carries a human `title` and the annotations
   `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and
   `openWorldHint: true`. Without them a client must apply the specification's defaults
   (not read-only, destructive), and many ask the user before every call. The annotations
   are written on each tool rather than defaulted, so a tool that wrote anything would
   have to declare it, and `protocol.rs`'s `every_tool_is_annotated_read_only_and_titled`
   fails until it does.
-- **A failure is a result the model reads.** See [Errors](#errors).
-- **Output schemas are shapes.** Each tool declares an output schema for its answers, and
+- A failure is a result the model reads. See [Errors](#errors).
+- Output schemas are shapes. Each tool declares an output schema for its answers, and
   since M11 it carries structure and no prose: every `description` and `title` keyword is
   dropped, and the caveat union is the list of its six tags. The prose was written for
   maintainers (Rust paths among it) and made the bundled server's tool list 136 KB;
@@ -164,7 +164,7 @@ conformance test that fails when the line that sets it is removed:
   answer it accepted before; a client that generated types from the old union loses the
   per-variant fields. No release carried the old schema, so this is recorded here rather
   than under the table below.
-- **Tool-list size: dated raises.** The budget rises only with a dated entry naming the
+- Tool-list size has dated raises. The budget rises only with a dated entry naming the
   measured need
   ([ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md),
   decision 4). 2026-12-19, #445: naming the [table preview](../04-ops-reference/TABLE-PREVIEW.md)
@@ -197,12 +197,12 @@ Every paged tool follows one rule for an `offset` that starts no page, written o
 [`check_offset`](../../crates/tn-mcp-common/src/window.rs) and reached by the tools that
 hold their answer in memory through `slice_page`:
 
-- **When the total is known**, an `offset` at or past it is refused with `invalid_arguments`
+- When the total is known, an `offset` at or past it is refused with `invalid_arguments`
   that names the offset and the total. Offset 0 always starts a page, even of an empty
   answer. This covers `search_interior_datasets`, `read_environment_inventory`,
   `read_tabular_resource`, the agriculture and INS observation windows, and
   `query_tabular_dataset` when the portal's DataStore reports a total.
-- **When the total is not known** (DataStore that reports none), the answer is an empty page
+- When the total is not known (DataStore that reports none), the answer is an empty page
   with no `next_offset`.
 - A client that remembered a `next_offset` and gets this refusal starts again from offset 0:
   the data may have shrunk between the calls.
@@ -236,14 +236,14 @@ within that limit; a text that fits is unchanged (#155).
 
 Two choices in that, both made in M11:
 
-- **An argument the tool refuses is a tool error**, `invalid_arguments`, not a JSON-RPC
+- An argument the tool refuses is a tool error, `invalid_arguments`, not a JSON-RPC
   `-32602`. The `2026-07-28` revision lists input validation among *tool execution
   errors*, which clients should show the model so it can correct the call; a protocol
   error carries a message and no more, and many clients show the model nothing. Eight
   refusals wrote a remedy (the candidates for an ambiguous station name, the missing
   half of a coordinate pair) that the old path dropped. Arguments so malformed the SDK
   cannot deserialise them are still answered by rmcp before any tool runs.
-- **An error carries no `structuredContent`.** Every tool declares an output schema for
+- An error carries no `structuredContent`. Every tool declares an output schema for
   its answers, the specification says structured content must conform to it, and an
   error object conforms to none of them. A Cursor bug report, confirmed by its staff in
   May 2026, shows Cursor checking, and replacing such a failure with its own validation
@@ -279,10 +279,10 @@ Tightening was accepted without a major bump for the reason above.
 
 Two consequences of that revision shape the code:
 
-- **Stateless core.** No hidden per-connection business state. In remote mode
+- The core is stateless: no hidden per-connection business state. In remote mode
   `legacy_session_mode` is off, so requests are served without a session, which
   is also what SEP-2567 requires for this version.
-- **Deterministic catalogs.** `tools/list` returns the same order every time, so
+- Catalogs are deterministic. `tools/list` returns the same order every time, so
   client-side and prompt caches stay stable.
 
 ## Failure semantics
@@ -617,7 +617,7 @@ Reading a file off a portal can take minutes: a download of up to 32 MiB (the HT
 cap on any response) from a host that may need five attempts, then a parse. Three things keep a client informed and in control while it
 does, the same for every tool because all three live in `tn_mcp_common::dispatch`:
 
-- **Progress.** A request that carries `_meta.progressToken` is sent
+- Progress: a request that carries `_meta.progressToken` is sent
   `notifications/progress` every five seconds until it is answered: `progress` counts the
   notifications, and `message` says what the call is doing ("downloading and parsing the
   file (35 s so far)"), in this server's own words, never in text a portal sent. A call that
@@ -629,7 +629,7 @@ does, the same for every tool because all three live in `tn_mcp_common::dispatch
   A client that sent a token and then stopped reading is not waited on: each notification
   is written within two seconds or the call carries on without further notifications, and
   its deadline and cancellation are still honoured (#180).
-- **Cancellation.** Over stdio, `notifications/cancelled` stops the call: its future is
+- Cancellation over stdio: `notifications/cancelled` stops the call. Its future is
   dropped, and with it whatever it was waiting on, except a refresh of a shared cache. A
   spreadsheet, workbook or catalogue being fetched into a cache is fetched by a task of its
   own, which other callers may be waiting on too: it runs to its end, bounded by the HTTP
@@ -640,7 +640,7 @@ does, the same for every tool because all three live in `tn_mcp_common::dispatch
   over a raw socket by `closing_the_connection_cancels_a_call_that_has_not_answered` in
   `crates/tn-mcp-remote/tests/wire.rs`, which sees the call end within ten seconds of the close). A `notifications/cancelled` sent there arrives as a request of its own, which the
   stateless transport cannot tie to a call: it is answered `202` and otherwise ignored.
-- **A deadline.** A call still running after ten minutes is answered as unavailable and
+- A deadline: a call still running after ten minutes is answered as unavailable and
   stopped, whatever the client asked, with the same exception for a cache refresh in flight.
 
 `tests/conformance/tests/instrumentation.rs` checks all three over a real client and server:
@@ -697,7 +697,7 @@ listed so a reader who needs it learns it here rather than by trying.
   in this project, not a compatibility event. Content changes surface as drift
   signals (see [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md)), not as
   version bumps.
-- **That the data is correct.** The envelope commits to four quality signals, each an
+- That the data is correct. The envelope commits to four quality signals, each an
   observable fact: timeliness (`retrieved_at` and the `stale` caveat), completeness of the
   returned window (`truncated` and `partial_coverage`), validity of the parse
   (`uncertain_header` and per-tool counts of values that could not be parsed) and, where a
@@ -707,10 +707,10 @@ listed so a reader who needs it learns it here rather than by trying.
   caveat list means none of the listed conditions was detected; it does not mean the data
   is correct ([ADR-0004](../05-architecture/decisions/ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md),
   guarded by `tool_contract_page.rs`, #361).
-- **Log line wording.** The structured *fields* are stable (`drift_kind`,
+- Log line wording: the structured fields are stable (`drift_kind`,
   `call_id`, `tool`, `outcome`), and alert rules should key on those. The
   human-readable message is not part of the contract.
-- **Internal crate APIs.** Everything under `crates/` is an implementation
+- Internal crate APIs: everything under `crates/` is an implementation
   detail of the binaries. Only the MCP surface and the environment variables are
   public.
 
@@ -798,17 +798,17 @@ history can follow it. TOOL-15's change to `get_ins_observations` is the first c
 The procedure above is mechanised (#202). What each step looks like in the tree, and what a
 script checks:
 
-- **The marker.** A deprecated tool, argument or output field has a description that *starts*
+- The marker: a deprecated tool, argument or output field has a description that *starts*
   with `DEPRECATED since <major.minor.patch>: use <name>.` where `<name>` is the replacement
   tool or argument in lowercase snake case, or `DEPRECATED since <major.minor.patch>: no
   replacement.` The text after the first sentence is the old description. The model reads it
   where it chooses a tool, which is why it comes first. A description that begins `DEPRECATED`
   in any other form fails `every_deprecation_marker_in_the_golden_record_is_well_formed`.
-- **The minimum period** is one minor release in which both the old and the replacement are
+- The minimum period is one minor release in which both the old and the replacement are
   served and the old one carries the marker. A tool that is removed without having carried
   the marker in the release it is compared with is refused by the check, whatever the
   changelog says. Removal is a major release.
-- **The migration note** is a `###` section of `CHANGELOG.md` whose heading starts `Deprecated`
+- The migration note is a `###` section of `CHANGELOG.md` whose heading starts `Deprecated`
   (when the marker is added) or `Breaking` (when the item is removed, an argument or output field
   is removed or retyped, or an optional argument becomes required). The section names the
   binary and the item in backticks, a tool as `` `old_tool` ``, an argument or output field as
@@ -822,7 +822,7 @@ script checks:
   ```
 
   The note names the version it belongs to by sitting under that version's heading.
-- **Before the first release** the pre-release exception above stands; from 1.0.0 the check
+- Before the first release the pre-release exception above stands; from 1.0.0 the check
   applies to every change.
 
 `scripts/check-contract-change.sh` does the comparison. It reads the last release from the
@@ -885,20 +885,20 @@ The checksum proves it arrived intact. They answer different questions.
 This family talks to portals that change without notice, so a few upstream
 behaviours are pinned in code and are compatibility-relevant in their own right:
 
-- **The vendored Sectigo intermediate.** `catalog.data.gov.tn` serves an
+- The vendored Sectigo intermediate: `catalog.data.gov.tn` serves an
   incomplete chain; the fix is a pinned intermediate, never disabled
   verification, and CI fails any change that reintroduces the shortcut. If the
   portal ever repairs its chain nothing reports it; the pin is dropped by a person
   who notices.
-- **Detected CKAN capabilities, not versions.** Two of the four portals omit
+- Detected CKAN capabilities, not versions: two of the four portals omit
   `ckan_version` entirely, so behaviour is chosen from the extension list at
   runtime. A portal upgrading in place therefore needs no release here.
-- **`datastore_search_sql` is never called.** Arbitrary SQL from a model is an
+- `datastore_search_sql` is never called. Arbitrary SQL from a model is an
   injection surface (what each tool does offer, and where it runs, is in
   [`QUERY-CAPABILITIES.md`](QUERY-CAPABILITIES.md)). `read_only.rs` keeps it out of the code. It was *also*
   returning HTTP 500 when that was decided; re-tested 2026-08-17 it works, and
   the refusal is unaffected because it never depended on that.
-- **Pinned resource ids and column names.** The culture tools read nine resources
+- Pinned resource ids and column names: the culture tools read nine resources
   named in [`openculture.toml`](../../crates/tn-ckan-server/resources/openculture.toml)
   with the exact spellings the portal uses. Upstream may rename a column without
   notice; `resource_map_live` revalidates the file against the portal and names what
@@ -1051,13 +1051,13 @@ column names**.
 **Two defects found while building the hierarchy tool**, both of the same family as #58,
 the server telling a caller that published data does not exist:
 
-- **Column names in a `<thead>` were being dropped.** The parser selected only `td`, so on a
+- Column names in a `<thead>` were being dropped. The parser selected only `td`, so on a
   page whose header row uses `<th>` the *first row of data* was published as the column
   names and that row vanished. `delegations-par-gouvernorats-de-la-republique` reported its
   columns as `["Carthage – La Médina – …", "21", "Tunis"]`. Measured across all 210 pages:
   **2 affected**, and both are administrative-division datasets. No page anywhere puts a
   `<th>` inside `<tbody>`, so including them changes nothing else.
-- **"The portal holds only its metadata" was false for five datasets.** 25 of the 210 French
+- "The portal holds only its metadata" was false for five datasets. 25 of the 210 French
   pages carry *"La version française n'est pas encore disponible. Veuillez consulter la
   version arabe."* 20 of those still offer a file, so a caller is served; the other five
   offer neither a table nor a file in French while their **Arabic** page carries a real

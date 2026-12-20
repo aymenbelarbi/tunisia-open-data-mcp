@@ -49,12 +49,12 @@ ASAN_OPTIONS=quarantine_size_mb=32 \
 
 Two settings matter, and both were learned by tripping the memory limit on nothing:
 
-- **`ASAN_OPTIONS=quarantine_size_mb=32`.** cargo-fuzz builds with AddressSanitizer, which keeps
+- `ASAN_OPTIONS=quarantine_size_mb=32`: cargo-fuzz builds with AddressSanitizer, which keeps
   freed memory in a 256 MB quarantine. Resident memory then climbs across inputs whatever the
   code does. One pass over the PDF corpus peaked at 574 MB with the default and 86 MB at
   zero, while no single input passed 74 MB. 32 MB keeps use-after-free detection for the
   dependencies that use `unsafe`.
-- **The limits are the shipped ones divided by eight** (`limits()` in `fuzz/src/lib.rs`). A byte
+- The limits are the shipped ones divided by eight (`limits()` in `fuzz/src/lib.rs`). A byte
   budget lets a legitimate input cost several times itself, so at the shipped 256 MB budget
   the 512 MB ceiling would flag inputs the servers are meant to accept. At an eighth,
   crossing it means an input cost about sixteen times the budget.

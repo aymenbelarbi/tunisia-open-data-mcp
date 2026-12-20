@@ -1,10 +1,13 @@
 # tn-gov-data-mcp Architecture Map
 
-**This document is derived from the tree.** Every list below — crates, binaries, tools,
-scripts, workflows — is a transcription of what exists, not a plan for what should. When
-they disagree, the tree is right and this file is a bug. Regenerate from
+This page maps the repository: its layout, crates, binaries, tools, tests, fixtures, scripts,
+workflows and branches. A contributor reads it to find where a change belongs.
+
+The lists below are derived from the tree. Each one is a transcription of what exists, not a
+plan. When the document and the tree disagree, the tree is right and this file is a bug.
+Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
 `crates/*/Cargo.toml`, `servers/*/Cargo.toml`, `scripts/`, `.github/workflows/` and
-`tests/conformance/golden/tool-surface.txt` rather than editing by hand.
+`tests/conformance/golden/tool-surface.txt`. Do not edit them by hand.
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
@@ -51,11 +54,11 @@ There is no `output/` directory. Release artifacts are produced into `dist/` by
 
 | Layer | Holds | Crates |
 |---|---|---|
-| A — Foundation | Protocol glue, HTTP, security, cache, observability | `tn-mcp-common`, `tn-http`, `tn-mcp-security`, `tn-cache`, `tn-observability`, `tn-mcp-remote` |
-| B — Portal adapters | One client per upstream protocol | `tn-ckan-client`, `tn-ins-client`, `tn-tabular`, `tn-html-crawl` |
-| C — Servers | The MCP tool surface | `tn-ckan-server`, plus the tool modules inside `tn-ins-client` and `tn-html-crawl` |
-| D — Binaries | Process entry points; portal selection only | `servers/*` |
-| E — Tests, docs, release | Conformance, fixtures, specs, packaging | `tests/`, `docs/`, `scripts/`, `.github/` |
+| A. Foundation | Protocol glue, HTTP, security, cache, observability | `tn-mcp-common`, `tn-http`, `tn-mcp-security`, `tn-cache`, `tn-observability`, `tn-mcp-remote` |
+| B. Portal adapters | One client per upstream protocol | `tn-ckan-client`, `tn-ins-client`, `tn-tabular`, `tn-html-crawl` |
+| C. Servers | The MCP tool surface | `tn-ckan-server`, plus the tool modules inside `tn-ins-client` and `tn-html-crawl` |
+| D. Binaries | Process entry points; portal selection only | `servers/*` |
+| E. Tests, docs, release | Conformance, fixtures, specs, packaging | `tests/`, `docs/`, `scripts/`, `.github/` |
 
 Layer C is not uniform, and that is deliberate. The four CKAN portals differ only by
 profile, so one server crate serves all four. INS and the environment ministry each have
@@ -83,12 +86,12 @@ one-portal server crate that would exist only for symmetry.
 <!-- derived-crates:end -->
 
 The `Owns` column is each crate's manifest `description`, so the fact is stated once, in
-the more public place — these crates are published, and a wrong `description` is wrong on
-crates.io. Rows are in dependency order — a crate appears only after everything it depends
-on, alphabetically among those that become eligible together — so `tn-ckan-server` is last
-because it sits on eight of the other ten. Rendering the table is therefore also the check
-that the graph is acyclic, which `tn-mcp-common`'s manifest asserts and nothing verified
-until now.
+the more public place: these crates are published, and a wrong `description` is wrong on
+crates.io. Rows are in dependency order. A crate appears only after everything it depends on,
+and crates that become eligible together are in alphabetical order, so `tn-ckan-server` is
+last because it sits on eight of the other ten. Rendering the table also checks that the
+graph is acyclic, which `tn-mcp-common`'s manifest asserts and nothing verified before the
+table was generated.
 
 Tool implementations live in `tn-ckan-server`, `tn-ins-client` and `tn-html-crawl`. The
 rest are libraries with no MCP surface of their own; which tools each server publishes is
@@ -109,21 +112,22 @@ rest are libraries with no MCP surface of their own; which tools each server pub
 | `tn-transport-mcp` | 13 | `tn-ckan-server` |
 <!-- derived-binaries:end -->
 
-Which portal each binary serves is § 5, together with the reasoning for the split. It is
-the one fact about a binary with no source in the tree — the three non-CKAN binaries name
-no host anywhere, and the CKAN five name a `PortalId` variant whose host mapping lives in
-another crate — so it is written once, in prose, rather than derived by a table inside the
-generator.
+§ 5 says which portal each binary serves and why the split exists. That is the one fact
+about a binary with no source in the tree: the three non-CKAN binaries name no host anywhere,
+and the CKAN five name a `PortalId` variant whose host mapping lives in another crate. It is
+therefore written once, in prose, and not derived by a table inside the generator.
 
-Five binaries are 26–29 lines and three are 59–63: initialise logging, choose a transport,
-choose portals. All substance is in the library crates, which is what makes the conformance
-suite able to build every server in-process with no network. The three longer ones
-re-implement `tn-ckan-server`'s runtime inline, which is how `tn-interieur-mcp` shipped
-v0.4.0 with no instrumented dispatch at all.
+Five binaries are 20–24 lines and three are 47–52 (counted 2026-12-20). Each one sets up
+logging, names its portals or builds its client, and hands over to the shared runtime. All
+substance is in the library crates, which is what lets the conformance suite build every
+server in-process with no network. The three longer ones once re-implemented
+`tn-ckan-server`'s runtime inline, which is how `tn-interieur-mcp` shipped v0.4.0 with no
+instrumented dispatch at all. All eight now reach `tn_mcp_remote::run`: the CKAN five through
+`run_binary` in `crates/tn-ckan-server/src/runtime.rs`, the other three directly.
 
 MCP-06 (interior) is built: `tn-interieur-mcp` landed in M5. No binary exists for MCP-08
-(industrie), MCP-09 (registre) or MCP-10 (openbaladiati) — see
-`docs/04-ops-reference/PORTAL-MATRIX.md` for why, and note that MCP-08's
+(industrie), MCP-09 (registre) or MCP-10 (openbaladiati), and
+[`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) says why. MCP-08's
 `catalog.industrie.gov.tn` was measured on 2026-08-16 answering 301 to its own URL.
 
 ## 5. Binary strategy
@@ -137,10 +141,10 @@ their own binary because they share no client with the CKAN four: `tn-ins-mcp`
 (`dataportal.ins.tn`), `tn-environnement-mcp` (`www.environnement.gov.tn`) and
 `tn-interieur-mcp` (`opendata.interieur.gov.tn`).
 
-The bundle is not merely convenient — because the national catalog harvests the sector
-portals, when one portal is down its error can name the national catalog as a place to try,
-which a single-portal binary cannot. The server does not re-run the call there; the caller
-does ([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)).
+The bundle does more than save an install. The national catalogue harvests the sector
+portals, so when one portal is down its error can name the national catalogue as a place to
+try, which a single-portal binary cannot. The server does not re-run the call there; the
+caller does ([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)).
 
 ## 6. Tool surface
 
@@ -158,30 +162,29 @@ which fails CI on any rename, and the counts are asserted against the README.
 <!-- derived-tools:end -->
 
 Portal-specific tools stay in their owning crate. The culture, transport and climate
-tools live in `tn-ckan-server` rather than in per-portal crates because they are CKAN
-calls against the same client — a different resource map is not a different protocol.
+tools live in `tn-ckan-server` and not in per-portal crates, because they are CKAN calls
+against the same client: a different resource map is not a different protocol.
 
-Two shapes of portal-specific tool, chosen by measurement rather than preference:
+A portal-specific tool takes one of two shapes, and measurement decided which:
 
 | Shape | Used by | Because |
 |---|---|---|
-| **Pinned resource map** (a committed TOML) | culture, transport | Their portals return a different schema from almost every resource — 87 and 110 distinct ones. Nothing can be resolved at call time. |
-| **Resolved at call time** | climate | Agridata has 151 distinct schemas overall, but its 28 `station-climatique-*` datasets all share one. A map would be a file to maintain for no benefit. |
+| Pinned resource map (a committed TOML) | culture, transport | Their portals return a different schema from almost every resource: 87 and 110 distinct ones. Nothing can be resolved at call time. |
+| Resolved at call time | climate | Agridata has 151 distinct schemas overall, but its 28 `station-climatique-*` datasets all share one. A map would be a file to maintain for no benefit. |
 
 ## 7. State and cache boundaries
 
-Stateless by default: CKAN discovery and row queries hold nothing between calls.
-
-Stateful where the cost is real:
+The programs are stateless by default: CKAN discovery and row queries hold nothing between
+calls. State is kept where the cost of fetching again is real:
 
 | Cache | Where | Policy |
 |---|---|---|
 | INS catalogue and indicator dictionary | `tn-ins-client` | Catalogue: disk when `TN_INS_CACHE_DIR` is set, memory otherwise. Indicator dictionary: memory only. 67 KB + 2.3 MB from a slow portal. |
 | Parsed spreadsheets | `tn-ckan-server`, `tn-html-crawl` | Memory, TTL from `tn_cache::policy::presets` |
-| Culture and transport resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml` | Committed, not cached — revalidated by a live test |
+| Culture and transport resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml` | Committed, not cached; a live test revalidates them |
 
-Rules, enforced structurally rather than by convention: a stateful cache has a single
-owner (`DiskStore::open` takes a lockfile), and a partial result cannot be published —
+Two rules are enforced by the structure of the code and not by convention. A stateful cache
+has a single owner: `DiskStore::open` takes a lockfile. A partial result cannot be published:
 `insert_complete` is the only way in. See
 [`state-and-cache-policy.md`](./state-and-cache-policy.md).
 
@@ -284,16 +287,16 @@ tests/
 <!-- derived-tests:end -->
 
 `contract/`, `integration/`, `load/`, `security/`, `smoke/` and `unit/` were M1 scaffolding
-holding nothing but `.gitkeep`, and empty directories named after test categories imply
-coverage that does not exist — the opposite of what a test tree is for. They are removed;
-recreate one when there is a test to put in it.
+that held nothing but `.gitkeep`. Empty directories named after test categories imply
+coverage that does not exist, the opposite of what a test tree is for. They are removed.
+Recreate one when there is a test to put in it.
 
 Per-crate tests live beside their crate in `crates/*/tests/`, which is where most of the
 suite is. Only the cross-cutting checks that compare servers *against each other* earn a
 top-level home.
 
-Live portal tests are feature-gated behind `live-tests` and `#[ignore]`, never in
-required CI — several portals are measurably flaky and would produce false failures.
+Live portal tests are gated behind the `live-tests` feature and `#[ignore]`, and are never
+in required CI: several portals are measurably flaky and would produce false failures.
 
 ## 9. Fixtures
 
@@ -321,8 +324,8 @@ including the malformed ones; `portals/` is the concurrency-ladder measurements
 `rate_evidence.rs` checks the configured rates against; `tls/` is the recorded certificate
 chain `tuntrust_chain.rs` replays with no network.
 
-There is no `fixtures/sql/` — `datastore_search_sql` is never called, by design, so there
-is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
+There is no `fixtures/sql/`. `datastore_search_sql` is never called, by design, so there is
+nothing to record. The endpoint works upstream as of 2026-08-17; the refusal is ours.
 
 ## 10. Scripts
 
@@ -354,20 +357,22 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 | `zig-tools.sh` | Find the two tools that build the Linux ARM programs on a machine of another |
 <!-- derived-scripts:end -->
 
-Resource-map *validation* is a live test
-(`cargo test -p tn-ckan-server --features live-tests --test resource_map_live`) rather
-than a script, because it needs to assert, not just report. `survey-portal.sh` is the
-opposite: pure recording, and a script because it must work where the Rust client cannot —
-behind a TLS-intercepting proxy that rustls refuses and OpenSSL accepts. The fixtures it
-writes carry that provenance in their own header. Release build and OCI
-packaging are workflow steps in `release.yml`.
+Resource-map validation is a live test
+(`cargo test -p tn-ckan-server --features live-tests --test resource_map_live`) and not a
+script, because it has to assert and not only report. `survey-portal.sh` is the opposite. It
+only records, and it is a script because it must work where the Rust client cannot: behind a
+TLS-intercepting proxy that rustls refuses and OpenSSL accepts. The fixtures it writes carry
+that provenance in their own header.
+
+Release build and OCI packaging are workflow steps in `release.yml`. The route that builds a
+release on one machine is `scripts/release-local.sh`, described in
+[`release-local.md`](../06-runbooks/release-local.md).
 
 ## 11. Docs
 
 The authoritative map is [`docs/00-index/DOCS-INDEX.md`](../00-index/DOCS-INDEX.md), and
-it is enforced in both directions by `scripts/check-docs.sh`. It is not duplicated here —
-a second copy of a file listing is exactly the thing that went stale in this document
-before.
+`scripts/check-docs.sh` enforces it in both directions. It is not duplicated here: a second
+copy of a file listing is what went stale in this document before.
 
 ## 12. GitHub Actions
 
@@ -384,13 +389,17 @@ before.
 | `tag.yml` | Tag a release | manual |
 <!-- derived-workflows:end -->
 
-There is no `live-smoke.yml`. Live portal *tests* are the `live-tests` feature, run
-deliberately before a release rather than in required CI, because several portals return 503
-for minutes at a time and would produce false failures. `portal-drift.yml` is a different
-thing and is scheduled: it reports on pinned resource ids rather than gating a build. The
-triggers column above is read from each workflow's `on:` block, so that distinction cannot
-drift again — an earlier version of this paragraph claimed nothing here ran on a schedule
-while `portal-drift.yml` already carried a weekly cron.
+GitHub Actions is not counted on. The merge gate is `./scripts/ci-local.sh`, which reads
+`ci.yml`, `docs-check.yml` and `security-scan.yml` and runs each `run:` step on one machine
+([`local-gate.md`](../06-runbooks/local-gate.md)).
+
+There is no `live-smoke.yml`. Live portal tests are the `live-tests` feature. They are run on
+purpose before a release and not in required CI, because several portals return 503 for
+minutes at a time and would produce false failures. `portal-drift.yml` is a different thing
+and is scheduled: it reports on pinned resource ids and does not gate a build. The triggers
+column above is read from each workflow's `on:` block, so that distinction cannot drift
+again. An earlier version of this paragraph claimed nothing here ran on a schedule while
+`portal-drift.yml` already carried a weekly cron.
 
 ## 13. Ownership
 
@@ -405,14 +414,16 @@ maintainers; specs sit with whoever last probed the portal.
 3. Read the target spec in `docs/02-server-specs/`.
 4. Change shared crates first, then the portal crate, then the binary.
 5. Add tests and fixtures in the same commit as the behaviour.
-6. Update the docs the change makes wrong — including this file, if it touches the
-   inventory.
-7. `cargo test --workspace && cargo test --workspace --doc && ./scripts/check-docs.sh`.
+6. Update the docs the change makes wrong. If the change touches the inventory, that
+   includes this file: run `./scripts/regenerate-inventories.sh`.
+7. Run `./scripts/ci-local.sh`, the merge gate
+   ([`local-gate.md`](../06-runbooks/local-gate.md)).
 
 ## 15. Repo stance
 
-A monorepo with enforced internal boundaries, not a folder of related projects. The
-boundaries are checked: `dependency-matrix.md` states who may depend on whom,
+This is a monorepo with enforced internal boundaries, not a folder of related projects. The
+boundaries are checked: [`dependency-matrix.md`](./dependency-matrix.md) states who may
+depend on whom,
 `unsafe_code = "forbid"` and the denied clippy lints apply workspace-wide, and CI greps
 for the shortcuts that would quietly undo the security model.
 
@@ -420,37 +431,37 @@ for the shortcuts that would quietly undo the security model.
 
 | Branch | What it is |
 |---|---|
-| `main` | The trunk. Its history begins **2026-08-17**. |
-| `claude/new-project-planning-pj5hei` | The development branch; every commit lands on both, and they are kept identical. |
-| `history/pre-2026-08-17` | **The project's first seventeen days.** 98 commits, 2026-07-31 to 2026-08-16, beginning at the root commit. |
-| `tmp-ref-probe` | The same commit as the above, under its old name. **It could not be deleted — see below.** |
+| `main` | The trunk. Its history begins 2026-08-17 |
+| `claude/new-project-planning-pj5hei` | The development branch until 2026-12-11, when it stopped at `ce34489`. Until then every commit landed on both and they were kept identical. Work since then reaches `main` through pull requests |
+| `history/pre-2026-08-17` | The project's first seventeen days: 98 commits, 2026-07-31 to 2026-08-16, beginning at the root commit |
+| `tmp-ref-probe` | The same commit as the row above, under its old name. It could not be deleted, and the text below says why |
 
-**`main` does not reach the project root.** Its earliest commit is 2026-08-17; everything
-before that — the initial spec upload, the M0–M5 build, the TunTrust TLS work, the interior
-server — is reachable only from `history/pre-2026-08-17`. The two histories do not overlap
-by a single commit.
+`main` does not reach the project root. Its earliest commit is dated 2026-08-17. Everything
+before that (the initial spec upload, the M0–M5 build, the TunTrust TLS work and the interior
+server) is reachable only from `history/pre-2026-08-17`. The two histories do not share a
+single commit.
 
-Nothing is lost by ignoring it: `main` supersedes it entirely in content, and the only files
-unique to that branch are four `.gitkeep` placeholders and two documents that later lived in
-`09-archive/` (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`). What it holds is the **record** — 98 granular commits, in a
-conventional-commit style this repository no longer uses, which is part of why it reads as
-foreign.
+Nothing is lost by ignoring that branch. `main` supersedes it entirely in content, and the
+only files unique to it are four `.gitkeep` placeholders and two documents that later lived
+in `09-archive/` (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`). What it
+holds is the record: 98 granular commits in a conventional-commit style this repository no
+longer uses, which is part of why it reads as foreign.
 
 It was named `tmp-ref-probe`, which sounds like debris from the tag-403 investigation and is
-not. **That name nearly got it deleted**, so it was copied to a self-describing one on
-2026-09-03 and this section exists to stop the next reader making the same inference.
+not. That name nearly got it deleted, so it was copied to a self-describing one on
+2026-09-03. This section exists to stop the next reader making the same inference.
 
-**The old name is still there because deleting it is refused.** `git push origin --delete
-tmp-ref-probe` returns **HTTP 403** on the `POST /git-receive-pack`, exactly as a tag push
-does — see [`../04-ops-reference/RELEASE.md`](../04-ops-reference/RELEASE.md) and issue #56.
-Two things follow, and the second is new information about that issue:
+The old name is still there because deleting it is refused. `git push origin --delete
+tmp-ref-probe` returns HTTP 403 on the `POST /git-receive-pack`, exactly as a tag push does
+(see [`RELEASE.md`](../04-ops-reference/RELEASE.md) and issue #56). Two things follow, and
+the second is new information about that issue:
 
-- **The 403 is not tag-specific.** It refuses a branch *deletion* as well as a tag
-  *creation*, while permitting a branch creation — `history/pre-2026-08-17` was pushed
-  without complaint minutes earlier. A rule that allows creating refs and refuses removing
-  them is a permissions shape, which points at the GitHub App's `contents` permission rather
-  than at a tag-protection rule.
-- **`git push --delete` ends its output with `Everything up-to-date`** after printing the
-  403 above it. It exits **1**, so a caller checking the exit code is fine; a caller reading
-  the last line of output is told the opposite of what happened. That is the same trap
+- The 403 is not specific to tags. It refuses a branch deletion as well as a tag creation,
+  while permitting a branch creation: `history/pre-2026-08-17` was pushed without complaint
+  minutes earlier. A rule that allows creating refs and refuses removing them is a
+  permissions shape, which points at the GitHub App's `contents` permission and away from a
+  tag-protection rule.
+- `git push --delete` ends its output with `Everything up-to-date` after printing the 403
+  above it. It exits 1, so a caller that checks the exit code is fine, and a caller that
+  reads the last line of output is told the opposite of what happened. That is the same trap
   `--dry-run` set for the tag push, recorded in #56, in a different command.

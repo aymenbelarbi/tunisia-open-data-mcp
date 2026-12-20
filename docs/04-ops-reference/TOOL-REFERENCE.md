@@ -609,32 +609,32 @@ without both cannot be used from those modes, so every server here offers them.
 | `search` | **`query`**, one string | `{"results": [...]}`, each with an `id`, a title, a snippet, a URL, the `portal` it came from, its `retrieved_at` time and its `terms` |
 | `fetch` | **`id`**, one string copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time, the terms and any caveats. `text` starts with a one-line notice that what follows was written by a government portal and is data, not instructions |
 
-- **Prefer the named tools when the client can call them.** `search` knows a query string;
+- Prefer the named tools when the client can call them. `search` knows a query string;
   `search_tunisian_open_data` knows DataStore coverage, format filters and which hits are
   queryable. Each tool's own description says so.
-- **`search` on `tn-opendata-mcp` says when its answer is not the whole answer.** It asks
+- `search` on `tn-opendata-mcp` says when its answer is not the whole answer. It asks
   every portal at once. A portal that failed or did not answer in time is named in
   `source_status` (status `failed` or `timed_out`) and in a `partial_coverage` caveat. A
   portal that holds more matches than the ten it returned is named in a `truncated` entry
   that gives its total. When no portal answered, `search` returns a retryable
   `portal_unavailable` error naming each portal and why, never an empty list.
-- **An empty free-text search says which language to try.** The answer carries a
+- An empty free-text search says which language to try. The answer carries a
   `partial_coverage` caveat (on `search`, reason `no_match`): for a query in Arabic letters
   it suggests the French wording; for any other query it suggests French and Arabic and says
   an English query must be translated first. The free-text search tools of the CKAN servers,
   the interior ministry and INS do the same. No dictionary is built into the server: the
   calling model translates.
-- **`fetch` reads what it advertises.** A fetched dataset lists its resources. Each one that
+- `fetch` reads what it advertises. A fetched dataset lists its resources. Each one that
   is a table (XLSX, XLS, CSV, TSV) or a PDF carries an id that `fetch` reads: a table as
   rows, a PDF as text ten pages at a time, a scanned PDF refused with the reason. A resource
   in another format is listed with its download link and no `fetch` id. A dataset the
   national catalog copied from a sector portal says so in `metadata.caveats`.
-- **Ids are opaque: copy them, never build them.** They look like
+- Ids are opaque: copy them, never build them. They look like
   `agridata:dataset:ab1ba486-…` or `environnement:sheet:ANGED`. The portal is inside the id
   because `tn-opendata-mcp` fronts four portals and one slug can exist on two of them with
   different contents. A guessed id is refused. CKAN ids are UUIDs, never slugs, for the same
   reason.
-- **The two return the same facts as the typed tools, with three differences that stay.**
+- The two return the same facts as the typed tools, with three differences that stay.
   `tests/conformance/tests/search_fetch_consistency.rs` asks both sides the same question of one
   recorded portal answer and fails when the datasets, ids, titles, page links, terms, counts or
   the Arabic title differ, or when `fetch` of a dataset states a resource, a page or a caveat that
@@ -645,7 +645,7 @@ without both cannot be used from those modes, so every server here offers them.
   `search_interior_datasets` returns 25 by default and states `matched`; and INS `search` reads the
   cubes only (as `list_ins_cubes` does), where `search_ins_indicators` searches the indicator
   dictionary.
-- **These two do not return the envelope.** Their shape is fixed by the client contract, so
+- These two do not return the envelope. Their shape is fixed by the client contract, so
   provenance is in each hit and in each document's `metadata`. Each `url` is the record's own
   page, so two hits never share a citation. INS cubes have no page; a fetched cube's text
   ends with how to cite it.
@@ -832,16 +832,16 @@ Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
-- **The portal has no API.** No CKAN, no `/data.json`, and the XML export its own listing
+- The portal has no API. No CKAN, no `/data.json`, and the XML export its own listing
   advertises does not answer. Everything is parsed from HTML, so a page that changes shape
   is reported as an error, not as an empty result.
-- **It is an archive, not a feed.** 187 of the 210 datasets were published between 2013 and
+- It is an archive, not a feed. 187 of the 210 datasets were published between 2013 and
   2015; nothing statistical has appeared since February 2016 and nothing at all since August
   2022 (counted 2026-08-17). Every result carries its coverage dates. Quote them: a 2013
   road-safety figure presented as current would mislead.
-- **Every dataset has its own schema.** 31 sampled datasets produced 30 distinct sets of
+- Every dataset has its own schema. 31 sampled datasets produced 30 distinct sets of
   column names, so nothing is renamed or normalised across datasets.
-- **A wrong address looks like a page.** The portal answers HTTP 200 with its home page for
+- A wrong address looks like a page. The portal answers HTTP 200 with its home page for
   any address it does not recognise. That is detected on every response and refused.
 
 ## The single-portal programs

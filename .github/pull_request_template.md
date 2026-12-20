@@ -45,8 +45,8 @@
 ## API impact
 
 - [ ] No tool name or schema change
-- [ ] Additive only — new optional fields or new tools
-- [ ] **Breaking** — tool renamed, input made required, or output schema changed.
+- [ ] Additive only: new optional fields or new tools
+- [ ] Breaking: a tool renamed, an input made required, or an output schema changed.
       Migration note included.
 
 A tool change follows [Adding or renaming a tool](../CONTRIBUTING.md#adding-or-renaming-a-tool):
