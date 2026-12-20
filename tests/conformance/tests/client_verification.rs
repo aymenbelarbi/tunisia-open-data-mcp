@@ -147,7 +147,8 @@ fn a_client_section_that_says_not_verified_holds_no_row() {
 }
 
 /// A finding about a hosted client is either "Not read" with nothing filled in, or it carries
-/// the page and the date it was read. A verdict without a date is a claim without evidence.
+/// the page and the date it was read; "Not established" is a verdict too (the page was read and
+/// does not settle the question), so it carries them as well. A verdict without a date is a claim without evidence.
 #[test]
 fn a_hosted_client_finding_has_a_date_or_says_not_read() {
     let text = read("docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md");
@@ -165,7 +166,7 @@ fn a_hosted_client_finding_has_a_date_or_says_not_read() {
             assert_eq!(&row[2..], ["none", "none", "none"], "{row:?}");
         } else {
             assert!(
-                ["Accepts", "Refuses", "Unclear"].contains(&row[1])
+                ["Accepts", "Refuses", "Unclear", "Not established"].contains(&row[1])
                     && is_date(row[3])
                     && row[2].starts_with("http"),
                 "a verdict needs a page address and a date read: {row:?}"

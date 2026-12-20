@@ -560,8 +560,9 @@ rate bucket ([`limits.rs`](../../crates/tn-mcp-remote/src/limits.rs)).
 3. A per-client rate limit needed because one caller demonstrably consumes the global one.
 
 [HOSTED-CLIENT-CREDENTIALS.md](../07-reference/HOSTED-CLIENT-CREDENTIALS.md) records which
-hosted clients accept a static bearer token: on 2026-12-19 Claude's custom connector
-accepts one and ChatGPT's page was unclear.
+hosted clients accept a static bearer token: on 2026-12-19 and 2026-12-20 Claude's custom
+connector and Mistral's Le Chat accept one, three clients were unclear and Gemini Enterprise
+was not established.
 
 If a trigger fires, tell the agent which one. #57 recommends costing the external-issuer
 version first: validating someone else's tokens is a fraction of the work of issuing them.
