@@ -58,6 +58,7 @@ container image. From 1.6.0 the local route also packs the four servers as MCP B
 |---|---|---|
 | Archive | `tn-gov-data-mcp-<version>-<target>.tar.gz` (`.zip` for Windows) | local (Linux musl targets); workflow (all targets below) |
 | MCP Bundle | `<server>-<version>-<platform>-<processor>.mcpb`, one per server, not signed | local only, Linux targets, from 1.6.0 |
+| MCP Registry `server.json` | `server-json/<program>/server.json`, one per bundled program, validated offline, not submitted | local only |
 | Checksums | `<archive>.sha256`, `<bundle>.sha256` and `SHA256SUMS` | both; bundle checksums local only |
 | Software bill of materials | `*.cdx.json` (CycloneDX) | both |
 | Container image | `ghcr.io/aymenbelarbi/tn-gov-data-mcp`, remote mode only | workflow only; none so far |
@@ -219,3 +220,15 @@ published release is 1.0.0.
 State support changes plainly: which protocol version, which platforms, and anything
 removed. A release that quietly drops a target is a release someone discovers by failing to
 upgrade.
+
+## The MCP Registry
+
+The release route writes a `server.json` for each bundled program and does not submit it
+([BUNDLES.md](BUNDLES.md#the-mcp-registry-entry)). Listing is an owner action, after the
+release is public:
+
+1. Make the repository public and publish the release with the bundles attached, so that the
+   addresses in each `server.json` exist.
+2. Confirm the namespace `io.github.aymenbelarbi/` (it must be the owner's GitHub account).
+3. Sign in to the registry with the registry's publisher tool using that GitHub account, and
+   publish each `server.json`. Follow the registry's current documentation for the command.

@@ -21,6 +21,7 @@
 #      packed as MCP Bundles from those same binaries (package-mcpb.sh), where npx is
 #      installed;
 #   6. SHA256SUMS is written over the archives and bundles that passed;
+#      (6b: a registry server.json per bundled program, validated offline: make-server-json.py);
 #   7. a software bill of materials for the commit is written;
 #   8. the release notes for the version are written from CHANGELOG.md, in a size a release
 #      page takes (write-release-notes.sh);
@@ -298,6 +299,25 @@ if [ ${#BUILT[@]} -gt 0 ]; then
   ) || die "SHA256SUMS does not verify"
 fi
 
+# 6b. The MCP Registry server.json of each program that has a bundle, made from the bundle
+#     manifest and the bundle checksums, and validated offline against the registry's schema
+#     kept in the repository. Listing in the registry is the owner's step, after the release is
+#     public (docs/04-ops-reference/BUNDLES.md); nothing is sent anywhere here.
+SERVER_JSONS=()
+SERVER_JSONS_NOT_WRITTEN=()
+if [ ${#BUNDLES[@]} -gt 0 ]; then
+  echo "==> server.json"
+  for program in "${BUNDLE_PROGRAMS[@]}"; do
+    ls "$OUT/archives/$program-$VERSION-"*.mcpb >/dev/null 2>&1 || continue
+    if line="$(python3 "$ROOT/scripts/make-server-json.py" "$program" "$VERSION" "$OUT/archives" "$OUT/server-json/$program/server.json" 2>&1)"; then
+      SERVER_JSONS+=("server-json/$program/server.json: $(printf '%s' "$line" | sed 's/.*validated by //; s/)$//')")
+      echo "    $line"
+    else
+      SERVER_JSONS_NOT_WRITTEN+=("$program: $(printf '%s' "$line" | head -n 2 | tr '\n' ' ' | cut -c1-200)")
+    fi
+  done
+fi
+
 # 7. The bill of materials for this commit: one per workspace member, merged into one that
 #    covers every shipped binary (merge-sbom.sh explains why one member is not enough).
 echo "==> SBOM"
@@ -343,7 +363,13 @@ required_missed=$(( ${#NOT_BUILT[@]} - OPTIONAL_MISSED ))
     echo "bundles not packed:"
     printf '  %s\n' "${BUNDLES_NOT_BUILT[@]}"
   fi
-  echo "not provided by this route: build-provenance attestations, a container image, signed bundles, bundles for macOS and Windows"
+  echo "MCP Registry server.json (made and validated here, not submitted):"
+  [ ${#SERVER_JSONS[@]} -gt 0 ] && printf '  %s\n' "${SERVER_JSONS[@]}" || echo "  none"
+  if [ ${#SERVER_JSONS_NOT_WRITTEN[@]} -gt 0 ]; then
+    echo "server.json not written:"
+    printf '  %s\n' "${SERVER_JSONS_NOT_WRITTEN[@]}"
+  fi
+  echo "not provided by this route: listing in the MCP Registry, build-provenance attestations, a container image, signed bundles, bundles for macOS and Windows"
 } > "$OUT/release-manifest.txt"
 
 printf '\n'

@@ -1,0 +1,14 @@
+Copy of the MCP Registry's JSON schema for server.json, kept so that server.json files are
+validated with no network (scripts/make-server-json.py, tests/conformance/tests/server_json.rs).
+
+url:      https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json
+fetched:  2026-12-20
+file:     scripts/registry/server.schema.json (byte for byte what the URL returned)
+sha256:   3fba09590c99f61735d234822279f4223fab9e300c0a81e81c91ab62a4114de0
+
+The registry's package-types page (https://modelcontextprotocol.io/registry/package-types, read
+2026-12-20) names this schema URL in its examples and says an MCPB package needs registryType
+"mcpb", an identifier that is a GitHub or GitLab release URL containing "mcp", and a fileSha256.
+
+To update: fetch the URL the registry documentation names at that time, replace the file, fix
+the three lines above, and run `cargo test -p tn-conformance --test server_json`.

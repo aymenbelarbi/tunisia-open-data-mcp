@@ -265,6 +265,7 @@ tests/
         ├── security_floors.rs
         ├── security_positions.rs
         ├── security_runbook.rs
+        ├── server_json.rs
         ├── single_portal.rs
         ├── source_terms.rs
         ├── stamp_resource_map.rs

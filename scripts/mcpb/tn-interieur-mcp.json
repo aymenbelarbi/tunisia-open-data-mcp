@@ -4,7 +4,7 @@
   "name": "tn-interieur-mcp",
   "display_name": "Tunisian interior ministry data",
   "version": "0.0.0",
-  "description": "Read the open-data catalogue of Tunisia's Ministry of the Interior: road safety, administrative divisions and municipal figures.",
+  "description": "Read the Tunisian Interior Ministry's open-data catalogue: road safety, administrative divisions.",
   "long_description": "Search and read the datasets that the Ministry of the Interior publishes on opendata.interieur.gov.tn, mostly from 2013 to 2015.\n\nThe program only reads: it has no tool that writes to a portal, and it needs no account or key. Every answer names its source, the terms the source states and any caveats. It runs on your computer with your own rights, like any program you install, and contacts only the portals it reads. This is an independent open-source project. It is not run or endorsed by the Tunisian government.",
   "author": {
     "name": "tn-gov-data-mcp maintainers"
