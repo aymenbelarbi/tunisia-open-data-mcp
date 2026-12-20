@@ -86,8 +86,14 @@ pub(crate) fn to_failure(error: &CrawlError, finding_a_slug: &str) -> ToolFailur
         // Only a transient failure is worth retrying; anything else the transport refused
         // is this family's decision, which `tn-http` describes, not retryable (M10 review).
         CrawlError::Http(http) if !http.is_transient() => ToolFailure::from(http),
-        CrawlError::Http(_) => ToolFailure::new(ToolErrorKind::PortalUnavailable, message)
-            .suggesting("The ministry's site is intermittently slow. Retry shortly."),
+        CrawlError::Http(http) => {
+            let failure = ToolFailure::new(ToolErrorKind::PortalUnavailable, message)
+                .suggesting("The ministry's site is intermittently slow. Retry shortly.");
+            match http.stated_retry_after_seconds() {
+                Some(seconds) => failure.with_retry_after_seconds(seconds),
+                None => failure,
+            }
+        }
 
         // A shape change is upstream reality, readable by the model, and
         // explicitly **not** retryable: the redesigned page will look the same
@@ -129,6 +135,23 @@ mod tests {
     use super::to_failure;
     use crate::CrawlError;
     use tn_mcp_common::ToolErrorKind;
+
+    /// #155: a delay the portal stated reaches the caller from a crawl server too.
+    #[test]
+    fn a_rate_limited_ministry_site_gives_the_delay_it_stated() {
+        let limited = |stated| {
+            CrawlError::Http(tn_http::HttpError::RateLimited {
+                host: "example.tn".to_owned(),
+                retry_after: std::time::Duration::from_secs(7),
+                stated,
+            })
+        };
+        assert_eq!(
+            to_failure(&limited(true), "x").retry_after_seconds(),
+            Some(7)
+        );
+        assert_eq!(to_failure(&limited(false), "x").retry_after_seconds(), None);
+    }
 
     /// The classification is the part that must not vary by server.
     ///

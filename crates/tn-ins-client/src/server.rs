@@ -1670,7 +1670,12 @@ fn to_failure(error: InsError) -> ToolFailure {
         InsError::NotParsed(failure) => failure.kind(),
     };
 
-    let failure = ToolFailure::new(kind, message);
+    let mut failure = ToolFailure::new(kind, message);
+    if let InsError::Http(http) = &error {
+        if let Some(seconds) = http.stated_retry_after_seconds() {
+            failure = failure.with_retry_after_seconds(seconds);
+        }
+    }
     if matches!(error, InsError::Http(_)) {
         failure.suggesting(
             "The INS portal is intermittently slow and rate-sensitive. Wait and retry \
@@ -1869,6 +1874,20 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    /// #155: a delay the INS portal stated reaches the caller as a number.
+    #[test]
+    fn a_rate_limited_ins_portal_gives_the_delay_it_stated() {
+        let limited = |stated| {
+            to_failure(InsError::Http(tn_http::HttpError::RateLimited {
+                host: "example.tn".to_owned(),
+                retry_after: std::time::Duration::from_secs(7),
+                stated,
+            }))
+        };
+        assert_eq!(limited(true).retry_after_seconds(), Some(7));
+        assert_eq!(limited(false).retry_after_seconds(), None);
+    }
 
     #[test]
     fn the_indicator_cap_in_the_schema_is_the_cap_enforced() {

@@ -341,6 +341,20 @@ impl HttpError {
         )
     }
 
+    /// The delay, in whole seconds rounded up, that a rate-limited portal stated in its
+    /// `Retry-After` header; `None` for any other failure and when the portal stated none.
+    #[must_use]
+    pub fn stated_retry_after_seconds(&self) -> Option<u64> {
+        match self {
+            Self::RateLimited {
+                retry_after,
+                stated: true,
+                ..
+            } => Some(retry_after.as_secs() + u64::from(retry_after.subsec_nanos() > 0)),
+            _ => None,
+        }
+    }
+
     /// Whether this failure means the portal did not serve the request: it could not be
     /// reached, kept answering with server errors or "too many requests" past the retries,
     /// or presented a certificate this client will not accept.
