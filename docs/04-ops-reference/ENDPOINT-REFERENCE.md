@@ -102,6 +102,10 @@ answered at once.
 | `search` | `package_search` on every portal the server fronts, in parallel, each cut off after 20 s | 1 per portal (4 on `tn-opendata-mcp`) |
 | `fetch` | a dataset id: `package_show`. A resource id: what `read_tabular_resource` or `read_pdf_resource` does (a PDF is read ten pages unasked) | 1–3 |
 
+The counts are those of a typical cold call. The most requests one call can make, which is
+higher where a tool follows pages or a portal grows, is in
+[Requests per call](TOOL-REFERENCE.md#requests-per-call).
+
 A `find_cultural_sites`, `find_cultural_events` or `find_transport_stops` listing is held for
 five minutes, so the counts above are for a cold call; following `next_offset` reads each pinned
 resource once.
