@@ -37,6 +37,9 @@
 #   scripts/ci-local.sh --windows       fail, instead of skipping, when the Windows
 #                                       compile cannot run here
 #
+# With the test job it also builds the release programs and holds them to
+# tests/conformance/perf/release-budgets.json (size, start-up, tools/list, memory).
+#
 # Steps run to completion even after one fails, like `cargo test --no-fail-fast`:
 # one failure must not hide the next.
 
@@ -275,6 +278,26 @@ if [ $wants_test -eq 1 ]; then
     failed+=("test / compile every target for Windows: needs $missing")
   else
     windows_note="the Windows compile (needs $missing; --windows makes that a failure) and the Windows tests"
+  fi
+fi
+
+# The release programs as a client runs them: size, start-up to the `initialize` answer,
+# `tools/list` time and bytes, peak memory, and nothing but protocol on standard output,
+# against tests/conformance/perf/release-budgets.json (#457). It needs the release build,
+# which no workflow step makes, so it runs here with the test job.
+if [ $wants_test -eq 1 ] && [ $LIST -eq 0 ]; then
+  label="test / the release programs stay within their budgets"
+  printf '\n==> %s\n' "$label"
+  start=$(date +%s)
+  ran=$((ran + 1))
+  bin_dir="${CARGO_TARGET_DIR:-$ROOT/target}/release"
+  if cargo build --release --locked --quiet \
+    && TN_RELEASE_BIN_DIR="$bin_dir" cargo test --locked --quiet -p tn-conformance \
+      --test release_programs -- --ignored --nocapture; then
+    printf '<== PASS  %s (%ss)\n' "$label" "$(( $(date +%s) - start ))"
+  else
+    printf '<== FAIL  %s (%ss)\n' "$label" "$(( $(date +%s) - start ))"
+    failed+=("$label")
   fi
 fi
 

@@ -104,7 +104,11 @@ impl From<&HttpError> for ToolFailure {
             | HttpError::ClientBuild(_) => ToolErrorKind::Internal,
         };
 
-        let failure = Self::new(kind, message);
+        let mut failure = Self::new(kind, message);
+        // The delay the portal stated reaches the caller as a number (#155).
+        if let Some(seconds) = error.stated_retry_after_seconds() {
+            failure = failure.with_retry_after_seconds(seconds);
+        }
         match error {
             HttpError::QueueWaitExceeded { .. } => failure
                 .retryable()

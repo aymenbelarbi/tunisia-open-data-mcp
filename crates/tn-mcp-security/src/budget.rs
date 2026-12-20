@@ -146,13 +146,42 @@ impl Budget {
     /// ```
     #[must_use]
     pub fn sanitize_text(&self, text: &str) -> (String, bool) {
+        let (out, changed, _) = self.sanitize_text_reporting_cut(text);
+        (out, changed)
+    }
+
+    /// [`sanitize_text`](Self::sanitize_text), and when the text was cut at the character
+    /// limit, the cut ends in `marker` so a reader can tell it from a complete text (#155).
+    ///
+    /// The marker counts toward the limit: the result never holds more than
+    /// [`max_text_chars`](Self::max_text_chars) characters. Text that was not cut, and text
+    /// that only had characters removed, comes back as `sanitize_text` returns it.
+    #[must_use]
+    pub fn sanitize_text_marking_cut(&self, text: &str, marker: &str) -> String {
+        let (out, _, cut) = self.sanitize_text_reporting_cut(text);
+        if !cut {
+            return out;
+        }
+        let room = self.max_text_chars.saturating_sub(marker.chars().count());
+        let mut kept: String = out.chars().take(room).collect();
+        kept.push_str(marker);
+        kept
+    }
+
+    /// The text, whether anything was changed, and whether it was cut at the limit.
+    ///
+    /// `changed` is also set by a removed character; only the third value says the text
+    /// is shorter than what was given.
+    fn sanitize_text_reporting_cut(&self, text: &str) -> (String, bool, bool) {
         let mut out = String::with_capacity(text.len());
         let mut changed = false;
+        let mut cut = false;
         let mut kept = 0_usize;
 
         for ch in text.chars() {
             if kept >= self.max_text_chars {
                 changed = true;
+                cut = true;
                 break;
             }
             if is_neutralised(ch) {
@@ -163,7 +192,7 @@ impl Budget {
             kept += 1;
         }
 
-        (out, changed)
+        (out, changed, cut)
     }
 }
 
@@ -182,6 +211,25 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    #[test]
+    fn a_cut_text_ends_in_the_marker_within_the_limit_and_a_whole_one_is_unchanged() {
+        let budget = Budget {
+            max_text_chars: 20,
+            ..Budget::default()
+        };
+        let cut = budget.sanitize_text_marking_cut(&"x".repeat(100), " [cut]");
+        assert!(cut.ends_with(" [cut]"), "{cut}");
+        assert_eq!(cut.chars().count(), 20);
+        // Exactly at the limit is not cut.
+        let whole = "y".repeat(20);
+        assert_eq!(budget.sanitize_text_marking_cut(&whole, " [cut]"), whole);
+        // A removed character is not a cut.
+        assert_eq!(
+            budget.sanitize_text_marking_cut("a\u{202e}b", " [cut]"),
+            "ab"
+        );
+    }
 
     /// SEC-09: a sentence encoded in Unicode tag characters rides behind visible text,
     /// unseen by a person reading the output and read by the model. The audit's

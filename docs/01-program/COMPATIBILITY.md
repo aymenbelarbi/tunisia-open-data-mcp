@@ -217,9 +217,19 @@ offset instead.
 
 A failure the model can act on (a portal down, a dataset not found, a file that cannot
 be read, an answer too large, an argument refused) is a tool result with `isError:
-true` and one text block holding `{"error", "message", "retryable", "suggestion"?}` as
-JSON. The same object is in the result's `_meta` under `tn-gov-data/error`. The `error`
-tags are part of the contract, like caveat tags: a new one is a minor bump.
+true` and one text block holding `{"error", "message", "retryable", "suggestion"?,
+"alternative_portals"?, "retry_after_seconds"?}` as JSON. The same object is in the
+result's `_meta` under `tn-gov-data/error`. The `error` tags are part of the contract, like
+caveat tags: a new one is a minor bump.
+
+The last two fields are optional and additive. `alternative_portals` lists the ids of the
+other portals that answered their last check, the national catalog first, on a
+`portal_unavailable` error from a tool that takes a `portal` or an id; it is absent when
+none is reachable and for the shortcuts, which have no other portal to try.
+`retry_after_seconds` is the delay a rate-limited portal stated in its `Retry-After`
+header, rounded up to whole seconds; it is absent when the portal stated none. A `message`
+or `suggestion` longer than 4,000 characters is cut there and ends in ` [… truncated]`
+within that limit; a text that fits is unchanged (#155).
 
 Two choices in that, both made in M11:
 
@@ -601,6 +611,9 @@ does, the same for every tool because all three live in `tn_mcp_common::dispatch
   `reset_timeout_on_progress`) therefore waits as long as the call is working, and one that
   does not still has to allow for the slowest call. Before 2026-12-08 nothing was sent, and
   a client with the TypeScript SDK's sixty-second default gave up on calls that were working.
+  A client that sent a token and then stopped reading is not waited on: each notification
+  is written within two seconds or the call carries on without further notifications, and
+  its deadline and cancellation are still honoured (#180).
 - **Cancellation.** Over stdio, `notifications/cancelled` stops the call: its future is
   dropped, and with it whatever it was waiting on, except a refresh of a shared cache. A
   spreadsheet, workbook or catalogue being fetched into a cache is fetched by a task of its

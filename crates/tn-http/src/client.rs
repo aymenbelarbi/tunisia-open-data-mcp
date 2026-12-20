@@ -659,11 +659,11 @@ impl PortalClient {
                 .headers()
                 .get(reqwest::header::RETRY_AFTER)
                 .and_then(|v| v.to_str().ok())
-                .and_then(parse_retry_after)
-                .unwrap_or(Duration::from_secs(1));
+                .and_then(parse_retry_after);
             return Err(HttpError::RateLimited {
                 host: host.to_owned(),
-                retry_after,
+                retry_after: retry_after.unwrap_or(Duration::from_secs(1)),
+                stated: retry_after.is_some(),
             });
         }
 

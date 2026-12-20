@@ -1176,14 +1176,25 @@ impl InsMcpServer {
             .filter(|d| **d != indicator_dimension && available.contains(*d))
             .cloned()
             .collect();
-        for dimension in &other_dimensions {
-            let Ok((dimension_elements, age)) = self.dimension(&cube.id, dimension).await else {
+        // Independent requests, so made together: the per-host token bucket still spaces
+        // them, and against a portal whose attempts may take minutes, two label dimensions
+        // asked in turn cost two round trips where one suffices. The results come back in
+        // the set's order, so labels and their age do not depend on which answered first.
+        let fetched =
+            futures::future::join_all(other_dimensions.iter().map(|dimension| async move {
+                (dimension, self.dimension(&cube.id, dimension).await)
+            }))
+            .await;
+        for (dimension, fetched) in fetched {
+            let Ok((dimension_elements, age)) = fetched else {
                 continue;
             };
             labels_age = labels_age.older(age);
+            // One index per dimension, not one walk of the tree per observation (#198).
+            let index = dimension_elements.key_index();
             for observation in &series.observations {
                 if let Some(key) = observation.coordinates.get(dimension)
-                    && let Some(element) = dimension_elements.by_key(key)
+                    && let Some(element) = index.get(key.as_str())
                 {
                     labels.insert((dimension.clone(), key.clone()), element.name.clone());
                 }
@@ -1670,7 +1681,12 @@ fn to_failure(error: InsError) -> ToolFailure {
         InsError::NotParsed(failure) => failure.kind(),
     };
 
-    let failure = ToolFailure::new(kind, message);
+    let mut failure = ToolFailure::new(kind, message);
+    if let InsError::Http(http) = &error
+        && let Some(seconds) = http.stated_retry_after_seconds()
+    {
+        failure = failure.with_retry_after_seconds(seconds);
+    }
     if matches!(error, InsError::Http(_)) {
         failure.suggesting(
             "The INS portal is intermittently slow and rate-sensitive. Wait and retry \
@@ -1862,10 +1878,27 @@ fn window(
 }
 
 #[cfg(test)]
+mod request_ceilings;
+
+#[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    /// #155: a delay the INS portal stated reaches the caller as a number.
+    #[test]
+    fn a_rate_limited_ins_portal_gives_the_delay_it_stated() {
+        let limited = |stated| {
+            to_failure(InsError::Http(tn_http::HttpError::RateLimited {
+                host: "example.tn".to_owned(),
+                retry_after: std::time::Duration::from_secs(7),
+                stated,
+            }))
+        };
+        assert_eq!(limited(true).retry_after_seconds(), Some(7));
+        assert_eq!(limited(false).retry_after_seconds(), None);
+    }
 
     #[test]
     fn the_indicator_cap_in_the_schema_is_the_cap_enforced() {

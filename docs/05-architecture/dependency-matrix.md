@@ -51,7 +51,8 @@ one-portal server crate that would exist only for symmetry.
    define tools or host the transport (`tn-ckan-server`, `tn-html-crawl`, `tn-ins-client`,
    `tn-mcp-remote`) also name `rmcp` in their own manifests, because the `#[tool]` macros
    and the Streamable HTTP service expand against it; the clients, `tn-http`, `tn-cache` and
-   the parsers do not. The crate is not a leaf, since it depends on `tn-observability` and
+   the parsers do not, which `the_domain_modules_never_name_rmcp` in
+   `tests/conformance/tests/crate_boundaries.rs` checks. The crate is not a leaf, since it depends on `tn-observability` and
    `tn-mcp-security`, but it has no domain dependency, and that is the property being
    protected. A domain dependency would make "domain logic must not depend on `rmcp`"
    unenforceable, because the glue crate would itself be domain code. Both permitted edges

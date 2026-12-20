@@ -19,14 +19,16 @@ labels: ["type:bug"]
 
 ## Environment
 
-- Server and version:
+- Server and version (`<server> --version`):
+- Client and its version (Claude Desktop, Claude Code, Cursor, ...):
 - Portal(s) involved:
 - Transport: stdio / Streamable HTTP
 - OS and Rust version:
 
 ## Logs
 
-<!-- Relevant lines. Please redact anything sensitive. -->
+<!-- Relevant lines. Please redact anything sensitive. Where the logs are, on macOS, Windows
+     and Linux: docs/06-runbooks/troubleshooting.md#where-the-logs-are -->
 
 ```
 ```

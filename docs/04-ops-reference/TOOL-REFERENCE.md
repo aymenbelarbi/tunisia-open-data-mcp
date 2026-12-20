@@ -25,6 +25,7 @@ tool list for five minutes.
 - [What every result carries](#what-every-result-carries)
 - [Paging](#paging)
 - [Argument size limits](#argument-size-limits)
+- [Requests per call](#requests-per-call)
 - [Conventions and exceptions](#conventions-and-exceptions)
 - [What each tool does to the data](#what-each-tool-does-to-the-data)
 - [When a call fails](#when-a-call-fails)
@@ -184,6 +185,67 @@ most 256 characters. The limits are in each tool's input schema as `maxLength`, 
 `maxProperties`. A call over one is refused before anything is run, as `invalid_arguments`
 naming the argument and the limit; shorten it and call again. The reasons and the full table
 are in the [security model](../01-program/SECURITY-MODEL.md#argument-size-limits-213).
+
+## Requests per call
+
+Each call makes at most the number of requests to the source that the table states, counted
+on a cold cache with one attempt per request; retries are bounded separately by the retry
+budget. A request to a file host counts like a request to a portal. A tool that composes
+several upstream reads reports a failed item by name and carries on with the rest (`per-item`):
+the result says which resource, page or station did not answer and the call still returns
+what was read. The catalogue crawl of the interior ministry (`search` and
+`search_interior_datasets`) fails whole: a listing read page after page builds one index, and
+an index with a page missing would drop datasets without saying so, so the crawl keeps the
+last complete index and fails the call that needed a new one. Every other tool fails the whole
+call when its one needed request fails (`whole`). Where a cap cuts a list short, a caveat names what was not read.
+
+`get_ins_observations` is the one tool that takes a list of identifiers: 1 to 20 indicator
+keys, one data request for all of them. The ceiling of 12 is the widest recorded cube: the
+cube's structure, its year borders, one read per each of its 9 dimensions, and the data
+request. A twenty-first key is refused before the data is asked for. The reasons are in
+[ADR-0015](../05-architecture/decisions/ADR-0015-multi-identifier-operations-and-per-call-caps.md).
+
+The table is `tests/conformance/golden/request-ceilings.txt`. A test with a counting local
+server holds each count (`request_ceilings` in `tn-ckan-server`, `tn-html-crawl` and
+`tn-ins-client`), and a conformance test holds this table to the file.
+
+| Program | Tool | Shape | Requests per call, at most | Failure |
+|---|---|---|---|---|
+| `tn-environnement-mcp` | `fetch` | single-entity | 2 | whole |
+| `tn-environnement-mcp` | `list_environment_inventories` | single-entity | 1 | whole |
+| `tn-environnement-mcp` | `read_environment_inventory` | single-entity | 2 | whole |
+| `tn-environnement-mcp` | `search` | single-entity | 1 | whole |
+| `tn-ins-mcp` | `describe_ins_cube` | single-entity | 1 | whole |
+| `tn-ins-mcp` | `fetch` | single-entity | 1 | whole |
+| `tn-ins-mcp` | `get_ins_observations` | several-identifiers | 12 | per-item |
+| `tn-ins-mcp` | `list_ins_cubes` | single-entity | 1 | whole |
+| `tn-ins-mcp` | `search` | composes | 1 | whole |
+| `tn-ins-mcp` | `search_ins_indicators` | single-entity | 2 | whole |
+| `tn-interieur-mcp` | `fetch` | single-entity | 2 | whole |
+| `tn-interieur-mcp` | `get_administrative_divisions` | composes | 4 | per-item |
+| `tn-interieur-mcp` | `get_interior_dataset` | single-entity | 2 | whole |
+| `tn-interieur-mcp` | `search` | composes | 60 | whole |
+| `tn-interieur-mcp` | `search_interior_datasets` | composes | 120 | whole |
+| `tn-opendata-mcp` | `fetch` | single-entity | 4 | whole |
+| `tn-opendata-mcp` | `find_agricultural_cooperatives` | composes | 30 | per-item |
+| `tn-opendata-mcp` | `find_crop_production_data` | composes | 30 | per-item |
+| `tn-opendata-mcp` | `find_cultural_events` | composes | 80 | per-item |
+| `tn-opendata-mcp` | `find_cultural_sites` | composes | 100 | per-item |
+| `tn-opendata-mcp` | `find_taxi_lines` | composes | 41 | per-item |
+| `tn-opendata-mcp` | `find_transport_stops` | composes | 100 | per-item |
+| `tn-opendata-mcp` | `find_water_resource_data` | composes | 30 | per-item |
+| `tn-opendata-mcp` | `get_climate_observations` | composes | 7 | per-item |
+| `tn-opendata-mcp` | `get_dataset_metadata` | single-entity | 1 | whole |
+| `tn-opendata-mcp` | `get_resource_schema` | single-entity | 3 | whole |
+| `tn-opendata-mcp` | `list_climate_stations` | composes | 101 | per-item |
+| `tn-opendata-mcp` | `list_organizations` | single-entity | 1 | whole |
+| `tn-opendata-mcp` | `list_portals` | single-entity | 0 | whole |
+| `tn-opendata-mcp` | `list_themes` | single-entity | 1 | whole |
+| `tn-opendata-mcp` | `query_tabular_dataset` | single-entity | 3 | whole |
+| `tn-opendata-mcp` | `read_pdf_resource` | single-entity | 3 | whole |
+| `tn-opendata-mcp` | `read_tabular_resource` | single-entity | 3 | whole |
+| `tn-opendata-mcp` | `search` | composes | 4 | per-item |
+| `tn-opendata-mcp` | `search_tunisian_open_data` | single-entity | 2 | whole |
 
 ## Conventions and exceptions
 
@@ -497,6 +559,10 @@ argument the tool does not declare:
 | `message` | What happened, in a sentence. Cleaned like any portal text, because it often quotes the portal. |
 | `retryable` | Whether the same call could succeed later. Only an outage, or a server busy for a minute, is. |
 | `suggestion` | What to try instead, when there is something. Absent otherwise. |
+| `alternative_portals` | Optional. Ids of the other portals that answered their last check, the national catalog first, on a `portal_unavailable` error. Absent when none is reachable, and for the shortcuts, which have no other portal to try. |
+| `retry_after_seconds` | Optional. The delay a rate-limited portal asked for, in whole seconds. Absent when the portal stated none. |
+
+A `message` or `suggestion` longer than 4,000 characters is cut there and ends in ` [… truncated]`.
 
 Two limits decide how some failures arrive. One upstream request, its retries and waits
 included, stops after 270 seconds: the failure is a retryable `portal_unavailable` whose

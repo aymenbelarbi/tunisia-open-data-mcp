@@ -21,7 +21,10 @@
 //!   target is checked against the allowlist before a request is sent, redirects
 //!   included.
 //! - **Behind an HTTP proxy** the proxy resolves the portal's name, not this process, so
-//!   the check is the proxy's to make.
+//!   the check is the proxy's to make. `tests/proxy_bypass.rs` shows it: with `HTTP_PROXY`
+//!   set, a name that resolves to loopback is requested through the proxy, and without it
+//!   the same request is refused. A client built with a proxy variable set says so in a
+//!   warning, once per process (#287).
 //! - **An IP literal** is connected to without a lookup. The production allowlists hold
 //!   names only, which `allowlist::tests::the_production_lists_are_names_on_default_ports`
 //!   keeps true; a test that permits `127.0.0.1` has chosen to.

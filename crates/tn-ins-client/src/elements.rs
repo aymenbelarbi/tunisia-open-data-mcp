@@ -352,12 +352,37 @@ impl DimensionElements {
     }
 
     /// Find an element by exact key.
+    ///
+    /// One walk of the tree, stopped at the first match and allocating only its stack. For
+    /// one key; to look up many, build [`DimensionElements::key_index`] once (#198).
     #[must_use]
     pub fn by_key(&self, key: &str) -> Option<&Element> {
-        self.roots
-            .iter()
-            .flat_map(Element::nodes)
-            .find(|e| e.key == key)
+        let mut pending: Vec<&Element> = self.roots.iter().rev().collect();
+        while let Some(element) = pending.pop() {
+            if element.key == key {
+                return Some(element);
+            }
+            pending.extend(element.children.iter().rev());
+        }
+        None
+    }
+
+    /// Every element by its key, for many lookups in one dimension.
+    ///
+    /// Built in one walk; a key that occurs twice maps to the element [`Self::by_key`] would
+    /// find, the first in walk order. Naming the coordinates of an observation answer with
+    /// one walk per observation cost the dimension's size times the number of observations
+    /// (about 630 ms for 9,774 coordinates on the region dimension); with this index it costs
+    /// one walk plus one hash lookup per observation (#198).
+    #[must_use]
+    pub fn key_index(&self) -> std::collections::HashMap<&str, &Element> {
+        let mut index = std::collections::HashMap::new();
+        for root in &self.roots {
+            for element in root.nodes() {
+                index.entry(element.key.as_str()).or_insert(element);
+            }
+        }
+        index
     }
 
     /// Search names and full names, case- and accent-insensitively.
@@ -372,7 +397,11 @@ impl DimensionElements {
             return SearchHits::default();
         }
 
-        let mut hits: Vec<(u8, usize, Match)> = Vec::new();
+        // A hit is ranked on what the scan already holds; the answer's `Match`, with its
+        // cloned attribution and joined path, is built only for the hits returned. A broad
+        // query on the 7,361-element indicator dimension matches thousands of elements and
+        // returns twenty (#198).
+        let mut hits: Vec<(u8, usize, Vec<&str>, &Element)> = Vec::new();
         for root in &self.roots {
             for (path, element) in root.walk() {
                 let name = fold(&element.name);
@@ -392,27 +421,27 @@ impl DimensionElements {
                     continue;
                 };
                 let rank = rank * 2 + u8::from(!element.is_measurable());
-
-                hits.push((
-                    rank,
-                    element.name.len(),
-                    Match {
-                        key: element.key.clone(),
-                        name: xml::tidy(&element.name),
-                        path: path.join(" > "),
-                        measurable: element.is_measurable(),
-                        attribution: element.attribution.clone(),
-                        ins_code: governorate_of(element).map(|g| g.ins_code.to_owned()),
-                        iso_code: governorate_of(element).map(|g| g.iso_code.to_owned()),
-                    },
-                ));
+                hits.push((rank, element.name.len(), path, element));
             }
         }
 
+        // Stable: equal ranks keep the walk's order.
         hits.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
         let total_matched = hits.len();
         SearchHits {
-            matches: hits.into_iter().take(limit).map(|(_, _, m)| m).collect(),
+            matches: hits
+                .into_iter()
+                .take(limit)
+                .map(|(_, _, path, element)| Match {
+                    key: element.key.clone(),
+                    name: xml::tidy(&element.name),
+                    path: path.join(" > "),
+                    measurable: element.is_measurable(),
+                    attribution: element.attribution.clone(),
+                    ins_code: governorate_of(element).map(|g| g.ins_code.to_owned()),
+                    iso_code: governorate_of(element).map(|g| g.iso_code.to_owned()),
+                })
+                .collect(),
             total_matched,
         }
     }

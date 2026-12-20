@@ -32,6 +32,7 @@ pub(crate) fn round2(value: f64) -> f64 {
 
 fn spread(samples: &[Duration]) -> Value {
     json!({
+        "min_ms": percentile(samples, 0.0),
         "p50_ms": percentile(samples, 50.0),
         "p90_ms": percentile(samples, 90.0),
         "max_ms": percentile(samples, 100.0),

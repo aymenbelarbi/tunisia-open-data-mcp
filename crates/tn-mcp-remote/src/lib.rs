@@ -65,6 +65,7 @@
 //! rule rather than merely unimplemented.
 
 pub mod auth;
+mod cli;
 pub mod config;
 pub mod health;
 pub mod limits;
@@ -76,6 +77,7 @@ mod slow;
 pub mod tokens;
 
 pub use auth::{AuthFailure, Authenticator};
+pub use cli::{answer_info_flag, info_text};
 pub use config::{ConfigError, MINIMUM_TOKEN_LENGTH, RemoteConfig, Transport};
 pub use health::{
     CacheCounts, CallCounts, HealthReport, ParseCounts, PortalHealth, PortalReporter,

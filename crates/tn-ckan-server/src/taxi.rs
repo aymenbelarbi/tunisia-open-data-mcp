@@ -65,6 +65,15 @@ const DATASET: &str = "taxis-collectifs";
 /// it bites, because a portal that grows should not silently truncate.
 const ROWS_PER_RESOURCE: u32 = 500;
 
+/// The most line files one call reads (#362).
+///
+/// The dataset holds 21 files today, 20 of them DataStore-active, and a call makes one
+/// request for the dataset and one per file it reads. Without a cap a dataset that grew
+/// would grow every call with it. Twice today's count leaves room for a portal that adds
+/// governorates; files past the cap are named in a caveat, never dropped silently. A
+/// governorate filter narrows the files before the cap applies.
+const MAX_LINE_FILES: usize = 40;
+
 /// The line window.
 ///
 /// The whole dataset is 1,251 lines, held in the files of 13 of the 19 governorates that
@@ -312,10 +321,12 @@ pub async fn find_lines(
     // ruled out by its title, so it is read too, its lines carry no governorate, and a
     // caveat names it: dropping it silently told a Medenine caller there were no lines
     // (#284). No title-to-governorate override is kept, which would go stale.
-    let wanted: Vec<(&str, String, Option<String>)> = all
+    let mut wanted: Vec<(&str, String, Option<String>)> = all
         .into_iter()
         .filter(|(_, _, governorate)| governorate.is_none() || matches_filter(governorate))
         .collect();
+    // Bounded (#362): the files past the cap are counted and named below.
+    let beyond_cap = wanted.split_off(wanted.len().min(MAX_LINE_FILES));
 
     // One cached, single-flighted read per line resource, at most `FAN_OUT_CONCURRENCY` at
     // a time and within `FAN_OUT_BUDGET` (#160). A resource that did not answer is counted
@@ -505,6 +516,21 @@ pub async fn find_lines(
                  contributed only their header line: {}",
                 empty.len(),
                 empty.join("; ")
+            ),
+        });
+    }
+    if !beyond_cap.is_empty() {
+        let titles: Vec<String> = beyond_cap
+            .iter()
+            .map(|(_, title, _)| clean.text(title))
+            .collect();
+        result = result.with_caveat(Caveat::PartialCoverage {
+            detail: format!(
+                "{} of the {} line files were not read, because one call reads at most \
+                 {MAX_LINE_FILES}: {}",
+                beyond_cap.len(),
+                beyond_cap.len() + attempted,
+                titles.join("; ")
             ),
         });
     }

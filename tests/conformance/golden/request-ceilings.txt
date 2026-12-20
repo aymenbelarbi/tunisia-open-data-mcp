@@ -1,0 +1,53 @@
+# Upstream requests per call, for every tool: `<server> <tool> <shape> <ceiling> <failure>`, sorted.
+#
+# The record is docs/05-architecture/decisions/ADR-0015-multi-identifier-operations-and-per-call-caps.md.
+#
+#   shape     single-entity        one identifier, or none, per call
+#             several-identifiers  takes a list of identifiers in one call
+#             composes             reads several upstream documents to answer one call
+#   ceiling   the most requests to the source one call can make on a cold cache, counting
+#             one attempt per request (retries are bounded separately by the retry budget).
+#             A request to a file host counts like a request to a portal.
+#   failure   whole       a failed request fails the call
+#             per-item    a failed item is named in the result and the call carries on
+#
+# Each ceiling is held by a test with a counting local server: the crate tests
+# `request_ceilings` of tn-ckan-server, tn-html-crawl and tn-ins-client read this file and
+# fail when a count differs from the line. tests/conformance/tests/request_ceilings.rs
+# fails when a tool has no line, when a composing tool is not `per-item`, and when
+# docs/04-ops-reference/TOOL-REFERENCE.md does not state the ceiling of a tool.
+tn-environnement-mcp fetch single-entity 2 whole
+tn-environnement-mcp list_environment_inventories single-entity 1 whole
+tn-environnement-mcp read_environment_inventory single-entity 2 whole
+tn-environnement-mcp search single-entity 1 whole
+tn-ins-mcp describe_ins_cube single-entity 1 whole
+tn-ins-mcp fetch single-entity 1 whole
+tn-ins-mcp get_ins_observations several-identifiers 12 per-item
+tn-ins-mcp list_ins_cubes single-entity 1 whole
+tn-ins-mcp search composes 1 whole
+tn-ins-mcp search_ins_indicators single-entity 2 whole
+tn-interieur-mcp fetch single-entity 2 whole
+tn-interieur-mcp get_administrative_divisions composes 4 per-item
+tn-interieur-mcp get_interior_dataset single-entity 2 whole
+tn-interieur-mcp search composes 60 whole
+tn-interieur-mcp search_interior_datasets composes 120 whole
+tn-opendata-mcp fetch single-entity 4 whole
+tn-opendata-mcp find_agricultural_cooperatives composes 30 per-item
+tn-opendata-mcp find_crop_production_data composes 30 per-item
+tn-opendata-mcp find_cultural_events composes 80 per-item
+tn-opendata-mcp find_cultural_sites composes 100 per-item
+tn-opendata-mcp find_taxi_lines composes 41 per-item
+tn-opendata-mcp find_transport_stops composes 100 per-item
+tn-opendata-mcp find_water_resource_data composes 30 per-item
+tn-opendata-mcp get_climate_observations composes 7 per-item
+tn-opendata-mcp get_dataset_metadata single-entity 1 whole
+tn-opendata-mcp get_resource_schema single-entity 3 whole
+tn-opendata-mcp list_climate_stations composes 101 per-item
+tn-opendata-mcp list_organizations single-entity 1 whole
+tn-opendata-mcp list_portals single-entity 0 whole
+tn-opendata-mcp list_themes single-entity 1 whole
+tn-opendata-mcp query_tabular_dataset single-entity 3 whole
+tn-opendata-mcp read_pdf_resource single-entity 3 whole
+tn-opendata-mcp read_tabular_resource single-entity 3 whole
+tn-opendata-mcp search composes 4 per-item
+tn-opendata-mcp search_tunisian_open_data single-entity 2 whole

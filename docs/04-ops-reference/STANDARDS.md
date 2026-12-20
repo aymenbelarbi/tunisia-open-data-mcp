@@ -1,0 +1,74 @@
+# Standards the servers meet, and the proof
+
+Each row below names an MCP rule or a common practice for MCP servers, what the eight programs do
+about it, and the test that fails if they stop. A row whose proof cannot be named is in
+[Not proven or not done](#not-proven-or-not-done). The tests run offline in the default
+`cargo test --workspace --locked` unless the row says otherwise; `./scripts/ci-local.sh` runs them
+all, and is the gate a change must pass.
+
+Specification revision: `2026-07-28`, the newest revision that
+[COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support) records. The
+specification's own versioning page named `2026-07-28` as the current protocol version when it
+was read on 2026-12-20. A draft exists beyond it; the servers do not implement the draft, and
+this page was not compared with the specification's text line by line. The servers answer `initialize` at revisions `2024-11-05` to
+`2025-11-25` and the stateless `server/discover` handshake of `2026-07-28`; the full feature table
+is in [COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support).
+
+## Capabilities declared at `initialize`
+
+| Capability | Declared by | What it covers |
+|---|---|---|
+| `tools` | all eight programs, without `listChanged` | `tools/list` and `tools/call` |
+| `resources` | each program that lists `read_tabular_resource` (five in all), without `subscribe` or `listChanged` | one static page, the table preview for MCP Apps hosts |
+
+No other capability is declared: no `prompts`, `completions`, `logging`, `experimental` or
+`extensions`. The guard `the_page_lists_every_declared_capability` in
+`tests/conformance/tests/standards_page.rs` fails when a program declares a capability this table
+does not name.
+
+## Proven
+
+| Standard or practice | What the servers do | Proof (test in file) | Not proven |
+|---|---|---|---|
+| Protocol revisions negotiated | An `initialize` is answered at the client's revision from `2024-11-05` to `2025-11-25`; one naming `2026-07-28` meets the newest handshake revision | `every_server_negotiates_down_to_the_first_revision` in `tests/conformance/tests/client_simulation.rs`; `an_initialize_naming_the_stateless_revision_meets_the_newest_with_a_handshake` in `tests/conformance/tests/client_simulation.rs` | Behaviour with clients other than the SDK's own client and the TypeScript SDK run by hand |
+| Protocol revisions refused | Over HTTP an unknown revision is answered `-32022` with the supported list and status 400; a header that disagrees with the body is refused | `an_unsupported_version_is_32022_with_the_supported_list_and_status_400` in `crates/tn-mcp-remote/tests/wire.rs`; `a_protocol_version_header_that_disagrees_with_the_body_is_refused` in `crates/tn-mcp-remote/tests/protocol_abuse.rs` | |
+| Lifecycle and capabilities | Only the capabilities above are declared; a method of an undeclared feature answers `-32601` | `only_the_tools_capability_is_declared` in `crates/tn-mcp-common/src/identity.rs`; `the_capability_register_matches_what_is_declared_and_called` in `tests/conformance/tests/protocol.rs`; `every_method_of_a_declined_feature_is_method_not_found` in `tests/conformance/tests/client_capabilities.rs`; `resources_are_declared_bare_and_only_beside_the_previewed_tool` in `tests/conformance/tests/table_preview.rs` | |
+| Server instructions | Every program explains its corpus in `instructions` before the first call | `every_server_explains_its_corpus_before_the_first_call` in `tests/conformance/tests/protocol.rs` | Whether a given client shows them to its model |
+| Tool names | Lower snake case, an allowed verb first, unique across the eight programs, frozen by a golden file | `every_tool_name_is_lowercase_snake_case` in `tests/conformance/tests/protocol.rs`; `tool_names_are_unique_within_and_across_servers` in `tests/conformance/tests/protocol.rs`; `the_tool_surface_matches_the_golden_record` in `tests/conformance/tests/protocol.rs` | |
+| Tool descriptions | Each description says when to use the tool, within a length rule, and names no Rust path | `every_tool_description_helps_a_model_choose` in `tests/conformance/tests/protocol.rs`; `nothing_advertised_names_a_rust_path` in `tests/conformance/tests/protocol.rs` | That a model picks the right tool from them |
+| Input schemas | Closed objects in the JSON Schema subset clients read; an unknown argument is refused by name; frozen by a golden file | `every_input_schema_is_closed_and_uses_only_standard_keywords` in `tests/conformance/tests/client_portability.rs`; `an_argument_the_tool_does_not_take_is_refused_by_name` in `tests/conformance/tests/client_simulation.rs`; `the_tool_schemas_match_the_golden_record` in `tests/conformance/tests/protocol.rs` | |
+| Annotations and titles | Every tool has a `title` and `annotations` with the same title, `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: true` | `every_tool_is_annotated_read_only_and_titled` in `tests/conformance/tests/protocol.rs` | |
+| Structured output and output schemas | Every tool declares an object `outputSchema`; a success carries `structuredContent` and the same facts as text, so a client that reads only text loses nothing | `every_tool_declares_both_schemas` in `tests/conformance/tests/protocol.rs`; `a_tool_answer_is_readable_without_structured_content` in `tests/conformance/tests/client_simulation.rs`; every result the fixtures can drive validates against the listed schema: `every_structured_result_validates_against_its_output_schema` in `tests/conformance/tests/perf_harness/output_schema.rs` | Tools with no recorded fixture (listed in [PERFORMANCE.md](PERFORMANCE.md#tools-the-harness-cannot-drive)); the validator covers the keywords the schemas use and fails on any other |
+| Error results and the failure object | A failure a model should read is a result with `isError: true`, text and a failure object in `_meta`, and no `structuredContent`; a protocol fault is a JSON-RPC error | `a_tool_error_carries_no_structured_content` in `crates/tn-mcp-common/src/error.rs`; `every_kind_lands_on_the_intended_side` in `crates/tn-mcp-common/src/error.rs`; `an_ok_error_result_is_a_tool_error_because_the_model_reads_it` in `crates/tn-mcp-common/src/instrument.rs` | |
+| Cancellation | A cancelled call, or a closed connection, stops the call | `a_call_the_client_cancels_is_dropped` in `tests/conformance/tests/instrumentation.rs`; `closing_the_connection_cancels_a_call_that_has_not_answered` in `crates/tn-mcp-remote/tests/wire.rs` | |
+| Progress | `notifications/progress` every five seconds, only for a request that carries a progress token | `a_long_call_reports_progress_before_its_result` in `tests/conformance/tests/instrumentation.rs` | |
+| Timeouts and deadlines | Every call ends within 600 seconds with a result or a tool error; a parse is cut at 30 seconds; each portal's retries fit two requests in the deadline; a stale cached value is served when a refresh is slow | `a_call_past_its_deadline_is_answered_and_stopped` in `tests/conformance/tests/instrumentation.rs`; `a_slow_parse_is_abandoned_at_the_deadline` in `crates/tn-mcp-common/src/blocking.rs`; `every_host_has_a_budget_that_two_sequential_requests_fit_in_the_tool_deadline` in `crates/tn-http/tests/retry_budget.rs`; `a_stale_value_is_served_at_the_deadline_while_one_refresh_continues_and_fills_the_cache` in `crates/tn-cache/tests/refresh_deadline.rs` | Real clients' own timeouts, which are often shorter |
+| Paging | The tool list is complete in one page; every tool that caps its rows can read past the cap | `a_tool_list_is_complete_and_public_for_five_minutes` in `crates/tn-mcp-common/src/surface.rs`; `every_capped_tool_can_read_past_its_cap` in `tests/conformance/tests/paging.rs` | |
+| Cache hints on the surface | `tools/list` and `server/discover` carry `ttlMs` and `cacheScope` where the revision has them | `a_modern_client_is_told_the_surface_is_cacheable` in `tests/conformance/tests/client_simulation.rs` | |
+| Untrusted portal text marked | Text a portal wrote is cleaned of hidden characters and labelled as portal text in every result and error that carries it | `every_tool_that_returns_portal_text_cleans_it` in `tests/conformance/tests/sanitisation.rs`; `every_tool_that_returns_portal_text_says_so` in `tests/conformance/tests/sanitisation.rs`; `every_error_path_that_reaches_the_model_cleans_portal_text` in `tests/conformance/tests/sanitisation.rs` | That a model treats labelled text as data |
+| Read-only at the HTTP client | No code can send a write to a portal | `no_code_in_this_family_can_write_to_a_portal` in `tests/conformance/tests/read_only.rs` | |
+| TLS | Certificate checks are never turned off; a redirect to plain HTTP from a TLS host is refused; a refused certificate is not retried | `no_code_in_this_family_bypasses_tls_verification` in `tests/conformance/tests/read_only.rs`; `a_redirect_into_plaintext_is_a_downgrade_for_every_tls_host` in `crates/tn-http/src/tls.rs`; `a_refused_certificate_is_never_retried` in `crates/tn-http/src/error.rs` | The live portals' certificates, which only a live run sees |
+| Stdio hygiene | While a program serves, nothing but the protocol is written to standard output, and logs go to standard error. `--version` and `--help` print their text and exit without serving | `nothing_but_the_protocol_writes_to_standard_output` in `tests/conformance/tests/stdio_hygiene.rs`; the running release programs, one stdout line per request: `release_programs_stay_within_their_budgets` in `tests/conformance/tests/release_programs.rs` (needs the release build; `scripts/ci-local.sh` runs it) | |
+| Streamable HTTP: origin check | A request from an origin nobody listed is refused with 403 | `an_origin_nobody_listed_is_refused_with_403` in `crates/tn-mcp-remote/tests/edge.rs` | |
+| Streamable HTTP: bearer token | A wrong token is refused exactly like a missing one; logs name the token's label, never the token | `a_wrong_token_is_refused_exactly_like_a_missing_one` in `crates/tn-mcp-remote/tests/edge.rs`; `log_lines_name_the_token_label_and_never_the_token` in `crates/tn-mcp-remote/tests/edge.rs` | |
+| Streamable HTTP: rate limit | A caller over its rate is refused by its own bucket and counted | `a_caller_over_its_own_rate_is_refused_by_its_own_bucket_and_counted` in `crates/tn-mcp-remote/src/limits.rs` | |
+| Streamable HTTP: sessions | Stateless: no answer carries a session id, and one the client sends is ignored | `no_answer_carries_a_session_id` in `crates/tn-mcp-remote/tests/wire.rs`; `a_session_id_the_client_supplies_is_ignored` in `crates/tn-mcp-remote/tests/wire.rs` | |
+| Logging | Logs go to the operator on standard error, never to the client; search strings are not logged on success; `logging/setLevel` answers `-32601` | `a_search_string_is_not_logged_on_the_success_path` in `tests/conformance/tests/log_content.rs`; `every_field_a_call_logs_is_named_on_the_data_handling_page` in `tests/conformance/tests/log_content.rs`; `every_method_of_a_declined_feature_is_method_not_found` in `tests/conformance/tests/client_capabilities.rs` | |
+| Packaging (MCP Bundles) | One manifest per program; each starts a program that exists, asks for no setting, and the packaging tool is pinned | `each_manifest_starts_a_server_that_exists` in `tests/conformance/tests/mcpb_bundles.rs`; `the_packaging_tool_is_pinned_and_the_release_packs_every_manifest` in `tests/conformance/tests/mcpb_bundles.rs` | That each bundle installs in a desktop client |
+| MCP Apps page | One static page, named on the one tool it previews; any other resource address is refused | `the_page_is_named_on_the_one_tool_it_previews` in `tests/conformance/tests/table_preview.rs`; `a_client_is_served_the_one_page_and_nothing_else` in `tests/conformance/tests/table_preview.rs` | How each host renders it |
+| Supply chain: lockfile | Every build and test runs with `--locked` | `every_workflow_builds_from_the_lockfile` in `tests/conformance/tests/workflow_hygiene.rs` | |
+| Supply chain: audit and deny | The security scan runs `cargo audit` and `cargo deny`, the local gate runs the scan, and both scanners accept the same advisories | `the_local_run_covers_the_security_scan_and_is_named_as_the_gate` in `tests/conformance/tests/ci_parity.rs`; `both_scanners_accept_the_same_advisories_and_the_security_model_records_them` in `tests/conformance/tests/security_floors.rs` | |
+| Supply chain: SBOM | The release's bill of materials lists every crate that ships | `nothing_that_ships_is_left_out_of_the_merged_document` in `tests/conformance/tests/sbom.rs` | |
+| Tool-list size | Each program's `tools/list` stays within its byte budget | `every_tool_list_fits_its_budget` in `tests/conformance/tests/protocol.rs` | |
+| Performance budgets | Size, start-up, memory, requests per call, response bytes and parse scaling are held to budgets | the tests listed in [PERFORMANCE.md](PERFORMANCE.md#budgets-and-the-tests-that-hold-them), for example `a_second_run_reproduces_every_count_and_the_baseline_holds` in `tests/conformance/tests/perf_harness/main.rs` | The portals' network latency |
+
+## Not proven or not done
+
+| Standard or practice | State | What would prove it or close it |
+|---|---|---|
+| Authorization (OAuth 2.1) | Not done, by decision: remote mode serves one operator with static bearer tokens (ADR-0007) | A decision to serve more than one party |
+| Tasks extension | Not done, by decision: a call is answered when it finishes or at the 600-second deadline | A decision to support long-running calls without holding the request |
+| Output schema of tools with no recorded fixture | Their structured results are not validated against their schemas: the harness cannot drive them offline | A recorded answer for each, which adds them to `every_structured_result_validates_against_its_output_schema` |
+| Interoperability with named desktop clients | Only the SDK's own client and a TypeScript SDK run by hand are exercised | A recorded session per client, repeated at each release |
+
+These are also in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#protocol-limitations).

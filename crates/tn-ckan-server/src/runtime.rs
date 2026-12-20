@@ -115,6 +115,15 @@ pub async fn serve(
 ///
 /// [`RunError`]: as [`serve`], plus a runtime that could not be built.
 pub fn run_binary(name: &'static str, portals: &[PortalId]) -> Result<(), RunError> {
+    // `--version` and `--help`: answer and stop, before anything is built (DOC-27, #451).
+    let about = format!(
+        "A read-only MCP server over {} Tunisian open-data portal{} (CKAN).",
+        portals.len(),
+        if portals.len() == 1 { "" } else { "s" }
+    );
+    if tn_mcp_remote::answer_info_flag(name, &about, &[]) {
+        return Ok(());
+    }
     // A re-run of this executable to parse one legacy XLS or PDF file: do that and nothing
     // else (#369).
     if tn_tabular::isolation::run_worker_if_requested() {
@@ -212,7 +221,7 @@ fn capability_drift(metrics: &Arc<Metrics>) -> Option<OnAvailable> {
 /// Compare one portal's extension list with the baseline at `path`, under the baseline's lock,
 /// and report a change the first time this process sees it. With `accepting`, the change is
 /// also recorded as the new baseline.
-fn observe_portal(
+pub(crate) fn observe_portal(
     path: &std::path::Path,
     portal: &str,
     extensions: &[String],

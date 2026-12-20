@@ -2,6 +2,9 @@
 
 use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::time::{Duration, Instant};
 use tn_http::{HostAllowlist, PortalClient, PortalClientConfig};
 use url::Url;
 
@@ -92,12 +95,107 @@ impl CkanClientConfig {
     }
 }
 
+/// When a client probes its portal again to learn whether its capabilities changed.
+///
+/// A client that stays up through a portal upgrade would otherwise keep the list it
+/// detected at connect: refusing row queries after DataStore is enabled, or attempting
+/// them after it is removed (#281). Both rules cost one `status_show` request, which the
+/// client's own rate limit paces like any other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CapabilityRefresh {
+    /// A call that depends on a capability probes first when the last probe is at least
+    /// this old.
+    pub max_age: Duration,
+    /// A call refused for lack of a capability, or rejected by the portal's DataStore,
+    /// probes when the last probe is at least this old: a portal that changed is learned
+    /// from the first refusal, and a portal that did not change is asked at most this
+    /// often however many calls are refused.
+    pub min_gap: Duration,
+}
+
+impl Default for CapabilityRefresh {
+    /// One hour and five minutes. The five minutes is the portal registry's own re-check
+    /// interval for a portal that did not answer; the hour keeps a busy server to one
+    /// extra request an hour per portal.
+    fn default() -> Self {
+        Self {
+            max_age: Duration::from_secs(60 * 60),
+            min_gap: Duration::from_secs(5 * 60),
+        }
+    }
+}
+
+/// Told when a refresh found a different capability list: the list before, then after.
+pub type CapabilityObserver = Arc<dyn Fn(&Capabilities, &Capabilities) + Send + Sync>;
+
+/// The capabilities a client acts on, replaceable as a whole.
+///
+/// A reader takes the current `Arc` and uses it for the whole decision, so a call sees the
+/// old list or the new one and never a mix. A probe runs without holding the lock, and only
+/// one runs at a time: a call that finds one running goes on with the current list.
+struct CapabilityCell {
+    current: RwLock<Arc<Capabilities>>,
+    probed_at: Mutex<Instant>,
+    probing: AtomicBool,
+    last_failure: Mutex<Option<String>>,
+    policy: CapabilityRefresh,
+    observer: Option<CapabilityObserver>,
+}
+
+impl CapabilityCell {
+    fn new(
+        capabilities: Capabilities,
+        policy: CapabilityRefresh,
+        observer: Option<CapabilityObserver>,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            current: RwLock::new(Arc::new(capabilities)),
+            probed_at: Mutex::new(Instant::now()),
+            probing: AtomicBool::new(false),
+            last_failure: Mutex::new(None),
+            policy,
+            observer,
+        })
+    }
+
+    fn get(&self) -> Arc<Capabilities> {
+        Arc::clone(&self.current.read().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    fn age(&self) -> Duration {
+        self.probed_at
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .elapsed()
+    }
+}
+
+/// Holds the single probe slot of a [`CapabilityCell`] and frees it when dropped.
+struct ProbeSlot<'a>(&'a AtomicBool);
+
+impl Drop for ProbeSlot<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+impl std::fmt::Debug for CapabilityCell {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CapabilityCell")
+            .field("current", &self.get())
+            .field("policy", &self.policy)
+            .finish_non_exhaustive()
+    }
+}
+
 /// A CKAN client bound to one portal, with its capabilities detected.
+///
+/// Clones share one capability list, so a refresh through any of them is seen by all.
 #[derive(Debug, Clone)]
 pub struct CkanClient {
     http: PortalClient,
     config: CkanClientConfig,
-    capabilities: Capabilities,
+    capabilities: Arc<CapabilityCell>,
     portal: String,
 }
 
@@ -116,7 +214,11 @@ impl CkanClient {
     pub async fn connect(config: CkanClientConfig) -> Result<Self, CkanError> {
         let mut client = Self::with_known_capabilities(config, Capabilities::default())?;
         let status = client.status_show().await?;
-        client.capabilities = Capabilities::from_status(&status);
+        client.capabilities = CapabilityCell::new(
+            Capabilities::from_status(&status),
+            CapabilityRefresh::default(),
+            None,
+        );
         Ok(client)
     }
 
@@ -146,7 +248,7 @@ impl CkanClient {
         Ok(Self {
             http,
             config,
-            capabilities,
+            capabilities: CapabilityCell::new(capabilities, CapabilityRefresh::default(), None),
             portal,
         })
     }
@@ -167,15 +269,147 @@ impl CkanClient {
         Self {
             http,
             config,
-            capabilities,
+            capabilities: CapabilityCell::new(capabilities, CapabilityRefresh::default(), None),
             portal,
         }
     }
 
-    /// Detected capabilities. Prefer these over any version comparison.
+    /// Detected capabilities, as of the last probe. Prefer these over any version
+    /// comparison.
+    ///
+    /// The list is replaced as a whole when a refresh finds a change, so keep the value
+    /// returned for one decision rather than asking again halfway through it.
     #[must_use]
-    pub fn capabilities(&self) -> &Capabilities {
-        &self.capabilities
+    pub fn capabilities(&self) -> Arc<Capabilities> {
+        self.capabilities.get()
+    }
+
+    /// Replace the refresh rule. Call before the client is cloned: clones made earlier keep
+    /// the list and the rule they had.
+    #[must_use]
+    pub fn with_capability_refresh(mut self, policy: CapabilityRefresh) -> Self {
+        self.capabilities = CapabilityCell::new(
+            (*self.capabilities.get()).clone(),
+            policy,
+            self.capabilities.observer.clone(),
+        );
+        self
+    }
+
+    /// Have `observer` told whenever a refresh finds a different list (the lists before and
+    /// after). Call before the client is cloned.
+    #[must_use]
+    pub fn with_capability_observer(mut self, observer: CapabilityObserver) -> Self {
+        self.capabilities = CapabilityCell::new(
+            (*self.capabilities.get()).clone(),
+            self.capabilities.policy,
+            Some(observer),
+        );
+        self
+    }
+
+    /// Ask the portal for `status_show` again and replace the capability list when it
+    /// differs. Returns whether the list changed.
+    ///
+    /// A failed probe keeps the list in place and records why ([`Self::refresh_failure`]),
+    /// so a portal that is briefly down does not erase what the client knows. Calls go on
+    /// meanwhile: only the list is swapped, and it is swapped at once.
+    ///
+    /// # Errors
+    ///
+    /// See [`CkanError`]; the previous list stays in place.
+    pub async fn refresh_capabilities(&self) -> Result<bool, CkanError> {
+        let probed = self.status_show().await;
+        let cell = &self.capabilities;
+        // Whether it answered or not, it was asked: a portal that is down is not asked again
+        // by the next refused call.
+        *cell
+            .probed_at
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Instant::now();
+        let status = match probed {
+            Ok(status) => status,
+            Err(e) => {
+                tracing::warn!(
+                    portal = %self.portal,
+                    error = %e,
+                    "capability refresh failed; keeping the previous capabilities"
+                );
+                *cell
+                    .last_failure
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner) = Some(e.to_string());
+                return Err(e);
+            }
+        };
+        *cell
+            .last_failure
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = None;
+        let fresh = Capabilities::from_status(&status);
+        let previous = cell.get();
+        if *previous == fresh {
+            return Ok(false);
+        }
+        tracing::warn!(
+            portal = %self.portal,
+            datastore_before = previous.datastore,
+            datastore_after = fresh.datastore,
+            bulk_export_before = previous.supports_bulk_export(),
+            bulk_export_after = fresh.supports_bulk_export(),
+            "portal capabilities changed while the server was running"
+        );
+        let fresh = Arc::new(fresh);
+        *cell.current.write().unwrap_or_else(PoisonError::into_inner) = Arc::clone(&fresh);
+        if let Some(observer) = &cell.observer {
+            observer(&previous, &fresh);
+        }
+        Ok(true)
+    }
+
+    /// Why the last capability refresh failed, if it did and none has succeeded since.
+    #[must_use]
+    pub fn refresh_failure(&self) -> Option<String> {
+        self.capabilities
+            .last_failure
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Whether `supported` holds for the portal's capabilities, probing first when the
+    /// refresh rule says the list may be out of date: it is older than `max_age`, or it
+    /// says no and is older than `min_gap`.
+    async fn capable(&self, supported: impl Fn(&Capabilities) -> bool) -> bool {
+        let cell = &self.capabilities;
+        let ok = supported(&cell.get());
+        let age = cell.age();
+        if age >= cell.policy.max_age || (!ok && age >= cell.policy.min_gap) {
+            self.probe_if_idle().await;
+            return supported(&cell.get());
+        }
+        ok
+    }
+
+    /// Probe unless another call is already probing. The failure is recorded by the probe.
+    async fn probe_if_idle(&self) {
+        if self.capabilities.probing.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        // Cleared on drop, so a caller that gives up mid-probe (a timeout, a cancelled
+        // request) does not leave every later call believing a probe is running.
+        let _idle = ProbeSlot(&self.capabilities.probing);
+        let _ = self.refresh_capabilities().await;
+    }
+
+    /// A DataStore call the portal rejected may be the sign of a removed DataStore: look
+    /// again, at most once per `min_gap`.
+    async fn probe_after_rejection<T>(&self, outcome: &Result<T, CkanError>) {
+        if matches!(outcome, Err(CkanError::Api { .. }))
+            && self.capabilities.age() >= self.capabilities.policy.min_gap
+        {
+            self.probe_if_idle().await;
+        }
     }
 
     /// The portal's host.
@@ -337,7 +571,7 @@ impl CkanClient {
         limit: u32,
         offset: u32,
     ) -> Result<DatastoreSearchResult, CkanError> {
-        if !self.capabilities.supports_row_queries() {
+        if !self.capable(Capabilities::supports_row_queries).await {
             return Err(CkanError::Unsupported {
                 portal: self.portal.clone(),
                 capability: "datastore_search",
@@ -345,15 +579,18 @@ impl CkanClient {
         }
         let limit = limit.min(MAX_PAGE_ROWS).to_string();
         let offset = offset.min(MAX_OFFSET).to_string();
-        self.call(
-            "datastore_search",
-            &[
-                ("resource_id", resource_id),
-                ("limit", &limit),
-                ("offset", &offset),
-            ],
-        )
-        .await
+        let outcome = self
+            .call(
+                "datastore_search",
+                &[
+                    ("resource_id", resource_id),
+                    ("limit", &limit),
+                    ("offset", &offset),
+                ],
+            )
+            .await;
+        self.probe_after_rejection(&outcome).await;
+        outcome
     }
 
     /// Query a DataStore resource with filters, projection and paging.
@@ -375,7 +612,7 @@ impl CkanClient {
         resource_id: &str,
         query: &DatastoreQuery,
     ) -> Result<DatastoreSearchResult, CkanError> {
-        if !self.capabilities.supports_row_queries() {
+        if !self.capable(Capabilities::supports_row_queries).await {
             return Err(CkanError::Unsupported {
                 portal: self.portal.clone(),
                 capability: "datastore_search",
@@ -412,7 +649,9 @@ impl CkanClient {
         let owned = query.params(resource_id);
         let params: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
 
-        self.call("datastore_search", &params).await
+        let outcome = self.call("datastore_search", &params).await;
+        self.probe_after_rejection(&outcome).await;
+        outcome
     }
 
     /// `datastore_search` for a projection CKAN's `fields` parameter cannot express.
@@ -508,7 +747,7 @@ impl CkanClient {
     ///
     /// [`CkanError::Unsupported`] when the portal lacks the extension.
     pub async fn dcat_page(&self, page: u32) -> Result<Vec<serde_json::Value>, CkanError> {
-        if !self.capabilities.supports_bulk_export() {
+        if !self.capable(Capabilities::supports_bulk_export).await {
             return Err(CkanError::Unsupported {
                 portal: self.portal.clone(),
                 capability: "dcat json interface",

@@ -188,6 +188,33 @@ async fn a_retry_delay_longer_than_the_remaining_budget_is_not_waited_for() {
     assert!(matches!(error, HttpError::RateLimited { .. }), "{error:?}");
 }
 
+#[cfg(feature = "mcp")]
+const RATE_LIMITED_WITHOUT_DELAY: &str =
+    "HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+
+/// #155: the delay a portal stated reaches the tool error as a number; a delay this client
+/// chose itself because the portal stated none is not reported. The tool error exists only
+/// with the `mcp` feature.
+#[cfg(feature = "mcp")]
+#[tokio::test]
+async fn a_rate_limited_answer_gives_the_delay_the_portal_stated_and_only_that() {
+    let portal = serve(vec![RATE_LIMITED]).await;
+    let stated = client(
+        &portal,
+        Duration::from_secs(5),
+        budgeted(Duration::from_secs(2)),
+    );
+    let error = stated.get_bytes(&portal).await.expect_err("rate limited");
+    let failure = tn_mcp_common::ToolFailure::from(&error);
+    assert_eq!(failure.retry_after_seconds(), Some(20));
+
+    let portal = serve(vec![RATE_LIMITED_WITHOUT_DELAY]).await;
+    let unstated = client(&portal, Duration::from_secs(5), RetryPolicy::none());
+    let error = unstated.get_bytes(&portal).await.expect_err("rate limited");
+    let failure = tn_mcp_common::ToolFailure::from(&error);
+    assert_eq!(failure.retry_after_seconds(), None, "{error:?}");
+}
+
 #[test]
 fn every_host_has_a_budget_that_two_sequential_requests_fit_in_the_tool_deadline() {
     // 600 s is `tn_mcp_common::TOOL_DEADLINE`; the conformance suite pins that the two are

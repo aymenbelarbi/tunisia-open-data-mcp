@@ -888,8 +888,16 @@ From #176.
 
 On 2026-12-13 you delegated a set of decisions to the agent; it recorded them in
 [ADR-0001 to ADR-0013](../05-architecture/decisions/README.md), and you can reverse any of
-them. Those decisions, and work done since, settled these items of #68, which therefore do
-not appear above:
+them. Two records were added on 2026-12-19 on the same terms:
+[ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md), the
+table preview page you asked for, and
+[ADR-0015](../05-architecture/decisions/ADR-0015-multi-identifier-operations-and-per-call-caps.md),
+which keeps the tool surface as it is: no tool gains a list of identifiers, and every cap on
+the requests one call makes is stated and tested (#113). ADR-0015 leaves the caps open to
+you, and says so.
+
+Those decisions, and work done since, settled these items of #68, which therefore do not
+appear above:
 
 | #68 item | Where it was settled |
 |---|---|

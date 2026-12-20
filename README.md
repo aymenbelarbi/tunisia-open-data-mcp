@@ -178,9 +178,10 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.model
 # expect: 20
 ```
 
-The server answers at once, even when a portal is down. It has no `--help`; with no input
-it waits on stdin, as an assistant runs it. More requests to send by hand:
-[`examples/cli/`](examples/cli/). Nothing listed? See [When something goes wrong](#when-something-goes-wrong).
+The server answers at once, even when a portal is down. `tn-opendata-mcp --version` and
+`--help` print and exit; with no flag and no input it waits on stdin, as an assistant runs it.
+More requests to send by hand: [`examples/cli/`](examples/cli/). Nothing listed? See
+[When something goes wrong](#when-something-goes-wrong).
 
 ## 4. Ask a first question
 
@@ -417,6 +418,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | Runbooks: [startup](docs/06-runbooks/startup.md), [smoke tests](docs/06-runbooks/smoke-tests.md), [cache refresh](docs/06-runbooks/cache-refresh.md), [incident response](docs/06-runbooks/incident-response.md) | A server that will not start, live checks of each portal, refreshing a cache, a server misbehaving in production |
 | **Check that it is safe** | [Security policy](SECURITY.md) | How to report a vulnerability |
 | | [Security model](docs/01-program/SECURITY-MODEL.md) | Each control and the test that holds it |
+| | [Standards](docs/04-ops-reference/STANDARDS.md) | Each MCP standard the servers meet, the test that proves it, and what is not proven |
 | | [Threat model](docs/01-program/THREAT-MODEL.md) | The threats considered. Written 2026-12-19 and awaiting sign-off |
 | | [Personal-data register](docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md), [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) | Portal columns that may hold person-level data, surveyed 2026-12-18; what each publisher states about reuse |
 | **Know a portal and its data** | [Portal matrix](docs/04-ops-reference/PORTAL-MATRIX.md), [endpoint reference](docs/04-ops-reference/ENDPOINT-REFERENCE.md) | Every portal compared, and the endpoints the servers call |
@@ -430,7 +432,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Compatibility](docs/01-program/COMPATIBILITY.md) | The public interface and what a change to it costs |
 | | [Crate boundaries](docs/05-architecture/crate-boundaries.md), [dependency matrix](docs/05-architecture/dependency-matrix.md), [repository layout](docs/05-architecture/repo-architecture.md) | Who may depend on whom, and the tree as derived from the code |
 | | [State and cache policy](docs/05-architecture/state-and-cache-policy.md), [parser worker](docs/05-architecture/parser-worker.md), [INS request checks](docs/05-architecture/ins-request-checks.md) | Where state may live, how an untrusted file is parsed, what is checked on a statistics request |
-| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0014: what was decided, and why |
+| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0015: what was decided, and why |
 | **Change the code** | [Contributing](CONTRIBUTING.md) | The rules, and what the build enforces |
 | | [Testing strategy](docs/01-program/TESTING-STRATEGY.md) | Which kinds of test exist and what each proves |
 | | [Local gate](docs/06-runbooks/local-gate.md), [after pushing](docs/06-runbooks/after-pushing.md) | The check a change must pass, and what its verdict means |

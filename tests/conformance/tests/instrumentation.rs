@@ -303,6 +303,8 @@ mod bloat {
             let pacing = tn_mcp_common::Pacing {
                 deadline,
                 progress_every: std::time::Duration::from_millis(200),
+                // A short bound, so the stalled-client tests fit in a few seconds.
+                progress_write_bound: std::time::Duration::from_millis(500),
             };
             let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
             tn_mcp_common::dispatch_paced(
@@ -616,6 +618,149 @@ async fn a_call_the_client_cancels_is_dropped() {
     assert_eq!(counted.protocol_errors, 0);
 
     client.cancel().await.ok();
+}
+
+/// One end of a pipe whose reads can be stopped: a client that has stopped draining what
+/// the server writes (#180).
+struct Stalling {
+    inner: tokio::io::DuplexStream,
+    stalled: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl tokio::io::AsyncRead for Stalling {
+    fn poll_read(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &mut tokio::io::ReadBuf<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        if self.stalled.load(std::sync::atomic::Ordering::SeqCst) {
+            // Never woken: the client is not reading, and the pipe fills.
+            return std::task::Poll::Pending;
+        }
+        std::pin::Pin::new(&mut self.inner).poll_read(cx, buf)
+    }
+}
+
+impl tokio::io::AsyncWrite for Stalling {
+    fn poll_write(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &[u8],
+    ) -> std::task::Poll<std::io::Result<usize>> {
+        std::pin::Pin::new(&mut self.inner).poll_write(cx, buf)
+    }
+
+    fn poll_flush(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        std::pin::Pin::new(&mut self.inner).poll_flush(cx)
+    }
+
+    fn poll_shutdown(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        std::pin::Pin::new(&mut self.inner).poll_shutdown(cx)
+    }
+}
+
+/// A client of the oversize-result server over a pipe of 256 bytes, which it can stop
+/// reading. The server writes a progress notification every 200 ms; a few of them fill
+/// the pipe, and the next write waits for a client that is not reading.
+async fn connect_stalling(
+    metrics: Arc<Metrics>,
+) -> (
+    RunningService<RoleClient, ()>,
+    Arc<std::sync::atomic::AtomicBool>,
+) {
+    let (server_io, client_io) = tokio::io::duplex(256);
+    let stalled = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let server = bloat::Bloat::new(metrics);
+    tokio::spawn(async move {
+        if let Ok(running) = server.serve(server_io).await {
+            let _ = running.waiting().await;
+        }
+    });
+    let client = ()
+        .serve(Stalling {
+            inner: client_io,
+            stalled: Arc::clone(&stalled),
+        })
+        .await
+        .expect("client handshake");
+    (client, stalled)
+}
+
+/// How long past its deadline, or past a cancellation, a call may still be held when the
+/// client has stopped reading: the bound on one progress write plus scheduling (#180).
+const STALLED_CLIENT_BOUND: std::time::Duration = std::time::Duration::from_millis(3500);
+
+/// A client that asks for progress and then stops reading cannot hold a call past its
+/// deadline. The deadline here is one second; a heartbeat write that waits for the client
+/// is what used to hold the loop that polls the deadline.
+#[tokio::test]
+async fn a_client_that_stops_reading_cannot_hold_a_call_past_its_deadline() {
+    let metrics = Arc::new(Metrics::new());
+    let (client, stalled) = connect_stalling(Arc::clone(&metrics)).await;
+    stalled.store(true, std::sync::atomic::Ordering::SeqCst);
+
+    let started = std::time::Instant::now();
+    // The call is kept open: the client is alive, has written the request, and reads
+    // nothing. Only the server's side of it is observed.
+    let client = Arc::new(client);
+    let waiting = Arc::clone(&client);
+    let _open = tokio::spawn(async move {
+        call(&waiting, "outlast_the_deadline", serde_json::Map::new()).await
+    });
+    let counted = |m: &Metrics| {
+        m.snapshot()
+            .tools
+            .get("outlast_the_deadline")
+            .map_or(0, tn_observability::ToolStats::calls)
+    };
+    while counted(&metrics) == 0 {
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(1) + STALLED_CLIENT_BOUND,
+            "the call was still held {:?} after it began, with a deadline of one second",
+            started.elapsed()
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+}
+
+/// The same client, and a call it cancels: the call is dropped within the bound.
+#[tokio::test]
+async fn a_client_that_stops_reading_cannot_hold_a_call_it_has_cancelled() {
+    let metrics = Arc::new(Metrics::new());
+    let (client, stalled) = connect_stalling(Arc::clone(&metrics)).await;
+
+    // Start a call that outlives the cancellation and runs for a minute at most, then stop
+    // reading before the first heartbeat is due.
+    let started = std::time::Instant::now();
+    stalled.store(true, std::sync::atomic::Ordering::SeqCst);
+    let abandoned = tokio::time::timeout(
+        std::time::Duration::from_millis(1500),
+        call(&client, "wait_to_be_cancelled", serde_json::Map::new()),
+    )
+    .await;
+    assert!(abandoned.is_err(), "the client gave up first");
+
+    let counted = |m: &Metrics| {
+        m.snapshot()
+            .tools
+            .get("wait_to_be_cancelled")
+            .map_or(0, tn_observability::ToolStats::calls)
+    };
+    while counted(&metrics) == 0 {
+        assert!(
+            started.elapsed() < std::time::Duration::from_millis(1500) + STALLED_CLIENT_BOUND,
+            "the call was still held {:?} after its client cancelled it",
+            started.elapsed()
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert_eq!(stats(&metrics, "wait_to_be_cancelled").cancelled, 1);
 }
 
 /// A tool that panics is answered, counted, and does not take the server with it.

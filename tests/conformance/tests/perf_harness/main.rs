@@ -23,11 +23,13 @@ pub(crate) fn root() -> std::path::PathBuf {
 mod budgets;
 mod cases;
 mod measure;
+mod output_schema;
 mod portal;
 mod probe;
 mod report;
 mod run;
 mod sizes;
+mod throughput;
 mod worst;
 
 /// The measuring tests share one process, and CPU time and resident memory are

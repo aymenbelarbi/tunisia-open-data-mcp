@@ -15,6 +15,17 @@ use tn_ins_client::InsMcpServer;
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    // `--version` and `--help` answer and stop, before logging or anything else is set up.
+    if tn_mcp_remote::answer_info_flag(
+        "tn-ins-mcp",
+        "A read-only MCP server over the National Institute of Statistics (INS) data portal.",
+        &[(
+            "TN_INS_CACHE_DIR",
+            "a directory that keeps the cube catalogue across restarts; unset, the catalogue is kept in memory",
+        )],
+    ) {
+        return Ok(());
+    }
     // Always stderr: stdout carries the JSON-RPC stream. Before anything else,
     // because building the client below may log.
     tn_observability::init();

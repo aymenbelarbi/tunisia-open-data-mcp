@@ -484,3 +484,64 @@ async fn an_indicator_hit_still_carries_measurable_and_its_attribution() {
         );
     }
 }
+
+/// The dimensions that name an answer's coordinates are independent requests, so they are
+/// made together rather than one after another (#457). Against the statistics portal, whose
+/// attempts may take up to 180 seconds each, two label dimensions asked in turn cost two
+/// round trips where one suffices; the per-host token bucket still spaces what is sent.
+///
+/// The portal here holds each label-dimension answer for 300 ms and records how many it
+/// was holding at once; the indicator dimension, fetched before the data, is not counted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_dimensions_that_name_coordinates_are_fetched_together() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let holding = Arc::new(AtomicUsize::new(0));
+    let most = Arc::new(AtomicUsize::new(0));
+    let (h, m) = (Arc::clone(&holding), Arc::clone(&most));
+    let (base, asked) = upstream(move |request| {
+        let operation = request.path.rsplit('/').next().unwrap_or_default();
+        let labels = operation == "GetDimensionElements"
+            && (request.body.contains(REGIONS) || request.body.contains(">UNITS<"));
+        if labels {
+            let now = h.fetch_add(1, Ordering::SeqCst) + 1;
+            m.fetch_max(now, Ordering::SeqCst);
+            // Blocking on purpose: the answer function is synchronous, and four workers
+            // leave room for two held answers.
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            h.fetch_sub(1, Ordering::SeqCst);
+        }
+        recorded(request)
+    })
+    .await;
+    let server = server_over(&base).await;
+    let started = std::time::Instant::now();
+    let answer = observations(
+        &server,
+        json!({"cube": "C_NSO", "indicators": [INDICATOR], "region": "0"}),
+    )
+    .await;
+    // The figure in PERFORMANCE.md: `--nocapture` prints it.
+    println!("call with 300 ms label answers: {:?}", started.elapsed());
+    assert!(
+        answer.data.count > 0,
+        "the recorded series has observations"
+    );
+    let label_requests = asked
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|(path, body)| {
+            path.ends_with("GetDimensionElements")
+                && (body.contains(REGIONS) || body.contains(">UNITS<"))
+        })
+        .count();
+    assert!(
+        label_requests >= 2,
+        "the recorded answer names {label_requests} label dimensions; the test needs two"
+    );
+    assert_eq!(
+        most.load(Ordering::SeqCst),
+        label_requests,
+        "the label dimensions were asked one after another"
+    );
+}

@@ -40,6 +40,7 @@ Where stderr lands depends on what started the process.
 |---|---|
 | Claude Desktop, macOS | `~/Library/Logs/Claude/mcp-server-<name>.log`, where `<name>` is the key used in `mcpServers` |
 | Claude Desktop, Windows | `%APPDATA%\Claude\logs\mcp-server-<name>.log` |
+| Linux, any client | The client's own MCP log, where it keeps one; otherwise run the server from a terminal and read it there. Under systemd, `journalctl -u <unit>` |
 | Cursor | The MCP panel's output pane, per server |
 | You, from a terminal | The terminal |
 | Remote mode | The container's or the service manager's log stream |

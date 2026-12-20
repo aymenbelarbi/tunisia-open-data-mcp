@@ -296,8 +296,10 @@ pub enum HttpError {
     RateLimited {
         /// The host being contacted.
         host: String,
-        /// The delay the portal requested.
+        /// The delay the portal requested; one second when it stated none.
         retry_after: Duration,
+        /// Whether the portal stated the delay. A default is not worth reporting to a caller.
+        stated: bool,
     },
 
     /// The vendored pinned certificate is unusable.
@@ -337,6 +339,20 @@ impl HttpError {
                 | Self::RateLimited { .. }
                 | Self::RetryBudgetExhausted { .. }
         )
+    }
+
+    /// The delay, in whole seconds rounded up, that a rate-limited portal stated in its
+    /// `Retry-After` header; `None` for any other failure and when the portal stated none.
+    #[must_use]
+    pub fn stated_retry_after_seconds(&self) -> Option<u64> {
+        match self {
+            Self::RateLimited {
+                retry_after,
+                stated: true,
+                ..
+            } => Some(retry_after.as_secs() + u64::from(retry_after.subsec_nanos() > 0)),
+            _ => None,
+        }
     }
 
     /// Whether this failure means the portal did not serve the request: it could not be
