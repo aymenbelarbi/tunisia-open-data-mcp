@@ -4,7 +4,8 @@ The register records what each publisher states about reuse of its data, for a r
 checks a statement against where it was read. It does not say what is permitted. No legal
 conclusion is drawn here or anywhere in the code. Every entry is `unreviewed`, and anything that
 depends on reading a licence, a copyright notice or a placeholder licence value needs a
-qualified legal reviewer (ADR-0004, issue #118).
+qualified legal reviewer (ADR-0004; the review is item OA-07 of
+[`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-07-qualified-review-of-each-sources-reuse-terms-then-the-instruments-table)).
 
 ## Where the register lives
 

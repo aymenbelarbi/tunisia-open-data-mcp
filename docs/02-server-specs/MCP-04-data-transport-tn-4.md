@@ -11,8 +11,9 @@
   answered on 2026-10-05. `find_transport_stops` and `find_taxi_lines` fail with
   `portal_unavailable` and say there is no other portal to try. See
   [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12),
-  [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 2, and #66, where
-  the weekly drift run counts the weeks.
+  [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 2, and item OA-22 of
+  [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-22-probe-the-transport-portal-from-tunisia-or-ask-its-contact),
+  the step that would tell an outage from a filter on foreign addresses.
 - **Scale:** 136 datasets (2026-08-01)
 - **Target language:** Rust
 - **Dependency model:** Reuses `tn-ckan-client`.

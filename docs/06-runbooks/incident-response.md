@@ -84,13 +84,15 @@ Return a clear source-unavailable error. Do not serve stale observation data as 
 INS spec says so, and serving it is the SEV1 failure mode.
 
 The weekly drift run counts an outage, and it needs a runner. The open issue labelled
-`portal-unreachable` (#66) holds, for each host that did not answer, the date of its first
+`portal-unreachable` holds, for each host that did not answer, the date of its first
 failed run and the number of runs in a row it has failed. The table in its body is that state.
-`portal-drift.yml` updates it when it runs, retitles it from the third weekly run, and closes it
-when every host answers.
+`portal-drift.yml` updates it when it runs, opens one when none is open, retitles it from the
+third weekly run, and closes it when every host answers.
 
 GitHub Actions does not run on this account, so the count moves only when someone runs the live
-suites by hand ([`smoke-tests.md`](smoke-tests.md)) and edits the issue. What is above the bot's
+suites by hand ([`smoke-tests.md`](smoke-tests.md)) and edits the issue. The last such issue is
+#66. It was closed on 2026-12-20 with the transport portal at 10 failed runs in a row; reopen it
+to record a run, so the count continues. What is above the bot's
 section in the issue body is yours and is kept. Write the state in the same form:
 `<!-- drift-state:begin {"host":{"since":"YYYY-MM-DD","runs":N}} -->` and
 `<!-- drift-state:end -->`. To list the hosts a drift log shows unreachable, run

@@ -72,8 +72,8 @@ curl -sS -X POST "http://dataportal.ins.tn/WebApi/GetStructure" \
 
 # MCP-04: EXPECTED TO FAIL since 2026-10-12: the TLS connection is reset after the
 # ClientHello, and port 80 does not connect. It answered 136 on 2026-08-01. If this
-# prints a count, the outage is over: see KNOWN-LIMITATIONS § "MCP-04 transport" and
-# close #66.
+# prints a count, the outage is over: update KNOWN-LIMITATIONS § "MCP-04 transport" and
+# remove item OA-22 from docs/01-program/OWNER-ACTIONS.md.
 curl -sS --max-time 30 "https://catalogue-data.transport.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
 
 # MCP-05: expect 2.11.7 (2.5.3 until 2026), 328 (HTTP only — https resets)

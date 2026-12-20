@@ -435,6 +435,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Testing strategy](docs/01-program/TESTING-STRATEGY.md) | Which kinds of test exist and what each proves |
 | | [Local gate](docs/06-runbooks/local-gate.md), [after pushing](docs/06-runbooks/after-pushing.md) | The check a change must pass, and what its verdict means |
 | | [Release](docs/04-ops-reference/RELEASE.md), [local release runbook](docs/06-runbooks/release-local.md) | How a release is cut, built and verified |
+| | [Owner actions](docs/01-program/OWNER-ACTIONS.md) | The steps only the repository owner can take: publishing a release, repository settings, letters to publishers, legal reviews, decisions |
 | | [Resource maps](docs/06-runbooks/resource-map.md), [fuzzing](fuzz/README.md) | Maintaining a resource map; the fuzz targets |
 | | [Changelog](CHANGELOG.md), [code of conduct](CODE_OF_CONDUCT.md), [`Claude.md`](Claude.md) | What changed in each version, conduct, and the instructions coding agents follow |
 
@@ -455,8 +456,9 @@ gate passes every step on the exact commit, and each commit names the issue it s
 [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules and [`local-gate.md`](docs/06-runbooks/local-gate.md) the gate.
 
 The code is 11 library crates in `crates/`, 8 binaries in `servers/` and the conformance
-suite in `tests/conformance/`. Open work is in the [issue tracker](../../issues); what
-changed is in [`CHANGELOG.md`](CHANGELOG.md).
+suite in `tests/conformance/`. What changed is in [`CHANGELOG.md`](CHANGELOG.md), and what
+waits on the repository owner is in [`OWNER-ACTIONS.md`](docs/01-program/OWNER-ACTIONS.md).
+Report a defect or ask for a change in the [issue tracker](../../issues).
 
 ## Licence
 

@@ -137,6 +137,7 @@ the current facts.
 | [`after-pushing.md`](../06-runbooks/after-pushing.md) | The check to make before pushing, and what a local run cannot see. |
 | [`RELEASE.md`](../04-ops-reference/RELEASE.md) | How a release is cut and how a downloaded archive is verified. |
 | [`release-local.md`](../06-runbooks/release-local.md) | How to build, check and package a release without GitHub Actions. |
+| [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md) | Every step that waits on the repository owner or a person they appoint, with what each unblocks. |
 | [`resource-map.md`](../06-runbooks/resource-map.md) | How resource maps and column mappings are created, pinned and revalidated when they drift. |
 | [`fuzz/README.md`](../../fuzz/README.md) | How to fuzz the parsers that read portal bytes, and why. |
 | [`fixtures/ins/README.md`](../../fixtures/ins/README.md) | Where each INS fixture came from: recorded from the portal or built by hand. |

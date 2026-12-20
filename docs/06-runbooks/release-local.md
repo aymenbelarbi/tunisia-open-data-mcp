@@ -174,8 +174,8 @@ Two things the run showed:
 - `release-notes.md` came to 210,266 bytes, which is over the limit of a release page. For
   1.0.0 a short notes file was written by hand for the page; the script now writes one itself
   (#394).
-- The run tagged and uploaded nothing. Publishing the tag and the page is the owner's step,
-  and #55 stays open until the Releases page lists v1.0.0.
+- The run tagged and uploaded nothing. Publishing the tag and the page is the owner's step:
+  item OA-01 of [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-01-publish-the-latest-built-version).
 
 ## The 1.1.0 run on 2026-12-19
 
