@@ -103,6 +103,16 @@ pub fn unsupported_format_suggestion() -> String {
     )
 }
 
+/// The suggestion that goes with a refusal of a non-PDF resource by the PDF reader: the
+/// tabular formats go to the tabular tool.
+#[must_use]
+pub fn not_a_pdf_suggestion() -> String {
+    format!(
+        "Use `{TABULAR_TOOL}` for {} resources.",
+        TABULAR_FORMATS.join(", ")
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,5 +164,18 @@ mod tests {
         }
         assert!(text.contains(PDF_TOOL) && text.contains(TABULAR_TOOL));
         assert!(!text.contains("cannot be parsed"));
+    }
+
+    /// Every format of the table is routed to the tabular tool by all three sentences, and
+    /// the PDF reader's refusal lists the same formats.
+    #[test]
+    fn every_table_format_gets_advice_naming_its_tool() {
+        let refusal = not_a_pdf_suggestion();
+        for format in TABULAR_FORMATS {
+            let found = route(Some(format));
+            assert_eq!(found, ReadRoute::Tabular, "{format}");
+            assert!(next_step(found, None).contains(TABULAR_TOOL), "{format}");
+            assert!(refusal.contains(format), "{refusal}");
+        }
     }
 }

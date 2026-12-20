@@ -114,7 +114,7 @@ in it is never converted to dinars. A unit in any other form (`Million de dinars
 `Hectare`) has neither field: no unit is guessed to be money. These fields are declared
 `transformed` in `field_classes`. The Arabic sibling fields (`title_ar`, `notes_ar`) are
 returned as published, each with a `_script` label (`title_ar_script`, `notes_ar_script`) computed
-from the letters of the text: `arabic` (only Arabic letters, U+0600 to U+06FF, U+FB50 to U+FDFF
+from the letters of the text: `arabic` (only Arabic letters, U+0600 to U+06FF, U+0750 to U+077F, U+FB50 to U+FDFF
 and U+FE70 to U+FEFF), `latin` (only ASCII letters and U+00C0 to U+024F), `mixed` (both) or
 `other` (neither). The label states the script, not the language. A field with no Arabic letter
 also draws a caveat. On the interior server `title_ar` carries `title_ar_script` the same way.

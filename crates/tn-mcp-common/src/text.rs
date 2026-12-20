@@ -79,7 +79,7 @@ pub fn has_arabic_letters(text: &str) -> bool {
 /// The script of a returned string, from its letters (ADR-0003, #257).
 ///
 /// The rule: count the letters (`char::is_alphabetic`) in the Arabic ranges U+0600 to U+06FF,
-/// U+FB50 to U+FDFF and U+FE70 to U+FEFF, and in the Latin ranges (ASCII letters and U+00C0
+/// U+0750 to U+077F, U+FB50 to U+FDFF and U+FE70 to U+FEFF, and in the Latin ranges (ASCII letters and U+00C0
 /// to U+024F). Both present gives `mixed`; only Arabic `arabic`; only Latin `latin`; neither
 /// (digits, punctuation, another script) `other`. The label states the script of the text,
 /// not its language, and never rests on the name of the field that carried it.
@@ -88,7 +88,10 @@ pub fn script_label(text: &str) -> &'static str {
     let (mut arabic, mut latin) = (false, false);
     for c in text.chars().filter(|c| c.is_alphabetic()) {
         match c {
-            '\u{600}'..='\u{6FF}' | '\u{FB50}'..='\u{FDFF}' | '\u{FE70}'..='\u{FEFF}' => {
+            '\u{600}'..='\u{6FF}'
+            | '\u{750}'..='\u{77F}'
+            | '\u{FB50}'..='\u{FDFF}'
+            | '\u{FE70}'..='\u{FEFF}' => {
                 arabic = true;
             }
             'A'..='Z' | 'a'..='z' | '\u{C0}'..='\u{24F}' => latin = true,
@@ -404,6 +407,8 @@ mod tests {
         // Arabic-Indic digits are not letters; Cyrillic is neither script.
         assert_eq!(script_label("٢٠١٨"), "other");
         assert_eq!(script_label("Москва"), "other");
+        // The Arabic Supplement block counts as Arabic, as `has_arabic_letters` does.
+        assert_eq!(script_label("\u{0750}"), "arabic");
         // Presentation forms count as Arabic.
         assert_eq!(script_label("\u{FEFB}"), "arabic");
     }

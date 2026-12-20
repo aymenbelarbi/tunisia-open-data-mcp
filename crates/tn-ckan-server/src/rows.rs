@@ -1317,7 +1317,7 @@ pub async fn read_pdf(
                 ToolErrorKind::UnsupportedResource,
                 format!("resource {resource_for_refresh} is `{declared}`, not a PDF"),
             )
-            .suggesting("Use read_tabular_resource for XLSX, XLS and CSV resources."));
+            .suggesting(tn_mcp_common::routing::not_a_pdf_suggestion()));
         }
 
         let url = Url::parse(&resource.url).map_err(|e| {

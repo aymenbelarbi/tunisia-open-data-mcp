@@ -662,7 +662,13 @@ impl InterieurMcpServer {
                     .and_then(|titles| titles.get(&row.slug))
                     .and_then(|title| clean.optional(Some(title.as_str())))
                 {
-                    parts.push(format!("Arabic title: {title_ar}."));
+                    // The label follows the letters, not the listing's name (#257).
+                    let label = if tn_mcp_common::lacks_arabic_letters(&title_ar) {
+                        "Arabic listing title (no Arabic letters)"
+                    } else {
+                        "Arabic title"
+                    };
+                    parts.push(format!("{label}: {title_ar}."));
                 }
                 if let Some(category) = clean.optional(row.category.as_deref()) {
                     parts.push(category);
