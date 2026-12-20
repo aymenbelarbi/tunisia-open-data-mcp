@@ -111,6 +111,33 @@ releasable, and the manifest says that no bundle was packed and why.
 A bundle that fails one of the steps above is deleted and listed in the manifest with the
 reason.
 
+## The MCP Registry entry
+
+From the release after 1.7.0, `release-local.sh` also writes one `server.json` per bundled
+program, in `server-json/<program>/server.json` of the release folder. A `server.json` is the
+file the [MCP Registry](https://modelcontextprotocol.io/registry/package-types) reads to list a
+server. It is made by `scripts/make-server-json.py` from the same manifest as the bundle
+(`scripts/mcpb/<program>.json`: title, description, repository) and from the bundle's own
+`.sha256`, so the two cannot disagree. Each bundle is one `mcpb` package whose address is the
+bundle's file on the release page of the tag, with its SHA-256, as the registry requires.
+
+The file is checked against the registry's JSON schema without a network. The repository keeps
+a copy, `scripts/registry/server.schema.json`; `scripts/registry/server.schema.SOURCE.txt`
+gives its address, `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`,
+and the day it was fetched, 2026-12-20. The check needs the Python module `jsonschema`; where
+it is not installed the script runs a smaller check of the required fields, patterns and
+lengths and prints which of the two ran. The test `tests/conformance/tests/server_json.rs`
+shows that a file without `name`, `description` or `version`, or with a bad checksum, is refused.
+
+The registry's name for each program is `io.github.aymenbelarbi/<program>`. The registry
+verifies that namespace by the owner's GitHub sign-in, so the owner confirms it before anything
+is published.
+
+Listing the servers in the registry is the owner's step and is not done by the release route:
+the registry takes an entry only for a public repository and a published release, and the
+owner signs in to it. The steps are in [RELEASE.md](RELEASE.md#the-mcp-registry). Whether the
+registry accepts these files has not been tried.
+
 ## What is not done
 
 | Not done | Why |
@@ -118,7 +145,7 @@ reason.
 | No bundle for macOS, Windows or Linux ARM | Each needs the program built on that system |
 | No bundle is signed | Signing needs a certificate, which is the maintainer's to obtain |
 | No install in a real assistant has been recorded | The checks above stop at the official packaging tool and at starting the program from the unpacked bundle |
-| No directory listing | The bundles are files on the release page |
+| No entry in the MCP Registry | It needs a public repository, a published release and the owner's sign-in ([RELEASE.md](RELEASE.md#the-mcp-registry)) |
 
 ## Related documents
 

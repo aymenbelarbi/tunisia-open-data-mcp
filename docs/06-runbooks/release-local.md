@@ -19,10 +19,9 @@ the repository for a day when runners are available, but they are not the route 
 | `release-manifest.txt`: commit, gate result, targets built and not built, and whether the run is releasable | |
 
 Platforms: Linux x86_64 (musl, static) is the archive this route builds and can test on a
-Linux x86_64 host. Linux ARM (aarch64 musl) is built on an ARM machine: a plain x86_64
-machine has no tested ARM C compiler (see "The Linux ARM archive" below) and cannot run ARM
-binaries, so there the target is recorded as not built or built but not smoke-tested, and it is
-not attached. macOS and Windows have no pre-built archive: they build
+Linux x86_64 host. Linux ARM (aarch64 musl) is built with `cargo-zigbuild` and zig and run under a user-mode qemu
+(see "The Linux ARM archive" below); without the tools, or without qemu, the target is recorded
+as not built or built but not run, and it is not attached. macOS and Windows have no pre-built archive: they build
 from source, and the README says so. No archive is claimed that was not built and smoke-tested.
 
 ## Prerequisites
@@ -37,6 +36,8 @@ from source, and the README says so. No archive is claimed that was not built an
   for ARM); `CC_x86_64_unknown_linux_musl=musl-gcc` points it at the `musl-tools` compiler
   instead, which has not been tried here. A missing compiler does not stop the run: that target
   is recorded as not built, with the compiler Cargo could not find.
+- For the ARM archive: `cargo-zigbuild`, a zig and `qemu-user-static` (see "The Linux ARM
+  archive"). Without them the run goes on and says that no ARM archive was built.
 - `unshare` (util-linux) for the smoke test, which runs with no network. Without it the
   script falls back to a proxy address that refuses every connection and says so.
 - For the bundles: `python3`, and `npx`, which comes with Node.js. The first run downloads
@@ -68,22 +69,47 @@ say `releasable: no`. A release is cut from a run without them.
 
 ## The Linux ARM archive
 
-The build needs a C compiler for `aarch64-unknown-linux-musl`, because the TLS library
-(`aws-lc-sys`) compiles C. There is no tested way to get one on an x86_64 machine, so the ARM
-archive is built on an ARM Linux machine, where the same script builds and smoke-tests it
-natively: install `musl-tools`, run `rustup target add aarch64-unknown-linux-musl`, set
-`CC_aarch64_unknown_linux_musl=musl-gcc`, and run `release-local.sh <version> <new folder> --targets
-aarch64-unknown-linux-musl` (a run with `--targets` is never `releasable: yes`; its manifest
-records the archive, which is attached to the release by hand next to the x86_64 files, with
-its `.sha256` lines added to `SHA256SUMS`). The `musl-tools` setting on ARM has not been run.
+The route builds the `aarch64-unknown-linux-musl` archive on an x86_64 machine with two tools,
+`cargo-zigbuild` and a `zig` compiler, which act as the ARM C compiler and linker (the TLS
+library, `aws-lc-sys`, compiles C). `scripts/package-release.sh` uses them when it is asked for
+that target on a machine that is not ARM, and `scripts/release-local.sh` smoke-tests the
+programs as it does the x86_64 ones.
 
-What was tried on x86_64 on 2026-12-18 (Ubuntu 24.04): the distribution's cross compiler
-`gcc-aarch64-linux-gnu` with `CC_aarch64_unknown_linux_musl=aarch64-linux-gnu-gcc` and
-`CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=aarch64-linux-gnu-gcc`. It compiles, but the link
-fails: that compiler targets glibc, so the C objects call glibc-only symbols
-(`__memcpy_chk`, `__isoc23_strtol`, `__vsnprintf_chk`) that musl does not have. Do not use it.
-A musl cross compiler (for example from musl.cc, or `cargo zigbuild`) may work; it was not tried
-and is not a supported setting of this runbook.
+Getting the tools (tried on 2026-12-19 and 2026-12-20 on Ubuntu 24.04, x86_64, with
+cargo-zigbuild 0.25.1 and ziglang 0.17.1):
+
+```
+rustup target add aarch64-unknown-linux-musl
+cargo install cargo-zigbuild --version 0.25.1 --locked
+pip install ziglang==0.17.1        # or any other way to get a zig binary
+```
+
+The script finds `cargo-zigbuild` on `PATH`, and a zig either through
+`CARGO_ZIGBUILD_ZIG_PATH` (the full path of the `zig` file) or as `zig` on `PATH`. For a zig
+installed by `pip`, that path is the `zig` file inside the `ziglang` package folder.
+
+What the route does:
+
+- With both tools found, it builds with `cargo zigbuild --release --locked --target
+  aarch64-unknown-linux-musl`, packs the archive like the x86_64 one, and adds the archive to
+  `SHA256SUMS`, the manifest and the bundles (and the bundles, where `npx` is installed).
+- Without them, it builds no ARM archive, prints `release-local: no ARM archive was built:` and
+  the missing tool on the terminal, and writes the same words under `not built:` in the
+  manifest. The run stays releasable, because the ARM archive is optional.
+- It starts each ARM program under `qemu-aarch64-static` (or `qemu-aarch64`) with no network,
+  exactly as it starts the x86_64 ones. Install the emulator with
+  `apt-get install -y qemu-user-static`; without it the manifest says the ARM programs were built
+  and not run, and the ARM archive is not part of the release. On an ARM machine the programs run
+  natively and no emulator is needed.
+
+`scripts/package-release.sh` also copies `docs/assets/diagrams/*.svg` into each archive, beside
+the `README.md` that embeds them.
+
+The build with these tools was run on 2026-12-19 and produced the ARM programs. The distribution
+compiler `gcc-aarch64-linux-gnu` does not work: it targets glibc, so the link fails on
+glibc-only symbols (`__memcpy_chk`, `__isoc23_strtol`, `__vsnprintf_chk`) that musl does not
+have. Building on an ARM Linux machine with `musl-tools` and
+`CC_aarch64_unknown_linux_musl=musl-gcc` is the other way; that setting has not been run.
 
 ## What to check in the output
 

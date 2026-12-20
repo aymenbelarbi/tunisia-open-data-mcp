@@ -21,6 +21,7 @@
 #      packed as MCP Bundles from those same binaries (package-mcpb.sh), where npx is
 #      installed;
 #   6. SHA256SUMS is written over the archives and bundles that passed;
+#      (6b: a registry server.json per bundled program, validated offline: make-server-json.py);
 #   7. a software bill of materials for the commit is written;
 #   8. the release notes for the version are written from CHANGELOG.md, in a size a release
 #      page takes (write-release-notes.sh);
@@ -29,6 +30,10 @@
 #
 # It never pushes, tags, uploads or calls GitHub. Publishing is a separate, explicit step:
 # docs/06-runbooks/release-local.md.
+#
+# The Linux ARM target is built with cargo-zigbuild and a zig when both are found, and its
+# programs are run under qemu-aarch64 where that exists; without the tools the manifest and
+# the terminal say that no ARM archive was built (docs/06-runbooks/release-local.md).
 #
 # A target that cannot be built here (no C toolchain for it, no rustup target) is recorded as
 # NOT BUILT with the reason and is not in the release. A binary that cannot run on this host
@@ -46,13 +51,17 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEFAULT_TARGETS=(x86_64-unknown-linux-musl aarch64-unknown-linux-musl)
-# Built and attached when it can be built and run here; recorded as not provided, without
+# Built when cargo-zigbuild and a zig are found (scripts/zig-tools.sh) and attached when it
+# can then be run here (qemu-aarch64 or an ARM host); recorded as not provided, without
 # making the run unreleasable, when it cannot (a plain x86_64 host cannot run ARM binaries).
 OPTIONAL_TARGETS=(aarch64-unknown-linux-musl)
 CYCLONEDX_VERSION="0.5.9"
 # The servers packed as one-file bundles. The four single-portal programs are for debugging
 # a portal and get none.
 BUNDLE_PROGRAMS=(tn-opendata-mcp tn-ins-mcp tn-environnement-mcp tn-interieur-mcp)
+
+# shellcheck source=zig-tools.sh
+. "$ROOT/scripts/zig-tools.sh"
 
 die() { printf 'release-local: %s\n' "$*" >&2; exit 2; }
 
@@ -149,9 +158,10 @@ LIST='{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 # Start one binary, speak MCP to it over stdio, close its input, and require a clean exit.
 # Prints the reason on stderr and returns 1 on failure, 3 when the binary cannot run here.
 smoke_one() {
-  local bin="$1" out="$WORK/smoke.out" err="$WORK/smoke.err" rc
+  local bin="$1" out="$WORK/smoke.out" err="$WORK/smoke.err" rc runner=()
+  [ -z "${2:-}" ] || runner=("$2")
   { printf '%s\n%s\n%s\n' "$INIT" "$INITIALIZED" "$LIST"; sleep 2; } \
-    | isolate timeout 60 "$bin" > "$out" 2> "$err"
+    | isolate timeout 60 ${runner[@]+"${runner[@]}"} "$bin" > "$out" 2> "$err"
   rc=${PIPESTATUS[1]}
   if [ "$rc" -eq 126 ] || grep -q "Exec format error" "$err"; then
     echo "cannot run on this host (another architecture or no loader)" >&2
@@ -199,6 +209,10 @@ bundle_target() {
   done
 }
 
+# A user-mode qemu runs the ARM programs on an x86_64 host. Installed here with
+# `apt-get install -y qemu-user-static`; the route does not install it.
+find_qemu_aarch64() { command -v qemu-aarch64-static 2>/dev/null || command -v qemu-aarch64 2>/dev/null; }
+
 BUILT=()
 NOT_BUILT=()
 OPTIONAL_MISSED=0
@@ -213,6 +227,12 @@ for target in "${TARGETS[@]}"; do
   log="$WORK/build-$target.log"
   if ! rustup target list --installed 2>/dev/null | grep -qx "$target"; then
     miss "$target" "$target: the rustup target is not installed (rustup target add $target)"
+    continue
+  fi
+  if needs_zig_build "$target" && ! zig_tools_check; then
+    # Said in plain words, here and in the manifest: never a silent skip.
+    miss "$target" "$target: NO ARM ARCHIVE WAS BUILT: $ZIG_TOOLS_MISSING not found (see 'The Linux ARM archive' in docs/06-runbooks/release-local.md)"
+    echo "release-local: no ARM archive was built: $ZIG_TOOLS_MISSING not found; the run goes on without it"
     continue
   fi
   if ! "$ROOT/scripts/package-release.sh" "$target" "$VERSION" "$OUT/archives" > "$log" 2>&1; then
@@ -230,10 +250,20 @@ for target in "${TARGETS[@]}"; do
   tar --extract --gzip --file "$archive" --directory "$unpack"
   verdict=ok; detail=""
   count=0
+  runner=""; how="started"
+  if needs_zig_build "$target"; then
+    runner="$(find_qemu_aarch64 || true)"
+    [ -z "$runner" ] || how="started under $(basename "$runner")"
+  fi
   for bin in "$unpack"/*/tn-*-mcp; do
     [ -f "$bin" ] || continue
     count=$((count + 1))
-    if reason="$(smoke_one "$bin" 2>&1 >/dev/null)"; then
+    # An ARM program on a machine with no qemu is not started: the kernel may hand a file it
+    # cannot run to the shell, which fails in a way that looks like a defect.
+    if needs_zig_build "$target" && [ -z "$runner" ]; then
+      verdict=foreign; detail="no qemu-aarch64 here"; break
+    fi
+    if reason="$(smoke_one "$bin" "$runner" 2>&1 >/dev/null)"; then
       echo "    smoke ok: $(basename "$bin")"
     else
       status=$?
@@ -244,10 +274,13 @@ for target in "${TARGETS[@]}"; do
   done
   [ $count -gt 0 ] || { verdict=fail; detail="no server binary in the archive"; }
   case "$verdict" in
-    ok) BUILT+=("$target ($count binaries, each answered initialize and tools/list and exited)")
+    ok) BUILT+=("$target ($count binaries, each $how, answered initialize and tools/list and exited)")
       bundle_target "$target" "$unpack" ;;
     foreign)
       rm -f "$archive" "$archive.sha256"
+      if needs_zig_build "$target" && [ -z "$runner" ]; then
+        detail="the ARM programs were built and NOT RUN: no qemu-aarch64 here (apt-get install -y qemu-user-static)"
+      fi
       miss "$target" "$target: built, but not smoke-tested ($detail), so its archive is not part of the release" ;;
     *)
       rm -f "$archive" "$archive.sha256"
@@ -264,6 +297,25 @@ if [ ${#BUILT[@]} -gt 0 ]; then
     cat ./*.sha256 > SHA256SUMS
     if command -v sha256sum >/dev/null 2>&1; then sha256sum -c SHA256SUMS; else shasum -a 256 -c SHA256SUMS; fi
   ) || die "SHA256SUMS does not verify"
+fi
+
+# 6b. The MCP Registry server.json of each program that has a bundle, made from the bundle
+#     manifest and the bundle checksums, and validated offline against the registry's schema
+#     kept in the repository. Listing in the registry is the owner's step, after the release is
+#     public (docs/04-ops-reference/BUNDLES.md); nothing is sent anywhere here.
+SERVER_JSONS=()
+SERVER_JSONS_NOT_WRITTEN=()
+if [ ${#BUNDLES[@]} -gt 0 ]; then
+  echo "==> server.json"
+  for program in "${BUNDLE_PROGRAMS[@]}"; do
+    ls "$OUT/archives/$program-$VERSION-"*.mcpb >/dev/null 2>&1 || continue
+    if line="$(python3 "$ROOT/scripts/make-server-json.py" "$program" "$VERSION" "$OUT/archives" "$OUT/server-json/$program/server.json" 2>&1)"; then
+      SERVER_JSONS+=("server-json/$program/server.json: $(printf '%s' "$line" | sed 's/.*validated by //; s/)$//')")
+      echo "    $line"
+    else
+      SERVER_JSONS_NOT_WRITTEN+=("$program: $(printf '%s' "$line" | head -n 2 | tr '\n' ' ' | cut -c1-200)")
+    fi
+  done
 fi
 
 # 7. The bill of materials for this commit: one per workspace member, merged into one that
@@ -311,7 +363,13 @@ required_missed=$(( ${#NOT_BUILT[@]} - OPTIONAL_MISSED ))
     echo "bundles not packed:"
     printf '  %s\n' "${BUNDLES_NOT_BUILT[@]}"
   fi
-  echo "not provided by this route: build-provenance attestations, a container image, signed bundles, bundles for macOS and Windows"
+  echo "MCP Registry server.json (made and validated here, not submitted):"
+  [ ${#SERVER_JSONS[@]} -gt 0 ] && printf '  %s\n' "${SERVER_JSONS[@]}" || echo "  none"
+  if [ ${#SERVER_JSONS_NOT_WRITTEN[@]} -gt 0 ]; then
+    echo "server.json not written:"
+    printf '  %s\n' "${SERVER_JSONS_NOT_WRITTEN[@]}"
+  fi
+  echo "not provided by this route: listing in the MCP Registry, build-provenance attestations, a container image, signed bundles, bundles for macOS and Windows"
 } > "$OUT/release-manifest.txt"
 
 printf '\n'

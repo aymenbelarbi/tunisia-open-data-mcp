@@ -325,6 +325,22 @@ The advice that follows "not in the DataStore" was written in three places, and 
 - **Now:** `tn_mcp_common::routing` holds the format table (CSV, TSV, XLSX and XLS go to `read_tabular_resource`, PDF to `read_pdf_resource`, anything else or nothing to the download link) and the sentences. The `access` sentence, the `next_step` of `query_tabular_dataset` and the suggestion of the tabular reader's unsupported-format refusal all read it, so they name the same tool for every format.
 - **Wording:** the `next_step` text for a not-queryable resource is reworded to match the `access` sentence and now names `fetch` for a PDF; the `access` sentence for a CSV is unchanged. No field or argument changes.
 
+### The local release route builds and tests a Linux ARM archive (#395)
+
+On an x86_64 machine with `cargo-zigbuild` and a zig installed, `scripts/release-local.sh` now builds the `aarch64-unknown-linux-musl` archive, starts each ARM program under `qemu-aarch64` with no network, as it does the x86_64 programs, and adds the archive to `SHA256SUMS`. Without the tools, or without qemu, it says so on the terminal and in `release-manifest.txt` (no ARM archive was built, or the programs were built and not run) and the run stays releasable. Archives now carry `docs/assets/diagrams/*.svg` beside the README that embeds them. The runbook says how to get the tools.
+
+### The release route writes a validated MCP Registry `server.json` for each bundle (#189)
+
+`release-local.sh` now writes `server-json/<program>/server.json` for each bundled program, made from the same manifest as the bundle and carrying the bundle's address and SHA-256. Each file is checked offline against a copy of the MCP Registry's JSON schema kept in `scripts/registry/` (with its address and the day it was fetched). Three bundle descriptions were shortened to the registry's 100-character limit. Nothing is sent to the registry: listing needs a public repository, a published release and the owner's sign-in, and is described in `RELEASE.md`.
+
+### Which hosted clients accept a static header credential, read from vendor pages (#367)
+
+`docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md` now covers six client families, each with the vendor page, the day it was read and the deciding sentence. Claude's custom connector and Mistral's Le Chat accept a bearer credential. ChatGPT, Microsoft Copilot Studio and Perplexity's custom connectors are unclear: their pages describe an API key or header option without saying what is sent. Gemini Enterprise is not established: its page lists only OAuth and no authentication. No client was run against the servers.
+
+### The owner's page takes the last leftovers of the older roadmap (#451, #189)
+
+`docs/01-program/OWNER-ACTIONS.md` gains two items: OA-40, listing the servers in the MCP Registry, and OA-41, optional icons. OA-02 now names the three install routes that need a public repository, and OA-15 the Windows build prerequisites that wait on the platform decision. `docs/01-program/COMPATIBILITY.md` records the one change held for the next major version: narrowing the `portal` enumeration of the single-portal programs.
+
 ## v1.7.0 — 2026-12-19
 
 A minor version: one tool gains a table preview for assistants that support MCP Apps. No tool was renamed or removed, and no result changed.

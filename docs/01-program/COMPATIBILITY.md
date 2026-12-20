@@ -603,7 +603,7 @@ decision 8):
 | Claude Desktop | stdio | none needed | **Expected to work, no dated test recorded.** [`examples/claude-desktop/`](../../examples/claude-desktop/); [log](../07-reference/CLIENT-VERIFICATION.md#claude-desktop) |
 | Cursor | stdio | none needed | **Expected to work, no dated test recorded.** [`examples/cursor/`](../../examples/cursor/); [log](../07-reference/CLIENT-VERIFICATION.md#cursor) |
 | Any stdio client | stdio | none needed | **Expected to work.** [`examples/generic-stdio/`](../../examples/generic-stdio/); no credential, no port; the flagship path |
-| A hosted connector, token | Streamable HTTP | bearer | **Expected to work.** [`examples/hosted/`](../../examples/hosted/); exercised over real HTTP by `tn-mcp-remote`'s `edge.rs`. Vendor pages read on 2026-12-19: Claude's custom connector accepts an API key sent as a bearer header; ChatGPT's page is unclear; the other families were not read ([findings](../07-reference/HOSTED-CLIENT-CREDENTIALS.md)) |
+| A hosted connector, token | Streamable HTTP | bearer | **Expected to work.** [`examples/hosted/`](../../examples/hosted/); exercised over real HTTP by `tn-mcp-remote`'s `edge.rs`. Vendor pages read on 2026-12-19 and 2026-12-20: Claude's custom connector and Mistral's Le Chat accept a bearer credential; ChatGPT, Copilot Studio and Perplexity's custom connectors are unclear; Gemini Enterprise is not established; the others were not read ([findings](../07-reference/HOSTED-CLIENT-CREDENTIALS.md)) |
 | A hosted connector, no auth | Streamable HTTP | none | **Cannot connect, not targeted.** Public mode was removed before the first release; the server answers `401` without a bearer token |
 | A client requiring OAuth 2.1 | Streamable HTTP | OAuth | **Not supported, not targeted.** See below |
 | A deep-research client | either | either | **Expected to work.** [`examples/generic-stdio/`](../../examples/generic-stdio/), [`examples/hosted/`](../../examples/hosted/); every server offers `search` and `fetch` with the single string argument that contract fixes |
@@ -853,6 +853,13 @@ does not say what replaces the tool (fails), a removal that was never deprecated
 with an entry), an argument removed, retyped or made required (needs a `Breaking` entry), and no
 earlier release (SKIPPED, exit 3). The release workflow itself has not run on a hosted runner (#55);
 the rehearsal is of the script the workflow calls.
+
+### One change held for the next major version
+
+Each single-portal program advertises the whole `portal` enumeration in its input schemas,
+although it serves one portal. Narrowing the enumeration to that portal narrows an input
+field's type, which the table above makes a major change, so it waits for the next major
+version (#451, item 93-6).
 
 ## Verifying a build
 
