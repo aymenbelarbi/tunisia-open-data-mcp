@@ -1,0 +1,27 @@
+// title: How find_transport_stops answers
+// alt: find_transport_stops reads the five pinned stop resources. If the portal does not answer, the call fails with portal_unavailable. Otherwise the rows with no usable name or coordinates are dropped and counted, and the merged listing is held for a short time, unless a resource did not answer. The tool then answers either by name substring or by distance from a point, and the result carries a caveat for the dropped rows.
+digraph transport_stop_lookup {
+  // @style
+  rankdir=TB;
+  nodesep="0.3";
+
+  tool   [kind=step label=<<code>find_transport_stops</code>>];
+  read   [kind=step label=<Read the five pinned<BR/>stop resources>];
+  fail   [kind=stop label=<<B>portal_unavailable</B><BR/><small>the call fails</small>>];
+  clean  [kind=step label=<Drop and count rows with no<BR/>usable name or coordinates>];
+  hold   [kind=store label=<Merged listing<BR/><small>held, unless a resource<BR/>did not answer</small>>];
+  ask    [kind=decision label=<Name or point?>];
+  name   [kind=step label=<Match the name<BR/>as a substring>];
+  dist   [kind=step label=<Measure the distance<BR/>from the point>];
+  res    [kind=ok label=<<B>Stops</B><BR/><small>with a caveat for dropped rows</small>>];
+
+  tool -> read;
+  read -> fail [kind=no label="no answer"];
+  read -> clean;
+  clean -> hold;
+  hold -> ask;
+  ask -> name [label="name"];
+  ask -> dist [label="point"];
+  name -> res;
+  dist -> res;
+}

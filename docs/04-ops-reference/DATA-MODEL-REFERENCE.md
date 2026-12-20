@@ -1,22 +1,30 @@
 # Data Model Reference
 
-## Purpose
-This document summarizes the canonical data shapes used across the family.
+This page describes the shapes that tool results use, for a contributor writing a client or a
+tool: the CKAN and INS shapes the portals return, the types the servers build from them, and the
+envelope that wraps every result.
 
-## CKAN generic models
-- Package
-- Resource
-- Organization
-- Group
-- Tag
-- DatastoreSearchResult
-- DatastoreField
+![A result envelope holds four parts: data, source, caveats and warnings. The source holds the portal, the URL, the time the data was retrieved and the terms. The terms hold the producer, the licence as published, the source's update date, the register ids and whether this product derived the result. The warnings repeat the caveats as sentences.](../assets/diagrams/result-envelope.svg)
+
+## Contents
+
+- [What CKAN portals return](#what-ckan-portals-return)
+- [What the INS portal returns](#what-the-ins-portal-returns)
+- [Domain models, as built](#domain-models-as-built)
+- [Models specified and not built](#models-specified-and-not-built)
+- [Every result carries an envelope](#every-result-carries-an-envelope)
+- [Tabular file models](#tabular-file-models)
+- [Normalization principle](#normalization-principle)
+
+## What CKAN portals return
+
+The generic CKAN models are `Package`, `Resource`, `Organization`, `Group`, `Tag`,
+`DatastoreSearchResult` and `DatastoreField`.
 
 ### Non-vanilla package fields (verified 2026-08-01)
 
-`catalog.data.gov.tn` runs `ckanext-scheming`, so packages carry fields beyond the CKAN
-base schema. These are an asset, not noise — they enable spatial and temporal filtering
-that plain CKAN search cannot express:
+`catalog.data.gov.tn` runs `ckanext-scheming`, so packages carry fields beyond the CKAN base
+schema. They allow spatial and temporal filtering that plain CKAN search cannot express:
 
 ```
 spatial_geoLevel  spatial_geoName  spatial_locationType  spatial_locationValue
@@ -24,37 +32,35 @@ temporal_startDate  temporal_endDate  temporal_frequency
 rating  ratings_count  reuses_list  national_theme
 ```
 
-**Bilingual content lives in flat sibling fields, not language dicts:**
+Bilingual content lives in flat sibling fields, not language dicts:
 
 ```
 title_ar  notes_ar  tag_string_ar  tag_string_fr
 ```
 
-Although `ckanext-fluent` is installed, `title` and `notes` are **plain strings** across
-all sampled packages and `title_translated` / `notes_translated` are null. Model them as
-`String`, not `HashMap<String, String>`.
+`ckanext-fluent` is installed, but `title` and `notes` are plain strings across all sampled
+packages and `title_translated` and `notes_translated` are null. Model them as `String`, not
+`HashMap<String, String>`.
 
-**`national_theme` must not be modelled as a usable facet.** Its values are raw UUIDs plus
-literal test data (`ntheme_test` on 151 datasets, `AAAAX-BBBBX-00015`, comma-joined
-multi-values). Theme navigation uses `group_list`.
+Do not model `national_theme` as a usable facet. Its values are raw UUIDs plus literal test data
+(`ntheme_test` on 151 datasets, `AAAAX-BBBBX-00015`, comma-joined multi-values). Theme
+navigation uses `group_list`.
 
 ### DataStore field typing varies by portal
-- agridata climate tables are long-format (`_id, Date, nom_ar, nom_fr, unite, valeur`)
-  with **all values typed `text`** — numbers must be parsed from strings.
+
+- agridata climate tables are long-format (`_id, Date, nom_ar, nom_fr, unite, valeur`) with all
+  values typed `text`, so numbers must be parsed from strings.
 - openculture tables are better typed (numeric years and counts).
-- data.gov.tn returns mixed `timestamp` / `numeric` / `text`.
+- data.gov.tn returns mixed `timestamp`, `numeric` and `text`.
 
-Do not assume DataStore types are meaningful; carry the declared type and the raw value.
+Do not assume DataStore types are meaningful. Carry the declared type and the raw value.
 
-## INS models
-- StatisticalCube
-- DimensionElement
-- Observation
-- Coverage
-- Attribution
-- DataResponse
+## What the INS portal returns
 
-### Verified INS wire shape (`GetStructure`, 2026-08-01)
+The INS shapes are `StatisticalCube`, `DimensionElement`, `Observation`, `Coverage`,
+`Attribution` and `DataResponse`.
+
+### The `GetStructure` response (verified 2026-08-01)
 
 ```xml
 <Structure Status="Success">
@@ -68,41 +74,41 @@ Do not assume DataStore types are meaningful; carry the declared type and the ra
       <Period><StartYear>…</StartYear><FinishYear>…</FinishYear></Period>
 ```
 
-**78 cubes** (on 2026-08-01). Ids are `C_NSO` plus 77 `OBJ<digits>`. Dimension ids are either shared
-(`UNITS`, `RDS_DICT_INDICATORS_NSO`, `RDS_DICT_REGIONS_NSO`) or per-cube (`OBJ<digits>`).
-Elements are bare integers. `Attribution` is mandatory on every data-bearing response; it is
-enforced where a series is built (`AttributedSeries::build`) and by the schema test
-`no_tool_can_emit_an_observation_without_attribution`, not by the type of an observation.
+The portal lists 78 cubes (on 2026-08-01). Their ids are `C_NSO` plus 77 `OBJ<digits>`.
+Dimension ids are either shared (`UNITS`, `RDS_DICT_INDICATORS_NSO`, `RDS_DICT_REGIONS_NSO`) or
+per-cube (`OBJ<digits>`). Elements are bare integers.
 
-`GetData` is **mapped** (2026-08-03), from the schema the portal publishes at
-`http://dataportal.ins.tn/en/Api`. The request is a `<QueryMessage SourceId='…'>` carrying
-a `<Period From To Frequency>` and a `<DataWhere>` of `<Dimension Id><Element>` pairs;
-note that `SourceId` is an *attribute* here but a *child element* for
-`GetDimensionElements`. The response is a `<Series State="Success">` of `<Set>` elements,
-each carrying `Period`, `UNITS` and one attribute per dimension, with the value as text:
+`Attribution` is mandatory on every data-bearing response. `AttributedSeries::build` enforces it
+where a series is built, and the schema test `no_tool_can_emit_an_observation_without_attribution`
+checks it. The type of an observation does not carry it.
+
+### The `GetData` request and response (mapped 2026-08-03)
+
+`GetData` is mapped from the schema the portal publishes at `http://dataportal.ins.tn/en/Api`.
+The request is a `<QueryMessage SourceId='…'>` carrying a `<Period From To Frequency>` and a
+`<DataWhere>` of `<Dimension Id><Element>` pairs. `SourceId` is an attribute here and a child
+element for `GetDimensionElements`.
+
+The response is a `<Series State="Success">` of `<Set>` elements. Each carries `Period`, `UNITS`
+and one attribute per dimension, with the value as text:
 
 ```xml
 <Set Period="YEARS:2000" UNITS="1"
      RDS_DICT_INDICATORS_NSO="27523489" RDS_DICT_REGIONS_NSO="0">9031580.0000000000</Set>
 ```
 
-Two consequences for the model. `Attribution` is mandatory on every data-bearing response,
-so `AttributedSeries::build` is the only constructor and an observation cannot exist
-without it. And an unrecognised `<Dimension Id>` is dropped rather than rejected, so
-the indicator and region dimensions are resolved from the cube, and any other dimension id
-a caller names in `filters` is checked against the cube's declared dimensions by
-`Selection::validate_against` and refused if unknown — see
+Two consequences follow for the model. `AttributedSeries::build` is the only constructor, so an
+observation cannot exist without its `Attribution`. And the portal drops an unrecognised
+`<Dimension Id>` instead of rejecting it, so the indicator and region dimensions are resolved
+from the cube. Any other dimension id a caller names in `filters` is checked against the cube's
+declared dimensions by `Selection::validate_against` and refused if unknown. See
 [`KNOWN-LIMITATIONS.md`](./KNOWN-LIMITATIONS.md).
 
 ## Domain models, as built
 
-This section named nine model types before any of them existed. Six were built under
-different names, two were **deliberately not built**, and one turned out to be two types.
-What follows is the tree, as of 2026-12-18.
-
-Every one of these is returned inside a `ResultEnvelope<T>` — never bare, except the generic
-`search` and `fetch` documents below — so a caller always gets provenance and caveats
-alongside the data.
+The tree below is current as of 2026-12-18. Every model is returned inside a `ResultEnvelope<T>`,
+never bare, except the generic `search` and `fetch` documents. A caller therefore always gets
+provenance and caveats alongside the data.
 
 | Model | Type, and where it lives | Tools returning it |
 |---|---|---|
@@ -114,7 +120,7 @@ alongside the data.
 | A dataset, summarised | `catalog::DatasetSummary`, in `catalog::SearchResults` | `search_tunisian_open_data` |
 | A dataset, in full | `server::DatasetDetail` | `get_dataset_metadata` |
 | A resource's columns | `server::ResourceSchema` | `get_resource_schema` |
-| Rows from the DataStore | `rows::QueryResult`, whose `QueryOutcome` is `Rows` **or** `NotQueryable` | `query_tabular_dataset` |
+| Rows from the DataStore | `rows::QueryResult`, whose `QueryOutcome` is `Rows` or `NotQueryable` | `query_tabular_dataset` |
 | Rows from a file | `rows::TabularResult` | `read_tabular_resource` |
 | Pages from a PDF | `rows::PdfResult` | `read_pdf_resource` |
 | An agency inventory | `tn_html_crawl::InventoryTable`, and the list of them as `WorkbookList` | `read_environment_inventory`, `list_environment_inventories` |
@@ -125,51 +131,59 @@ alongside the data.
 | An INS indicator | `server::IndicatorMatch`, in `IndicatorSearch` | `search_ins_indicators` |
 | An INS cube | `server::CubeSummary` / `CubeDetail` | `list_ins_cubes`, `describe_ins_cube` |
 
-### Three of the specified models were not built, on purpose
+## Models specified and not built
 
-- **`CropProductionRecord` and `WaterResourceRecord`.** MCP-02 § 5 specified normalised
-  records. A survey of every DataStore resource matching those subjects found **309
-  distinct schemas across 360 resources**, with the crop and the unit written into column
-  *names* (`Production lait bovin (tonne)`) and several tables pivoted with years as
-  columns. A normalised record would need 309 mappings, most covering one resource, and
-  would silently drop whatever it failed to map. `DataTable` says which tables are
-  queryable and what columns they carry instead — one extra round trip, no invented
-  taxonomy. See [`agri.rs`](../../crates/tn-ckan-server/src/agri.rs).
-- **`CulturalInstitution` and `CulturalEvent` are one type.** Both are a name, a point, an
-  optional venue and category, and a source dataset. Two structs would have been two
-  copies of the same DMS parsing, Tunisia bounds check and haversine ordering.
-- **`EnergyBalanceRecord`, `MiningProductionRecord`, `UsefulAddress`** were specified for
-  MCP-08, whose portal is down: HTTP 503 on every path since 2026-08-17, cause not
-  observable (it showed a Drupal 7 database failure before that). Not modelled until it
-  returns.
+Three groups of specified models do not exist, each for its own reason.
 
-### Every result carries an envelope
+`CropProductionRecord` and `WaterResourceRecord` were specified as normalised records in MCP-02
+§ 5. A survey of every DataStore resource matching those subjects found 309 distinct schemas
+across 360 resources. The crop and the unit are written into column names
+(`Production lait bovin (tonne)`) and several tables are pivoted with years as columns. A
+normalised record would need 309 mappings, most covering one resource, and would silently drop
+whatever it failed to map. `DataTable` says which tables are queryable and what columns they
+carry. That costs one extra round trip and invents no taxonomy. See
+[`agri.rs`](../../crates/tn-ckan-server/src/agri.rs).
 
-`ResultEnvelope<T>` (`tn-mcp-common`) is `data`, `source`, `caveats` and `warnings`. `source`
-(`Provenance`) holds the portal, the URL, the time the data was retrieved and `terms`: the
-producer, the licence as published, the source's update date and the register ids of the sources
-behind the result and whether this product derived it ([`reuse-conditions-register.md`](../07-reference/reuse-conditions-register.md)).
-Construct it with `for_portal(data, portal, url, at)`, which takes the source URL as a
-required argument — `list_portals` alone uses `for_server`, because its answer is a
-measurement this process took rather than a document it read.
-`tests/conformance/tests/provenance.rs` enforces both.
+`CulturalInstitution` and `CulturalEvent` are one type. Both are a name, a point, an optional
+venue and category, and a source dataset. Two structs would hold two copies of the same DMS
+parsing, Tunisia bounds check and haversine ordering.
 
-`warnings` duplicates `caveats` as sentences on purpose: the structured form is for code,
-and the prose is what a model actually reads.
+`EnergyBalanceRecord`, `MiningProductionRecord` and `UsefulAddress` were specified for MCP-08,
+whose portal is down: HTTP 503 on every path since 2026-08-17, cause not observable (it showed a
+Drupal 7 database failure before that). They are not modelled until the portal returns.
+
+## Every result carries an envelope
+
+`ResultEnvelope<T>` (`tn-mcp-common`) has four parts: `data`, `source`, `caveats` and `warnings`.
+
+`source` is a `Provenance`. It holds the portal, the URL, the time the data was retrieved and
+`terms`: the producer, the licence as published, the source's update date, the register ids of
+the sources behind the result and whether this product derived it
+([`reuse-conditions-register.md`](../07-reference/reuse-conditions-register.md)).
+
+Construct the envelope with `for_portal(data, portal, url, at)`, which takes the source URL as a
+required argument. Only `list_portals` uses `for_server`, because its answer is a measurement
+this process took and not a document it read. `tests/conformance/tests/provenance.rs` enforces
+both.
+
+`warnings` repeats `caveats` as sentences on purpose. The structured form is for code, and the
+prose is what a model reads.
 
 ## Tabular file models
 
-Because only 3.7% of national-catalog resources are DataStore-queryable and the rest are
-XLSX/CSV/XLS, the shared `tabular` crate contributes its own core types:
+Only 3.7% of national-catalog resources are DataStore-queryable. The rest are XLSX, CSV or XLS
+files, so the shared `tabular` crate defines its own core types:
 
-- `TabularTable` — column names, inferred types, rows, total row count
-- `ColumnType` — inferred, alongside the raw string value
-- `HeaderConfidence` — header detection is heuristic and must be reportable as low
+- `TabularTable`: column names, inferred types, rows and the total row count.
+- `ColumnType`: the inferred type, kept alongside the raw string value.
+- `HeaderConfidence`: header detection is heuristic, so a low confidence must be reportable.
 
 ## Normalization principle
-Keep raw source fields available in generic payloads, and expose normalized fields only
-after mapping is confirmed. Where upstream data is known-malformed — transport's
-`taxis-collectifs` header row became a column name — normalization must degrade visibly
-rather than silently emitting garbage.
 
-How numbers, dates, time zone, units and currency in those values are read: [`value-conventions.md`](../07-reference/value-conventions.md).
+Keep raw source fields available in generic payloads, and expose normalized fields only after
+the mapping is confirmed. Where upstream data is known to be malformed, normalization must
+degrade visibly and never emit garbage silently. An example is transport's `taxis-collectifs`,
+whose header row became a column name.
+
+How numbers, dates, time zone, units and currency in those values are read:
+[`value-conventions.md`](../07-reference/value-conventions.md).

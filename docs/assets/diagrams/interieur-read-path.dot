@@ -1,0 +1,26 @@
+// title: How tn-interieur-mcp reads the Interior portal
+// alt: The assistant calls a tool of tn-interieur-mcp. The tool reads the crawled index or a dataset page from the cache. When the cache has nothing fresh, the crawler fetches the page from opendata.interieur.gov.tn with a GET request through the HTTP client, which checks the allowlist, limits the rate and retries with backoff. The crawler parses the HTML and refuses a page that is the home page instead of the dataset.
+digraph interieur_read_path {
+  // @style
+  rankdir=TB;
+  ranksep="0.5";
+  nodesep="0.25";
+
+  you    [kind=actor label=<<B>Assistant</B>>];
+  tool   [kind=program label=<<code>tn-interieur-mcp</code>>];
+  cache  [kind=store label=<<code>tn-cache</code><BR/><small>crawled index,<BR/>dataset pages</small>>];
+  fresh  [kind=decision label=<Fresh entry<BR/>in the cache?>];
+  crawl  [kind=step label=<<code>tn-html-crawl</code><BR/><small>GET, parse the HTML</small>>];
+  http   [kind=step label=<<code>tn-http</code><BR/><small>allowlist, rate limit,<BR/>retry with backoff</small>>];
+  portal [kind=portal label=<<B>Interior portal</B><BR/><small>opendata.interieur.gov.tn</small>>];
+  stop   [kind=stop label=<<B>Error</B><BR/><small>home page returned<BR/>for an unknown slug</small>>];
+
+  you -> tool -> fresh;
+  fresh -> cache [label="yes"];
+  fresh -> crawl [kind=no label="no"];
+  crawl -> http -> portal;
+  portal -> crawl [kind=back];
+  crawl -> stop [kind=no];
+  crawl -> cache;
+  cache -> tool [kind=back];
+}

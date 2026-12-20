@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:55afae1c50832c08c395261f460011a33248bc67a0bf2bacbaef22d7782570fa" width="517pt" height="439pt"
+ viewBox="0.00 0.00 516.57 439.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">The weekly check on the registre</title>
+<desc id="d">Once a week the check asks registre.data.gov.tn for the inventory, with and without status=open. If the host does not answer, which happens most weeks, the week is skipped and proves nothing. If it answers with a page the check cannot read, the check fails. If it answers, the check fails when any entry is open or when the inventory nears fifty entries, because that fires the reopening condition. Otherwise the register stays unbuilt.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 421)">
+<rect x="-17.50" y="-420.50" width="515.57" height="438.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M161.57,-403C161.57,-403 19.57,-403 19.57,-403 13.57,-403 7.57,-397 7.57,-391 7.57,-391 7.57,-379 7.57,-379 7.57,-373 13.57,-367 19.57,-367 19.57,-367 161.57,-367 161.57,-367 167.57,-367 173.57,-373 173.57,-379 173.57,-379 173.57,-391 173.57,-391 173.57,-397 167.57,-403 161.57,-403"/>
+<text text-anchor="start" x="41.07" y="-387.7" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Ask for the inventory</text>
+<text text-anchor="start" x="19.57" y="-377.5" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">with and without </text>
+<text text-anchor="start" x="88.57" y="-377.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#475569">?status=open</text>
+</g>
+<g id="node2" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="90.57,-326 -0.07,-308 90.57,-290 181.2,-308 90.57,-326"/>
+<text text-anchor="start" x="34.57" y="-305.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Does the host answer?</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M90.57,-366.98C90.57,-357.08 90.57,-344.43 90.57,-333.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="93.02,-333.21 90.57,-326.21 88.12,-333.21 93.02,-333.21"/>
+</g>
+<g id="node3" class="node">
+<text text-anchor="start" x="41.07" y="-216.5" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="10.00" fill="#475569">Week skipped</text>
+<text text-anchor="start" x="43.07" y="-207.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">proves nothing</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M87.53,-290.55C84.38,-273.52 79.5,-247.12 76.42,-230.46"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="78.83,-230 75.15,-223.56 74.01,-230.89 78.83,-230"/>
+<text text-anchor="middle" x="90.07" y="-262.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="node4" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="215.57,-240 124.57,-214 215.57,-188 306.57,-214 215.57,-240"/>
+<text text-anchor="start" x="180.57" y="-217.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Can the check</text>
+<text text-anchor="start" x="173.07" y="-205.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">read the answer?</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M109.01,-293.43C129.05,-278.68 161.37,-254.89 185.17,-237.38"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="186.84,-239.19 191.02,-233.07 183.93,-235.24 186.84,-239.19"/>
+<text text-anchor="middle" x="161.07" y="-262.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node5" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M188.57,-130C188.57,-130 130.57,-130 130.57,-130 124.57,-130 118.57,-124 118.57,-118 118.57,-118 118.57,-106 118.57,-106 118.57,-100 124.57,-94 130.57,-94 130.57,-94 188.57,-94 188.57,-94 194.57,-94 200.57,-100 200.57,-106 200.57,-106 200.57,-118 200.57,-118 200.57,-124 194.57,-130 188.57,-130"/>
+<text text-anchor="start" x="130.57" y="-114.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Check fails</text>
+<text text-anchor="start" x="134.07" y="-104.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">fix the check</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M203.42,-191.3C194.33,-175.07 181.92,-152.92 172.62,-136.31"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="174.66,-134.93 169.1,-130.02 170.38,-137.32 174.66,-134.93"/>
+<text text-anchor="middle" x="195.07" y="-160.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="node6" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="349.57,-138 218.57,-112 349.57,-86 480.57,-112 349.57,-138"/>
+<text text-anchor="start" x="311.57" y="-115.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Any entry open,</text>
+<text text-anchor="start" x="287.07" y="-103.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">or the inventory near fifty?</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M239.83,-194.89C261.39,-178.81 293.07,-155.16 316.85,-137.41"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="318.58,-139.18 322.72,-133.03 315.65,-135.26 318.58,-139.18"/>
+<text text-anchor="middle" x="295.07" y="-160.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node7" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M345.07,-36C345.07,-36 208.07,-36 208.07,-36 202.07,-36 196.07,-30 196.07,-24 196.07,-24 196.07,-12 196.07,-12 196.07,-6 202.07,0 208.07,0 208.07,0 345.07,0 345.07,0 351.07,0 357.07,-6 357.07,-12 357.07,-12 357.07,-24 357.07,-24 357.07,-30 351.07,-36 345.07,-36"/>
+<text text-anchor="start" x="208.07" y="-20.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Reopening condition fired</text>
+<text text-anchor="start" x="235.57" y="-10.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">re&#45;read the decision</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M332.27,-89.2C320.88,-74.84 306,-56.09 294.49,-41.58"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="296.37,-40.01 290.1,-36.05 292.53,-43.06 296.37,-40.01"/>
+<text text-anchor="middle" x="321.07" y="-58.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">yes</text>
+</g>
+<g id="node8" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M457.57,-36C457.57,-36 387.57,-36 387.57,-36 381.57,-36 375.57,-30 375.57,-24 375.57,-24 375.57,-12 375.57,-12 375.57,-6 381.57,0 387.57,0 387.57,0 457.57,0 457.57,0 463.57,0 469.57,-6 469.57,-12 469.57,-12 469.57,-24 469.57,-24 469.57,-30 463.57,-36 457.57,-36"/>
+<text text-anchor="start" x="387.57" y="-16.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Stays unbuilt</text>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M366.87,-89.2C378.26,-74.84 393.13,-56.09 404.65,-41.58"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="406.61,-43.06 409.04,-36.05 402.77,-40.01 406.61,-43.06"/>
+<text text-anchor="middle" x="398.07" y="-58.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">no</text>
+</g>
+</g>
+</svg>

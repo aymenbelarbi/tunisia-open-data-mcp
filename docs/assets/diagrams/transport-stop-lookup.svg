@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:f0c0a9e69c523df897a7d4ad423767261f7e4ad60655a3be41caa4c956d67737" width="393pt" height="572pt"
+ viewBox="0.00 0.00 393.00 572.38" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">How find_transport_stops answers</title>
+<desc id="d">find_transport_stops reads the five pinned stop resources. If the portal does not answer, the call fails with portal_unavailable. Otherwise the rows with no usable name or coordinates are dropped and counted, and the merged listing is held for a short time, unless a resource did not answer. The tool then answers either by name substring or by distance from a point, and the result carries a caveat for the dropped rows.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 554.38)">
+<rect x="-17.50" y="-553.88" width="392.00" height="571.38" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M151,-536.38C151,-536.38 30,-536.38 30,-536.38 24,-536.38 18,-530.38 18,-524.38 18,-524.38 18,-512.38 18,-512.38 18,-506.38 24,-500.38 30,-500.38 30,-500.38 151,-500.38 151,-500.38 157,-500.38 163,-506.38 163,-512.38 163,-512.38 163,-524.38 163,-524.38 163,-530.38 157,-536.38 151,-536.38"/>
+<text text-anchor="start" x="30" y="-515.88" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">find_transport_stops</text>
+</g>
+<g id="node2" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M140.5,-459.38C140.5,-459.38 40.5,-459.38 40.5,-459.38 34.5,-459.38 28.5,-453.38 28.5,-447.38 28.5,-447.38 28.5,-435.38 28.5,-435.38 28.5,-429.38 34.5,-423.38 40.5,-423.38 40.5,-423.38 140.5,-423.38 140.5,-423.38 146.5,-423.38 152.5,-429.38 152.5,-435.38 152.5,-435.38 152.5,-447.38 152.5,-447.38 152.5,-453.38 146.5,-459.38 140.5,-459.38"/>
+<text text-anchor="start" x="40.5" y="-444.57" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Read the five pinned</text>
+<text text-anchor="start" x="55" y="-432.57" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">stop resources</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M90.5,-500.36C90.5,-490.45 90.5,-477.8 90.5,-466.85"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="92.95,-466.59 90.5,-459.59 88.05,-466.59 92.95,-466.59"/>
+</g>
+<g id="node3" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M109,-373.38C109,-373.38 12,-373.38 12,-373.38 6,-373.38 0,-367.38 0,-361.38 0,-361.38 0,-349.38 0,-349.38 0,-343.38 6,-337.38 12,-337.38 12,-337.38 109,-337.38 109,-337.38 115,-337.38 121,-343.38 121,-349.38 121,-349.38 121,-361.38 121,-361.38 121,-367.38 115,-373.38 109,-373.38"/>
+<text text-anchor="start" x="12" y="-357.57" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">portal_unavailable</text>
+<text text-anchor="start" x="36" y="-348.18" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the call fails</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M84.28,-422.97C79.87,-410.61 73.89,-393.87 69.03,-380.26"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="71.27,-379.24 66.61,-373.47 66.65,-380.89 71.27,-379.24"/>
+<text text-anchor="middle" x="98" y="-396.18" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no answer</text>
+</g>
+<g id="node4" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M294,-373.38C294,-373.38 155,-373.38 155,-373.38 149,-373.38 143,-367.38 143,-361.38 143,-361.38 143,-349.38 143,-349.38 143,-343.38 149,-337.38 155,-337.38 155,-337.38 294,-337.38 294,-337.38 300,-337.38 306,-343.38 306,-349.38 306,-349.38 306,-361.38 306,-361.38 306,-367.38 300,-373.38 294,-373.38"/>
+<text text-anchor="start" x="155" y="-358.57" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Drop and count rows with no</text>
+<text text-anchor="start" x="158" y="-346.57" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">usable name or coordinates</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M117.94,-423.17C139.08,-409.92 168.4,-391.54 190.93,-377.42"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="192.47,-379.35 197.1,-373.55 189.86,-375.2 192.47,-379.35"/>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#64748b" stroke-width="1.2" d="M284.5,-291.4C284.5,-294.25 257.61,-296.56 224.5,-296.56 191.39,-296.56 164.5,-294.25 164.5,-291.4 164.5,-291.4 164.5,-244.97 164.5,-244.97 164.5,-242.12 191.39,-239.81 224.5,-239.81 257.61,-239.81 284.5,-242.12 284.5,-244.97 284.5,-244.97 284.5,-291.4 284.5,-291.4"/>
+<path fill="none" stroke="#64748b" stroke-width="1.2" d="M284.5,-291.4C284.5,-288.56 257.61,-286.25 224.5,-286.25 191.39,-286.25 164.5,-288.56 164.5,-291.4"/>
+<text text-anchor="start" x="191" y="-274.89" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Merged listing</text>
+<text text-anchor="start" x="176.5" y="-265.49" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">held, unless a resource</text>
+<text text-anchor="start" x="194" y="-256.49" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">did not answer</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M224.5,-337.14C224.5,-327.47 224.5,-315.07 224.5,-303.52"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="226.95,-303.46 224.5,-296.46 222.05,-303.46 226.95,-303.46"/>
+</g>
+<g id="node6" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="224.5,-199 162.16,-181 224.5,-163 286.84,-181 224.5,-199"/>
+<text text-anchor="start" x="187" y="-178.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Name or point?</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M224.5,-239.76C224.5,-229.04 224.5,-216.84 224.5,-206.42"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="226.95,-206.2 224.5,-199.2 222.05,-206.2 226.95,-206.2"/>
+</g>
+<g id="node7" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M195.5,-113C195.5,-113 117.5,-113 117.5,-113 111.5,-113 105.5,-107 105.5,-101 105.5,-101 105.5,-89 105.5,-89 105.5,-83 111.5,-77 117.5,-77 117.5,-77 195.5,-77 195.5,-77 201.5,-77 207.5,-83 207.5,-89 207.5,-89 207.5,-101 207.5,-101 207.5,-107 201.5,-113 195.5,-113"/>
+<text text-anchor="start" x="117.5" y="-98.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Match the name</text>
+<text text-anchor="start" x="123" y="-86.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">as a substring</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M213.27,-166.13C202.88,-153.29 187.24,-133.97 175,-118.86"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="176.64,-116.99 170.33,-113.09 172.83,-120.07 176.64,-116.99"/>
+<text text-anchor="middle" x="205.5" y="-135.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">name</text>
+</g>
+<g id="node8" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M345,-113C345,-113 242,-113 242,-113 236,-113 230,-107 230,-101 230,-101 230,-89 230,-89 230,-83 236,-77 242,-77 242,-77 345,-77 345,-77 351,-77 357,-83 357,-89 357,-89 357,-101 357,-101 357,-107 351,-113 345,-113"/>
+<text text-anchor="start" x="242" y="-98.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Measure the distance</text>
+<text text-anchor="start" x="260" y="-86.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">from the point</text>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M235.89,-166.13C246.44,-153.29 262.31,-133.97 274.72,-118.86"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="276.91,-120.05 279.46,-113.09 273.13,-116.94 276.91,-120.05"/>
+<text text-anchor="middle" x="271" y="-135.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">point</text>
+</g>
+<g id="node9" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M287,-36C287,-36 162,-36 162,-36 156,-36 150,-30 150,-24 150,-24 150,-12 150,-12 150,-6 156,0 162,0 162,0 287,0 287,0 293,0 299,-6 299,-12 299,-12 299,-24 299,-24 299,-30 293,-36 287,-36"/>
+<text text-anchor="start" x="209" y="-20.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Stops</text>
+<text text-anchor="start" x="162" y="-10.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">with a caveat for dropped rows</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M171.93,-76.98C181.43,-66.51 193.71,-52.96 204.02,-41.59"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="206.01,-43.04 208.9,-36.21 202.38,-39.75 206.01,-43.04"/>
+</g>
+<g id="edge9" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M277.84,-76.98C268.21,-66.51 255.74,-52.96 245.28,-41.59"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="246.88,-39.7 240.33,-36.21 243.27,-43.02 246.88,-39.7"/>
+</g>
+</g>
+</svg>

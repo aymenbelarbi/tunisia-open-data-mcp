@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:7740633e65cbf6222e9f3affb5b1f40aea4a2a93165eae461d38fdad4c8cabb7" width="324pt" height="481pt"
+ viewBox="0.00 0.00 324.00 481.38" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">How the culture tools build a place listing</title>
+<desc id="d">find_cultural_sites and find_cultural_events read the resources pinned in openculture.toml. Each row is placed using the map: a fallback name column and degrees-minutes-seconds coordinates are read. Rows with no usable name, no usable coordinates or coordinates outside Tunisia are dropped and counted in a caveat. The merged listing is held for a short time, unless a resource did not answer, and the answer carries the dataset each row came from.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 463.38)">
+<rect x="-17.50" y="-462.88" width="323.00" height="480.38" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M133,-443.38C133,-443.38 12,-443.38 12,-443.38 6,-443.38 0,-437.38 0,-431.38 0,-431.38 0,-419.38 0,-419.38 0,-413.38 6,-407.38 12,-407.38 12,-407.38 133,-407.38 133,-407.38 139,-407.38 145,-413.38 145,-419.38 145,-419.38 145,-431.38 145,-431.38 145,-437.38 139,-443.38 133,-443.38"/>
+<text text-anchor="start" x="15" y="-428.38" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">find_cultural_sites</text>
+<text text-anchor="start" x="12" y="-417.38" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">find_cultural_events</text>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M214.5,-365.38C214.5,-365.38 84.5,-365.38 84.5,-365.38 78.5,-365.38 72.5,-359.38 72.5,-353.38 72.5,-353.38 72.5,-341.38 72.5,-341.38 72.5,-335.38 78.5,-329.38 84.5,-329.38 84.5,-329.38 214.5,-329.38 214.5,-329.38 220.5,-329.38 226.5,-335.38 226.5,-341.38 226.5,-341.38 226.5,-353.38 226.5,-353.38 226.5,-359.38 220.5,-365.38 214.5,-365.38"/>
+<text text-anchor="start" x="84.5" y="-344.57" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Read the pinned resources</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M89.97,-407.13C100.9,-396.34 115.09,-382.34 126.87,-370.71"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="128.84,-372.21 132.1,-365.55 125.39,-368.73 128.84,-372.21"/>
+</g>
+<g id="node2" class="node">
+<polygon fill="#ffffff" stroke="#64748b" stroke-width="1.2" points="282,-445.38 167,-445.38 167,-405.38 288,-405.38 288,-439.38 282,-445.38"/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="282,-445.38 282,-439.38 "/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="288,-439.38 282,-439.38 "/>
+<text text-anchor="start" x="179" y="-432.38" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">openculture.toml</text>
+<text text-anchor="start" x="184" y="-423.18" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the pinned resources</text>
+<text text-anchor="start" x="191" y="-414.18" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">and their columns</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M207.82,-405.2C196.94,-394.6 183.37,-381.38 172.07,-370.36"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="173.77,-368.6 167.05,-365.47 170.35,-372.11 173.77,-368.6"/>
+</g>
+<g id="node4" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M203,-289.38C203,-289.38 96,-289.38 96,-289.38 90,-289.38 84,-283.38 84,-277.38 84,-277.38 84,-260.38 84,-260.38 84,-254.38 90,-248.38 96,-248.38 96,-248.38 203,-248.38 203,-248.38 209,-248.38 215,-254.38 215,-260.38 215,-260.38 215,-277.38 215,-277.38 215,-283.38 209,-289.38 203,-289.38"/>
+<text text-anchor="start" x="112" y="-275.57" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Place each row</text>
+<text text-anchor="start" x="103.5" y="-266.18" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">fallback name column,</text>
+<text text-anchor="start" x="96" y="-257.18" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">degrees&#45;minutes&#45;seconds</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M149.5,-329.02C149.5,-319.49 149.5,-307.47 149.5,-296.75"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="151.95,-296.59 149.5,-289.59 147.05,-296.59 151.95,-296.59"/>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M244,-208.38C244,-208.38 55,-208.38 55,-208.38 49,-208.38 43,-202.38 43,-196.38 43,-196.38 43,-184.38 43,-184.38 43,-178.38 49,-172.38 55,-172.38 55,-172.38 244,-172.38 244,-172.38 250,-172.38 256,-178.38 256,-184.38 256,-184.38 256,-196.38 256,-196.38 256,-202.38 250,-208.38 244,-208.38"/>
+<text text-anchor="start" x="63" y="-193.57" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Drop and count rows with no usable</text>
+<text text-anchor="start" x="55" y="-181.57" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">name or coordinates, or outside Tunisia</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M149.5,-248.17C149.5,-238.27 149.5,-226.18 149.5,-215.7"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="151.95,-215.41 149.5,-208.41 147.05,-215.41 151.95,-215.41"/>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#64748b" stroke-width="1.2" d="M209.5,-127.4C209.5,-130.25 182.61,-132.56 149.5,-132.56 116.39,-132.56 89.5,-130.25 89.5,-127.4 89.5,-127.4 89.5,-80.97 89.5,-80.97 89.5,-78.12 116.39,-75.81 149.5,-75.81 182.61,-75.81 209.5,-78.12 209.5,-80.97 209.5,-80.97 209.5,-127.4 209.5,-127.4"/>
+<path fill="none" stroke="#64748b" stroke-width="1.2" d="M209.5,-127.4C209.5,-124.56 182.61,-122.25 149.5,-122.25 116.39,-122.25 89.5,-124.56 89.5,-127.4"/>
+<text text-anchor="start" x="116" y="-110.89" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Merged listing</text>
+<text text-anchor="start" x="101.5" y="-101.49" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">held, unless a resource</text>
+<text text-anchor="start" x="119" y="-92.49" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">did not answer</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M149.5,-172.34C149.5,-162.96 149.5,-150.97 149.5,-139.72"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="151.95,-139.47 149.5,-132.47 147.05,-139.47 151.95,-139.47"/>
+</g>
+<g id="node7" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M219,-36C219,-36 80,-36 80,-36 74,-36 68,-30 68,-24 68,-24 68,-12 68,-12 68,-6 74,0 80,0 80,0 219,0 219,0 225,0 231,-6 231,-12 231,-12 231,-24 231,-24 231,-30 225,-36 219,-36"/>
+<text text-anchor="start" x="132" y="-20.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Places</text>
+<text text-anchor="start" x="80" y="-10.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">each with its dataset, plus caveats</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M149.5,-75.62C149.5,-65.13 149.5,-53.26 149.5,-43.11"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="151.95,-43.06 149.5,-36.06 147.05,-43.06 151.95,-43.06"/>
+</g>
+</g>
+</svg>

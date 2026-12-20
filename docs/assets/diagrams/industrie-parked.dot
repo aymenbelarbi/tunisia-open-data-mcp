@@ -1,0 +1,28 @@
+// title: Why no program reads data.industrie.gov.tn
+// alt: The industry portal answers HTTP 503 on every path, so nothing can be read from it. Its datasets are harvested into the national catalog, where the subjects of the four planned tools are well represented but almost entirely as files, not rows, and the petroleum contracts are mostly PDFs. So no dedicated tool is built. The assistant finds the datasets with search_tunisian_open_data and reads them with read_tabular_resource or read_pdf_resource. If the portal ever answers something other than 503, reconnaissance is re-run.
+digraph industrie_parked {
+  // @style
+  rankdir=TB;
+  nodesep="0.25";
+
+  portal [kind=portal label=<<B>Industry portal</B><BR/><small>data.industrie.gov.tn</small>>];
+  down   [kind=stop label=<<B>HTTP 503</B><BR/><small>on every path</small>>];
+  cat    [kind=portal label=<<B>National catalog</B><BR/><small>harvested industrie datasets</small>>];
+  files  [kind=step label=<Mostly files, not rows<BR/><small>contracts are PDF</small>>];
+  none   [kind=step label=<<B>No dedicated tool</B><BR/><small>none of the planned tools</small>>];
+  search [kind=step label=<<code>search_tunisian_open_data</code><BR/><small>find the datasets</small>>];
+  tab    [kind=step label=<<code>read_tabular_resource</code><BR/><small>XLS, CSV</small>>];
+  pdf    [kind=step label=<<code>read_pdf_resource</code><BR/><small>PDF with a text layer</small>>];
+  recheck [kind=decision label=<Weekly check:<BR/>anything but 503?>];
+
+  stay   [kind=stop label=<<B>Stays parked</B><BR/><small>no program is built</small>>];
+  recon  [kind=step label=<Re-run reconnaissance>];
+
+  portal -> down;
+  down -> recheck;
+  recheck -> stay [kind=no label="no"];
+  recheck -> recon [label="yes"];
+  cat -> files -> none;
+  none -> search -> tab;
+  search -> pdf;
+}

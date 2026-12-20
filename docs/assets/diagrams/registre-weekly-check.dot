@@ -1,0 +1,24 @@
+// title: The weekly check on the registre
+// alt: Once a week the check asks registre.data.gov.tn for the inventory, with and without status=open. If the host does not answer, which happens most weeks, the week is skipped and proves nothing. If it answers with a page the check cannot read, the check fails. If it answers, the check fails when any entry is open or when the inventory nears fifty entries, because that fires the reopening condition. Otherwise the register stays unbuilt.
+digraph registre_weekly_check {
+  // @style
+  rankdir=TB;
+  nodesep="0.25";
+
+  ask    [kind=step label=<Ask for the inventory<BR/><small>with and without <code>?status=open</code></small>>];
+  up     [kind=decision label=<Does the host answer?>];
+  skip   [kind=plain label=<<B>Week skipped</B><BR/><small>proves nothing</small>>];
+  read   [kind=decision label=<Can the check<BR/>read the answer?>];
+  fail1  [kind=stop label=<<B>Check fails</B><BR/><small>fix the check</small>>];
+  cond   [kind=decision label=<Any entry open,<BR/>or the inventory near fifty?>];
+  fired  [kind=stop label=<<B>Reopening condition fired</B><BR/><small>re-read the decision</small>>];
+  stay   [kind=ok label=<<B>Stays unbuilt</B>>];
+
+  ask -> up;
+  up -> skip [kind=no label="no"];
+  up -> read [label="yes"];
+  read -> fail1 [kind=no label="no"];
+  read -> cond [label="yes"];
+  cond -> fired [kind=no label="yes"];
+  cond -> stay [label="no"];
+}

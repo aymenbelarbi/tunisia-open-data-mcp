@@ -1,0 +1,27 @@
+// title: How the agridata tools read the portal
+// alt: Two paths. A climate question goes to get_climate_observations, which searches the datasets named station-climatique, reads the rows of one station with datastore_search and returns observations with caveats. A crop or water question goes to a finder tool, which searches the portal for datasets on the subject, reads the schema of each DataStore resource through a shared cache, keeps the tables that have a period and an area column and returns their names, columns and row counts. query_tabular_dataset then reads the table you pick.
+digraph agridata_reads {
+  // @style
+  rankdir=TB;
+  nodesep="0.3";
+
+  subgraph cluster_climate {
+    kind=group; label="Climate";
+    c1 [kind=step label=<<code>get_climate_observations</code>>];
+    c2 [kind=step label=<Find the station among<BR/>the datasets named<BR/><code>station-climatique</code>>];
+    c3 [kind=step label=<Read its rows with<BR/><code>datastore_search</code>>];
+    c4 [kind=ok label=<<B>Observations</B><BR/><small>with caveats</small>>];
+    c1 -> c2 -> c3 -> c4;
+  }
+
+  subgraph cluster_tables {
+    kind=group; label="Crop and water tables";
+    t1 [kind=step label=<<code>find_crop_production_data</code><BR/><code>find_water_resource_data</code>>];
+    t2 [kind=step label=<Search the portal<BR/>for the subject>];
+    t3 [kind=step label=<Read each DataStore schema<BR/><small>through the shared cache</small>>];
+    t4 [kind=step label=<Keep tables with a period<BR/>and an area column>];
+    t5 [kind=ok label=<<B>Tables</B><BR/><small>names, columns, row counts</small>>];
+    t6 [kind=step label=<<code>query_tabular_dataset</code><BR/><small>reads the table you pick</small>>];
+    t1 -> t2 -> t3 -> t4 -> t5 -> t6;
+  }
+}

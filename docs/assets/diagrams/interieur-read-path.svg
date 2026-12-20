@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:84641cb41d5b1d93a61078ea48fbe90553fb72f52d8cc0e7240320ef89013d1e" width="409pt" height="481pt"
+ viewBox="0.00 0.00 409.00 481.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">How tn-interieur-mcp reads the Interior portal</title>
+<desc id="d">The assistant calls a tool of tn-interieur-mcp. The tool reads the crawled index or a dataset page from the cache. When the cache has nothing fresh, the crawler fetches the page from opendata.interieur.gov.tn with a GET request through the HTTP client, which checks the allowlist, limits the rate and retries with backoff. The crawler parses the HTML and refuses a page that is the home page instead of the dataset.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 463)">
+<rect x="-17.50" y="-462.50" width="408.00" height="480.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#eef2ff" stroke="#6366f1" stroke-width="1.2" d="M337.5,-445C337.5,-445 287.5,-445 287.5,-445 281.5,-445 275.5,-439 275.5,-433 275.5,-433 275.5,-421 275.5,-421 275.5,-415 281.5,-409 287.5,-409 287.5,-409 337.5,-409 337.5,-409 343.5,-409 349.5,-415 349.5,-421 349.5,-421 349.5,-433 349.5,-433 349.5,-439 343.5,-445 337.5,-445"/>
+<text text-anchor="start" x="287.5" y="-425.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Assistant</text>
+</g>
+<g id="node2" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M361,-372C361,-372 264,-372 264,-372 258,-372 252,-366 252,-360 252,-360 252,-348 252,-348 252,-342 258,-336 264,-336 264,-336 361,-336 361,-336 367,-336 373,-342 373,-348 373,-348 373,-360 373,-360 373,-366 367,-372 361,-372"/>
+<text text-anchor="start" x="264" y="-351.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;interieur&#45;mcp</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M312.5,-408.81C312.5,-399.92 312.5,-388.91 312.5,-379.17"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="314.95,-379.03 312.5,-372.03 310.05,-379.03 314.95,-379.03"/>
+</g>
+<g id="node4" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="263.5,-299 193.5,-273 263.5,-247 333.5,-273 263.5,-299"/>
+<text text-anchor="start" x="236" y="-276.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Fresh entry</text>
+<text text-anchor="start" x="231.5" y="-264.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">in the cache?</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M301.87,-335.86C295.5,-325.6 287.28,-312.33 280.07,-300.72"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="281.97,-299.13 276.2,-294.47 277.8,-301.71 281.97,-299.13"/>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#64748b" stroke-width="1.2" d="M365.5,-123C365.5,-125.76 346.67,-128 323.5,-128 300.33,-128 281.5,-125.76 281.5,-123 281.5,-123 281.5,-78 281.5,-78 281.5,-75.24 300.33,-73 323.5,-73 346.67,-73 365.5,-75.24 365.5,-78 365.5,-78 365.5,-123 365.5,-123"/>
+<path fill="none" stroke="#64748b" stroke-width="1.2" d="M365.5,-123C365.5,-120.24 346.67,-118 323.5,-118 300.33,-118 281.5,-120.24 281.5,-123"/>
+<text text-anchor="start" x="299" y="-107.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;cache</text>
+<text text-anchor="start" x="293.5" y="-98.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">crawled index,</text>
+<text text-anchor="start" x="294.5" y="-89.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">dataset pages</text>
+</g>
+<g id="edge10" class="edge">
+<path fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="5,2" d="M331.82,-128.15C342.51,-166.53 357.97,-239.31 342.5,-299 339.7,-309.8 334.23,-320.73 328.71,-329.91"/>
+<polygon fill="#94a3b8" stroke="#94a3b8" stroke-width="1.1" points="326.56,-328.73 324.92,-335.97 330.71,-331.34 326.56,-328.73"/>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M272.57,-250.07C278.24,-236.11 285.57,-217.59 291.5,-201 299.28,-179.24 307.24,-154.5 313.27,-135.14"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="315.67,-135.67 315.41,-128.26 310.99,-134.22 315.67,-135.67"/>
+<text text-anchor="middle" x="311" y="-180.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M270.5,-201C270.5,-201 182.5,-201 182.5,-201 176.5,-201 170.5,-195 170.5,-189 170.5,-189 170.5,-177 170.5,-177 170.5,-171 176.5,-165 182.5,-165 182.5,-165 270.5,-165 270.5,-165 276.5,-165 282.5,-171 282.5,-177 282.5,-177 282.5,-189 282.5,-189 282.5,-195 276.5,-201 270.5,-201"/>
+<text text-anchor="start" x="187" y="-185.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;html&#45;crawl</text>
+<text text-anchor="start" x="182.5" y="-176.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">GET, parse the HTML</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M254.35,-250.25C248.92,-237.33 242.03,-220.94 236.46,-207.7"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="238.66,-206.6 233.69,-201.1 234.14,-208.5 238.66,-206.6"/>
+<text text-anchor="middle" x="251" y="-221.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="edge9" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M247.07,-164.93C258.65,-155.32 273.46,-143.03 286.95,-131.84"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="288.81,-133.47 292.63,-127.12 285.68,-129.7 288.81,-133.47"/>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M87,-120.5C87,-120.5 12,-120.5 12,-120.5 6,-120.5 0,-114.5 0,-108.5 0,-108.5 0,-92.5 0,-92.5 0,-86.5 6,-80.5 12,-80.5 12,-80.5 87,-80.5 87,-80.5 93,-80.5 99,-86.5 99,-92.5 99,-92.5 99,-108.5 99,-108.5 99,-114.5 93,-120.5 87,-120.5"/>
+<text text-anchor="start" x="28" y="-107.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;http</text>
+<text text-anchor="start" x="12" y="-98.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">allowlist, rate limit,</text>
+<text text-anchor="start" x="15" y="-89.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">retry with backoff</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M188.96,-164.93C162.36,-152.83 126.43,-136.49 97.71,-123.42"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="98.71,-121.19 91.32,-120.52 96.68,-125.65 98.71,-121.19"/>
+</g>
+<g id="node8" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M213.5,-121C213.5,-121 129.5,-121 129.5,-121 123.5,-121 117.5,-115 117.5,-109 117.5,-109 117.5,-92 117.5,-92 117.5,-86 123.5,-80 129.5,-80 129.5,-80 213.5,-80 213.5,-80 219.5,-80 225.5,-86 225.5,-92 225.5,-92 225.5,-109 225.5,-109 225.5,-115 219.5,-121 213.5,-121"/>
+<text text-anchor="start" x="157.5" y="-107.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Error</text>
+<text text-anchor="start" x="129.5" y="-97.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">home page returned</text>
+<text text-anchor="start" x="130" y="-88.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">for an unknown slug</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M214.84,-164.93C207.3,-153.9 197.36,-139.36 188.91,-126.97"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="190.86,-125.49 184.89,-121.1 186.81,-128.26 190.86,-125.49"/>
+</g>
+<g id="node7" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M202,-36C202,-36 101,-36 101,-36 95,-36 89,-30 89,-24 89,-24 89,-12 89,-12 89,-6 95,0 101,0 101,0 202,0 202,0 208,0 214,-6 214,-12 214,-12 214,-24 214,-24 214,-30 208,-36 202,-36"/>
+<text text-anchor="start" x="115" y="-20.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Interior portal</text>
+<text text-anchor="start" x="101" y="-10.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">opendata.interieur.gov.tn</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M73.67,-80.42C88.89,-68.41 108.56,-52.89 124.32,-40.45"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="125.95,-42.28 129.93,-36.02 122.92,-38.44 125.95,-42.28"/>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="5,2" d="M194.21,-36.15C209.79,-44.74 225.73,-56.83 234.5,-73 248.85,-99.45 242.35,-134.96 235.32,-158.16"/>
+<polygon fill="#94a3b8" stroke="#94a3b8" stroke-width="1.1" points="232.96,-157.52 233.15,-164.93 237.62,-159.02 232.96,-157.52"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:680b96dfd42f2c597ce2921e2bd25c872f71ca30ea160b6ea1c8b7b3eebe8b54" width="436pt" height="511pt"
+ viewBox="0.00 0.00 436.00 511.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">How the agridata tools read the portal</title>
+<desc id="d">Two paths. A climate question goes to get_climate_observations, which searches the datasets named station-climatique, reads the rows of one station with datastore_search and returns observations with caveats. A crop or water question goes to a finder tool, which searches the portal for datasets on the subject, reads the schema of each DataStore resource through a shared cache, keeps the tables that have a period and an area column and returns their names, columns and row counts. query_tabular_dataset then reads the table you pick.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 493)">
+<rect x="-17.50" y="-492.50" width="435.00" height="510.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="clust1" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M20,-160C20,-160 180,-160 180,-160 186,-160 192,-166 192,-172 192,-172 192,-455 192,-455 192,-461 186,-467 180,-467 180,-467 20,-467 20,-467 14,-467 8,-461 8,-455 8,-455 8,-172 8,-172 8,-166 14,-160 20,-160"/>
+<text text-anchor="middle" x="33" y="-455" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">Climate</text>
+</g>
+<g id="clust2" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M212,-8C212,-8 380,-8 380,-8 386,-8 392,-14 392,-20 392,-20 392,-455 392,-455 392,-461 386,-467 380,-467 380,-467 212,-467 212,-467 206,-467 200,-461 200,-455 200,-455 200,-20 200,-20 200,-14 206,-8 212,-8"/>
+<text text-anchor="middle" x="256.5" y="-455" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">Crop and water tables</text>
+</g>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M172.5,-440C172.5,-440 27.5,-440 27.5,-440 21.5,-440 15.5,-434 15.5,-428 15.5,-428 15.5,-416 15.5,-416 15.5,-410 21.5,-404 27.5,-404 27.5,-404 172.5,-404 172.5,-404 178.5,-404 184.5,-410 184.5,-416 184.5,-416 184.5,-428 184.5,-428 184.5,-434 178.5,-440 172.5,-440"/>
+<text text-anchor="start" x="27.5" y="-419.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">get_climate_observations</text>
+</g>
+<g id="node2" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M155,-364C155,-364 45,-364 45,-364 39,-364 33,-358 33,-352 33,-352 33,-332 33,-332 33,-326 39,-320 45,-320 45,-320 155,-320 155,-320 161,-320 167,-326 167,-332 167,-332 167,-352 167,-352 167,-358 161,-364 155,-364"/>
+<text text-anchor="start" x="45" y="-350.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Find the station among</text>
+<text text-anchor="start" x="52.5" y="-339.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">the datasets named</text>
+<text text-anchor="start" x="45.5" y="-329" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">station&#45;climatique</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M100,-403.69C100,-394.21 100,-382.22 100,-371.41"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="102.45,-371.15 100,-364.15 97.55,-371.15 102.45,-371.15"/>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M148.5,-280C148.5,-280 51.5,-280 51.5,-280 45.5,-280 39.5,-274 39.5,-268 39.5,-268 39.5,-256 39.5,-256 39.5,-250 45.5,-244 51.5,-244 51.5,-244 148.5,-244 148.5,-244 154.5,-244 160.5,-250 160.5,-256 160.5,-256 160.5,-268 160.5,-268 160.5,-274 154.5,-280 148.5,-280"/>
+<text text-anchor="start" x="55.5" y="-264.7" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Read its rows with</text>
+<text text-anchor="start" x="51.5" y="-254.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">datastore_search</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M100,-319.69C100,-309.67 100,-297.68 100,-287.31"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="102.45,-287.09 100,-280.09 97.55,-287.09 102.45,-287.09"/>
+</g>
+<g id="node4" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M135,-204C135,-204 65,-204 65,-204 59,-204 53,-198 53,-192 53,-192 53,-180 53,-180 53,-174 59,-168 65,-168 65,-168 135,-168 135,-168 141,-168 147,-174 147,-180 147,-180 147,-192 147,-192 147,-198 141,-204 135,-204"/>
+<text text-anchor="start" x="65" y="-188.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Observations</text>
+<text text-anchor="start" x="74.5" y="-178.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">with caveats</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M100,-243.84C100,-234.12 100,-221.82 100,-211.15"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="102.45,-211.07 100,-204.07 97.55,-211.07 102.45,-211.07"/>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M371.5,-440C371.5,-440 220.5,-440 220.5,-440 214.5,-440 208.5,-434 208.5,-428 208.5,-428 208.5,-416 208.5,-416 208.5,-410 214.5,-404 220.5,-404 220.5,-404 371.5,-404 371.5,-404 377.5,-404 383.5,-410 383.5,-416 383.5,-416 383.5,-428 383.5,-428 383.5,-434 377.5,-440 371.5,-440"/>
+<text text-anchor="start" x="220.5" y="-425" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">find_crop_production_data</text>
+<text text-anchor="start" x="223.5" y="-414" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">find_water_resource_data</text>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M337.5,-360C337.5,-360 254.5,-360 254.5,-360 248.5,-360 242.5,-354 242.5,-348 242.5,-348 242.5,-336 242.5,-336 242.5,-330 248.5,-324 254.5,-324 254.5,-324 337.5,-324 337.5,-324 343.5,-324 349.5,-330 349.5,-336 349.5,-336 349.5,-348 349.5,-348 349.5,-354 343.5,-360 337.5,-360"/>
+<text text-anchor="start" x="254.5" y="-345.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Search the portal</text>
+<text text-anchor="start" x="262" y="-333.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">for the subject</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M296,-403.69C296,-392.98 296,-379.08 296,-367.29"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="298.45,-367.26 296,-360.26 293.55,-367.26 298.45,-367.26"/>
+</g>
+<g id="node7" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M369,-280C369,-280 223,-280 223,-280 217,-280 211,-274 211,-268 211,-268 211,-256 211,-256 211,-250 217,-244 223,-244 223,-244 369,-244 369,-244 375,-244 381,-250 381,-256 381,-256 381,-268 381,-268 381,-274 375,-280 369,-280"/>
+<text text-anchor="start" x="223" y="-264.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Read each DataStore schema</text>
+<text text-anchor="start" x="243.5" y="-254.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">through the shared cache</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M296,-323.69C296,-312.98 296,-299.08 296,-287.29"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="298.45,-287.26 296,-280.26 293.55,-287.26 298.45,-287.26"/>
+</g>
+<g id="node8" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M357,-204C357,-204 235,-204 235,-204 229,-204 223,-198 223,-192 223,-192 223,-180 223,-180 223,-174 229,-168 235,-168 235,-168 357,-168 357,-168 363,-168 369,-174 369,-180 369,-180 369,-192 369,-192 369,-198 363,-204 357,-204"/>
+<text text-anchor="start" x="235" y="-189.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Keep tables with a period</text>
+<text text-anchor="start" x="248" y="-177.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">and an area column</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M296,-243.84C296,-234.12 296,-221.82 296,-211.15"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="298.45,-211.07 296,-204.07 293.55,-211.07 298.45,-211.07"/>
+</g>
+<g id="node9" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M354,-128C354,-128 238,-128 238,-128 232,-128 226,-122 226,-116 226,-116 226,-104 226,-104 226,-98 232,-92 238,-92 238,-92 354,-92 354,-92 360,-92 366,-98 366,-104 366,-104 366,-116 366,-116 366,-122 360,-128 354,-128"/>
+<text text-anchor="start" x="279" y="-112.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Tables</text>
+<text text-anchor="start" x="238" y="-102.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">names, columns, row counts</text>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M296,-167.84C296,-158.12 296,-145.82 296,-135.15"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="298.45,-135.07 296,-128.07 293.55,-135.07 298.45,-135.07"/>
+</g>
+<g id="node10" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M359.5,-52C359.5,-52 232.5,-52 232.5,-52 226.5,-52 220.5,-46 220.5,-40 220.5,-40 220.5,-28 220.5,-28 220.5,-22 226.5,-16 232.5,-16 232.5,-16 359.5,-16 359.5,-16 365.5,-16 371.5,-22 371.5,-28 371.5,-28 371.5,-40 371.5,-40 371.5,-46 365.5,-52 359.5,-52"/>
+<text text-anchor="start" x="232.5" y="-36.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">query_tabular_dataset</text>
+<text text-anchor="start" x="247.5" y="-27.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">reads the table you pick</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M296,-91.84C296,-82.12 296,-69.82 296,-59.15"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="298.45,-59.07 296,-52.07 293.55,-59.07 298.45,-59.07"/>
+</g>
+</g>
+</svg>

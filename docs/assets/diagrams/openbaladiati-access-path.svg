@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:a1a5bf488c02cad80cb5772951288f26e107836e67c3eab38f789d419211bc8b" width="424pt" height="482pt"
+ viewBox="0.00 0.00 423.50 482.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">What happens to a resource on the openbaladiati hosts</title>
+<desc id="d">The assistant finds a municipal dataset through tn-datagovtn-mcp in the national catalog, whose harvested metadata is normal CKAN metadata. The resource download URL points back at openbaladiati.tn or app.openbaladiati.tn. Neither host is on the allowlist, so no request is made and the resource is answered as unsupported, naming the dead host. The related municipal hosts www.commune-metouia.gov.tn and www.commune-jendouba.gov.tn stay on the allowlist.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 464)">
+<rect x="-17.50" y="-463.50" width="422.50" height="481.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#eef2ff" stroke="#6366f1" stroke-width="1.2" d="M218,-446C218,-446 168,-446 168,-446 162,-446 156,-440 156,-434 156,-434 156,-422 156,-422 156,-416 162,-410 168,-410 168,-410 218,-410 218,-410 224,-410 230,-416 230,-422 230,-422 230,-434 230,-434 230,-440 224,-446 218,-446"/>
+<text text-anchor="start" x="168" y="-426.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Assistant</text>
+</g>
+<g id="node2" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M241.5,-369C241.5,-369 144.5,-369 144.5,-369 138.5,-369 132.5,-363 132.5,-357 132.5,-357 132.5,-345 132.5,-345 132.5,-339 138.5,-333 144.5,-333 144.5,-333 241.5,-333 241.5,-333 247.5,-333 253.5,-339 253.5,-345 253.5,-345 253.5,-357 253.5,-357 253.5,-363 247.5,-369 241.5,-369"/>
+<text text-anchor="start" x="144.5" y="-353.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;datagovtn&#45;mcp</text>
+<text text-anchor="start" x="176" y="-344.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">MCP&#45;01</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M193,-409.98C193,-400.08 193,-387.43 193,-376.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="195.45,-376.21 193,-369.21 190.55,-376.21 195.45,-376.21"/>
+</g>
+<g id="node3" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M274.5,-292C274.5,-292 111.5,-292 111.5,-292 105.5,-292 99.5,-286 99.5,-280 99.5,-280 99.5,-268 99.5,-268 99.5,-262 105.5,-256 111.5,-256 111.5,-256 274.5,-256 274.5,-256 280.5,-256 286.5,-262 286.5,-268 286.5,-268 286.5,-280 286.5,-280 286.5,-286 280.5,-292 274.5,-292"/>
+<text text-anchor="start" x="150.5" y="-276.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">National catalog</text>
+<text text-anchor="start" x="111.5" y="-266.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">harvested copy, normal CKAN metadata</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M193,-332.98C193,-323.08 193,-310.43 193,-299.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="195.45,-299.21 193,-292.21 190.55,-299.21 195.45,-299.21"/>
+</g>
+<g id="node4" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M270,-215C270,-215 116,-215 116,-215 110,-215 104,-209 104,-203 104,-203 104,-191 104,-191 104,-185 110,-179 116,-179 116,-179 270,-179 270,-179 276,-179 282,-185 282,-191 282,-191 282,-203 282,-203 282,-209 276,-215 270,-215"/>
+<text text-anchor="start" x="132" y="-199.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Resource download URL</text>
+<text text-anchor="start" x="116" y="-189.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">points back at the openbaladiati hosts</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M193,-255.98C193,-246.08 193,-233.43 193,-222.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="195.45,-222.21 193,-215.21 190.55,-222.21 195.45,-222.21"/>
+</g>
+<g id="node5" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="193,-138 110,-112 193,-86 276,-112 193,-138"/>
+<text text-anchor="start" x="168" y="-115.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Is the host</text>
+<text text-anchor="start" x="154.5" y="-103.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">on the allowlist?</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M193,-178.8C193,-169.14 193,-156.77 193,-145.37"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="195.45,-145.05 193,-138.05 190.55,-145.05 195.45,-145.05"/>
+</g>
+<g id="node6" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M172,-36C172,-36 12,-36 12,-36 6,-36 0,-30 0,-24 0,-24 0,-12 0,-12 0,-6 6,0 12,0 12,0 172,0 172,0 178,0 184,-6 184,-12 184,-12 184,-24 184,-24 184,-30 178,-36 172,-36"/>
+<text text-anchor="start" x="32.5" y="-20.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Unsupported resource</text>
+<text text-anchor="start" x="12" y="-10.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">names the dead host, no request made</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M172.56,-92.38C156.3,-77.57 133.5,-56.8 116.3,-41.14"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="117.53,-38.94 110.71,-36.04 114.23,-42.56 117.53,-38.94"/>
+<text text-anchor="middle" x="148.5" y="-58.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="node7" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M375.5,-36C375.5,-36 214.5,-36 214.5,-36 208.5,-36 202.5,-30 202.5,-24 202.5,-24 202.5,-12 202.5,-12 202.5,-6 208.5,0 214.5,0 214.5,0 375.5,0 375.5,0 381.5,0 387.5,-6 387.5,-12 387.5,-12 387.5,-24 387.5,-24 387.5,-30 381.5,-36 375.5,-36"/>
+<text text-anchor="start" x="251.5" y="-20.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Request allowed</text>
+<text text-anchor="start" x="214.5" y="-10.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">for example the related commune hosts</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M213.64,-92.38C230.21,-77.44 253.49,-56.44 270.91,-40.73"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="272.55,-42.55 276.11,-36.04 269.27,-38.91 272.55,-42.55"/>
+<text text-anchor="middle" x="261.5" y="-58.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+</g>
+</svg>
