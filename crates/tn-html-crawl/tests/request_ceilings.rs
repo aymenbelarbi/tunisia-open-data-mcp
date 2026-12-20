@@ -264,6 +264,9 @@ async fn a_dataset_whose_french_page_is_a_placeholder_costs_one_more_request() {
     let _ = server
         .get_interior_dataset(Parameters(DatasetArgs {
             slug: "spanned".to_owned(),
+            table: None,
+            limit: None,
+            offset: None,
         }))
         .await;
     assert_eq!(
