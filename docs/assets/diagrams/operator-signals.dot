@@ -1,0 +1,24 @@
+// title: What a server tells its operator, and where it goes
+// alt: A server writes its log lines to standard error. Drift events are log lines that carry drift_kind at warning level, and one alert rule on that field covers every kind of drift. The counters are written once, as a metrics snapshot, when the process stops. In remote mode /readyz also reports them while the process runs, to a caller with a valid token.
+digraph operator_signals {
+  // @style
+  rankdir=LR;
+  nodesep="0.4";
+
+  server [kind=program label=<<B>A server</B>>];
+
+  logs  [kind=step label=<<B>Log lines</B><BR/><small>JSON when the output<BR/>is not a terminal</small>>];
+  drift [kind=step label=<<B>Drift events</B><BR/><small>log lines with&#160;</small><code>drift_kind</code><BR/><small>at warning level</small>>];
+  snap  [kind=step label=<<B>Metrics snapshot</B><BR/><small>one log line when<BR/>the process stops</small>>];
+  ready [kind=step label=<<code>/readyz</code><BR/><small>remote mode: the counters<BR/>while the process runs</small>>];
+
+  stderr [kind=store label=<<B>Standard error</B><BR/><small>you decide where it is kept</small>>];
+  alert  [kind=actor label=<<B>Your alert rule</B><BR/><small>one rule covers<BR/>every kind of drift</small>>];
+  probe  [kind=actor label=<<B>Your probe or dashboard</B><BR/><small>with a valid token</small>>];
+
+  server -> logs -> stderr;
+  server -> drift -> stderr;
+  server -> snap -> stderr;
+  stderr -> alert [label="drift_kind"];
+  server -> ready -> probe;
+}

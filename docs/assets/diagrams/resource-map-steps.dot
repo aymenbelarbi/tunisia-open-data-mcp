@@ -1,0 +1,29 @@
+// title: Building a resource map and keeping it true
+// alt: To build a map: discover candidate datasets, confirm the resource ids, inspect the schemas, map the raw fields to normalised fields, commit the map as a TOML file and add tests for the mapping. To keep it true: revalidate when an upstream schema drifts. The stamp script runs the live test and sets the map's validated date only if every pinned resource answered with its mapped columns; otherwise the date stays, and answers say how old it is once it is past 30 days.
+digraph resource_map_steps {
+  // @style
+  rankdir=TB;
+  nodesep="0.6";
+
+  subgraph cluster_build {
+    kind=group; label="Build the map";
+    discover [kind=step label=<<B>1. Discover</B><BR/><small>candidate datasets</small>>];
+    confirm  [kind=step label=<<B>2. Confirm</B><BR/><small>the resource ids</small>>];
+    inspect  [kind=step label=<<B>3. Inspect</B><BR/><small>the schemas</small>>];
+    fields   [kind=step label=<<B>4. Map</B><BR/><small>raw fields to<BR/>normalised fields</small>>];
+    commit   [kind=doc label=<<B>5. Commit the map</B><BR/><code>resources/&lt;portal&gt;.toml</code>>];
+    tests    [kind=step label=<<B>6. Add tests</B><BR/><small>for the mapping</small>>];
+    discover -> confirm -> inspect -> fields -> commit -> tests;
+  }
+
+  subgraph cluster_keep {
+    kind=group; label="Keep it true";
+    revalidate [kind=step label=<<B>7. Revalidate</B><BR/><small>when an upstream<BR/>schema drifts</small>>];
+    q_ok       [kind=decision label=<Did every pinned resource<BR/>answer with its mapped columns?>];
+    stamp      [kind=ok label=<<B>8. Date it</B><BR/><small>the script sets the map's<BR/></small><code>validated</code><small>&#160;date; commit it</small>>];
+    stale      [kind=stop label=<<B>The date stays</B><BR/><small>past 30 days, answers<BR/>say how old it is</small>>];
+    revalidate -> q_ok;
+    q_ok -> stamp [label="yes"];
+    q_ok -> stale [label="no" kind=no];
+  }
+}

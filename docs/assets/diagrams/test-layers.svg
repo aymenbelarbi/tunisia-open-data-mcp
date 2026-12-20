@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:bea105d027d6e4ffa570ddf328f08e9cde09e6c203809adc3b0d312b622eb152" width="417pt" height="383pt"
+ viewBox="0.00 0.00 417.00 383.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">Which tests run when</title>
+<desc id="d">Five kinds of test run on every commit and need no network: unit tests of domain logic and parsers, contract tests on recorded fixtures, conformance tests of the MCP protocol shapes, failure-path tests and security negative tests. Integration tests read the live portals and run only when someone asks for them. Load is measured by an offline harness on recorded fixtures and is not asserted against a target.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 365)">
+<rect x="-17.50" y="-364.50" width="416.00" height="382.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="clust1" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M20,-8C20,-8 163,-8 163,-8 169,-8 175,-14 175,-20 175,-20 175,-327 175,-327 175,-333 169,-339 163,-339 163,-339 20,-339 20,-339 14,-339 8,-333 8,-327 8,-327 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text text-anchor="middle" x="91.5" y="-327" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">On every commit, with no network</text>
+</g>
+<g id="clust2" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M227,-214C227,-214 329,-214 329,-214 335,-214 341,-220 341,-226 341,-226 341,-327 341,-327 341,-333 335,-339 329,-339 329,-339 227,-339 227,-339 221,-339 215,-333 215,-327 215,-327 215,-226 215,-226 215,-220 221,-214 227,-214"/>
+<text text-anchor="middle" x="261" y="-327" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">Only when asked</text>
+</g>
+<g id="clust3" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M195,-121C195,-121 361,-121 361,-121 367,-121 373,-127 373,-133 373,-133 373,-194 373,-194 373,-200 367,-206 361,-206 361,-206 195,-206 195,-206 189,-206 183,-200 183,-194 183,-194 183,-133 183,-133 183,-127 189,-121 195,-121"/>
+<text text-anchor="middle" x="278" y="-194" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">Measured, not asserted against a target</text>
+</g>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M143,-312C143,-312 39,-312 39,-312 33,-312 27,-306 27,-300 27,-300 27,-288 27,-288 27,-282 33,-276 39,-276 39,-276 143,-276 143,-276 149,-276 155,-282 155,-288 155,-288 155,-300 155,-300 155,-306 149,-312 143,-312"/>
+<text text-anchor="start" x="65.5" y="-296.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Unit tests</text>
+<text text-anchor="start" x="39" y="-286.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">domain logic and parsers</text>
+</g>
+<g id="node2" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M128.5,-258C128.5,-258 53.5,-258 53.5,-258 47.5,-258 41.5,-252 41.5,-246 41.5,-246 41.5,-234 41.5,-234 41.5,-228 47.5,-222 53.5,-222 53.5,-222 128.5,-222 128.5,-222 134.5,-222 140.5,-228 140.5,-234 140.5,-234 140.5,-246 140.5,-246 140.5,-252 134.5,-258 128.5,-258"/>
+<text text-anchor="start" x="53.5" y="-242.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Contract tests</text>
+<text text-anchor="start" x="56.5" y="-232.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">recorded fixtures</text>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M141,-172C141,-172 41,-172 41,-172 35,-172 29,-166 29,-160 29,-160 29,-148 29,-148 29,-142 35,-136 41,-136 41,-136 141,-136 141,-136 147,-136 153,-142 153,-148 153,-148 153,-160 153,-160 153,-166 147,-172 141,-172"/>
+<text text-anchor="start" x="41" y="-156.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Conformance tests</text>
+<text text-anchor="start" x="47" y="-146.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">MCP protocol shapes</text>
+</g>
+<g id="node4" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M137,-111C137,-111 45,-111 45,-111 39,-111 33,-105 33,-99 33,-99 33,-82 33,-82 33,-76 39,-70 45,-70 45,-70 137,-70 137,-70 143,-70 149,-76 149,-82 149,-82 149,-99 149,-99 149,-105 143,-111 137,-111"/>
+<text text-anchor="start" x="45" y="-97.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Failure&#45;path tests</text>
+<text text-anchor="start" x="47.5" y="-87.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">retries, a dead portal,</text>
+<text text-anchor="start" x="57.5" y="-78.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the remote limits</text>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M151,-52C151,-52 31,-52 31,-52 25,-52 19,-46 19,-40 19,-40 19,-28 19,-28 19,-22 25,-16 31,-16 31,-16 151,-16 151,-16 157,-16 163,-22 163,-28 163,-28 163,-40 163,-40 163,-46 157,-52 151,-52"/>
+<text text-anchor="start" x="31" y="-36.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Security negative tests</text>
+<text text-anchor="start" x="45.5" y="-26.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">what must keep failing</text>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M321,-312C321,-312 235,-312 235,-312 229,-312 223,-306 223,-300 223,-300 223,-288 223,-288 223,-282 229,-276 235,-276 235,-276 321,-276 321,-276 327,-276 333,-282 333,-288 333,-288 333,-300 333,-300 333,-306 327,-312 321,-312"/>
+<text text-anchor="start" x="235" y="-296.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Integration tests</text>
+<text text-anchor="start" x="236" y="-286.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">live portal behaviour</text>
+</g>
+<g id="node7" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M318.5,-258C318.5,-258 237.5,-258 237.5,-258 231.5,-258 225.5,-252 225.5,-246 225.5,-246 225.5,-234 225.5,-234 225.5,-228 231.5,-222 237.5,-222 237.5,-222 318.5,-222 318.5,-222 324.5,-222 330.5,-228 330.5,-234 330.5,-234 330.5,-246 330.5,-246 330.5,-252 324.5,-258 318.5,-258"/>
+<text text-anchor="start" x="237.5" y="-238.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">The live portals</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M278,-275.97C278,-272.6 278,-268.99 278,-265.42"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="280.45,-265.24 278,-258.24 275.55,-265.24 280.45,-265.24"/>
+</g>
+<g id="node8" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M340.5,-179C340.5,-179 215.5,-179 215.5,-179 209.5,-179 203.5,-173 203.5,-167 203.5,-167 203.5,-141 203.5,-141 203.5,-135 209.5,-129 215.5,-129 215.5,-129 340.5,-129 340.5,-129 346.5,-129 352.5,-135 352.5,-141 352.5,-141 352.5,-167 352.5,-167 352.5,-173 346.5,-179 340.5,-179"/>
+<text text-anchor="start" x="264.5" y="-165.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Load</text>
+<text text-anchor="start" x="215.5" y="-155.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">an offline harness on recorded</text>
+<text text-anchor="start" x="226.5" y="-146.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">fixtures: counts are exact,</text>
+<text text-anchor="start" x="240" y="-137.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">timings are ranges</text>
+</g>
+</g>
+</svg>

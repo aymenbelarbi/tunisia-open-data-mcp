@@ -8,7 +8,7 @@
 #
 # # Why this exists
 #
-# `Claude.md` has always said it:
+# `CLAUDE.md` has always said it:
 #
 #   "The authoritative lists are the tree itself — crates/*/Cargo.toml,
 #    servers/*/Cargo.toml, and tests/conformance/golden/tool-surface.txt for the
@@ -25,7 +25,7 @@
 #     image would have shipped one server short with nothing failing.
 #   - Ten documents said "seven programs", one of them directly above a table
 #     with eight rows.
-#   - `repo-architecture.md` — the file `Claude.md` designates as the inventory —
+#   - `repo-architecture.md` — the file `CLAUDE.md` designates as the inventory —
 #     said "No binary exists for MCP-06" under a heading reading "The eight
 #     binaries".
 #
@@ -35,7 +35,7 @@
 # # Shape
 #
 # Generated content lives in marked regions *inside* documents that already
-# exist, because `Claude.md` also says "Nothing is generated into the doc tree" —
+# exist, because `CLAUDE.md` also says "Nothing is generated into the doc tree" —
 # no new files, no `docs/08-generated/`. The marker pattern is
 # `readme-for-archive.sh`'s, and so is the rule that matters most: a document
 # missing its markers is **refused**, never passed through unchanged. A

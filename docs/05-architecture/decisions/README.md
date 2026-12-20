@@ -15,7 +15,7 @@ These records do not replace the repository's existing conventions; they sit bes
 - **Decisions guarded by tests.** Measurements that closed a build-or-refuse decision are re-run by `tests/conformance/tests/decisions_live.rs` (an ignored live suite), so a decision fails visibly when the number behind it changes; the golden files under `tests/conformance/golden/` pin the tool surface that the compatibility policy governs.
 - **Rationale in module documentation.** Some decisions are argued where the code lives, for example why the remote edge has no OAuth (`crates/tn-mcp-remote/src/auth.rs`, "What this is not") and why per-client limits and multi-tenancy are absent (`crates/tn-mcp-remote/src/lib.rs`, "Not in scope").
 - **Owner decisions.** [`OWNER-ACTIONS.md`](../../01-program/OWNER-ACTIONS.md) lists what only the repository owner can do or decide. It replaced issue [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) on 2026-12-20, and its last section names the record that settled each item of #68 no longer waiting. The roadmap was [#67](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/67). [#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57) is the standing record of an option not taken (OAuth 2.1); it is closed, and the question it keeps is item OA-20 of that page.
-- **The repository contract.** `Claude.md` sets file placement, evidence and conflict rules for the documentation itself.
+- **The repository contract.** `CLAUDE.md` sets file placement, evidence and conflict rules for the documentation itself.
 
 Each record below names the items of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) and the existing issues it overlaps, so that a decision is taken once and recorded in both places.
 
@@ -44,7 +44,7 @@ Every record opens with a table that states its `Status`, its `Date` (`YYYY-MM-D
 `scripts/check-decision-records.sh`, run by `scripts/check-docs.sh`, fails when one of the
 three is missing. An accepted record wins over the prose of any other document; the one
 precedence rule of the repository is in
-[`Claude.md`](../../../Claude.md#precedence-when-documents-disagree).
+[`CLAUDE.md`](../../../CLAUDE.md#precedence-when-documents-disagree).
 
 ## Open questions
 
@@ -56,6 +56,8 @@ decided.
 | OAuth 2.1 for the remote edge (validating externally issued tokens) | OPEN | [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) decision 4 keeps it conditional: it is adopted only when a named deployment is blocked by a client that requires OAuth. Until then the edge takes static bearer tokens. | [#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57) |
 
 ## Dependencies between records
+
+![ADR-0001, on what the product is, frames ADR-0002, ADR-0005 and ADR-0011. ADR-0003, on reference data, comes before the geography part of ADR-0002. The legal review in ADR-0004 and the posture in ADR-0013 come before any commercial model in ADR-0008 and any snapshot store in ADR-0010. ADR-0007, on caller identity, comes before entitlements or metering in ADR-0008. The deadline in ADR-0012 is an input to the failure semantics in ADR-0006.](../../assets/diagrams/decision-dependencies.svg)
 
 Some decisions should be taken before others:
 

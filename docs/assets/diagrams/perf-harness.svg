@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:7eed749e9451771e4b2cde95acbd9981e414ac26a974fb50ece4cd6028919014" width="552pt" height="267pt"
+ viewBox="0.00 0.00 551.50 266.75" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">How the performance figures are measured</title>
+<desc id="d">A test harness drives a server over the in-memory pipe and over Streamable HTTP, calling each tool and representative workflows. The server reads loopback portals on 127.0.0.1 that answer from files in the repository, so no real portal is contacted. The harness reports counts of requests, bytes and rows, which are held exactly, and times and memory, which depend on the machine and are held as ratios or as limits about ten times the median.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 248.75)">
+<rect x="-17.50" y="-248.25" width="550.50" height="265.75" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M251,-230.75C251,-230.75 149,-230.75 149,-230.75 143,-230.75 137,-224.75 137,-218.75 137,-218.75 137,-201.75 137,-201.75 137,-195.75 143,-189.75 149,-189.75 149,-189.75 251,-189.75 251,-189.75 257,-189.75 263,-195.75 263,-201.75 263,-201.75 263,-218.75 263,-218.75 263,-224.75 257,-230.75 251,-230.75"/>
+<text text-anchor="start" x="167.5" y="-216.95" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">The harness</text>
+<text text-anchor="start" x="161.5" y="-207.55" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">calls each tool and</text>
+<text text-anchor="start" x="149" y="-198.55" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">representative workflows</text>
+</g>
+<g id="node2" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M136,-139.75C136,-139.75 24,-139.75 24,-139.75 18,-139.75 12,-133.75 12,-127.75 12,-127.75 12,-110.75 12,-110.75 12,-104.75 18,-98.75 24,-98.75 24,-98.75 136,-98.75 136,-98.75 142,-98.75 148,-104.75 148,-110.75 148,-110.75 148,-127.75 148,-127.75 148,-133.75 142,-139.75 136,-139.75"/>
+<text text-anchor="start" x="58" y="-125.95" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">A server</text>
+<text text-anchor="start" x="30" y="-116.55" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">over the in&#45;memory pipe</text>
+<text text-anchor="start" x="24" y="-107.55" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">and over Streamable HTTP</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M157.41,-189.62C146.72,-183.87 135.58,-177.12 126,-169.75 116.94,-162.77 108.11,-153.93 100.64,-145.65"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="102.17,-143.68 95.71,-140.05 98.49,-146.92 102.17,-143.68"/>
+</g>
+<g id="node4" class="node">
+<polygon fill="#ffffff" stroke="#64748b" stroke-width="1.2" points="290,-139.75 184,-139.75 184,-98.75 296,-98.75 296,-133.75 290,-139.75"/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="290,-139.75 290,-133.75 "/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="296,-133.75 290,-133.75 "/>
+<text text-anchor="start" x="220.5" y="-125.95" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Counts</text>
+<text text-anchor="start" x="196" y="-116.55" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">requests, bytes, rows:</text>
+<text text-anchor="start" x="215.5" y="-107.55" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">held exactly</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M208.88,-189.5C214.57,-176.82 222.04,-160.22 228.22,-146.45"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="230.51,-147.34 231.15,-139.95 226.04,-145.33 230.51,-147.34"/>
+</g>
+<g id="node5" class="node">
+<polygon fill="#ffffff" stroke="#64748b" stroke-width="1.2" points="509.5,-139.75 332.5,-139.75 332.5,-98.75 515.5,-98.75 515.5,-133.75 509.5,-139.75"/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="509.5,-139.75 509.5,-133.75 "/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="515.5,-133.75 509.5,-133.75 "/>
+<text text-anchor="start" x="374" y="-125.95" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Times and memory</text>
+<text text-anchor="start" x="344.5" y="-116.55" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">depend on the machine: held as ratios,</text>
+<text text-anchor="start" x="345.5" y="-107.55" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">or as limits about ten times the median</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M249.16,-189.72C284.2,-175.8 331.37,-157.06 367.88,-142.55"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="368.97,-144.75 374.57,-139.89 367.16,-140.2 368.97,-144.75"/>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="5,2" d="M106.69,-140.04C124.77,-153.46 148.77,-171.25 167.9,-185.44"/>
+<polygon fill="#94a3b8" stroke="#94a3b8" stroke-width="1.1" points="166.58,-187.52 173.67,-189.72 169.5,-183.58 166.58,-187.52"/>
+<text text-anchor="middle" x="161.5" y="-162.55" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">answers</text>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#64748b" stroke-width="1.2" d="M160,-52.4C160,-55.28 124.14,-57.63 80,-57.63 35.86,-57.63 0,-55.28 0,-52.4 0,-52.4 0,-5.35 0,-5.35 0,-2.47 35.86,-0.12 80,-0.12 124.14,-0.12 160,-2.47 160,-5.35 160,-5.35 160,-52.4 160,-52.4"/>
+<path fill="none" stroke="#64748b" stroke-width="1.2" d="M160,-52.4C160,-49.51 124.14,-47.17 80,-47.17 35.86,-47.17 0,-49.51 0,-52.4"/>
+<text text-anchor="start" x="34" y="-36.08" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Loopback portals</text>
+<text text-anchor="start" x="12" y="-25.88" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">on </text>
+<text text-anchor="start" x="25" y="-25.88" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">127.0.0.1</text>
+<text text-anchor="start" x="80" y="-25.88" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">, answering from</text>
+<text text-anchor="start" x="37.5" y="-16.68" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">files in the repository</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M80,-98.64C80,-88.7 80,-76.33 80,-64.83"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="82.45,-64.81 80,-57.81 77.55,-64.81 82.45,-64.81"/>
+</g>
+</g>
+</svg>

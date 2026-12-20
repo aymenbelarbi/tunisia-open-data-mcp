@@ -1,0 +1,19 @@
+// title: The route of a release
+// alt: One commit puts the changelog's unreleased entries under the version and sets the version in Cargo.toml. The gate runs on that commit. The release script builds and checks the archives and publishes nothing. If its manifest says the run is releasable, a person tags the commit, pushes the tag and uploads the files by hand, which cannot be undone. If it does not, nothing is published.
+digraph release_route {
+  // @style
+  rankdir=TB;
+  nodesep="0.5";
+
+  cut     [kind=step label=<<B>1. One commit</B><BR/><small>the changelog section and<BR/>the version in&#160;</small><code>Cargo.toml</code>>];
+  gate    [kind=step label=<<B>2. The gate</B><BR/><code>ci-local.sh</code><BR/><small>on that commit</small>>];
+  build   [kind=step label=<<B>3. Build and check</B><BR/><code>release-local.sh</code><BR/><small>publishes nothing</small>>];
+  q_ok    [kind=decision label=<Does the manifest say<BR/>releasable: yes?>];
+  publish [kind=ok label=<<B>4. Publish by hand</B><BR/><small>tag, push, upload;<BR/>cannot be undone</small>>];
+  hold    [kind=stop label=<<B>Publish nothing</B><BR/><small>the manifest says why</small>>];
+
+  cut -> gate -> build -> q_ok;
+  q_ok -> publish [label="yes"];
+  q_ok -> hold [label="no" kind=no];
+  { rank=same; publish; hold; }
+}

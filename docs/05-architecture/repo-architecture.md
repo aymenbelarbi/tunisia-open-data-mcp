@@ -30,7 +30,7 @@ tn-gov-data-mcp/
 ├── .cargo/               registry and build configuration
 ├── Dockerfile            static binaries in a distroless image
 ├── README.md  LICENSE  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md
-├── CODE_OF_CONDUCT.md  CODEOWNERS  Claude.md
+├── CODE_OF_CONDUCT.md  CODEOWNERS  CLAUDE.md
 ├── crates/               library crates; § 4.1 lists them
 ├── servers/              one binary per directory; § 4.2 lists them
 ├── tests/                cross-cutting suites; only `conformance/` is populated
@@ -46,6 +46,8 @@ There is no `output/` directory. Release artifacts are produced into `dist/` by
 `scripts/package-release.sh` and are not committed.
 
 ## 3. Functional layers
+
+![The server binaries depend on four crates: tn-ckan-server, tn-ins-client, tn-html-crawl and tn-mcp-remote. Those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.](../assets/diagrams/crate-layers.svg)
 
 | Layer | Holds | Crates |
 |---|---|---|
@@ -397,7 +399,7 @@ maintainers; specs sit with whoever last probed the portal.
 
 ## 14. Work order
 
-1. Read [`Claude.md`](../../Claude.md) for the layout and the rules of the documents.
+1. Read [`CLAUDE.md`](../../CLAUDE.md) for the layout and the rules of the documents.
 2. Read [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) before trusting any
    endpoint claim.
 3. Read the target spec in `docs/02-server-specs/`.

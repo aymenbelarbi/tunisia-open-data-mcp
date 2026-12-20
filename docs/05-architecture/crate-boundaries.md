@@ -18,7 +18,7 @@ committed and neither is a project directory.
 
 The highest-visibility files stay in the repository root: `README.md`, `LICENSE`,
 `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CODEOWNERS`,
-`Claude.md`, `.gitignore`, `.editorconfig`. Everything else that is design, specification,
+`CLAUDE.md`, `.gitignore`, `.editorconfig`. Everything else that is design, specification,
 build, operations or reference material lives under `docs/`.
 
 ## Where the docs layout is listed
@@ -80,6 +80,8 @@ derived inventories are marked regions inside the documents that need them, rewr
 - Per-MCP specs are never buried inside portal code folders.
 
 ## Why each shared crate exists
+
+![The server binaries depend on four crates: tn-ckan-server, tn-ins-client, tn-html-crawl and tn-mcp-remote. Those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.](../assets/diagrams/crate-layers.svg)
 
 The crate list, with each crate's responsibility and its dependency edges, is
 [`repo-architecture.md`](./repo-architecture.md) § 4.1, regenerated from the tree. Four

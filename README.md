@@ -439,7 +439,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Release](docs/04-ops-reference/RELEASE.md), [local release runbook](docs/06-runbooks/release-local.md) | How a release is cut, built and verified |
 | | [Owner actions](docs/01-program/OWNER-ACTIONS.md) | The steps only the repository owner can take: publishing a release, repository settings, letters to publishers, legal reviews, decisions |
 | | [Resource maps](docs/06-runbooks/resource-map.md), [fuzzing](fuzz/README.md) | Maintaining a resource map; the fuzz targets |
-| | [Changelog](CHANGELOG.md), [code of conduct](CODE_OF_CONDUCT.md), [`Claude.md`](Claude.md) | What changed in each version, conduct, and the instructions coding agents follow |
+| | [Changelog](CHANGELOG.md), [code of conduct](CODE_OF_CONDUCT.md), [`CLAUDE.md`](CLAUDE.md) | What changed in each version, conduct, and the instructions coding agents follow |
 
 [`DOCS-INDEX.md`](docs/00-index/DOCS-INDEX.md) lists every document by name, including each
 server specification and decision record, and the documents that were removed.

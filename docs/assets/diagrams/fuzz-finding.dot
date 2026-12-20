@@ -1,0 +1,26 @@
+// title: What counts as a fuzz finding
+// alt: An input that makes a target abort is a finding: a stack overflow, a failed allocation, memory past the limit or a run past the timeout. A panic inside this repository's code is a finding too. A panic inside a dependency is not a finding, because the servers already contain those and turn one into a tool error.
+digraph fuzz_finding {
+  // @style
+  rankdir=TB;
+  nodesep="0.6";
+
+  input     [kind=doc label=<<B>An input the fuzzer made</B>>];
+  q_abort   [kind=decision label=<Does the target abort?>];
+  q_panic   [kind=decision label=<Does it panic?>];
+  q_where   [kind=decision label=<Is the panic in this<BR/>repository's code?>];
+  finding   [kind=stop label=<<B>A finding</B><BR/><small>an abort is a stack overflow, a failed<BR/>allocation, memory past the limit<BR/>or a run past the timeout</small>>];
+  contained [kind=ok label=<<B>Not a finding</B><BR/><small>the servers contain a dependency's<BR/>panic and return a tool error</small>>];
+  fine      [kind=ok label=<<B>Nothing to report</B>>];
+
+  input -> q_abort;
+  q_abort -> finding [label="yes" kind=no];
+  q_abort -> q_panic [label="no" weight=10];
+  q_panic -> fine [label="no"];
+  q_panic -> q_where [label="yes" weight=10];
+  q_where -> finding [label="yes" kind=no constraint=false];
+  q_where -> contained [label="no"];
+  { rank=same; q_abort; finding; }
+  { rank=same; q_panic; fine; }
+  { rank=same; q_where; contained; }
+}

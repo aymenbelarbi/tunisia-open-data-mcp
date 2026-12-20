@@ -28,7 +28,7 @@ A bundle holds one program for one operating system and one processor.
 | Your computer | Bundle |
 |---|---|
 | Linux, Intel or AMD | `linux-x86_64`, packed and started on the release machine |
-| Linux, ARM | None yet. It is packed on an ARM machine, and no release has been built on one |
+| Linux, ARM | None. From 1.8.0 a release has an ARM archive, and no bundle is packed from it: install the programs from the archive |
 | macOS | None yet. It needs the program built on macOS |
 | Windows | None yet. It needs the program built on Windows |
 
@@ -142,7 +142,8 @@ registry accepts these files has not been tried.
 
 | Not done | Why |
 |---|---|
-| No bundle for macOS, Windows or Linux ARM | Each needs the program built on that system |
+| No bundle for macOS or Windows | Each needs the program built on that system |
+| No bundle for Linux ARM | The release route builds the ARM programs and packs no bundle from them. Whether any assistant installs bundles on Linux ARM is not known. Install from the archive |
 | No bundle is signed | Signing needs a certificate, which is the maintainer's to obtain |
 | No install in a real assistant has been recorded | The checks above stop at the official packaging tool and at starting the program from the unpacked bundle |
 | No entry in the MCP Registry | It needs a public repository, a published release and the owner's sign-in ([RELEASE.md](RELEASE.md#the-mcp-registry)) |

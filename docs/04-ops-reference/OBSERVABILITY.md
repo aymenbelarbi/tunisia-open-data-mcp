@@ -5,6 +5,8 @@ What these servers tell you while they run, and which signal to alert on.
 Implemented in `crates/tn-observability`, wired into every server through
 `tn_mcp_common::dispatch`.
 
+![A server writes its log lines to standard error. Drift events are log lines that carry drift_kind at warning level, and one alert rule on that field covers every kind of drift. The counters are written once, as a metrics snapshot, when the process stops. In remote mode /readyz also reports them while the process runs, to a caller with a valid token.](../assets/diagrams/operator-signals.svg)
+
 ## Logging
 
 Logs always go to stderr. Every server speaks JSON-RPC over stdio,

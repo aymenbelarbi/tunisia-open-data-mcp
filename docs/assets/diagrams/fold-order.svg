@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:8372c2202f39206b9e4718f8b49999b4fb57e6c1c724042427411728fd5510a7" width="319pt" height="429pt"
+ viewBox="0.00 0.00 318.50 429.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">How two names are compared</title>
+<desc id="d">Each of two spellings goes through fold, which applies the Unicode normalisation rules first and the letter rules after, and gives a key. The names match when the two keys are equal. The text shown to the user is never altered.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 411)">
+<rect x="-17.50" y="-410.50" width="317.50" height="428.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="clust1" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M30.5,-180C30.5,-180 248.5,-180 248.5,-180 254.5,-180 260.5,-186 260.5,-192 260.5,-192 260.5,-316 260.5,-316 260.5,-322 254.5,-328 248.5,-328 248.5,-328 30.5,-328 30.5,-328 24.5,-328 18.5,-322 18.5,-316 18.5,-316 18.5,-192 18.5,-192 18.5,-186 24.5,-180 30.5,-180"/>
+<text text-anchor="middle" x="139.5" y="-316" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">fold, applied to both; the text shown is never altered</text>
+</g>
+<g id="node1" class="node">
+<polygon fill="#ffffff" stroke="#64748b" stroke-width="1.2" points="106.5,-393 22.5,-393 22.5,-357 112.5,-357 112.5,-387 106.5,-393"/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="106.5,-393 106.5,-387 "/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="112.5,-387 106.5,-387 "/>
+<text text-anchor="start" x="34.5" y="-373.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">One spelling</text>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M199,-301C199,-301 80,-301 80,-301 74,-301 68,-295 68,-289 68,-289 68,-277 68,-277 68,-271 74,-265 80,-265 80,-265 199,-265 199,-265 205,-265 211,-271 211,-277 211,-277 211,-289 211,-289 211,-295 205,-301 199,-301"/>
+<text text-anchor="start" x="80" y="-285.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Unicode normalisation</text>
+<text text-anchor="start" x="115.5" y="-275.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">applied first</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M81.38,-356.65C92.74,-342.45 108.89,-322.27 121.28,-306.78"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="123.2,-308.3 125.66,-301.3 119.37,-305.24 123.2,-308.3"/>
+</g>
+<g id="node2" class="node">
+<polygon fill="#ffffff" stroke="#64748b" stroke-width="1.2" points="261.5,-393 155.5,-393 155.5,-357 267.5,-357 267.5,-387 261.5,-393"/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="261.5,-393 261.5,-387 "/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="267.5,-387 261.5,-387 "/>
+<text text-anchor="start" x="167.5" y="-373.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Another spelling</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M197.62,-356.65C186.26,-342.45 170.11,-322.27 157.72,-306.78"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="159.63,-305.24 153.34,-301.3 155.8,-308.3 159.63,-305.24"/>
+</g>
+<g id="node4" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M170,-224C170,-224 109,-224 109,-224 103,-224 97,-218 97,-212 97,-212 97,-200 97,-200 97,-194 103,-188 109,-188 109,-188 170,-188 170,-188 176,-188 182,-194 182,-200 182,-200 182,-212 182,-212 182,-218 176,-224 170,-224"/>
+<text text-anchor="start" x="109" y="-208.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Letter rules</text>
+<text text-anchor="start" x="113.5" y="-198.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">applied after</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M139.5,-264.98C139.5,-255.08 139.5,-242.43 139.5,-231.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="141.95,-231.21 139.5,-224.21 137.05,-231.21 141.95,-231.21"/>
+</g>
+<g id="node5" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="139.5,-138 75.5,-112 139.5,-86 203.5,-112 139.5,-138"/>
+<text text-anchor="start" x="111.5" y="-115.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Are the two</text>
+<text text-anchor="start" x="110.5" y="-103.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">keys equal?</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M139.5,-187.7C139.5,-175.82 139.5,-159.69 139.5,-145.46"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="141.95,-145.22 139.5,-138.22 137.05,-145.22 141.95,-145.22"/>
+<text text-anchor="middle" x="157.5" y="-160.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">two keys</text>
+</g>
+<g id="node6" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M105,-36C105,-36 12,-36 12,-36 6,-36 0,-30 0,-24 0,-24 0,-12 0,-12 0,-6 6,0 12,0 12,0 105,0 105,0 111,0 117,-6 117,-12 117,-12 117,-24 117,-24 117,-30 111,-36 105,-36"/>
+<text text-anchor="start" x="12" y="-16.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">The names match</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M123.11,-92.38C110.18,-77.7 92.1,-57.16 78.35,-41.55"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="79.97,-39.67 73.5,-36.04 76.29,-42.91 79.97,-39.67"/>
+<text text-anchor="middle" x="107" y="-58.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node7" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M270.5,-36C270.5,-36 172.5,-36 172.5,-36 166.5,-36 160.5,-30 160.5,-24 160.5,-24 160.5,-12 160.5,-12 160.5,-6 166.5,0 172.5,0 172.5,0 270.5,0 270.5,0 276.5,0 282.5,-6 282.5,-12 282.5,-12 282.5,-24 282.5,-24 282.5,-30 276.5,-36 270.5,-36"/>
+<text text-anchor="start" x="172.5" y="-16.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">They do not match</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M156.09,-92.38C169.18,-77.7 187.49,-57.16 201.4,-41.55"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="203.48,-42.89 206.31,-36.04 199.83,-39.63 203.48,-42.89"/>
+<text text-anchor="middle" x="193" y="-58.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+</g>
+</svg>

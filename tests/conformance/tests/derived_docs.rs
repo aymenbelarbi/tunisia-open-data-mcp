@@ -1,6 +1,6 @@
 //! The derived inventory regions must match the tree.
 //!
-//! `Claude.md` has always carried the rule — *"Any document repeating them is
+//! `CLAUDE.md` has always carried the rule — *"Any document repeating them is
 //! derived and must be regenerated from the tree, never edited by hand"* — and
 //! for the whole life of the repository nothing regenerated anything. The rule
 //! was intent with no enforcement, so the documents drifted, and the drift cost

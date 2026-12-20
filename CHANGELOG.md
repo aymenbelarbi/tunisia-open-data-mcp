@@ -2,7 +2,17 @@
 
 ## Unreleased
 
-Nothing yet.
+### The repository contract is named `CLAUDE.md` (#68)
+
+`Claude.md` is renamed `CLAUDE.md`, and every link, script and test follows. Claude Code loads a file of that name by itself, so an agent session in this repository now starts with the documentation rules. This was item OA-17 of `docs/01-program/OWNER-ACTIONS.md`. It was decided on 2026-12-20 under the owner's delegation and is listed on that page under "Decisions already taken for you". Renaming the file back undoes it.
+
+### Fifteen more diagrams, and a diagram on every page that explains a flow (#454)
+
+Fifteen new images: the version rule, the checks a remote request passes, what a server tells its operator, the release route and the release script's steps, the merge gate, which tests run when, where each kind of data goes, how performance is measured, the order of the live checks, the owner's publishing path, the resource-map steps, how two names are compared, which decision records come before which, and what counts as a fuzz finding. Existing images are also embedded where a second page explains the same flow. `CARRY_A_DIAGRAM` in `tests/conformance/tests/diagrams.rs` now lists 53 documents, and a listed document that loses its image fails the build. Each new picture was rendered, looked at, and checked against the page and the code it describes.
+
+### The 1.8.0 release run, and two fixes it prompted (#395)
+
+Version 1.8.0 was built on 2026-12-20 with both Linux archives; `docs/06-runbooks/release-local.md` records the run. It is the first release with a Linux ARM archive. The run's manifest gave a progress message as the reason the ARM bundles were not packed. The release route now packs no bundle for a Linux target other than x86_64 and says so in words, and `scripts/package-mcpb.sh` reports a program that does not start (its message was unreachable under `set -e`). `docs/04-ops-reference/BUNDLES.md` says there is no bundle for Linux ARM and why.
 
 ## v1.8.0 — 2026-12-20
 

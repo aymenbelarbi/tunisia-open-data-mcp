@@ -10,6 +10,8 @@ openculture were re-measured
 ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md)). Every other figure
 carries the date it was measured; REVERIFY § 4 lists what was not re-measured and why.
 
+![Four server programs cover the seven portals. tn-opendata-mcp, for datasets and files on any topic, reads the national catalog and the agriculture, transport and culture portals. tn-ins-mcp, for official statistics over time, reads the National Institute of Statistics. tn-environnement-mcp reads the Ministry of Environment's inventories. tn-interieur-mcp reads the Ministry of the Interior's road-safety, municipal and administrative-division data. Four more programs, tn-datagovtn-mcp, tn-agridata-mcp, tn-transport-mcp and tn-openculture-mcp, each read one of the first four portals and are meant for debugging that portal.](../assets/diagrams/programs-and-portals.svg)
+
 ## Portal by portal
 
 | MCP | Source type | Reachable | Datasets | DataStore | Stateful cache | Main risk | Default stance |

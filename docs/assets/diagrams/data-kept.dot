@@ -1,0 +1,35 @@
+// title: Where each kind of data goes
+// alt: Tool arguments go to the portal the tool names. Results go to the caller. Error reasons go to the caller and to the log. Log lines go to standard error, and so does one snapshot of the counters when the process stops; the operator decides where standard error is kept. Counters, bearer tokens and caches live in the memory of the process and are gone when it stops. The INS catalogue alone can also be kept in one directory on disk, when the operator sets TN_INS_CACHE_DIR.
+digraph data_kept {
+  // @style
+  rankdir=LR;
+  nodesep="0.25";
+
+  args    [kind=step label=<<B>Tool arguments</B><BR/><small>search terms, identifiers</small>>];
+  results [kind=step label=<<B>Results</B><BR/><small>rows, text, files</small>>];
+  errors  [kind=step label=<<B>Error reasons</B><BR/><small>clipped to 300 characters</small>>];
+  logs    [kind=step label=<<B>Log lines</B>>];
+  counts  [kind=step label=<<B>Counters</B><BR/><small>counts and timings only</small>>];
+  tokens  [kind=step label=<<B>Bearer tokens</B>>];
+  caches  [kind=step label=<<B>Caches</B><BR/><small>public portal data</small>>];
+
+  portal [kind=portal label=<<B>The portal</B><BR/><small>the one the tool names</small>>];
+  caller [kind=actor label=<<B>The caller</B>>];
+  stderr [kind=store label=<<B>Standard error</B><BR/><small>the operator decides<BR/>where it is kept</small>>];
+  memory [kind=store label=<<B>Memory of the process</B><BR/><small>gone when it stops</small>>];
+  disk   [kind=store label=<<B>One directory on disk</B><BR/><small>only the INS catalogue, only when<BR/></small><code>TN_INS_CACHE_DIR</code><small>&#160;is set</small>>];
+
+  { rank=same; args -> results -> errors -> logs -> counts -> tokens -> caches [style=invis]; }
+  { rank=same; portal -> caller -> stderr -> memory -> disk [style=invis]; }
+
+  args -> portal;
+  results -> caller;
+  errors -> caller;
+  errors -> stderr;
+  logs -> stderr;
+  counts -> stderr [label="one snapshot\nat shutdown"];
+  counts -> memory;
+  tokens -> memory;
+  caches -> memory;
+  caches -> disk;
+}

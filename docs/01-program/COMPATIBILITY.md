@@ -369,6 +369,8 @@ The tool surface **is** the public API, and it is versioned as one:
 | Description reworded | patch | no |
 | Bug fix with unchanged shape | patch | no |
 
+![A change that removes, renames, narrows, retypes or newly requires anything is a major release, with a migration note in the changelog. Otherwise, a change that adds a tool, an optional input field, an output field or an enum variant is a minor release. Anything else, such as a reworded description or a bug fixed with the shape unchanged, is a patch release.](../assets/diagrams/version-bump.svg)
+
 This is stricter than versioning a library, deliberately. A model chooses a tool
 by *name* and fills arguments from a *schema*; both are as load-bearing as a
 function signature, and neither produces a compile error when it changes. A

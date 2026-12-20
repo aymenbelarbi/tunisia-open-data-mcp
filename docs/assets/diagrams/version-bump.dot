@@ -1,0 +1,22 @@
+// title: Which version number a change to a tool needs
+// alt: A change that removes, renames, narrows, retypes or newly requires anything is a major release, with a migration note in the changelog. Otherwise, a change that adds a tool, an optional input field, an output field or an enum variant is a minor release. Anything else, such as a reworded description or a bug fixed with the shape unchanged, is a patch release.
+digraph version_bump {
+  // @style
+  rankdir=TB;
+  nodesep="0.6";
+
+  change  [kind=step label=<<B>A change to a tool</B><BR/><small>its name, its arguments or its result</small>>];
+  q_break [kind=decision label=<Does it remove, rename,<BR/>narrow, retype or newly<BR/>require anything?>];
+  q_add   [kind=decision label=<Does it add a tool, an optional<BR/>input field, an output field<BR/>or an enum variant?>];
+  major   [kind=ok label=<<B>Major release</B><BR/><small>with a migration note<BR/>in the changelog</small>>];
+  minor   [kind=ok label=<<B>Minor release</B>>];
+  patch   [kind=ok label=<<B>Patch release</B><BR/><small>a description reworded, or a bug<BR/>fixed with the shape unchanged</small>>];
+
+  change -> q_break;
+  q_break -> major [label="yes"];
+  q_break -> q_add [label="no"];
+  q_add -> minor [label="yes"];
+  q_add -> patch [label="no"];
+  { rank=same; q_break; major; }
+  { rank=same; q_add; minor; }
+}

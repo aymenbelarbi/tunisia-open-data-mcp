@@ -85,9 +85,13 @@ LIST='{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 # Writes what it answered to the file named by the second argument.
 ask_for_tools() {
   local command="$1" answers="$2" rc
+  # `set -e` would end the script at a failing pipeline, before the message below is
+  # written, so it is off for these two lines.
+  set +e
   { printf '%s\n%s\n%s\n' "$INIT" "$INITIALIZED" "$LIST"; sleep 2; } \
     | isolate env -i PATH=/usr/bin:/bin HOME="$WORK" timeout 60 "$command" > "$answers" 2> "$WORK/stderr"
   rc=${PIPESTATUS[1]}
+  set -e
   if [ "$rc" -ne 0 ]; then
     tail -n 3 "$WORK/stderr" >&2
     die "$command exited with status $rc, not 0 (124 means it did not exit when its input closed; 126 that it cannot run here)"

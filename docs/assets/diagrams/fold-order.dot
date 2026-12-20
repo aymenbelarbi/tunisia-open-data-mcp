@@ -1,0 +1,26 @@
+// title: How two names are compared
+// alt: Each of two spellings goes through fold, which applies the Unicode normalisation rules first and the letter rules after, and gives a key. The names match when the two keys are equal. The text shown to the user is never altered.
+digraph fold_order {
+  // @style
+  rankdir=TB;
+  nodesep="0.6";
+
+  a [kind=doc label=<<B>One spelling</B>>];
+  b [kind=doc label=<<B>Another spelling</B>>];
+
+  subgraph cluster_fold {
+    kind=group; label="fold, applied to both; the text shown is never altered";
+    uni     [kind=step label=<<B>Unicode normalisation</B><BR/><small>applied first</small>>];
+    letters [kind=step label=<<B>Letter rules</B><BR/><small>applied after</small>>];
+    uni -> letters;
+  }
+
+  q_same [kind=decision label=<Are the two<BR/>keys equal?>];
+  match  [kind=ok label=<<B>The names match</B>>];
+  differ [kind=stop label=<<B>They do not match</B>>];
+
+  a -> uni; b -> uni;
+  letters -> q_same [label="two keys"];
+  q_same -> match [label="yes"];
+  q_same -> differ [label="no" kind=no];
+}

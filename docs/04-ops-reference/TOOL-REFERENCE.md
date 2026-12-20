@@ -42,6 +42,8 @@ tool list for five minutes.
 
 ## Which question, which tool
 
+![The assistant starts with list_portals when it does not know where to look, then finds a dataset with search_tunisian_open_data and reads its description with get_dataset_metadata. If the portal keeps the rows in its database, query_tabular_dataset filters them there. Usually it does not, and the resource is a file: read_tabular_resource downloads and reads a spreadsheet or CSV file, and read_pdf_resource reads a PDF that has a text layer. Every result carries the data, its source, the terms the source states and the caveats.](../assets/diagrams/tool-sequence.svg)
+
 | You ask | Tool used | Portal |
 |---|---|---|
 | "Which museums and archaeological sites are within 20 km of Sousse?" | `find_cultural_sites` | Culture |

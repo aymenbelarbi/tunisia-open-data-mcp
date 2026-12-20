@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:87022580d5de9a5f885a922e9bd5188d3e240f624ed0e6f67865ed6b5f058bff" width="503pt" height="714pt"
+ viewBox="0.00 0.00 503.00 714.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">What a request to /mcp passes in remote mode</title>
+<desc id="d">A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host or an Origin that is not on its lists. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 696)">
+<rect x="-17.50" y="-695.50" width="502.00" height="713.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="clust1" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M20,-69C20,-69 447,-69 447,-69 453,-69 459,-75 459,-81 459,-81 459,-524 459,-524 459,-530 453,-536 447,-536 447,-536 20,-536 20,-536 14,-536 8,-530 8,-524 8,-524 8,-81 8,-81 8,-75 14,-69 20,-69"/>
+<text text-anchor="middle" x="75" y="-524" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">The server in remote mode</text>
+</g>
+<g id="node1" class="node">
+<path fill="#eef2ff" stroke="#6366f1" stroke-width="1.2" d="M165.5,-678C165.5,-678 78.5,-678 78.5,-678 72.5,-678 66.5,-672 66.5,-666 66.5,-666 66.5,-654 66.5,-654 66.5,-648 72.5,-642 78.5,-642 78.5,-642 165.5,-642 165.5,-642 171.5,-642 177.5,-648 177.5,-654 177.5,-654 177.5,-666 177.5,-666 177.5,-672 171.5,-678 165.5,-678"/>
+<text text-anchor="start" x="102" y="-662.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">A client</text>
+<text text-anchor="start" x="78.5" y="-652.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">sends a bearer token</text>
+</g>
+<g id="node2" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M172,-601C172,-601 72,-601 72,-601 66,-601 60,-595 60,-589 60,-589 60,-577 60,-577 60,-571 66,-565 72,-565 72,-565 172,-565 172,-565 178,-565 184,-571 184,-577 184,-577 184,-589 184,-589 184,-595 178,-601 172,-601"/>
+<text text-anchor="start" x="72" y="-585.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Your reverse proxy</text>
+<text text-anchor="start" x="102" y="-575.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">ends TLS</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M122,-641.98C122,-632.08 122,-619.43 122,-608.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="124.45,-608.21 122,-601.21 119.55,-608.21 124.45,-608.21"/>
+</g>
+<g id="node3" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="122,-507 50.74,-489 122,-471 193.26,-489 122,-507"/>
+<text text-anchor="start" x="78.5" y="-486.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Is the token valid?</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M122,-564.7C122,-550.56 122,-530.41 122,-514.59"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="124.45,-514.23 122,-507.23 119.55,-514.23 124.45,-514.23"/>
+</g>
+<g id="node4" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="122,-419 19,-393 122,-367 225,-393 122,-419"/>
+<text text-anchor="start" x="73.5" y="-396.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Is there rate limit left</text>
+<text text-anchor="start" x="88" y="-384.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">for this token?</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M122,-470.76C122,-458.37 122,-441.29 122,-426.39"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="124.45,-426.28 122,-419.28 119.55,-426.28 124.45,-426.28"/>
+<text text-anchor="middle" x="129.5" y="-441.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node8" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M365,-509C365,-509 277,-509 277,-509 271,-509 265,-503 265,-497 265,-497 265,-481 265,-481 265,-475 271,-469 277,-469 277,-469 365,-469 365,-469 371,-469 377,-475 377,-481 377,-481 377,-497 377,-497 377,-503 371,-509 365,-509"/>
+<text text-anchor="start" x="311.5" y="-496" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">401</text>
+<text text-anchor="start" x="278.5" y="-486.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">counted, and logged</text>
+<text text-anchor="start" x="277" y="-477.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">with the peer address</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M193.28,-489C214.33,-489 237.22,-489 257.73,-489"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="257.88,-491.45 264.88,-489 257.88,-486.55 257.88,-491.45"/>
+<text text-anchor="middle" x="229.19" y="-494.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="node5" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="122,-317 23,-291 122,-265 221,-291 122,-317"/>
+<text text-anchor="start" x="81" y="-294.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Are the Host and</text>
+<text text-anchor="start" x="75.5" y="-282.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">the Origin allowed?</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M122,-366.77C122,-353.98 122,-338.29 122,-324.6"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="124.45,-324.23 122,-317.23 119.55,-324.23 124.45,-324.23"/>
+<text text-anchor="middle" x="129.5" y="-339.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node9" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M417,-411C417,-411 309,-411 309,-411 303,-411 297,-405 297,-399 297,-399 297,-387 297,-387 297,-381 303,-375 309,-375 309,-375 417,-375 417,-375 423,-375 429,-381 429,-387 429,-387 429,-399 429,-399 429,-405 423,-411 417,-411"/>
+<text text-anchor="start" x="309" y="-391.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">429</text>
+<text text-anchor="start" x="328" y="-391.5" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569"> with </text>
+<text text-anchor="start" x="350" y="-391.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">Retry&#45;After</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M225.25,-393C246.97,-393 269.44,-393 289.78,-393"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="289.89,-395.45 296.89,-393 289.89,-390.55 289.89,-395.45"/>
+<text text-anchor="middle" x="261" y="-398.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="node6" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="122,-215 16,-189 122,-163 228,-189 122,-215"/>
+<text text-anchor="start" x="72" y="-192.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Is there room among</text>
+<text text-anchor="start" x="81" y="-180.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">the calls in flight?</text>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M122,-264.77C122,-251.98 122,-236.29 122,-222.6"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="124.45,-222.23 122,-215.23 119.55,-222.23 124.45,-222.23"/>
+<text text-anchor="middle" x="129.5" y="-237.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node10" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M423,-309C423,-309 305,-309 305,-309 299,-309 293,-303 293,-297 293,-297 293,-285 293,-285 293,-279 299,-273 305,-273 305,-273 423,-273 423,-273 429,-273 435,-279 435,-285 435,-285 435,-297 435,-297 435,-303 429,-309 423,-309"/>
+<text text-anchor="start" x="342" y="-293.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Refused</text>
+<text text-anchor="start" x="305" y="-283.5" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">an Origin not listed gets </text>
+<text text-anchor="start" x="404" y="-283.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">403</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M221.13,-291C242.61,-291 265.05,-291 285.61,-291"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="285.79,-293.45 292.79,-291 285.79,-288.55 285.79,-293.45"/>
+<text text-anchor="middle" x="257" y="-296.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="node7" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M157,-113C157,-113 87,-113 87,-113 81,-113 75,-107 75,-101 75,-101 75,-89 75,-89 75,-83 81,-77 87,-77 87,-77 157,-77 157,-77 163,-77 169,-83 169,-89 169,-89 169,-101 169,-101 169,-107 163,-113 157,-113"/>
+<text text-anchor="start" x="87" y="-93.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">The tool runs</text>
+</g>
+<g id="edge9" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M122,-162.86C122,-149.7 122,-133.64 122,-120.56"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="124.45,-120.25 122,-113.25 119.55,-120.25 124.45,-120.25"/>
+<text text-anchor="middle" x="129.5" y="-135.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node11" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M438.5,-207C438.5,-207 311.5,-207 311.5,-207 305.5,-207 299.5,-201 299.5,-195 299.5,-195 299.5,-183 299.5,-183 299.5,-177 305.5,-171 311.5,-171 311.5,-171 438.5,-171 438.5,-171 444.5,-171 450.5,-177 450.5,-183 450.5,-183 450.5,-195 450.5,-195 450.5,-201 444.5,-207 438.5,-207"/>
+<text text-anchor="start" x="329.5" y="-191.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">budget_exceeded</text>
+<text text-anchor="start" x="311.5" y="-182.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">retryable; no portal saw the call</text>
+</g>
+<g id="edge10" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M228.2,-189C249.61,-189 271.81,-189 292.28,-189"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="292.44,-191.45 299.44,-189 292.44,-186.55 292.44,-191.45"/>
+<text text-anchor="middle" x="263.75" y="-194.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="node12" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M143,-36C143,-36 101,-36 101,-36 95,-36 89,-30 89,-24 89,-24 89,-12 89,-12 89,-6 95,0 101,0 101,0 143,0 143,0 149,0 155,-6 155,-12 155,-12 155,-24 155,-24 155,-30 149,-36 143,-36"/>
+<text text-anchor="start" x="101" y="-16.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">A portal</text>
+</g>
+<g id="edge11" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M122,-76.98C122,-67.08 122,-54.43 122,-43.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="124.45,-43.21 122,-36.21 119.55,-43.21 124.45,-43.21"/>
+</g>
+</g>
+</svg>

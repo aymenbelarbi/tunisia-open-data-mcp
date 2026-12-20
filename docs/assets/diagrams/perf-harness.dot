@@ -1,0 +1,19 @@
+// title: How the performance figures are measured
+// alt: A test harness drives a server over the in-memory pipe and over Streamable HTTP, calling each tool and representative workflows. The server reads loopback portals on 127.0.0.1 that answer from files in the repository, so no real portal is contacted. The harness reports counts of requests, bytes and rows, which are held exactly, and times and memory, which depend on the machine and are held as ratios or as limits about ten times the median.
+digraph perf_harness {
+  // @style
+  rankdir=TB;
+  nodesep="0.5";
+
+  harness [kind=step label=<<B>The harness</B><BR/><small>calls each tool and<BR/>representative workflows</small>>];
+  server  [kind=program label=<<B>A server</B><BR/><small>over the in-memory pipe<BR/>and over Streamable HTTP</small>>];
+  fake    [kind=store label=<<B>Loopback portals</B><BR/><small>on&#160;</small><code>127.0.0.1</code><small>, answering from<BR/>files in the repository</small>>];
+  counts  [kind=doc label=<<B>Counts</B><BR/><small>requests, bytes, rows:<BR/>held exactly</small>>];
+  times   [kind=doc label=<<B>Times and memory</B><BR/><small>depend on the machine: held as ratios,<BR/>or as limits about ten times the median</small>>];
+
+  harness -> server -> fake;
+  server -> harness [kind=back label="answers"];
+  harness -> counts;
+  harness -> times;
+  { rank=same; server; counts; times; }
+}

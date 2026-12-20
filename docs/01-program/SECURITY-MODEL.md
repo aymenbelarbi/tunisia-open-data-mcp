@@ -6,6 +6,9 @@ a dated finding with its own arithmetic, and rewriting the number as the surface
 would destroy the evidence rather than update it. -->
 
 ## Security posture
+
+![A request crosses boundary 1 from the client to the server edge, where authentication, rate limits and caps apply in remote mode. Boundary 2 leads from the edge to tool dispatch, which applies admission, a deadline, a scrub and a byte ceiling. Boundary 3 leads from dispatch to the portals, through the host allowlist. Boundary 4 leads from dispatch to the private disk cache. Boundary 5 returns the result to the client after it is sanitised and wrapped in an envelope.](../assets/diagrams/trust-boundaries.svg)
+
 The assets, threat actors, trust boundaries and per-tool abuse cases are in [`THREAT-MODEL.md`](THREAT-MODEL.md); this document says how each control is built.
 
 All portals, files, and tool inputs are untrusted until validated.

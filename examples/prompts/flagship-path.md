@@ -10,6 +10,8 @@ loaded into CKAN's DataStore** when every one was counted on 2026-08-17 (192 of 
 server that stopped at the DataStore would answer "no data" for the other 96%, while the
 data sat in a spreadsheet on the same portal.
 
+![The assistant starts with list_portals when it does not know where to look, then finds a dataset with search_tunisian_open_data and reads its description with get_dataset_metadata. If the portal keeps the rows in its database, query_tabular_dataset filters them there. Usually it does not, and the resource is a file: read_tabular_resource downloads and reads a spreadsheet or CSV file, and read_pdf_resource reads a PDF that has a text layer. Every result carries the data, its source, the terms the source states and the caveats.](../../docs/assets/diagrams/tool-sequence.svg)
+
 ## 1. Where to look
 
 > What Tunisian open-data portals can you reach, and which ones actually let you

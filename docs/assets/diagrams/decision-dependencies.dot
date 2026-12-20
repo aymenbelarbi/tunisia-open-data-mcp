@@ -1,0 +1,28 @@
+// title: Which decision records come before which
+// alt: ADR-0001, on what the product is, frames ADR-0002, ADR-0005 and ADR-0011. ADR-0003, on reference data, comes before the geography part of ADR-0002. The legal review in ADR-0004 and the posture in ADR-0013 come before any commercial model in ADR-0008 and any snapshot store in ADR-0010. ADR-0007, on caller identity, comes before entitlements or metering in ADR-0008. The deadline in ADR-0012 is an input to the failure semantics in ADR-0006.
+digraph decision_dependencies {
+  // @style
+  rankdir=LR;
+  nodesep="0.25";
+
+  a1  [kind=doc label=<<B>ADR-0001</B><BR/><small>product boundary</small>>];
+  a3  [kind=doc label=<<B>ADR-0003</B><BR/><small>reference data</small>>];
+  a4  [kind=doc label=<<B>ADR-0004</B><BR/><small>provenance and usage rights</small>>];
+  a13 [kind=doc label=<<B>ADR-0013</B><BR/><small>personal data</small>>];
+  a7  [kind=doc label=<<B>ADR-0007</B><BR/><small>caller identity</small>>];
+  a12 [kind=doc label=<<B>ADR-0012</B><BR/><small>performance objectives</small>>];
+
+  a2  [kind=doc label=<<B>ADR-0002</B><BR/><small>data model</small>>];
+  a5  [kind=doc label=<<B>ADR-0005</B><BR/><small>query model</small>>];
+  a11 [kind=doc label=<<B>ADR-0011</B><BR/><small>contract versioning</small>>];
+  a8  [kind=doc label=<<B>ADR-0008</B><BR/><small>tenancy and metering</small>>];
+  a10 [kind=doc label=<<B>ADR-0010</B><BR/><small>caching and history</small>>];
+  a6  [kind=doc label=<<B>ADR-0006</B><BR/><small>paging and failure semantics</small>>];
+
+  a1 -> a2; a1 -> a5; a1 -> a11;
+  a3 -> a2 [label="geography"];
+  a4 -> a8; a4 -> a10;
+  a13 -> a8; a13 -> a10;
+  a7 -> a8;
+  a12 -> a6 [label="the deadline"];
+}
