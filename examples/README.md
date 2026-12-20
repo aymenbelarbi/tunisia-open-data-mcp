@@ -8,6 +8,7 @@ server, connect it and check that it works is in the
 | Path | What it holds |
 |---|---|
 | [`claude-desktop/`](claude-desktop/) | `config.json` for Claude Desktop, and where the file goes on each operating system |
+| [`claude-code/`](claude-code/) | The `claude mcp add` command, its scopes, and how to check and remove the server |
 | [`cursor/`](cursor/) | `mcp.json` for Cursor |
 | [`generic-stdio/`](generic-stdio/) | `mcp.json` for any other client that starts a server over stdio, and the one-line form |
 | [`cli/`](cli/) | Requests to send to a server from a terminal, to tell a server fault from a client fault |
@@ -37,8 +38,8 @@ server, connect it and check that it works is in the
    - Cursor: copy [`cursor/mcp.json`](cursor/mcp.json) ([where to](cursor/README.md)).
    - Any other stdio client: [`generic-stdio/mcp.json`](generic-stdio/mcp.json) ([how](generic-stdio/README.md)).
    - A hosted connector: [`hosted/`](hosted/README.md).
-   - Claude Code: no file. Run this once, then check it with `claude mcp list`, or `/mcp`
-     in a session:
+   - Claude Code: no file ([details](claude-code/README.md)). Run this once, then check it with
+     `claude mcp list`, or `/mcp` in a session:
 
      ```sh
      claude mcp add --transport stdio --scope user tn-opendata -- /usr/local/bin/tn-opendata-mcp

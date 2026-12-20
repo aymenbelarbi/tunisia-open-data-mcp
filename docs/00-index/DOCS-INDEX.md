@@ -23,6 +23,7 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`TABLE-PREVIEW.md`](../04-ops-reference/TABLE-PREVIEW.md) | The table an MCP Apps client shows for `read_tabular_resource`: what it shows and cannot do. |
 | [`examples/README.md`](../../examples/README.md) | Which client configuration, hand-sent request or prompt each examples folder holds. |
 | [`examples/claude-desktop/README.md`](../../examples/claude-desktop/README.md) | Where the Claude Desktop configuration file goes on each operating system. |
+| [`examples/claude-code/README.md`](../../examples/claude-code/README.md) | The `claude mcp add` line, the three scopes, and how to check and remove the server in Claude Code. |
 | [`examples/cursor/README.md`](../../examples/cursor/README.md) | Where the Cursor configuration file goes, for one project or every project. |
 | [`examples/generic-stdio/README.md`](../../examples/generic-stdio/README.md) | The one entry any other stdio client needs to start a server. |
 | [`examples/cli/README.md`](../../examples/cli/README.md) | Requests to send from a terminal, to tell a server fault from a client fault. |
