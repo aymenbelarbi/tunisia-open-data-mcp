@@ -1018,42 +1018,20 @@ pub(crate) fn access_hint(resource: &Resource, clean: &mut Sanitiser) -> String 
     if let Some((host, why)) = orphaned_host(&resource.url) {
         return not_retrievable_hint(host, why);
     }
-    // Empty-string formats occur upstream and must fall to the `None` arm:
-    // a hint reading "Format `` is neither…" tells the caller nothing.
-    match resource
-        .format
-        .as_deref()
-        .map(str::trim)
-        .filter(|f| !f.is_empty())
-        .map(str::to_ascii_uppercase)
-        .as_deref()
-    {
-        Some("CSV" | "TSV" | "XLSX" | "XLS") => {
-            "Not in the DataStore, but the file is machine-readable: use \
-             `read_tabular_resource` to download and parse it."
-                .to_owned()
+    // Empty-string formats occur upstream and are routed as no format: a hint reading
+    // "Format `` is neither..." tells the caller nothing. The format is cleaned before it
+    // is written into the sentence, because it is the portal's string and a model reads it.
+    let format = resource.format.as_deref();
+    let route = tn_mcp_common::routing::route(format);
+    let cleaned;
+    let route = match route {
+        tn_mcp_common::routing::ReadRoute::Unreadable(other) => {
+            cleaned = clean.text(other);
+            tn_mcp_common::routing::ReadRoute::Unreadable(&cleaned)
         }
-        // `read_pdf_resource` has shipped since 2026-08-20. Until 2026-12-11 this arm said
-        // the server "does not parse" PDFs, on every one of the national catalog's 419,
-        // and a test pinned the sentence, so the model was steered around a working tool
-        // (TOOL-03).
-        Some("PDF") => "PDF: use `read_pdf_resource` with this resource_id to read its text, \
-                        page by page. A scanned PDF with no text layer is refused with the \
-                        reason; it holds no rows to read either way."
-            .to_owned(),
-        // Cleaned, because `other` is the portal's string and this sentence is read by
-        // a model. `summarise_resource` sanitises the very same field eight lines below,
-        // into `format`; interpolating it raw here meant one struct carrying the same
-        // portal text both cleaned and not.
-        Some(other) => format!(
-            "Format `{}` is neither DataStore-queryable nor a supported tabular file, \
-             so rows cannot be read here. The download URL is provided as-is.",
-            clean.text(other)
-        ),
-        None => "The portal declares no format for this resource, so it cannot be parsed \
-                 without downloading it blind. Treat the URL as a plain download."
-            .to_owned(),
-    }
+        other => other,
+    };
+    tn_mcp_common::routing::next_step(route, None)
 }
 
 /// A resource's link, as the model reads it: re-serialised by the URL parser.

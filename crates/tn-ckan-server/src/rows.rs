@@ -675,24 +675,12 @@ fn not_queryable(
     // Checked before the format, as the catalog's access hint does: a file on a host that
     // serves nothing is not worth a `read_tabular_resource` call (#255).
     let dead_host = crate::catalog::orphaned_host(&resource.url);
-    let next_step = match format.as_deref() {
-        _ if dead_host.is_some() => dead_host
-            .map(|(host, why)| crate::catalog::not_retrievable_hint(host, why))
-            .unwrap_or_default(),
-        Some("CSV" | "TSV" | "XLSX" | "XLS") => format!(
-            "Call `read_tabular_resource` with resource_id `{resource_id}` — this server \
-             will download and parse the file and return typed rows."
+    let next_step = match dead_host {
+        Some((host, why)) => crate::catalog::not_retrievable_hint(host, why),
+        None => tn_mcp_common::routing::next_step(
+            tn_mcp_common::routing::route(format.as_deref()),
+            Some(resource_id),
         ),
-        Some("PDF") => "This is a PDF, which has text and no rows. Call `read_pdf_resource` with \
-                        this resource_id to read its text, or `fetch` on the resource's id."
-            .to_owned(),
-        Some(other) => format!(
-            "Format `{other}` is not parseable here. The download URL is provided so it can \
-             be fetched directly if needed."
-        ),
-        None => "The portal declares no format, so the file cannot be parsed without \
-                 downloading it blind. The URL is provided as-is."
-            .to_owned(),
     };
 
     let result = QueryResult {
@@ -2236,6 +2224,55 @@ mod tests {
         assert!(!next_step.contains("read_tabular_resource"), "{next_step}");
         assert!(next_step.contains("read_pdf_resource"), "{next_step}");
         assert!(!next_step.contains("Nothing in this server"), "{next_step}");
+    }
+
+    /// #266: the catalogue's access hint, the not-queryable answer and the tabular reader's
+    /// refusal read one routing table, so for every format they name the same reading tool.
+    #[test]
+    fn the_three_next_step_sentences_agree_for_every_format() {
+        use tn_mcp_common::routing::{PDF_TOOL, TABULAR_TOOL};
+        let profile = PortalProfile::of(PortalId::DataGovTn);
+        for format in [
+            Some("CSV"),
+            Some("tsv"),
+            Some("XLSX"),
+            Some("xls"),
+            Some("PDF"),
+            Some("pdf"),
+            Some("GeoJSON"),
+            Some("ZIP"),
+            Some(""),
+            None,
+        ] {
+            let source = resource(format, false);
+            let hint = crate::catalog::access_hint(&source, &mut Sanitiser::new(Budget::default()));
+            let envelope = not_queryable(&profile, "res-1", &source);
+            let QueryOutcome::NotQueryable { next_step, .. } = &envelope.data.outcome else {
+                panic!("expected NotQueryable");
+            };
+            let named = |text: &str| (text.contains(TABULAR_TOOL), text.contains(PDF_TOOL));
+            assert_eq!(
+                named(&hint),
+                named(next_step),
+                "{format:?}: {hint} / {next_step}"
+            );
+            let expected = match format.map(str::to_ascii_uppercase).as_deref() {
+                Some("CSV" | "TSV" | "XLSX" | "XLS") => (true, false),
+                Some("PDF") => (false, true),
+                _ => (false, false),
+            };
+            assert_eq!(named(&hint), expected, "{format:?}: {hint}");
+            // The tabular reader refuses what it cannot read and sends a PDF to the PDF tool.
+            let refusal =
+                tn_mcp_common::ToolFailure::from(tn_tabular::TabularError::UnsupportedFormat {
+                    format: format.unwrap_or_default().to_owned(),
+                });
+            let suggestion = refusal.suggestion().expect("a suggestion").to_owned();
+            assert!(
+                suggestion.contains(PDF_TOOL) && suggestion.contains(TABULAR_TOOL),
+                "{suggestion}"
+            );
+        }
     }
 
     /// #255: a CSV on a host the catalog marks dead gets the not-retrievable hint from
