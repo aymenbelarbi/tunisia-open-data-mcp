@@ -12,7 +12,12 @@ use std::fs;
 fn the_documented_ceiling_and_run_limit_are_the_constants() {
     let root = tn_conformance::root();
     let code = fs::read_to_string(root.join("crates/tn-tabular/src/isolation.rs")).unwrap();
-    let doc = fs::read_to_string(root.join("docs/05-architecture/parser-worker.md")).unwrap();
+    // A phrase may wrap across two lines of the Markdown source, so compare on single spaces.
+    let doc = fs::read_to_string(root.join("docs/05-architecture/parser-worker.md"))
+        .unwrap()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
 
     let ceiling_mib: u64 = code
         .lines()
