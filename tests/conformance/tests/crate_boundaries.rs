@@ -43,10 +43,30 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// The code of a source file that is not a comment, up to its test module.
+///
+/// The cut is made at a `#[cfg(test)]` line that is followed by `mod`, not at every such
+/// line: a `#[cfg(test)]` on a helper or an import in the middle of a file must not hide
+/// the rest of it from the scan.
 fn code_before_tests(text: &str) -> String {
-    text.lines()
-        .take_while(|line| line.trim() != "#[cfg(test)]")
+    let lines: Vec<&str> = text.lines().collect();
+    let cut = lines
+        .iter()
+        .enumerate()
+        .find(|(at, line)| {
+            line.trim() == "#[cfg(test)]"
+                && lines
+                    .iter()
+                    .skip(at + 1)
+                    .map(|next| next.trim())
+                    .find(|next| !next.is_empty() && !next.starts_with("#["))
+                    .is_some_and(|next| next.starts_with("mod ") || next.starts_with("pub mod "))
+        })
+        .map_or(lines.len(), |(at, _)| at);
+    lines
+        .iter()
+        .take(cut)
         .filter(|line| !line.trim_start().starts_with("//"))
+        .copied()
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -151,4 +171,9 @@ fn the_scan_sees_a_use_and_a_path_and_ignores_a_word_that_contains_the_name() {
     let code =
         code_before_tests("// use rmcp::x;\nfn a() {}\n#[cfg(test)]\nmod t { use rmcp::y; }");
     assert!(!names_rmcp(&code));
+    // A `#[cfg(test)]` on a helper is not the test module: what follows it is still scanned.
+    let code = code_before_tests(
+        "#[cfg(test)]\nfn helper() {}\nuse rmcp::z;\n#[cfg(test)]\nmod t { use rmcp::y; }",
+    );
+    assert!(names_rmcp(&code));
 }
