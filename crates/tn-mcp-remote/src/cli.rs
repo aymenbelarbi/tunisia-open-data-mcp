@@ -70,7 +70,9 @@ pub fn answer_info_flag(name: &str, about: &str, extra_variables: &[(&str, &str)
     let first = std::env::args().nth(1);
     match info_text(first.as_deref(), name, about, extra_variables) {
         Some(text) => {
-            print!("{text}");
+            // A closed pipe (`--help | head -1`) is the reader's choice, not a failure: `print!`
+            // would panic on it.
+            let _ = std::io::Write::write_all(&mut std::io::stdout(), text.as_bytes());
             true
         }
         None => false,
