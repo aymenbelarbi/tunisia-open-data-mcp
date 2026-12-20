@@ -91,8 +91,11 @@
 //! A client that sent a progress token is told every five seconds that its call is still
 //! running, and what it is doing, until the call is answered (MCP-09). The heartbeat is the
 //! fourth arm of the same race: when a notification is due it is sent inside that arm, with
-//! nothing else polled, so it is written before the answer can be; why, and how a tool names
-//! its phase, is in [`crate::progress`].
+//! nothing else polled, so it is written before the answer can be. The write is bounded by
+//! [`PROGRESS_WRITE_BOUND`]: a client that sent a token and stopped reading holds a call at
+//! most that long past its deadline or its cancellation, and then gets no more notifications
+//! (#180). Why the write is not a task of its own, and how a tool names its phase, is in
+//! [`crate::progress`].
 
 use std::time::Duration;
 
@@ -168,13 +171,25 @@ pub struct Pacing {
     /// How often a running call that came with a progress token reports.
     /// [`PROGRESS_EVERY`](crate::progress::PROGRESS_EVERY).
     pub progress_every: Duration,
+    /// The longest one progress notification may take to be written. A client that has
+    /// stopped reading makes the write wait, and while it waits the call, its deadline and
+    /// its cancellation are not polled (#180). [`PROGRESS_WRITE_BOUND`].
+    pub progress_write_bound: Duration,
 }
+
+/// The longest one progress notification may take to be written, two seconds.
+///
+/// A healthy client takes the write at once. A call is held at most this long past its
+/// deadline or its cancellation by a client that does not read; the heartbeat then stops,
+/// because a client that does not drain gains nothing from more notifications.
+pub const PROGRESS_WRITE_BOUND: Duration = Duration::from_secs(2);
 
 impl Default for Pacing {
     fn default() -> Self {
         Self {
             deadline: TOOL_DEADLINE,
             progress_every: crate::progress::PROGRESS_EVERY,
+            progress_write_bound: PROGRESS_WRITE_BOUND,
         }
     }
 }
@@ -327,7 +342,21 @@ where
                 // so a notification is written before the call's answer can be.
                 () = progress::Heartbeat::due(&mut heartbeat) => {
                     if let Some(beat) = heartbeat.as_mut() {
-                        beat.send().await;
+                        // Bounded, so a client that stopped reading cannot hold the loop
+                        // that polls the call, the deadline and the cancellation (#180).
+                        // The write is dropped unfinished and the heartbeat ends: nothing
+                        // half-written can follow the answer, because the future that
+                        // held it is gone.
+                        if tokio::time::timeout(pacing.progress_write_bound, beat.send())
+                            .await
+                            .is_err()
+                        {
+                            tracing::debug!(
+                                tool = %tool,
+                                "a client is not reading progress notifications; stopping them"
+                            );
+                            heartbeat = None;
+                        }
                     }
                 }
             }
