@@ -71,7 +71,6 @@ The README opens with a summary table, lists its sections, walks the four steps 
 
 The GitHub workflow files now name `actions/checkout@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8` and `actions/github-script@v9`: 37 lines in 8 files. GitHub Actions does not run on this account, so no workflow has run with these versions, and the local gate does not execute workflow files.
 
-
 ### One page lists what waits on the repository owner (#68)
 
 `docs/01-program/OWNER-ACTIONS.md` lists 39 steps that need the repository owner or a person they appoint: publishing a release, repository settings, letters to publishers, qualified legal reviews, decisions, live portal checks, work for a person with the right skill or machine, and a paid model evaluation. Each item says what waits on it and which issue it came from. The 17 issues that held these steps are closed as moved; the work they describe is still to do. Documents that pointed at #68, #66, #57, #55 or #118 for a pending step now point at the page, and the README and `DOCS-INDEX.md` list it under "Change the code".
