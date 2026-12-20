@@ -611,6 +611,9 @@ does, the same for every tool because all three live in `tn_mcp_common::dispatch
   `reset_timeout_on_progress`) therefore waits as long as the call is working, and one that
   does not still has to allow for the slowest call. Before 2026-12-08 nothing was sent, and
   a client with the TypeScript SDK's sixty-second default gave up on calls that were working.
+  A client that sent a token and then stopped reading is not waited on: each notification
+  is written within two seconds or the call carries on without further notifications, and
+  its deadline and cancellation are still honoured (#180).
 - **Cancellation.** Over stdio, `notifications/cancelled` stops the call: its future is
   dropped, and with it whatever it was waiting on, except a refresh of a shared cache. A
   spreadsheet, workbook or catalogue being fetched into a cache is fetched by a task of its
