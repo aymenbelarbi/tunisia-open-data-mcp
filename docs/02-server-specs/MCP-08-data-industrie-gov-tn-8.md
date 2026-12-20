@@ -69,7 +69,7 @@ that reproduces a figure when it moves:
 
 | Row | Guarded |
 |---|---|
-| contracts: 12 datasets, 0 active | yes, both figures; the zero is an `Exact` re-check trigger, checked weekly by `petroleum_contracts_still_have_no_queryable_resource` |
+| contracts: 12 datasets, 0 active | yes, both figures; the zero is an `Exact` revisit trigger, checked weekly by `petroleum_contracts_still_have_no_queryable_resource` |
 | the wider subject: 32 datasets, 2 active | yes, both figures |
 | `getusefuladdresses`: 49 datasets | yes; the 26 active is printed but asserted only as `> 0` |
 | `text:energie` / `text:mine`: 275 / 274 | no absolute assertion. What is guarded is that the two stay converged, since the finding is that they measure one group rather than two subjects. Either number could drift a long way without failing anything |

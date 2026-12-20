@@ -140,8 +140,9 @@ accidents routiers}` accent-folded: 41 datasets, 29 of them naming 2013 or earli
 the newest year any title names. A nationally-named, present-tense tool would answer from a
 decade-old fragment.
 
-`the_road_safety_subset_is_still_an_archive_rather_than_a_feed` in `decisions_live.rs` guards this
-weekly. Re-check trigger: the newest year moving past 2016.
+**Re-check trigger:** the newest year moving past 2016.
+`the_road_safety_subset_is_still_an_archive_rather_than_a_feed` in `decisions_live.rs` checks it
+weekly.
 
 ## 6. Limits and security
 

@@ -93,7 +93,7 @@ attempts under a 20-second backoff ceiling.
 
 Do not build a dedicated binary for six records. The decision is recorded in
 [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md) § MCP-09 with its reopening condition:
-reconsider if `?status=open` returns a non-zero count, or if the inventory passes roughly fifty
+revisit when `?status=open` returns a non-zero count, or the inventory passes roughly fifty
 non-test entries. Both are one request to check.
 `registre_still_lists_nothing_open_and_almost_nothing_at_all` in `parked_live.rs` attempts that
 request weekly. The registre answers about one week in five, so most weeks the check is

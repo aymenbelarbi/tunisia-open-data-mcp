@@ -92,7 +92,6 @@ resource URL. The `access` hint on such a resource says it cannot be retrieved.
 Reconsider only if the municipality publishes a machine-readable interface. The signals worth
 watching are a CKAN or DKAN instance appearing at a `data.` or `catalog.` subdomain, or a
 `/wp-json/` REST route exposing structured dataset records rather than page content.
-
 `openbaladiati_still_publishes_no_dataset_interface` in `parked_live.rs` checks it weekly. It
 fails when CKAN's action API (`/api/3/action/status_show`, which DKAN 7 also serves) or DKAN 2's
 metastore answers JSON over HTTPS at `data.` or `catalog.`, or when the REST index gains a
