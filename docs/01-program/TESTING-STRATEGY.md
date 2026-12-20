@@ -27,12 +27,15 @@ against loopback portals serving recorded fixtures, over the in-memory pipe and 
 and reports latency percentiles, upstream requests, bytes downloaded, rows, CPU time and peak
 resident memory. It contacts no portal and enables no live-test feature. Its counts are exact and a
 test fails when they move (`a_second_run_reproduces_every_count_and_the_baseline_holds`); its timings
-are ranges and are never asserted. The command, the committed baseline
-(`tests/conformance/perf/`) and what the numbers do and do not say are in
-[PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md). Two things built on it are tests: the budget
-for the heaviest legal call per tool (#241, `the_heaviest_calls_stay_within_their_recorded_budgets`)
-and the response-size table ([RESPONSE-SIZES.md](../04-ops-reference/RESPONSE-SIZES.md), #364,
-`the_response_size_table_is_current`). A concurrency or soak test that drives a server past
+are ranges and are asserted only as ratios (ten times the input against the time, #457). The
+command, the committed baseline (`tests/conformance/perf/`), every budget and the test that holds
+it are in [PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md). Built on it: the budget for the
+heaviest legal call per tool (#241, `the_heaviest_calls_stay_within_their_recorded_budgets`), the
+response-size table ([RESPONSE-SIZES.md](../04-ops-reference/RESPONSE-SIZES.md), #364,
+`the_response_size_table_is_current`) and the parse-scaling check
+(`parse_time_grows_in_proportion_to_the_input`). The release programs themselves are measured by
+`release_programs_stay_within_their_budgets`, which needs the release build and runs in
+`scripts/ci-local.sh`. A concurrency or soak test that drives a server past
 what one operator would send is still absent, for the same reason as above.
 
 ### What a survey is, and what it is not

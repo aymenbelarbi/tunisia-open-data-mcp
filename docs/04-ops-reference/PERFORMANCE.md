@@ -1,114 +1,248 @@
-# Performance measurement
+# Performance
 
-An offline harness measures what this code does with a recorded portal answer: how long a tool call
-takes, how many requests it makes upstream, how many bytes it downloads and returns, how much CPU time
-and memory it uses, and what a protocol handshake costs. It measures **this code on recorded
-fixtures**, not end-to-end latency to a live portal, and it states no target: it reports numbers and
-leaves any budget to the owner (see "Budgets"). Why load is not tested against a target is in
-`01-program/TESTING-STRATEGY.md`.
+On loopback, with the portals answered from recorded files, every tool call answers in under
+60 ms at the median and a cached call in under 35 ms; the eight release programs start and answer
+`initialize` in under 25 ms at the median, list their tools in under 5 ms, hold under 20 MiB at
+rest and are each under 17.2 MB on disk. The heaviest parse allowed, a 29 MB CSV at the cell cap,
+takes about 1.5 s and 300 MiB. Each figure below has its date, machine, build profile, method and
+budget, and names the test that holds the budget.
 
-## Running it
+What this page does not measure is the portals' own network latency: see
+[What a user sees from a slow portal](#what-a-user-sees-from-a-slow-portal).
 
-```
-# the report: tables on stdout, the whole document as JSON in PERF_OUT
-PERF_OUT=/tmp/perf.json cargo test -p tn-conformance --release --test perf_harness -- --ignored report --nocapture
+## Machine and method
 
-# the same, with the two inputs at the parser limits (a 29 MB CSV and a 100,000-row workbook)
-PERF_EDGE=1 PERF_OUT=/tmp/perf.json cargo test -p tn-conformance --release --test perf_harness -- --ignored report --nocapture
-```
+Every figure on this page was measured on 2026-12-19 on one machine:
 
-`PERF_ITERATIONS` sets how many fresh servers each case is run on (default 15; the baselines use 15) and
-`PERF_DATE` overrides the date written into the document. Use `--release` for timings: a debug build
-is ten to thirty times slower on the parsers, and the default tests below run in whichever profile
-`cargo test` was given. The harness is Linux only (it reads `/proc/self`); elsewhere CPU time and
-memory read `n/a` and the budget tests do not apply. No network is used: every portal is a socket on
-`127.0.0.1` answering from files in the repository, and no live-test feature is enabled.
-
-## What it runs
-
-- **Every tool the fixtures can drive**, once per transport, on a fresh server and portal, then a
-  second time on the same server. The transports are an in-memory pipe carrying the stdio framing
-  (legacy `initialize` handshake, revision 2025-11-25) and Streamable HTTP through the hosted edge
-  with its bearer check (the stateless `server/discover` handshake, revision 2026-07-28; the edge runs
-  with sessions off, so older revisions are measured on the pipe only).
-- **Four workflows** a client would make for one question: find a dataset and read its record; from the
-  cube list to a statistical series; from the inventory list to one agency's workbook; from the dataset
-  listing to one dataset page. Tool calls, upstream requests, bytes, rows and the parse stage time are summed over the steps
-  (`rows read` is `n/a` when no step's answer states it).
-- **Eight identical calls at once** on one connection, for three tools, to show whether concurrent
-  callers share an upstream request.
-- **Connect and `tools/list` cost per protocol revision**, with the size of the tool list.
-- **The heaviest legal call per tool**, each in its own process (see "Budgets").
-
-The workload is in `tests/conformance/tests/perf_harness/cases.rs`.
-
-## What is reported, and how
-
-| Number | How |
+| | |
 |---|---|
-| latency p50, p90, max | wall time of the call as the client sees it, nearest-rank over the iterations; a range, never asserted |
-| upstream requests, bytes down | counted by the fake portal; exact |
-| response bytes | the whole result, serialised, with the portal address and the clock written as fixed-width text; exact |
-| rows returned, rows read | from the answer's own fields (`returned` or `count`, and `total_rows` or `total_in_catalogue`), where the answer states them; `n/a` where it does not |
-| CPU time | user plus system time of the process, from `/proc/self/stat`, in ticks of 10 ms; over the iterations and divided by them, so a call under 10 ms reads as a mean |
-| peak memory | growth of the process's peak resident set over what it held when the case began (`VmHWM`, reset through `/proc/self/clear_refs`); allocator reuse and earlier cases make small values noisy |
-| stage split | the `parse`, `sanitise`, `serialise`, `size_check`, `upstream_fetch` and `validate` stage durations the servers already log, taken from one cold call per tool (the `stage_us_one_cold_call` member of each row in the JSON) |
+| CPU | Intel Xeon Processor (as `lscpu` names it), 4 cores, x86_64, Linux |
+| Memory | 15 GiB |
+| Load | shared: other builds were running on the same cores, so timings are noisy; minimum, median and maximum are given |
+| Build | release profile (`lto = "thin"`, `codegen-units = 1`, `strip = true`) unless a row says debug |
+| Code | commit `e90848a` plus the changes committed as `9344fcf` and `72dbe91`; the release programs were built before `72dbe91`, which does not touch start-up |
+| Network | none: portals are sockets on `127.0.0.1` answering from files in the repository, and the release programs run in a network namespace of their own (`unshare -rn`) |
+| Runs | 21 per figure, unless a row says otherwise |
 
-The workspace forbids `unsafe` code, so there is no allocator counter and no `getrusage`: peak memory
-is resident memory, not heap, and includes whatever the runtime holds. A parser's wall time ("parse
-stage") is measured around the parse call itself.
+Counts (requests, bytes, rows) do not depend on the machine and are held exactly. Times and
+memory depend on the machine and its load, so their budgets are ratios where a ratio can measure
+the thing, and wall-clock limits set at about ten times the measured median where nothing else
+can.
 
-Counts do not depend on the machine. A second run on one commit reproduces them exactly, and the test
-`a_second_run_reproduces_every_count_and_the_baseline_holds` fails when two runs disagree or when a
-count differs from a committed baseline. Timings, CPU time and memory depend on the machine and the
-other load on it; they are compared on one runner or as ranges.
+## The release programs: size, start-up, tool list, memory
 
-## The baseline
+Command: `cargo build --release --locked`, then
+`TN_RELEASE_BIN_DIR=target/release cargo test -p tn-conformance --test release_programs -- --ignored --nocapture`.
+Each program is started over stdio with an empty home and cache folder and no network, once
+unmeasured, then 21 times. Start-up is from process start to the line that answers `initialize`;
+the `tools/list` time is from writing the request to reading the answer; peak memory is the
+process's `VmHWM` once both answers are in.
 
-`tests/conformance/perf/baseline-2026-12-19-release.json` and `baseline-2026-12-19-debug.json` hold the
-full documents, each with its date, the commit the work tree was at, the build profile, the iteration
-count and the processor count. Both were taken on a shared four-processor build machine on 2026-12-19
-at commit `68cebcc` plus the change that added the harness, with 15 iterations per case and the edge
-inputs included. The release file is the one to read for timings. To replace a baseline after a
-deliberate change, run the commands above and copy the output over the file; the count test then
-holds the new counts.
+| Program | File bytes (stripped) | `initialize` min / median / max ms | `tools/list` min / median / max ms | `tools/list` bytes | Peak resident min / median / max KiB |
+|---|---|---|---|---|---|
+| `tn-opendata-mcp` | 17,147,768 | 9.2 / 13.8 / 43.0 | 3.11 / 4.06 / 17.90 | 93,687 | 19,264 / 19,932 / 20,244 |
+| `tn-ins-mcp` | 12,711,520 | 6.7 / 20.3 / 38.7 | 1.05 / 3.88 / 15.82 | 23,842 | 11,312 / 11,436 / 11,520 |
+| `tn-environnement-mcp` | 14,142,544 | 8.2 / 19.4 / 142.7 | 0.85 / 3.78 / 11.80 | 12,233 | 10,968 / 11,240 / 11,496 |
+| `tn-interieur-mcp` | 13,312,888 | 7.2 / 24.0 / 40.0 | 0.94 / 3.84 / 15.82 | 19,469 | 11,548 / 11,664 / 11,852 |
+| `tn-datagovtn-mcp` | 17,147,768 | 8.8 / 16.1 / 31.7 | 1.89 / 2.11 / 13.07 | 49,817 | 17,968 / 18,252 / 18,544 |
+| `tn-agridata-mcp` | 17,147,768 | 5.7 / 8.9 / 33.6 | 2.48 / 2.93 / 7.97 | 73,763 | 18,120 / 18,532 / 18,720 |
+| `tn-transport-mcp` | 17,147,800 | 7.4 / 13.9 / 37.9 | 2.19 / 3.89 / 10.30 | 59,834 | 18,332 / 18,732 / 19,292 |
+| `tn-openculture-mcp` | 17,147,768 | 7.6 / 13.4 / 34.2 | 2.11 / 3.45 / 10.24 | 59,724 | 17,404 / 18,624 / 19,028 |
 
-One count in both files was updated by hand on 2026-12-19, not re-measured with the rest: the
-`tools_list_bytes` of the six handshake cases rose by 210 bytes when `read_tabular_resource` gained
-the keys and the sentence that name its [table preview](TABLE-PREVIEW.md) (#445). The new values
-are the ones the count test measured. The timings in the files are still those of the first run. They were updated by hand again on
-2026-12-19 for #213: the same six counts rose by 353 bytes when every text, list and map argument
-began to advertise its size limit, and by 218 more for #214, which words the `sort` and `fields` grammar.
+`initialize` does not wait for the portal checks a CKAN program starts at launch; they run in the
+background. The `tools/list` bytes here are the whole JSON-RPC line; the budget on the list
+itself is `LIST_BUDGET` (see [Budgets](#budgets-and-the-tests-that-hold-them)).
 
-The `response_bytes` of the interior search and dataset cases and of the two workflows that contain them were also updated by hand on 2026-12-19 (#279, #340): the dataset answer gained `rows_total` per table, and the search answer now indexes each recorded slug once and carries a coverage caveat, because the harness serves one recorded listing page for every page of the crawl. The new values are the ones the count test measured.
+## A tool call, cold and from the cache
 
-What the first numbers show (release build; loopback portals; counts exact, timings approximate):
+Command: `PERF_EDGE=1 PERF_ITERATIONS=21 PERF_OUT=/tmp/perf.json cargo test -p tn-conformance --release --test perf_harness -- --ignored report --nocapture`.
+Each case runs on a fresh server and portal ("cold"), then again on the same server
+("repeat"). The time is the call as the client sees it, over an in-memory pipe carrying the stdio
+framing. Requests and bytes are counted by the local portal. The full document, both transports
+included, is `tests/conformance/perf/baseline-2026-12-19-release.json`.
 
-- A cold call makes one upstream request for most tools. The exceptions are the statistics tools:
-  `search_ins_indicators` makes two (the catalogue and the 236 KB indicator dimension, 303 KB in all),
-  `get_ins_observations` five (473 KB), and the interior ministry's `get_administrative_divisions`
-  four (392 KB) and `get_interior_dataset` two. `read_environment_inventory` makes two (the page, then
-  the workbook).
-- A repeated call on one server makes no upstream request for the statistics, environment and interior
-  tools (their answers are cached), except `get_ins_observations`, which makes one again (the cold call's five
-  requests fall to the one that fetches the observations), and one for the CKAN tools, which cache nothing. The same holds over
-  HTTP, where the edge is handed clones of one server as in a deployment.
-- Eight identical calls at once: `describe_ins_cube` shares one upstream request across all eight,
-  `read_environment_inventory` two, and `search_tunisian_open_data` makes eight.
-- On loopback every call answers in under thirty milliseconds at the median. The heaviest are
-  `get_administrative_divisions` (about 27 ms) and `get_ins_observations` (about 13 ms), and the
-  stage split shows why: for the divisions the parse stage totals about 44 ms (summed over four pages
-  parsed on several threads) against about 1 ms of upstream fetch. The time spent in this code is small
-  and dominated by parsing HTML and XML; the time spent waiting for a real portal is not measured here.
-- `tools/list` is 49,783 bytes on every revision with an `initialize` handshake and 49,844 on
-  2026-07-28, for the data.gov.tn server's eleven tools; connecting costs about two milliseconds on the
-  pipe and four over HTTP.
-- Over HTTP a call costs within about a millisecond of the same call over the pipe on loopback.
+| Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
+|---|---|---|---|---|---|
+| `search_tunisian_open_data` | 0.46 / 0.53 / 4.92 | 0.38 / 0.50 / 5.69 | 1 / 1 | 5,242 | 4,918 |
+| `get_dataset_metadata` | 0.46 / 1.38 / 6.60 | 0.44 / 0.57 / 12.19 | 1 / 1 | 5,756 | 8,042 |
+| `list_themes` | 0.41 / 2.63 / 5.41 | 0.36 / 2.27 / 6.70 | 1 / 1 | 803 | 2,696 |
+| `list_portals` | 0.11 / 0.12 / 1.26 | 0.07 / 0.08 / 0.13 | 0 / 0 | 0 | 2,338 |
+| `list_ins_cubes` | 1.39 / 4.44 / 8.46 | 0.55 / 0.61 / 6.41 | 1 / 0 | 67,236 | 31,036 |
+| `describe_ins_cube` | 1.11 / 3.84 / 19.02 | 0.13 / 0.16 / 2.98 | 1 / 0 | 67,236 | 2,832 |
+| `search_ins_indicators` | 5.33 / 9.51 / 17.30 | 1.38 / 1.50 / 6.12 | 2 / 0 | 303,203 | 3,764 |
+| `get_ins_observations` | 8.33 / 14.39 / 32.38 | 0.80 / 3.18 / 9.21 | 5 / 1 | 472,783 | 6,458 |
+| `list_environment_inventories` | 4.09 / 5.37 / 9.28 | 0.17 / 0.21 / 0.25 | 1 / 0 | 41,580 | 4,510 |
+| `read_environment_inventory` | 7.94 / 10.92 / 15.62 | 0.91 / 0.96 / 6.50 | 2 / 0 | 64,503 | 63,926 |
+| `search_interior_datasets` | 2.68 / 6.24 / 11.85 | 0.22 / 0.26 / 1.77 | 1 / 0 | 51,944 | 9,234 |
+| `get_interior_dataset` | 18.09 / 26.27 / 43.58 | 8.00 / 14.17 / 38.82 | 2 / 0 | 161,970 | 119,014 |
+| `get_administrative_divisions` | 40.62 / 48.03 / 71.90 | 22.28 / 33.10 / 43.23 | 4 / 0 | 391,879 | 27,876 |
 
-These are measurements of one machine and a few recorded answers. They are not a claim about what a
-portal-sized answer, a loaded host or a slow portal costs.
+The CKAN tools cache nothing, so a repeat makes its request again; the statistics, environment
+and interior tools answer a repeat from the cache with no request, except `get_ins_observations`,
+which asks again for the observations. Over Streamable HTTP through the hosted edge a call costs
+up to about 7 ms more at the median on loopback. Eight identical calls at once share one request
+for `describe_ins_cube` and two for `read_environment_inventory`; `search_tunisian_open_data`
+makes eight. Parsing dominates the slowest call: one cold `get_administrative_divisions` spent
+73 ms in its parse stage (four HTML pages on several threads, summed) against 8 ms fetching them.
+Its repeat makes no request but still takes 33 ms, and `get_interior_dataset`'s 14 ms, because the
+cache holds the pages and each call parses them again.
 
-## What is not measured
+## Parse throughput of the file readers
+
+Command: `PERF_RUNS=21 cargo test -p tn-conformance --release --test perf_harness -- --ignored reader_throughput --nocapture`
+(`tests/conformance/tests/perf_harness/throughput.rs`). The readers are called directly with the
+default limits; the generated inputs are the ones the heaviest-call cases use. The largest
+recorded fixtures are small, so the generated inputs give the throughput.
+
+| Input | Reader | Bytes | Rows or pages | min / median / max ms | MB/s at the median |
+|---|---|---|---|---|---|
+| `fixtures/csv/agridata_sample.csv`, the largest recorded CSV | CSV | 22,013 | 399 | 0.39 / 0.41 / 0.50 | 54.3 |
+| generated, 10,000 rows by 49 columns | CSV | 2,862,914 | 10,000 | 114.0 / 120.6 / 149.5 | 23.7 |
+| generated, 100,000 rows by 49 columns (the cell cap) | CSV | 28,855,796 | 100,000 | 1,385.9 / 1,455.3 / 1,628.6 | 19.8 |
+| `fixtures/xlsx/inventaire_ANGED.xlsx`, the largest recorded XLSX | XLSX | 22,923 | 63 | 1.16 / 1.19 / 5.31 | 19.3 |
+| generated, 10,000 rows by 10 columns | XLSX | 324,217 | 10,000 | 53.3 / 65.6 / 77.4 | 4.9 |
+| generated, 100,000 rows by 10 columns (the row cap) | XLSX | 3,314,655 | 100,000 | 654.6 / 716.1 / 849.9 | 4.6 |
+| `crates/tn-tabular/fixtures/far-cell.xls`, the only recorded XLS | XLS | 5,632 | refused | 0.007 / 0.007 / 0.012 | n/a |
+| `fixtures/pdf/rapport_minimal_2026-12-18.pdf`, the largest recorded PDF | PDF | 779 | 1 | 0.14 / 0.14 / 0.36 | 5.5 |
+| generated, 20 text pages | PDF | 40,513 | 20 | 5.0 / 6.8 / 10.7 | 5.9 |
+| generated, 200 text pages | PDF | 402,845 | 200 | 64.0 / 72.2 / 80.0 | 5.6 |
+
+XLSX throughput is per compressed byte. XLS throughput is not measured: the only XLS in the
+repository is a hostile file refused before expansion, and nothing in the workspace writes the
+format. Ten times the input costs about ten times the time for each measured reader (CSV 12.1,
+XLSX 10.9, PDF 10.6 from the medians above). The heaviest parse, the CSV at the cell cap, uses
+1.5 s of the 30-second parse limit.
+
+## Peak memory
+
+| What | Peak | Method |
+|---|---|---|
+| A release program at rest, after `initialize` and `tools/list` | 11,240 to 19,932 KiB at the median, 20,244 KiB at most | `VmHWM` of the process, table above |
+| One cold tool call, any tool | at most 17,124 KiB of growth | growth of the test process's `VmHWM` per case, harness report |
+| The heaviest legal call of a tool other than the file readers | at most 5,044 KiB of growth (`get_interior_dataset`) | each case in its own process, three runs |
+| CSV at the cell cap, 28.9 MB | 302,712 KiB of growth | as above |
+| XLSX at the row cap, 3.3 MB | 42,096 KiB of growth | as above |
+| PDF, 200 pages | 3,640 KiB of growth | as above |
+
+Memory is resident memory, not heap: the workspace forbids `unsafe`, so no counting allocator is
+installed. What a parse may hold is bounded by `IngestLimits` (cells, bytes, pages), not by the
+input's size on disk.
+
+## INS indicator search and key lookup
+
+Decision (2026-12-19, #198): key lookup changed, search left as a scan. Naming the coordinates of
+an observation answer now uses a key map built once per dimension per call
+(`DimensionElements::key_index`), which takes a 14,400-coordinate answer on a 7,361-element
+dimension from 640 ms to under 1 ms. Indicator search still folds every name on every query; after
+two allocation cuts it takes about 8.5 ms on a 7,361-element tree, which is not worth a stored
+folded-name list.
+
+Measured on 2026-12-19 on a shared build machine (Intel Xeon Processor, 4 cores, 15 GiB of memory,
+other builds running), release profile, at commit `4217844` plus the change, 21 runs per figure,
+offline. The trees are the recorded region dimension (`fixtures/ins/dimension_regions.xml`, 2,374
+elements, the recorded dimension with the most elements) and a synthetic tree of 7,361 elements
+built in the test, the size of the live indicator dimension, which no recorded fixture reaches.
+Command:
+`cargo test -p tn-ins-client --release --test lookup_cost -- --ignored report --nocapture`
+(`crates/tn-ins-client/tests/lookup_cost.rs`).
+
+| Dimension | Operation | Before, min / median / max ms | After, min / median / max ms |
+|---|---|---|---|
+| regions (2,374) | search, any of four query shapes | 0.87 / 0.89 to 1.03 / 13.0 | 0.58 / 0.61 to 0.64 / 8.7 |
+| synthetic (7,361) | search, exact name (1 match) | 16.5 / 16.6 / 22.8 | 8.8 / 11.2 / 13.6 |
+| synthetic (7,361) | search, prefix, contains or accented (6,095 matches) | 18.3 / 23.5 to 24.2 / 31.6 | 8.4 / 8.5 to 8.6 / 12.7 |
+| regions (2,374) | name 360 coordinates | 2.58 / 2.63 / 6.73 | 0.09 / 0.09 / 0.13 |
+| regions (2,374) | name 14,400 coordinates | 130.5 / 141.0 / 155.4 | 0.30 / 0.33 / 4.48 |
+| synthetic (7,361) | name 360 coordinates | 9.57 / 13.8 / 17.9 | 0.44 / 0.48 / 4.58 |
+| synthetic (7,361) | name 14,400 coordinates | 556.4 / 639.8 / 722.2 | 0.77 / 0.83 / 5.06 |
+
+"Before" for coordinates is one walk of the tree per observation, as the observation handler did;
+"after" is the key map. 360 coordinates is a realistic answer (a few indicators over a few years
+and regions); 14,400 is a large one. The search changes are two: the answer's match records
+(cloned attribution, joined path) are built for the hits returned, not for every hit, and the
+text fold that compares names makes one intermediate string instead of three.
+
+Share of a call: in the harness (table above) a cold `search_ins_indicators` spends about 4.2 ms
+parsing the 236 KB dimension, and a repeated call, which is this scan over the cached recorded
+dimension, answers in 1.5 ms at the median; against the statistics portal, whose requests are allowed 180 seconds per attempt, the
+8.5 ms scan is not a material share. The coordinate walk was: 640 ms of one worker's time per
+large answer, without yielding.
+
+Guard: `naming_coordinates_does_not_grow_with_the_dimension` in
+`crates/tn-ins-client/tests/lookup_cost.rs` names 20,000 coordinates on a 736-element and on a
+7,360-element tree in one process and fails if the larger takes four times the smaller or more
+(a walk per key reads about ten; the key map reads about one). `the_index_agrees_with_a_walk` in
+the same file holds the key map to the walk's answer for every key. Allocation counts are not
+reported: the workspace forbids `unsafe`, so no counting allocator is installed.
+
+## Changes made on 2026-12-19, with their before and after figures
+
+| Change | Before, median | After, median | Test that holds it |
+|---|---|---|---|
+| INS coordinates named through a key map, not a walk of the tree per observation (#198) | 640 ms for 14,400 coordinates on 7,361 elements | 0.83 ms | `naming_coordinates_does_not_grow_with_the_dimension` in `crates/tn-ins-client/tests/lookup_cost.rs` |
+| INS search builds match records only for the hits returned, and the accent fold makes one intermediate string (#198) | 23.5 ms, broad query on 7,361 elements | 8.5 ms | figures from the `report` test in `crates/tn-ins-client/tests/lookup_cost.rs`; no ratio guard, because the scan stays linear by design |
+| The label dimensions of a `get_ins_observations` answer are fetched together (`72dbe91`) | 759 ms with a portal holding each label answer 300 ms | 484 ms | `the_dimensions_that_name_coordinates_are_fetched_together` in `tests/conformance/tests/ins_request_checks.rs` |
+
+The label-dimension figures are a debug build of the conformance test with the delay it sets,
+21 runs each; the request count is unchanged.
+
+## What was examined and left as it is
+
+| Examined | Finding | Why it was not changed |
+|---|---|---|
+| Regular expressions compiled per call | No regular expression is compiled in shipped code | Nothing to change |
+| Connections not reused | One HTTP client per portal host is built at start-up and shared by every call | Nothing to change |
+| Response compression | Requests do not ask for gzip; the INS dimension of a cold `search_ins_indicators` is 236 KB of XML | It needs a new crate (`async-compression` through a reqwest feature) and a review of the decompression ratio on the download path; recorded in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#protocol-limitations) |
+| The tool list built per `tools/list` | 2 to 4 ms per list in a release build; clients ask once per session | Caching it would save about 2 ms once per session |
+| CSV parse at 20 MB/s | A cell is a `String`; the 4.9 million cells at the cap take 1.5 s and 300 MiB | 5 percent of the 30-second limit; a faster table needs a new cell representation, not a cheap change |
+| Eight identical CKAN calls make eight requests | No single-flight on the uncached CKAN tools | Needs a cache decision for CKAN answers, not a performance fix |
+| Interior pages parsed again on a cache hit | `get_administrative_divisions` takes 33 ms at the median with no request, `get_interior_dataset` 14 ms | Caching the parsed answer adds a cache entry, which goes through the cache-key review (#368); recorded here for that change |
+
+## Budgets and the tests that hold them
+
+| Budget | Value | Kind | Test, and where it runs |
+|---|---|---|---|
+| Size of each release program | 20 MiB (largest measured 17,147,800 bytes) | bytes | `release_programs_stay_within_their_budgets` in `tests/conformance/tests/release_programs.rs`; `scripts/ci-local.sh`, test job |
+| Start-up to the `initialize` answer | median 250 ms per program (slowest median measured 24.0 ms) | wall clock, about ten times the median | same test |
+| `tools/list` answer time | median 50 ms per program (slowest median measured 4.06 ms) | wall clock, about twelve times the median | same test |
+| Peak memory at rest | 40 MiB per program (largest measured 20,244 KiB) | memory | same test |
+| Standard output carries only the protocol | one line per request; no shipped code writes to stdout | count | same test, and `nothing_but_the_protocol_writes_to_standard_output` in `tests/conformance/tests/stdio_hygiene.rs` (conformance suite) |
+| Size of each program's tool list | `LIST_BUDGET`, per program | bytes | `every_tool_list_fits_its_budget` in `tests/conformance/tests/protocol.rs` (conformance suite) |
+| Response size of each tool on its fixture | exactly the recorded size; 1 MiB limit on any result | bytes | `the_response_size_table_is_current` in `tests/conformance/tests/perf_harness/main.rs` (conformance suite); [RESPONSE-SIZES.md](RESPONSE-SIZES.md) |
+| Upstream requests and bytes per call, cold and repeated; none on a cache hit for the cached tools | exactly the baseline's counts | count | `a_second_run_reproduces_every_count_and_the_baseline_holds` in `tests/conformance/tests/perf_harness/main.rs` (conformance suite) |
+| CPU and memory of the heaviest legal call per tool | per case and profile, in `tests/conformance/perf/budgets.json` | CPU ticks and memory | `the_heaviest_calls_stay_within_their_recorded_budgets` in `tests/conformance/tests/perf_harness/main.rs` (conformance suite); the two cases at the parser limits in `the_edge_of_the_limits_stays_within_budget` (ignored; run by hand) |
+| Parse time against input size | ten times the input under 25 times the time (measured 10.6 to 12.1) | ratio | `parse_time_grows_in_proportion_to_the_input` in `tests/conformance/tests/perf_harness/throughput.rs` (conformance suite) |
+| INS coordinate naming against dimension size | ten times the dimension under four times the time | ratio | `naming_coordinates_does_not_grow_with_the_dimension` in `crates/tn-ins-client/tests/lookup_cost.rs` (workspace tests) |
+| Label dimensions requested together | all at once | count | `the_dimensions_that_name_coordinates_are_fetched_together` in `tests/conformance/tests/ins_request_checks.rs` (conformance suite) |
+
+The release-program budgets are in `tests/conformance/perf/release-budgets.json`, each with its
+reason; `the_release_budgets_are_complete` in `tests/conformance/tests/release_programs.rs`
+fails if one has none. The heaviest-call budgets were derived from their measurement (four times
+the CPU rounded up to 50 ms with a floor of 200 ms, and twice the peak growth rounded up to a MiB
+with a floor of 32 MiB); a budget over the 30-second parse limit is never set, because such a
+parse is cut off.
+
+## What a user sees from a slow portal
+
+The portals' network latency is not measured here: it depends on networks and servers this
+project does not control, and the tests never contact a live portal. What the servers enforce
+instead:
+
+- Every call ends within 600 seconds (`TOOL_DEADLINE`) with a result or a readable tool error.
+- One upstream request, retries included, is allowed at most 270 seconds, so two fit in the
+  deadline with the 60 seconds a parse may wait and run; a statistics-portal attempt may take up
+  to 180 seconds.
+- A file parse waits at most 30 seconds for one of two slots and runs at most 30 seconds.
+- A client that sends a progress token is told every 5 seconds that the call is still running.
+- When a cached value has expired and its refresh has not answered within 20 seconds, the stale
+  value is returned with its age.
+
+The deadline and its budgets are decided in
+[ADR-0012](../05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md). Many
+clients give up sooner than 600 seconds unless they send a progress token or raise their own
+timeout.
+
+## Tools the harness cannot drive
 
 Tools with no recorded fixture cannot be driven offline. They are listed here and in the JSON
 (`unmeasured_tools`) so a gap does not look like a fast tool; `every_served_tool_is_measured_or_named_as_not`
@@ -138,113 +272,20 @@ therefore not in the baseline; the INS indicator search over the largest recorde
 milliseconds in a release build). Live latency to the portals is a separate, manual, opt-in
 characterisation and is not covered.
 
-## The heaviest legal call per tool, and its budget
+## Running the harness
 
-For each tool the harness runs the heaviest call it accepts on the recorded fixtures: the widest
-window, the most indicators a call may name, the largest recorded page, and for the file readers an
-input at the edge of the parser limits (`IngestLimits::default()` and the 32 MiB download cap). Each
-case runs in a child process of the test binary, so its peak memory is its own, and records the child's
-CPU time and peak resident growth. The file readers are run at the parser directly: the download of
-`read_tabular_resource` and `read_pdf_resource` is allowed only to the portals' own hosts and cannot be
-pointed at a loopback socket, and the cost of those tools is the parse. The inputs that are built in
-memory are a CSV of 100,000 rows by 49 columns (4.9 million cells, 28.9 MB), an XLSX of 100,000 rows
-by 10 numeric columns (3.3 MB), and a 200-page text PDF (403 KB). A hostile XLS recorded in the
-repository (one cell far from the origin) is included to show the refusal is cheap.
+```
+# the report: tables on stdout, the whole document as JSON in PERF_OUT
+PERF_OUT=/tmp/perf.json cargo test -p tn-conformance --release --test perf_harness -- --ignored report --nocapture
 
-| Case | Tool | Release CPU ms | Release peak KiB | Debug CPU ms | Debug peak KiB |
-|---|---|---|---|---|---|
-| `csv-at-the-cell-cap` | `read_tabular_resource` | 1263 | 303180 | 14097 | 311456 |
-| `xlsx-at-the-row-cap` | `read_tabular_resource` | 580 | 42456 | 9103 | 45728 |
-| `pdf-200-pages` | `read_pdf_resource` | 53 | 3756 | 783 | 9240 |
-| `xlsx-largest-recorded` | `read_environment_inventory` | 0 | 2632 | 13 | 13548 |
-| `xls-far-cell-refused` | `read_tabular_resource` | 0 | 1736 | 0 | 9964 |
+# the same, with the two inputs at the parser limits (a 29 MB CSV and a 100,000-row workbook)
+PERF_EDGE=1 PERF_OUT=/tmp/perf.json cargo test -p tn-conformance --release --test perf_harness -- --ignored report --nocapture
+```
 
-Every other case, one per remaining tool, took at most 24 ms of CPU in the release build (at most
-384 ms in the debug build) and grew peak memory by at most 5,072 KiB (release) or 6,920 KiB (debug).
-CPU values are means over three runs in ticks of 10 ms, so a value under 10 ms is a mean of ticks.
-All the cases, measured and budgeted, are in `tests/conformance/perf/budgets.json` and the baselines.
-
-**How they relate to the deadline.** A call is answered within the 600-second tool deadline
-(`TOOL_DEADLINE`, ADR-0012). Within it, a file parse waits at most 30 seconds for one of two parse slots
-and runs at most 30 seconds (`PARSE_DEADLINE`, `crates/tn-mcp-common/src/blocking.rs`), the 60-second
-parse allowance the deadline's budget assumes. The heaviest parse measured, the CSV at the cell cap, used
-1.3 seconds of CPU in a release build, under five percent of the 30-second run limit, and 14 seconds in a
-debug build, which is why the file readers' edge cases run in a release build. No budget is set above
-the 30-second parse limit, since a parse that long is cut off.
-
-**Budgets.** `tests/conformance/perf/budgets.json` holds a budget per case and per build profile. The
-figures are a proposal derived mechanically from the numbers above, because no owner decision on them
-exists yet: CPU is four times the measured value rounded up to 50 ms with a floor of 200 ms (ticks are
-10 ms and a shared machine varies) and a ceiling of 30,000 ms; peak growth is twice the measured value
-rounded up to a MiB with a floor of 32 MiB. The Technical Lead and the Security Owner confirm or
-replace them; a budget changed in the file takes effect on the next run.
-
-**Where it runs.** Two tests are in the default run of `cargo test -p tn-conformance`:
-`the_heaviest_calls_stay_within_their_recorded_budgets` runs every case but the two at the parser edge
-and fails when one exceeds its budget for the profile the tests were built in, and
-`a_deliberately_lowered_budget_is_reported_as_exceeded` runs the same measurements against budgets cut to
-a hundredth and asserts that the check reports them. The two edge cases are
-`the_edge_of_the_limits_stays_within_budget`, ignored by default because a debug build needs about
-half a minute for each:
-`cargo test -p tn-conformance --release --test perf_harness -- --ignored the_edge`. A case over its
-budget is a finding to investigate (a regression, or a budget that needs the owner), and an input that
-exceeds the budget is to be reproduced as a regression case and opened as its own issue; this document
-does not widen into parser isolation (#70).
-
-**Margins and flakiness.** CPU time and resident memory vary with the machine and its load, so the
-budgets carry a fourfold margin on CPU and twofold on memory; a repeated failure on a quiet machine
-means a real change, a single one on a busy machine does not.
-
-## INS indicator search and key lookup
-
-Decision (2026-12-19, #198): key lookup changed, search left as a scan. Naming the coordinates of
-an observation answer now uses a key map built once per dimension per call
-(`DimensionElements::key_index`), which takes a 14,400-coordinate answer on a 7,361-element
-dimension from 560 ms to under 1 ms. Indicator search still folds every name on every query; after
-two allocation cuts it takes about 8.5 ms on a 7,361-element tree, which is not worth a stored
-folded-name list.
-
-Measured on 2026-12-19 on a shared build machine (Intel Xeon Processor, 4 cores, 15 GiB of memory,
-other builds running), release profile, at commit `4217844` plus the change, 21 runs per figure,
-offline. The trees are the recorded region dimension (`fixtures/ins/dimension_regions.xml`, 2,374
-elements, the recorded dimension with the most elements) and a synthetic tree of 7,361 elements
-built in the test, the size of the live indicator dimension, which no recorded fixture reaches.
-Command:
-`cargo test -p tn-ins-client --release --test lookup_cost -- --ignored report --nocapture`
-(`crates/tn-ins-client/tests/lookup_cost.rs`).
-
-| Dimension | Operation | Before, min / median / max ms | After, min / median / max ms |
-|---|---|---|---|
-| regions (2,374) | search, any of four query shapes | 0.87 / 0.89 to 1.03 / 13.0 | 0.58 / 0.61 to 0.64 / 8.7 |
-| synthetic (7,361) | search, exact name (1 match) | 16.5 / 16.6 / 22.8 | 8.8 / 11.2 / 13.6 |
-| synthetic (7,361) | search, prefix, contains or accented (6,095 matches) | 18.3 / 23.5 to 24.2 / 31.6 | 8.4 / 8.5 to 8.6 / 12.7 |
-| regions (2,374) | name 360 coordinates | 2.58 / 2.63 / 6.73 | 0.09 / 0.09 / 0.13 |
-| regions (2,374) | name 14,400 coordinates | 130.5 / 141.0 / 155.4 | 0.30 / 0.33 / 4.48 |
-| synthetic (7,361) | name 360 coordinates | 9.57 / 13.8 / 17.9 | 0.44 / 0.48 / 4.58 |
-| synthetic (7,361) | name 14,400 coordinates | 556.4 / 639.8 / 722.2 | 0.77 / 0.83 / 5.06 |
-
-"Before" for coordinates is one walk of the tree per observation, as the observation handler did;
-"after" is the key map. 360 coordinates is a realistic answer (a few indicators over a few years
-and regions); 14,400 is a large one. The search changes are two: the answer's match records
-(cloned attribution, joined path) are built for the hits returned, not for every hit, and the
-text fold that compares names makes one intermediate string instead of three.
-
-Share of a call: the harness's recorded `search_ins_indicators` call (baseline above) spends about
-2.7 ms parsing the 236 KB dimension and answers a repeated call from the cache in about 1.8 ms at
-the median; against the statistics portal, whose requests are allowed 180 seconds per attempt, the
-8.5 ms scan is not a material share. The coordinate walk was: 560 ms of one worker's time per
-large answer, without yielding.
-
-Guard: `naming_coordinates_does_not_grow_with_the_dimension` in
-`crates/tn-ins-client/tests/lookup_cost.rs` names 20,000 coordinates on a 736-element and on a
-7,360-element tree in one process and fails if the larger takes four times the smaller or more
-(a walk per key reads about ten; the key map reads about one). `the_index_agrees_with_a_walk` in
-the same file holds the key map to the walk's answer for every key. Allocation counts are not
-reported: the workspace forbids `unsafe`, so no counting allocator is installed.
-
-## Thresholds
-
-The harness reports numbers. It sets no latency or regression threshold: the owner sets any budget from
-the baselines above, and the byte limits that already exist (the 1 MiB response limit, the 32 MiB
-download limit, the parser limits) are enforced, not measured here. Response size by tool and envelope
-part is in [RESPONSE-SIZES.md](RESPONSE-SIZES.md).
+`PERF_ITERATIONS` sets how many fresh servers each case is run on (default 15; the release baseline
+uses 21) and `PERF_DATE` overrides the date written into the document. Use `--release` for timings:
+a debug build is ten to thirty times slower on the parsers. The harness is Linux only (it reads
+`/proc/self`); elsewhere CPU time and memory read `n/a` and the budget tests do not apply. To replace
+a baseline after a deliberate change, run the command and copy the output over the file; the count
+test then holds the new counts. `baseline-2026-12-19-debug.json` is a debug-build run of 15
+iterations at commit `68cebcc`, kept for its debug CPU and memory figures.

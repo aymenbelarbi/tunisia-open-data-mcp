@@ -737,6 +737,17 @@ run rather than acting on now.
 Dynamic tool registration should not be treated as universally reliable across clients.
 Keep the bundled tool surface curated and static.
 
+What is not proven against the MCP specification (revision `2026-07-28`) is listed in
+[STANDARDS.md](STANDARDS.md#not-proven-or-not-done). In short: OAuth and the tasks extension
+are not offered, by decision; only the SDK's own client and a TypeScript SDK run by hand are
+exercised, no named desktop client; and the structured results of tools with no recorded
+fixture are not validated against their output schemas.
+
+Requests to the portals do not ask for compressed answers. A cold `search_ins_indicators`
+downloads 236 KB of uncompressed XML for the indicator dimension. Asking for gzip needs a new
+crate and a review of the decompression ratio on the download path; the measured figures are in
+[PERFORMANCE.md](PERFORMANCE.md#what-was-examined-and-left-as-it-is).
+
 ## Operational consequence
 
 Treat uncertain servers as conditional until verified. Prefer fail-closed behaviour over

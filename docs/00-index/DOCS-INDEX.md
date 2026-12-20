@@ -37,7 +37,7 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`OPERATIONS.md`](../04-ops-reference/OPERATIONS.md) | Standing practice after deployment: day-to-day checks, caches, startup, failures and maintenance. |
 | [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILITY.md) | What the servers log, which metrics they keep, and the portal-drift signals they emit. |
 | [`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md) | What the servers keep, log and cache by data class, and what the operator must provide. |
-| [`PERFORMANCE.md`](../04-ops-reference/PERFORMANCE.md) | The offline performance harness, its committed baselines and budgets, and what is not measured. |
+| [`PERFORMANCE.md`](../04-ops-reference/PERFORMANCE.md) | Every performance figure with its date, machine, method, budget and the test that holds it; what is not measured. |
 | [`RESPONSE-SIZES.md`](../04-ops-reference/RESPONSE-SIZES.md) | Response bytes per tool and envelope part on the fixtures, and the command that regenerates them. |
 | [`startup.md`](../06-runbooks/startup.md) | What a server does when it starts, and what to check when one will not come up. |
 | [`smoke-tests.md`](../06-runbooks/smoke-tests.md) | Cheap live checks that each portal still behaves as documented, run outside the gate. |
@@ -50,6 +50,7 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 |---|---|
 | [`SECURITY.md`](../../SECURITY.md) | How to report a vulnerability, what is in scope, and the known upstream weaknesses and accepted positions. |
 | [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md) | The security posture, each control, the test that holds it, and closed advisories. |
+| [`STANDARDS.md`](../04-ops-reference/STANDARDS.md) | Each MCP standard or practice the servers meet, the test that proves it, and what is not proven or not done. |
 | [`THREAT-MODEL.md`](../01-program/THREAT-MODEL.md) | Assets, threat actors, trust boundaries and abuse cases per capability, with control and test. |
 | [`PERSONAL-DATA-REGISTER-2026-12-18.md`](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md) | Which portal datasets and columns may hold person-level data, from recorded fixtures; no legal conclusion. |
 | [`reuse-conditions-register.md`](../07-reference/reuse-conditions-register.md) | What each source states about reuse of its data, where it was read, and its review status. |

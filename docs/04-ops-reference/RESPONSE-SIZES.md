@@ -31,7 +31,7 @@ The table measures recorded answers. Real portals answer with more rows, longer 
 caveats than a single recorded page, so the table shows how the parts relate and not what a
 live call costs. The text mirror is a second copy of the structured content, and `source`,
 `caveats` and `warnings` are a fixed cost per call. Tools without a recorded fixture are not
-in it; `PERFORMANCE.md` lists them under "What is not measured".
+in it; `PERFORMANCE.md` lists them under "Tools the harness cannot drive".
 
 ## How to regenerate the table
 

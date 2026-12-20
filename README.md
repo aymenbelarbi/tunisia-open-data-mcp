@@ -418,6 +418,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | Runbooks: [startup](docs/06-runbooks/startup.md), [smoke tests](docs/06-runbooks/smoke-tests.md), [cache refresh](docs/06-runbooks/cache-refresh.md), [incident response](docs/06-runbooks/incident-response.md) | A server that will not start, live checks of each portal, refreshing a cache, a server misbehaving in production |
 | **Check that it is safe** | [Security policy](SECURITY.md) | How to report a vulnerability |
 | | [Security model](docs/01-program/SECURITY-MODEL.md) | Each control and the test that holds it |
+| | [Standards](docs/04-ops-reference/STANDARDS.md) | Each MCP standard the servers meet, the test that proves it, and what is not proven |
 | | [Threat model](docs/01-program/THREAT-MODEL.md) | The threats considered. Written 2026-12-19 and awaiting sign-off |
 | | [Personal-data register](docs/07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md), [reuse-conditions register](docs/07-reference/reuse-conditions-register.md) | Portal columns that may hold person-level data, surveyed 2026-12-18; what each publisher states about reuse |
 | **Know a portal and its data** | [Portal matrix](docs/04-ops-reference/PORTAL-MATRIX.md), [endpoint reference](docs/04-ops-reference/ENDPOINT-REFERENCE.md) | Every portal compared, and the endpoints the servers call |
