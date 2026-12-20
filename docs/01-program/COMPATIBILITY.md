@@ -854,6 +854,13 @@ with an entry), an argument removed, retyped or made required (needs a `Breaking
 earlier release (SKIPPED, exit 3). The release workflow itself has not run on a hosted runner (#55);
 the rehearsal is of the script the workflow calls.
 
+### One change held for the next major version
+
+Each single-portal program advertises the whole `portal` enumeration in its input schemas,
+although it serves one portal. Narrowing the enumeration to that portal narrows an input
+field's type, which the table above makes a major change, so it waits for the next major
+version (#451, item 93-6).
+
 ## Verifying a build
 
 Every release carries SHA-256 checksums:

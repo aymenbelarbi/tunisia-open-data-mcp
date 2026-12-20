@@ -69,6 +69,8 @@ to come back.
 | OA-37 | Run a nightly fuzzing session | person with a skill | #68 | Fuzzing beyond one two-minute run per target and the stable seed replay |
 | OA-38 | Optional: review the CPU-time and memory budgets | person with a skill | #68 | A human check of budgets set from one machine |
 | OA-39 | Choose models and a budget for the model evaluation | money or credentials | #176 | Any measurement of how models use the tools |
+| OA-40 | List the servers in the MCP Registry | publish | #189 | Clients that find servers through the registry |
+| OA-41 | Optional: supply icons for the servers and their tools | person with a skill | #451 | Icons in clients that show them |
 
 ## Publish the release
 
@@ -120,6 +122,22 @@ runbook, and later versions are published the same way.
 From #55, and from #68 (item 7, the tag route, and the comment of 2026-12-19 asking to
 publish 1.6.0 and 1.7.0).
 
+### OA-40 List the servers in the MCP Registry
+
+List the bundled programs in the MCP Registry, if you want clients to find them there. From
+the release after 1.7.0, the release route writes one `server.json` for each bundled program
+and checks it offline against a copy of the registry's schema
+([BUNDLES.md](../04-ops-reference/BUNDLES.md#the-mcp-registry-entry)). Nothing has been sent
+to the registry, and whether it accepts these files has not been tried.
+
+Listing needs four things that only you have or decide: a public repository
+([OA-02](#oa-02-choose-the-repositorys-visibility)), a published release (OA-01), your
+sign-in to the registry, and the namespace. The files use `io.github.aymenbelarbi`, which the
+registry verifies by your GitHub sign-in. The steps are in
+[RELEASE.md](../04-ops-reference/RELEASE.md#the-mcp-registry).
+
+From #189.
+
 ## Change repository settings
 
 ### OA-02 Choose the repository's visibility
@@ -138,6 +156,10 @@ runners are not free. Without a ruleset, code-owner review cannot be required, a
 | Go public | Scan the whole git history for secrets first | Anyone can read and download; attestations and rulesets become available on this plan |
 
 #68 recommended going public before the first release, after the history scan.
+
+Going public would also allow three install routes that are not written today, because each
+points at a public repository or a published release file: a `cargo install --locked --git`
+line in the README, `cargo binstall` metadata, and a Homebrew tap (#451, item MCP-16).
 
 Once you decide, the agent records the date in this item.
 
@@ -442,7 +464,8 @@ From #68 (comment of 2026-12-19, from #227).
 
 Decide whether Windows is a supported platform for version 1. If it is, name who owns the
 Windows test leg. Today there is no pre-built Windows archive: the [README](../../README.md)
-tells Windows users to build from source.
+tells Windows users to build from source. It names no Windows build prerequisites; those are
+written once Windows is decided (#451, item DOC-03).
 
 The parser worker's memory reader has run on Linux only; its Windows reader follows the
 documented output of `tasklist` and is unverified
@@ -867,6 +890,14 @@ Review the CPU-time and peak-memory budgets in
 delegation from values measured on a shared machine. #68 marks this step optional.
 
 From #68 (comment of 2026-12-19, from #241).
+
+### OA-41 Optional: supply icons for the servers and their tools
+
+Supply the artwork, and the licence it may be used under, if you want icons. The servers send
+no icon for themselves or for a tool, so a client that shows icons shows its own default.
+Nothing else waits on this.
+
+From #451, item 93-7.
 
 ## Pay for a model evaluation
 
