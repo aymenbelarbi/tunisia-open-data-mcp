@@ -56,6 +56,13 @@ grouping of thousands with a space, a no-break space (U+00A0) or a narrow no-bre
 | `NaN`, `inf`, `1E3`, `12%` | text: not numbers (refused as `non_finite`, `not_a_number` and `percent`) |
 | `01`, `007` | text: a code with a leading zero |
 
+A CSV or TSV cell is never retyped: `2011`, `007` and `1,234` all come back as the text the file
+holds, and only the column's type reflects them. The test
+`crates/tn-tabular/tests/raw_columns.rs` generates cells with accents, Arabic script, quotes,
+commas, line breaks, padding and hidden characters, reads them as CSV and as a workbook, and
+checks that the only differences are the removal of control and invisible characters, whole
+workbook numbers returned as integers, and empty cells returned as `null`.
+
 A column holding any text that is not a number is typed `text`. Cells that are ambiguous are
 counted and the result carries a `partial_coverage` caveat naming how many.
 
