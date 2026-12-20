@@ -83,6 +83,14 @@ Round one of the copy pass covers the user guide, the examples, troubleshooting,
 
 Troubleshooting, bundle installation, the table preview, startup, cache refresh, incident triage, the server implementations, the transport choice, the parse worker, cache reads and the trust boundaries each have a diagram in the one style, embedded in the document that explains the flow. `docs/assets/diagrams/` now holds 17.
 
+### The nine portal specifications, the glossary and the data model reference rewritten (#456)
+
+Round two of the copy pass covers the portal specifications `MCP-02` to `MCP-10` in `docs/02-server-specs/`, `docs/07-reference/glossary.md` and `docs/04-ops-reference/DATA-MODEL-REFERENCE.md`. Each specification now opens with what the portal holds and which program reads it, or why none does, followed by a table of the facts a reviewer checks first: the portal, its platform, the program, its tools and its status with the date of the last check. That opening replaces the "Document control" block left from the planning phase. A separate checking pass compared each file with its original, restored the facts a rewrite had dropped and removed the statements a rewrite had added.
+
+### Ten more diagrams, one per portal specification and one for the result envelope (#454)
+
+Each specification from `MCP-02` to `MCP-10` now carries a diagram. For the six portals a program reads, it shows the path a read takes. For the three no program reads, it shows what happens instead: the industry portal's datasets are read from the national catalogue while a weekly check watches for the portal to answer again, the register is checked once a week against its reopening condition, and a download that points at openbaladiati.tn is answered as unsupported, naming the dead host. `DATA-MODEL-REFERENCE.md` carries a diagram of the envelope every result shares. `docs/assets/diagrams/` now holds 27, and the guard `tests/conformance/tests/diagrams.rs` lists these ten documents among those that must keep one.
+
 ### Fixed — region hits of `search_ins_indicators` no longer say `measurable: false` (#262)
 
 `search_ins_indicators` accepts any dimension of a cube, but it described every hit as if it were an indicator. For the region dimension that was wrong. The national key, the regions and the governorates have children, so they were reported as `measurable: false`, and with the line "Source: not stated by the portal", although each is a valid selection that returns values.
