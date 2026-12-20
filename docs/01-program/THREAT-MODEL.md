@@ -5,25 +5,31 @@ document from the code and the accepted decision records; an agent cannot sign i
 sign-off criterion of issue #225 stays open until the Security Owner records a review here
 (see [Sign-off](#sign-off)).
 
-This is the reference for who may attack what, across which boundary, and what answers each
-case. It does not restate the controls: [`SECURITY-MODEL.md`](SECURITY-MODEL.md) says how each
-is built and what it does not cover, [`SECURITY.md`](../../SECURITY.md) is the reporting policy,
-[`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md) is the operator's guide, and the decisions
-are [ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md),
+This page says who may attack what, across which boundary, and what answers each case. It
+names the controls and does not restate them: [`SECURITY-MODEL.md`](SECURITY-MODEL.md) says
+how each is built and what it does not cover, [`SECURITY.md`](../../SECURITY.md) is the
+reporting policy, and [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md) is the operator's
+guide. The decisions behind it are
+[ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md),
 [ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md) and
 [ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md).
-Rows below name a control and a test; where a test is written as a path, two colons and a function name, it exists and
-`tests/conformance/tests/threat_model.rs` checks that.
+
+A row names a control and a test. A test written as a path, two colons and a function name
+exists, and `tests/conformance/tests/threat_model.rs` checks that.
+
+![A request crosses boundary 1 from the client to the server edge, where authentication, rate limits and caps apply in remote mode. Boundary 2 leads from the edge to tool dispatch, which applies admission, a deadline, a scrub and a byte ceiling. Boundary 3 leads from dispatch to the portals, through the host allowlist. Boundary 4 leads from dispatch to the private disk cache. Boundary 5 returns the result to the client after it is sanitised and wrapped in an envelope.](../assets/diagrams/trust-boundaries.svg)
 
 ## Scope
 
-Read-only servers over public Tunisian portals, run either over stdio for one local client or
-over Streamable HTTP for one operator's clients. There are no accounts, no stored results, no
-history and no payments; the application keeps nothing about a caller beyond what is listed in
-the [data-handling statement](../04-ops-reference/DATA-HANDLING.md). Portal rows are relayed as
-published ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)).
-This document makes no legal conclusion; questions of law are flagged in the data-handling
-statement for qualified review.
+The model covers read-only servers over public Tunisian portals, run either over stdio for
+one local client or over Streamable HTTP for one operator's clients. There are no accounts,
+no stored results, no history and no payments. The application keeps nothing about a caller
+beyond what the [data-handling statement](../04-ops-reference/DATA-HANDLING.md) lists.
+
+Portal rows are relayed as published
+([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)).
+This document draws no legal conclusion; the data-handling statement flags questions of law
+for qualified review.
 
 ## Assets
 
@@ -36,10 +42,12 @@ statement for qualified review.
 | Supply chain and release artefacts | A poisoned dependency or archive reaches every operator | `cargo-deny`, `cargo-audit`, locked builds, advisory floors, SBOM, checksums | `tests/conformance/tests/security_floors.rs::no_locked_version_is_below_the_release_that_fixed_its_advisory` |
 | The disk cache (INS catalogue, opt-in) | A tampered entry would be served as portal data | Private directory, owner and mode checks at open | `crates/tn-cache/tests/private_dir.rs::a_directory_other_users_can_write_to_is_refused` |
 
-Not assets, by decision: customer data, accounts, usage records, payments, stored query
-history. **Query strings are not confidential**: a search term is sent to a portal, two of which
-serve no HTTPS, and is written to the portal's own logs, which this project does not control.
-Remote mode refuses the two plaintext portals unless the operator sets `TN_REFUSE_PLAINTEXT=0`
+By decision, customer data, accounts, usage records, payments and stored query history are
+not assets.
+
+**Query strings are not confidential.** A search term is sent to a portal, two of which serve
+no HTTPS, and is written to the portal's own logs, which this project does not control. Remote
+mode refuses the two plaintext portals unless the operator sets `TN_REFUSE_PLAINTEXT=0`
 (`crates/tn-http/tests/plaintext_refusal.rs::the_remote_default_sends_nothing_in_the_clear`).
 
 ## Threat actors
@@ -49,20 +57,15 @@ Remote mode refuses the two plaintext portals unless the operator sets `TN_REFUS
 | Hostile or compromised portal (text, files, redirects) | Yes, the main one | Allowlist on every hop, size and ratio caps, parser bounds, sanitising | Well-formed false data; visible injected text; parser isolation for legacy XLS and PDF is decided and not yet built ([ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md), [Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)) |
 | Network attacker on the path | Yes | TLS verification never bypassed; pinned intermediate for `*.data.gov.tn` | The two plaintext portals in stdio mode: declared per host, caveated on every result |
 | Unauthenticated remote caller | Yes | Bearer check before the protocol; refusals sampled and counted; unauthenticated floods do not use the quota | None known beyond volume at the proxy's layer |
-| Authenticated client or malicious token holder | Partly | Per-label rate bucket, removal by label within about 30 seconds | Authenticated clients are indistinguishable in what they may do: one gate over read-only tools. A holder can spend its bucket and read public data. **Recorded for the Security Owner to accept or reject** |
-| Model steered by injected portal text (prompt injection) | Mitigated, not prevented | Labelling, scrub, separation of data, caveats and provenance | Injected text that is visible and well formed reaches the model. **Recorded for the Security Owner to accept or reject** |
+| Authenticated client or malicious token holder | Partly | Per-label rate bucket, removal by label within about 30 seconds | Authenticated clients are indistinguishable in what they may do: one gate over read-only tools. A holder can spend its bucket and read public data. Recorded for the Security Owner to accept or reject |
+| Model steered by injected portal text (prompt injection) | Mitigated, not prevented | Labelling, scrub, separation of data, caveats and provenance | Injected text that is visible and well formed reaches the model. Recorded for the Security Owner to accept or reject |
 | Local user on the host | Partly | `0700` cache directory, token file checks | A user who is the server's own user, or root |
 | Malicious maintainer or dependency author | Partly | Locked dependencies, scans, golden files | A commit that edits a golden file with the tool it pins; one maintainer reviews everything ([Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)) |
 | Operator (insider) | Out of scope | None: the operator holds the process, the logs and the token file | The operator can do anything the process can |
 
 ## Trust boundaries
 
-```text
- client (model host) --1--> [ edge: auth, rate, caps ] --2--> tools --3--> portals
-        ^                                                     |
-        +---------------- sanitised, enveloped result <-------+
-                                   cache (4)
-```
+The numbers below are the ones in the picture above.
 
 | Boundary | Enforced in | Test | External assumption |
 |---|---|---|---|
@@ -74,14 +77,14 @@ Remote mode refuses the two plaintext portals unless the operator sets `TN_REFUS
 
 ## Abuse cases by published capability
 
-Every server declares the **tools** capability
+Every server declares the tools capability
 (`crates/tn-mcp-common/src/identity.rs::only_the_tools_capability_is_declared`, decision
 [ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md)).
-The programs that list `read_tabular_resource`, five of the eight, also declare
-**resources**, for one
-static page that shows that tool's rows as a table
+The programs that list `read_tabular_resource`, five of the eight, also declare the resources
+capability, for one static page that shows that tool's rows as a table
 (`tests/conformance/tests/table_preview.rs::resources_are_declared_bare_and_only_beside_the_previewed_tool`,
 decision [ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md)).
+
 `tests/conformance/tests/threat_model.rs` fails when a tool of the pinned surface
 (`tests/conformance/golden/tool-surface.txt`) has no row below, or when a capability type is
 missing from the first table.
@@ -92,8 +95,8 @@ missing from the first table.
 | Resources | One static page, on five programs | A caller asks for another address to read a file or a portal: only the page's exact address is served, and the page is a constant compiled into the program (`tests/conformance/tests/table_preview.rs::a_client_is_served_the_one_page_and_nothing_else`). A portal cell tries to run script in the page: the page writes every value as text and names no other origin (`crates/tn-ckan-server/src/widget.rs::the_page_we_wrote_names_no_other_origin`). Nothing to subscribe to; a further page needs a decision record |
 | Prompts | **Not offered** | Server-supplied prompt text cannot reach a client |
 
-Every tool is annotated read-only and takes no URL: the destination is chosen by the server.
-Arguments reach the portal named by the tool; their length limits are decided and not yet
+Every tool is annotated read-only and takes no URL: the server chooses the destination.
+Arguments reach the portal named by the tool. Their length limits are decided and not yet
 enforced ([Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)).
 
 | Tools | What an attacker tries | Control | Test |
@@ -122,13 +125,13 @@ enforced ([Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)).
 
 ## Open items
 
-- The remote identity model is decided in ADR-0007 (one class: the client application, static
-  bearer tokens with labels). Rows that depend on it change if OAuth validation is adopted on
-  the condition written there.
+- ADR-0007 decides the remote identity model: one class, the client application, with static
+  bearer tokens that carry labels. Rows that depend on it change if OAuth validation is
+  adopted on the condition written there.
 - Parser isolation for legacy XLS and PDF (ADR-0009 decision 2) and argument length limits
   (#213) are decided and not in the code; the rows above say what stands in the meantime.
-- The two recorded residual risks, prompt injection and the malicious token holder, wait for
-  the Security Owner to accept or reject them.
+- The Security Owner has yet to accept or reject the two recorded residual risks, prompt
+  injection and the malicious token holder.
 
 ## Sign-off
 

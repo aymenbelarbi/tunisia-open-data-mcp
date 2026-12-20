@@ -2,17 +2,17 @@
 
 ## Reporting a vulnerability
 
-Report privately through [GitHub Security Advisories](../../security/advisories/new).
-Please do not open a public issue for a vulnerability.
+Report a vulnerability privately through
+[GitHub Security Advisories](../../security/advisories/new). Do not open a public issue for it.
 
 Say what you did, what happened and what you expected. A proof of concept helps but is
 not required. Expect an acknowledgement within a few working days.
 
 ## Scope
 
-These servers are read-only clients of public government portals. They hold no data of
-their own, so the attack surface that matters is what comes back from the portals and
-what the servers do with it.
+This policy covers the servers in this repository. They are read-only clients of public
+government portals and hold no data of their own, so the attack surface is what comes back
+from the portals and what the servers do with it.
 
 In scope:
 
@@ -30,12 +30,12 @@ In scope:
 Out of scope:
 
 - Vulnerabilities in the government portals themselves. Report those to the portal's
-  operator. This project documents them: see the next section.
+  operator. The next section lists the ones this project documents.
 - Availability of the portals.
 
 ## Known upstream weaknesses
 
-These are documented, not hidden. The full detail is in
+The portal defects below are documented by this project. The full detail is in
 [`docs/04-ops-reference/KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md).
 
 ### `*.data.gov.tn` serves a broken certificate chain
@@ -45,10 +45,10 @@ presents the unrelated legacy `Sectigo RSA Domain Validation Secure Server CA`, 
 chain cannot be built. Browsers succeed only by chasing the AIA extension; rustls does
 not.
 
-The servers pin the correct intermediate as an extra trust anchor. They do not disable
-certificate verification, and a test fails the build if a bypass appears anywhere in the
-tree. The broken chain is worth reporting upstream to `opendata@tunisia.gov.tn`; if it is
-repaired, the pin can be removed.
+The servers pin the correct intermediate as an extra trust anchor and keep certificate
+verification on. A test fails the build if a verification bypass appears anywhere in the
+tree. Report the broken chain upstream to `opendata@tunisia.gov.tn`; once it is repaired,
+the pin can be removed.
 
 `opendata.interieur.gov.tn` has the same defect with the same certificate authority, so
 `interieur.gov.tn` and its subdomains use the same pin (measured on 2026-08-15). The pinned
@@ -66,8 +66,7 @@ certificate carries a name constraint of a kind the library does not evaluate
 
 For these hosts the servers trust one certificate and nothing else: the vendored
 `TunTrust Services CA` (`crates/tn-http/assets/tuntrust-services-ca.pem`). It replaces the
-ordinary trust store for them; it is not added to it. Every other host keeps the ordinary
-store.
+ordinary trust store for these hosts. Every other host keeps the ordinary store.
 
 One of that certificate's own constraints is dropped, and only one: `directoryName C=TN`,
 which requires the subject of a certificate it issues to name the country `TN`. The cost is
@@ -88,9 +87,9 @@ to them, query parameters included, is plaintext: anyone on the path can read it
 change it.
 
 Plaintext is declared per host in the compiled portal profiles. It is never negotiated
-and never applied silently: every result that crossed the network in the clear carries a
-`plaintext_transport` caveat naming the host, and the first client built for each such
-host logs it.
+and never applied silently. Every result that crossed the network in the clear carries a
+`plaintext_transport` caveat naming the host, and the first client built for each such host
+logs it.
 
 Over stdio, where an assistant starts the server, plaintext is allowed by default. A
 deployment that must send nothing in the clear sets `TN_REFUSE_PLAINTEXT=1`: every
@@ -105,9 +104,9 @@ a warning at start when the value is `0`, and names a value that is neither `0` 
 
 ### One host answers every path with HTTP 200 and an HTML body
 
-`www.agridata.tn` cannot be told from a working API by its status code. It is therefore
-excluded from the allowlist, and responses are validated by content type and payload
-shape, not by status.
+The status code of `www.agridata.tn` looks the same as that of a working API, so the
+host is excluded from the allowlist. Responses are validated by content type and payload
+shape.
 
 ## Controls
 
@@ -130,9 +129,9 @@ The threat model, with assets, actors, boundaries and abuse cases per tool, is i
 
 ## Accepted positions
 
-Some limits are decided, not overlooked (ADR-0009, 2026-12-13; the owner can reverse
-them). A report that only restates one of them is not a vulnerability; a way past a
-control named beside it is. The full statement is in
+Five limits are decided positions (ADR-0009, 2026-12-13; the owner can reverse them). A
+report that only restates one of them is not a vulnerability. A way past a control named
+beside it is one. The full statement is in
 [`docs/01-program/SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md#accepted-positions-adr-0009).
 
 | Position | What is decided |

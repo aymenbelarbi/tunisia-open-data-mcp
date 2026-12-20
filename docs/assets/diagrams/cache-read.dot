@@ -1,0 +1,29 @@
+// title: What a read of a cached value returns
+// alt: A read looks at the age of the cached value. Inside its ttl the value is fresh and is served with no caveat, dated when it was fetched. Past the ttl but inside the grace period it is stale: it is served labelled stale with its age when a refresh has failed or is still running. Past the ttl plus the grace period, or when no value exists, the cache has nothing to return and a refresh runs. A complete refresh is published and served. A failed refresh reaches the caller as the upstream error. A refresh that stops short is not published and the previous complete value stays.
+digraph cache_read {
+  // @style
+  rankdir=TB;
+  nodesep="0.3";
+
+  read    [kind=actor label=<<B>A call reads a key</B>>];
+  q_age   [kind=decision label=<How old is<BR/>the cached value?>];
+  fresh   [kind=ok label=<<B>Fresh</B><BR/><small>served, no caveat,<BR/>dated when fetched</small>>];
+  stale   [kind=step label=<<B>Stale</B><BR/><small>served with a stale caveat<BR/>and its age</small>>];
+  absent  [kind=step label=<<B>Absent</B><BR/><small>past ttl and grace, or never stored:<BR/>a miss</small>>];
+  refresh [kind=step label=<<B>One refresh per key</B>>];
+  q_done  [kind=decision label=<How does the<BR/>refresh end?>];
+  pub     [kind=ok label=<<B>Complete</B><BR/><small>published and served</small>>];
+  partial [kind=stop label=<<B>Stops short</B><BR/><small>not published,<BR/>the old complete value stays</small>>];
+  failed  [kind=stop label=<<B>Fails</B><BR/><small>the upstream error<BR/>reaches the caller</small>>];
+
+  read -> q_age;
+  q_age -> fresh [label="inside ttl"];
+  q_age -> stale [label="inside grace"];
+  q_age -> absent [label="older, or none"];
+  stale -> refresh [label="a refresh runs\nbeside it"];
+  absent -> refresh;
+  refresh -> q_done;
+  q_done -> pub [label="whole"];
+  q_done -> partial [label="short" kind=no];
+  q_done -> failed [label="error" kind=no];
+}

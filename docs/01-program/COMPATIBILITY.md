@@ -654,7 +654,9 @@ authenticated option is OAuth cannot connect, and there is no unauthenticated
 alternative (public mode was removed). Reconsider if this ever serves per-user data.
 
 [Issue #57](../../../../issues/57) records what OAuth would take and what it
-would unlock, so the option not taken is read rather than rediscovered.
+would unlock, so the option not taken is read rather than rediscovered. The issue is closed;
+what would bring the question back is item OA-20 of
+[`OWNER-ACTIONS.md`](OWNER-ACTIONS.md#oa-20-reconsider-oauth-21-if-a-trigger-fires).
 
 **No HTTP+SSE.** [`TRANSPORTS.md`](TRANSPORTS.md) settled this (*"Do not build
 new HTTP+SSE servers"*), and it is not reopened here. The transport is deprecated
@@ -1057,8 +1059,9 @@ the time, so no user was building with 1.88.
 
 **How the MSRV moves.** It is raised when a security fix needs it, as here, and otherwise held:
 the resolver is MSRV-aware, so `cargo update` picks versions that build on it. A raise is
-recorded in this section and in `CHANGELOG.md`. Owner decision 30 in #68 covers reverting
-this one, which would mean accepting the advisory instead.
+recorded in this section and in `CHANGELOG.md`. Reverting this one would mean accepting the
+advisory instead; it is among the decisions the owner can reverse
+([`OWNER-ACTIONS.md`](OWNER-ACTIONS.md#decisions-already-taken-for-you)).
 
 **What it holds back is watched.** Holding the MSRV has a cost the resolver does not
 announce: a crate kept below a version that needs a newer Rust may be kept below a security

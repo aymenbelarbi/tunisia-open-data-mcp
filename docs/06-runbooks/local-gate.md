@@ -1,42 +1,51 @@
 # The local gate
 
 A change merges only when `./scripts/ci-local.sh` passes every step on the exact commit that
-merges, and the pull request records the result. That run is the gate of record. The
-workflows under `.github/workflows/` are unchanged and can run beside it, but nothing in
-this repository waits for them.
+merges, and the pull request records the result. This runbook is for a contributor: it says
+how to run the gate, what each workflow's local equivalent is, and what no local run covers.
+The workflows under `.github/workflows/` are unchanged and can run beside the gate, but
+nothing in this repository waits for them.
 
-## The command
+## Run the gate
 
-```sh
-./scripts/ci-local.sh                 # every run: step of ci.yml, docs-check.yml and security-scan.yml
-./scripts/ci-local.sh --bsd-tools     # the same, under macOS's awk and wc (needs original-awk)
-./scripts/ci-local.sh --windows       # the same, and fail if the Windows compile cannot run here
-./scripts/ci-local.sh --job audit     # one job, for example while fixing one failing step
-```
+1. Run the script from the repository root:
 
-It prints `==> job / step`, then `<== PASS` or `<== FAIL` for each step, carries on past a
-failure, and exits 1 if any step failed. The last lines count the steps and list the failures.
-Paste that summary into the pull request.
+   ```sh
+   ./scripts/ci-local.sh                 # every run: step of ci.yml, docs-check.yml and security-scan.yml
+   ./scripts/ci-local.sh --bsd-tools     # the same, under macOS's awk and wc (needs original-awk)
+   ./scripts/ci-local.sh --windows       # the same, and fail if the Windows compile cannot run here
+   ./scripts/ci-local.sh --job audit     # one job, for example while fixing one failing step
+   ```
 
-Where the tools are installed, run it three times for a change that touches platform-gated
-code: plain, with `--bsd-tools`, and with `--windows`. A tool that is missing is reported, not
-skipped: `--bsd-tools` and `--windows` stop with a message naming what to install.
+   For each step it prints `==> job / step`, then `<== PASS` or `<== FAIL`. It carries on
+   past a failure and exits 1 if any step failed. The last lines count the steps and list
+   the failures.
+
+2. If the change touches platform-gated code, run it three times where the tools are
+   installed: plain, with `--bsd-tools`, and with `--windows`. A missing tool is reported,
+   not skipped: `--bsd-tools` and `--windows` stop with a message naming what to install.
+
+3. Paste the summary (the last lines) into the pull request.
 
 ## What the security steps need
 
-`security-scan.yml` installs `cargo-audit` and `cargo-cyclonedx` at pinned versions. The local
-run does not compile them on every run: the install step becomes a check. A missing tool fails
-the step and prints the command to type (`cargo install cargo-audit --version <pin> --locked`).
-A tool at another version than the pin passes with a note, and the version is printed so the
-pull request can record it. `cargo-deny` is the action in the workflow; locally it is
-`cargo deny` with the same arguments, read from the workflow's `with:` block, and an absent
-`cargo-deny` fails the step the same way.
+`security-scan.yml` installs `cargo-audit` and `cargo-cyclonedx` at pinned versions. The
+local run does not compile them on every run: the install step becomes a check.
 
-The pinned-intermediate check and the MSRV held-back list run on the schedule on GitHub. They
-run here too, because every `run:` step does. The first fetches two certificate revocation
-lists and the second asks the crates index, so both need a network. Without one they fail,
-and the failure names what could not be fetched. The two steps that file or close GitHub
-issues (`report` and the `github-script` step) have nothing to run locally and are not run.
+- A missing tool fails the step and prints the command to type
+  (`cargo install cargo-audit --version <pin> --locked`).
+- A tool at another version than the pin passes with a note, and the version is printed so
+  the pull request can record it.
+- `cargo-deny` is an action in the workflow. Locally it is `cargo deny` with the same
+  arguments, read from the workflow's `with:` block, and an absent `cargo-deny` fails the
+  step the same way.
+
+The pinned-intermediate check and the MSRV held-back list run on the schedule on GitHub, and
+they run locally too, because every `run:` step does. The first fetches two certificate
+revocation lists and the second asks the crates index, so both need a network. Without one
+they fail, and the failure names what could not be fetched. The two steps that file or close
+GitHub issues (`report` and the `github-script` step) have nothing to run locally and are not
+run.
 
 ## Every workflow and what replaces it
 
@@ -53,19 +62,19 @@ issues (`report` and the `github-script` step) have nothing to run locally and a
 
 ## What no local run covers
 
-- The test runs on macOS and on Windows. The risk is reduced, not removed: `--bsd-tools` runs
-  the two macOS differences that have failed this repository (BWK awk, a `wc` that pads), and
-  `--windows` compiles every target for Windows under `-D warnings`, which is what the Windows
-  leg most often fails on. Both need tools that are not on every machine, and the run says
-  which tools it lacked.
+- The test runs on macOS and on Windows. `--bsd-tools` runs the two macOS differences that
+  have failed this repository (BWK awk, a `wc` that pads), and `--windows` compiles every
+  target for Windows under `-D warnings`, which is what the Windows leg most often fails on.
+  That reduces the risk and does not remove it. Both need tools that are not on every
+  machine, and the run says which tools it lacked.
 - A scheduled scan. A run is a point in time.
 - Anything that needs a runner's secrets.
 
-## The pull request
+## What the pull request records
 
-The first check in `.github/pull_request_template.md` asks for the result of this run. A
+The first check in `.github/pull_request_template.md` asks for the result of the run. A
 review that finds no result asks for it. The result is the only proof the gate ran, because
 nothing else records it.
 
-If GitHub Actions runs again, its verdict is an additional signal. It does not replace this
-one, and a red local step is not overruled by a green run there.
+If GitHub Actions runs again, its verdict is an additional signal. A red local step is not
+overruled by a green run there.

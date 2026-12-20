@@ -1,8 +1,9 @@
 # Examples
 
-Client configuration files, requests to send by hand, and prompts. How to install a server,
-connect it and check it is in the [top-level README](../README.md#1-install); this folder
-holds the files those steps use.
+This folder holds the files the installation steps use: a configuration file for each
+assistant, requests to send to a server by hand, and prompts to start from. How to install a
+server, connect it and check that it works is in the
+[top-level README](../README.md#1-install).
 
 | Path | What it holds |
 |---|---|
@@ -13,7 +14,7 @@ holds the files those steps use.
 | [`hosted/`](hosted/) | An environment for a server behind an HTTPS proxy, two commands that prove it works, and what a hosted connector must be given |
 | [`prompts/`](prompts/) | Prompts that follow the usual path: search, read the description, read the file |
 
-## Quick start
+## Connect a server in three steps
 
 1. Get the program. From a clone of the repository:
 
@@ -46,11 +47,13 @@ holds the files those steps use.
 3. Restart the client and ask it something from
    [`prompts/flagship-path.md`](prompts/flagship-path.md).
 
-No environment variable, key or account is needed.
+You need no environment variable, key or account.
+
+## Where to go next
 
 The top-level README says [which program to install](../README.md#which-program-to-install),
 [how to read an answer](../README.md#how-to-read-an-answer) and
 [what to do when something goes wrong](../README.md#when-something-goes-wrong).
 
-Which of these a client product was actually seen to work with is in the
-[client verification log](../docs/07-reference/CLIENT-VERIFICATION.md): today, no run is recorded.
+The [client verification log](../docs/07-reference/CLIENT-VERIFICATION.md) records which
+client products these files were seen to work with: today, no run is recorded.

@@ -4,7 +4,7 @@
 //!
 //! `README.md` tells a first-time reader, under *Safety*, that this family
 //! **cannot** change or delete government data: *"There are no write operations
-//! anywhere in the code — not disabled by a setting, simply absent."* That is
+//! anywhere in the code, and no setting adds one."* That is
 //! the strongest promise this project makes to someone about to run it on a
 //! work machine, and it is the one a reviewer would check first.
 //!

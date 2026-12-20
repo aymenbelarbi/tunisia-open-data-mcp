@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:d711967464d40e0eff5f4762f83d044c8586c126fdf717f87340f2defdd53aa3" width="552pt" height="505pt"
+ viewBox="0.00 0.00 552.00 505.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">First response to a server that misbehaves</title>
+<desc id="d">Identify the portal and the tool from the structured logs, then reproduce with a smoke test. If the incident is a security incident, stop and contain it first. Otherwise, if the symptom is in the known-limitations list, it is expected and the server's retry handles it. Otherwise, if the smoke test shows the portal changed, treat it as portal drift: fail closed for the surface, update the evidence, then the code. If the portal did not change, the fault is in the code: fix it and add a regression test.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 487)">
+<rect x="-17.50" y="-486.50" width="551.00" height="504.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M170,-469C170,-469 12,-469 12,-469 6,-469 0,-463 0,-457 0,-457 0,-445 0,-445 0,-439 6,-433 12,-433 12,-433 170,-433 170,-433 176,-433 182,-439 182,-445 182,-445 182,-457 182,-457 182,-463 176,-469 170,-469"/>
+<text text-anchor="start" x="12" y="-453.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Identify the portal and the tool</text>
+<text text-anchor="start" x="43" y="-443.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">from the structured logs</text>
+</g>
+<g id="node2" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M167,-392C167,-392 15,-392 15,-392 9,-392 3,-386 3,-380 3,-380 3,-368 3,-368 3,-362 9,-356 15,-356 15,-356 167,-356 167,-356 173,-356 179,-362 179,-368 179,-368 179,-380 179,-380 179,-386 173,-392 167,-392"/>
+<text text-anchor="start" x="15" y="-372.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Reproduce with a smoke test</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M91,-432.98C91,-423.08 91,-410.43 91,-399.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="93.45,-399.21 91,-392.21 88.55,-399.21 93.45,-399.21"/>
+</g>
+<g id="node3" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="91,-315 0.36,-297 91,-279 181.64,-297 91,-315"/>
+<text text-anchor="start" x="35" y="-294.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Is it a security incident?</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M91,-355.98C91,-346.08 91,-333.43 91,-322.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="93.45,-322.21 91,-315.21 88.55,-322.21 93.45,-322.21"/>
+</g>
+<g id="node4" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M117.5,-221C117.5,-221 22.5,-221 22.5,-221 16.5,-221 10.5,-215 10.5,-209 10.5,-209 10.5,-197 10.5,-197 10.5,-191 16.5,-185 22.5,-185 22.5,-185 117.5,-185 117.5,-185 123.5,-185 129.5,-191 129.5,-197 129.5,-197 129.5,-209 129.5,-209 129.5,-215 123.5,-221 117.5,-221"/>
+<text text-anchor="start" x="22.5" y="-205.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Stop: contain first</text>
+<text text-anchor="start" x="33.5" y="-195.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">Security incidents</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M87.25,-279.55C83.99,-265.3 79.24,-244.48 75.55,-228.31"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="77.88,-227.52 73.94,-221.24 73.1,-228.61 77.88,-227.52"/>
+<text text-anchor="middle" x="90.5" y="-251.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">yes</text>
+</g>
+<g id="node5" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="263,-229 152,-203 263,-177 374,-203 263,-229"/>
+<text text-anchor="start" x="240" y="-206.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Is it in the</text>
+<text text-anchor="start" x="210.5" y="-194.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">known&#45;limitations list?</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M114.2,-283.59C142.22,-268.6 189.81,-243.15 223.62,-225.06"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="225.17,-227.01 230.19,-221.55 222.86,-222.69 225.17,-227.01"/>
+<text text-anchor="middle" x="182.5" y="-251.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">no</text>
+</g>
+<g id="node6" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M246.5,-127C246.5,-127 179.5,-127 179.5,-127 173.5,-127 167.5,-121 167.5,-115 167.5,-115 167.5,-103 167.5,-103 167.5,-97 173.5,-91 179.5,-91 179.5,-91 246.5,-91 246.5,-91 252.5,-91 258.5,-97 258.5,-103 258.5,-103 258.5,-115 258.5,-115 258.5,-121 252.5,-127 246.5,-127"/>
+<text text-anchor="start" x="188.5" y="-111.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Expected</text>
+<text text-anchor="start" x="179.5" y="-101.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">handled by retry</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M250.9,-179.73C243.28,-165.71 233.46,-147.64 225.72,-133.41"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="227.83,-132.15 222.33,-127.17 223.52,-134.49 227.83,-132.15"/>
+<text text-anchor="middle" x="245.5" y="-149.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node7" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="369,-127 280.97,-109 369,-91 457.03,-109 369,-127"/>
+<text text-anchor="start" x="314.5" y="-106.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Did the portal change?</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M285.74,-182.26C304.04,-166.38 329.59,-144.21 347.54,-128.63"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="349.17,-130.45 352.85,-124.02 345.96,-126.75 349.17,-130.45"/>
+<text text-anchor="middle" x="331.5" y="-149.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">no</text>
+</g>
+<g id="node8" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M352,-41C352,-41 220,-41 220,-41 214,-41 208,-35 208,-29 208,-29 208,-12 208,-12 208,-6 214,0 220,0 220,0 352,0 352,0 358,0 364,-6 364,-12 364,-12 364,-29 364,-29 364,-35 358,-41 352,-41"/>
+<text text-anchor="start" x="257.5" y="-27.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Portal drift</text>
+<text text-anchor="start" x="220" y="-17.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">fail closed, update the evidence,</text>
+<text text-anchor="start" x="258" y="-8.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">then the code</text>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M355.29,-93.72C343.07,-80.98 324.9,-62.04 310.23,-46.76"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="311.62,-44.66 305.01,-41.31 308.08,-48.05 311.62,-44.66"/>
+<text text-anchor="middle" x="340.5" y="-63.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node9" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M504,-38.5C504,-38.5 398,-38.5 398,-38.5 392,-38.5 386,-32.5 386,-26.5 386,-26.5 386,-14.5 386,-14.5 386,-8.5 392,-2.5 398,-2.5 398,-2.5 504,-2.5 504,-2.5 510,-2.5 516,-8.5 516,-14.5 516,-14.5 516,-26.5 516,-26.5 516,-32.5 510,-38.5 504,-38.5"/>
+<text text-anchor="start" x="406.5" y="-22.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Fault in our code</text>
+<text text-anchor="start" x="398" y="-13.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">fix it, add a regression test</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M382.54,-93.72C395.37,-80.18 414.85,-59.64 429.75,-43.92"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="431.57,-45.55 434.61,-38.79 428.02,-42.18 431.57,-45.55"/>
+<text text-anchor="middle" x="417.5" y="-63.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">no</text>
+</g>
+</g>
+</svg>

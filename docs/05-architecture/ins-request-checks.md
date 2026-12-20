@@ -1,14 +1,18 @@
 # INS requests checked against what was asked
 
+This decision record tells a contributor what the server does when the INS portal answers
+with data outside what a request asked for, and what happens to an empty answer for an
+invented dimension id. It lists the questions, the evidence for each and the decision.
 Decision record and finding, 2026-12-19. Owner: the Technical Lead. Issue #261.
 
 ## Questions
 
-1. Does the INS portal return coordinates or periods outside the request on a dimension it knows?
+1. Does the INS portal return coordinates or periods outside the request on a dimension it
+   knows?
 2. Does an invented dimension id leave an empty answer in the dimension cache?
 3. What does the server do about either?
 
-## Method and evidence
+## What was tested and what it showed
 
 | Question | Method | Evidence | Conclusion |
 |---|---|---|---|
@@ -16,21 +20,25 @@ Decision record and finding, 2026-12-19. Owner: the Technical Lead. Issue #261.
 | Does an invented dimension id reach the cache? | Offline: a loopback upstream answers `GetDimensionElements` with an empty `<Elements/>`, then with the recorded dimension. | `an_empty_dimension_answer_is_not_cached`. Before the change the empty value was stored (the emptiness check ran after the cache refresh) and the second call, after the portal had elements, still failed. | It was cached. The refusal now happens inside the refresh, so an empty answer is never stored and displaces nothing. |
 | Is an unknown `dimension` argument of `search_ins_indicators` sent to the portal? | Offline: the same upstream logs requests. | `an_unknown_dimension_id_is_refused_before_any_portal_request_for_it`. | It was sent. It is now checked against the cube's declared dimensions and refused with the cube's real dimension ids, before any request. |
 
-## Decision
+## What the server does
 
-- **Check, with a caveat, not a failure.** After `GetData`, every observation is compared with the
-  selection that was sent: the coordinate of each constrained dimension (indicator, region,
-  `filters`) must be one of the keys requested, and a period that reads as `yyyy` or `m.yyyy` must lie
-  inside the requested years. A mismatch adds a `partial_coverage` caveat that names the dimension and
-  the keys, or the periods, and says how many observations are affected. The observations are returned
-  as sent. A caveat is chosen over a refusal because the portal's behaviour on a known dimension is
-  unmeasured: a cube that expands a dimension by design would otherwise be refused.
-- **Dimension ids are validated before any request.** `search_ins_indicators` refuses an id the cube
-  does not declare; `get_ins_observations` already did for `filters`.
-- **Empty dimension answers are not cached.**
-- Not checked: an observation that omits a constrained dimension's attribute, and period labels in any
-  other form. Both are skipped rather than guessed at.
+The server checks each answer against the request and adds a caveat instead of failing.
+After `GetData`, every observation is compared with the selection that was sent. The
+coordinate of each constrained dimension (indicator, region, `filters`) must be one of the
+keys requested, and a period that reads as `yyyy` or `m.yyyy` must lie inside the requested
+years. A mismatch adds a `partial_coverage` caveat that names the dimension and the keys, or
+the periods, and says how many observations are affected. The observations are returned as
+sent. A caveat is chosen over a refusal because the portal's behaviour on a known dimension
+is unmeasured: a cube that expands a dimension by design would otherwise be refused.
 
-Reconsider if a recorded or owner-run live check shows the portal never widens a constraint (the
-caveat can stay, it costs nothing), or widens one by design on some cubes (the caveat would then need
-to name that cube).
+Dimension ids are validated before any request. `search_ins_indicators` refuses an id the
+cube does not declare; `get_ins_observations` already did for `filters`.
+
+Empty dimension answers are not cached.
+
+Two cases are not checked: an observation that omits a constrained dimension's attribute,
+and period labels in any other form. Both are skipped rather than guessed at.
+
+Reconsider if a recorded or owner-run live check shows the portal never widens a constraint
+(the caveat can stay, it costs nothing), or widens one by design on some cubes (the caveat
+would then need to name that cube).

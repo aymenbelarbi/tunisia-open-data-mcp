@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:5f2c80cbff7e6d66f4edea0b91c698deb5719cd09bd9575bd35fa17ea1a513bc" width="565pt" height="487pt"
+ viewBox="0.00 0.00 564.50 487.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">Installing a server from a bundle</title>
+<desc id="d">If the release page has a bundle for your system, download it with SHA256SUMS and check the checksum. If it has none, build a bundle for your own machine, or install the program as the README describes. Open the bundle with the assistant, which shows the bundle's name, description and tools and may warn that it is not signed. Then check that it works, as for any other install.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 469)">
+<rect x="-17.50" y="-468.50" width="563.50" height="486.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#eef2ff" stroke="#6366f1" stroke-width="1.2" d="M365,-451C365,-451 193,-451 193,-451 187,-451 181,-445 181,-439 181,-439 181,-427 181,-427 181,-421 187,-415 193,-415 193,-415 365,-415 365,-415 371,-415 377,-421 377,-427 377,-427 377,-439 377,-439 377,-445 371,-451 365,-451"/>
+<text text-anchor="start" x="193" y="-431.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">You want to install from a bundle</text>
+</g>
+<g id="node2" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="279,-374 137,-348 279,-322 421,-348 279,-374"/>
+<text text-anchor="start" x="211" y="-351.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Does the release page have</text>
+<text text-anchor="start" x="217" y="-339.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">a bundle for your system?</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M279,-414.8C279,-405.14 279,-392.77 279,-381.37"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="281.45,-381.05 279,-374.05 276.55,-381.05 281.45,-381.05"/>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M156,-272C156,-272 12,-272 12,-272 6,-272 0,-266 0,-260 0,-260 0,-248 0,-248 0,-242 6,-236 12,-236 12,-236 156,-236 156,-236 162,-236 168,-242 168,-248 168,-248 168,-260 168,-260 168,-266 162,-272 156,-272"/>
+<text text-anchor="start" x="28" y="-256.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Download the bundle</text>
+<text text-anchor="start" x="12" y="-246.5" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">and </text>
+<text text-anchor="start" x="31" y="-246.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">SHA256SUMS</text>
+<text text-anchor="start" x="92" y="-246.5" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">, into one folder</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M240.47,-328.82C207.7,-313.36 160.67,-291.17 126.74,-275.17"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="127.52,-272.82 120.14,-272.05 125.43,-277.25 127.52,-272.82"/>
+<text text-anchor="middle" x="189.5" y="-294.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M348.5,-272C348.5,-272 209.5,-272 209.5,-272 203.5,-272 197.5,-266 197.5,-260 197.5,-260 197.5,-248 197.5,-248 197.5,-242 203.5,-236 209.5,-236 209.5,-236 348.5,-236 348.5,-236 354.5,-236 360.5,-242 360.5,-248 360.5,-248 360.5,-260 360.5,-260 360.5,-266 354.5,-272 348.5,-272"/>
+<text text-anchor="start" x="218" y="-256.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Build a bundle yourself</text>
+<text text-anchor="start" x="209.5" y="-246.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">scripts/package&#45;mcpb.sh</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M279,-321.86C279,-308.7 279,-292.64 279,-279.56"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="281.45,-279.25 279,-272.25 276.55,-279.25 281.45,-279.25"/>
+<text text-anchor="middle" x="306" y="-294.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">no: build one</text>
+</g>
+<g id="node6" class="node">
+<polygon fill="#ffffff" stroke="#64748b" stroke-width="1.2" points="522.5,-272 389.5,-272 389.5,-236 528.5,-236 528.5,-266 522.5,-272"/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="522.5,-272 522.5,-266 "/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="528.5,-266 522.5,-266 "/>
+<text text-anchor="start" x="401.5" y="-256.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Or install the program</text>
+<text text-anchor="start" x="404.5" y="-246.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">as the README describes</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M315.43,-328.38C345.54,-312.99 388.24,-291.17 419.24,-275.32"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="420.55,-277.41 425.66,-272.04 418.32,-273.04 420.55,-277.41"/>
+<text text-anchor="middle" x="424" y="-294.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no: skip the bundle</text>
+</g>
+<g id="node4" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M205,-195C205,-195 65,-195 65,-195 59,-195 53,-189 53,-183 53,-183 53,-171 53,-171 53,-165 59,-159 65,-159 65,-159 205,-159 205,-159 211,-159 217,-165 217,-171 217,-171 217,-183 217,-183 217,-189 211,-195 205,-195"/>
+<text text-anchor="start" x="80.5" y="-179.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Check the checksum</text>
+<text text-anchor="start" x="65" y="-169.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">it prints the bundle&#39;s name and OK</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M95.57,-235.98C102.57,-225.7 111.57,-212.45 119.21,-201.21"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="121.39,-202.38 123.3,-195.21 117.33,-199.62 121.39,-202.38"/>
+</g>
+<g id="node7" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M270,-118C270,-118 134,-118 134,-118 128,-118 122,-112 122,-106 122,-106 122,-89 122,-89 122,-83 128,-77 134,-77 134,-77 270,-77 270,-77 276,-77 282,-83 282,-89 282,-89 282,-106 282,-106 282,-112 276,-118 270,-118"/>
+<text text-anchor="start" x="135.5" y="-104.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Open it with the assistant</text>
+<text text-anchor="start" x="136.5" y="-94.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">it shows the name and the tools,</text>
+<text text-anchor="start" x="134" y="-85.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">and may warn that it is not signed</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M149.87,-158.8C158.81,-148.45 170.36,-135.1 180.31,-123.59"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="182.32,-125.01 185.05,-118.11 178.62,-121.8 182.32,-125.01"/>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M270.47,-235.88C257.01,-208.88 230.79,-156.26 214.99,-124.56"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="217.1,-123.3 211.78,-118.13 212.71,-125.48 217.1,-123.3"/>
+</g>
+<g id="node8" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M252.5,-36C252.5,-36 151.5,-36 151.5,-36 145.5,-36 139.5,-30 139.5,-24 139.5,-24 139.5,-12 139.5,-12 139.5,-6 145.5,0 151.5,0 151.5,0 252.5,0 252.5,0 258.5,0 264.5,-6 264.5,-12 264.5,-12 264.5,-24 264.5,-24 264.5,-30 258.5,-36 252.5,-36"/>
+<text text-anchor="start" x="151.5" y="-20.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Check that it works</text>
+<text text-anchor="start" x="157" y="-10.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">as for any other install</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M202,-76.94C202,-66.74 202,-54.17 202,-43.34"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="204.45,-43.18 202,-36.18 199.55,-43.18 204.45,-43.18"/>
+</g>
+</g>
+</svg>

@@ -1,11 +1,22 @@
 # Endpoint Reference
 
-## Purpose
-Cross-server endpoint reference for maintainers. **Every base URL here was verified by live
-request on 2026-08-01.** Evidence and re-verification commands are in
-`docs/07-reference/RECON-2026-08.md`.
+This page lists the base URL, the endpoints and the transport of every portal the servers
+call, and the requests each tool makes. It is for the contributor who changes a portal
+client and the operator who sizes a server against a portal's rate limit. Every base URL
+here was verified by live request on 2026-08-01; the evidence and the commands to repeat
+it are in `docs/07-reference/RECON-2026-08.md`.
 
-**Rule:** no spec may state a base URL that is not listed as verified here.
+The rule: no spec may state a base URL that is not listed as verified here.
+
+## Contents
+
+- [Verified CKAN bases](#verified-ckan-bases)
+- [Hosts that are not APIs: do not use](#hosts-that-are-not-apis-do-not-use)
+- [CKAN Action API endpoints used](#ckan-action-api-endpoints-used)
+- [DCAT export](#dcat-export-datagovtn-agridata-openculture-not-transport)
+- [Non-CKAN sources](#non-ckan-sources)
+- [Transport security per host](#transport-security-per-host)
+- [Maintainer note](#maintainer-note)
 
 ## Verified CKAN bases
 
@@ -16,12 +27,12 @@ request on 2026-08-01.** Evidence and re-verification commands are in
 | transport | `https://catalogue-data.transport.tn/api/3/action/` | 2.x (unreported) | 136 |
 | openculture | `http://www.openculture.gov.tn/api/3/action/` | 2.11.7 (2.5.3 until 2026) | 328 |
 
-Locale prefixes (`/fr/api/3/action/`) work on all four but are unnecessary. **`/en/` returns
-404** on data.gov.tn and agridata: only `fr` and `ar` locales exist.
+Locale prefixes (`/fr/api/3/action/`) work on all four and are unnecessary. `/en/` returns
+404 on data.gov.tn and agridata, because only the `fr` and `ar` locales exist.
 
 ## Hosts that are not APIs: do not use
 
-| Host | What it actually is |
+| Host | What it is |
 |---|---|
 | `http://www.agridata.tn/api/3/action/` | Marketing CMS. Returns **HTTP 200 HTML for every path**, including paths that do not exist, which is worse than a 404 |
 | `http://data.transport.tn/api/3/action/` | Portal front-end. Returns 404; the API is on `catalogue-data.transport.tn` |
@@ -40,36 +51,33 @@ organization_list  group_list      datastore_search
 ([`startup.md`](../06-runbooks/startup.md)). Filtering by tag or publisher is a filter
 of `package_search`, not a separate endpoint.
 
-**`datastore_search_sql` is excluded**, because arbitrary SQL from a model is an
-injection surface. Do not implement it, and do not build a SQL guard for it: the way to
-not need a guard is to not open the surface.
+### What the servers never call
 
-It was *also* broken when that was decided: HTTP 500 with an HTML error page on
-2026-08-01. **Re-tested 2026-08-17 it works** (HTTP 200, `"success": true`), which changes
-nothing about the exclusion and everything about how it should be described.
+`datastore_search_sql` is excluded, because arbitrary SQL from a model is an injection
+surface. Do not implement it and do not build a SQL guard for it: a closed surface needs
+no guard. It was also broken when the exclusion was decided (HTTP 500 with an HTML
+error page on 2026-08-01). Re-tested on 2026-08-17 it works (HTTP 200, `"success": true`);
+the exclusion stands, and the reason is the injection surface.
 
-**Write operations are excluded family-wide**: every CKAN write action, any authenticated
-write, and `ajax_rating`. That one is a plain GET on `opendata.interieur.gov.tn` that records a
-dataset rating, a write no CKAN-shaped list would ever have caught.
+Write operations are excluded family-wide: every CKAN write action, any authenticated
+write, and `ajax_rating`. The last is a plain GET on `opendata.interieur.gov.tn` that records
+a dataset rating, a write no CKAN-shaped list would catch.
 
-The enumerated list is `FORBIDDEN` in
-[`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs), and
-it is deliberately not repeated here. This paragraph used to spell out seven of the ten
-entries. It omitted `ajax_rating`, the one entry that makes the list stop being
-CKAN-shaped, and so the one a reader consulting a ban list most needs to see. A list that
-is seven-tenths right reads exactly like a complete one.
+`FORBIDDEN` in [`tests/conformance/tests/read_only.rs`](../../tests/conformance/tests/read_only.rs)
+holds the enumerated list. This page does not repeat it, because a partial copy reads like a
+complete one.
 
 ### Which tool calls which endpoint
 
-The table a maintainer needs when a portal changes, last verified against the tree
-on 2026-12-18. **Requests** is what one call costs at default arguments: the column that
-says which tools are cheap to retry and which are not.
+This table is what a maintainer needs when a portal changes. It was last verified against the
+tree on 2026-12-18. The Requests column is what one call costs at default arguments, so it
+shows which tools are cheap to retry and which are not.
 
-Not counted below: a call to a portal that is unavailable, and has not been checked for
-five minutes, first starts a `status_show` re-check of it (up to five attempts) and waits
-up to three seconds for it. That happens at most once per five minutes per portal,
-whichever call or timer gets there first; every other call to a down portal costs nothing
-and is answered at once.
+The count leaves out one cost. A call to an unavailable portal that has not been checked for
+five minutes first starts a `status_show` re-check of it (up to five attempts) and waits up
+to three seconds for it. That happens at most once per five minutes per portal, whichever
+call or timer gets there first. Every other call to a down portal costs nothing and is
+answered at once.
 
 | Tool | Endpoints | Requests |
 |---|---|---|
@@ -98,31 +106,31 @@ A `find_cultural_sites`, `find_cultural_events` or `find_transport_stops` listin
 five minutes, so the counts above are for a cold call; following `next_offset` reads each pinned
 resource once.
 
-Two of these are worth knowing before calling them at scale.
+### Tools to size before calling at scale
 
 `list_climate_stations` reads each station's own vocabulary, because the stations share a
-schema and **not** a vocabulary: a baked list was wrong for sixteen stations out of
-seventeen. `n` is the number of `station-climatique-*` datasets with a DataStore-active
-resource: **19** in the 2026-08-03 survey, of which **17** carry the long format. The other
-two are listed with an empty `measurements` array and named in a caveat, because dropping
-them would understate the portal and returning `[]` silently would misdescribe them. See
+schema and not a vocabulary: a baked list was wrong for sixteen stations out of seventeen.
+`n` is the number of `station-climatique-*` datasets with a DataStore-active resource: 19 in
+the 2026-08-03 survey, of which 17 carry the long format. The other two are listed with an
+empty `measurements` array and named in a caveat, because dropping them would understate the
+portal and returning `[]` silently would misdescribe them. See
 `fixtures/ckan/agridata_datastore_schemas.json`.
 
 The agridata discovery tools fetch a schema per candidate because 309 of 360 resources
 have a schema shared with nothing else.
 
 The per-item reads of the climate, agridata and taxi tools are cached for 10 minutes and
-single-flighted, so ten identical concurrent calls make one set of requests; each call has
+single-flighted, so ten identical concurrent calls make one set of requests. Each call has
 at most 4 in flight and a 20-second budget, and names every read that failed or ran out of
 budget with its failure kind. The agridata inspection stops reading schemas once `limit`
-tables are collected. All of them are also bounded by the portal client's rate limiter, and
+tables are collected. The portal client's rate limiter also bounds all of them, and they
 report what they did not reach rather than truncating silently.
 
-**The limiter is per portal, and each of the six portals below was measured on 2026-08-06 or
-2026-08-15.** It is
-one bucket per host for the whole process: the API calls and the file downloads to a portal
-spend from the same one. Until 2026-12-08 each had its own, so together they could reach
-twice the rates below.
+### Rate limit per portal
+
+The limiter is one bucket per host for the whole process: the API calls and the file
+downloads to a portal spend from the same one. Each of the six portals below was measured on
+2026-08-06 or 2026-08-15.
 
 | Portal | rps | Evidence |
 |---|---|---|
@@ -134,41 +142,43 @@ twice the rates below.
 | `catalogue-data.transport.tn` | 5 | measured 2026-08-15, the same; the portal has not answered since 2026-10-12 |
 | any other host, `opendata.interieur.gov.tn` included | 5 | **unmeasured**: the default, and never faster |
 
-So the request counts above convert to wall-clock differently per portal.
+The request counts above therefore convert to wall-clock time differently per portal.
 `find_taxi_lines` at 21 requests and `find_crop_production_data` at up to 26 are the calls
-this column exists to warn about. See `tn_http::RateProfile::for_host`, where each number
-carries its evidence or its explicit absence.
+to watch. `tn_http::RateProfile::for_host` holds each number with its evidence or its
+explicit absence.
 
 The CKAN client also implements `organization_show` and `group_show`, which no tool calls.
 
-### Non-obvious `datastore_search` parameters in use
+### `datastore_search` parameters in use
 
 - `distinct=true` with a `fields` projection, for `list_climate_stations`: 12 rows back
   instead of 30,768.
 - `limit=0`, for the agridata discovery tools: the schema and the row count, no rows.
-- `sort=Date desc` with a row cap, for `get_climate_observations`: the cap then keeps the
-  *recent* observations rather than an arbitrary window.
+- `sort=Date desc` with a row cap, for `get_climate_observations`: the cap keeps the
+  recent observations instead of an arbitrary window.
 
-Filters are **equality and full text only**. There are no comparisons: date ranges are
+Filters are equality and full text only. There are no comparisons: date ranges are
 filtered in this process, not upstream, because the SQL endpoint that would provide them
-is the one this family refuses to open. For `get_climate_observations` a `from` older than
-the newest 2,000 rows is reached by `offset` paging of the newest-first listing: up to 5
-pages (10,000 rows) in one call, read one after another, stopping once a row older than
-`from` has been read. The ceiling is provisional (ADR-0006 sets none; it needs a portal-cost
-measurement and the Data Steward's agreement). When the ceiling stops the read the result
-carries `oldest_observation_read`, `window_start_reached: false` and a `window_not_reached`
-caveat, which also names the failure kind when an older page did not answer: the rows already
-read are kept. Rows are ordered by `Date` then `_id` so pages do not overlap. Without `from` one
-page is read.
+is the one this family refuses to open.
 
-## DCAT export (data.gov.tn, agridata, openculture; **not** transport)
+For `get_climate_observations`, a `from` older than the newest 2,000 rows is reached by
+`offset` paging of the newest-first listing: up to 5 pages (10,000 rows) in one call, read
+one after another, stopping once a row older than `from` has been read. Without `from` one
+page is read. Rows are ordered by `Date` then `_id` so pages do not overlap.
+
+The ceiling of 5 pages is provisional: ADR-0006 sets none, and one needs a portal-cost
+measurement and the Data Steward's agreement. When the ceiling stops the read, the result
+carries `oldest_observation_read`, `window_start_reached: false` and a `window_not_reached`
+caveat, which also names the failure kind when an older page did not answer. The rows
+already read are kept.
+
+## DCAT export (data.gov.tn, agridata, openculture, not transport)
 
 `dcat_json_interface` is installed on three of the four CKAN portals.
 
-**It is paginated at 100 datasets per page**, so the national catalog still takes ~29
-requests. The sizes below are one page each, not the whole catalog. Use `?page=N` (1-based);
-a page past the end returns an empty array. Choose DCAT for standards-compliant metadata,
-not to save requests.
+DCAT is paginated at 100 datasets per page, so the national catalog still takes about 29
+requests. The sizes below are one page each. Use `?page=N` (1-based); a page past the end
+returns an empty array. Choose DCAT for standards-compliant metadata, not to save requests.
 
 ```
 /catalog.jsonld                    612 KB
@@ -178,13 +188,14 @@ not to save requests.
 /api/3/action/dcat_datasets_list   199 KB
 ```
 
-`/catalog.json` returns 500: do not use it. Gate all of these on the detected `dcat_bulk`
-capability (the `dcat_json_interface` extension).
+`/catalog.json` returns 500: do not use it. Gate every endpoint above on the detected
+`dcat_bulk` capability (the `dcat_json_interface` extension).
 
 ## Non-CKAN sources
 
 ### INS statistics: `dataportal.ins.tn`
-Plain XML over HTTP on WCF. **HTTP only**: port 443 resets. POST required.
+
+Plain XML over HTTP on WCF. HTTP only: port 443 resets. POST is required.
 
 ```
 POST http://dataportal.ins.tn/WebApi/GetData
@@ -194,21 +205,24 @@ POST http://dataportal.ins.tn/WebApi/GetDimensionElements
 Content-Type: text/xml; charset=UTF-8
 ```
 
-Existence oracle: `GET` on a real operation returns `Method not allowed`; on a fake one,
-`Endpoint not found`. Both with HTTP 200. Useful as a no-POST smoke test.
+A `GET` shows whether an operation exists. A real operation returns `Method not allowed` and
+a fake one returns `Endpoint not found`, both with HTTP 200. That makes it a smoke test that
+sends no POST.
 
 Reference material: `http://dataportal.ins.tn/en/API` (JS-rendered shell) and a 79-page
 user guide at `http://dataportal.ins.tn/en/UserGuide/Download` (PDF, 1.7 MB).
 
 ### Environment files: `environnement.gov.tn`
+
 ```
 https://www.environnement.gov.tn/open-data                              listing page (HTML)
 https://www.environnement.gov.tn/fileadmin/Contenu/inventaire_donnees/  the 7 xlsx files
 https://www.environnement.gov.tn/?type=1533906435                       TYPO3 sitemap (pages only)
 ```
-The previously documented `/fileadmin/Contenu/Open-Data/` **403s and is unused**.
+The path `/fileadmin/Contenu/Open-Data/` returns 403 and is unused.
 
 ### Interior: `opendata.interieur.gov.tn`
+
 Custom CakePHP, no API. Named-parameter routes:
 ```
 /fr/datas/index
@@ -218,6 +232,7 @@ Custom CakePHP, no API. Named-parameter routes:
 ```
 
 ### Register: `registre.data.gov.tn`
+
 Django, no API. No server is built for it. Same broken TLS chain as data.gov.tn.
 ```
 /fr/inventaire/jeux-de-donnees
@@ -241,8 +256,7 @@ Django, no API. No server is built for it. Same broken TLS chain as data.gov.tn.
 
 When a portal drifts, update `docs/07-reference/RECON-2026-08.md` first with fresh
 evidence, then this file, then the affected per-MCP spec. Five of nine documented
-endpoints had already drifted or died before any code was written, so treat drift as
-routine rather than exceptional.
+endpoints had already drifted or died before any code was written, so expect drift.
 
 <!-- refuted-endpoint-documented: this file references endpoints that live probing
      proved wrong, and explains why. See docs/07-reference/RECON-2026-08.md. -->

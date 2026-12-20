@@ -71,6 +71,18 @@ The README opens with a summary table, lists its sections, walks the four steps 
 
 The GitHub workflow files now name `actions/checkout@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8` and `actions/github-script@v9`: 37 lines in 8 files. GitHub Actions does not run on this account, so no workflow has run with these versions, and the local gate does not execute workflow files.
 
+### One page lists what waits on the repository owner (#68)
+
+`docs/01-program/OWNER-ACTIONS.md` lists 39 steps that need the repository owner or a person they appoint: publishing a release, repository settings, letters to publishers, qualified legal reviews, decisions, live portal checks, work for a person with the right skill or machine, and a paid model evaluation. Each item says what waits on it and which issue it came from. The 17 issues that held these steps are closed as moved; the work they describe is still to do. Documents that pointed at #68, #66, #57, #55 or #118 for a pending step now point at the page, and the README and `DOCS-INDEX.md` list it under "Change the code".
+
+### Forty documents rewritten for one reader each (#456)
+
+Round one of the copy pass covers the user guide, the examples, troubleshooting, the bundle and table-preview pages, query capabilities, operations, data handling, four operator runbooks, architecture, transports, four architecture notes, the security policy, the threat model, the portal matrix, the endpoint reference, response sizes, the state and cache policy, three contributor runbooks, four reference pages and three fixture notes. Each now opens with what it answers and for whom, keeps one idea to a paragraph, and uses headings that say what the section holds. A separate checking pass compared every number, date, condition, link and negation with the version before and restored what was lost. No behaviour changed. The remaining documents follow in round two.
+
+### Eleven more diagrams (#454)
+
+Troubleshooting, bundle installation, the table preview, startup, cache refresh, incident triage, the server implementations, the transport choice, the parse worker, cache reads and the trust boundaries each have a diagram in the one style, embedded in the document that explains the flow. `docs/assets/diagrams/` now holds 17.
+
 ### Fixed — region hits of `search_ins_indicators` no longer say `measurable: false` (#262)
 
 `search_ins_indicators` accepts any dimension of a cube, but it described every hit as if it were an indicator. For the region dimension that was wrong. The national key, the regions and the governorates have children, so they were reported as `measurable: false`, and with the line "Source: not stated by the portal", although each is a valid selection that returns values.

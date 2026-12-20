@@ -1,14 +1,16 @@
 # Response sizes
 
-How many bytes each tool answers with, split by the parts of the result envelope, measured on the
-recorded fixtures. This is the table that a per-tool response budget (ADR-0006, #121) has to start
-from; it sets no budget itself.
+This page gives the size in bytes of each tool's answer, split by the parts of the result
+envelope and measured on the recorded fixtures. It is for the operator sizing a client or a
+network link, and it is the table a per-tool response budget (ADR-0006, #121) has to start
+from. It sets no budget itself.
 
-## What is measured
+## How the sizes are measured
 
-Every measured tool is called once through a real client over the in-memory pipe, against a loopback
-portal that serves the recorded bytes (`fixtures/`, `crates/tn-html-crawl/fixtures/`). The result is
-serialised as the client receives it and each part is counted in bytes of compact JSON:
+Every measured tool is called once through a real client over the in-memory pipe, against a
+loopback portal that serves the recorded bytes (`fixtures/`, `crates/tn-html-crawl/fixtures/`).
+The result is serialised as the client receives it, and each part is counted in bytes of
+compact JSON. The columns are:
 
 | Column | What it is |
 |---|---|
@@ -21,25 +23,28 @@ serialised as the client receives it and each part is counted in bytes of compac
 | warnings | `structuredContent.warnings` |
 | other | every other member of `structuredContent` (the generic `search` tool answers in `results`, not `data`) |
 
-The address of the loopback portal and the retrieval time are written as fixed-width text before
-counting, so the numbers are the same on every run and every machine. A paged tool is measured at its
-smallest window, a middle one and the largest the recorded answer has.
+The address of the loopback portal and the retrieval time are written as fixed-width text
+before counting, so the numbers are the same on every run and every machine. A paged tool is
+measured at its smallest window, a middle one and the largest the recorded answer has.
 
-The table is a measurement of recorded answers. Real portals answer with more rows, longer text and
-more caveats than a single recorded page, so it shows how the parts relate (the text mirror is a
-second copy of the structured content; `source`, `caveats` and `warnings` are a fixed cost per call)
-and not what a live call costs. Tools without a recorded fixture are not in it; the list is in
-`PERFORMANCE.md` under "What is not measured".
+The table measures recorded answers. Real portals answer with more rows, longer text and more
+caveats than a single recorded page, so the table shows how the parts relate and not what a
+live call costs. The text mirror is a second copy of the structured content, and `source`,
+`caveats` and `warnings` are a fixed cost per call. Tools without a recorded fixture are not
+in it; `PERFORMANCE.md` lists them under "What is not measured".
 
-## Regenerating it
+## How to regenerate the table
+
+Run this command to measure again:
 
 ```
 cargo test -p tn-conformance --test perf_harness -- --ignored write_response_sizes
 ```
 
-rewrites `tests/conformance/perf/response-sizes.json` and the table below. The test
-`the_response_size_table_is_current` fails when either differs from a fresh measurement, so a change
-to a caveat, a field or a fixture that moves a size shows up as a failing test and a diff to review.
+It rewrites `tests/conformance/perf/response-sizes.json` and the table below. The test
+`the_response_size_table_is_current` fails when either differs from a fresh measurement, so a
+change to a caveat, a field or a fixture that moves a size shows up as a failing test and a
+diff to review.
 
 ## The table
 

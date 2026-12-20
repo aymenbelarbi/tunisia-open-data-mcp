@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:23f70935748858e97f64400a882d3296ad1fbdbfb3485fa6baf66c063e3fa413" width="643pt" height="345pt"
+ viewBox="0.00 0.00 642.50 345.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">Four server implementations behind eight programs</title>
+<desc id="d">Each of the eight programs is served by one of four server implementations. The bundled tn-opendata-mcp and the four single-portal programs are served by tn-ckan-server. tn-ins-mcp is served by the server in tn-ins-client. tn-interieur-mcp and tn-environnement-mcp are served by two servers in tn-html-crawl. All four share the same dispatch, result envelope and transport entry point, and all reach a portal only through the tn-http client.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 327)">
+<rect x="-17.50" y="-326.50" width="641.50" height="344.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="clust1" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M20,-222C20,-222 509,-222 509,-222 515,-222 521,-228 521,-234 521,-234 521,-289 521,-289 521,-295 515,-301 509,-301 509,-301 20,-301 20,-301 14,-301 8,-295 8,-289 8,-289 8,-234 8,-234 8,-228 14,-222 20,-222"/>
+<text text-anchor="middle" x="37.5" y="-289" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">Programs</text>
+</g>
+<g id="clust2" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M33,-124C33,-124 516,-124 516,-124 522,-124 528,-130 528,-136 528,-136 528,-202 528,-202 528,-208 522,-214 516,-214 516,-214 33,-214 33,-214 27,-214 21,-208 21,-202 21,-202 21,-136 21,-136 21,-130 27,-124 33,-124"/>
+<text text-anchor="middle" x="80.5" y="-202" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">Server implementations</text>
+</g>
+<g id="node1" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M498.5,-272C498.5,-272 405.5,-272 405.5,-272 399.5,-272 393.5,-266 393.5,-260 393.5,-260 393.5,-244 393.5,-244 393.5,-238 399.5,-232 405.5,-232 405.5,-232 498.5,-232 498.5,-232 504.5,-232 510.5,-238 510.5,-244 510.5,-244 510.5,-260 510.5,-260 510.5,-266 504.5,-272 498.5,-272"/>
+<text text-anchor="start" x="406.5" y="-259" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;opendata&#45;mcp</text>
+<text text-anchor="start" x="435" y="-249.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">and four</text>
+<text text-anchor="start" x="405.5" y="-240.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">single&#45;portal programs</text>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M505.5,-177.5C505.5,-177.5 408.5,-177.5 408.5,-177.5 402.5,-177.5 396.5,-171.5 396.5,-165.5 396.5,-165.5 396.5,-153.5 396.5,-153.5 396.5,-147.5 402.5,-141.5 408.5,-141.5 408.5,-141.5 505.5,-141.5 505.5,-141.5 511.5,-141.5 517.5,-147.5 517.5,-153.5 517.5,-153.5 517.5,-165.5 517.5,-165.5 517.5,-171.5 511.5,-177.5 505.5,-177.5"/>
+<text text-anchor="start" x="414.5" y="-162" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;ckan&#45;server</text>
+<text text-anchor="start" x="408.5" y="-152.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">one spreadsheet cache</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M453.06,-231.81C453.82,-218.11 454.84,-199.58 455.66,-184.84"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="458.12,-184.65 456.06,-177.53 453.23,-184.38 458.12,-184.65"/>
+</g>
+<g id="node2" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M367.5,-270C367.5,-270 306.5,-270 306.5,-270 300.5,-270 294.5,-264 294.5,-258 294.5,-258 294.5,-246 294.5,-246 294.5,-240 300.5,-234 306.5,-234 306.5,-234 367.5,-234 367.5,-234 373.5,-234 379.5,-240 379.5,-246 379.5,-246 379.5,-258 379.5,-258 379.5,-264 373.5,-270 367.5,-270"/>
+<text text-anchor="start" x="306.5" y="-249.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;ins&#45;mcp</text>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M370.5,-185C370.5,-185 291.5,-185 291.5,-185 285.5,-185 279.5,-179 279.5,-173 279.5,-173 279.5,-146 279.5,-146 279.5,-140 285.5,-134 291.5,-134 291.5,-134 370.5,-134 370.5,-134 376.5,-134 382.5,-140 382.5,-146 382.5,-146 382.5,-173 382.5,-173 382.5,-179 376.5,-185 370.5,-185"/>
+<text text-anchor="start" x="291.5" y="-172" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;ins&#45;client</text>
+<text text-anchor="start" x="315.5" y="-161.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">server</text>
+<text text-anchor="start" x="301.5" y="-151.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">catalogue and</text>
+<text text-anchor="start" x="293.5" y="-142.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">dimension caches</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M335.87,-233.98C335.1,-222.29 334.04,-206.43 333.12,-192.43"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="335.55,-192.13 332.64,-185.31 330.66,-192.45 335.55,-192.13"/>
+</g>
+<g id="node3" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M268.5,-270C268.5,-270 171.5,-270 171.5,-270 165.5,-270 159.5,-264 159.5,-258 159.5,-258 159.5,-246 159.5,-246 159.5,-240 165.5,-234 171.5,-234 171.5,-234 268.5,-234 268.5,-234 274.5,-234 280.5,-240 280.5,-246 280.5,-246 280.5,-258 280.5,-258 280.5,-264 274.5,-270 268.5,-270"/>
+<text text-anchor="start" x="171.5" y="-249.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;interieur&#45;mcp</text>
+</g>
+<g id="node7" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M253.5,-185C253.5,-185 174.5,-185 174.5,-185 168.5,-185 162.5,-179 162.5,-173 162.5,-173 162.5,-146 162.5,-146 162.5,-140 168.5,-134 174.5,-134 174.5,-134 253.5,-134 253.5,-134 259.5,-134 265.5,-140 265.5,-146 265.5,-146 265.5,-173 265.5,-173 265.5,-179 259.5,-185 253.5,-185"/>
+<text text-anchor="start" x="174.5" y="-172" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;html&#45;crawl</text>
+<text text-anchor="start" x="180.5" y="-161.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">interior server</text>
+<text text-anchor="start" x="185" y="-151.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">dataset index,</text>
+<text text-anchor="start" x="189.5" y="-142.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">page cache</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M218.87,-233.98C218.1,-222.29 217.04,-206.43 216.12,-192.43"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="218.55,-192.13 215.64,-185.31 213.66,-192.45 218.55,-192.13"/>
+</g>
+<g id="node4" class="node">
+<path fill="#ecfdf5" stroke="#059669" stroke-width="1.2" d="M133.5,-270C133.5,-270 30.5,-270 30.5,-270 24.5,-270 18.5,-264 18.5,-258 18.5,-258 18.5,-246 18.5,-246 18.5,-240 24.5,-234 30.5,-234 30.5,-234 133.5,-234 133.5,-234 139.5,-234 145.5,-240 145.5,-246 145.5,-246 145.5,-258 145.5,-258 145.5,-264 139.5,-270 133.5,-270"/>
+<text text-anchor="start" x="30.5" y="-255" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;environnement&#45;</text>
+<text text-anchor="start" x="72.5" y="-244" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">mcp</text>
+</g>
+<g id="node8" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M136.5,-185C136.5,-185 43.5,-185 43.5,-185 37.5,-185 31.5,-179 31.5,-173 31.5,-173 31.5,-146 31.5,-146 31.5,-140 37.5,-134 43.5,-134 43.5,-134 136.5,-134 136.5,-134 142.5,-134 148.5,-140 148.5,-146 148.5,-146 148.5,-173 148.5,-173 148.5,-179 142.5,-185 136.5,-185"/>
+<text text-anchor="start" x="50.5" y="-172" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;html&#45;crawl</text>
+<text text-anchor="start" x="43.5" y="-161.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">environment server</text>
+<text text-anchor="start" x="62" y="-151.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">workbook list,</text>
+<text text-anchor="start" x="52" y="-142.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">parsed workbooks</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M83.5,-233.98C84.54,-222.29 85.94,-206.43 87.18,-192.43"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="89.63,-192.5 87.81,-185.31 84.75,-192.07 89.63,-192.5"/>
+</g>
+<g id="node9" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M312,-105C312,-105 232,-105 232,-105 226,-105 220,-99 220,-93 220,-93 220,-77 220,-77 220,-71 226,-65 232,-65 232,-65 312,-65 312,-65 318,-65 324,-71 324,-77 324,-77 324,-93 324,-93 324,-99 318,-105 312,-105"/>
+<text text-anchor="start" x="232.5" y="-92" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;mcp&#45;common</text>
+<text text-anchor="start" x="232" y="-82.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">dispatch, envelope,</text>
+<text text-anchor="start" x="241.5" y="-73.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">caveats, errors</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M426.48,-141.45C415.21,-135.51 402.2,-129.07 390,-124 389.9,-123.96 360.26,-114.41 330.72,-104.9"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="331.45,-102.56 324.03,-102.75 329.94,-107.23 331.45,-102.56"/>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M311.03,-133.95C304.95,-126.49 298.27,-118.29 292.19,-110.81"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="293.98,-109.13 287.67,-105.25 290.18,-112.23 293.98,-109.13"/>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M233.64,-133.95C239.61,-126.49 246.17,-118.29 252.16,-110.81"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="254.14,-112.25 256.6,-105.25 250.31,-109.19 254.14,-112.25"/>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M133.91,-133.88C140.87,-130.36 148.06,-126.94 155,-124 173.48,-116.17 194.15,-108.96 212.92,-102.99"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="213.8,-105.28 219.74,-100.84 212.33,-100.6 213.8,-105.28"/>
+</g>
+<g id="node10" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M459.5,-103C459.5,-103 350.5,-103 350.5,-103 344.5,-103 338.5,-97 338.5,-91 338.5,-91 338.5,-79 338.5,-79 338.5,-73 344.5,-67 350.5,-67 350.5,-67 459.5,-67 459.5,-67 465.5,-67 471.5,-73 471.5,-79 471.5,-79 471.5,-91 471.5,-91 471.5,-97 465.5,-103 459.5,-103"/>
+<text text-anchor="start" x="350.5" y="-87.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn_mcp_remote::run</text>
+<text text-anchor="start" x="352" y="-78.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">stdio or Streamable HTTP</text>
+</g>
+<g id="node11" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M594.5,-103C594.5,-103 497.5,-103 497.5,-103 491.5,-103 485.5,-97 485.5,-91 485.5,-91 485.5,-79 485.5,-79 485.5,-73 491.5,-67 497.5,-67 497.5,-67 594.5,-67 594.5,-67 600.5,-67 606.5,-73 606.5,-79 606.5,-79 606.5,-91 606.5,-91 606.5,-97 600.5,-103 594.5,-103"/>
+<text text-anchor="start" x="524.5" y="-87.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">tn&#45;http</text>
+<text text-anchor="start" x="497.5" y="-78.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">allowlist, TLS, rate, retry</text>
+</g>
+<g id="node12" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M565,-36C565,-36 527,-36 527,-36 521,-36 515,-30 515,-24 515,-24 515,-12 515,-12 515,-6 521,0 527,0 527,0 565,0 565,0 571,0 577,-6 577,-12 577,-12 577,-24 577,-24 577,-30 571,-36 565,-36"/>
+<text text-anchor="start" x="527" y="-16.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Portals</text>
+</g>
+<g id="edge9" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M546,-66.92C546,-59.81 546,-51.42 546,-43.66"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="548.45,-43.19 546,-36.19 543.55,-43.19 548.45,-43.19"/>
+</g>
+</g>
+</svg>

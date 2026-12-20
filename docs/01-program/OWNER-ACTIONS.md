@@ -1,0 +1,916 @@
+# Owner actions
+
+This page lists every step that waits on you, the repository owner, or on a person you
+appoint: a lawyer, a reviewer, a tester, or someone on a network that reaches the portals.
+The AI agent that maintains the repository cannot take these steps, because each needs you
+in person, a qualified person, money or a key, a product decision, or live requests to
+government portals that the project does not make by default. Each item came from a GitHub
+issue that was closed on 2026-12-20 when the item moved here; the issue was closed as
+moved, and the work it describes is still to do.
+
+## Contents
+
+- [All items at a glance](#all-items-at-a-glance)
+- [Publish the release](#publish-the-release)
+- [Change repository settings](#change-repository-settings)
+- [Write to the publishers](#write-to-the-publishers)
+- [Get a qualified legal review](#get-a-qualified-legal-review)
+- [Decide](#decide)
+- [Run or allow live portal checks](#run-or-allow-live-portal-checks)
+- [Ask a person with the right skill or machine](#ask-a-person-with-the-right-skill-or-machine)
+- [Pay for a model evaluation](#pay-for-a-model-evaluation)
+- [Decisions already taken for you](#decisions-already-taken-for-you)
+- [How to record that an item is done](#how-to-record-that-an-item-is-done)
+
+## All items at a glance
+
+The groups below are in the order that unblocks the most: publishing first, then the
+settings, then the letters and the legal review, because their answers take the longest
+to come back.
+
+| Id | Item | Kind | From | What waits on it |
+|---|---|---|---|---|
+| OA-01 | Publish the latest built version | publish | #55, #68 | The first release page anyone can download from |
+| OA-02 | Choose the repository's visibility | account setting | #68 | Who can see the release; attestations and rulesets |
+| OA-03 | Turn on Dependabot alerts and check private vulnerability reporting | account setting | #68 | Security alerts reaching you; the reporting route in `SECURITY.md` |
+| OA-04 | Delete eight leftover branches | account setting | #68 | A clean branch list |
+| OA-05 | Ask publishers in writing for their reuse terms | letter to a publisher | #169 | Register entries that say "not established"; input to OA-07 |
+| OA-06 | Report the broken `*.data.gov.tn` certificate chain | letter to a publisher | #68 | Removing the pinned intermediate certificate |
+| OA-07 | Qualified review of each source's reuse terms, then the instruments table | legal review | #118, #183 | Attribution wording, notice languages, the instruments table and its README notice |
+| OA-08 | Qualified review of personal data in relayed rows | legal review | #146, #231 | Any omit-or-mask hook; the position for hosted operators and users |
+| OA-09 | Qualified review of two questions from the security documents | legal review | #68 | Log retention advice; what to do after a token compromise |
+| OA-10 | Qualified review of the table preview's third-party notices | legal review | #68 | Confidence that the shipped notices are enough |
+| OA-11 | Qualified review of the legally current delegation count | legal review | #68 | An answer to "how many delegations" that names one figure |
+| OA-12 | Set a response-size budget per tool | decision | #121, #68 | The machine-readable budget file and its size-regression test |
+| OA-13 | Accept or change the threat model's two residual risks | decision | #68 | The threat model's sign-off |
+| OA-14 | Set the triage timeline promised in `SECURITY.md` | decision | #68 | A dated promise to vulnerability reporters |
+| OA-15 | Decide whether Windows is a supported platform | decision | #68 | Who owns the Windows tests; OA-36 |
+| OA-16 | Choose the changelog's form | decision | #68 | Shorter release notes, or none of the current work |
+| OA-17 | Decide whether to rename `Claude.md` to `CLAUDE.md` | decision | #68 | Claude Code loading the repository contract by itself |
+| OA-18 | Decide agridata coverage for four subjects | decision | #92 | New search terms or tool descriptions for rain, irrigation, GDA and hill lakes |
+| OA-19 | Choose the guides' languages and appoint an Arabic reviewer | decision | #191, #68 | French and Arabic guides, a three-language glossary, a recorded gallery |
+| OA-20 | Reconsider OAuth 2.1 if a trigger fires | decision | #57, #68 | Clients that accept only OAuth |
+| OA-21 | Steps if you turn GitHub Actions back on | decision | #55, #68 | The workflow route: attestations, a container image, scheduled runs |
+| OA-22 | Probe the transport portal from Tunisia, or ask its contact | live portal access | #66, #68 | The transport tools and their unverified figures |
+| OA-23 | Renew two recorded portal fixtures and set what may run on a schedule | live portal access | #277 | The certificate-chain test fixture, which expires 2026-12-26 |
+| OA-24 | Survey validators, ranges and update cadence per source | live portal access | #200 | The retrieval mode and refresh window of each source |
+| OA-25 | Inventory the Tunisian reference registries | live portal access | #223 | Any registry beyond the 24 governorates |
+| OA-26 | Record real portal files in Arabic encodings and local workbook layouts | live portal access | #269 | Tests on real files, beside the synthetic ones |
+| OA-27 | Record one monthly INS indicator | live portal access | #68 | Keeping or removing the monthly code path |
+| OA-28 | Measure the climate paging ceiling | live portal access | #68 | Confirming the provisional ceiling of 5 pages |
+| OA-29 | Record current culture and statistics portal fixtures | live portal access | #68 | Replacing the hand-built fixtures |
+| OA-30 | Record answers for the tools the performance harness cannot measure | live portal access | #68 | Performance figures for every tool |
+| OA-31 | List the live resources readable only as XLS or PDF | live portal access | #68 | Knowing how many datasets depend on the parser worker |
+| OA-32 | Security Owner signs off the threat model and the data-handling page | person with a skill | #68 | Both pages leave "awaiting review" |
+| OA-33 | Run a tabletop exercise of the incident runbook with people | person with a skill | #68 | A measured containment time |
+| OA-34 | Data Steward reviews three reference documents | person with a skill | #68 | Recorded reviews in each document |
+| OA-35 | Run real assistants against a built server and record each run | person with a skill | #68 | Any "Tested." label in the client table |
+| OA-36 | Run the parser-worker tests on macOS and Windows | person with a skill | #68 | The worker's memory reader verified beyond Linux |
+| OA-37 | Run a nightly fuzzing session | person with a skill | #68 | Fuzzing beyond the stable seed replay |
+| OA-38 | Optional: review the CPU-time and memory budgets | person with a skill | #68 | A human check of budgets set from one machine |
+| OA-39 | Choose models and a budget for the model evaluation | money or credentials | #176 | Any measurement of how models use the tools |
+
+## Publish the release
+
+### OA-01 Publish the latest built version
+
+Push the tag of the latest built version and create its release page, because the agent's
+session is refused both. No tag and no release page exist for any version (checked
+2026-12-20). Each version contains the ones before it, so publishing the latest alone is
+enough.
+
+The release status block near the top of the [README](../../README.md) names the latest
+version built. Each build was handed to you in the agent's session as a set of files with a
+`PUBLISH.md`, which holds the commands for that version with its commit and its file names.
+The files are not in the repository. If you no longer have them, the runbook
+[release-local.md](../06-runbooks/release-local.md) builds them again: its section for that
+version records the commit.
+
+If the release is meant for everyone, decide [OA-02](#oa-02-choose-the-repositorys-visibility)
+first: the repository is private (checked 2026-12-20).
+
+1. In the folder that holds the handed-over files, check them. The command prints `OK` for
+   each file:
+
+   ```sh
+   sha256sum -c --ignore-missing SHA256SUMS
+   ```
+
+2. From a clone with ordinary git access, run the commands of `PUBLISH.md` in order: fetch
+   `main`, create and push the tag on the commit it names, then create the release page with
+   every file.
+
+A tag is permanent: never move it. The runbook's
+[Publishing](../06-runbooks/release-local.md#publishing) section explains why and gives the
+same commands in general form.
+
+What a release holds, and what it lacks, is in its `release-manifest.txt` and in the
+runbook's section
+[What this route produces, and what it does not](../06-runbooks/release-local.md#what-this-route-produces-and-what-it-does-not).
+The local route produces no build-provenance attestation and no container image.
+
+If this is the first version you publish, read the migration notes at the top of the 1.4.0
+and 1.5.0 sections of [`CHANGELOG.md`](../../CHANGELOG.md) first: later sections do not
+repeat them.
+
+Once the page exists, the agent updates the release status block in the README and the
+runbook, and later versions are published the same way.
+
+From #55, and from #68 (item 7, the tag route, and the comment of 2026-12-19 asking to
+publish 1.6.0 and 1.7.0).
+
+## Change repository settings
+
+### OA-02 Choose the repository's visibility
+
+Decide whether the repository stays private or becomes public. It is private (checked
+2026-12-20).
+
+#68 recorded what private costs on the account's current plan: artifact attestations are
+limited to public repositories, rulesets and required checks are unavailable, and standard
+runners are not free. Without a ruleset, code-owner review cannot be required, although
+[`CODEOWNERS`](../../CODEOWNERS) names you since 2026-12-11.
+
+| Option | What it costs | What it unlocks |
+|---|---|---|
+| Stay private | Only people you add can see the code and the release page | Nothing changes |
+| Go public | Scan the whole git history for secrets first | Anyone can read and download; attestations and rulesets become available on this plan |
+
+#68 recommended going public before the first release, after the history scan.
+
+Once you decide, the agent records the date in this item.
+
+From #68, item 1.
+
+### OA-03 Turn on Dependabot alerts and check private vulnerability reporting
+
+In Settings, Code security, turn on Dependabot alerts and Dependabot security updates. On
+2026-11-27 the API reported both disabled. The agent's session could not read their state on
+2026-12-20.
+
+On the same page, confirm whether private vulnerability reporting is on.
+[`SECURITY.md`](../../SECURITY.md) sends reporters to GitHub Security Advisories, so a
+reporter needs it.
+
+Dependabot's version-update pull requests already arrive, configured by
+[`.github/dependabot.yml`](../../.github/dependabot.yml). Alerts and security updates are
+separate settings.
+
+Once done, record the date here. Nothing in the repository changes.
+
+From #68, item 4.
+
+### OA-04 Delete eight leftover branches
+
+Delete the eight branches below. The agent's session is refused when it deletes a branch.
+GitHub's comparison with `main` on 2026-12-20 gave the middle column.
+
+| Branch | Compared with `main` | Why it is safe to delete |
+|---|---|---|
+| `tmp-ref-probe` | 0 commits ahead, 273 behind | It holds nothing `main` lacks |
+| `history/pre-2026-08-17` | 0 commits ahead, 273 behind | It holds nothing `main` lacks |
+| `claude/new-project-planning-pj5hei` | 0 commits ahead, 59 behind | It holds nothing `main` lacks |
+| `dependabot/github_actions/actions/checkout-7` | 1 commit ahead | Its pull request #444 was merged by squash, so `main` has the change under another commit |
+| `dependabot/cargo/scraper-0.29.0` | 1 commit ahead | Its pull request #91 is closed; the branch holds only that proposed bump |
+| `dependabot/github_actions/actions/attest-build-provenance-4` | 1 commit ahead | Its pull request #85 is closed; the branch holds only that proposed bump |
+| `dependabot/github_actions/docker/login-action-4` | 1 commit ahead | Its pull request #86 is closed; the branch holds only that proposed bump |
+| `dependabot/github_actions/dtolnay/rust-toolchain-1.120` | 1 commit ahead | Its pull request #87 is closed; the branch holds only that proposed bump |
+
+1. Confirm the first three still hold nothing unique. Each command prints `ancestor`:
+
+   ```sh
+   git fetch origin
+   git merge-base --is-ancestor origin/tmp-ref-probe origin/main && echo ancestor
+   git merge-base --is-ancestor origin/history/pre-2026-08-17 origin/main && echo ancestor
+   git merge-base --is-ancestor origin/claude/new-project-planning-pj5hei origin/main && echo ancestor
+   ```
+
+2. Delete all eight:
+
+   ```sh
+   git push origin --delete tmp-ref-probe history/pre-2026-08-17 \
+     claude/new-project-planning-pj5hei \
+     dependabot/github_actions/actions/checkout-7 \
+     dependabot/cargo/scraper-0.29.0 \
+     dependabot/github_actions/actions/attest-build-provenance-4 \
+     dependabot/github_actions/docker/login-action-4 \
+     dependabot/github_actions/dtolnay/rust-toolchain-1.120
+   ```
+
+The agent's working branch, `claude/focused-ramanujan-clqlul`, stays: it is where each
+change is prepared before it merges.
+
+From #68, item 6, and a check of the branch list on 2026-12-20.
+
+## Write to the publishers
+
+Start these letters early: a publisher may take months to answer, or never answer.
+
+### OA-05 Ask publishers in writing for their reuse terms
+
+Send a written request, in your name, to each publisher whose reuse terms are missing,
+placeholder or ambiguous. The answers feed the legal review in
+[OA-07](#oa-07-qualified-review-of-each-sources-reuse-terms-then-the-instruments-table).
+
+The repository records what each publisher states in the
+[reuse-conditions register](../07-reference/reuse-conditions-register.md). Every entry is
+`unreviewed`, and no entry was read from a live portal. #169 found these gaps:
+
+| Publisher | What the repository holds |
+|---|---|
+| Environment ministry | The page that links its workbooks states no licence; its footer reads "Tous droits reserves" |
+| Transport portal | The sample record carries the placeholder licence `other-at` with no licence URL |
+| Culture portal (openculture) | The sample record carries the placeholder licence `other-open` with no text |
+| INS | A terms page exists on the institute's main site; whether it covers the data portal is not established |
+| Municipal and procurement hosts on the resource allowlist | Terms unknown |
+
+1. List the questions per source: which licence covers the files and records served,
+   whether a tool that returns excerpts may reuse them, what attribution is required, and
+   whether the INS terms cover the data portal. State no legal conclusion in the request.
+2. Have a qualified lawyer approve the wording before sending.
+3. Find each publisher's official contact route. For the CKAN portals the national portal's
+   operator may be the right route.
+4. Send each request and record the date, the office written to, the channel and a copy of
+   the text where the register entry can point to it. Commit no personal contact detail and
+   no credential.
+5. Record each answer, or a dated absence of answer, with the register entry. The entry stays
+   `unreviewed` until the lawyer concludes.
+6. Set a date to ask again where no answer came, and decide whether you accept a permanent
+   `unreviewed` status for those sources.
+
+Accept one risk before sending: a refusal or a restrictive answer can be worse than silence.
+
+Once answers arrive, the agent updates the register entries in
+[`reuse-conditions.json`](../../crates/tn-mcp-common/data/reuse-conditions.json) and writes a
+short findings note for the lawyer.
+
+From #169.
+
+### OA-06 Report the broken `*.data.gov.tn` certificate chain
+
+Report the broken certificate chain to the national portal's operator and record the date.
+[`SECURITY.md`](../../SECURITY.md) and
+[`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md) name the address.
+
+The server presents the wrong intermediate certificate, so the chain cannot build. On
+2026-12-11 it was still broken for `catalog.data.gov.tn`, `registre.data.gov.tn` and
+`opendata.interieur.gov.tn`. The servers work around it by pinning the correct intermediate
+as an extra trust anchor; certificate verification is never turned off.
+
+Once the operator fixes the chain, the live drift run prints `chain complete: yes` for the
+host, and the agent can remove the pin for it.
+
+From #68, item 25.
+
+## Get a qualified legal review
+
+Each item here needs a qualified lawyer. The repository draws no legal conclusion anywhere,
+and the agent cannot supply one. A review counts only when it is signed and dated in the
+repository.
+
+### OA-07 Qualified review of each source's reuse terms, then the instruments table
+
+A qualified lawyer gives a signed written opinion on what each source's terms permit for a
+tool that returns, combines and caches the data and might later offer paid access. The
+opinion covers the national portal, agridata, transport, openculture, INS, the Interior
+ministry and the Environment ministry, and states permitted and prohibited uses, attribution
+wording, rules for combining sources, and open questions. The lawyer and you, as product
+owner, also decide which languages notices appear in and whether publisher text is shown
+verbatim.
+
+What the repository does today is an engineering posture, decided under your delegation in
+[ADR-0004](../05-architecture/decisions/ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md):
+each result relays the source's own stated terms verbatim, in the published language, with
+where and when they were read; no code decides what is permitted; and the README's Licence
+section says it is not legal advice and that no qualified lawyer has reviewed it.
+
+The inputs for the lawyer exist: the
+[reuse-conditions register](../07-reference/reuse-conditions-register.md), the product
+definition in
+[ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md),
+and the answers from [OA-05](#oa-05-ask-publishers-in-writing-for-their-reuse-terms). #183
+lists legal instruments found in public texts by a non-lawyer, as a starting point only.
+
+1. Send the lawyer the register, the product definition, a plain description of what the
+   tools do with data (return, combine, cache) and the publishers' answers.
+2. Ask the questions above, per source.
+3. Record the signed opinion and its date in the repository.
+4. With the lawyer, agree the layout of a table of governing instruments: the instrument,
+   what it says in the lawyer's words, the sources it concerns, the date reviewed, the
+   reviewer's role, and "not established" where the lawyer could not conclude.
+5. The lawyer approves the table text before it is merged.
+
+Once the opinion is in, the agent marks the register entries that the lawyer cleared, adds
+the instruments table under `docs/`, adds the not-legal-advice notice and a link to it in the
+README's Licence section, and adds a check to `scripts/check-docs.sh` that the link and each
+row's review date are present. Any future paid offering also waits on this opinion
+([ADR-0008](../05-architecture/decisions/ADR-0008-tenancy-entitlements-and-metering.md)).
+
+From #118 and #183.
+
+### OA-08 Qualified review of personal data in relayed rows
+
+A lawyer qualified in Tunisian law, with the Data Steward, decides how the servers handle
+portal rows that may identify people, for each role: the software author, a hosted operator
+and an end user.
+
+Today the servers relay rows as the portal published them, with no filter, no enrichment and
+no joining of person-level data. That is the engineering posture decided under your
+delegation in
+[ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md).
+It states a position for the software author only. The dated
+[register of datasets and columns](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md)
+that may hold person-level data is the factual input; it was built from recorded fixtures
+only and says what it did not examine.
+
+1. Send the lawyer the questions listed in
+   [ADR-0013, What stays open](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md#what-stays-open):
+   whether relaying rows that identify natural persons is processing, who is responsible in
+   each role, whether sending rows to a model provider abroad is a transfer, and which
+   obligations on purpose, minimisation, retention and data-subject rights apply. Their
+   status there is "not yet sent to counsel".
+2. Send the register with them.
+3. Ask the lawyer and the Data Steward to choose among the options #146 records, without a
+   preferred answer: relay as published with a documented posture; omit or mask designated
+   columns at one central point; exclude datasets or sources; or aggregate, which changes
+   source values.
+
+If the review names datasets or columns to omit or mask, the agent builds the single hook
+of #231 in the row-assembly path, with a caveat naming what was removed and a conformance
+test over every row-returning tool. If the review asks for no filtering, that is recorded
+and no hook is built.
+
+From #146 and #231.
+
+### OA-09 Qualified review of two questions from the security documents
+
+A qualified lawyer answers two questions that the security documents leave open:
+
+1. Whether the peer addresses and token labels in the remote-mode security log are personal
+   data under the applicable law. The
+   [data-handling page](../04-ops-reference/DATA-HANDLING.md#flagged-for-review) makes no
+   legal statement.
+2. Whether a notification duty applies after a token is compromised. The incident runbook
+   [incident-response.md](../06-runbooks/incident-response.md) makes no legal statement.
+
+#68 notes that both belong with the review in
+[OA-07](#oa-07-qualified-review-of-each-sources-reuse-terms-then-the-instruments-table), so
+one engagement can cover them.
+
+Once answered, the agent records the answers in the data-handling page and the runbook.
+
+From #68 (comment of 2026-12-19, from #226 and #227).
+
+### OA-10 Qualified review of the table preview's third-party notices
+
+A qualified reviewer says whether the notices shipped with the table preview are
+sufficient. The page embeds `app-with-deps.js` of `@modelcontextprotocol/ext-apps` 2.2.0,
+which also holds code from other packages.
+[`THIRD-PARTY-NOTICES.txt`](../../crates/tn-ckan-server/widget/THIRD-PARTY-NOTICES.txt) lists
+those packages and the licences they declare, and ships in the release archive and in each
+bundle since 1.7.0.
+
+Once reviewed, the agent records the outcome and date beside the notices, or changes them as
+the reviewer asks.
+
+From #68 (comment of 2026-12-19, from #445).
+
+### OA-11 Qualified review of the legally current delegation count
+
+A qualified reviewer says which count of delegations is the current legal one. The
+Interior ministry's portal lists 264 in one dataset and counts 274 in another. The
+[crosswalk](../07-reference/crosswalk.md) records both as related and unresolved and asserts
+neither, and
+[ADR-0003](../05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md)
+lists the question as open.
+
+Once answered, the agent records the answer in the crosswalk entry.
+
+From #68 (comment of 2026-12-19, from #359).
+
+## Decide
+
+These are product decisions. Where an issue recorded options, they are given with what each
+costs; where it recorded a recommendation, it is named as the issue's.
+
+### OA-12 Set a response-size budget per tool
+
+Set, per tool, how many bytes and estimated tokens a result should target. The measurement
+the budget starts from exists:
+[RESPONSE-SIZES.md](../04-ops-reference/RESPONSE-SIZES.md) gives each tool's result size on
+the recorded fixtures, split by envelope part, and states it sets no budget.
+
+The rest of #121 is decided in
+[ADR-0006](../05-architecture/decisions/ADR-0006-result-paging-completeness-and-failure-semantics.md):
+results are delivered inline, by offset paging and through the `search` and `fetch` pair;
+the duplicated `warnings` and the text mirror stay; and the 1 MiB refusal is the only
+enforced bound today. #121 asks you to set the numbers from that measurement.
+
+A lower budget may refuse results that clients use today, because a result over a bound is
+refused, never cut silently.
+
+Once you give the numbers, the agent commits them as a machine-readable budget file, names
+it in ADR-0006, and adds the size-regression test that reads it.
+
+From #121, and the response-size half of item 15 in #68. The per-call deadline, the other
+half, is decided: 600 seconds
+([ADR-0012](../05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md)).
+
+### OA-13 Accept or change the threat model's two residual risks
+
+Accept, or change, the two residual risks that the
+[threat model](THREAT-MODEL.md) states: prompt injection through portal text, and what a
+holder of a valid token can do. The threat model says both wait for that decision.
+
+Once you decide, the agent records your answer and date in the threat model. Its sign-off
+by the Security Owner is
+[OA-32](#oa-32-security-owner-signs-off-the-threat-model-and-the-data-handling-page).
+
+From #68 (comment of 2026-12-19, from #225).
+
+### OA-14 Set the triage timeline promised in `SECURITY.md`
+
+Decide what [`SECURITY.md`](../../SECURITY.md) promises a vulnerability reporter. Today it
+says to expect an acknowledgement within a few working days, and gives no triage timeline.
+
+Once you decide, the agent writes the timeline into `SECURITY.md`.
+
+From #68 (comment of 2026-12-19, from #227).
+
+### OA-15 Decide whether Windows is a supported platform
+
+Decide whether Windows is a supported platform for version 1. If it is, name who owns the
+Windows test leg. Today there is no pre-built Windows archive: the [README](../../README.md)
+tells Windows users to build from source.
+
+The parser worker's memory reader has run on Linux only; its Windows reader follows the
+documented output of `tasklist` and is unverified
+([parser-worker.md](../05-architecture/parser-worker.md)). If Windows is supported, the
+worker tests in [OA-36](#oa-36-run-the-parser-worker-tests-on-macos-and-windows) become a
+release requirement.
+
+Once you decide, the agent records it in [COMPATIBILITY.md](COMPATIBILITY.md) and the README.
+
+From #68, item 10.
+
+### OA-16 Choose the changelog's form
+
+Choose between keeping [`CHANGELOG.md`](../../CHANGELOG.md) as the detailed engineering
+record it is, or moving that record to a history document and writing a short changelog for
+users.
+
+Two parts of the problem are already handled. The notes of the never-published versions
+0.1.0 to 0.6.0 left the changelog (#317). A release page takes at most 125,000 characters, so
+`scripts/release-local.sh` writes a short `release-notes.md` for the page when a version's
+section is longer and ships the full section as a file
+([release-local.md](../06-runbooks/release-local.md#publishing)).
+
+Once you choose, the agent reshapes the changelog and the release-notes script to match.
+
+From #68, item 12.
+
+### OA-17 Decide whether to rename `Claude.md` to `CLAUDE.md`
+
+Decide whether the repository contract [`Claude.md`](../../Claude.md) is renamed
+`CLAUDE.md`. #68 recorded that Claude Code loads `CLAUDE.md`, so under the current name it
+does not load the file by itself.
+
+Once you decide, the agent renames the file and updates every link to it.
+
+From #68, item 30. The other parts of item 30 are done or no longer apply; see
+[Decisions already taken for you](#decisions-already-taken-for-you).
+
+### OA-18 Decide agridata coverage for four subjects
+
+For four subjects on the agriculture portal, decide whether to build a shortcut, route the
+subject to the generic tools, or refuse it with a measured reason, following
+[resource-map.md](../06-runbooks/resource-map.md).
+
+The survey of 2026-08-03
+([`agridata_datastore_schemas.json`](../../fixtures/ckan/agridata_datastore_schemas.json))
+counted the resources no shortcut reaches by title words. Every one is still reachable
+through `search_tunisian_open_data` with `portal: agridata`, then `query_tabular_dataset`.
+
+| Subject | Resources | Reached by no shortcut | Options #92 records |
+|---|---|---|---|
+| Rainfall summaries | 15 | all 15 | Add `text:pluviometrie OR text:precipitation` to a subject; give them a shortcut of their own; or leave them to the generic search and say so in the climate tools' descriptions |
+| Irrigated perimeters | 32 | 27 | Add `text:perimetre` to the water subject, or not |
+| Development groups (GDA) | 18 | 16 | Treat them like the SMSA cooperatives if the shape is the same |
+| Hill lakes and dams | 21 | 8 | Add `text:lac` only after measuring it, because it is broad |
+
+Re-run the survey first: the counts are from 2026-08-03, and the fixture's provenance note
+says it went through an intercepting proxy. The survey reads the live portal, so it needs
+the same access as the items in [Run or allow live portal checks](#run-or-allow-live-portal-checks).
+
+Once you decide, the agent changes the search terms or descriptions in
+`crates/tn-ckan-server/src/agri.rs` and `climate.rs` and records the measurement.
+
+From #92.
+
+### OA-19 Choose the guides' languages and appoint an Arabic reviewer
+
+Decide who the user guides are written for and in which languages, in which order, and
+appoint a fluent Arabic speaker to review Arabic text.
+
+The primary consumer is decided: an AI assistant acting for a person
+([ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md),
+decision 1). How the servers treat language is decided in
+[ADR-0003](../05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md),
+which also records that only you can assign an Arabic reviewer. The reader-language order of
+the documentation is still open. All documentation is in English today, including the
+[user guide](../04-ops-reference/USER-GUIDE.md) and the
+[glossary](../07-reference/glossary.md), which defines the interface's own vocabulary in
+English only.
+
+#191 asks for, once you decide:
+
+1. A user guide in each language you choose, written or reviewed by a fluent speaker;
+   machine translation alone does not count.
+2. A glossary of the project's terms in French, Arabic and English.
+3. A gallery of prompts and answers recorded by a script, each dated. Recording sends prompts
+   to a model, so it needs the model access and budget of
+   [OA-39](#oa-39-choose-models-and-a-budget-for-the-model-evaluation).
+4. Links to all of them from the first screen of the README.
+
+Once you decide, the agent writes the decision into a decision record and drafts the guides
+and the glossary for the reviewer.
+
+From #191, and item 28 of #68.
+
+### OA-20 Reconsider OAuth 2.1 if a trigger fires
+
+Nothing to do unless one of the triggers below happens; then decide whether to build OAuth
+support. The remote edge takes static bearer tokens only, so a client whose only
+authenticated option is OAuth 2.1 cannot connect.
+
+[ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md)
+decided, under your delegation, that OAuth is adopted only when a named deployment is
+blocked by a client that requires it, and then by validating tokens from an external issuer,
+never by issuing them here.
+[ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md)
+does not name ChatGPT as a version 1 target. Each token has a label, and each label its own
+rate bucket ([`limits.rs`](../../crates/tn-mcp-remote/src/limits.rs)).
+
+#57 names three triggers:
+
+1. A real deployment blocked by a client that requires OAuth, named.
+2. Per-user data appearing in a response, the point
+   [`auth.rs`](../../crates/tn-mcp-remote/src/auth.rs) names for reconsidering.
+3. A per-client rate limit needed because one caller demonstrably consumes the global one.
+
+[HOSTED-CLIENT-CREDENTIALS.md](../07-reference/HOSTED-CLIENT-CREDENTIALS.md) records which
+hosted clients accept a static bearer token: on 2026-12-19 Claude's custom connector
+accepts one and ChatGPT's page was unclear.
+
+If a trigger fires, tell the agent which one. #57 recommends costing the external-issuer
+version first: validating someone else's tokens is a fraction of the work of issuing them.
+
+From #57, and item 20 of #68.
+
+### OA-21 Steps if you turn GitHub Actions back on
+
+Nothing to do while GitHub Actions stays off. It does not run on this account by your
+decision of 2026-12-13 ([RELEASE.md](../04-ops-reference/RELEASE.md)), and releases are
+built locally. If you turn it back on, these steps wait on you:
+
+1. Check the plan and billing: which plan the account is on, which repositories used the
+   Actions allowance of September 2026, and whether a spending limit or a payment problem
+   is in place. #68 recorded that the audit computed this repository's use at about $4.91
+   of $12 before runners stopped on 2026-09-14.
+2. Turn on email for failed scheduled runs: Settings, Notifications, Actions. The Security
+   scan once failed for seven weeks unanswered.
+3. Choose the CI matrix: macOS and Windows on every push, or nightly and on every release.
+   #68 recorded that the second cuts about 85% of CI cost.
+4. Decide whether a release needs the container image. Only the workflow route builds it,
+   and none has been published.
+5. On the first real run of the release workflow, check that the attestations are created
+   with `gh attestation verify`, then move the SBOM attestation from `actions/attest-sbom` to
+   `actions/attest`, as [RELEASE.md](../04-ops-reference/RELEASE.md#action-versions) says.
+   No runner has executed the workflow with its current action versions.
+6. Before the first scheduled drift run, reopen #66. `portal-drift.yml` keeps its count of
+   failed weeks in the open issue labelled `portal-unreachable`; with none open it creates a
+   new one and the count for the transport portal starts again at 1 instead of continuing
+   from 10 ([OA-22](#oa-22-probe-the-transport-portal-from-tunisia-or-ask-its-contact)).
+
+The publish and image jobs of `.github/workflows/release.yml` have never run, so their first
+run is also their first test. A dry run with `publish` left off exercises the build without
+minting a release.
+
+From #55, items 2, 3, 9 and 11 of #68, and the #68 comment of 2026-12-19 from #438.
+
+## Run or allow live portal checks
+
+Each item here sends requests to live government portals. The project's tests never do that
+by default: live suites are opt-in, behind the `live-tests` feature and `#[ignore]`
+([CONTRIBUTING.md](../../CONTRIBUTING.md#running-a-live-suite)), and recording a fixture is
+opt-in too ([Recording fixtures](../../CONTRIBUTING.md#recording-fixtures-opt-in)). Each needs
+you, or a person you choose, on a network that reaches the portals, or your permission for
+the agent to make the requests. Every request is read-only and keeps certificate
+verification on.
+
+### OA-22 Probe the transport portal from Tunisia, or ask its contact
+
+Find out whether `catalogue-data.transport.tn` is down or refuses foreign addresses. It last
+answered on 2026-10-05. On 2026-12-11 port 443 reset every TLS handshake whatever server
+name was sent, and port 80 did not connect; on 2026-12-18 it still did not answer. From
+outside Tunisia the two causes look the same
+([KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
+
+Two ways to tell them apart:
+
+1. From a Tunisian network, run `curl -v https://catalogue-data.transport.tn/` and keep the
+   output, or run `list_portals` and note what it reports for transport.
+2. Write to the portal's contact, whose address
+   [KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md) gives, and record the date
+   and the answer.
+
+Until then, `find_transport_stops` and `find_taxi_lines` fail with `portal_unavailable`, and
+the pinned transport resources and figures stay unverified since 2026-10-05. The drift
+count kept in #66, seeded by hand on 2026-12-11, stood at 10 failed runs in a row.
+
+Once you have an answer, the agent records it in the dated evidence
+([REVERIFY-2026-12-11.md](../07-reference/REVERIFY-2026-12-11.md) or a successor) and either
+re-verifies the transport tools or documents the portal as unreachable from abroad.
+
+From #66, and item 24 of #68.
+
+### OA-23 Renew two recorded portal fixtures and set what may run on a schedule
+
+The leaf certificate in
+[`agridata-chain-2026-08-15.pem`](../../fixtures/tls/agridata-chain-2026-08-15.pem) expires
+on 2026-12-26 (checked 2026-12-19). The offline verifier uses a fixed recorded time, so the
+gate does not fail when it expires, but the fixture stops matching any chain the portal can
+serve.
+
+1. Re-record the agriculture portal's certificate chain before the leaf expires. Keep the old
+   file as a labelled historical case if tests still use it.
+2. Record what the Interior ministry's portal answers for an unknown slug: on 2026-08-17 it
+   redirected to a home page with 58 `/pages/` markers, while the only soft-404 fixture,
+   [`interieur-soft-404-2026-08-15.html`](../../crates/tn-html-crawl/fixtures/interieur-soft-404-2026-08-15.html),
+   holds 79. The soft-404 test runs on that older page.
+3. Decide what may run on a schedule. #277 proposes one TLS handshake per host and one
+   reachability probe per plaintext portal, with no load ladder; the rate-tolerance ladder
+   stays manual, as the header of
+   [`portal-characterisation.yml`](../../.github/workflows/portal-characterisation.yml) says.
+4. Set two thresholds: how old the newest characterisation fixture may get, and how close to
+   expiry a committed fixture's leaf may come, before a check fails.
+
+With the new recordings, the agent adds a loopback test that follows the redirect and refuses
+the page as a soft 404, and the checks that use your thresholds.
+
+From #277.
+
+### OA-24 Survey validators, ranges and update cadence per source
+
+Run a dated, read-only survey of each source and file host: which of `ETag`,
+`Last-Modified` and `Content-Length` it sends, whether it accepts a `Range` request and a
+conditional request, how the CKAN `metadata_modified` filter and the DCAT export paging
+behave, and how often the data changes. Choose how long the cadence is sampled.
+
+The only recorded observation is from 2026-08-17: all seven Environment workbooks reported
+one identical `Last-Modified`, read as a deploy stamp. No code sends a conditional request,
+so a cache refresh downloads the whole file again.
+
+The result is a dated section in `docs/07-reference/`, one row per source and host, each
+marked verified or not reachable, with the command that produced it. It is the evidence the
+retrieval-mode and refresh decisions need.
+
+From #200.
+
+### OA-25 Inventory the Tunisian reference registries
+
+Retrieve each candidate reference registry and code list, record its authority, URL, legal
+basis and licence as stated, format, last-update signal and retrieval date, and mark any
+host that cannot be reached as not established. Candidates in #223: the INS geographic code,
+the NAT and CTP classifications, the finance ministry's budget nomenclature, the business
+register and tax identifier, the procurement platform and regulator, the official gazette,
+postal codes, and the organisation and group lists the portals pass through.
+
+The repository owns one reference list, the 24 governorates.
+[ADR-0003](../05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md)
+adopts no other registry until this inventory exists.
+
+After the retrieval, two people act: the Data Steward reviews the adopt-or-skip
+recommendations, and a qualified lawyer reviews every candidate that involves company or
+person identifiers.
+
+From #223.
+
+### OA-26 Record real portal files in Arabic encodings and local workbook layouts
+
+Record a small set of real portal files: a visual-order Arabic PDF, Windows-1256, CP850 and
+semicolon CSVs, a TSV, a workbook with a hidden sheet, merged cells, multi-row and year
+headers, grouped thousands, percent cells and text-typed numbers. Record each file's source,
+date, licence status and what was anonymised.
+
+The workbook and CSV misreadings #269 names, such as merged cells, a hidden first sheet,
+year headers, semicolon files and Windows-1256 text, are tested on fixtures built in the
+test source ([`layouts.rs`](../../crates/tn-tabular/tests/layouts.rs),
+[`delimited.rs`](../../crates/tn-tabular/tests/delimited.rs)). No real portal file of these
+shapes is recorded.
+
+Where a source's terms are unclear, a qualified lawyer confirms the file may be
+redistributed; otherwise a minimal synthetic stand-in, marked synthetic, takes its place.
+
+With the files, the agent adds one named end-to-end test per file and seeds the fuzz targets
+from them ([`seed-corpus.sh`](../../fuzz/seed-corpus.sh)).
+
+From #269.
+
+### OA-27 Record one monthly INS indicator
+
+Record one monthly indicator and its borders from the live statistics portal into
+`fixtures/ins`. The monthly fixtures there are hand-built
+([fixtures/ins/README.md](../../fixtures/ins/README.md)). If the portal serves no monthly
+indicator, the agent can remove the monthly code path.
+
+From #68 (comment of 2026-12-19, from #263).
+
+### OA-28 Measure the climate paging ceiling
+
+You and the Data Steward measure the paging ceiling against the live agriculture portal,
+and confirm or change it. `get_climate_observations` reads at most 5 pages of 2,000 rows
+for an old window; the figure is stated in the tool description,
+[TOOL-REFERENCE.md](../04-ops-reference/TOOL-REFERENCE.md) and the
+[agridata specification](../02-server-specs/MCP-02-agridata-tn-2.md), which calls it
+provisional. It has not been measured against the portal.
+
+From #68 (comment of 2026-12-19, from #188).
+
+### OA-29 Record current culture and statistics portal fixtures
+
+Record current-version fixtures from the culture portal and the statistics portal, to
+replace the hand-built ones; each hand-built fixture says so in its name. The commands are
+in [CONTRIBUTING.md](../../CONTRIBUTING.md#recording-fixtures-opt-in).
+
+From #68 (comment of 2026-12-19, from #276).
+
+### OA-30 Record answers for the tools the performance harness cannot measure
+
+Record answers for the tools that have no recorded fixture, so the offline harness can
+measure them: the `find_*` tools, the climate tools, `list_organizations`,
+`get_resource_schema`, `query_tabular_dataset` and the file readers at tool level.
+[PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md#what-is-not-measured) lists each
+unmeasured tool and why.
+
+From #68 (comment of 2026-12-19, from #147 and #241).
+
+### OA-31 List the live resources readable only as XLS or PDF
+
+Pass over the live catalogue and list the datasets whose data exists only as legacy XLS or
+PDF, which only the parser worker reads. The national catalogue lists 492 XLS and 419 PDF
+resources of 5,157; the recorded fixtures cannot say which have no other format
+([parser-worker.md](../05-architecture/parser-worker.md)).
+
+From #68 (comment of 2026-12-19, from #370).
+
+## Ask a person with the right skill or machine
+
+### OA-32 Security Owner signs off the threat model and the data-handling page
+
+The person you name as Security Owner reads and signs off the
+[threat model](THREAT-MODEL.md#sign-off), which is marked "awaiting sign-off" until then,
+and reviews the [data-handling page](../04-ops-reference/DATA-HANDLING.md). Both were written
+by an agent on 2026-12-19.
+
+The same review sets a recommended maximum log retention. The data-handling page leaves it
+to you and sets none.
+
+Once done, the reviewer's role, date and outcome go in each page's review record.
+
+From #68 (comment of 2026-12-19, from #225 and #226).
+
+### OA-33 Run a tabletop exercise of the incident runbook with people
+
+Run the incident runbook as a tabletop exercise with you and an operator. Only a desk
+exercise by an agent is recorded, with its gaps and no measured containment time
+([incident-response.md](../06-runbooks/incident-response.md#tabletop-record-a-leaked-token-2026-12-19)).
+
+Once done, record the date, who took part and the gaps found in the runbook.
+
+From #68 (comment of 2026-12-19, from #227).
+
+### OA-34 Data Steward reviews three reference documents
+
+The Data Steward, and for one document the Technical Lead, review three documents and record
+each review in the document:
+
+| Document | What is reviewed | Who |
+|---|---|---|
+| [TOOL-REFERENCE.md](../04-ops-reference/TOOL-REFERENCE.md) | The per-tool split between interface-owned and source-owned fields | Data Steward |
+| [value-conventions.md](../07-reference/value-conventions.md) | The normalised companions beside verbatim values; the unit and scale statements | Data Steward and Technical Lead |
+| [crosswalk.md](../07-reference/crosswalk.md) | Its two entries; the recorded reviewer is the agent acting under your delegation | A person |
+
+From #68 (comments of 2026-12-19, from #203, #233 and #359).
+
+### OA-35 Run real assistants against a built server and record each run
+
+Run each supported client product once against a built server and record the dated run in
+[CLIENT-VERIFICATION.md](../07-reference/CLIENT-VERIFICATION.md). No client product has been
+run against these servers, and no run has been recorded by anyone (2026-12-19).
+
+1. Run each client the page has a section for: Claude Desktop (including the Linux beta),
+   Cursor, a generic stdio client and a hosted connector, each with its example under
+   [`examples/`](../../examples/). #68 also names VS Code and ChatGPT. Confirm the
+   configuration and log paths on current client versions while you do.
+2. Install one MCP Bundle in Claude Desktop on a Linux x86-64 machine and call a tool. No
+   assistant has installed one ([BUNDLES.md](../04-ops-reference/BUNDLES.md)).
+3. Connect `tn-opendata-mcp` to an assistant that supports MCP Apps and call
+   `read_tabular_resource`. No assistant has shown the table preview, and no phone, narrow
+   window or screen reader was tried ([TABLE-PREVIEW.md](../04-ops-reference/TABLE-PREVIEW.md)).
+4. With two servers installed together, note whether the client shows each server's
+   `search` and `fetch` as separate tools.
+5. Set how old a run may be before it counts as stale. The page's section
+   [How old a row may be](../07-reference/CLIENT-VERIFICATION.md#how-old-a-row-may-be) waits
+   for that number of days.
+
+A row is added only for a run that happened, signed by the person who ran it, with no token,
+header value or private path in the transcript.
+
+Once rows exist, the client table in [COMPATIBILITY.md](COMPATIBILITY.md) may say "Tested."
+for those clients.
+
+From item 29 of #68, and its comments of 2026-12-19 from #175, #439 and #445.
+
+### OA-36 Run the parser-worker tests on macOS and Windows
+
+Run the worker tests on a Mac and on a Windows machine. The worker that parses legacy XLS
+and PDF files in a separate process ran on Linux only, and its macOS and Windows memory
+readers are unverified ([parser-worker.md](../05-architecture/parser-worker.md)).
+
+```sh
+cargo test -p tn-ckan-server --test worker_isolation
+cargo test -p tn-opendata-mcp --test worker_mode
+```
+
+Once run, record the system, date and result in parser-worker.md.
+
+From #68 (comment of 2026-12-19, from #369).
+
+### OA-37 Run a nightly fuzzing session
+
+Run the fuzz targets with a nightly Rust toolchain, starting with `cargo +nightly fuzz run
+ins_xml`; the other targets are in [`fuzz/`](../../fuzz/). Every gate replays the seed corpus
+on the stable toolchain, which is not fuzzing.
+
+Once run, record the duration and any crash found.
+
+From #68 (comment of 2026-12-19, from #304).
+
+### OA-38 Optional: review the CPU-time and memory budgets
+
+Review the CPU-time and peak-memory budgets in
+[`budgets.json`](../../tests/conformance/perf/budgets.json). They were set under your
+delegation from values measured on a shared machine. #68 marks this step optional.
+
+From #68 (comment of 2026-12-19, from #241).
+
+## Pay for a model evaluation
+
+### OA-39 Choose models and a budget for the model evaluation
+
+Choose which models and clients the evaluation runs against, and how much it may spend, and
+supply the model API key as a credential of the environment, never in the repository.
+
+The evaluation would measure, per task, whether a model picks the right tool, copies
+identifiers correctly and reads caveats, and how many calls, tool-result tokens and seconds
+the task takes. No such evaluation exists. #176 keeps it opt-in and outside the gate,
+because it calls a paid model API.
+
+Model output varies between runs, so results are reported as rates over repeated runs.
+
+Once you choose, the agent records the choice in the repository and the first run writes a
+dated results file naming the model, the client and the commit.
+
+From #176.
+
+## Decisions already taken for you
+
+On 2026-12-13 you delegated a set of decisions to the agent; it recorded them in
+[ADR-0001 to ADR-0013](../05-architecture/decisions/README.md), and you can reverse any of
+them. Those decisions, and work done since, settled these items of #68, which therefore do
+not appear above:
+
+| #68 item | Where it was settled |
+|---|---|
+| 5, CODEOWNERS | `CODEOWNERS` names you since 2026-12-11 |
+| 8, the version number | The first release was cut as 1.0.0; the 0.x headings say they were never published (#317, #451) |
+| 13 and 14, parser isolation and legacy formats | [ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md): a worker process for legacy XLS and PDF (#369); both formats stay on |
+| 15, the per-call deadline | [ADR-0012](../05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md): 600 seconds; the size half is OA-12 |
+| 16, public mode | [ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md): not accepted for any deployment |
+| 17, 18 and 19, binaries and hosting | [ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md): single-portal binaries stay, no aggregated server, no public hosted endpoint |
+| 21, structured predicates | [ADR-0005](../05-architecture/decisions/ADR-0005-query-and-analytical-execution-model.md): the SQL refusal covers compiled SQL |
+| 22, CKAN metadata caching | The unused presets were deleted; nothing is cached |
+| 23, protocol policy | [ADR-0011](../05-architecture/decisions/ADR-0011-contract-versioning-capability-surface-and-mcp-features.md): no floor; moving a refusal between error classes is a major change |
+| 26, new sources | ADR-0001: the seven built sources are the version 1 scope |
+| 27, dates in answers | Every figure and pinned map carries its date |
+| 30, other conventions | The MSRV is 1.89, pull requests are the workflow, the fuzz crate exists, and the drift footer is gone |
+
+Item 20 is decided in ADR-0001 and ADR-0007 and stays here as OA-20, because #57 asks to
+reconsider it on a trigger.
+
+## How to record that an item is done
+
+Tell the agent, or edit this page yourself: remove the item, and add a dated line to
+[`CHANGELOG.md`](../../CHANGELOG.md) that names its id and what was done. Keep the ids of
+the remaining items unchanged, so that links and closed issues still point at the right one.

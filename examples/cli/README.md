@@ -1,66 +1,72 @@
 # Talking to a server by hand
 
-Useful when a client shows nothing and you need to know whether the fault is the
-server or the client. No dependencies beyond a shell.
+When a client shows nothing, these requests tell you whether the fault is in the server or
+in the client. Each one is a line of JSON you pipe into the program from a shell; you need
+nothing else installed. Each section says what comes back when the server works.
 
 ## Two ways a client starts
 
-Every server speaks every MCP revision from `2024-11-05` to `2026-07-28`, and the
-two families start differently:
+Every server speaks every MCP revision from `2024-11-05` to `2026-07-28`. The two families
+start differently.
 
-- **`2026-07-28` has no handshake.** Each request carries the revision and the
-  client's capabilities in its `_meta`, and a client may ask `server/discover`
-  first to learn what the server supports. The examples below use this form.
-- **`2025-11-25` and earlier** send `initialize`, then
-  `notifications/initialized`, then their requests. Most deployed clients still
-  do this; [the last section](#the-initialize-handshake) shows it.
+A `2026-07-28` client sends no handshake. Each request carries the revision and the
+client's capabilities in its `_meta`, and a client may ask `server/discover` first to learn
+what the server supports. The examples below use this form.
 
-An `initialize` that names `2026-07-28` is answered at `2025-11-25`, the newest
-revision that has the handshake, so pair `initialize` with `2025-11-25`.
+A `2025-11-25` or earlier client sends `initialize`, then `notifications/initialized`, then
+its requests. Most deployed clients still do this; [the last section](#the-initialize-handshake)
+shows it.
 
-## Does it start and list its tools
+An `initialize` that names `2026-07-28` is answered at `2025-11-25`, the newest revision
+that has the handshake, so pair `initialize` with `2025-11-25`.
+
+## Does it start and list its tools?
 
 ```sh
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
   | tn-opendata-mcp 2>/dev/null
 ```
 
-One JSON object comes back: twenty tools, each with a title and marked read-only,
-and `"ttlMs":300000,"cacheScope":"public"`, which tells a client it may keep the
-list for five minutes. Diagnostics go to stderr, which is why `2>/dev/null` leaves
-clean JSON — and why a stray `println!` in server code would corrupt the protocol.
+One JSON object comes back: twenty tools, each with a title and marked read-only, and
+`"ttlMs":300000,"cacheScope":"public"`, which tells a client it may keep the list for five
+minutes.
 
-A request without the two `_meta` keys, and without an `initialize` before it, is
-refused with `-32602` naming the keys that are missing.
+Diagnostics go to stderr, so `2>/dev/null` leaves clean JSON, and a stray `println!` in
+server code would corrupt the protocol.
 
-## What it supports
+A request without the two `_meta` keys, and without an `initialize` before it, is refused
+with `-32602` naming the keys that are missing.
+
+## What does it support?
 
 ```sh
 echo '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
   | tn-opendata-mcp 2>/dev/null
 ```
 
-The revisions it speaks, its capabilities (tools, nothing else), and the
+It prints the revisions it speaks, its capabilities (tools, nothing else) and the
 instructions a model is given before its first call.
 
-## Which portals are up
+## Which portals are up?
 
 ```sh
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_portals","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
   | tn-opendata-mcp 2>/dev/null
 ```
 
-This answers even when every portal is down — that is the degradation contract.
-`reachability` on each entry says where it stands, and for an `unavailable` one,
-`unavailable_reason` is the actual diagnosis.
+This answers even when every portal is down: that is the degradation contract.
+`reachability` on each entry says where the portal stands, and for an `unavailable` one,
+`unavailable_reason` is the diagnosis.
 
-It takes up to three seconds. The server checks the portals in the background once it
-is running, and `list_portals` gives those first checks three seconds before it answers:
-a healthy portal answers in under two. A portal still `connecting` after that has not
-answered its check: it is slow, or failing and retrying — a timeout, a refused
-connection, an error page — and it has no `unavailable_reason` yet, because its check has
-not given up. Those reasons are logged to stderr when it does, usually within a minute.
-To see them, keep stdin open for a minute and read the log instead:
+It takes up to three seconds. The server checks the portals in the background once it is
+running, and `list_portals` gives those first checks three seconds before it answers; a
+healthy portal answers in under two.
+
+A portal still `connecting` after that has not answered its check. It is slow, or failing
+and retrying (a timeout, a refused connection, an error page), and it has no
+`unavailable_reason` yet, because its check has not given up. The reasons are logged to
+stderr when it does, usually within a minute. To see them, keep stdin open for a minute and
+read the log instead:
 
 ```sh
 { echo '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'; sleep 60; } \
@@ -69,7 +75,7 @@ To see them, keep stdin open for a minute and read the log instead:
 
 ## The `initialize` handshake
 
-What a client on `2025-11-25` or earlier sends. The same tools come back, without
+This is what a client on `2025-11-25` or earlier sends. The same tools come back, without
 the cache hints, which that revision does not define.
 
 ```sh
@@ -83,6 +89,9 @@ printf '%s\n' \
 Two JSON objects come back: the initialize result, then the tools.
 
 ## Remote mode
+
+These commands start a server in remote mode, then ask it whether it is ready and what it
+supports:
 
 ```sh
 export TN_MCP_TRANSPORT=http TN_MCP_TOKEN="$(openssl rand -hex 32)"
@@ -103,5 +112,5 @@ Over HTTP a `2026-07-28` request also names itself in headers: `MCP-Protocol-Ver
 one is refused with `400` and a message naming it. A `2025-11-25` client sends
 `initialize` as above, with no extra headers on that first request.
 
-Without the `Authorization` header the same request returns `401`. There is no
-setting that drops the token.
+Without the `Authorization` header the same request returns `401`. No setting drops the
+token.

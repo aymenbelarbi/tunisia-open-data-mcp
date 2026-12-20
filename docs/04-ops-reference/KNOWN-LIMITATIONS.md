@@ -452,7 +452,8 @@ unavailable: *transport failure contacting catalogue-data.transport.tn after 5 a
 
 From outside Tunisia, a dead TLS service and a filter on foreign addresses look the same.
 Telling them apart needs a probe from a Tunisian network or a word with the portal's
-contact (`opendata-to@transport.tn`), which is #68's to do.
+contact (`opendata-to@transport.tn`). That step waits on the repository owner: item OA-22 of
+[`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-22-probe-the-transport-portal-from-tunisia-or-ask-its-contact).
 
 **What a caller sees.** `find_transport_stops` and `find_taxi_lines` fail with
 `portal_unavailable`. They say there is no other portal to try, because their resources are
@@ -464,8 +465,12 @@ national catalog harvests the transport catalog's metadata.
 
 **What is unverified.** The five pinned transport resources, the 10,902 stops and 1,251
 taxi lines [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md) cites, and the 136-dataset count were all last confirmed on or before
-2026-10-05. `portal-drift.yml` counts the weeks in #66 and from the third labels the issue P1; it needs a
-runner, so until Actions runs again the count moves when someone runs the live suites
+2026-10-05. `portal-drift.yml` counts the failed weeks in the open issue labelled
+`portal-unreachable` and from the third labels it P1. It needs a runner, and Actions does not
+run on this account. The count stood at 10 failed runs in a row when it was seeded by hand on
+2026-12-11 in #66. That issue was closed on 2026-12-20, when the step that would settle the
+cause moved to the owner page; until Actions runs again the count moves when someone runs the
+live suites and reopens the issue to record the run
 ([`incident-response.md`](../06-runbooks/incident-response.md)).
 
 ### MCP-03 INS — refused every request from the development network on 2026-12-11

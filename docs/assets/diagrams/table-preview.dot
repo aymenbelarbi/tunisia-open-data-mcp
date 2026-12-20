@@ -1,0 +1,25 @@
+// title: How the table preview reaches you
+// alt: The assistant calls read_tabular_resource and gets the same text and JSON as always. An assistant that does not support MCP Apps answers from them and ignores the page. One that does reads the page the server supplies, shows it beside the answer and hands it the tool result. In the page you can sort the rows shown, ask the assistant to open the source file, which the assistant decides, and see more rows by asking the assistant for the offset the footer names: the page fetches nothing itself.
+digraph table_preview {
+  // @style
+  rankdir=TB;
+  nodesep="0.35";
+
+  call   [kind=step label=<<B>The assistant calls</B><BR/><code>read_tabular_resource</code><BR/><small>and gets text and JSON</small>>];
+  q_apps [kind=decision label=<Does the assistant<BR/>support MCP Apps?>];
+  plain  [kind=step label=<<B>It answers from the result</B><BR/><small>and ignores the page</small>>];
+  page   [kind=step label=<<B>It reads the page</B><BR/><small>the server supplies it, at</small><BR/><code>ui://tn-gov-data/table-preview.html</code>>];
+  show   [kind=step label=<<B>It shows the page beside the answer</B><BR/><small>and hands it the tool result</small>>];
+
+  sort   [kind=step label=<<B>Sort</B><BR/><small>the rows shown</small>>];
+  open   [kind=step label=<<B>Open the source file</B><BR/><small>the page asks;<BR/>the assistant decides</small>>];
+  more   [kind=step label=<<B>See more rows</B><BR/><small>ask the assistant, from<BR/>the footer's offset</small>>];
+
+  call -> q_apps;
+  q_apps -> plain [label="no"];
+  q_apps -> page [label="yes"];
+  page -> show;
+  show -> sort; show -> open; show -> more;
+  { rank=same; q_apps; plain; }
+  { rank=same; sort; open; more; }
+}

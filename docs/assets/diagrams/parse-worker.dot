@@ -1,0 +1,20 @@
+// title: How a legacy XLS or a PDF is parsed
+// alt: The server process receives a legacy XLS file or a PDF. It starts its own executable again in worker mode, sends one request on the worker's standard input and reads one JSON answer on its standard output. The answer is a table, page text or a refusal, and it reaches the caller. If the worker runs too long, holds too much resident memory, writes too much, or dies without an answer, the server kills it and the call fails with budget_exceeded.
+digraph parse_worker {
+  // @style
+  rankdir=TB;
+  ranksep="0.4";
+  nodesep="0.3";
+
+  file    [kind=doc label=<<B>Legacy XLS or PDF</B><BR/><small>a resource the server reads</small>>];
+  parent  [kind=program label=<<B>Server process</B><BR/><small>watches the worker</small>>];
+  worker  [kind=program label=<<B>Worker process</B><BR/><small>same executable,<BR/><code>--tn-parse-worker</code></small>>];
+  answer  [kind=ok label=<<B>One JSON answer</B><BR/><small>table, page text<BR/>or a refusal</small>>];
+  killed  [kind=stop label=<<B>Worker killed</B><BR/><small>the call fails with<BR/><code>budget_exceeded</code></small>>];
+
+  file -> parent;
+  parent -> worker [label="request on stdin:\nheader, then file bytes"];
+  worker -> answer [label="answer on stdout"];
+  worker -> killed [label="too long, too much memory,\ntoo much output, or no answer" kind=no];
+  { rank=same; answer; killed; }
+}

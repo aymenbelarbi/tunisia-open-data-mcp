@@ -1,14 +1,13 @@
-# Dependency Matrix
+# Dependency matrix
 
-Who may depend on whom, and why the graph has the shape it does.
-
-**Hand-maintained, and checked against the manifests.**
+This document answers one question for a contributor: which crate may depend on which, and
+why the graph has this shape. It is maintained by hand and checked against the manifests.
 `the_dependency_matrix_names_every_internal_edge` in
 `tests/conformance/tests/documented_tree.rs` fails the build if the second column of the
-Matrix below is not exactly the `tn-*` entries in that crate's `[dependencies]`. Nothing
-regenerates this file: `scripts/regenerate-inventories.sh` does not write it. The tool
-counts in it are checked by the count guards in `tests/conformance/tests/documented_counts.rs`;
-the crate and tool inventory is [`repo-architecture.md`](./repo-architecture.md) § 4.
+Matrix below is not exactly the `tn-*` entries in that crate's `[dependencies]`.
+Nothing regenerates this file: `scripts/regenerate-inventories.sh` does not write it. The count guards in
+`tests/conformance/tests/documented_counts.rs` check the tool counts in it. The crate and
+tool inventory is [`repo-architecture.md`](./repo-architecture.md) § 4.
 
 ## Layers
 
@@ -18,8 +17,8 @@ Arrows point from dependant to dependency. Nothing points back up.
 
 The picture leaves out an arrow that a longer path already implies: `tn-http` depends on
 `tn-mcp-security` directly, and the picture shows that through `tn-mcp-common` and
-`tn-observability`. **The Matrix below lists every edge.** Both are checked against the
-manifests: the Matrix by `the_dependency_matrix_names_every_internal_edge`, the picture by
+`tn-observability`. The Matrix below lists every edge. The manifests check both: the Matrix
+through `the_dependency_matrix_names_every_internal_edge`, the picture through
 `the_crate_layers_picture_draws_the_declared_graph`, in the same file. How many binaries
 there are and how many tools each crate serves is in
 [`repo-architecture.md`](./repo-architecture.md) § 4.
@@ -41,59 +40,58 @@ there are and how many tools each crate serves is in
 | `tn-ckan-server` | `tn-cache`, `tn-ckan-client`, `tn-http`, `tn-mcp-common`, `tn-mcp-remote`, `tn-mcp-security`, `tn-observability`, `tn-tabular` | Twenty tools; four portals share it by profile. |
 | `servers/tn-*-mcp` | one server-side crate, plus `tn-mcp-remote` / `tn-observability` where the binary drives them | Binaries only. |
 
-Three crates carry tools — `tn-ckan-server`, `tn-ins-client`, `tn-html-crawl` — and they
-sit at the same level, above the clients and below the binaries. `tn-ins-client` and
-`tn-html-crawl` hold their own tools rather than each gaining a one-portal server crate
-that would exist only for symmetry; each has exactly one consumer.
+Three crates carry tools: `tn-ckan-server`, `tn-ins-client` and `tn-html-crawl`. They sit at
+the same level, above the clients and below the binaries. `tn-ins-client` and
+`tn-html-crawl` hold their own tools, and each has exactly one consumer, so neither gains a
+one-portal server crate that would exist only for symmetry.
 
 ## Rules
 
-1. **The SDK boundary is `tn-mcp-common`.** It owns and re-exports `rmcp`. The crates that
+1. The SDK boundary is `tn-mcp-common`. It owns and re-exports `rmcp`. The crates that
    define tools or host the transport (`tn-ckan-server`, `tn-html-crawl`, `tn-ins-client`,
    `tn-mcp-remote`) also name `rmcp` in their own manifests, because the `#[tool]` macros
    and the Streamable HTTP service expand against it; the clients, `tn-http`, `tn-cache` and
-   the parsers do not. It is *not* a leaf — it depends on `tn-observability` and
-   `tn-mcp-security` — but it has no **domain** dependency, and that is the property being
-   protected. Giving it one would make "domain logic must not depend on `rmcp`"
+   the parsers do not. The crate is not a leaf, since it depends on `tn-observability` and
+   `tn-mcp-security`, but it has no domain dependency, and that is the property being
+   protected. A domain dependency would make "domain logic must not depend on `rmcp`"
    unenforceable, because the glue crate would itself be domain code. Both permitted edges
    go to leaves that know nothing about a portal: counters, and limits.
-2. **Only `tn-http` performs outbound network I/O.** Certificate trust, retry policy, rate
-   limiting and the host allowlist are decided once. A client crate reaching for `reqwest`
-   directly has bypassed all four. (`tn-mcp-remote` *listens*, which is the other
+2. Only `tn-http` performs outbound network I/O. Certificate trust, retry policy, rate
+   limiting and the host allowlist are decided once, and a client crate that reaches for
+   `reqwest` directly bypasses all four. `tn-mcp-remote` listens, which is the other
    direction, and does not fetch. Three crates list `reqwest` as a dev-dependency for live
-   tests that need a client with none of that policy.)
-3. **Two crates write to disk: `tn-cache` and `tn-observability`.** `tn-cache` stores
-   fetched answers; `tn-observability` writes the drift baseline
+   tests that need a client with none of that policy.
+3. Two crates write to disk: `tn-cache` and `tn-observability`. `tn-cache` stores fetched
+   answers; `tn-observability` writes the drift baseline
    (`crates/tn-observability/src/drift.rs`). Release tooling writes to `dist/`, which is not
    committed and is outside the crate graph.
-4. **Nothing depends on `servers/`.** Anything two binaries need moves down into a crate;
-   that is how `tn-ckan-server` came to exist, and it is why five binaries are about 20
-   lines long. Note the distinction from the crate *named* `tn-ckan-server`, which lives in
-   `crates/` precisely so that it can be depended upon — the rule is about the `servers/`
-   directory, not about the word "server".
-5. **No cycles**, including through features. `tn-http/mcp` enables `tn-mcp-common`, so
+4. Nothing depends on `servers/`. Anything two binaries need moves down into a crate, which
+   is why five binaries are about 20 lines long. The rule is about the `servers/` directory,
+   not about the word "server": the crate named `tn-ckan-server` lives in `crates/` so that
+   it can be depended upon.
+5. No cycles, including through features. `tn-http/mcp` enables `tn-mcp-common`, so
    `tn-mcp-common` must never depend on `tn-http`.
 
 ## The `mcp` feature, and why it exists
 
 `impl From<HttpError> for ToolFailure` has to live in the crate that owns one of the two
-types — the orphan rule allows nowhere else. Both placements have a cost:
+types, because the orphan rule allows nowhere else. Both placements have a cost:
 
-- in `tn-mcp-common`: the protocol-glue crate acquires HTTP and CKAN dependencies, and
-  rule 1 is gone;
-- in `tn-http` unconditionally: every consumer of an HTTP client compiles the MCP SDK.
+- in `tn-mcp-common`, the protocol-glue crate acquires HTTP and CKAN dependencies, and rule 1
+  is gone;
+- in `tn-http` unconditionally, every consumer of an HTTP client compiles the MCP SDK.
 
-So the mapping lives in the client crates behind an **optional `mcp` feature, off by
-default**. Servers turn it on. `tn-ckan-client/mcp` enables `tn-http/mcp` transitively, so
-the two mappings cannot be pulled in separately and drift apart.
+So the mapping lives in the client crates behind an optional `mcp` feature, off by default.
+Servers turn it on. `tn-ckan-client/mcp` enables `tn-http/mcp` transitively, so the two
+mappings cannot be pulled in separately and drift apart.
 
-The alternative — each of the eight binaries mapping transport errors to tool errors
-itself — is exactly the drift the shared crates exist to prevent, and it would be
-invisible: a portal outage misclassified as a *protocol* error still compiles, still
-returns, and merely stops the model from ever learning the portal is down.
+The alternative is for each of the eight binaries to map transport errors to tool errors
+itself. That is the drift the shared crates exist to prevent, and it would be invisible: a
+portal outage misclassified as a protocol error still compiles and returns, and stops the
+model from ever learning the portal is down.
 
-CI builds, lints and documents the workspace with `--all-features`, which turns the
-feature on. To check `tn-http` and `tn-ckan-client` with the feature alone:
+CI builds, lints and documents the workspace with `--all-features`, which turns the feature
+on. To check `tn-http` and `tn-ckan-client` with the feature alone:
 
 ```sh
 cargo check -p tn-http -p tn-ckan-client --features mcp
@@ -101,21 +99,19 @@ cargo check -p tn-http -p tn-ckan-client --features mcp
 
 ## Third-party dependencies
 
-Kept deliberately small; every addition is a supply-chain decision, gated by `cargo-deny`
-and `cargo-audit` and recorded in the SBOM.
+The set is kept small. Every addition is a supply-chain decision, gated by `cargo-deny` and
+`cargo-audit` and recorded in the SBOM. Three absences look like omissions and are choices:
 
-Three choices worth recording because they look like omissions:
-
-- **No cache crate.** `moka` offers TTL and async eviction, but not the complete/partial
-  distinction or the single-owner disk lock — the parts that carry the design. The
-  remainder is small enough that the dependency would buy nothing.
-- **No date library.** `tn-mcp-common` formats one RFC 3339 field, using Hinnant's
-  `civil_from_days`, pinned by tests against known dates including a leap day and a
-  year boundary.
-- **No web framework.** `tn-mcp-remote` uses hyper and hyper-util directly rather than
-  axum. `StreamableHttpService` is already a tower `Service`; a framework would add a
+- There is no cache crate. `moka` offers TTL and async eviction, but not the
+  complete/partial distinction or the single-owner disk lock, which are the parts that
+  carry the design. The remainder is small enough that the dependency would buy nothing.
+- There is no date library. `tn-mcp-common` formats one RFC 3339 field, using Hinnant's
+  `civil_from_days`, pinned by tests against known dates including a leap day and a year
+  boundary.
+- There is no web framework. `tn-mcp-remote` uses hyper and hyper-util directly rather than
+  axum. `StreamableHttpService` is already a tower `Service`, and a framework would add a
   router for three routes (`/mcp`, `/healthz`, `/readyz`).
 
-`rustls-pemfile` was removed in `39f6f10` after RUSTSEC-2025-0134 marked it unmaintained;
-its functionality is in `rustls-pki-types`, which was already in the tree. Removing a
-dependency is the preferred way to fix an advisory.
+`rustls-pemfile` is not a dependency: RUSTSEC-2025-0134 marked it unmaintained, and its
+functionality is in `rustls-pki-types`, which was already in the tree. Removing a dependency
+is the preferred way to fix an advisory.

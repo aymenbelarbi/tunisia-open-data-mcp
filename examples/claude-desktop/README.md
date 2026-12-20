@@ -1,5 +1,10 @@
 # Claude Desktop
 
+To connect Claude Desktop, merge [`config.json`](config.json) into Claude Desktop's
+configuration file and restart it. This page says where that file is on each operating
+system, how to set a variable or add more servers, and what to check when the tools do not
+appear.
+
 ## Where the file goes
 
 | Platform | Path |
@@ -9,9 +14,11 @@
 | Linux | `~/.config/Claude/claude_desktop_config.json` |
 
 Merge [`config.json`](config.json) into that file. If the file does not exist, create it
-with the content of `config.json`. If you already have `mcpServers`, add the entry; do not
-replace the object. Then **restart Claude Desktop**: the file is read once at startup, so an
-edit without a restart looks like a broken install.
+with the content of `config.json`. If you already have `mcpServers`, add the entry inside it;
+do not replace the object.
+
+Then restart Claude Desktop. **The file is read once at startup**, so an edit without a
+restart looks like a broken install.
 
 On Windows use a full path with escaped backslashes:
 `"C:\\Program Files\\tn-gov-data-mcp\\tn-opendata-mcp.exe"`.
@@ -31,15 +38,17 @@ None is required. To set one, add an `env` object to the entry:
 }
 ```
 
-The variables and their defaults are in the
-[top-level README](../../README.md#configuration). Do **not** set `TN_MCP_TRANSPORT=http`
-here: Claude Desktop starts the server and talks to it over stdin and stdout, and remote
-mode would leave it with nothing to talk to.
+The variables a desktop user is most likely to need are in the
+[top-level README](../../README.md#configuration); every variable, with its default, is in
+[`DEPLOYMENT.md`](../../docs/04-ops-reference/DEPLOYMENT.md#environment).
+
+Do not set `TN_MCP_TRANSPORT=http` here. Claude Desktop starts the server and talks to it
+over stdin and stdout, and remote mode would leave it with nothing to talk to.
 
 ## Adding more servers
 
-Each is a separate entry. The statistics, environment and interior servers cover sources the
-CKAN portals do not:
+Each server is a separate entry. The statistics, environment and interior servers cover
+sources the CKAN portals do not:
 
 ```json
 {
@@ -52,9 +61,9 @@ CKAN portals do not:
 }
 ```
 
-## If it does not appear
+## What to check when the tools do not appear
 
-1. Run the program in a terminal. It prints a startup line to **stderr** and then waits for
+1. Run the program in a terminal. It prints a startup line to stderr and then waits for
    JSON-RPC on stdin. That is correct.
 2. Check that the path in the configuration is absolute and that the file is executable.
 3. macOS Gatekeeper may quarantine a downloaded binary:
@@ -65,11 +74,12 @@ A server that starts while every portal is unreachable is working as designed:
 `list_portals` says which are down and why. More symptoms are in the
 [top-level README](../../README.md#when-something-goes-wrong).
 
-## What is and is not known
+## What has not been checked
 
 The file locations above were written from the vendor's description of its configuration
-file and were not re-read from the vendor's documentation on a recorded date, and this
-configuration has not been run in the client: the
-[client verification log](../../docs/07-reference/CLIENT-VERIFICATION.md#claude-desktop) records
-no run. If a path here is wrong for your version, the vendor's documentation wins; tell us
-which version and what you found.
+file. They were not re-read from the vendor's documentation on a recorded date.
+
+This configuration has not been run in the client: the
+[client verification log](../../docs/07-reference/CLIENT-VERIFICATION.md#claude-desktop)
+records no run. If a path here is wrong for your version, the vendor's documentation wins;
+[open an issue](../../../../issues) that names your version and what you found.

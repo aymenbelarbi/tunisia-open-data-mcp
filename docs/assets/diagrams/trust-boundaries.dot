@@ -1,0 +1,22 @@
+// title: The five trust boundaries of a server
+// alt: A request crosses boundary 1 from the client to the server edge, where authentication, rate limits and caps apply in remote mode. Boundary 2 leads from the edge to tool dispatch, which applies admission, a deadline, a scrub and a byte ceiling. Boundary 3 leads from dispatch to the portals, through the host allowlist. Boundary 4 leads from dispatch to the private disk cache. Boundary 5 returns the result to the client after it is sanitised and wrapped in an envelope.
+digraph trust_boundaries {
+  // @style
+  rankdir=LR;
+  ranksep="0.5";
+  nodesep="0.3";
+
+  client   [kind=actor label=<<B>Client</B><BR/><small>the model host</small>>];
+  srvedge [kind=step label=<<B>Server edge</B><BR/><small>authentication, rate limits,<BR/>caps (remote mode)</small>>];
+  dispatch [kind=step label=<<B>Tool dispatch</B><BR/><small>admission, deadline,<BR/>scrub, byte ceiling</small>>];
+  portals  [kind=portal label=<<B>Portals</B><BR/><small>host allowlist,<BR/>TLS</small>>];
+  cache    [kind=store label=<<B>Disk cache</B><BR/><small>private directory</small>>];
+  result   [kind=step label=<<B>Result</B><BR/><small>sanitised, in an envelope</small>>];
+
+  client -> srvedge [label="1"];
+  srvedge -> dispatch [label="2"];
+  dispatch -> portals [label="3"];
+  dispatch -> cache [label="4"];
+  dispatch -> result;
+  result -> client [label="5" kind=back];
+}

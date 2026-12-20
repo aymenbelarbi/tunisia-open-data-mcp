@@ -1,0 +1,35 @@
+// title: Four server implementations behind eight programs
+// alt: Each of the eight programs is served by one of four server implementations. The bundled tn-opendata-mcp and the four single-portal programs are served by tn-ckan-server. tn-ins-mcp is served by the server in tn-ins-client. tn-interieur-mcp and tn-environnement-mcp are served by two servers in tn-html-crawl. All four share the same dispatch, result envelope and transport entry point, and all reach a portal only through the tn-http client.
+digraph server_implementations {
+  // @style
+  rankdir=TB;
+  ranksep="0.4";
+  nodesep="0.2";
+
+  subgraph cluster_programs { kind=group label="Programs"; margin="10";
+    opendata [kind=program label=<<code>tn-opendata-mcp</code><BR/><small>and four<BR/>single-portal programs</small>>];
+    ins      [kind=program label=<<code>tn-ins-mcp</code>>];
+    interior [kind=program label=<<code>tn-interieur-mcp</code>>];
+    env      [kind=program label=<<code>tn-environnement-<BR/>mcp</code>>];
+  }
+
+  subgraph cluster_impl { kind=group label="Server implementations"; margin="10";
+    ckan   [kind=step label=<<code>tn-ckan-server</code><BR/><small>one spreadsheet cache</small>>];
+    insi   [kind=step label=<<code>tn-ins-client</code><BR/>server<BR/><small>catalogue and<BR/>dimension caches</small>>];
+    crawli [kind=step label=<<code>tn-html-crawl</code><BR/>interior server<BR/><small>dataset index,<BR/>page cache</small>>];
+    crawle [kind=step label=<<code>tn-html-crawl</code><BR/>environment server<BR/><small>workbook list,<BR/>parsed workbooks</small>>];
+  }
+
+  subgraph cluster_shared { kind=group label="Shared by all"; margin="10";
+    common [kind=step label=<<code>tn-mcp-common</code><BR/><small>dispatch, envelope,<BR/>caveats, errors</small>>];
+    remote [kind=step label=<<code>tn_mcp_remote::run</code><BR/><small>stdio or Streamable HTTP</small>>];
+    http   [kind=step label=<<code>tn-http</code><BR/><small>allowlist, TLS, rate, retry</small>>];
+  }
+
+  portals [kind=portal label=<<B>Portals</B>>];
+
+  opendata -> ckan; ins -> insi; interior -> crawli; env -> crawle;
+  ckan -> common; insi -> common; crawli -> common; crawle -> common;
+  { rank=same; common; remote; http; }
+  http -> portals;
+}

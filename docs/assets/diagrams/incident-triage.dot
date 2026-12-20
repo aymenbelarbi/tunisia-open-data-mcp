@@ -1,0 +1,25 @@
+// title: First response to a server that misbehaves
+// alt: Identify the portal and the tool from the structured logs, then reproduce with a smoke test. If the incident is a security incident, stop and contain it first. Otherwise, if the symptom is in the known-limitations list, it is expected and the server's retry handles it. Otherwise, if the smoke test shows the portal changed, treat it as portal drift: fail closed for the surface, update the evidence, then the code. If the portal did not change, the fault is in the code: fix it and add a regression test.
+digraph incident_triage {
+  // @style
+  rankdir=TB;
+  nodesep="0.3";
+
+  logs    [kind=step label=<<B>Identify the portal and the tool</B><BR/><small>from the structured logs</small>>];
+  smoke   [kind=step label=<<B>Reproduce with a smoke test</B>>];
+  q_sec   [kind=decision label=<Is it a security incident?>];
+  sec     [kind=stop label=<<B>Stop: contain first</B><BR/><small>Security incidents</small>>];
+  q_known [kind=decision label=<Is it in the<BR/>known-limitations list?>];
+  known   [kind=ok label=<<B>Expected</B><BR/><small>handled by retry</small>>];
+  q_drift [kind=decision label=<Did the portal change?>];
+  drift   [kind=step label=<<B>Portal drift</B><BR/><small>fail closed, update the evidence,<BR/>then the code</small>>];
+  code    [kind=step label=<<B>Fault in our code</B><BR/><small>fix it, add a regression test</small>>];
+
+  logs -> smoke -> q_sec;
+  q_sec -> sec [label="yes" kind=no];
+  q_sec -> q_known [label="no"];
+  q_known -> known [label="yes"];
+  q_known -> q_drift [label="no"];
+  q_drift -> drift [label="yes"];
+  q_drift -> code [label="no"];
+}

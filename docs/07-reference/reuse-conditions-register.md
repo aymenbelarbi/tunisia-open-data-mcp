@@ -1,11 +1,13 @@
 # Reuse-conditions register
 
-The register records **what each publisher states** about reuse of its data. It does not
-say what is permitted. No legal conclusion is drawn here or anywhere in the code; every
-entry is `unreviewed`, and anything that depends on reading a licence, a copyright notice or
-a placeholder licence value needs a qualified legal reviewer (ADR-0004, issue #118).
+The register records what each publisher states about reuse of its data, for a reviewer who
+checks a statement against where it was read. It does not say what is permitted. No legal
+conclusion is drawn here or anywhere in the code. Every entry is `unreviewed`, and anything that
+depends on reading a licence, a copyright notice or a placeholder licence value needs a
+qualified legal reviewer (ADR-0004; the review is item OA-07 of
+[`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-07-qualified-review-of-each-sources-reuse-terms-then-the-instruments-table)).
 
-## Where it is
+## Where the register lives
 
 - File: [`crates/tn-mcp-common/data/reuse-conditions.json`](../../crates/tn-mcp-common/data/reuse-conditions.json),
   compiled into `tn-mcp-common` and read through `tn_mcp_common::terms::register()`.
@@ -32,38 +34,51 @@ a placeholder licence value needs a qualified legal reviewer (ADR-0004, issue #1
 
 ## What the test checks
 
-`terms_register.rs` fails when a served source (the four CKAN portals plus INS, Interior and
-Environment) or a host in either allowlist (`tn_http::api_hosts`, `tn_http::resource_hosts`)
-has no entry, when an entry names a source that is not served (as its id or in `source`),
-when an id appears twice or a `kind` is not one of the three, when an entry covers no host,
-has no ISO date in `updated_on`, or has empty `stated_terms` or `observed_in`, and when an
-entry is `cleared` or `blocked` without a reviewer role and date. A second test fails while
-any entry is not `unreviewed`, so the first review has to change it on purpose.
+`terms_register.rs` fails in these cases:
 
-## Keeping it current
+- A served source (the four CKAN portals plus INS, Interior and Environment) or a host in
+  either allowlist (`tn_http::api_hosts`, `tn_http::resource_hosts`) has no entry.
+- An entry names a source that is not served, as its id or in `source`.
+- An id appears twice, or a `kind` is not one of the three.
+- An entry covers no host, has no ISO date in `updated_on`, or has empty `stated_terms` or
+  `observed_in`.
+- An entry is `cleared` or `blocked` without a reviewer role and date.
+
+A second test fails while any entry is not `unreviewed`, so the first review has to change it on
+purpose.
+
+## Keeping the register current
 
 Portals change their terms without notice. When a portal's terms page or a record's licence
-changes, edit the entry, set `updated_on`, and say in `observed_in` where it was read. When a
-host is added to an allowlist, add its entry in the same change; the test fails otherwise.
-When a legal review concludes, record the status, role and date in the entry and the
+changes, edit the entry, set `updated_on`, and say in `observed_in` where it was read.
+
+When a host is added to an allowlist, add its entry in the same change. The test fails
+otherwise. When a legal review concludes, record the status, role and date in the entry and the
 conclusion in the legal decision record, not in code comments.
 
-## Known gaps
+## What the register does not establish
 
 The register is built from one sample record per portal and from page footers recorded in
-fixtures, so the spread of licences across datasets is not established. The INS terms page
-was not read. Transport is unreachable since 2026-10-12, so its entry rests on a recorded
-sample. No allowlisted host entry (the transport download hosts, the municipal and
-procurement hosts, `registre.data.gov.tn`) has terms read.
+fixtures, so the spread of licences across datasets is not established. The INS terms page was
+not read. Transport has been unreachable since 2026-10-12, so its entry rests on a recorded
+sample. No allowlisted host entry has terms read: the transport download hosts, the municipal
+and procurement hosts and `registre.data.gov.tn` all lack them.
 
-## How results use it
+## How results use the register
 
-`tn_mcp_common::terms::SourceTerms::for_portal` reads the entry whose id is the portal id and
-puts its id and review status into `source.terms` of every result, and into the `terms` of
-each `search` hit and of `fetch` metadata. A result that merges sources lists every
-contributing entry in `terms_refs` (`with_contributing`) and sets `derived` when this
-product joined, reshaped or calculated it. For a `source`-scope entry
-(Interior, Environment) it also supplies the producer and the licence as the register
-holds them; for INS, whose terms page was not read (`none` scope), it supplies the producer
-and a `null` licence, because "no licence stated" would claim something nobody established;
-for a `per_record` portal the tools read producer, licence and update date from the record. See [COMPATIBILITY.md](../01-program/COMPATIBILITY.md).
+`tn_mcp_common::terms::SourceTerms::for_portal` reads the entry whose id is the portal id. It
+puts the entry's id and review status into `source.terms` of every result, and into the `terms`
+of each `search` hit and of `fetch` metadata.
+
+A result that merges sources lists every contributing entry in `terms_refs`
+(`with_contributing`) and sets `derived` when this product joined, reshaped or calculated it.
+
+What else the result carries depends on the entry's `licence_scope`:
+
+- For a `source`-scope entry (Interior, Environment), the result also carries the producer and
+  the licence as the register holds them.
+- For INS, whose terms page was not read (`none` scope), the result carries the producer and a
+  `null` licence, because "no licence stated" would claim something nobody established.
+- For a `per_record` portal, the tools read producer, licence and update date from the record.
+
+See [COMPATIBILITY.md](../01-program/COMPATIBILITY.md).

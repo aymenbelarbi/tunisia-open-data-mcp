@@ -1,27 +1,82 @@
 # The parse worker: legacy XLS and PDF in a process of their own
 
-Status: implemented (#369); the ceiling is set from the measurement below (#370). Decision: [ADR-0009](decisions/ADR-0009-handling-untrusted-portal-content.md), decision 2.
+This document answers three questions for a contributor: why legacy XLS files and PDFs are
+parsed in a separate process, how that process is limited, and what the measurements say
+about the limits. The memory ceiling is set from the measurement below (#370).
 
-## What it does
+Status: implemented (#369). Decision:
+[ADR-0009](decisions/ADR-0009-handling-untrusted-portal-content.md), decision 2.
 
-A legacy XLS workbook and a PDF are read by calamine, lopdf and pdf-extract. The guards in `crates/tn-tabular` model what those parsers will allocate, but a model is an estimate, a thread cannot be killed, and a failed allocation aborts the whole process. So these two formats are parsed by the same executable run again in a hidden worker mode (`crates/tn-tabular/src/isolation.rs`):
+![The server process starts its own executable in worker mode, sends one request on its standard input and reads one JSON answer from its standard output. If the worker runs too long, holds too much memory, writes too much or dies without an answer, the server kills it and the call fails with budget_exceeded.](../assets/diagrams/parse-worker.svg)
 
-1. The server binary (the five CKAN binaries, through `tn_ckan_server::run_binary`) calls `run_worker_if_requested` before anything else and `enable_worker_isolation` after it.
-2. For an XLS file or a PDF the parent starts `<its own executable> --tn-parse-worker`, writes one request to the child's standard input (a length-prefixed JSON header with the format, the sheet or first page and the ingest limits, then the file's bytes) and reads one JSON answer from its standard output: the table, the page text, or a refusal already put in the words the model reads.
-3. The parent kills the child, and the call fails with `budget_exceeded`, when it runs past 28 seconds (two inside the 30-second parse deadline of `tn_mcp_common::off_the_workers`, so the kill comes before an abandonment), when its resident memory passes 512 MiB, when it writes more than twice the text budget, or when it dies without an answer (an aborted allocation, a stack overflow). The slot is freed when the closure returns, so nothing is left abandoned.
-4. XLSX, CSV, TSV, the statistics XML and the HTML pages stay in-process. Their cost is measured below and bounded by the in-process guards.
+## Why two formats run in a worker
 
-A refusal by the guards (a file past the text budget, a PDF with no text layer) reaches the caller with the same kind, message and suggestion as an in-process parse. A server that never calls `enable_worker_isolation` (a test, a library user) parses in-process as before.
+A legacy XLS workbook and a PDF are read by calamine, lopdf and pdf-extract. The guards in
+`crates/tn-tabular` model what those parsers will allocate, but a model is an estimate, a
+thread cannot be killed, and a failed allocation aborts the whole process. So the same
+executable runs again in a hidden worker mode (`crates/tn-tabular/src/isolation.rs`) and
+parses these two formats there.
 
-No `unsafe` code and no new crate. The memory reader is `/proc/<pid>/status` on Linux (the kernel's high-water mark, so a spike between two polls is still seen), `ps -o rss=` on macOS and `tasklist` on Windows, polled every 10 ms. The macOS and Windows readers were written from the tools' documented output and are not exercised by the repository's checks, which run on Linux; if a platform gives no reading the time limit and the output cap still apply and a warning is logged. ADR-0009's fallback (both formats off by default) applies only if that proves unworkable there.
+XLSX, CSV, TSV, the statistics XML and the HTML pages stay in-process. Their cost is
+measured below and bounded by the in-process guards.
 
-What it does not promise: the ceiling is polled, not enforced by the kernel, so an allocation that outruns one poll can overshoot before the kill; the in-process guards still bound what a file may ask for. Operators see a second short-lived process of the same name while a legacy XLS or a PDF is read.
+## How a call runs
+
+1. The server binary (the five CKAN binaries, through `tn_ckan_server::run_binary`) calls
+   `run_worker_if_requested` before anything else and `enable_worker_isolation` after it.
+2. For an XLS file or a PDF the parent starts `<its own executable> --tn-parse-worker`. It
+   writes one request to the child's standard input: a length-prefixed JSON header with the
+   format, the sheet or first page and the ingest limits, then the file's bytes. It reads one
+   JSON answer from the child's standard output: the table, the page text, or a refusal
+   already put in the words the model reads.
+3. The parent kills the child, and the call fails with `budget_exceeded`, when it runs past
+   28 seconds (two inside the 30-second parse deadline of `tn_mcp_common::off_the_workers`,
+   so the kill comes before an abandonment), when its resident memory passes 512 MiB, when it
+   writes more than twice the text budget, or when it dies without an answer (an aborted
+   allocation, a stack overflow). The slot is freed when the closure returns, so nothing is
+   left abandoned.
+
+A refusal by the guards (a file past the text budget, a PDF with no text layer) reaches the
+caller with the same kind, message and suggestion as an in-process parse. A server that
+never calls `enable_worker_isolation` (a test, a library user) parses in-process.
+
+## What the worker needs and does not promise
+
+The implementation has no `unsafe` code and no new crate. The memory reader is
+`/proc/<pid>/status` on Linux (the kernel's high-water mark, so a spike between two polls is
+still seen), `ps -o rss=` on macOS and `tasklist` on Windows, polled every 10 ms. The macOS
+and Windows readers were written from the tools' documented output and are not exercised by
+the repository's checks, which run on Linux. If a platform gives no reading, the time limit
+and the output cap still apply and a warning is logged. ADR-0009's fallback (both formats
+off by default) applies only if that proves unworkable there.
+
+The ceiling is polled, not enforced by the kernel, so an allocation that outruns one poll
+can overshoot before the kill; the in-process guards still bound what a file may ask for.
+Operators see a second short-lived process of the same name while a legacy XLS or a PDF is
+read.
 
 ## Measurement (#370)
 
-Recorded fixtures and files generated in the tests only; no portal was contacted. Debug build, Linux, 4 cores, 2026-12-19. Memory is the worker's peak resident size; times include starting the process. A worker that finishes within one poll (10 ms) is never read, and the test prints its peak as 0 MiB; the small peaks of the three fastest refusals below were read on slower runs. Reproduce with `cargo test -p tn-ckan-server --test worker_isolation -- --nocapture` and `cargo test -p tn-ins-client --test xml_cost -- --nocapture`; the generators are in `crates/tn-tabular/tests/common/` and the cases in `crates/tn-ckan-server/tests/worker_isolation.rs` and `crates/tn-ins-client/tests/xml_cost.rs`.
+The inputs are recorded fixtures and files generated in the tests; no portal was contacted.
+The build is a debug build on Linux with 4 cores, measured on 2026-12-19. Memory is the
+worker's peak resident size; times include starting the process. A worker that finishes
+within one poll (10 ms) is never read, and the test prints its peak as 0 MiB; the small
+peaks of the three fastest refusals below were read on slower runs.
 
-Start-up cost: a worker at rest holds about 7 MiB resident, and starting one and parsing the 779-byte PDF fixture took about 15 ms on average over 20 runs. That is the price of every legacy XLS or PDF read, on top of a download of at least a few hundred milliseconds.
+Reproduce the measurements with these two commands:
+
+```sh
+cargo test -p tn-ckan-server --test worker_isolation -- --nocapture
+cargo test -p tn-ins-client --test xml_cost -- --nocapture
+```
+
+The generators are in `crates/tn-tabular/tests/common/` and the cases are in
+`crates/tn-ckan-server/tests/worker_isolation.rs` and
+`crates/tn-ins-client/tests/xml_cost.rs`.
+
+Start-up cost: a worker at rest holds about 7 MiB resident, and starting one and parsing the
+779-byte PDF fixture took about 15 ms on average over 20 runs. That is the price of every
+legacy XLS or PDF read, on top of a download of at least a few hundred milliseconds.
 
 | Input (in a worker) | File bytes | Outcome | Peak MiB | Seconds |
 |---|---|---|---|---|
@@ -32,7 +87,8 @@ Start-up cost: a worker at rest holds about 7 MiB resident, and starting one and
 | PDF, one page of 300,000 drawing operations (about 190 MB parsed), no text | 9,210 | refused, no text layer | 175 | 0.95 |
 | PDF, a font map of 20,000 characters per code and 100,000 glyphs (the CR-010 shape) | 80,839 | refused, font map destination | 10 | 0.02 |
 
-In-process, the statistics XML (the parse stays in the server process; each case in a process of its own, the peak includes the body held in memory):
+The statistics XML stays in the server process. Each case below runs in a process of its
+own, and the peak includes the body held in memory:
 
 | Input | Body bytes | Outcome | Peak MiB | Seconds |
 |---|---|---|---|---|
@@ -41,14 +97,33 @@ In-process, the statistics XML (the parse stays in the server process; each case
 | 100,000 flat elements, the most accepted | 2,700,047 | read | 34 | 1.06 |
 | Flat elements to the 32 MiB response cap | 33,554,459 | refused at the element cap | 66 | 0.87 |
 
-Every file of the CR-006, CR-007 and CR-010 shapes ends as a refusal in under 300 MiB, in a worker or in-process. The files the guards let through peak at 263 MiB (XLS) and 175 MiB (PDF page) at the extremes the guards admit; the PDF specification, the largest real document measured on 2026-12-07 (22 MB), took 268 MB to parse (`crates/tn-tabular/src/limits.rs`).
+Every file of the CR-006, CR-007 and CR-010 shapes ends as a refusal in under 300 MiB, in a
+worker or in-process. The files the guards let through peak at 263 MiB (XLS) and 175 MiB
+(PDF page) at the extremes the guards admit; the PDF specification, the largest real
+document measured on 2026-12-07 (22 MB), took 268 MB to parse
+(`crates/tn-tabular/src/limits.rs`).
 
 ## The ceiling
 
-**512 MiB** (`MEMORY_CEILING_BYTES`). It is about twice the worst guard-passing XLS measured here (263 MiB) and the real 22 MB specification (268 MB), so no file the guards accept is killed, and half of the parsed-bytes budget (`IngestLimits::max_parsed_bytes`, 1 GiB), which ADR-0009 sets as the most it may be. A file the guards model above 512 MiB but accept is killed and fails with `budget_exceeded`; no real document measured came near it. Reconsider if a real portal file is refused for memory: raise the constant towards the 1 GiB budget and record the file.
+The ceiling is **512 MiB** (`MEMORY_CEILING_BYTES`). That is about twice the worst
+guard-passing XLS measured here (263 MiB) and the real 22 MB specification (268 MB), so no
+file the guards accept is killed. It is also half of the parsed-bytes budget
+(`IngestLimits::max_parsed_bytes`, 1 GiB), which ADR-0009 sets as the most it may be. A file
+the guards model above 512 MiB but accept is killed and fails with `budget_exceeded`; no
+real document measured came near it.
 
-The run limit and the ceiling are values in `isolation.rs`; the tests run workers under tighter limits through `enable_worker_isolation_with`.
+Reconsider if a real portal file is refused for memory: raise the constant towards the 1 GiB
+budget and record the file.
+
+The run limit and the ceiling are values in `isolation.rs`; the tests run workers under
+tighter limits through `enable_worker_isolation_with`.
 
 ## Resources published only as XLS or PDF
 
-The national catalogue lists 492 XLS and 419 PDF resources of 5,157 ([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md)); they are the files this worker serves. The recorded fixtures in the repository hold one PDF (`fixtures/pdf/rapport_minimal_2026-12-18.pdf`) and no XLS, so a list of resources that exist in no other format cannot be derived from them here; that needs the live catalogue, which this work does not contact.
+The national catalogue lists 492 XLS and 419 PDF resources of 5,157
+([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md)); they are the files
+this
+worker serves. The recorded fixtures in the repository hold one PDF
+(`fixtures/pdf/rapport_minimal_2026-12-18.pdf`) and no XLS, so a list of resources that
+exist in no other format cannot be derived from them here. That needs the live catalogue, which
+this work does not contact.
