@@ -161,7 +161,7 @@ smoke_one() {
   local bin="$1" out="$WORK/smoke.out" err="$WORK/smoke.err" rc runner=()
   [ -z "${2:-}" ] || runner=("$2")
   { printf '%s\n%s\n%s\n' "$INIT" "$INITIALIZED" "$LIST"; sleep 2; } \
-    | isolate timeout 60 "${runner[@]}" "$bin" > "$out" 2> "$err"
+    | isolate timeout 60 ${runner[@]+"${runner[@]}"} "$bin" > "$out" 2> "$err"
   rc=${PIPESTATUS[1]}
   if [ "$rc" -eq 126 ] || grep -q "Exec format error" "$err"; then
     echo "cannot run on this host (another architecture or no loader)" >&2
