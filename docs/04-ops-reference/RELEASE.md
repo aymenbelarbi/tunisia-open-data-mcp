@@ -46,9 +46,11 @@ What the local route produces for a version is listed, with what it does not pro
 [release-local.md](../06-runbooks/release-local.md#what-this-route-produces-and-what-it-does-not).
 In short: one archive per target that was built and smoke-tested on the release machine,
 `SHA256SUMS` with one `.sha256` per archive, a merged CycloneDX software bill of materials
-(`sbom/workspace.cdx.json`), the release notes and `release-manifest.txt`. Every release so far
-has one archive, Linux x86_64 (musl). Linux ARM is built on an ARM machine and none has one yet;
-macOS and Windows build from source. There are no build-provenance attestations and no
+(`sbom/workspace.cdx.json`), the release notes and `release-manifest.txt`. Releases up to 1.7.0
+have one archive, Linux x86_64 (musl). The route builds the Linux ARM archive when `cargo-zigbuild`
+and a zig are installed, and runs the programs under `qemu-user-static`; without them it says on
+the terminal and in the manifest that no ARM archive was built, and the run stays releasable
+([how to get the tools](../06-runbooks/release-local.md#the-linux-arm-archive)). macOS and Windows build from source. There are no build-provenance attestations and no
 container image. From 1.6.0 the local route also packs the four servers as MCP Bundles, one
 `.mcpb` file each, from the programs it has just smoke-tested ([BUNDLES.md](BUNDLES.md)).
 

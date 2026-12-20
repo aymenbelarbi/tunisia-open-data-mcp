@@ -62,8 +62,21 @@ esac
 NAME="tn-gov-data-mcp-${VERSION}-${TARGET}"
 STAGE="${OUTDIR}/${NAME}"
 
-echo "==> Building ${#BINARIES[@]} binaries for ${TARGET}"
-cargo build --release --locked --target "$TARGET" \
+# shellcheck source=zig-tools.sh
+. "$(dirname "${BASH_SOURCE[0]}")/zig-tools.sh"
+BUILD=(cargo build)
+if needs_zig_build "$TARGET"; then
+  # Linux ARM from another architecture: zig is the C compiler and linker.
+  if zig_tools_check; then
+    BUILD=(cargo zigbuild)
+  else
+    echo "error: ${TARGET} cannot be built on this machine: ${ZIG_TOOLS_MISSING} not found" >&2
+    exit 1
+  fi
+fi
+
+echo "==> Building ${#BINARIES[@]} binaries for ${TARGET} with: ${BUILD[*]}"
+"${BUILD[@]}" --release --locked --target "$TARGET" \
   $(printf -- '--bin %s ' "${BINARIES[@]}")
 
 echo "==> Staging"
@@ -94,6 +107,9 @@ cp crates/tn-ckan-server/widget/THIRD-PARTY-NOTICES.txt "$STAGE/"
 "$(dirname "${BASH_SOURCE[0]}")/readme-for-archive.sh" "$VERSION" > "$STAGE/README.md"
 cp docs/04-ops-reference/DEPLOYMENT.md "$STAGE/"
 cp -r examples "$STAGE/examples"
+# The archive README embeds these images by the path docs/assets/diagrams/<name>.svg.
+mkdir -p "$STAGE/docs/assets/diagrams"
+cp docs/assets/diagrams/*.svg "$STAGE/docs/assets/diagrams/"
 
 echo "==> Archiving"
 mkdir -p "$OUTDIR"

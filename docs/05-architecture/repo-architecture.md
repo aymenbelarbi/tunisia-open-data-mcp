@@ -8,7 +8,7 @@ they disagree, the tree is right and this file is a bug. Regenerate from
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-22 scripts, 8 workflows, 85 conformance suites.
+23 scripts, 8 workflows, 86 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -247,6 +247,7 @@ tests/
         ├── readme_licence.rs
         ├── recon_entry_template.rs
         ├── recorded_answers.rs
+        ├── release_arm.rs
         ├── release_local.rs
         ├── release_programs.rs
         ├── release_tag.rs
@@ -347,6 +348,7 @@ is nothing to record. (It works upstream as of 2026-08-17; the refusal is ours.)
 | `stamp-resource-map.sh` | Re-check a pinned resource map against its live portal, and date it if it holds. (TOOL-26) |
 | `survey-portal.sh` | Survey a CKAN portal's DataStore schemas over curl. |
 | `write-release-notes.sh` | Write the release notes for a version into a folder, in a size a release page accepts. |
+| `zig-tools.sh` | Find the two tools that build the Linux ARM programs on a machine of another |
 <!-- derived-scripts:end -->
 
 Resource-map *validation* is a live test
