@@ -114,8 +114,9 @@ server:
 
 A client that offers only an OAuth sign-in cannot connect: it is not a v1 target.
 
-Which hosted clients let you set a static header at all was read from two vendors' pages on
-2026-12-19 (Claude: yes; ChatGPT: unclear) and not read for the rest; see
+Which hosted clients let you set a static header at all was read from vendors' pages on
+2026-12-19 and 2026-12-20 (Claude and Mistral: yes; ChatGPT, Copilot Studio and Perplexity:
+unclear; Gemini Enterprise: not established) and not read for the rest; see
 [`HOSTED-CLIENT-CREDENTIALS.md`](../../docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md).
 
 No hosted client has been run against this server; the
