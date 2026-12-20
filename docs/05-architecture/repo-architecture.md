@@ -47,6 +47,8 @@ There is no `output/` directory. Release artifacts are produced into `dist/` by
 
 ## 3. Functional layers
 
+![The server binaries depend on four crates: tn-ckan-server, tn-ins-client, tn-html-crawl and tn-mcp-remote. Those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.](../assets/diagrams/crate-layers.svg)
+
 | Layer | Holds | Crates |
 |---|---|---|
 | A — Foundation | Protocol glue, HTTP, security, cache, observability | `tn-mcp-common`, `tn-http`, `tn-mcp-security`, `tn-cache`, `tn-observability`, `tn-mcp-remote` |

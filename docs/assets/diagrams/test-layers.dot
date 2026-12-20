@@ -1,0 +1,31 @@
+// title: Which tests run when
+// alt: Five kinds of test run on every commit and need no network: unit tests of domain logic and parsers, contract tests on recorded fixtures, conformance tests of the MCP protocol shapes, failure-path tests and security negative tests. Integration tests read the live portals and run only when someone asks for them. Load is measured by an offline harness on recorded fixtures and is not asserted against a target.
+digraph test_layers {
+  // @style
+  rankdir=TB;
+  nodesep="0.3";
+  ranksep="0.25";
+
+  subgraph cluster_every {
+    kind=group; label="On every commit, with no network";
+    unit     [kind=step label=<<B>Unit tests</B><BR/><small>domain logic and parsers</small>>];
+    contract [kind=step label=<<B>Contract tests</B><BR/><small>recorded fixtures</small>>];
+    conform  [kind=step label=<<B>Conformance tests</B><BR/><small>MCP protocol shapes</small>>];
+    failure  [kind=step label=<<B>Failure-path tests</B><BR/><small>retries, a dead portal,<BR/>the remote limits</small>>];
+    negative [kind=step label=<<B>Security negative tests</B><BR/><small>what must keep failing</small>>];
+    unit -> contract -> conform -> failure -> negative [style=invis];
+  }
+
+  subgraph cluster_asked {
+    kind=group; label="Only when asked";
+    live    [kind=step label=<<B>Integration tests</B><BR/><small>live portal behaviour</small>>];
+    portals [kind=portal label=<<B>The live portals</B>>];
+    live -> portals;
+  }
+
+  subgraph cluster_measured {
+    kind=group; label="Measured, not asserted against a target";
+    load [kind=step label=<<B>Load</B><BR/><small>an offline harness on recorded<BR/>fixtures: counts are exact,<BR/>timings are ranges</small>>];
+  }
+  portals -> load [style=invis];
+}

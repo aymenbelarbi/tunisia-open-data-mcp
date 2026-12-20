@@ -22,6 +22,8 @@ Decision record and finding, 2026-12-19. Owner: the Technical Lead. Issue #261.
 
 ## What the server does
 
+![You list the cubes with list_ins_cubes, then describe one with describe_ins_cube and find its indicators with search_ins_indicators. get_ins_observations first checks every dimension id against the cube's declared dimensions; an id the cube does not have is refused locally and nothing is sent. Otherwise it calls GetData. A result with values is returned with its attribution. An empty result triggers GetDataBorders, which tells a selection with no data at any period from a window that was wrong.](../assets/diagrams/ins-observation-path.svg)
+
 The server checks each answer against the request and adds a caveat instead of failing.
 After `GetData`, every observation is compared with the selection that was sent. The
 coordinate of each constrained dimension (indicator, region, `filters`) must be one of the

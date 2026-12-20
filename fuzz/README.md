@@ -20,6 +20,8 @@ These targets look for the next ones.
 
 ## What counts as a finding
 
+![An input that makes a target abort is a finding: a stack overflow, a failed allocation, memory past the limit or a run past the timeout. A panic inside this repository's code is a finding too. A panic inside a dependency is not a finding, because the servers already contain those and turn one into a tool error.](../docs/assets/diagrams/fuzz-finding.svg)
+
 An **abort**: a stack overflow, a failed allocation, memory past the limit, an input that
 runs past the timeout. Those end the server's process from any thread, and nothing in it
 can catch them.

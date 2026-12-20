@@ -186,7 +186,10 @@ BUNDLES_NOT_BUILT=()
 bundle_target() {
   local target="$1" unpack="$2" platform arch program bin name
   case "$target" in
-    *-linux-*) platform=linux ;;
+    x86_64-*-linux-*) platform=linux ;;
+    # The ARM programs are in the archive. No bundle is packed from them: say so here, in
+    # words, and do not start a packer that would have to run them.
+    *-linux-*) BUNDLES_NOT_BUILT+=("$target: no bundle is packed for this target; the Linux bundles are for Intel and AMD processors (docs/04-ops-reference/BUNDLES.md)"); return 0 ;;
     *-apple-darwin) platform=darwin ;;
     *) BUNDLES_NOT_BUILT+=("$target: bundles are packed for Linux and macOS targets only"); return 0 ;;
   esac

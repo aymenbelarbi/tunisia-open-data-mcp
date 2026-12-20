@@ -7,6 +7,8 @@ the cap on each. It describes current behaviour only. It does not decide which q
 operations the project should add; any change to them is the owner's decision
 ([ADR-0005](../05-architecture/decisions/ADR-0005-query-and-analytical-execution-model.md)).
 
+![The assistant starts with list_portals when it does not know where to look, then finds a dataset with search_tunisian_open_data and reads its description with get_dataset_metadata. If the portal keeps the rows in its database, query_tabular_dataset filters them there. Usually it does not, and the resource is a file: read_tabular_resource downloads and reads a spreadsheet or CSV file, and read_pdf_resource reads a PDF that has a text layer. Every result carries the data, its source, the terms the source states and the caveats.](../assets/diagrams/tool-sequence.svg)
+
 ## What no tool does
 
 There is no query language. Each tool family has its own typed arguments.

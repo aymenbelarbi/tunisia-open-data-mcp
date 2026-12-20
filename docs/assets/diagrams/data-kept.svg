@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:72103e09f6b36e2536a264e6a16e657b2f8dc59037a66817e3e3166094d8abf6" width="422pt" height="515pt"
+ viewBox="0.00 0.00 422.00 514.88" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">Where each kind of data goes</title>
+<desc id="d">Tool arguments go to the portal the tool names. Results go to the caller. Error reasons go to the caller and to the log. Log lines go to standard error, and so does one snapshot of the counters when the process stops; the operator decides where standard error is kept. Counters, bearer tokens and caches live in the memory of the process and are gone when it stops. The INS catalogue alone can also be kept in one directory on disk, when the operator sets TN_INS_CACHE_DIR.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 496.88)">
+<rect x="-17.50" y="-496.38" width="421.00" height="513.88" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M112,-478.88C112,-478.88 15,-478.88 15,-478.88 9,-478.88 3,-472.88 3,-466.88 3,-466.88 3,-454.88 3,-454.88 3,-448.88 9,-442.88 15,-442.88 15,-442.88 112,-442.88 112,-442.88 118,-442.88 124,-448.88 124,-454.88 124,-454.88 124,-466.88 124,-466.88 124,-472.88 118,-478.88 112,-478.88"/>
+<text text-anchor="start" x="22.5" y="-463.07" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Tool arguments</text>
+<text text-anchor="start" x="15" y="-453.68" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">search terms, identifiers</text>
+</g>
+<g id="node2" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M93.5,-406.88C93.5,-406.88 33.5,-406.88 33.5,-406.88 27.5,-406.88 21.5,-400.88 21.5,-394.88 21.5,-394.88 21.5,-382.88 21.5,-382.88 21.5,-376.88 27.5,-370.88 33.5,-370.88 33.5,-370.88 93.5,-370.88 93.5,-370.88 99.5,-370.88 105.5,-376.88 105.5,-382.88 105.5,-382.88 105.5,-394.88 105.5,-394.88 105.5,-400.88 99.5,-406.88 93.5,-406.88"/>
+<text text-anchor="start" x="43.5" y="-391.07" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Results</text>
+<text text-anchor="start" x="33.5" y="-381.68" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">rows, text, files</text>
+</g>
+<g id="node8" class="node">
+<path fill="#fff7ed" stroke="#d97706" stroke-width="1.2" d="M351.5,-439.88C351.5,-439.88 257.5,-439.88 257.5,-439.88 251.5,-439.88 245.5,-433.88 245.5,-427.88 245.5,-427.88 245.5,-415.88 245.5,-415.88 245.5,-409.88 251.5,-403.88 257.5,-403.88 257.5,-403.88 351.5,-403.88 351.5,-403.88 357.5,-403.88 363.5,-409.88 363.5,-415.88 363.5,-415.88 363.5,-427.88 363.5,-427.88 363.5,-433.88 357.5,-439.88 351.5,-439.88"/>
+<text text-anchor="start" x="277.5" y="-424.07" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">The portal</text>
+<text text-anchor="start" x="257.5" y="-414.68" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the one the tool names</text>
+</g>
+<g id="edge11" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M124.19,-451.13C158.93,-445.47 202.75,-438.31 238.38,-432.5"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="238.88,-434.9 245.39,-431.36 238.09,-430.07 238.88,-434.9"/>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M115,-334.88C115,-334.88 12,-334.88 12,-334.88 6,-334.88 0,-328.88 0,-322.88 0,-322.88 0,-310.88 0,-310.88 0,-304.88 6,-298.88 12,-298.88 12,-298.88 115,-298.88 115,-298.88 121,-298.88 127,-304.88 127,-310.88 127,-310.88 127,-322.88 127,-322.88 127,-328.88 121,-334.88 115,-334.88"/>
+<text text-anchor="start" x="27" y="-319.07" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Error reasons</text>
+<text text-anchor="start" x="12" y="-309.68" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">clipped to 300 characters</text>
+</g>
+<g id="node9" class="node">
+<path fill="#eef2ff" stroke="#6366f1" stroke-width="1.2" d="M330.5,-359.88C330.5,-359.88 278.5,-359.88 278.5,-359.88 272.5,-359.88 266.5,-353.88 266.5,-347.88 266.5,-347.88 266.5,-335.88 266.5,-335.88 266.5,-329.88 272.5,-323.88 278.5,-323.88 278.5,-323.88 330.5,-323.88 330.5,-323.88 336.5,-323.88 342.5,-329.88 342.5,-335.88 342.5,-335.88 342.5,-347.88 342.5,-347.88 342.5,-353.88 336.5,-359.88 330.5,-359.88"/>
+<text text-anchor="start" x="278.5" y="-340.07" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">The caller</text>
+</g>
+<g id="edge12" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M105.59,-380.8C148.44,-372.37 215.4,-359.2 259.36,-350.56"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="260.08,-352.91 266.48,-349.16 259.14,-348.1 260.08,-352.91"/>
+</g>
+<g id="node4" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M88,-262.88C88,-262.88 39,-262.88 39,-262.88 33,-262.88 27,-256.88 27,-250.88 27,-250.88 27,-238.88 27,-238.88 27,-232.88 33,-226.88 39,-226.88 39,-226.88 88,-226.88 88,-226.88 94,-226.88 100,-232.88 100,-238.88 100,-238.88 100,-250.88 100,-250.88 100,-256.88 94,-262.88 88,-262.88"/>
+<text text-anchor="start" x="39" y="-243.07" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Log lines</text>
+</g>
+<g id="edge13" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M127.29,-323.44C168.79,-327.78 222.15,-333.37 259.23,-337.24"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="259.2,-339.7 266.42,-338 259.71,-334.83 259.2,-339.7"/>
+</g>
+<g id="node10" class="node">
+<path fill="#f8fafc" stroke="#64748b" stroke-width="1.2" d="M359,-268.09C359,-270.94 334.57,-273.25 304.5,-273.25 274.43,-273.25 250,-270.94 250,-268.09 250,-268.09 250,-221.66 250,-221.66 250,-218.81 274.43,-216.5 304.5,-216.5 334.57,-216.5 359,-218.81 359,-221.66 359,-221.66 359,-268.09 359,-268.09"/>
+<path fill="none" stroke="#64748b" stroke-width="1.2" d="M359,-268.09C359,-265.25 334.57,-262.93 304.5,-262.93 274.43,-262.93 250,-265.25 250,-268.09"/>
+<text text-anchor="start" x="265.5" y="-251.57" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Standard error</text>
+<text text-anchor="start" x="262" y="-242.17" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the operator decides</text>
+<text text-anchor="start" x="274" y="-233.17" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">where it is kept</text>
+</g>
+<g id="edge14" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M124.5,-298.8C160.67,-287.9 206.6,-274.07 242.88,-263.14"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="244,-265.36 250,-260.99 242.59,-260.67 244,-265.36"/>
+</g>
+<g id="node5" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M112,-190.88C112,-190.88 15,-190.88 15,-190.88 9,-190.88 3,-184.88 3,-178.88 3,-178.88 3,-166.88 3,-166.88 3,-160.88 9,-154.88 15,-154.88 15,-154.88 112,-154.88 112,-154.88 118,-154.88 124,-160.88 124,-166.88 124,-166.88 124,-178.88 124,-178.88 124,-184.88 118,-190.88 112,-190.88"/>
+<text text-anchor="start" x="39" y="-175.07" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Counters</text>
+<text text-anchor="start" x="15" y="-165.67" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">counts and timings only</text>
+</g>
+<g id="edge15" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M100.02,-244.88C137.55,-244.88 197.41,-244.88 242.51,-244.88"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="242.61,-247.33 249.61,-244.88 242.61,-242.43 242.61,-247.33"/>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M100.5,-118.88C100.5,-118.88 26.5,-118.88 26.5,-118.88 20.5,-118.88 14.5,-112.88 14.5,-106.88 14.5,-106.88 14.5,-94.88 14.5,-94.88 14.5,-88.88 20.5,-82.88 26.5,-82.88 26.5,-82.88 100.5,-82.88 100.5,-82.88 106.5,-82.88 112.5,-88.88 112.5,-94.88 112.5,-94.88 112.5,-106.88 112.5,-106.88 112.5,-112.88 106.5,-118.88 100.5,-118.88"/>
+<text text-anchor="start" x="26.5" y="-99.08" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Bearer tokens</text>
+</g>
+<g id="edge16" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M124.19,-190.86C160.36,-201.75 206.37,-215.61 242.73,-226.57"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="242.45,-229.04 249.86,-228.72 243.87,-224.35 242.45,-229.04"/>
+<text text-anchor="middle" x="175" y="-225.68" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">one snapshot</text>
+<text text-anchor="middle" x="175" y="-215.68" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">at shutdown</text>
+</g>
+<g id="node11" class="node">
+<path fill="#f8fafc" stroke="#64748b" stroke-width="1.2" d="M377,-132.88C377,-135.08 344.5,-136.88 304.5,-136.88 264.5,-136.88 232,-135.08 232,-132.88 232,-132.88 232,-96.88 232,-96.88 232,-94.67 264.5,-92.88 304.5,-92.88 344.5,-92.88 377,-94.67 377,-96.88 377,-96.88 377,-132.88 377,-132.88"/>
+<path fill="none" stroke="#64748b" stroke-width="1.2" d="M377,-132.88C377,-130.67 344.5,-128.88 304.5,-128.88 264.5,-128.88 232,-130.67 232,-132.88"/>
+<text text-anchor="start" x="244" y="-117.08" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Memory of the process</text>
+<text text-anchor="start" x="266" y="-107.68" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">gone when it stops</text>
+</g>
+<g id="edge17" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M124.19,-158.39C154.66,-151 192.11,-141.91 224.89,-133.95"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="225.58,-136.31 231.81,-132.27 224.43,-131.54 225.58,-136.31"/>
+</g>
+<g id="node7" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M99,-46.88C99,-46.88 28,-46.88 28,-46.88 22,-46.88 16,-40.88 16,-34.88 16,-34.88 16,-22.87 16,-22.87 16,-16.88 22,-10.88 28,-10.88 28,-10.88 99,-10.88 99,-10.88 105,-10.88 111,-16.88 111,-22.88 111,-22.88 111,-34.88 111,-34.88 111,-40.88 105,-46.88 99,-46.88"/>
+<text text-anchor="start" x="43.5" y="-31.07" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Caches</text>
+<text text-anchor="start" x="28" y="-21.68" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">public portal data</text>
+</g>
+<g id="edge18" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M112.58,-103.69C144.65,-105.57 187.57,-108.08 224.59,-110.25"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="224.78,-112.72 231.92,-110.68 225.07,-107.83 224.78,-112.72"/>
+</g>
+<g id="edge19" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M111.15,-45.66C147.36,-58.69 198.01,-76.92 238.24,-91.39"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="237.7,-93.8 245.12,-93.87 239.36,-89.19 237.7,-93.8"/>
+</g>
+<g id="node12" class="node">
+<path fill="#f8fafc" stroke="#64748b" stroke-width="1.2" d="M386,-52.4C386,-55.28 349.47,-57.63 304.5,-57.63 259.53,-57.63 223,-55.28 223,-52.4 223,-52.4 223,-5.35 223,-5.35 223,-2.47 259.53,-0.12 304.5,-0.12 349.47,-0.12 386,-2.47 386,-5.35 386,-5.35 386,-52.4 386,-52.4"/>
+<path fill="none" stroke="#64748b" stroke-width="1.2" d="M386,-52.4C386,-49.51 349.47,-47.17 304.5,-47.17 259.53,-47.17 223,-49.51 223,-52.4"/>
+<text text-anchor="start" x="248" y="-36.08" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">One directory on disk</text>
+<text text-anchor="start" x="235" y="-26.68" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">only the INS catalogue, only when</text>
+<text text-anchor="start" x="244" y="-16.88" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">TN_INS_CACHE_DIR</text>
+<text text-anchor="start" x="341" y="-16.88" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569"> is set</text>
+</g>
+<g id="edge20" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M111.15,-28.88C140.82,-28.88 180.19,-28.88 215.57,-28.88"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="215.59,-31.33 222.59,-28.88 215.59,-26.43 215.59,-31.33"/>
+</g>
+</g>
+</svg>

@@ -12,6 +12,8 @@ What this page does not measure is the portals' own network latency: see
 
 ## Machine and method
 
+![A test harness drives a server over the in-memory pipe and over Streamable HTTP, calling each tool and representative workflows. The server reads loopback portals on 127.0.0.1 that answer from files in the repository, so no real portal is contacted. The harness reports counts of requests, bytes and rows, which are held exactly, and times and memory, which depend on the machine and are held as ratios or as limits about ten times the median.](../assets/diagrams/perf-harness.svg)
+
 Every figure on this page was measured on 2026-12-19 on one machine:
 
 | | |

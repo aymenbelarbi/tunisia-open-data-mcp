@@ -73,6 +73,8 @@ to come back.
 
 ## Publish the release
 
+![You start from the files handed over for the latest built version. If the release is meant for everyone, choose the repository's visibility first. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of PUBLISH.md in order: fetch main, create and push the tag on the commit it names, then create the release page with every file. Once the page exists you can list the servers in the MCP Registry, which also needs a public repository and your sign-in.](../assets/diagrams/owner-publish-path.svg)
+
 ### OA-01 Publish the latest built version
 
 Push the tag of the latest built version and create its release page, because the agent's

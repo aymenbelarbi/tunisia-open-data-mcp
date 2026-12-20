@@ -132,6 +132,10 @@ directory's access control is the operator's to set.
 
 ## Remote mode
 
+Each request to `/mcp` passes these checks, in this order, before a tool runs. The sections below describe each one.
+
+![A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host or an Origin that is not on its lists. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.](../assets/diagrams/remote-request-path.svg)
+
 ### Required
 
 ```sh

@@ -18,6 +18,8 @@ of them hold what, and does not copy them.
 
 ## What is kept, by data class
 
+![Tool arguments go to the portal the tool names. Results go to the caller. Error reasons go to the caller and to the log. Log lines go to standard error, and so does one snapshot of the counters when the process stops; the operator decides where standard error is kept. Counters, bearer tokens and caches live in the memory of the process and are gone when it stops. The INS catalogue alone can also be kept in one directory on disk, when the operator sets TN_INS_CACHE_DIR.](../assets/diagrams/data-kept.svg)
+
 | Data class | Kept by the application? | Where | How long | Application control | Assumed from the operator |
 |---|---|---|---|---|---|
 | Tool arguments (search terms, identifiers) | No. Forwarded to the portal named by the tool, held in memory for the call, never written to the application log | The portal receives them (a search term in a request, in the clear for the two plaintext portals) | The call | No argument field is logged (`tests/conformance/tests/log_content.rs`, [below](#how-this-page-is-kept-true)); remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` | The portal's own log retention is the portal's. With `TN_LOG_UNTRUSTED=1` the MCP library logs whole requests at `debug`: decide where those logs go before you set it |

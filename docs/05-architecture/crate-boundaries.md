@@ -81,6 +81,8 @@ derived inventories are marked regions inside the documents that need them, rewr
 
 ## Why each shared crate exists
 
+![The server binaries depend on four crates: tn-ckan-server, tn-ins-client, tn-html-crawl and tn-mcp-remote. Those depend on tn-ckan-client, tn-tabular, tn-http and tn-cache, which rest on tn-mcp-common, then tn-observability, then tn-mcp-security. Every arrow points from the crate that depends to the crate it depends on, and nothing points back up. An arrow that a longer path already implies is left out.](../assets/diagrams/crate-layers.svg)
+
 The crate list, with each crate's responsibility and its dependency edges, is
 [`repo-architecture.md`](./repo-architecture.md) § 4.1, regenerated from the tree. Four
 crates exist for a measured reason.

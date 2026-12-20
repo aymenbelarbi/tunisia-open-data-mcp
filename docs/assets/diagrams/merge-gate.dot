@@ -1,0 +1,21 @@
+// title: From a commit to a merge
+// alt: With a clean work tree, run ./scripts/ci-local.sh on the exact commit. It runs every step of ci.yml, docs-check.yml and security-scan.yml. If a step fails, fix it and run the gate again on the new commit. When every step passes, the pull request records the summary of the run, and the change can merge.
+digraph merge_gate {
+  // @style
+  rankdir=TB;
+  nodesep="0.5";
+
+  commit [kind=step label=<<B>A commit</B><BR/><small>the work tree is clean</small>>];
+  run    [kind=step label=<<code>./scripts/ci-local.sh</code><BR/><small>every step of&#160;</small><code>ci.yml</code><small>,<BR/></small><code>docs-check.yml</code><small>&#160;and<BR/></small><code>security-scan.yml</code>>];
+  q_pass [kind=decision label=<Did every<BR/>step pass?>];
+  fix    [kind=stop label=<<B>Fix the failing step</B>>];
+  record [kind=doc label=<<B>The pull request</B><BR/><small>records the summary<BR/>of the run</small>>];
+  merge  [kind=ok label=<<B>Merge</B>>];
+
+  commit -> run -> q_pass [weight=10];
+  q_pass -> record [label="yes" weight=10];
+  q_pass -> fix [label="no" kind=no];
+  fix -> commit [label="a new commit" kind=back constraint=false];
+  record -> merge [weight=10];
+  { rank=same; q_pass; fix; }
+}

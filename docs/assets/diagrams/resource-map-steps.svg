@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:7048dfd325a4d0793ae3dd75f47171bc4e89833fceb985d4be61e145e68d6e89" width="594pt" height="549pt"
+ viewBox="0.00 0.00 594.00 549.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">Building a resource map and keeping it true</title>
+<desc id="d">To build a map: discover candidate datasets, confirm the resource ids, inspect the schemas, map the raw fields to normalised fields, commit the map as a TOML file and add tests for the mapping. To keep it true: revalidate when an upstream schema drifts. The stamp script runs the live test and sets the map's validated date only if every pinned resource answered with its mapped columns; otherwise the date stays, and answers say how old it is once it is past 30 days.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 531)">
+<rect x="-17.50" y="-530.50" width="593.00" height="548.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="clust1" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M20,-8C20,-8 176,-8 176,-8 182,-8 188,-14 188,-20 188,-20 188,-490.5 188,-490.5 188,-496.5 182,-502.5 176,-502.5 176,-502.5 20,-502.5 20,-502.5 14,-502.5 8,-496.5 8,-490.5 8,-490.5 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text text-anchor="middle" x="46.5" y="-490.5" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">Build the map</text>
+</g>
+<g id="clust2" class="cluster">
+<path fill="#f8fafc" stroke="#cbd5e1" d="M208,-244C208,-244 538,-244 538,-244 544,-244 550,-250 550,-256 550,-256 550,-493 550,-493 550,-499 544,-505 538,-505 538,-505 208,-505 208,-505 202,-505 196,-499 196,-493 196,-493 196,-256 196,-256 196,-250 202,-244 208,-244"/>
+<text text-anchor="middle" x="229.5" y="-493" font-family="Helvetica,Arial,sans-serif" font-size="10.00" fill="#475569">Keep it true</text>
+</g>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M137,-475.5C137,-475.5 59,-475.5 59,-475.5 53,-475.5 47,-469.5 47,-463.5 47,-463.5 47,-451.5 47,-451.5 47,-445.5 53,-439.5 59,-439.5 59,-439.5 137,-439.5 137,-439.5 143,-439.5 149,-445.5 149,-451.5 149,-451.5 149,-463.5 149,-463.5 149,-469.5 143,-475.5 137,-475.5"/>
+<text text-anchor="start" x="68.5" y="-459.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">1. Discover</text>
+<text text-anchor="start" x="59" y="-450.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">candidate datasets</text>
+</g>
+<g id="node2" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M131,-388C131,-388 65,-388 65,-388 59,-388 53,-382 53,-376 53,-376 53,-364 53,-364 53,-358 59,-352 65,-352 65,-352 131,-352 131,-352 137,-352 143,-358 143,-364 143,-364 143,-376 143,-376 143,-382 137,-388 131,-388"/>
+<text text-anchor="start" x="70.5" y="-372.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">2. Confirm</text>
+<text text-anchor="start" x="65" y="-362.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the resource ids</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M98,-439.2C98,-426.68 98,-409.59 98,-395.65"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="100.45,-395.28 98,-388.28 95.55,-395.28 100.45,-395.28"/>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M124,-291C124,-291 72,-291 72,-291 66,-291 60,-285 60,-279 60,-279 60,-267 60,-267 60,-261 66,-255 72,-255 72,-255 124,-255 124,-255 130,-255 136,-261 136,-267 136,-267 136,-279 136,-279 136,-285 130,-291 124,-291"/>
+<text text-anchor="start" x="72.5" y="-275.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">3. Inspect</text>
+<text text-anchor="start" x="72" y="-265.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the schemas</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M98,-351.58C98,-336.71 98,-315.17 98,-298.56"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="100.45,-298.31 98,-291.31 95.55,-298.31 100.45,-298.31"/>
+</g>
+<g id="node4" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M133,-211C133,-211 63,-211 63,-211 57,-211 51,-205 51,-199 51,-199 51,-182 51,-182 51,-176 57,-170 63,-170 63,-170 133,-170 133,-170 139,-170 145,-176 145,-182 145,-182 145,-199 145,-199 145,-205 139,-211 133,-211"/>
+<text text-anchor="start" x="81" y="-197.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">4. Map</text>
+<text text-anchor="start" x="73.5" y="-187.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">raw fields to</text>
+<text text-anchor="start" x="63" y="-178.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">normalised fields</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M98,-254.93C98,-244.3 98,-230.41 98,-218.33"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="100.45,-218.1 98,-211.1 95.55,-218.1 100.45,-218.1"/>
+</g>
+<g id="node5" class="node">
+<polygon fill="#ffffff" stroke="#64748b" stroke-width="1.2" points="173.5,-129 16.5,-129 16.5,-93 179.5,-93 179.5,-123 173.5,-129"/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="173.5,-129 173.5,-123 "/>
+<polyline fill="none" stroke="#64748b" stroke-width="1.2" points="179.5,-123 173.5,-123 "/>
+<text text-anchor="start" x="48.5" y="-113.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">5. Commit the map</text>
+<text text-anchor="start" x="28.5" y="-103.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">resources/&lt;portal&gt;.toml</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M98,-169.94C98,-159.74 98,-147.17 98,-136.34"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="100.45,-136.18 98,-129.18 95.55,-136.18 100.45,-136.18"/>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M130,-52C130,-52 66,-52 66,-52 60,-52 54,-46 54,-40 54,-40 54,-28 54,-28 54,-22 60,-16 66,-16 66,-16 130,-16 130,-16 136,-16 142,-22 142,-28 142,-28 142,-40 142,-40 142,-46 136,-52 130,-52"/>
+<text text-anchor="start" x="66.5" y="-36.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">6. Add tests</text>
+<text text-anchor="start" x="66" y="-26.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">for the mapping</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M98,-92.98C98,-83.08 98,-70.43 98,-59.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="100.45,-59.21 98,-52.21 95.55,-59.21 100.45,-59.21"/>
+</g>
+<g id="node7" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M411,-478C411,-478 335,-478 335,-478 329,-478 323,-472 323,-466 323,-466 323,-449 323,-449 323,-443 329,-437 335,-437 335,-437 411,-437 411,-437 417,-437 423,-443 423,-449 423,-449 423,-466 423,-466 423,-472 417,-478 411,-478"/>
+<text text-anchor="start" x="339.5" y="-464.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">7. Revalidate</text>
+<text text-anchor="start" x="335" y="-454.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">when an upstream</text>
+<text text-anchor="start" x="345.5" y="-445.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">schema drifts</text>
+</g>
+<g id="node8" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="373,-396 204,-370 373,-344 542,-370 373,-396"/>
+<text text-anchor="start" x="309.5" y="-373.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Did every pinned resource</text>
+<text text-anchor="start" x="291.5" y="-361.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">answer with its mapped columns?</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M373,-436.67C373,-426.8 373,-414.61 373,-403.42"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="375.45,-403.25 373,-396.25 370.55,-403.25 375.45,-403.25"/>
+</g>
+<g id="node9" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M350,-294C350,-294 234,-294 234,-294 228,-294 222,-288 222,-282 222,-282 222,-264 222,-264 222,-258 228,-252 234,-252 234,-252 350,-252 350,-252 356,-252 362,-258 362,-264 362,-264 362,-282 362,-282 362,-288 356,-294 350,-294"/>
+<text text-anchor="start" x="269" y="-280.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">8. Date it</text>
+<text text-anchor="start" x="243.5" y="-270.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">the script sets the map&#39;s</text>
+<text text-anchor="start" x="234" y="-261" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">validated</text>
+<text text-anchor="start" x="289" y="-261" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569"> date; commit it</text>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M353.8,-346.49C341.83,-332.44 326.37,-314.32 313.92,-299.71"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="315.54,-297.83 309.13,-294.09 311.81,-301.01 315.54,-297.83"/>
+<text text-anchor="middle" x="339.5" y="-316.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node10" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M508.5,-293.5C508.5,-293.5 417.5,-293.5 417.5,-293.5 411.5,-293.5 405.5,-287.5 405.5,-281.5 405.5,-281.5 405.5,-264.5 405.5,-264.5 405.5,-258.5 411.5,-252.5 417.5,-252.5 417.5,-252.5 508.5,-252.5 508.5,-252.5 514.5,-252.5 520.5,-258.5 520.5,-264.5 520.5,-264.5 520.5,-281.5 520.5,-281.5 520.5,-287.5 514.5,-293.5 508.5,-293.5"/>
+<text text-anchor="start" x="425" y="-279.7" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">The date stays</text>
+<text text-anchor="start" x="417.5" y="-270.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">past 30 days, answers</text>
+<text text-anchor="start" x="430.5" y="-261.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">say how old it is</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M393.87,-346.97C407.47,-332.61 425.24,-313.86 439.36,-298.96"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="441.34,-300.42 444.38,-293.66 437.79,-297.05 441.34,-300.42"/>
+<text text-anchor="middle" x="428.5" y="-316.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+</g>
+</svg>

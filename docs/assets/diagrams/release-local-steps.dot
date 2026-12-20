@@ -1,0 +1,21 @@
+// title: What the release script does, in order
+// alt: The script first checks that the tree is clean, that the version matches the workspace and the changelog, that every change to the tool contract has its changelog entry, and that the gate passes. Then it builds each target with locked dependencies. Then it starts every program of each archive with no network and checks that it answers initialize and tools/list. Last it writes the checksums and verifies them, then the SBOM, the release notes and the manifest. A step that fails stops the run. Nothing is pushed, tagged or uploaded.
+digraph release_local_steps {
+  // @style
+  rankdir=TB;
+  nodesep="0.4";
+
+  checks [kind=step label=<<B>Check before building</B><BR/><small>the tree is clean<BR/>the version matches<BR/>contract changes have their entry<BR/>the gate passes</small>>];
+  build  [kind=step label=<<B>Build each target</B><BR/><small>with&#160;</small><code>--locked</code>>];
+  smoke  [kind=step label=<<B>Try every program</B><BR/><small>it starts with no network and answers<BR/></small><code>initialize</code><small>&#160;and&#160;</small><code>tools/list</code>>];
+  write  [kind=step label=<<B>Write the records</B><BR/><small>checksums, verified<BR/>SBOM, release notes<BR/>manifest</small>>];
+  out    [kind=doc label=<<B>The output folder</B><BR/><small>nothing pushed,<BR/>tagged or uploaded</small>>];
+  stop   [kind=stop label=<<B>The run stops</B><BR/><small>at the first step that fails</small>>];
+
+  checks -> build -> smoke -> write -> out [weight=10];
+  checks -> stop [kind=no constraint=false];
+  build -> stop [kind=no constraint=false];
+  smoke -> stop [kind=no constraint=false];
+  write -> stop [kind=no constraint=false];
+  { rank=same; build; stop; }
+}

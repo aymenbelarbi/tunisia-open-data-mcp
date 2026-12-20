@@ -14,6 +14,8 @@ include `cargo audit` and `cargo deny`.
 
 ## Check the commit before you push
 
+![With a clean work tree, run ./scripts/ci-local.sh on the exact commit. It runs every step of ci.yml, docs-check.yml and security-scan.yml. If a step fails, fix it and run the gate again on the new commit. When every step passes, the pull request records the summary of the run, and the change can merge.](../assets/diagrams/merge-gate.svg)
+
 Run this before you push, and again whenever the commit changes.
 
 1. Confirm the work tree is clean, so the run covers what will be pushed:

@@ -8,6 +8,8 @@ nothing in this repository waits for them.
 
 ## Run the gate
 
+![With a clean work tree, run ./scripts/ci-local.sh on the exact commit. It runs every step of ci.yml, docs-check.yml and security-scan.yml. If a step fails, fix it and run the gate again on the new commit. When every step passes, the pull request records the summary of the run, and the change can merge.](../assets/diagrams/merge-gate.svg)
+
 1. Run the script from the repository root:
 
    ```sh

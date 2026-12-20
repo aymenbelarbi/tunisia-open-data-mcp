@@ -1,0 +1,21 @@
+// title: The live checks, in order
+// alt: Run the live checks after a deployment, after a portal incident or on a schedule you keep. First install the TLS bundle for the data.gov.tn hosts. Then ask each portal and compare with what it should answer, run the negative checks that must keep failing, run the live test suites, and test each program through MCP. When a check fails, run it again before filing it, because a portal that is down or flaky is a finding about the portal and not a regression.
+digraph smoke_test_order {
+  // @style
+  rankdir=TB;
+  nodesep="0.5";
+
+  you    [kind=actor label=<<B>You</B><BR/><small>after a deployment, after a portal<BR/>incident, or on your schedule</small>>];
+  tls    [kind=step label=<<B>Install the TLS bundle</B><BR/><small>for the&#160;</small><code>data.gov.tn</code><small>&#160;hosts</small>>];
+  ask    [kind=step label=<<B>Ask each portal</B><BR/><small>and compare with what<BR/>it should answer</small>>];
+  neg    [kind=step label=<<B>Negative checks</B><BR/><small>these must keep failing</small>>];
+  suites [kind=step label=<<B>Live test suites</B><BR/><small>ignored by default; the<BR/></small><code>live-tests</code><small>&#160;feature enables them</small>>];
+  mcp    [kind=step label=<<B>MCP-level test</B><BR/><small>of each program</small>>];
+  q_fail [kind=decision label=<Did a check fail?>];
+  again  [kind=step label=<<B>Run it again before filing</B><BR/><small>a flaky portal is a finding about<BR/>the portal, not a regression</small>>];
+  done   [kind=ok label=<<B>The portals behave<BR/>as documented</B>>];
+
+  you -> tls -> ask -> neg -> suites -> mcp -> q_fail [weight=10];
+  q_fail -> done [label="no"];
+  q_fail -> again [label="yes" kind=no];
+}

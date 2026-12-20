@@ -12,6 +12,8 @@ expected values below are as of the last re-verification,
 [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md). Counts drift upward between
 re-verifications, so a figure a little above the one expected is not a finding.
 
+![Run the live checks after a deployment, after a portal incident or on a schedule you keep. First install the TLS bundle for the data.gov.tn hosts. Then ask each portal and compare with what it should answer, run the negative checks that must keep failing, run the live test suites, and test each program through MCP. When a check fails, run it again before filing it, because a portal that is down or flaky is a finding about the portal and not a regression.](../assets/diagrams/smoke-test-order.svg)
+
 ## Prerequisite: the TLS bundle for `*.data.gov.tn`
 
 `catalog.data.gov.tn` and `registre.data.gov.tn` do not send the certificate that issued theirs,

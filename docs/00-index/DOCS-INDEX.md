@@ -9,6 +9,8 @@ in both places, and the build fails when the two disagree, when a file under `do
 missing from this index, or when a link here points at nothing. The last section lists the
 documents removed on 2026-12-19 and the command that prints each one from git history.
 
+![Six reasons to read the documentation, each with its documents. To ask questions through an assistant: the user guide, the tool reference, known limitations and troubleshooting. To run a server for other people: deployment, operations, observability, data handling and the runbooks. To check that it is safe: the security policy, the security model and the threat model. To know a portal and its data: the portal matrix, the server specifications, the reference data and the dated evidence. To understand how it is built: architecture, transports, the crate documents and the decision records. To change the code: contributing, the testing strategy, the local gate and the release documents.](../assets/diagrams/documentation-map.svg)
+
 ## Ask questions
 
 | Document | What it answers |

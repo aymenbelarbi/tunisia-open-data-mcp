@@ -57,6 +57,8 @@ decided.
 
 ## Dependencies between records
 
+![ADR-0001, on what the product is, frames ADR-0002, ADR-0005 and ADR-0011. ADR-0003, on reference data, comes before the geography part of ADR-0002. The legal review in ADR-0004 and the posture in ADR-0013 come before any commercial model in ADR-0008 and any snapshot store in ADR-0010. ADR-0007, on caller identity, comes before entitlements or metering in ADR-0008. The deadline in ADR-0012 is an input to the failure semantics in ADR-0006.](../../assets/diagrams/decision-dependencies.svg)
+
 Some decisions should be taken before others:
 
 - [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) (what the product is) frames [ADR-0002](ADR-0002-canonical-data-model-and-semantic-layer.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md) and [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md).

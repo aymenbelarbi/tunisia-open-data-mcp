@@ -8,6 +8,8 @@
 5. Failure-path tests. **Load is measured offline, not asserted at a target — see below.**
 6. Security-oriented negative tests.
 
+![Five kinds of test run on every commit and need no network: unit tests of domain logic and parsers, contract tests on recorded fixtures, conformance tests of the MCP protocol shapes, failure-path tests and security negative tests. Integration tests read the live portals and run only when someone asks for them. Load is measured by an offline harness on recorded fixtures and is not asserted against a target.](../assets/diagrams/test-layers.svg)
+
 ### Rung 5: failure paths are tested, load is measured offline
 
 Failure paths are covered: retry and backoff in `tn-http`, `PortalRegistry` degrading a

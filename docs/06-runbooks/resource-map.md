@@ -14,6 +14,8 @@ portal is parked.
 
 ## The steps
 
+![To build a map: discover candidate datasets, confirm the resource ids, inspect the schemas, map the raw fields to normalised fields, commit the map as a TOML file and add tests for the mapping. To keep it true: revalidate when an upstream schema drifts. The stamp script runs the live test and sets the map's validated date only if every pinned resource answered with its mapped columns; otherwise the date stays, and answers say how old it is once it is past 30 days.](../assets/diagrams/resource-map-steps.svg)
+
 1. Discover candidate datasets.
 2. Confirm resource IDs.
 3. Inspect schemas.

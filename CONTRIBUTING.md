@@ -172,6 +172,8 @@ not, and that is the failure this domain invites. Concretely:
 
 ## The gate
 
+![With a clean work tree, run ./scripts/ci-local.sh on the exact commit. It runs every step of ci.yml, docs-check.yml and security-scan.yml. If a step fails, fix it and run the gate again on the new commit. When every step passes, the pull request records the summary of the run, and the change can merge.](docs/assets/diagrams/merge-gate.svg)
+
 **`./scripts/ci-local.sh` is the gate.** A change merges only when it passes every step on
 the exact commit that merges, and the pull request records the result (the summary lines it
 prints, and the output of `--bsd-tools` and `--windows` where those tools are installed).

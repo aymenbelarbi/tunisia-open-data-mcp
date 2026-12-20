@@ -19,6 +19,8 @@ day when runners are available. They have never run and nothing here depends on 
 
 ## Cutting a release
 
+![One commit puts the changelog's unreleased entries under the version and sets the version in Cargo.toml. The gate runs on that commit. The release script builds and checks the archives and publishes nothing. If its manifest says the run is releasable, a person tags the commit, pushes the tag and uploads the files by hand, which cannot be undone. If it does not, nothing is published.](../assets/diagrams/release-route.svg)
+
 1. Move `## Unreleased` in `CHANGELOG.md` under a `## v<version> — <date>` heading and set
    `workspace.package.version` in `Cargo.toml` to the same version, in one commit.
 2. Run the gate on that commit: `./scripts/ci-local.sh` ([local-gate.md](../06-runbooks/local-gate.md)).
@@ -47,7 +49,7 @@ What the local route produces for a version is listed, with what it does not pro
 In short: one archive per target that was built and smoke-tested on the release machine,
 `SHA256SUMS` with one `.sha256` per archive, a merged CycloneDX software bill of materials
 (`sbom/workspace.cdx.json`), the release notes and `release-manifest.txt`. Releases up to 1.7.0
-have one archive, Linux x86_64 (musl). The route builds the Linux ARM archive when `cargo-zigbuild`
+have one archive, Linux x86_64 (musl); 1.8.0 is the first with a Linux ARM archive as well. The route builds the Linux ARM archive when `cargo-zigbuild`
 and a zig are installed, and runs the programs under `qemu-user-static`; without them it says on
 the terminal and in the manifest that no ARM archive was built, and the run stays releasable
 ([how to get the tools](../06-runbooks/release-local.md#the-linux-arm-archive)). macOS and Windows build from source. There are no build-provenance attestations and no
@@ -57,7 +59,7 @@ container image. From 1.6.0 the local route also packs the four servers as MCP B
 | Artifact | Name | Route |
 |---|---|---|
 | Archive | `tn-gov-data-mcp-<version>-<target>.tar.gz` (`.zip` for Windows) | local (Linux musl targets); workflow (all targets below) |
-| MCP Bundle | `<server>-<version>-<platform>-<processor>.mcpb`, one per server, not signed | local only, Linux targets, from 1.6.0 |
+| MCP Bundle | `<server>-<version>-<platform>-<processor>.mcpb`, one per server, not signed | local only, Linux x86_64, from 1.6.0 |
 | MCP Registry `server.json` | `server-json/<program>/server.json`, one per bundled program, validated offline, not submitted | local only |
 | Checksums | `<archive>.sha256`, `<bundle>.sha256` and `SHA256SUMS` | both; bundle checksums local only |
 | Software bill of materials | `*.cdx.json` (CycloneDX) | both |

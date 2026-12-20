@@ -30,6 +30,8 @@ surface is in [`cache-refresh.md`](../06-runbooks/cache-refresh.md).
 
 ## What to check when a server starts
 
+![A server that serves CKAN portals reads its configuration from environment variables, checks the pinned certificate, then answers initialize and tools/list at once. In the background it checks each portal with status_show, records the capabilities and compares them with the baseline, and marks the portal available, or unavailable with a reason and checks it again later. A server that does not serve CKAN portals makes no request at startup and discovers on first use.](../assets/diagrams/startup-sequence.svg)
+
 [`startup.md`](../06-runbooks/startup.md) says what each server does at startup and what to
 check when one will not come up. To confirm that a server answers, send `tools/list` and one
 tool call ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)).

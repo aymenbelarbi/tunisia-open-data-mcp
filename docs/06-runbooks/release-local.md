@@ -54,6 +54,8 @@ from source, and the README says so. No archive is claimed that was not built an
 The commands on this page name 1.0.0; put the version being released in its place. That is
 the workspace version in `Cargo.toml`: the run stops when the two differ.
 
+![The script first checks that the tree is clean, that the version matches the workspace and the changelog, that every change to the tool contract has its changelog entry, and that the gate passes. Then it builds each target with locked dependencies. Then it starts every program of each archive with no network and checks that it answers initialize and tools/list. Last it writes the checksums and verifies them, then the SBOM, the release notes and the manifest. A step that fails stops the run. Nothing is pushed, tagged or uploaded.](../assets/diagrams/release-local-steps.svg)
+
 In order, each step stopping the run when it fails: the tree is clean; the version matches the
 workspace and the changelog; every change to the tool contract since the previous release has its
 `Breaking` or `Deprecated` changelog entry (`scripts/check-contract-change.sh`); `ci-local.sh`
@@ -105,7 +107,9 @@ What the route does:
 `scripts/package-release.sh` also copies `docs/assets/diagrams/*.svg` into each archive, beside
 the `README.md` that embeds them.
 
-The build with these tools was run on 2026-12-19 and produced the ARM programs. The distribution
+The build with these tools was run on 2026-12-19 and produced the ARM programs. The 1.8.0 run
+of 2026-12-20 was the first whole release run to build the ARM archive and start its programs
+under qemu. The distribution
 compiler `gcc-aarch64-linux-gnu` does not work: it targets glibc, so the link fails on
 glibc-only symbols (`__memcpy_chk`, `__isoc23_strtol`, `__vsnprintf_chk`) that musl does not
 have. Building on an ARM Linux machine with `musl-tools` and
@@ -347,3 +351,30 @@ What the run showed:
   list `read_tabular_resource`. No tool was renamed or removed.
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
+
+## The 1.8.0 run on 2026-12-20
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `8584764`.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.8.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 23 of 23 steps, 2,186 tests passed, 0 failed. Both archives were built: x86_64 (52,684,101 bytes) and ARM (48,267,414 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- This is the first release with a Linux ARM archive (#395). The ARM programs were built on
+  the x86_64 machine with `cargo-zigbuild` and zig 0.17.1 and started under qemu 8.2.2. They
+  were not run on ARM hardware.
+- The manifest lists one MCP Registry `server.json` for each bundled program, checked
+  offline against the registry's schema (#189). Nothing was submitted.
+- Under `bundles not packed`, the manifest's four ARM lines show a progress message where a
+  reason belongs. The route had started the bundle packer on an ARM program, which cannot run
+  directly on this machine, and the packer ended before writing its message. Both are fixed
+  after this run: the route packs no bundle for ARM and says so in words, and the packer
+  reports a program that does not start.
+- The manifest says `tool contract: compared with the previous release; every change has its
+  changelog entry`.
+- A minor version: arguments are checked before a portal is asked, and results and errors say
+  more. No tool was renamed or removed.
+- The run tagged and uploaded nothing. As of 2026-12-20 no version is on the Releases page;
+  #55 carries the commit, the checksums and the commands for each.

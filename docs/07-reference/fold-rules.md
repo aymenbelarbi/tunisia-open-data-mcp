@@ -11,6 +11,8 @@ same thing, and **lossy** when it can merge two things a reader would call diffe
 no normalisation crate: the rules are written by hand, and `crates/tn-mcp-common/src/text.rs`
 holds the tests of each.
 
+![Each of two spellings goes through fold, which applies the Unicode normalisation rules first and the letter rules after, and gives a key. The names match when the two keys are equal. The text shown to the user is never altered.](../assets/diagrams/fold-order.svg)
+
 ## Unicode normalisation, applied first (#229)
 
 | Rule | Input | Output | Kind | Why |
