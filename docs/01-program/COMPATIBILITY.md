@@ -179,7 +179,10 @@ conformance test that fails when the line that sets it is removed:
   grammar and the refusal, 218 bytes on each of the five programs that list the tool (94,422 bytes
   for the bundled server); their budgets rose by 78 to 117 bytes above that. 2026-12-19, #279: the row window of `get_interior_dataset` (three
   arguments in, `next_offset` and `rows_total` out, two descriptions) takes `tn-interieur-mcp` from
-  19,553 to 20,300 bytes; its budget rose from 19,650 to 20,400. Earlier raises, each with its
+  19,553 to 20,300 bytes; its budget rose from 19,650 to 20,400. 2026-12-19, #257: the script labels `title_ar_script` and
+  `notes_ar_script` and the reworded descriptions take the bundled server to 94,557 bytes and the
+  other five affected programs by 16 to 57 bytes over their budgets; the budgets rose by 50 to 120
+  bytes above that. Earlier raises, each with its
   measurement, are in the comment above `LIST_BUDGET`.
 
 ## Paging
@@ -451,6 +454,16 @@ two fields, and the hit-building tests of each server crate check their values.
 A free-text search with no rows now carries one more `partial_coverage` caveat naming the
 other language to try (ADR-0003): on `search` a `caveats` entry with reason `no_match`, on the
 enveloped search tools a `caveats` entry. Additive; no schema or tool name changes.
+
+### Script labels on fields named for Arabic (#257)
+
+`title_ar` and `notes_ar` keep their name and type, and their text is returned as published. Each
+now has an optional sibling, `title_ar_script` and `notes_ar_script` (`title_ar_script` on
+`search_interior_datasets`), that states the script of the letters: `arabic`, `latin`, `mixed` or
+`other`. A result whose field has no Arabic letter also carries a caveat naming the field. The
+`fetch` text of a dataset no longer prints the second title or description when it repeats the
+first word for word. The rule is in `tn_mcp_common::script_label`. All of it is additive; a
+client that ignores the new fields sees the same values as before.
 
 ### `fetch` of a resource id (#181)
 

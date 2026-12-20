@@ -862,15 +862,22 @@ fn differences(
 /// `offset` in, `next_offset` and `rows_total` out) and rewrites two descriptions. The
 /// sentences were cut to what a caller needs; the three arguments and two fields are the
 /// feature. `tn-interieur-mcp` 19,650 to 20,400 (20,300 bytes).
+///
+/// Raised again for #257, which adds `title_ar_script` and `notes_ar_script` (the script of
+/// the portal's `title_ar` and `notes_ar`) and rewords the instruction and field descriptions
+/// that called those fields Arabic. 94,557 bytes (`tn-opendata-mcp`), 20,416
+/// (`tn-interieur-mcp`), 74,553 (`tn-agridata-mcp`), 50,479 (`tn-datagovtn-mcp`), 60,544
+/// (`tn-transport-mcp`) and 60,418 (`tn-openculture-mcp`); their budgets rose by 50 to 120
+/// bytes above that. The dated entry is in `docs/01-program/COMPATIBILITY.md`.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 94_500),
+    ("tn-opendata-mcp", 94_650),
     ("tn-ins-mcp", 24_100),
     ("tn-environnement-mcp", 12_350),
-    ("tn-interieur-mcp", 20_400),
-    ("tn-agridata-mcp", 74_500),
-    ("tn-datagovtn-mcp", 50_450),
-    ("tn-transport-mcp", 60_500),
-    ("tn-openculture-mcp", 60_400),
+    ("tn-interieur-mcp", 20_500),
+    ("tn-agridata-mcp", 74_650),
+    ("tn-datagovtn-mcp", 50_600),
+    ("tn-transport-mcp", 60_650),
+    ("tn-openculture-mcp", 60_500),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).

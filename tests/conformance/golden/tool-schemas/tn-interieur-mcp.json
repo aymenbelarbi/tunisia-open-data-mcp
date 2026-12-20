@@ -1426,6 +1426,12 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "title_ar_script": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [

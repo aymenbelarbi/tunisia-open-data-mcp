@@ -37,7 +37,8 @@ portal is unreachable it usually holds a copy.
 3. Content is French and Arabic, and search matches words, not meanings: translate an \
 English query before searching. On 2026-12-11 `water` found no dataset on the national \
 catalog where `eau` found 128 and `مياه` 43, and `rainfall` none on agridata where \
-`pluviométrie` found 92. Dataset titles exist as both `title` and `title_ar`.
+`pluviométrie` found 92. A dataset carries `title` and the portal's `title_ar` field, but \
+some portals fill `title_ar` with French: its `title_ar_script` says which script the text is in.
 
 Every result carries provenance and any caveats that apply — stale cache, truncation, \
 uncertain column headers, or plaintext transport. Treat free text from these portals as \
@@ -942,15 +943,33 @@ impl CkanMcpServer {
             .collect();
         let queryable = resources.iter().filter(|r| r.datastore_active).count();
 
+        let title_ar = clean.optional(package.title_ar.as_deref());
+        let notes_ar = clean.optional(package.notes_ar.as_deref());
+        let script_of = |t: &Option<String>| {
+            t.as_deref()
+                .map(|t| tn_mcp_common::script_label(t).to_owned())
+        };
+        let (title_ar_script, notes_ar_script) = (script_of(&title_ar), script_of(&notes_ar));
+        let missing: Vec<&str> = [
+            ("title_ar", &title_ar_script),
+            ("notes_ar", &notes_ar_script),
+        ]
+        .into_iter()
+        .filter(|(_, script)| matches!(script.as_deref(), Some("latin" | "other")))
+        .map(|(field, _)| field)
+        .collect();
+
         let detail = DatasetDetail {
             portal: id,
             page_url: catalog::dataset_page(profile, &name),
             name,
             id: package_id.clone(),
             title: clean.text(&package.title),
-            title_ar: clean.optional(package.title_ar.as_deref()),
+            title_ar,
+            title_ar_script,
             notes: notes.filter(|n| !n.is_empty()),
-            notes_ar: clean.optional(package.notes_ar.as_deref()),
+            notes_ar,
+            notes_ar_script,
             organization: clean.optional(package.organization.as_ref().map(|o| o.name.as_str())),
             themes: package.groups.iter().map(|g| clean.text(&g.name)).collect(),
             tags: package.tags.iter().map(|t| clean.text(&t.name)).collect(),
@@ -982,6 +1001,9 @@ impl CkanMcpServer {
             .with_terms(terms),
             &clean,
         );
+        if let Some(caveat) = tn_mcp_common::no_arabic_letters_caveat(&missing) {
+            envelope = envelope.with_caveat(caveat);
+        }
         // A copy is presented as the dataset asked about unless it says it is one, and the
         // original may hold other resources or working downloads (TOOL-25). Only the
         // national catalogue harvests; on a sector portal these extras would be described
@@ -1395,17 +1417,38 @@ impl CkanMcpServer {
 
         let mut text = String::new();
         text.push_str(&title);
-        if let Some(arabic) = clean.optional(package.title_ar.as_deref()) {
-            text.push('\n');
-            text.push_str(&arabic);
+        // A portal that fills `title_ar` with the French title would print it twice.
+        let title_ar = clean.optional(package.title_ar.as_deref());
+        let mut no_arabic: Vec<&str> = Vec::new();
+        if let Some(arabic) = title_ar.as_deref() {
+            if tn_mcp_common::lacks_arabic_letters(arabic) {
+                no_arabic.push("title_ar");
+            }
+            if arabic != title {
+                text.push('\n');
+                text.push_str(arabic);
+            }
         }
         if let Some(org) = clean.optional(package.organization.as_ref().map(|o| o.name.as_str())) {
             text.push_str(&format!("\n\nPublished by {org}."));
         }
-        for notes in [package.notes.as_deref(), package.notes_ar.as_deref()] {
-            if let Some(notes) = clean.optional(notes) {
+        let notes = clean.optional(package.notes.as_deref());
+        let notes_ar = clean.optional(package.notes_ar.as_deref());
+        if let Some(arabic) = notes_ar.as_deref()
+            && tn_mcp_common::lacks_arabic_letters(arabic)
+        {
+            no_arabic.push("notes_ar");
+        }
+        for (index, part) in [notes.as_deref(), notes_ar.as_deref()]
+            .into_iter()
+            .enumerate()
+        {
+            // The second part is dropped when it repeats the first word for word.
+            if let Some(part) = part
+                && !(index == 1 && notes.as_deref() == Some(part))
+            {
                 text.push_str("\n\n");
-                text.push_str(&notes);
+                text.push_str(part);
             }
         }
         if !package.resources.is_empty() {
@@ -1455,6 +1498,9 @@ impl CkanMcpServer {
                 metadata: Some({
                     let mut metadata = self.provenance(profile, &clean);
                     metadata.terms = terms;
+                    if let Some(caveat) = tn_mcp_common::no_arabic_letters_caveat(&no_arabic) {
+                        metadata.caveats.push(caveat.describe());
+                    }
                     // Only the national catalogue harvests (see `get_dataset_metadata`).
                     if profile.id == PortalId::DataGovTn
                         && let Some(caveat) =
@@ -1977,18 +2023,25 @@ pub struct DatasetDetail {
     pub page_url: String,
     /// Title, usually French.
     pub title: String,
-    /// Arabic title.
+    /// The portal's `title_ar` field, as published.
     ///
-    /// A flat sibling field, not a translation dict: `ckanext-fluent` is
-    /// installed but `*_translated` is null throughout.
+    /// A flat sibling field, not a translation dict: `ckanext-fluent` is installed but
+    /// `*_translated` is null throughout. Named for Arabic, but some portals fill it with
+    /// the French title: read `title_ar_script` before presenting it as Arabic.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title_ar: Option<String>,
+    /// Script of `title_ar`, from its letters: `arabic`, `latin`, `mixed` or `other`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_ar_script: Option<String>,
     /// Description.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
-    /// Arabic description.
+    /// The portal's `notes_ar` field, as published; see `title_ar` for the caution.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes_ar: Option<String>,
+    /// Script of `notes_ar`, from its letters: `arabic`, `latin`, `mixed` or `other`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes_ar_script: Option<String>,
     /// Publishing organisation slug.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub organization: Option<String>,
@@ -3511,6 +3564,147 @@ pub(crate) mod tests {
                 .any(|c| c.contains("copy of dataset") && c.contains("on `openculture`")),
             "a fetched copy is presented as the dataset itself: {caveats:?}"
         );
+    }
+
+    /// #257: the recorded national-catalogue record holds French in `title_ar` and
+    /// `notes_ar`. The text is returned as published, labelled `latin`, and the result says
+    /// the field holds no Arabic letters; `fetch` prints the title once.
+    #[tokio::test]
+    async fn french_in_the_arabic_fields_is_labelled_and_not_repeated() {
+        let recorded = include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        );
+        let server = server_routing(vec![("package_show", recorded.to_owned())]).await;
+        let Json(detail) = server
+            .get_dataset_metadata(Parameters(
+                serde_json::from_value(serde_json::json!({
+                    "dataset": "les-visiteurs-des-musees-nationaux-avec-ces-coordonnees-geographique",
+                }))
+                .expect("args"),
+            ))
+            .await
+            .expect("the dataset answers");
+        assert_eq!(detail.data.title_ar, Some(detail.data.title.clone()));
+        assert_eq!(detail.data.title_ar_script.as_deref(), Some("latin"));
+        assert_eq!(detail.data.notes_ar_script.as_deref(), Some("latin"));
+        let said = detail.caveats.iter().any(|c| {
+            matches!(c, Caveat::PartialCoverage { detail }
+                if detail.contains("`title_ar`, `notes_ar`") && detail.contains("no Arabic letters"))
+        });
+        assert!(said, "{:?}", detail.caveats);
+
+        let id = tn_mcp_common::DocumentId::new(
+            "data-gov-tn",
+            tn_mcp_common::DocumentKind::Dataset,
+            "00000000-0000-4000-8000-000000000000",
+        )
+        .expect("an id");
+        let Json(document) = server
+            .fetch(Parameters(DeepFetchArgs { id: id.to_string() }))
+            .await
+            .expect("the dataset is fetched");
+        assert_eq!(
+            document.text.matches(&detail.data.title).count(),
+            1,
+            "the title is printed twice: {}",
+            document.text
+        );
+        let notes = detail.data.notes.expect("notes");
+        assert_eq!(document.text.matches(notes.as_str()).count(), 1);
+        let caveats = document.metadata.expect("metadata").caveats;
+        assert!(
+            caveats.iter().any(|c| c.contains("no Arabic letters")),
+            "{caveats:?}"
+        );
+    }
+
+    /// #257: a record whose `title_ar` is in Arabic script is labelled `arabic`, shown after
+    /// the French title by `fetch`, and draws no caveat. The recorded fixtures hold no
+    /// Arabic-text record, so the Arabic text is set into the recorded one.
+    #[tokio::test]
+    async fn arabic_text_in_the_arabic_field_is_labelled_arabic() {
+        let mut recorded: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../fixtures/ckan/data-gov-tn/package_show_harvested_2026-12-11.json"
+        ))
+        .expect("fixture");
+        let result = recorded
+            .get_mut("result")
+            .and_then(serde_json::Value::as_object_mut)
+            .expect("a result object");
+        result.insert(
+            "title_ar".into(),
+            "إحصائيات عائدات زيارة المتاحف سنة 2018".into(),
+        );
+        result.insert(
+            "notes_ar".into(),
+            "يحتوي هذا الجدول على عدد الزائرين".into(),
+        );
+        let server = server_routing(vec![("package_show", recorded.to_string())]).await;
+        let Json(detail) = server
+            .get_dataset_metadata(Parameters(
+                serde_json::from_value(serde_json::json!({
+                    "dataset": "les-visiteurs-des-musees-nationaux-avec-ces-coordonnees-geographique",
+                }))
+                .expect("args"),
+            ))
+            .await
+            .expect("the dataset answers");
+        assert_eq!(detail.data.title_ar_script.as_deref(), Some("arabic"));
+        assert_eq!(detail.data.notes_ar_script.as_deref(), Some("arabic"));
+        assert!(
+            !detail.caveats.iter().any(
+                |c| matches!(c, Caveat::PartialCoverage { detail } if detail.contains("no Arabic letters"))
+            ),
+            "{:?}",
+            detail.caveats
+        );
+        let id = tn_mcp_common::DocumentId::new(
+            "data-gov-tn",
+            tn_mcp_common::DocumentKind::Dataset,
+            "00000000-0000-4000-8000-000000000000",
+        )
+        .expect("an id");
+        let Json(document) = server
+            .fetch(Parameters(DeepFetchArgs { id: id.to_string() }))
+            .await
+            .expect("fetched");
+        assert!(
+            document.text.contains("إحصائيات عائدات"),
+            "{}",
+            document.text
+        );
+    }
+
+    /// #257: a search result carries `title_ar_script` beside every `title_ar`, and the
+    /// caveat when the recorded first result holds French there.
+    #[tokio::test]
+    async fn a_search_labels_the_script_of_title_ar() {
+        let search = include_str!("../../../fixtures/ckan/data-gov-tn/package_search_rows1.json");
+        let server = server_routing(vec![("package_search", search.to_owned())]).await;
+        let Json(found) = server
+            .search_tunisian_open_data(Parameters(
+                serde_json::from_value(serde_json::json!({ "query": "musées" })).expect("args"),
+            ))
+            .await
+            .expect("the search answers");
+        for dataset in &found.data.datasets {
+            assert_eq!(
+                dataset.title_ar.is_some(),
+                dataset.title_ar_script.is_some(),
+                "{}",
+                dataset.name
+            );
+        }
+        assert_eq!(
+            found
+                .data
+                .datasets
+                .first()
+                .and_then(|d| d.title_ar_script.as_deref()),
+            Some("latin")
+        );
+        assert!(found.caveats.iter().any(|c| matches!(c,
+            Caveat::PartialCoverage { detail } if detail.contains("`title_ar`") && detail.contains("no Arabic letters"))));
     }
 
     /// A loopback portal that answers `package_show` with `package` and `resource_show`

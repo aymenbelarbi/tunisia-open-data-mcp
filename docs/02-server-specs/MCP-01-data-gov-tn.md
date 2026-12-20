@@ -171,6 +171,13 @@ Arabic content lives in **flat sibling fields**, not language dicts: `title_ar`,
 `title` and `notes` are plain strings and `*_translated` are null across all sampled
 packages — parse them as strings.
 
+The portal fills `title_ar` and `notes_ar` with French text on harvested records (the
+recorded record of 2026-12-11 holds the French title and notes in both). The server returns
+the text as published and labels it: `title_ar_script` and `notes_ar_script` give the script
+of the letters (`arabic`, `latin`, `mixed` or `other`), and a result whose field has no Arabic
+letter carries a caveat saying so. `fetch` prints the second title and the second description
+only when they differ from the first.
+
 **`national_theme` must not be used as a facet.** Its values are raw UUIDs plus literal
 test data: `ntheme_test` appears on 151 datasets, alongside `AAAAX-BBBBX-00015` and
 comma-joined multi-values. Use `group_list` for theme navigation, which returns clean

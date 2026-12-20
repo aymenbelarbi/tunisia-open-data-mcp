@@ -108,7 +108,8 @@ pub use portable::portable;
 pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};
 pub use text::{
     CATALOGUE_SPELLINGS, accent_variants, catalogue_spellings, fold, has_arabic_letters,
-    no_match_caveat, no_match_hint, text_caveats,
+    lacks_arabic_letters, no_arabic_letters_caveat, no_match_caveat, no_match_hint, script_label,
+    text_caveats,
 };
 pub use window::{PastTheEnd, Window, check_offset, documented, next_offset, slice_page};
 

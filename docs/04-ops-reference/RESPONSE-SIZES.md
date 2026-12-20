@@ -51,8 +51,8 @@ diff to review.
 <!-- response-sizes:begin -->
 | family | tool | window | whole result | text mirror | structured | data | source | caveats | warnings | other |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ckan | `search_tunisian_open_data` | recorded answer | 4918 | 2338 | 2338 | 1797 | 360 | 34 | 105 | 0 |
-| ckan | `get_dataset_metadata` | recorded answer | 8042 | 3872 | 3872 | 2495 | 488 | 395 | 452 | 0 |
+| ckan | `search_tunisian_open_data` | recorded answer | 5962 | 2853 | 2853 | 1823 | 360 | 286 | 342 | 0 |
+| ckan | `get_dataset_metadata` | recorded answer | 9190 | 4437 | 4437 | 2547 | 488 | 659 | 701 | 0 |
 | ckan | `list_themes` | recorded answer | 2696 | 1256 | 1256 | 719 | 356 | 34 | 105 | 0 |
 | ckan | `search` | recorded answer | 3480 | 1655 | 1655 | 0 | 0 | 215 | 0 | 1400 |
 | ckan | `list_portals` | recorded answer | 2338 | 1090 | 1090 | 860 | 211 | 0 | 0 | 0 |

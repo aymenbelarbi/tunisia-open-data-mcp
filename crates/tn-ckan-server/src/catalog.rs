@@ -186,9 +186,14 @@ pub struct DatasetSummary {
     pub page_url: String,
     /// Title, usually French.
     pub title: String,
-    /// Arabic title, when present.
+    /// The portal's `title_ar` field, as published. Named for Arabic, but some portals fill
+    /// it with the French title: read `title_ar_script` before presenting it as Arabic.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title_ar: Option<String>,
+    /// Script of `title_ar`, from its letters: `arabic`, `latin`, `mixed` or `other`.
+    /// Present whenever `title_ar` is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_ar_script: Option<String>,
     /// Description, bounded and sanitised.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
@@ -543,6 +548,10 @@ fn summarise(package: &Package, profile: &PortalProfile, clean: &mut Sanitiser) 
     // cleaned only of what no real identifier contains, so a real one is unchanged and a
     // forged one loses what it hid (SEC-10).
     let name = clean.identifier(&package.name);
+    let title_ar = clean.optional(package.title_ar.as_deref());
+    let title_ar_script = title_ar
+        .as_deref()
+        .map(|t| tn_mcp_common::script_label(t).to_owned());
     DatasetSummary {
         portal: profile.id,
         page_url: dataset_page(profile, &name),
@@ -552,7 +561,8 @@ fn summarise(package: &Package, profile: &PortalProfile, clean: &mut Sanitiser) 
         // The Arabic fields matter most here, not least: a right-to-left
         // override in text that is already right-to-left is the case a reader
         // is least likely to notice.
-        title_ar: clean.optional(package.title_ar.as_deref()),
+        title_ar,
+        title_ar_script,
         notes: clean.optional(package.notes.as_deref()),
         organization: clean.optional(package.organization.as_ref().map(|o| o.name.as_str())),
         themes: package.groups.iter().map(|g| clean.text(&g.name)).collect(),
@@ -743,6 +753,13 @@ pub async fn search(
     // of a portal title whether or not it needed cleaning; attaching it only
     // when something was stripped said the opposite of what it means.
     caveats.push(Caveat::PortalSourcedText);
+    if datasets
+        .iter()
+        .any(|d| matches!(d.title_ar_script.as_deref(), Some("latin" | "other")))
+        && let Some(caveat) = tn_mcp_common::no_arabic_letters_caveat(&["title_ar"])
+    {
+        caveats.push(caveat);
+    }
     // Free text that found nothing: the catalogues are French and Arabic, and the other
     // language may hold the answer (ADR-0003, #360).
     // Only for a first page that the portal itself left empty: a later page that ran out, or

@@ -112,8 +112,12 @@ and one whose unit is `millime` or `millimes` carries `unit_currency: "TND"` and
 `unit_is_subunit: true`: a millime is a thousandth of a dinar, it is only tagged, and a value
 in it is never converted to dinars. A unit in any other form (`Million de dinars`, `dinar`,
 `Hectare`) has neither field: no unit is guessed to be money. These fields are declared
-`transformed` in `field_classes`. Language tags for the Arabic sibling fields (`title_ar`)
-wait on the terminology decisions (#122, #123) and are not returned.
+`transformed` in `field_classes`. The Arabic sibling fields (`title_ar`, `notes_ar`) are
+returned as published, each with a `_script` label (`title_ar_script`, `notes_ar_script`) computed
+from the letters of the text: `arabic` (only Arabic letters, U+0600 to U+06FF, U+FB50 to U+FDFF
+and U+FE70 to U+FEFF), `latin` (only ASCII letters and U+00C0 to U+024F), `mixed` (both) or
+`other` (neither). The label states the script, not the language. A field with no Arabic letter
+also draws a caveat. On the interior server `title_ar` carries `title_ar_script` the same way.
 
 ## How to read the rest of this page
 

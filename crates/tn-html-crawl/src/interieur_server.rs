@@ -248,9 +248,13 @@ pub struct InteriorDataset {
     pub slug: String,
     /// Title as published, in French.
     pub title: String,
-    /// The Arabic listing's title, given when the query was Arabic: the one it matched.
+    /// The Arabic listing's title as published, given when the query was Arabic: the one it
+    /// matched. Read `title_ar_script` before presenting it as Arabic.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title_ar: Option<String>,
+    /// Script of `title_ar`, from its letters: `arabic`, `latin`, `mixed` or `other`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_ar_script: Option<String>,
     /// Type, when the row states one. One row of 210 states nothing at all.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dataset_type: Option<String>,
@@ -1071,24 +1075,31 @@ impl InterieurMcpServer {
         let mut clean = Sanitiser::new(Budget::default());
         let datasets: Vec<InteriorDataset> = tn_mcp_common::slice_page(&matches, offset, limit)?
             .iter()
-            .map(|row| InteriorDataset {
-                // The key the caller passes back, so never cut short: only hidden and
-                // control characters go, which no real slug (`[a-z0-9-]`) has. It used to
-                // be returned as the listing's href had it, and an href is the ministry
-                // CMS's text like any other (SEC-10).
-                slug: clean.identifier(&row.slug),
-                title: clean.text(&row.title),
-                title_ar: clean.optional(
+            .map(|row| {
+                let title_ar = clean.optional(
                     arabic_titles
                         .as_ref()
                         .and_then(|titles| titles.get(&row.slug))
                         .map(String::as_str),
-                ),
-                dataset_type: clean.optional(row.dataset_type.as_deref()),
-                category: clean.optional(row.category.as_deref()),
-                producer: clean.optional(row.producer.as_deref()),
-                temporal_coverage: clean.optional(row.temporal_coverage.as_deref()),
-                published: clean.optional(row.published.as_deref()),
+                );
+                let title_ar_script = title_ar
+                    .as_deref()
+                    .map(|t| tn_mcp_common::script_label(t).to_owned());
+                InteriorDataset {
+                    // The key the caller passes back, so never cut short: only hidden and
+                    // control characters go, which no real slug (`[a-z0-9-]`) has. It used to
+                    // be returned as the listing's href had it, and an href is the ministry
+                    // CMS's text like any other (SEC-10).
+                    slug: clean.identifier(&row.slug),
+                    title: clean.text(&row.title),
+                    title_ar,
+                    title_ar_script,
+                    dataset_type: clean.optional(row.dataset_type.as_deref()),
+                    category: clean.optional(row.category.as_deref()),
+                    producer: clean.optional(row.producer.as_deref()),
+                    temporal_coverage: clean.optional(row.temporal_coverage.as_deref()),
+                    published: clean.optional(row.published.as_deref()),
+                }
             })
             .collect();
 
@@ -1121,6 +1132,14 @@ impl InterieurMcpServer {
         );
 
         envelope = envelope.with_caveats(crate::environnement_server::text_caveats(&clean));
+        if envelope.data.datasets.iter().any(|d| {
+            d.title_ar
+                .as_deref()
+                .is_some_and(tn_mcp_common::lacks_arabic_letters)
+        }) && let Some(caveat) = tn_mcp_common::no_arabic_letters_caveat(&["title_ar"])
+        {
+            envelope = envelope.with_caveat(caveat);
+        }
         if matched == 0
             && let Some(hint) = args
                 .query
