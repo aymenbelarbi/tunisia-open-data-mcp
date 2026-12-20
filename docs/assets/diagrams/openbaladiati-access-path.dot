@@ -1,0 +1,19 @@
+// title: What happens to a resource on the openbaladiati hosts
+// alt: The assistant finds a municipal dataset through tn-datagovtn-mcp in the national catalog, whose harvested metadata is normal CKAN metadata. The resource download URL points back at openbaladiati.tn or app.openbaladiati.tn. Neither host is on the allowlist, so no request is made and the resource is answered as unsupported, naming the dead host. The related municipal hosts www.commune-metouia.gov.tn and www.commune-jendouba.gov.tn stay on the allowlist.
+digraph openbaladiati_access_path {
+  // @style
+  rankdir=TB;
+  nodesep="0.25";
+
+  you    [kind=actor label=<<B>Assistant</B>>];
+  mcp01  [kind=program label=<<code>tn-datagovtn-mcp</code><BR/><small>MCP-01</small>>];
+  cat    [kind=portal label=<<B>National catalog</B><BR/><small>harvested copy, normal CKAN metadata</small>>];
+  url    [kind=step label=<Resource download URL<BR/><small>points back at the openbaladiati hosts</small>>];
+  q      [kind=decision label=<Is the host<BR/>on the allowlist?>];
+  stop   [kind=stop label=<<B>Unsupported resource</B><BR/><small>names the dead host, no request made</small>>];
+  ok     [kind=ok label=<<B>Request allowed</B><BR/><small>for example the related commune hosts</small>>];
+
+  you -> mcp01 -> cat -> url -> q;
+  q -> stop [kind=no label="no"];
+  q -> ok [label="yes"];
+}

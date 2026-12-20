@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:e8c1ba17090a178e1c0b49e44cb8a3139d28a626df83940f41ddc5f1ca59cfb3" width="300pt" height="654pt"
+ viewBox="0.00 0.00 299.75 654.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">How an INS observation request is checked and answered</title>
+<desc id="d">You list the cubes with list_ins_cubes, then describe one with describe_ins_cube and find its indicators with search_ins_indicators. get_ins_observations first checks every dimension id against the cube's declared dimensions; an id the cube does not have is refused locally and nothing is sent. Otherwise it calls GetData. A result with values is returned with its attribution. An empty result triggers GetDataBorders, which tells a selection with no data at any period from a window that was wrong.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 636)">
+<rect x="-17.50" y="-635.50" width="298.75" height="653.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M157.5,-618C157.5,-618 72.5,-618 72.5,-618 66.5,-618 60.5,-612 60.5,-606 60.5,-606 60.5,-594 60.5,-594 60.5,-588 66.5,-582 72.5,-582 72.5,-582 157.5,-582 157.5,-582 163.5,-582 169.5,-588 169.5,-594 169.5,-594 169.5,-606 169.5,-606 169.5,-612 163.5,-618 157.5,-618"/>
+<text text-anchor="start" x="72.5" y="-602.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">list_ins_cubes</text>
+<text text-anchor="start" x="78.5" y="-593.3" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">which cubes exist</text>
+</g>
+<g id="node2" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M178.5,-541C178.5,-541 51.5,-541 51.5,-541 45.5,-541 39.5,-535 39.5,-529 39.5,-529 39.5,-512 39.5,-512 39.5,-506 45.5,-500 51.5,-500 51.5,-500 178.5,-500 178.5,-500 184.5,-500 190.5,-506 190.5,-512 190.5,-512 190.5,-529 190.5,-529 190.5,-535 184.5,-541 178.5,-541"/>
+<text text-anchor="start" x="63.5" y="-528" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">describe_ins_cube</text>
+<text text-anchor="start" x="51.5" y="-518" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">search_ins_indicators</text>
+<text text-anchor="start" x="61" y="-508.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">dimensions and indicators</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M115,-581.8C115,-571.92 115,-559.31 115,-548.17"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="117.45,-548.11 115,-541.11 112.55,-548.11 117.45,-548.11"/>
+</g>
+<g id="node3" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M175.5,-459C175.5,-459 54.5,-459 54.5,-459 48.5,-459 42.5,-453 42.5,-447 42.5,-447 42.5,-435 42.5,-435 42.5,-429 48.5,-423 54.5,-423 54.5,-423 175.5,-423 175.5,-423 181.5,-423 187.5,-429 187.5,-435 187.5,-435 187.5,-447 187.5,-447 187.5,-453 181.5,-459 175.5,-459"/>
+<text text-anchor="start" x="54.5" y="-438.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">get_ins_observations</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M115,-499.94C115,-489.74 115,-477.17 115,-466.34"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="117.45,-466.18 115,-459.18 112.55,-466.18 117.45,-466.18"/>
+</g>
+<g id="node4" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="115,-382 0,-356 115,-330 230,-356 115,-382"/>
+<text text-anchor="start" x="60.5" y="-359.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Does the cube declare</text>
+<text text-anchor="start" x="67" y="-347.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">every dimension id?</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M115,-422.8C115,-413.14 115,-400.77 115,-389.37"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="117.45,-389.05 115,-382.05 112.55,-389.05 117.45,-389.05"/>
+</g>
+<g id="node5" class="node">
+<path fill="#fef2f2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,2" d="M119.5,-280C119.5,-280 38.5,-280 38.5,-280 32.5,-280 26.5,-274 26.5,-268 26.5,-268 26.5,-256 26.5,-256 26.5,-250 32.5,-244 38.5,-244 38.5,-244 119.5,-244 119.5,-244 125.5,-244 131.5,-250 131.5,-256 131.5,-256 131.5,-268 131.5,-268 131.5,-274 125.5,-280 119.5,-280"/>
+<text text-anchor="start" x="38.5" y="-264.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Refused locally</text>
+<text text-anchor="start" x="49" y="-254.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">nothing is sent</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M105.92,-331.78C100.56,-318.1 93.79,-300.8 88.38,-286.98"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="90.53,-285.73 85.69,-280.11 85.96,-287.52 90.53,-285.73"/>
+<text text-anchor="middle" x="102.5" y="-302.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="node6" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M208.5,-280C208.5,-280 165.5,-280 165.5,-280 159.5,-280 153.5,-274 153.5,-268 153.5,-268 153.5,-256 153.5,-256 153.5,-250 159.5,-244 165.5,-244 165.5,-244 208.5,-244 208.5,-244 214.5,-244 220.5,-250 220.5,-256 220.5,-256 220.5,-268 220.5,-268 220.5,-274 214.5,-280 208.5,-280"/>
+<text text-anchor="start" x="165.5" y="-259.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">GetData</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M131.7,-333.66C142.92,-319.32 157.7,-300.44 169.15,-285.81"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="171.14,-287.25 173.52,-280.22 167.28,-284.23 171.14,-287.25"/>
+<text text-anchor="middle" x="164.5" y="-302.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node7" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="187,-203 110.49,-185 187,-167 263.51,-185 187,-203"/>
+<text text-anchor="start" x="140" y="-182.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Is the result empty?</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M187,-243.98C187,-234.08 187,-221.43 187,-210.47"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="189.45,-210.21 187,-203.21 184.55,-210.21 189.45,-210.21"/>
+</g>
+<g id="node8" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M143,-117C143,-117 39,-117 39,-117 33,-117 27,-111 27,-105 27,-105 27,-89 27,-89 27,-83 33,-77 39,-77 39,-77 143,-77 143,-77 149,-77 155,-83 155,-89 155,-89 155,-105 155,-105 155,-111 149,-117 143,-117"/>
+<text text-anchor="start" x="48.5" y="-104" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">GetDataBorders</text>
+<text text-anchor="start" x="46.5" y="-94.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">no data at any period,</text>
+<text text-anchor="start" x="39" y="-85.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">or the window was wrong</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M171.58,-170.18C157.07,-157.19 135.05,-137.46 117.69,-121.91"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="119.32,-120.08 112.47,-117.23 116.05,-123.73 119.32,-120.08"/>
+<text text-anchor="middle" x="151.5" y="-139.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node9" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M249,-115C249,-115 189,-115 189,-115 183,-115 177,-109 177,-103 177,-103 177,-91 177,-91 177,-85 183,-79 189,-79 189,-79 249,-79 249,-79 255,-79 261,-85 261,-91 261,-91 261,-103 261,-103 261,-109 255,-115 249,-115"/>
+<text text-anchor="start" x="201.5" y="-99.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Values</text>
+<text text-anchor="start" x="189" y="-89.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">with attribution</text>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M192.87,-168.23C197.68,-155.31 204.56,-136.82 210.05,-122.06"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="212.47,-122.56 212.62,-115.15 207.88,-120.85 212.47,-122.56"/>
+<text text-anchor="middle" x="208.5" y="-139.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">no</text>
+</g>
+<g id="node10" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M145,-36C145,-36 37,-36 37,-36 31,-36 25,-30 25,-24 25,-24 25,-12 25,-12 25,-6 31,0 37,0 37,0 145,0 145,0 151,0 157,-6 157,-12 157,-12 157,-24 157,-24 157,-30 151,-36 145,-36"/>
+<text text-anchor="start" x="37" y="-16.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Which kind of empty</text>
+</g>
+<g id="edge9" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M91,-76.97C91,-66.83 91,-54.26 91,-43.42"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="93.45,-43.24 91,-36.24 88.55,-43.24 93.45,-43.24"/>
+</g>
+</g>
+</svg>

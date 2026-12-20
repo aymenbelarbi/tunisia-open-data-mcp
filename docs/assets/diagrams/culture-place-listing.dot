@@ -1,0 +1,19 @@
+// title: How the culture tools build a place listing
+// alt: find_cultural_sites and find_cultural_events read the resources pinned in openculture.toml. Each row is placed using the map: a fallback name column and degrees-minutes-seconds coordinates are read. Rows with no usable name, no usable coordinates or coordinates outside Tunisia are dropped and counted in a caveat. The merged listing is held for a short time, unless a resource did not answer, and the answer carries the dataset each row came from.
+digraph culture_place_listing {
+  // @style
+  rankdir=TB;
+  nodesep="0.3";
+
+  tools [kind=step label=<<code>find_cultural_sites</code><BR/><code>find_cultural_events</code>>];
+  map   [kind=doc label=<<code>openculture.toml</code><BR/><small>the pinned resources<BR/>and their columns</small>>];
+  read  [kind=step label=<Read the pinned resources>];
+  place [kind=step label=<Place each row<BR/><small>fallback name column,<BR/>degrees-minutes-seconds</small>>];
+  drop  [kind=step label=<Drop and count rows with no usable<BR/>name or coordinates, or outside Tunisia>];
+  hold  [kind=store label=<Merged listing<BR/><small>held, unless a resource<BR/>did not answer</small>>];
+  res   [kind=ok label=<<B>Places</B><BR/><small>each with its dataset, plus caveats</small>>];
+
+  tools -> read;
+  map -> read;
+  read -> place -> drop -> hold -> res;
+}

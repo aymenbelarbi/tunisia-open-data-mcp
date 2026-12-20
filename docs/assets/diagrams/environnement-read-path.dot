@@ -1,0 +1,26 @@
+// title: How tn-environnement-mcp reads an agency's workbook
+// alt: The assistant first calls list_environment_inventories, which reads the open-data page of the Ministry of Environment and lists the agencies' workbooks. It then calls read_environment_inventory for one agency. If the parsed workbook is in the cache the rows come from there. Otherwise the server downloads the workbook once, tn-tabular parses it within its size limits, and the parsed workbook is cached in memory so that paging does not download it again. A page with no workbook links is an error, not an empty list.
+digraph environnement_read_path {
+  // @style
+  rankdir=TB;
+  nodesep="0.25";
+
+  you    [kind=actor label=<<B>Assistant</B>>];
+  list   [kind=step label=<<code>list_environment_inventories</code><BR/><small>the agencies' workbooks</small>>];
+  page   [kind=portal label=<<B>Ministry of Environment</B><BR/><small>www.environnement.gov.tn/open-data</small>>];
+  nolink [kind=stop label=<<B>Error</B><BR/><small>page lists no workbook</small>>];
+  read   [kind=step label=<<code>read_environment_inventory</code><BR/><small>one agency, one sheet, a page of rows</small>>];
+  hit    [kind=decision label=<Parsed workbook<BR/>in the cache?>];
+  get    [kind=step label=<Download the workbook<BR/><small>once</small>>];
+  parse  [kind=step label=<<code>tn-tabular</code><BR/><small>parse within the size limits</small>>];
+  cache  [kind=store label=<Parsed workbooks<BR/><small>in memory, never on disk</small>>];
+  rows   [kind=ok label=<<B>Rows</B><BR/><small>with caveats for what was cut</small>>];
+
+  you -> list -> page;
+  page -> nolink [kind=no];
+  you -> read -> hit;
+  hit -> rows [label="yes"];
+  hit -> get [kind=no label="no"];
+  get -> page [kind=back];
+  get -> parse -> cache -> rows;
+}

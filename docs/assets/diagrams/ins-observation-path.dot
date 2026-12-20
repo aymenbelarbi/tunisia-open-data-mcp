@@ -1,0 +1,26 @@
+// title: How an INS observation request is checked and answered
+// alt: You list the cubes with list_ins_cubes, then describe one with describe_ins_cube and find its indicators with search_ins_indicators. get_ins_observations first checks every dimension id against the cube's declared dimensions; an id the cube does not have is refused locally and nothing is sent. Otherwise it calls GetData. A result with values is returned with its attribution. An empty result triggers GetDataBorders, which tells a selection with no data at any period from a window that was wrong.
+digraph ins_observation_path {
+  // @style
+  rankdir=TB;
+  nodesep="0.3";
+
+  cubes   [kind=step label=<<code>list_ins_cubes</code><BR/><small>which cubes exist</small>>];
+  dims    [kind=step label=<<code>describe_ins_cube</code><BR/><code>search_ins_indicators</code><BR/><small>dimensions and indicators</small>>];
+  get     [kind=step label=<<code>get_ins_observations</code>>];
+  ids     [kind=decision label=<Does the cube declare<BR/>every dimension id?>];
+  refused [kind=stop label=<<B>Refused locally</B><BR/><small>nothing is sent</small>>];
+  data    [kind=step label=<<code>GetData</code>>];
+  empty   [kind=decision label=<Is the result empty?>];
+  borders [kind=step label=<<code>GetDataBorders</code><BR/><small>no data at any period,<BR/>or the window was wrong</small>>];
+  ok      [kind=ok label=<<B>Values</B><BR/><small>with attribution</small>>];
+  none    [kind=ok label=<<B>Which kind of empty</B>>];
+
+  cubes -> dims -> get -> ids;
+  ids -> refused [kind=no label="no"];
+  ids -> data [label="yes"];
+  data -> empty;
+  empty -> ok [label="no"];
+  empty -> borders [label="yes"];
+  borders -> none;
+}

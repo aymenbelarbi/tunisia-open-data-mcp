@@ -1,24 +1,28 @@
 # Glossary
 
-The words the tools' answers use as values, and the first source words the product refuses to
-translate for the caller. ADR-0002 item 5 adopts external standards by reference and keeps this
-file small: it defines the interface's own vocabulary, and lists source terms as `source-only`
-where the product passes a word through and does not claim to know what it means.
+This page defines the words that tool results use as values (`stale`, `answered`, `outside_range`
+and the rest), so you can read a result without guessing what a word means. It also lists the
+source words the product returns as written and does not translate.
 
-No entry is a legal or statistical definition. A definition here says what the product does with
-the word. Where two source words may name the same thing, [`crosswalk.md`](crosswalk.md) says how
-they relate and never merges them.
+A definition says what the product does with the word. None is a legal or statistical
+definition. [ADR-0002](../05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md) item 5 adopts external standards by reference, so this
+page defines only the interface's own vocabulary and marks a source word `source-only` where the
+product passes it through and does not claim to know its meaning. Where two source words may name
+the same thing, [`crosswalk.md`](crosswalk.md) says how they relate and never merges them.
 
 `tests/conformance/tests/glossary.rs` collects every enumerated value in the output schemas of
 all tools (`tests/conformance/golden/tool-schemas/`) and fails when one has no row in the first
 table for its field or no row in the second table. Portal identifiers (the `portal` field and an
-`id` in a portal list) are named in [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md) and are not listed here.
+`id` in a portal list) are named in [`PORTAL-MATRIX.md`](../04-ops-reference/PORTAL-MATRIX.md)
+and are not listed here.
 
 ## Interface terms
 
-`Field` is the output field the value appears in. `Defined in` is the document that states the
-rule. `Authority` is `this project` for a word the interface defines. `Retrieved` is the date the
-entry was written or last checked against the schema.
+`Field` is the output field the value appears in.
+`Defined in` is the document that states the rule. `Authority` is `this project` for a word the
+interface defines. `Retrieved` is the date the entry was written or last checked against the
+schema. The same word can appear under two fields: `refused` is a `reachability` value and a
+`status` value.
 
 | Term | Field | Meaning | Defined in | Authority | Retrieved |
 |---|---|---|---|---|---|
@@ -58,8 +62,8 @@ entry was written or last checked against the schema.
 
 ## Source-only terms
 
-A source word the product returns as written. Its meaning is the source institution's; no
-definition for it was found in this repository, and none is assumed.
+Each term is a source word the product returns as written. Its meaning is the source
+institution's. No definition for it was found in this repository, and none is assumed.
 
 | Term | Where it appears | Source | Definition reference | Retrieved |
 |---|---|---|---|---|

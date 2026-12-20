@@ -1,0 +1,23 @@
+// title: The parts of a result envelope
+// alt: A result envelope holds four parts: data, source, caveats and warnings. The source holds the portal, the URL, the time the data was retrieved and the terms. The terms hold the producer, the licence as published, the source's update date, the register ids and whether this product derived the result. The warnings repeat the caveats as sentences.
+digraph result_envelope {
+  // @style
+  rankdir=TB;
+  nodesep="0.2";
+
+  env      [kind=doc label=<<B>ResultEnvelope</B><BR/><small>what every result is wrapped in</small>>];
+  data     [kind=step label=<<code>data</code><BR/><small>the answer</small>>];
+  source   [kind=step label=<<code>source</code><BR/><small>Provenance</small>>];
+  caveats  [kind=step label=<<code>caveats</code><BR/><small>structured, for code</small>>];
+  warnings [kind=step label=<<code>warnings</code><BR/><small>the same as sentences,<BR/>for a model</small>>];
+  portal   [kind=plain label=<<code>portal</code>>];
+  url      [kind=plain label=<<code>url</code>>];
+  at       [kind=plain label=<retrieval time>];
+  terms    [kind=doc label=<<code>terms</code><BR/><small>producer, licence, update date,<BR/>register ids, derived or not</small>>];
+
+  env -> data; env -> source; env -> caveats; env -> warnings;
+  caveats -> warnings [label="repeated"];
+  source -> portal; source -> url; source -> at; source -> terms;
+  { rank=same; data; source; caveats; warnings; }
+  { rank=same; portal; url; at; terms; }
+}
