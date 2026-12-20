@@ -31,7 +31,7 @@ jobs:
       matrix:
         target: [tabular_xlsx, tabular_xls, tabular_csv, tabular_tsv, tabular_delimited, tabular_sheet, pdf_text, ins_xml, interieur_html]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # Nothing here pushes; a token left in .git/config is one a step could misuse.
           persist-credentials: false
