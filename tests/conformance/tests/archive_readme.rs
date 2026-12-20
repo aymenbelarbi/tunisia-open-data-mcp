@@ -55,7 +55,7 @@ fn archive_readme(version: &str) -> String {
 const REPOSITORY_ONLY: &[&str] = &[
     "its release page may not be published yet",
     "publishing the page is a step the",
-    "if it lists v1.7.0, download the archive for your machine from it",
+    "if it lists v1.8.0, download the archive for your machine from it",
     "the release page has not been published yet",
 ];
 
