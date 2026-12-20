@@ -666,6 +666,17 @@ const MAX_DEPTH: usize = 128;
 /// More items than any array a check reads: a filter chain, `/W`, `/Index`.
 const KEPT_ITEMS: usize = 4096;
 
+/// The `lopdf` version the cost constants below were measured against.
+#[cfg(test)]
+const MEASURED_LOPDF_VERSION: &str = "0.42.0";
+/// The `pdf-extract` version the page and font checks were written against.
+#[cfg(test)]
+const MEASURED_PDF_EXTRACT_VERSION: &str = "0.12.1";
+/// The date of the measurement. The procedure for repeating it is in
+/// `docs/01-program/SECURITY-MODEL.md`, under "Re-measuring the PDF guard".
+#[cfg(test)]
+const MEASURED_ON: &str = "2026-12-07";
+
 /// What lopdf 0.42 holds for one parsed value, in bytes, rounded up from measurements of a
 /// release build on 2026-12-07: a number 120 bytes, a one-byte name 146, a dictionary entry
 /// 210 with its value, an empty array 612 and a one-entry dictionary 664 (nom reserves room
@@ -2662,6 +2673,49 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
     use super::*;
+
+    /// The version `Cargo.lock` resolves `name` to.
+    fn locked_version(name: &str) -> String {
+        let lock = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock"),
+        )
+        .expect("Cargo.lock is readable");
+        let mut found = Vec::new();
+        let mut lines = lock.lines();
+        while let Some(line) = lines.next() {
+            if line == format!("name = \"{name}\"") {
+                let version = lines.next().unwrap_or_default();
+                found.push(
+                    version
+                        .trim_start_matches("version = \"")
+                        .trim_end_matches('"')
+                        .to_string(),
+                );
+            }
+        }
+        assert_eq!(found.len(), 1, "Cargo.lock holds {name} {found:?} times");
+        found.remove(0)
+    }
+
+    /// The guard's memory model is a set of constants measured on one version of each
+    /// library (#271). A version change makes every constant unproven, so this fails until
+    /// the model is measured again and the recorded versions are updated.
+    #[test]
+    fn pdf_guard_model_was_measured_on_the_locked_library_versions() {
+        for (name, measured) in [
+            ("lopdf", MEASURED_LOPDF_VERSION),
+            ("pdf-extract", MEASURED_PDF_EXTRACT_VERSION),
+        ] {
+            let locked = locked_version(name);
+            assert_eq!(
+                locked, measured,
+                "Cargo.lock resolves {name} to {locked}, but the PDF guard's memory model was \
+                 measured on {measured} ({MEASURED_ON}). Measure it again and update the \
+                 constants and the recorded versions: see \"Re-measuring the PDF guard\" in \
+                 docs/01-program/SECURITY-MODEL.md"
+            );
+        }
+    }
 
     fn entries(dict: &[u8]) -> (Entries, bool) {
         let mut work = u64::MAX;
