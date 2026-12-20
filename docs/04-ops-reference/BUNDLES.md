@@ -113,7 +113,7 @@ reason.
 
 ## The MCP Registry entry
 
-From the release after 1.7.0, `release-local.sh` also writes one `server.json` per bundled
+From 1.8.0, `release-local.sh` also writes one `server.json` per bundled
 program, in `server-json/<program>/server.json` of the release folder. A `server.json` is the
 file the [MCP Registry](https://modelcontextprotocol.io/registry/package-types) reads to list a
 server. It is made by `scripts/make-server-json.py` from the same manifest as the bundle

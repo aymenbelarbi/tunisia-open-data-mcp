@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.8.0 — 2026-12-20
+
+A minor version: arguments are checked before a portal is asked, results and errors say more, and the release route gains a Linux ARM archive. No tool was renamed or removed, and no output field was removed or retyped.
+
+- **What may need a change on your side.** Every text argument now takes at most 256 characters and a list at most 16 entries (`tags` 10, `indicators` 20). A call over a limit, a `sort` or `fields` entry the resource does not have, or a malformed dataset or resource id is refused as `invalid_arguments` before any portal request (#213, #214, #341, #363). The limits are in each tool's input schema.
+- **Results and errors say more.** The fields named for Arabic carry a script label (#257). A tool error names the portals to try and the delay a portal asked for (#155). The tool reference states the most upstream requests one call of each tool makes (#362). The three place tools say where the full source row can be read (#343).
+- **Results corrected.** Region hits of `search_ins_indicators` (#262), the window of the climate tools (#283), a year 0 on an INS cube that declares one year (#282), duplicates in the interior catalogue index (#340) and a legacy `.xls` environment workbook (#294).
+- **Hardening.** Text from a client or a portal can no longer forge a log line (#222). An INS document that hides a DOCTYPE behind a long comment is refused (#259). A tool schema that refers to itself cannot crash a server at start (#334).
+- **Performance, measured and held.** `search_ins_indicators` is about three times faster on a 7,361-element dimension (#198). Tests hold the release programs' size, start-up, tool-list bytes and memory to budgets, and `docs/04-ops-reference/PERFORMANCE.md` lists each figure with the test that holds it (#457).
+- **Every program answers `--version` and `--help`** and exits (#451).
+- **Release route.** On a machine with the zig tools it builds a Linux ARM archive and starts the ARM programs under an emulator (#395). It writes one MCP Registry `server.json` for each bundle (#189).
+- **Documentation.** The README is rewritten around a table that reaches every document, 27 diagrams are images, old documents are removed, and one page lists what waits on the repository owner (#455, #454, #316, #68).
+- **Not checked:** no assistant was run against this version. The first fuzzing run was two minutes a target (#260). The MCP Registry has not been asked to accept the files.
+
 ### Changed — every text, list and map argument has a size limit, and the CKAN client caps its own paging (#213)
 
 Free-text arguments had no size limit. Over stdio nothing capped them, and over HTTP only the 4 MiB request body did, so a model could send a megabyte into a portal query and a log line.

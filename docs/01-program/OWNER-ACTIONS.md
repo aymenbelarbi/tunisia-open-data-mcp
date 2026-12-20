@@ -125,7 +125,7 @@ publish 1.6.0 and 1.7.0).
 ### OA-40 List the servers in the MCP Registry
 
 List the bundled programs in the MCP Registry, if you want clients to find them there. From
-the release after 1.7.0, the release route writes one `server.json` for each bundled program
+1.8.0, the release route writes one `server.json` for each bundled program
 and checks it offline against a copy of the registry's schema
 ([BUNDLES.md](../04-ops-reference/BUNDLES.md#the-mcp-registry-entry)). Nothing has been sent
 to the registry, and whether it accepts these files has not been tried.
