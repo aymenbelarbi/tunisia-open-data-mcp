@@ -58,6 +58,15 @@ Claude Desktop, stdio. Configuration: [`examples/claude-desktop/`](../../example
 | Date | Client and version | Operating system | Transport | Server commit | Separate `search` and `fetch` | Transcript | Run by |
 |---|---|---|---|---|---|---|---|
 
+### claude-code
+
+Claude Code, stdio. Configuration: [`examples/claude-code/`](../../examples/claude-code/).
+
+**Not verified.** No run recorded (2026-12-20).
+
+| Date | Client and version | Operating system | Transport | Server commit | Separate `search` and `fetch` | Transcript | Run by |
+|---|---|---|---|---|---|---|---|
+
 ### cursor
 
 Cursor, stdio. Configuration: [`examples/cursor/`](../../examples/cursor/).

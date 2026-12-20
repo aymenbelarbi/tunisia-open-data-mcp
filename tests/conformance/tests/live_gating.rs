@@ -302,3 +302,158 @@ fn an_unignored_attribute_with_arguments_is_reported() {
         "an attribute that only starts with the same letters is not a test"
     );
 }
+
+// ---------------------------------------------------------------------------------------------
+// Every live-gated file is scheduled or deliberately not (ISS-15).
+// ---------------------------------------------------------------------------------------------
+
+/// Live-gated test files that `portal-drift.yml` does not run, each with the reason.
+///
+/// `documented_counts.rs` holds the `*_live.rs` names to the workflow. A live-gated file
+/// with any other name used to be in no list at all. The rule here is by content: a file
+/// that carries the `live-tests` gate is named in the drift workflow or in this table.
+const DELIBERATELY_NOT_SCHEDULED: &[(&str, &str)] = &[
+    (
+        "portal_characterisation",
+        "runs on its own schedule in portal-characterisation.yml and writes a measurement, not a verdict",
+    ),
+    (
+        "reachability",
+        "prints what the two crawl-only portals answered and asserts nothing about reachability",
+    ),
+    (
+        "user_guide",
+        "a one-off fetch of the INS user guide that fed a design decision; nothing asserts on it",
+    ),
+    (
+        "api_pages",
+        "a one-off fetch of the INS API description pages; nothing asserts on it",
+    ),
+    (
+        "getdata_semantics",
+        "a one-off probe of how the INS portal answers a nonsense selection; the answers are in the INS spec",
+    ),
+    (
+        "getdata_schema",
+        "a one-off mapping of the INS GetData request schema; the committed fixtures and parser tests hold the result",
+    ),
+    (
+        "record_fixtures",
+        "records the INS fixtures on demand (TN_RECORD_OVERWRITE_FIXTURES); running it on a schedule would rewrite evidence",
+    ),
+    (
+        "pdf_survey",
+        "a one-off survey of the national catalog's PDFs that fed a decision; it measures and does not assert",
+    ),
+    (
+        "agridata_survey",
+        "a one-off survey of the agriculture portal's DataStore that fed the field mapping; resource_liveness_live is the scheduled check",
+    ),
+    (
+        "openculture_survey",
+        "a one-off survey of the culture portal's columns that fed the field mapping; culture_live is the scheduled check",
+    ),
+    (
+        "solr_fields",
+        "a one-off measurement of which Solr fields work as filters; it prints coverage and asserts nothing",
+    ),
+];
+
+fn live_gated_stems() -> Vec<String> {
+    let root = root();
+    let mut targets = Vec::new();
+    integration_targets(&root, &mut targets);
+    let mut stems: Vec<String> = targets
+        .iter()
+        .filter(|path| {
+            // The guard itself names the gate in a constant, not as an attribute.
+            !path.ends_with("tests/conformance/tests/live_gating.rs")
+        })
+        .filter(|path| {
+            std::fs::read_to_string(path).is_ok_and(|text| {
+                text.lines().any(|l| {
+                    l.trim_start()
+                        .starts_with("#![cfg(feature = \"live-tests\"")
+                        || l.trim_start().starts_with("#[cfg(feature = \"live-tests\"")
+                })
+            })
+        })
+        .filter_map(|path| path.file_stem().and_then(|s| s.to_str()).map(str::to_owned))
+        .collect();
+    stems.sort();
+    stems.dedup();
+    stems
+}
+
+/// The suite names the drift workflow runs, read the way `documented_counts.rs` reads them:
+/// comments stripped, and only commands that invoke a suite.
+fn scheduled_in_drift_workflow() -> std::collections::BTreeSet<String> {
+    let workflow = std::fs::read_to_string(root().join(".github/workflows/portal-drift.yml"))
+        .expect("portal-drift.yml exists");
+    let joined = workflow
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.starts_with('#'))
+        .collect::<Vec<_>>()
+        .join("\n")
+        .replace("\\\n", " ");
+    joined
+        .lines()
+        .filter(|l| l.contains("--test ") || l.contains("for suite in") || l.contains("run_suite "))
+        .flat_map(str::split_whitespace)
+        .map(|t| t.trim_end_matches([';', '"']).to_owned())
+        .collect()
+}
+
+/// Stems that are in neither the workflow nor the table.
+fn unlisted(
+    stems: &[String],
+    scheduled: &std::collections::BTreeSet<String>,
+    table: &[(&str, &str)],
+) -> Vec<String> {
+    stems
+        .iter()
+        .filter(|s| !scheduled.contains(s.as_str()) && !table.iter().any(|(n, _)| n == s))
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn every_live_gated_file_is_scheduled_or_deliberately_not() {
+    let stems = live_gated_stems();
+    assert!(
+        stems.len() > 20,
+        "found {} live-gated files; the detection is broken",
+        stems.len()
+    );
+    let scheduled = scheduled_in_drift_workflow();
+    let missing = unlisted(&stems, &scheduled, DELIBERATELY_NOT_SCHEDULED);
+    assert!(
+        missing.is_empty(),
+        "these live-gated files are neither run by portal-drift.yml nor listed in \
+         DELIBERATELY_NOT_SCHEDULED with a reason: {missing:?}"
+    );
+    // A table row for a file that is gone, or that the workflow now runs, is stale.
+    for (name, reason) in DELIBERATELY_NOT_SCHEDULED {
+        assert!(!reason.is_empty(), "{name} has no reason");
+        assert!(
+            stems.iter().any(|s| s == name),
+            "{name} is in DELIBERATELY_NOT_SCHEDULED but is not a live-gated file"
+        );
+        assert!(
+            !scheduled.contains(*name),
+            "{name} is listed as not scheduled and the workflow runs it"
+        );
+    }
+}
+
+#[test]
+fn a_live_gated_file_in_no_list_is_reported() {
+    let stems = vec!["live_x".to_owned(), "known".to_owned(), "ran".to_owned()];
+    let scheduled: std::collections::BTreeSet<String> = ["ran".to_owned()].into();
+    let table = [("known", "a reason")];
+    assert_eq!(
+        unlisted(&stems, &scheduled, &table),
+        vec!["live_x".to_owned()]
+    );
+}

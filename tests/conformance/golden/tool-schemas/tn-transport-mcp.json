@@ -549,7 +549,7 @@
       "readOnlyHint": true,
       "title": "Find transport stops"
     },
-    "description": "Find Tunisian bus, metro and rail stops by name or near a point, with coordinates. Reads five pinned resources on the transport portal — 10,902 stops on 2026-08-03 — covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station files. Each row names the dataset it came from, because the resources overlap and disagree. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Find Tunisian bus, metro and rail stops by name or near a point, with coordinates. Reads five pinned resources on the transport portal — 10,902 stops on 2026-08-03 — covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station files. Each row names the dataset it came from, because the resources overlap and disagree. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1015,6 +1015,12 @@
                 "null"
               ]
             },
+            "notes_ar_script": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "organization": {
               "type": [
                 "string",
@@ -1146,6 +1152,12 @@
               "type": "string"
             },
             "title_ar": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "title_ar_script": {
               "type": [
                 "string",
                 "null"
@@ -4317,6 +4329,12 @@
                     "type": "string"
                   },
                   "title_ar": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "title_ar_script": {
                     "type": [
                       "string",
                       "null"

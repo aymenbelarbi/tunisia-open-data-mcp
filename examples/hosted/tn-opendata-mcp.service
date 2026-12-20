@@ -1,0 +1,36 @@
+# A systemd unit for the hosted example. Install it as
+# /etc/systemd/system/tn-opendata-mcp.service, put the edited copy of env.example at
+# /etc/tn-opendata-mcp/env (mode 0600, owned by root), then run
+#   systemctl daemon-reload && systemctl enable --now tn-opendata-mcp
+# The program path assumes `sudo install -m 755 .../tn-opendata-mcp /usr/local/bin/`.
+[Unit]
+Description=tn-opendata-mcp, read-only MCP server for Tunisian public data (hosted mode)
+Documentation=https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/04-ops-reference/DEPLOYMENT.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/tn-opendata-mcp
+EnvironmentFile=/etc/tn-opendata-mcp/env
+DynamicUser=yes
+# The server drains in-flight requests for TN_MCP_DRAIN_SECONDS (20 in env.example)
+# after SIGTERM, so give systemd longer than that before it sends SIGKILL.
+KillSignal=SIGTERM
+TimeoutStopSec=40
+Restart=on-failure
+RestartSec=5
+# The server writes nothing to disk in this mode and holds no secret outside the
+# environment file.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

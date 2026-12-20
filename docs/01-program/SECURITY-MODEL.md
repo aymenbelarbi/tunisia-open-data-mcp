@@ -118,6 +118,34 @@ an `enum`. `an_argument_over_its_declared_size_is_refused_before_the_tool_runs` 
 whoever calls it: 5,000 rows per request (`MAX_PAGE_ROWS`) and an offset of 1,000,000
 (`MAX_OFFSET`).
 
+## Re-measuring the PDF guard (#271)
+
+The memory model in `crates/tn-tabular/src/pdf_guard.rs` (`SCALAR_COST`, `BYTES_COST`,
+`ARRAY_COST`, `DICTIONARY_COST`, `ENTRY_COST`, `STREAM_COST`, `OBJECT_SLOT_COST`,
+`PACKED_SLOT_COST` and the constants after them) was measured in a release build on
+2026-12-07 against `lopdf` 0.42.0 and `pdf-extract` 0.12.1. The test
+`pdf_guard_model_was_measured_on_the_locked_library_versions` reads both versions from
+`Cargo.lock` and fails when either differs from `MEASURED_LOPDF_VERSION` or
+`MEASURED_PDF_EXTRACT_VERSION`. It does not detect a change of behaviour inside the same version.
+
+On 2026-12-20 `Cargo.lock` names `lopdf` 0.42.0 and `pdf-extract` 0.12.1, the versions the
+model was measured on, so no re-measurement was due and none was made.
+
+When it fails after a dependency update:
+
+1. Build release binaries and run the hostile PDFs of `crates/tn-tabular/tests/pdf_hostile.rs`
+   and the seeds in `fuzz/seeds/pdf_text/`, measuring peak resident memory of the parse with
+   the guard switched off for the file under test.
+2. For each constant, parse a file made only of the value it prices (a number, a one-byte name,
+   a dictionary entry with its value, an empty array, a one-entry dictionary, an object slot, an
+   object-stream entry) many times and divide the growth in resident memory by the count.
+3. Round each constant up, never down, and compare with the constants in the file. Raise any
+   constant the measurement exceeds.
+4. Run `cargo test -p tn-tabular --locked`: the hostile tests assert the peak memory the guard
+   allows.
+5. Update `MEASURED_LOPDF_VERSION`, `MEASURED_PDF_EXTRACT_VERSION` and `MEASURED_ON`, and the
+   versions and date named in the doc comments above the constants and in this document.
+
 ## Accepted positions (ADR-0009)
 
 [ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md) decided on 2026-12-13, under the owner's delegation, five positions that are limits rather than controls. The owner can reverse any of them. They are stated here so that a deployer reads them before relying on the rows above; `tests/conformance/tests/security_positions.rs` fails when this section, [`SECURITY.md`](../../SECURITY.md) or `CODEOWNERS` stops saying them.

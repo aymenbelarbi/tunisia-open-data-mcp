@@ -15,7 +15,7 @@ These targets look for the next ones.
 | `tabular_delimited` | the separator and character-set detection and the delimited reader: the same bytes read as CSV and as TSV (#382) | `fixtures/csv/`, `fixtures/tsv/`, and semicolon, tab, pipe, Windows-1256 and IBM850 input in `fuzz/seeds/tabular_delimited/` |
 | `tabular_sheet` | `tn_tabular::parse_sheet` on an XLSX, asking for a named sheet (the first byte picks the name) | `fixtures/xlsx/` |
 | `pdf_text` | `tn_tabular::extract_pdf_text`: the `pdf_guard` scan, lopdf and pdf-extract | `fuzz/seeds/pdf_text/`: a French and Arabic text PDF, the panic, a 16 MiB flate bomb, a form that draws itself |
-| `ins_xml` | the INS portal's `parse_structure`, `parse_dimension_elements` (then walked and searched), `parse_series` and `parse_borders` | `fixtures/ins/`, and a dimension nested 2,000 deep in `fuzz/seeds/ins_xml/` (#258) |
+| `ins_xml` | the INS portal's `parse_structure`, `parse_dimension_elements` (then walked and searched), `parse_series` and `parse_borders` | `fixtures/ins/`, and hostile seeds in `fuzz/seeds/ins_xml/`: a dimension, a series, a borders reply and a catalogue each nested 2,000 deep (#258), 4,000 sibling `Set` elements, a 64 KiB attribute value and a 64 KiB padded prolog comment (#260) |
 | `interieur_html` | the interior ministry's `parse_listing` and `parse_detail` | `crates/tn-html-crawl/fixtures/` |
 
 ## What counts as a finding
@@ -60,6 +60,36 @@ Two settings matter, and both were learned by tripping the memory limit on nothi
 `.github/workflows/fuzz.yml` runs every target for ten minutes each Sunday, with the same
 nightly and the same limits. A crash is uploaded as the run's artifact. To reproduce one,
 use `cargo +nightly-2026-12-07 fuzz run <target> <artifact>`.
+
+## Run record
+
+One run has been made, on 2026-12-20, at commit `7e36132`, with `nightly-2026-12-07`
+(rustc 1.102.0-nightly d25cb0721) and cargo-fuzz 0.13.2. Each of the nine targets ran for
+120 seconds from the seed corpus, with `-rss_limit_mb=512 -timeout=60` and
+`ASAN_OPTIONS=quarantine_size_mb=32`. No target crashed, timed out or passed the memory
+limit, and no artifact was written.
+
+| Target | Runs | Coverage points (`cov`) |
+|---|---|---|
+| `ins_xml` | 13,408 | 2,742 |
+| `interieur_html` | 714 | 4,877 |
+| `pdf_text` | 6,717 | 8,340 |
+| `tabular_csv` | 11,209 | 1,525 |
+| `tabular_delimited` | 46,216 | 1,984 |
+| `tabular_sheet` | 710,439 | 1,253 |
+| `tabular_tsv` | 624,371 | 2,020 |
+| `tabular_xls` | 37,659 | 3,129 |
+| `tabular_xlsx` | 414,243 | 4,828 |
+
+Read the table for what it is. Two minutes a target is a fifth of the weekly job's ten, the
+machine was building and testing other work at the same time, and `interieur_html` reached
+only 714 runs. A run this short can find a shallow crash and says little about a deep one.
+
+The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
+first result here, with an issue number for each crash or timeout it finds. Every gate also
+replays the INS seeds on stable (`crates/tn-ins-client/tests/seed_replay.rs`), which runs
+every seed and every cut of it through the four parsers without a panic. That replay is not
+fuzzing and finds nothing a new input would.
 
 ## The seeds
 

@@ -60,12 +60,9 @@ impl From<TabularError> for ToolFailure {
 
         let failure = Self::new(kind, message);
         match &error {
-            TabularError::UnsupportedFormat { .. } => failure.suggesting(
-                "Only XLSX, XLS, CSV and TSV can be read as a table. A PDF resource is read as \
-                 text (the `read_pdf_resource` tool, or `fetch` on its id); GeoJSON and other \
-                 formats are not parsed by this server, so check the dataset for another \
-                 resource in a readable format or give the user the download link.",
-            ),
+            TabularError::UnsupportedFormat { .. } => {
+                failure.suggesting(tn_mcp_common::routing::unsupported_format_suggestion())
+            }
             TabularError::DecompressionBomb { .. } => failure.suggesting(
                 "The file expands far beyond its download size, so it was refused before \
                  being decompressed. This is a property of the file, not a transient error.",

@@ -1750,6 +1750,12 @@
                 "null"
               ]
             },
+            "notes_ar_script": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "organization": {
               "type": [
                 "string",
@@ -1881,6 +1887,12 @@
               "type": "string"
             },
             "title_ar": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "title_ar_script": {
               "type": [
                 "string",
                 "null"
@@ -5356,6 +5368,12 @@
                     "type": "string"
                   },
                   "title_ar": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "title_ar_script": {
                     "type": [
                       "string",
                       "null"

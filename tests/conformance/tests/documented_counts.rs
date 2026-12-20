@@ -1920,3 +1920,37 @@ fn the_headline_dataset_total_is_the_portal_tables_sum() {
          `## The portals` sum to {sum}, which rounds to {nearest}"
     );
 }
+
+/// The tool reference states how many tools the servers list and under how many names (DOC-25).
+///
+/// The two numbers differ because `search` and `fetch` are on every server. Both are read off
+/// `golden/tool-surface.txt`, so a tool added or removed fails here until the sentence is
+/// corrected.
+#[test]
+fn the_tool_reference_states_the_listed_count_and_the_distinct_count() {
+    let surface = std::fs::read_to_string(
+        tn_conformance::root().join("tests/conformance/golden/tool-surface.txt"),
+    )
+    .expect("tool-surface.txt");
+    let listed: Vec<&str> = surface
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+        .collect();
+    let distinct: BTreeSet<&str> = listed
+        .iter()
+        .filter_map(|l| l.split_whitespace().nth(1))
+        .collect();
+    let reference = std::fs::read_to_string(
+        tn_conformance::root().join("docs/04-ops-reference/TOOL-REFERENCE.md"),
+    )
+    .expect("the tool reference");
+    let want = format!(
+        "list {} tools between them, under {} distinct names",
+        listed.len(),
+        distinct.len()
+    );
+    assert!(
+        collapse_whitespace(&reference).contains(&want),
+        "TOOL-REFERENCE.md no longer says `{want}`"
+    );
+}

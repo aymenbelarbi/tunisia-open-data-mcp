@@ -76,6 +76,66 @@ pub fn has_arabic_letters(text: &str) -> bool {
         .any(|c| ('\u{600}'..='\u{6FF}').contains(&c) || ('\u{750}'..='\u{77F}').contains(&c))
 }
 
+/// The script of a returned string, from its letters (ADR-0003, #257).
+///
+/// The rule: count the letters (`char::is_alphabetic`) in the Arabic ranges U+0600 to U+06FF,
+/// U+0750 to U+077F, U+FB50 to U+FDFF and U+FE70 to U+FEFF, and in the Latin ranges (ASCII letters and U+00C0
+/// to U+024F). Both present gives `mixed`; only Arabic `arabic`; only Latin `latin`; neither
+/// (digits, punctuation, another script) `other`. The label states the script of the text,
+/// not its language, and never rests on the name of the field that carried it.
+#[must_use]
+pub fn script_label(text: &str) -> &'static str {
+    let (mut arabic, mut latin) = (false, false);
+    for c in text.chars().filter(|c| c.is_alphabetic()) {
+        match c {
+            '\u{600}'..='\u{6FF}'
+            | '\u{750}'..='\u{77F}'
+            | '\u{FB50}'..='\u{FDFF}'
+            | '\u{FE70}'..='\u{FEFF}' => {
+                arabic = true;
+            }
+            'A'..='Z' | 'a'..='z' | '\u{C0}'..='\u{24F}' => latin = true,
+            _ => {}
+        }
+    }
+    match (arabic, latin) {
+        (true, true) => "mixed",
+        (true, false) => "arabic",
+        (false, true) => "latin",
+        (false, false) => "other",
+    }
+}
+
+/// Whether a field named for Arabic holds no Arabic letter: its script is `latin` or `other`.
+#[must_use]
+pub fn lacks_arabic_letters(text: &str) -> bool {
+    matches!(script_label(text), "latin" | "other")
+}
+
+/// The caveat for fields named for Arabic (`title_ar`, `notes_ar`) whose text has no Arabic
+/// letter, given the field names; `None` when every one has Arabic letters (ADR-0003, #257).
+///
+/// A portal fills these fields with French on some records. The text is returned as
+/// published and the caveat says so, so a reader does not take it for an Arabic title.
+#[must_use]
+pub fn no_arabic_letters_caveat(fields: &[&str]) -> Option<crate::Caveat> {
+    if fields.is_empty() {
+        return None;
+    }
+    let named = fields
+        .iter()
+        .map(|f| format!("`{f}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(crate::Caveat::PartialCoverage {
+        detail: format!(
+            "{named}: named for Arabic, but the text holds no Arabic letters. The portal filled \
+             it with text in another script; it is shown as published. Check the matching \
+             `_script` field before presenting it as Arabic."
+        ),
+    })
+}
+
 /// The sentence a free-text search that matched nothing carries, naming the other language
 /// to try (ADR-0003, #360); `None` for a blank query, which is not a free-text search.
 ///
@@ -334,7 +394,24 @@ fn digit(c: char, zero: char) -> char {
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
-    use super::{fold, no_match_caveat, no_match_hint, text_caveats};
+    use super::{fold, no_match_caveat, no_match_hint, script_label, text_caveats};
+
+    /// #257: the script label follows the letters, not the field name.
+    #[test]
+    fn the_script_label_follows_the_letters() {
+        assert_eq!(script_label("Statistiques des musées en 2018"), "latin");
+        assert_eq!(script_label("إحصائيات زيارات المتاحف"), "arabic");
+        assert_eq!(script_label("Musées - متاحف"), "mixed");
+        assert_eq!(script_label("2018 - 12"), "other");
+        assert_eq!(script_label(""), "other");
+        // Arabic-Indic digits are not letters; Cyrillic is neither script.
+        assert_eq!(script_label("٢٠١٨"), "other");
+        assert_eq!(script_label("Москва"), "other");
+        // The Arabic Supplement block counts as Arabic, as `has_arabic_letters` does.
+        assert_eq!(script_label("\u{0750}"), "arabic");
+        // Presentation forms count as Arabic.
+        assert_eq!(script_label("\u{FEFB}"), "arabic");
+    }
 
     /// #360: an Arabic query is sent to French; anything else to French and Arabic, with the
     /// note that English is translated first; a blank query gets no hint.

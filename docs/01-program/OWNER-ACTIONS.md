@@ -66,7 +66,7 @@ to come back.
 | OA-34 | Data Steward reviews three reference documents | person with a skill | #68 | Recorded reviews in each document |
 | OA-35 | Run real assistants against a built server and record each run | person with a skill | #68 | Any "Tested." label in the client table |
 | OA-36 | Run the parser-worker tests on macOS and Windows | person with a skill | #68 | The worker's memory reader verified beyond Linux |
-| OA-37 | Run a nightly fuzzing session | person with a skill | #68 | Fuzzing beyond the stable seed replay |
+| OA-37 | Run a nightly fuzzing session | person with a skill | #68 | Fuzzing beyond one two-minute run per target and the stable seed replay |
 | OA-38 | Optional: review the CPU-time and memory budgets | person with a skill | #68 | A human check of budgets set from one machine |
 | OA-39 | Choose models and a budget for the model evaluation | money or credentials | #176 | Any measurement of how models use the tools |
 
@@ -93,7 +93,8 @@ first: the repository is private (checked 2026-12-20).
    each file:
 
    ```sh
-   sha256sum -c --ignore-missing SHA256SUMS
+   sha256sum -c --ignore-missing SHA256SUMS      # Linux
+   shasum -a 256 -c --ignore-missing SHA256SUMS  # macOS
    ```
 
 2. From a clone with ordinary git access, run the commands of `PUBLISH.md` in order: fetch
@@ -849,11 +850,12 @@ From #68 (comment of 2026-12-19, from #369).
 
 ### OA-37 Run a nightly fuzzing session
 
-Run the fuzz targets with a nightly Rust toolchain, starting with `cargo +nightly fuzz run
-ins_xml`; the other targets are in [`fuzz/`](../../fuzz/). Every gate replays the seed corpus
-on the stable toolchain, which is not fuzzing.
+Run the fuzz targets with a nightly Rust toolchain for longer than the one run on record; the
+commands are in [`fuzz/README.md`](../../fuzz/README.md). That run, on 2026-12-20, gave each of
+the nine targets 120 seconds on a busy machine and found no crash. Every gate replays the seed
+corpus on the stable toolchain, which is not fuzzing.
 
-Once run, record the duration and any crash found.
+Once run, add the duration and any crash found to the run record in `fuzz/README.md`.
 
 From #68 (comment of 2026-12-19, from #304).
 

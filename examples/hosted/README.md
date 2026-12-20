@@ -59,6 +59,16 @@ client will connect. A client on `2025-11-25` or earlier sends `initialize` inst
 [`examples/cli`](../cli/README.md#the-initialize-handshake) shows that form, and
 `tests/conformance/tests/remote_lifecycle.rs` tests both over HTTP.
 
+## Run it under systemd
+
+[`tn-opendata-mcp.service`](tn-opendata-mcp.service) is a unit for a Linux host without a
+container. It reads the edited copy of `env.example` from `/etc/tn-opendata-mcp/env`, runs as a
+dynamic user with the usual systemd sandboxing, and waits 40 seconds on stop, longer than the
+20-second drain. `systemd-analyze verify` on systemd 255 reported nothing for it on
+2026-12-20, with a placeholder program at `/usr/local/bin/tn-opendata-mcp`. The unit has not
+been started with the real program, and the sandbox options have not been tested against a
+long run.
+
 ## The failure to check first
 
 `DEPLOYMENT.md`'s

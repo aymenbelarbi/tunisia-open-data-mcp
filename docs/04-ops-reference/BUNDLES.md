@@ -44,7 +44,7 @@ are for the script inside that page.
 ## Install a bundle
 
 1. Download the bundle and `SHA256SUMS` from the release page into one folder.
-2. Check the file: `sha256sum -c --ignore-missing SHA256SUMS` prints the bundle's name and
+2. Check the file: `sha256sum -c --ignore-missing SHA256SUMS` (`shasum -a 256 -c --ignore-missing SHA256SUMS` on macOS) prints the bundle's name and
    `OK`. No bundle is signed, so the checksum is the only proof the file arrived intact.
 3. Open the bundle with the assistant. The packaging tool's documentation says to drag the
    file onto Claude Desktop. As of 2026-12-19 this was not run in a real assistant here; see

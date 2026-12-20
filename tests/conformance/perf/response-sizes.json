@@ -1,17 +1,17 @@
 {
-  "commit": "5df2b8169095aff6ace278d834a64ff878df7c64",
-  "date": "2026-12-19",
+  "commit": "db50c17c219f076475011aab1ea26cdbb8d3cff6",
+  "date": "2026-12-20",
   "rows": [
     {
       "bytes": {
-        "caveats": 34,
-        "data": 1797,
+        "caveats": 286,
+        "data": 1823,
         "other": 0,
         "source": 360,
-        "structured": 2338,
-        "text_mirror": 2338,
-        "warnings": 105,
-        "whole_result": 4918
+        "structured": 2853,
+        "text_mirror": 2853,
+        "warnings": 342,
+        "whole_result": 5962
       },
       "server_family": "ckan",
       "tool": "search_tunisian_open_data",
@@ -19,14 +19,14 @@
     },
     {
       "bytes": {
-        "caveats": 395,
-        "data": 2495,
+        "caveats": 659,
+        "data": 2547,
         "other": 0,
         "source": 488,
-        "structured": 3872,
-        "text_mirror": 3872,
-        "warnings": 452,
-        "whole_result": 8042
+        "structured": 4437,
+        "text_mirror": 4437,
+        "warnings": 701,
+        "whole_result": 9190
       },
       "server_family": "ckan",
       "tool": "get_dataset_metadata",
