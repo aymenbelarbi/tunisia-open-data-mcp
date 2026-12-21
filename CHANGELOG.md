@@ -30,6 +30,19 @@ Version 1.8.0 was built on 2026-12-20 with both Linux archives; `docs/06-runbook
   observability, release and tool references, `CONTRIBUTING.md`, the decision-record index,
   the fuzzing README, the code of conduct and two GitHub templates. No fact changes.
 
+### A text cut at its limit says so and keeps letters whole (#319)
+
+- A portal-written text field cut at its character limit now ends in ` [… truncated]`, inside
+  the limit, so a reader of the string alone can tell it was shortened. Error messages
+  already did (#155); both use one constant, `tn_mcp_security::TRUNCATION_MARKER`.
+- The cut no longer separates an Arabic letter from its marks, cuts through an emoji joined
+  by a zero-width joiner or through a flag, or leaves an emoji without its skin tone. The rule
+  is short and written by hand, and `docs/04-ops-reference/KNOWN-LIMITATIONS.md` names the
+  scripts it does not cover.
+- U+2028 and U+2029, the two Unicode line breaks that are not control characters, leave a
+  result as a newline and are dropped from identifiers. Before, they passed unchanged.
+- Hidden characters after a full limit are removed without the text being reported as cut.
+
 ## v1.8.0 — 2026-12-20
 
 A minor version: arguments are checked before a portal is asked, results and errors say more, and the release route gains a Linux ARM archive. No tool was renamed or removed, and no output field was removed or retyped.

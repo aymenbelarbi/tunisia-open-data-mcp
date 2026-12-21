@@ -569,6 +569,7 @@ argument the tool does not declare:
 | `retry_after_seconds` | Optional. The delay a rate-limited portal asked for, in whole seconds. Absent when the portal stated none. |
 
 A `message` or `suggestion` longer than 4,000 characters is cut there and ends in ` [… truncated]`.
+From 2026-12-21 a text field of a result that is cut at its character limit ends in the same words.
 
 Two limits decide how some failures arrive. One upstream request, its retries and waits
 included, stops after 270 seconds: the failure is a retryable `portal_unavailable` whose

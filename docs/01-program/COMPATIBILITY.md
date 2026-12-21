@@ -232,7 +232,8 @@ none is reachable and for the shortcuts, which have no other portal to try.
 `retry_after_seconds` is the delay a rate-limited portal stated in its `Retry-After`
 header, rounded up to whole seconds; it is absent when the portal stated none. A `message`
 or `suggestion` longer than 4,000 characters is cut there and ends in ` [… truncated]`
-within that limit; a text that fits is unchanged (#155).
+within that limit; a text that fits is unchanged (#155). From 2026-12-21 a text field of a
+result that is cut at its character limit ends in the same marker, inside the limit (#319).
 
 Two choices in that, both made in M11:
 
