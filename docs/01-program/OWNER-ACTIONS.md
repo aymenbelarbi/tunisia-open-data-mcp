@@ -46,7 +46,6 @@ come back. A finished item is removed; the last section says how.
 | OA-13 | Accept or change the threat model's two residual risks | decision | #68 | The threat model's sign-off |
 | OA-14 | Set the triage timeline promised in `SECURITY.md` | decision | #68 | A dated promise to vulnerability reporters |
 | OA-15 | Decide whether Windows is a supported platform | decision | #68 | Who owns the Windows tests; OA-36 |
-| OA-16 | Choose the changelog's form | decision | #68 | Shorter release notes, or none of the current work |
 | OA-18 | Decide agridata coverage for four subjects | decision | #92 | New search terms or tool descriptions for rain, irrigation, GDA and hill lakes |
 | OA-19 | Choose the guides' languages and appoint an Arabic reviewer | decision | #191, #68 | French and Arabic guides, a three-language glossary, a recorded gallery |
 | OA-20 | Reconsider OAuth 2.1 if a trigger fires | decision | #57, #68 | Clients that accept only OAuth |
@@ -80,7 +79,7 @@ come back. A finished item is removed; the last section says how.
 
 Push the tag of the latest built version and create its release page, because the agent's
 session is refused both. No tag and no release page exist for any version (checked
-2026-12-20). Each version contains the ones before it, so publishing the latest alone is
+2026-12-21). Each version contains the ones before it, so publishing the latest alone is
 enough.
 
 The release status block near the top of the [README](../../README.md) names the latest
@@ -91,7 +90,7 @@ The files are not in the repository. If you no longer have them, the runbook
 version records the commit.
 
 If the release is meant for everyone, decide [OA-02](#oa-02-choose-the-repositorys-visibility)
-first: the repository is private (checked 2026-12-20).
+first: the repository is private (checked 2026-12-21).
 
 1. In the folder that holds the handed-over files, check them. The command prints `OK` for
    each file:
@@ -478,22 +477,6 @@ release requirement.
 Once you decide, the agent records it in [COMPATIBILITY.md](COMPATIBILITY.md) and the README.
 
 From #68, item 10.
-
-### OA-16 Choose the changelog's form
-
-Choose between keeping [`CHANGELOG.md`](../../CHANGELOG.md) as the detailed engineering
-record it is, or moving that record to a history document and writing a short changelog for
-users.
-
-Two parts of the problem are already handled. The notes of the never-published versions
-0.1.0 to 0.6.0 left the changelog (#317). A release page takes at most 125,000 characters, so
-`scripts/release-local.sh` writes a short `release-notes.md` for the page when a version's
-section is longer and ships the full section as a file
-([release-local.md](../06-runbooks/release-local.md#publishing)).
-
-Once you choose, the agent reshapes the changelog and the release-notes script to match.
-
-From #68, item 12.
 
 ### OA-18 Decide agridata coverage for four subjects
 
@@ -939,6 +922,7 @@ appear above:
 | 27, dates in answers | Every figure and pinned map carries its date |
 | 30, other conventions | The MSRV is 1.89, pull requests are the workflow, the fuzz crate exists, and the drift footer is gone |
 | 30, the name of the repository contract | Renamed [`CLAUDE.md`](../../CLAUDE.md) on 2026-12-20, so that Claude Code loads it by itself (this was OA-17); renaming it back undoes it |
+| 12, the changelog's form | Since 2026-12-21 [`CHANGELOG.md`](../../CHANGELOG.md) gives each change one line under its kind, and there is no separate history document (this was OA-16, #456). The longer text is in the file's history, `git show 9c06582:CHANGELOG.md`; putting it back, with the earlier rule in `CONTRIBUTING.md`, undoes it |
 
 Item 20 is decided in ADR-0001 and ADR-0007 and stays here as OA-20, because #57 asks to
 reconsider it on a trigger.

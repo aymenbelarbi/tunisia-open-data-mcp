@@ -6,7 +6,9 @@ paragraphs; that text is in this file's history: `git show 9c06582:CHANGELOG.md`
 
 ## Unreleased
 
-Nothing yet.
+### Documentation
+
+- The 1.9.0 release run of 2026-12-21 is recorded in `docs/06-runbooks/release-local.md`, and the owner's page lists the changelog's form among the decisions already taken (#345).
 
 ## v1.9.0 — 2026-12-21
 

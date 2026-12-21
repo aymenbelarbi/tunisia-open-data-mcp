@@ -407,3 +407,27 @@ What the run showed:
   more. No tool was renamed or removed.
 - The run tagged and uploaded nothing. As of 2026-12-20 no version is on the Releases page;
   #55 carries the commit, the checksums and the commands for each.
+
+## The 1.9.0 run on 2026-12-21
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `f099b61`.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.9.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 23 of 23 steps, 2,214 tests passed, 0 failed. Both archives were built: x86_64 (52,797,432 bytes) and ARM (48,376,034 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- Under `bundles not packed`, the manifest gives the reason for ARM in words: no bundle is
+  packed for that target. The 1.8.0 run showed a progress message there.
+- `release-notes.md` is the whole 1.9.0 changelog section, 3,978 characters. From this
+  version the changelog gives each change one line, so the section fits a release page.
+- The manifest says `tool contract: compared with the previous release; every change has its
+  changelog entry`.
+- The ARM programs were built with `cargo-zigbuild` and zig 0.17.1 and started under qemu
+  8.2.2. They were not run on ARM hardware.
+- A minor version: results count missing, empty and unknown values per column, a text cut at
+  its limit ends in a marker, and the documentation is rewritten. No tool was renamed or
+  removed.
+- The run tagged and uploaded nothing. As of 2026-12-21 no version is on the Releases page;
+  #55 carries the commit, the checksums and the commands for each.
