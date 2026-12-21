@@ -24,12 +24,13 @@ digraph server_implementations {
     common [kind=step label=<<code>tn-mcp-common</code><BR/><small>dispatch, envelope,<BR/>caveats, errors</small>>];
     remote [kind=step label=<<code>tn_mcp_remote::run</code><BR/><small>stdio or Streamable HTTP</small>>];
     http   [kind=step label=<<code>tn-http</code><BR/><small>allowlist, TLS, rate, retry</small>>];
+    // One row, with the crate every implementation calls in the middle of it.
+    { rank=same; remote -> common -> http [style=invis]; }
   }
 
   portals [kind=portal label=<<B>Portals</B>>];
 
   opendata -> ckan; ins -> insi; interior -> crawli; env -> crawle;
   ckan -> common; insi -> common; crawli -> common; crawle -> common;
-  { rank=same; common; remote; http; }
   http -> portals;
 }

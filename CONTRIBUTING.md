@@ -214,15 +214,28 @@ each workflow locally and what no local run covers.
 
 A diagram is an image. Its source is `docs/assets/diagrams/<name>.dot`, and
 `./scripts/render-diagrams.sh` renders `<name>.svg` beside it. Commit both. Rendering needs
-Graphviz (`apt-get install graphviz`, `brew install graphviz`); reading and checking do not.
+Graphviz with its pango plugin (`apt-get install graphviz`, `brew install graphviz`) and
+Python 3 with three packages (`pip install fonttools brotli uharfbuzz`). Reading and checking
+need neither.
 
-- The script holds the one style: colours, shapes and fonts. A source says what a thing is
-  (`kind=actor`, `kind=program`, `kind=portal`, `kind=step`, `kind=decision`, `kind=ok`,
-  `kind=stop`, `kind=doc`, `kind=store`) and never sets a colour. The script's header lists
-  the vocabulary and shows a complete source.
+- The diagrams look like the launch film: its dark ground, its two text inks, its one red, and
+  its typefaces, Geist and Geist Mono. `scripts/render-diagrams.sh` and
+  `scripts/diagram-finish.py` hold that style. A source says what a thing is (`kind=actor`,
+  `kind=program`, `kind=portal`, `kind=step`, `kind=decision`, `kind=ok`, `kind=stop`,
+  `kind=doc`, `kind=store`) and never sets a colour or a font. The script's header lists the
+  vocabulary and shows a complete source.
+- A kind is told by more than a shade, so a picture still reads in grey. A program carries a
+  red dot, a portal a ring, a good end a check mark, a refusal a cross and a dashed border. A
+  question is a diamond, a document a folded sheet, a store a cylinder. The path taken when a
+  check fails is dashed, and what comes back is dotted. The red dot means one thing, a program
+  of this project: use `kind=program` for nothing else.
+- Text is drawn as outlines of the film's fonts in `docs/assets/launch/film/fonts/`, so an
+  image needs no font from the reader and looks the same on every machine.
 - Draw one flow, structure or choice per diagram, in about a dozen boxes: left to right for
-  a sequence, top to bottom for a decision. The script refuses an image wider than 700
-  points, which is about what a GitHub page shows at full size.
+  a sequence, top to bottom for a decision. Name a group in a few words.
+- The renderer refuses a picture it cannot draw well: an image wider than 700 points, which
+  is about what a GitHub page shows at full size, a label that does not fit its shape, and a
+  character the fonts do not have. It moves an edge's label clear of lines and boxes itself.
 - Keep figures out of the picture. A count or a date that changes stays in the text beside
   the image, where the count guards read it.
 - Describe the picture. The source's `// alt:` line says what it shows, in sentences. Repeat
@@ -233,8 +246,9 @@ Graphviz (`apt-get install graphviz`, `brew install graphviz`); reading and chec
 `tests/conformance/tests/diagrams.rs` checks that every source has an image rendered from it
 as it is now, every image is self-contained and described, every embedded image exists, no
 image is an orphan, and each document listed in `CARRY_A_DIAGRAM` embeds one. Add a document
-to that list when you draw its diagram. The tests cannot tell whether a picture is true:
-render it, look at it, and check each box and arrow against the code or the page.
+to that list when you draw its diagram. The tests cannot tell whether a picture is true or
+whether it reads well: render it, look at it at the size a page shows it, and check each box
+and arrow against the code or the page.
 
 ## Proving a guard
 
