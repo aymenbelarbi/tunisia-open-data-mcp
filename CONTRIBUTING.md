@@ -378,6 +378,18 @@ cargo test -p tn-conformance --features live-tests --test deep_research_live -- 
 Keep `--nocapture`: these suites skip when a portal is down, and they print the reason
 instead of failing. **A skipped run is not evidence the tools work.**
 
+A test skips only when the portal did not answer: a connection failure, a timeout, or
+retries exhausted on the connection. Its skip line keeps the client's own wording,
+`transport failure contacting <host> after N attempt(s)`, because the weekly drift run
+counts that wording (`scripts/drift-unreachable.sh`) to record which host was dark. The
+INS suite also skips when `GetStructure` answers `IncorrectRequest`, and names the host
+without that wording because the portal did answer. Any other error is an answer and
+fails the test: a certificate that verifies without the pin, a refusal for another reason,
+an HTTP 200 for a missing dataset. The rule is a small function in each suite's
+`tests/support/` folder, held to real error values by an ordinary test
+(`unpinned_verdict.rs` in `tn-http`, `no_answer_rule.rs` in `tn-ckan-client` and
+`tn-ins-client`).
+
 Two suites are worth running on purpose. `resource_map_live` checks the pinned column names
 against the live culture portal and names the file to edit when one drifts; run it when a
 culture tool starts returning nothing. `deep_research_live` shows that an id `search` hands

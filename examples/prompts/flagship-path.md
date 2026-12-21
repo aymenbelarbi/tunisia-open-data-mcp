@@ -5,8 +5,8 @@ a dataset, discover it is not DataStore-queryable, and read the spreadsheet anyw
 them into any client with the server installed. They are prompts to type, not JSON to paste.
 Under each prompt is the tool the assistant calls and what to look for in its answer.
 
-The path goes through files because **only 3.7% of the national catalog's resources were
-loaded into CKAN's DataStore** when every one was counted on 2026-08-17 (192 of 5,157). A
+The path goes through files because **only 4.1% of the national catalog's resources were
+loaded into CKAN's DataStore** when every one was counted on 2026-12-21 (215 of 5,241). A
 server that stopped at the DataStore would answer "no data" for the other 96%, while the
 data sat in a spreadsheet on the same portal.
 
@@ -18,8 +18,8 @@ data sat in a spreadsheet on the same portal.
 > query data rather than just download files?
 
 The assistant calls `list_portals`. You get four portals with live availability, detected
-CKAN extensions and measured DataStore coverage: agridata around 62%, the national catalog
-3.7%.
+CKAN extensions and measured DataStore coverage: agridata around 62% (2026-08), the national
+catalog 4.1% (2026-12-21).
 
 A portal that is down says why. The server starts and answers even when every portal is
 unreachable, so you get a diagnosis rather than a dead client.

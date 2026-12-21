@@ -57,10 +57,10 @@ pub use environnement_server::{
 pub use error::CrawlError;
 pub use harvest::{Expectation, Link, harvest_files, harvest_links};
 pub use interieur::{
-    DataFile, DataTable, DatasetDetail, DatasetSummary, EXPECTED_DATASETS, FRENCH_PLACEHOLDER,
-    HOST as INTERIEUR_HOST, InterieurClient, LISTING_PAGE, LISTING_PAGE_AR, LISTING_PAGES, Locale,
-    MAX_LISTING_PAGES, ROWS_PER_PAGE, is_soft_404, parse_detail, parse_detail_in, parse_listing,
-    stated_total,
+    DataFile, DataTable, DatasetDetail, DatasetSummary, EXPECTED_DATASETS,
+    EXPECTED_DATASETS_COUNTED, FRENCH_PLACEHOLDER, HOST as INTERIEUR_HOST, InterieurClient,
+    LISTING_PAGE, LISTING_PAGE_AR, LISTING_PAGES, Locale, MAX_LISTING_PAGES, ROWS_PER_PAGE,
+    is_soft_404, parse_detail, parse_detail_in, parse_listing, stated_total,
 };
 /// `fetch`'s argument on the interior server, named apart from the other servers' own.
 pub use interieur_server::DeepFetchArgs as InteriorFetchArgs;

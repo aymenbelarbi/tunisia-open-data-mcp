@@ -2,7 +2,7 @@
 //!
 //! # "Not queryable" is the answer, not the error
 //!
-//! 3.7% of national-catalog resources are DataStore-active. So a caller asking
+//! 4.1% of national-catalog resources were DataStore-active on 2026-12-21. So a caller asking
 //! for rows from a resource that has none is doing the normal thing, and
 //! answering with an error would make the common case look like a fault.
 //!

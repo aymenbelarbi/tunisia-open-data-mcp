@@ -87,8 +87,8 @@ The crate list, with each crate's responsibility and its dependency edges, is
 [`repo-architecture.md`](./repo-architecture.md) § 4.1, regenerated from the tree. Four
 crates exist for a measured reason.
 
-`tn-tabular` reads XLSX and CSV resources. Only 3.7% of the national catalog was
-DataStore-queryable on 2026-08-17, so reading those files is the primary row-access path, not a fallback,
+`tn-tabular` reads XLSX and CSV resources. Only 4.1% of the national catalog was
+DataStore-queryable on 2026-12-21, so reading those files is the primary row-access path, not a fallback,
 and the crate is a core dependency rather than a Tier-3 concern.
 
 `tn-http` owns the pinned intermediates, the retry policy for the measurably flaky hosts,

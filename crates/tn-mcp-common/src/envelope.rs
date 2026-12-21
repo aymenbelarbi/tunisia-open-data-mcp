@@ -52,7 +52,7 @@ pub enum Caveat {
 
     /// The answer covers less than the question implied.
     ///
-    /// Only 3.7% of national-catalog resources are DataStore-queryable, so a
+    /// Only 4.1% of national-catalog resources were DataStore-queryable on 2026-12-21, so a
     /// search restricted to queryable resources is answering a narrower
     /// question than it was asked.
     PartialCoverage {

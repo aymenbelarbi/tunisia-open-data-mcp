@@ -257,7 +257,7 @@ pub async fn surfaces() -> Vec<Surface> {
 /// next with the noun, the literal appeared nowhere, and the guard written specifically to
 /// stop a wrong tool count in the README passed it every run. The number was wrong by eleven.
 ///
-/// Emphasis markers go for the same reason. This README bolds numerals -- `**192 of 5,157**`
+/// Emphasis markers go for the same reason. This README bolds numerals -- `**215 of 5,241**`
 /// -- so a bolded numeral before the noun was the same defect one keystroke away, and the
 /// first version of this function could not see it.
 ///

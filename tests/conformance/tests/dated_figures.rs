@@ -1,6 +1,6 @@
 //! A figure the model reads about a portal carries the date it was measured (TOOL-10).
 //!
-//! The servers' instructions and tool descriptions quote measurements: "only 3.7% of the
+//! The servers' instructions and tool descriptions quote measurements: "only 4.1% of the
 //! national catalog", "10,902 stops", "78 statistical cubes". Four months after they were
 //! taken, a model could not tell any of them from a live figure, and would state them as
 //! current. `list_portals` did the same with its dataset counts, although the profile
@@ -114,10 +114,10 @@ const EXPECTED: &[&str] = &[
     "tn-opendata-mcp: 13 of 24",
     "tn-opendata-mcp: 220",
     "tn-opendata-mcp: 23 of 35",
-    "tn-opendata-mcp: 3.7%",
     "tn-opendata-mcp: 309",
     "tn-opendata-mcp: 33",
     "tn-opendata-mcp: 360",
+    "tn-opendata-mcp: 4.1%",
     "tn-opendata-mcp: 419",
     "tn-opendata-mcp: 43",
     "tn-opendata-mcp: 492",

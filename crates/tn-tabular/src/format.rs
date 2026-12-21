@@ -41,8 +41,8 @@ impl TabularFormat {
     /// # Errors
     ///
     /// [`TabularError::UnsupportedFormat`] for anything outside the spreadsheet allowlist.
-    /// That includes PDF, which accounted for 419 of the 5,157 national-catalog resources
-    /// sampled: a PDF is not a table, and its text is read by [`crate::extract_pdf_pages`],
+    /// That includes PDF, which accounted for 419 of the national-catalog resources
+    /// counted on 2026-08-01: a PDF is not a table, and its text is read by [`crate::extract_pdf_pages`],
     /// which does not go through this allowlist.
     pub fn parse(hint: &str) -> Result<Self, TabularError> {
         let normalised = hint

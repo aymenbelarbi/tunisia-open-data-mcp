@@ -1,7 +1,7 @@
 //! MCP server for agriculture, water resources and fisheries.
 //!
 //! By far the best row-query coverage in the family — 284 of 455 sampled resources are
-//! DataStore-active, against 192 of 5,157 nationally. Climate station readings update hourly.
+//! DataStore-active, against 215 of 5,241 nationally. Climate station readings update hourly.
 //!
 //! One of four single-portal binaries. They exist for debugging and specialist
 //! installs — most users should run the bundled `tn-opendata-mcp`, which serves
