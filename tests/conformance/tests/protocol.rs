@@ -210,7 +210,10 @@ async fn the_search_tools_say_which_to_pick_and_each_find_tool_says_when() {
                     offenders.push(at("first sentence does not say when to use `search`"));
                 }
                 let named = first.split('`').skip(1).step_by(2);
-                if !named.clone().any(|n| n != "search" && n != "fetch" && names.contains(&n)) {
+                if !named
+                    .clone()
+                    .any(|n| n != "search" && n != "fetch" && names.contains(&n))
+                {
                     offenders.push(at("first sentence names no richer search tool that exists"));
                 }
             }
