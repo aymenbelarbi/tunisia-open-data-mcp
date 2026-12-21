@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg role="img" aria-labelledby="t d" data-source="sha256:410d18e230d48b6b80e2df6e85f0cd33727134e219aedc8daf080b461962e2fe" width="508pt" height="557pt"
+ viewBox="0.00 0.00 508.00 557.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title id="t">How a cell's text becomes a value state</title>
+<desc id="d">A returned cell is first asked whether it is a JSON null. A null in a DataStore row is missing; a null in a spreadsheet or CSV row is a blank cell, which is empty. A cell that is not a null and not text, a number or a boolean, is an ordinary value with no state. Text that is blank after trimming is empty. Text that is n/a, null or a lone hyphen in any case is unknown. Any other text is an ordinary value. The cell itself is never changed.</desc>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 539)">
+<rect x="-17.50" y="-538.50" width="507.00" height="556.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<g id="node1" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M221,-521C221,-521 144,-521 144,-521 138,-521 132,-515 132,-509 132,-509 132,-497 132,-497 132,-491 138,-485 144,-485 144,-485 221,-485 221,-485 227,-485 233,-491 233,-497 233,-497 233,-509 233,-509 233,-515 227,-521 221,-521"/>
+<text text-anchor="start" x="144" y="-501.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">A returned cell</text>
+</g>
+<g id="node2" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="182.5,-444 121.5,-418 182.5,-392 243.5,-418 182.5,-444"/>
+<text text-anchor="start" x="169.5" y="-421.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Is it a</text>
+<text text-anchor="start" x="155" y="-409.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">JSON null?</text>
+</g>
+<g id="edge1" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M182.5,-484.8C182.5,-475.14 182.5,-462.77 182.5,-451.37"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="184.95,-451.05 182.5,-444.05 180.05,-451.05 184.95,-451.05"/>
+</g>
+<g id="node3" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="111.5,-342 34.5,-316 111.5,-290 188.5,-316 111.5,-342"/>
+<text text-anchor="start" x="76" y="-319.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">In a DataStore</text>
+<text text-anchor="start" x="99" y="-307.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">row?</text>
+</g>
+<g id="edge2" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M168.81,-397.72C157.83,-382.25 142.3,-360.38 130.18,-343.3"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="131.93,-341.54 125.88,-337.25 127.93,-344.38 131.93,-341.54"/>
+<text text-anchor="middle" x="157" y="-364.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node5" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="262.5,-334 224.78,-316 262.5,-298 300.22,-316 262.5,-334"/>
+<text text-anchor="start" x="241" y="-313.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Is it text?</text>
+</g>
+<g id="edge3" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M197.55,-398.19C212.02,-380.09 233.76,-352.92 248.04,-335.08"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="250.11,-336.41 252.57,-329.41 246.29,-333.34 250.11,-336.41"/>
+<text text-anchor="middle" x="231" y="-364.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="node4" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M55,-232C55,-232 12,-232 12,-232 6,-232 0,-226 0,-220 0,-220 0,-208 0,-208 0,-202 6,-196 12,-196 12,-196 55,-196 55,-196 61,-196 67,-202 67,-208 67,-208 67,-220 67,-220 67,-226 61,-232 55,-232"/>
+<text text-anchor="start" x="12" y="-211.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">missing</text>
+</g>
+<g id="edge4" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M95.72,-294.76C82.84,-278.25 64.65,-254.94 51.26,-237.77"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="53.16,-236.22 46.92,-232.21 49.3,-239.23 53.16,-236.22"/>
+<text text-anchor="middle" x="83" y="-262.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node7" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M122,-130C122,-130 91,-130 91,-130 85,-130 79,-124 79,-118 79,-118 79,-106 79,-106 79,-100 85,-94 91,-94 91,-94 122,-94 122,-94 128,-94 134,-100 134,-106 134,-106 134,-118 134,-118 134,-124 128,-130 122,-130"/>
+<text text-anchor="start" x="91" y="-109.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">empty</text>
+</g>
+<g id="edge5" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M110.88,-289.82C109.91,-250.76 108.06,-176.03 107.1,-137.43"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="109.55,-137.14 106.93,-130.21 104.65,-137.27 109.55,-137.14"/>
+<text text-anchor="middle" x="141.5" y="-211.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no, a blank cell</text>
+</g>
+<g id="node6" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="262.5,-240 204.5,-214 262.5,-188 320.5,-214 262.5,-240"/>
+<text text-anchor="start" x="236.5" y="-217.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">Blank after</text>
+<text text-anchor="start" x="238.5" y="-205.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">trimming?</text>
+</g>
+<g id="edge7" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M262.5,-297.58C262.5,-283.8 262.5,-264.17 262.5,-247.51"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="264.95,-247.09 262.5,-240.09 260.05,-247.09 264.95,-247.09"/>
+<text text-anchor="middle" x="270" y="-262.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node10" class="node">
+<path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M460,-36C460,-36 383,-36 383,-36 377,-36 371,-30 371,-24 371,-24 371,-12 371,-12 371,-6 377,0 383,0 383,0 460,0 460,0 466,0 472,-6 472,-12 472,-12 472,-24 472,-24 472,-30 466,-36 460,-36"/>
+<text text-anchor="start" x="383" y="-20.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Ordinary value</text>
+<text text-anchor="start" x="405" y="-10.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">no state</text>
+</g>
+<g id="edge6" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M277.53,-305.06C312.07,-281.19 396.48,-216.76 427.5,-138 439.71,-106.99 434.18,-67.89 428.4,-43.15"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="430.75,-42.48 426.69,-36.27 426,-43.65 430.75,-42.48"/>
+<text text-anchor="middle" x="423" y="-160.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="edge8" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M239.48,-198.24C213.05,-181.3 169.49,-153.38 139.47,-134.13"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="140.49,-131.88 133.28,-130.17 137.85,-136.01 140.49,-131.88"/>
+<text text-anchor="middle" x="197" y="-160.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="node8" class="node">
+<polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="286.5,-138 156.5,-112 286.5,-86 416.5,-112 286.5,-138"/>
+<text text-anchor="start" x="224.5" y="-115.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">n/a, null or a lone hyphen,</text>
+<text text-anchor="start" x="256" y="-103.2" font-family="Helvetica,Arial,sans-serif" font-size="11.00" fill="#0f172a">in any case?</text>
+</g>
+<g id="edge9" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M267.95,-190.31C271.23,-176.64 275.45,-159.05 279.04,-144.09"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="281.49,-144.37 280.74,-137 276.72,-143.23 281.49,-144.37"/>
+<text text-anchor="middle" x="280" y="-160.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+<g id="node9" class="node">
+<path fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6" d="M308,-36C308,-36 265,-36 265,-36 259,-36 253,-30 253,-24 253,-24 253,-12 253,-12 253,-6 259,0 265,0 265,0 308,0 308,0 314,0 320,-6 320,-12 320,-12 320,-24 320,-24 320,-30 314,-36 308,-36"/>
+<text text-anchor="start" x="265" y="-15.5" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">unknown</text>
+</g>
+<g id="edge10" class="edge">
+<path fill="none" stroke="#64748b" stroke-width="1.1" d="M286.5,-85.86C286.5,-72.7 286.5,-56.64 286.5,-43.56"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.1" points="288.95,-43.25 286.5,-36.25 284.05,-43.25 288.95,-43.25"/>
+<text text-anchor="middle" x="294" y="-58.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#334155">yes</text>
+</g>
+<g id="edge11" class="edge">
+<path fill="none" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="5,2" d="M315.13,-91.49C337.3,-76.38 367.95,-55.49 390.66,-40.02"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="1.1" points="392.14,-41.97 396.54,-36.01 389.38,-37.93 392.14,-41.97"/>
+<text text-anchor="middle" x="371" y="-58.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#b91c1c">no</text>
+</g>
+</g>
+</svg>

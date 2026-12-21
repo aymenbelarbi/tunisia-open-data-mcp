@@ -78,6 +78,7 @@ const CARRY_A_DIAGRAM: &[&str] = &[
     "docs/06-runbooks/startup.md",
     "docs/06-runbooks/troubleshooting.md",
     "docs/07-reference/fold-rules.md",
+    "docs/07-reference/value-states.md",
     "examples/prompts/flagship-path.md",
     "fuzz/README.md",
 ];

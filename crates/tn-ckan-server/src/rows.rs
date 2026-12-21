@@ -153,6 +153,10 @@ pub struct QueryColumn {
     pub name: String,
     /// The type CKAN reports, which may not be the type of the data.
     pub datastore_type: String,
+    /// How many of the returned cells of this column are a null, blank or an unexplained
+    /// marker such as `n/a`. Absent when none is. Never a tag on a cell.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value_states: Option<tn_mcp_common::value_state::ValueStateCounts>,
 }
 
 /// A row query's result.
@@ -200,6 +204,32 @@ pub struct TabularResult {
     pub source_url: String,
 }
 
+/// Counts for one DataStore column over the returned rows. Only a cell that is there is
+/// counted: a JSON null is `missing`, blank text `empty`, a marker `unknown`.
+fn datastore_column_states(
+    rows: &[serde_json::Map<String, serde_json::Value>],
+    column: &str,
+) -> Option<tn_mcp_common::value_state::ValueStateCounts> {
+    let mut counts = tn_mcp_common::value_state::ValueStateCounts::default();
+    for cell in rows.iter().filter_map(|row| row.get(column)) {
+        counts.record(tn_mcp_common::value_state::classify_json(cell));
+    }
+    counts.present()
+}
+
+/// Counts for one column of a parsed file over the returned window. A blank cell comes back
+/// as a JSON null and is `empty`; text is classed by what it says.
+fn table_column_states(
+    window: &[Vec<serde_json::Value>],
+    index: usize,
+) -> Option<tn_mcp_common::value_state::ValueStateCounts> {
+    let mut counts = tn_mcp_common::value_state::ValueStateCounts::default();
+    for cell in window.iter().filter_map(|row| row.get(index)) {
+        counts.record(tn_mcp_common::value_state::classify_table_cell(cell));
+    }
+    counts.present()
+}
+
 /// A parsed column.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct TabularColumn {
@@ -207,6 +237,10 @@ pub struct TabularColumn {
     pub name: String,
     /// Type inferred by sampling the values actually present.
     pub inferred_type: String,
+    /// How many of the returned cells of this column are blank or an unexplained marker such
+    /// as `n/a`. Absent when none is. Never a tag on a cell.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value_states: Option<tn_mcp_common::value_state::ValueStateCounts>,
 }
 
 /// The terms of the dataset a resource belongs to, for the answer built from it.
@@ -561,7 +595,7 @@ pub(crate) async fn query_rows(
     // record rather than naming fields, because which fields are strings is a
     // property of the resource and not of this code.
     let mut clean = Sanitiser::new(Budget::default());
-    let columns: Vec<QueryColumn> = page
+    let mut columns: Vec<QueryColumn> = page
         .fields
         .into_iter()
         .map(|f| QueryColumn {
@@ -571,6 +605,7 @@ pub(crate) async fn query_rows(
             // identifier: a real type is unchanged, a forged one loses what it
             // hides (SEC-10).
             datastore_type: clean.identifier(&f.field_type),
+            value_states: None,
         })
         .collect();
     let rows: Vec<_> = page
@@ -585,6 +620,9 @@ pub(crate) async fn query_rows(
         })
         .collect();
     caveats.extend(text_caveats(&clean));
+    for column in &mut columns {
+        column.value_states = datastore_column_states(&rows, &column.name);
+    }
 
     let result = QueryResult {
         portal: profile.id,
@@ -916,10 +954,12 @@ pub async fn read_tabular(
     let columns: Vec<TabularColumn> = table
         .columns
         .iter()
-        .map(|c| TabularColumn {
+        .enumerate()
+        .map(|(index, c)| TabularColumn {
             name: clean.text(&c.name),
             // Not cleaned: this crate's own inferred-type names.
             inferred_type: format!("{:?}", c.inferred_type).to_lowercase(),
+            value_states: table_column_states(&window, index),
         })
         .collect();
     // After the last field has been through, not before.
@@ -2163,6 +2203,80 @@ mod tests {
     /// Shadows the real one for the tests about type preservation. The
     /// sanitisation test below calls the real function and interrogates the
     /// sanitiser it passed in.
+    /// The window of a recorded file as the tool returns it.
+    fn window_of(
+        data: &[u8],
+        format: TabularFormat,
+        rows: usize,
+    ) -> (TabularTable, Vec<Vec<serde_json::Value>>) {
+        let table = tn_tabular::parse(data, format, &tn_tabular::IngestLimits::default())
+            .expect("the recorded file parses");
+        let window = table
+            .rows
+            .iter()
+            .take(rows)
+            .map(|row| row.iter().map(cell_to_json).collect())
+            .collect();
+        (table, window)
+    }
+
+    /// The recorded workbook has blank cells in four columns; the summary counts the ones in
+    /// the returned window and nothing else, and a column without any has no entry (#358).
+    #[test]
+    fn a_recorded_workbook_summarises_its_blank_cells_per_column_of_the_window() {
+        let (table, all) = window_of(
+            include_bytes!("../../../fixtures/xlsx/inventaire_ANGED.xlsx"),
+            TabularFormat::Xlsx,
+            usize::MAX,
+        );
+        let counted = |window: &[Vec<serde_json::Value>], name: &str| {
+            let index = table.column_index(name).expect("the column exists");
+            table_column_states(window, index).map(|c| serde_json::to_string(&c).expect("counts"))
+        };
+        let last = "Année de la dernière collecte/production des données ";
+        assert_eq!(counted(&all, last).as_deref(), Some(r#"{"empty":62}"#));
+        assert_eq!(counted(&all, "Direction"), None, "a column without blanks");
+        let first_rows = &all[..3];
+        let in_window = counted(first_rows, last);
+        assert_eq!(
+            in_window.as_deref(),
+            Some(r#"{"empty":3}"#),
+            "only the returned rows"
+        );
+        let wire = serde_json::to_string(&all).expect("serialises");
+        assert!(!wire.contains("value_state"), "a per-cell tag");
+    }
+
+    /// The recorded CSV has no blank cell and no marker, so no column has an entry.
+    #[test]
+    fn a_recorded_csv_without_blanks_has_no_summary() {
+        let (table, window) = window_of(
+            include_bytes!("../../../fixtures/csv/agridata_sample.csv"),
+            TabularFormat::Csv,
+            usize::MAX,
+        );
+        for index in 0..table.columns.len() {
+            assert_eq!(table_column_states(&window, index), None, "column {index}");
+        }
+    }
+
+    /// A marker in a text cell is `unknown` and a number is ordinary, whatever the column.
+    #[test]
+    fn a_marker_in_a_text_cell_is_counted_unknown_and_the_cell_is_unchanged() {
+        let window = vec![
+            vec![serde_json::json!("n/a")],
+            vec![serde_json::json!("12")],
+            vec![serde_json::json!("-")],
+            vec![serde_json::Value::Null],
+        ];
+        let counts = table_column_states(&window, 0).expect("counts");
+        assert_eq!(
+            serde_json::to_string(&counts).expect("counts"),
+            r#"{"empty":1,"unknown":2}"#
+        );
+        assert_eq!(window[0][0], serde_json::json!("n/a"));
+    }
+
     fn cell_to_json(cell: &Cell) -> serde_json::Value {
         super::cell_to_json(cell, &mut Sanitiser::default())
     }

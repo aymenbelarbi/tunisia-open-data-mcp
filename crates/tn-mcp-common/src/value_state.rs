@@ -89,6 +89,95 @@ pub fn classify_json(value: &serde_json::Value) -> Option<ValueState> {
     }
 }
 
+/// How many of the cells a call returned for one column are in each non-ordinary state.
+///
+/// A count is written only when it is not zero, and a column with nothing to count has no
+/// entry at all. The states are counted per column and never tagged per cell: a tag on every
+/// cell would multiply the size of every row. The raw cell stays exactly as the source wrote
+/// it. `not_applicable` and `suppressed` stay zero until a source documents such a marker.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, schemars::JsonSchema)]
+pub struct ValueStateCounts {
+    /// Cells that are a JSON null.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub missing: u32,
+    /// Blank cells.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub empty: u32,
+    /// Cells a source documents as not applicable.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub not_applicable: u32,
+    /// Cells a source documents as withheld.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub suppressed: u32,
+    /// Cells holding a marker such as `n/a` or `-` that the source does not explain.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub unknown: u32,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
+impl ValueStateCounts {
+    /// Count one cell: `None` is an ordinary value and adds nothing.
+    pub fn record(&mut self, state: Option<ValueState>) {
+        let slot = match state {
+            None => return,
+            Some(ValueState::Missing) => &mut self.missing,
+            Some(ValueState::Empty) => &mut self.empty,
+            Some(ValueState::NotApplicable) => &mut self.not_applicable,
+            Some(ValueState::Suppressed) => &mut self.suppressed,
+            Some(ValueState::Unknown) => &mut self.unknown,
+        };
+        *slot = slot.saturating_add(1);
+    }
+
+    /// Whether no cell was in any state.
+    #[must_use]
+    pub fn is_clear(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// `Some(self)` when at least one cell was in a state, else `None`.
+    #[must_use]
+    pub fn present(self) -> Option<Self> {
+        (!self.is_clear()).then_some(self)
+    }
+}
+
+/// The state of a cell of a spreadsheet or delimited file, as the tools return it: a blank
+/// cell comes back as a JSON null, which here means `empty` (the cell is there and blank),
+/// not `missing`. Text is classed as [`classify_text`]; a number or a boolean is ordinary.
+#[must_use]
+pub fn classify_table_cell(value: &serde_json::Value) -> Option<ValueState> {
+    match value {
+        serde_json::Value::Null => Some(ValueState::Empty),
+        other => classify_json(other),
+    }
+}
+
+/// Per-column counts for a call that has no column list to put them in, keyed by the name of
+/// the returned field. Holds only the columns with at least one cell in a state.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
+#[serde(transparent)]
+pub struct ValueStatesByColumn(pub std::collections::BTreeMap<String, ValueStateCounts>);
+
+impl ValueStatesByColumn {
+    /// Add a column's counts when it has any.
+    pub fn insert(&mut self, column: &str, counts: ValueStateCounts) {
+        if let Some(counts) = counts.present() {
+            self.0.insert(column.to_owned(), counts);
+        }
+    }
+
+    /// `Some(self)` when any column has an entry, else `None`.
+    #[must_use]
+    pub fn present(self) -> Option<Self> {
+        (!self.0.is_empty()).then_some(self)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used)]
@@ -153,5 +242,36 @@ mod tests {
             let wire = serde_json::to_string(&state).unwrap();
             assert_eq!(wire, format!("\"{}\"", state.as_str()));
         }
+    }
+
+    #[test]
+    fn counts_are_written_only_when_not_zero_and_a_clear_column_has_no_entry() {
+        let mut counts = ValueStateCounts::default();
+        assert!(counts.present().is_none());
+        counts.record(None);
+        counts.record(Some(ValueState::Empty));
+        counts.record(Some(ValueState::Empty));
+        counts.record(Some(ValueState::Unknown));
+        assert_eq!(
+            serde_json::to_string(&counts).unwrap(),
+            r#"{"empty":2,"unknown":1}"#
+        );
+        let mut by = ValueStatesByColumn::default();
+        by.insert("a", ValueStateCounts::default());
+        assert!(by.clone().present().is_none());
+        by.insert("b", counts);
+        assert_eq!(
+            serde_json::to_string(&by.present().unwrap()).unwrap(),
+            r#"{"b":{"empty":2,"unknown":1}}"#
+        );
+    }
+
+    #[test]
+    fn a_blank_table_cell_is_empty_and_a_json_null_in_a_row_is_missing() {
+        use serde_json::json;
+        assert_eq!(classify_table_cell(&json!(null)), Some(ValueState::Empty));
+        assert_eq!(classify_json(&json!(null)), Some(ValueState::Missing));
+        assert_eq!(classify_table_cell(&json!("-")), Some(ValueState::Unknown));
+        assert_eq!(classify_table_cell(&json!(3)), None);
     }
 }

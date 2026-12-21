@@ -273,6 +273,9 @@ pub struct Observation {
     pub value: f64,
     /// The reading exactly as the portal wrote it, beside the parsed `value`.
     pub raw_value: String,
+    /// The state of the `unite` cell this reading came from, for the per-column summary.
+    #[serde(skip)]
+    unit_state: Option<tn_mcp_common::value_state::ValueState>,
 }
 
 /// What `get_climate_observations` returns.
@@ -310,6 +313,11 @@ pub struct Observations {
     /// carries a `window_not_reached` caveat.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub window_start_reached: Option<bool>,
+    /// For each returned field whose source cells were null, blank or an unexplained marker
+    /// such as `n/a`, how many of the returned readings were in each state. Today only
+    /// `unit` can be. Absent when none was. Never a tag on a reading.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value_states: Option<tn_mcp_common::value_state::ValueStatesByColumn>,
 }
 
 /// The oldest `Date` among rows, as the portal wrote it, compared as dates.
@@ -433,6 +441,13 @@ fn observation_from_row(
         unit,
         value,
         raw_value: raw,
+        unit_state: match row.get("unite") {
+            Some(serde_json::Value::String(cell)) => {
+                tn_mcp_common::value_state::classify_text(&clean.text(cell))
+            }
+            Some(other) => tn_mcp_common::value_state::classify_json(other),
+            None => None,
+        },
     })
 }
 
@@ -1101,6 +1116,16 @@ pub async fn observations(
     let offset = args.offset.unwrap_or(0) as usize;
     let (truncated, next_offset) = tn_mcp_common::page(&mut readings, offset, limit)?;
 
+    let value_states = {
+        let mut unit = tn_mcp_common::value_state::ValueStateCounts::default();
+        for reading in &readings {
+            unit.record(reading.unit_state);
+        }
+        let mut by_column = tn_mcp_common::value_state::ValueStatesByColumn::default();
+        by_column.insert("unit", unit);
+        by_column.present()
+    };
+
     let present: Vec<String> = readings
         .iter()
         .map(|o| o.measurement.clone())
@@ -1124,6 +1149,7 @@ pub async fn observations(
             unreadable_dates,
             oldest_observation_read: oldest_clean.clone(),
             window_start_reached,
+            value_states,
         },
         PortalId::Agridata.as_str(),
         crate::catalog::record_call(
@@ -1818,6 +1844,26 @@ mod tests {
         assert_eq!(observation.unit.as_deref(), Some("°C"));
         assert!((observation.value - 19.3).abs() < f64::EPSILON);
         assert_eq!(observation.observed_at, "2026-08-02 00:00:00");
+    }
+
+    /// #358: the state of the unit cell is read from the cell, and a reading with a unit has
+    /// none. The rows are built here; no recorded climate row has a blank unit.
+    #[test]
+    fn a_blank_or_marked_unit_cell_is_in_a_state_and_a_unit_is_not() {
+        use tn_mcp_common::value_state::ValueState;
+        for (cell, state) in [
+            (serde_json::Value::Null, Some(ValueState::Missing)),
+            (serde_json::Value::from(""), Some(ValueState::Empty)),
+            (serde_json::Value::from("n/a"), Some(ValueState::Unknown)),
+            (serde_json::Value::from("°C"), None),
+        ] {
+            let mut r = real_row();
+            r.insert("unite".to_owned(), cell.clone());
+            let o = observation_from_row(&r).expect("a reading");
+            assert_eq!(o.unit_state, state, "{cell}");
+        }
+        let json = serde_json::to_string(&observation_from_row(&real_row())).unwrap_or_default();
+        assert!(!json.contains("state"), "a per-cell tag: {json}");
     }
 
     /// #233: the reading is parsed with the shared grammar and the text stays beside it.
