@@ -110,14 +110,28 @@ pub const fn is_hidden_format(c: char) -> bool {
     )
 }
 
-/// `text` without the characters [`Budget::sanitize_text`] removes, or `None` when it has none.
+/// Whether `c` is one of the two Unicode line breaks that are not control characters:
+/// `U+2028` LINE SEPARATOR and `U+2029` PARAGRAPH SEPARATOR.
 ///
-/// The removal alone, without that function's length cap: it is for a pass over text that
+/// They show as a line break, so they are not in [`is_hidden_format`], and Unicode does not
+/// class them as control characters, so until 2026-12-21 they passed every road unchanged
+/// (#319). A client that lays text out on one line, a log line and a JavaScript string
+/// literal all break on them. Each road decides what a line break becomes, as it does for
+/// `\n`: result text turns them into `\n`, an identifier drops them, and a one-line error
+/// excerpt collapses them with the other white space.
+#[must_use]
+pub const fn is_unicode_line_break(c: char) -> bool {
+    matches!(c, '\u{2028}' | '\u{2029}')
+}
+
+/// `text` as [`Budget::sanitize_text`] cleans it, or `None` when it would not change.
+///
+/// The cleaning alone, without that function's length cap: it is for a pass over text that
 /// is already bounded (the dispatch-level backstop of #335), where cutting a string short
 /// would change an answer and removing a character that is never displayed would not. The
-/// same rule, from the same list ([`is_hidden_format`], and control characters but `\n` and
-/// `\t`), so a string the [`Sanitiser`] already cleaned comes back `None`: the pass is
-/// idempotent.
+/// same rule, from the same list ([`is_hidden_format`], control characters but `\n` and
+/// `\t`, and the two Unicode line breaks, which become `\n`), so a string the
+/// [`Sanitiser`] already cleaned comes back `None`: the pass is idempotent.
 ///
 /// [`Budget::sanitize_text`]: crate::Budget::sanitize_text
 /// [`Sanitiser`]: crate::Sanitiser
@@ -126,16 +140,29 @@ pub fn strip_hidden(text: &str) -> Option<String> {
     if !text.chars().any(crate::budget::is_neutralised) {
         return None;
     }
-    Some(
-        text.chars()
-            .filter(|c| !crate::budget::is_neutralised(*c))
-            .collect(),
-    )
+    Some(text.chars().filter_map(crate::budget::cleaned).collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #319: the backstop pass turns the two Unicode line breaks into `\n`, as
+    /// `Budget::sanitize_text` does, and a text it has cleaned needs no second pass.
+    #[test]
+    fn the_unicode_line_breaks_become_newlines_and_the_pass_is_idempotent() {
+        assert_eq!(
+            strip_hidden("a\u{2028}b\u{2029}c\u{200B}d"),
+            Some("a\nb\ncd".to_owned())
+        );
+        assert_eq!(strip_hidden("a\nb\ncd"), None);
+        assert!(is_unicode_line_break('\u{2028}') && is_unicode_line_break('\u{2029}'));
+        assert!(!is_unicode_line_break('\n'));
+        assert!(
+            !is_hidden_format('\u{2028}'),
+            "a line break is seen, so it is not in the list of hidden characters"
+        );
+    }
 
     #[test]
     fn every_listed_range_is_hidden() {

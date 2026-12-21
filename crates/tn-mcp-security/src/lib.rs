@@ -37,15 +37,16 @@
 //! [`tn-http`]: https://docs.rs/tn-http
 
 mod budget;
+mod cluster;
 mod error;
 mod hidden;
 mod redact;
 mod sanitise;
 pub mod validate;
 
-pub use budget::Budget;
+pub use budget::{Budget, TRUNCATION_MARKER};
 pub use error::SecurityError;
-pub use hidden::{is_hidden_format, strip_hidden};
+pub use hidden::{is_hidden_format, is_unicode_line_break, strip_hidden};
 pub use redact::{Redacted, redact_url};
 pub use sanitise::Sanitiser;
 pub use validate::SafeKey;

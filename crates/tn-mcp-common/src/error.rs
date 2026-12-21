@@ -151,8 +151,9 @@ pub struct ToolFailure {
     retry_after_seconds: Option<u64>,
 }
 
-/// What ends a message or suggestion cut at the character budget (#155).
-pub const TRUNCATION_MARKER: &str = " [… truncated]";
+/// What ends a message or suggestion cut at the character budget (#155): the same words
+/// that end a cut result text, defined once in `tn-mcp-security` (#319).
+pub use tn_mcp_security::TRUNCATION_MARKER;
 
 impl ToolFailure {
     /// Build a failure.

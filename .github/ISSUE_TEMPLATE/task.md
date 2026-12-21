@@ -22,9 +22,9 @@ labels: ["type:task"]
 ## Done when
 
 - [ ] Implemented
-- [ ] Tested — fixture tests by default; live tests feature-gated
+- [ ] Tested: fixture tests by default; live tests behind the `live-tests` feature
 - [ ] Documented, including any new limitation discovered
-- [ ] `cargo fmt --check`, `clippy -D warnings` and `cargo test --workspace` pass
+- [ ] `./scripts/ci-local.sh` passes on the commit (the merge gate, `docs/06-runbooks/local-gate.md`)
 
 ## Priority and area
 

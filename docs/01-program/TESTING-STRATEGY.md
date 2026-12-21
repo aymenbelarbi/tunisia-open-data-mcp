@@ -1,6 +1,10 @@
 # Testing Strategy
 
+This page lists the kinds of test the family has, what each one proves, and what is left
+untested on purpose. Read it before adding a test, or to judge what a passing run shows.
+
 ## Testing pyramid
+
 1. Unit tests for domain logic and parsers.
 2. Integration tests for live portal behavior.
 3. Contract tests using recorded fixtures.

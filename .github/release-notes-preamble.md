@@ -12,7 +12,7 @@ published.
 
 ## Installing
 
-Unpack and put the binaries on `PATH`. No runtime dependencies and no API keys —
+Unpack and put the binaries on `PATH`. No runtime dependencies and no API keys:
 every upstream portal is public and keyless. Client configuration for Claude
 Desktop and Cursor is in `examples/`, and the compatibility policy is in
 `docs/01-program/COMPATIBILITY.md`.

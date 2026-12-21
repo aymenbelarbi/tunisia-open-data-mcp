@@ -94,7 +94,9 @@ impl Sanitiser {
     pub fn identifier(&mut self, raw: &str) -> String {
         let out: String = raw
             .chars()
-            .filter(|c| !crate::is_hidden_format(*c) && !c.is_control())
+            .filter(|c| {
+                !crate::is_hidden_format(*c) && !c.is_control() && !crate::is_unicode_line_break(*c)
+            })
             .collect();
         self.changed |= out.len() != raw.len();
         out
@@ -252,6 +254,15 @@ mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used)]
 
     use super::*;
+
+    /// #319: an identifier is one line, so the two Unicode line breaks are dropped from it,
+    /// and dropping them is recorded as a change.
+    #[test]
+    fn an_identifier_loses_the_unicode_line_breaks() {
+        let mut clean = Sanitiser::new(Budget::default());
+        assert_eq!(clean.identifier("abc\u{2028}def\u{2029}"), "abcdef");
+        assert!(clean.changed());
+    }
 
     /// Two columns that clean to one name are both kept.
     ///

@@ -386,6 +386,20 @@ character written `\u{82}`, in `columns` and in the row keys, and accepts that f
 2026-12-18 the character was dropped from the shown name and the true name was refused as a filter
 (#285). A name with no control character is shown and sent as it always was.
 
+### A text cut at its limit can split a character in scripts the cut rule does not list
+
+A portal-written text field longer than its character limit (4,000 by default) is cut and ends
+in ` [… truncated]`, inside the limit. The cut never falls between a letter and a combining mark
+of Latin, Greek, Cyrillic, Hebrew, Arabic, Syriac, Thaana, N'Ko or Tifinagh text, inside an emoji
+joined by a zero-width joiner, before a skin-tone modifier or through a flag.
+
+The rule is short and written by hand, and it is narrower than Unicode's grapheme clusters. The
+marks of the Indic scripts, Thai, Lao and Tibetan, conjoining Hangul jamo, conjuncts formed with a
+virama and prepended signs such as the Arabic number sign are not in it, so a cut can still split
+a character there. No crate in the workspace segments graphemes, and one was not added to the
+crate every program links for a cosmetic defect (#319). The rule and its tests are in
+`crates/tn-mcp-security/src/cluster.rs`.
+
 ### A spreadsheet spanning more than five million cells is refused
 
 `read_tabular_resource` expands a sheet into a grid of rows by columns, and refuses one whose
