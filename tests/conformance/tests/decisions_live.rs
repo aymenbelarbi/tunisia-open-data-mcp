@@ -636,8 +636,10 @@ fn year_in(title: &str) -> Option<u32> {
 
 /// The DataStore coverage that justifies the whole tabular crate.
 ///
-/// **Every resource, not a sample.** 192 of 5,157 — **3.72%** — on
-/// `catalog.data.gov.tn`, enumerated 2026-08-17 in 26 requests at `rows=200`.
+/// **Every resource, not a sample.** 215 of 5,241 (**4.10%**) on
+/// `catalog.data.gov.tn`, enumerated 2026-12-21 at `rows=200`. The servers quote it from
+/// `tn_ckan_server::NATIONAL_DATASTORE_COVERAGE`; when this run counts something else,
+/// the constant and the documents `quoted_figures.rs` names are the places to change.
 ///
 /// The figure this replaced was `73 / 971` = 7.5%, from a sample that
 /// over-represented the queryable slice by a factor of two, and it had reached
@@ -650,7 +652,7 @@ fn year_in(title: &str) -> Option<u32> {
 ///
 /// The assertion is one-sided on purpose. The argument for putting file
 /// ingestion in a shared crate needs coverage to be *small*; it does not care
-/// whether the figure is 1.6 or 3.7. What would break the argument is coverage
+/// whether the figure is 1.6 or 4.1. What would break the argument is coverage
 /// climbing, and that is a design decision rather than a statistic.
 #[tokio::test]
 #[ignore = "enumerates every resource on catalog.data.gov.tn"]
@@ -703,7 +705,7 @@ async fn a_datastore_only_design_would_still_reach_almost_none_of_the_catalog() 
     assert!(
         percent < 25.0,
         "DataStore coverage is now {percent:.2}% of the whole catalogue ({active}/{resources}). \
-         Measured at 3.72% on 2026-08-17, and the argument for putting file ingestion in a \
+         Measured at 4.10% on 2026-12-21, and the argument for putting file ingestion in a \
          shared crate — `read_tabular_resource`, the flagship path, RECON § 2.3 — rests on it \
          being small. At this level that argument needs re-making rather than re-measuring."
     );

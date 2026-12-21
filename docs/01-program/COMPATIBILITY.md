@@ -1192,7 +1192,7 @@ lookup, road-safety lookup.
 
 | Shipped | Why |
 |---|---|
-| `read_tabular_resource` | Only **192 of 5,157** national-catalog resources are row-queryable (**3.7%**, every resource enumerated 2026-08-17). Without this the other 96.3% are unreachable. Guarded by `decisions_live.rs` |
+| `read_tabular_resource` | Only **215 of 5,241** national-catalog resources are row-queryable (**4.1%**, every resource enumerated 2026-12-21). Without this the other 95.9% are unreachable. Guarded by `decisions_live.rs` |
 | `read_pdf_resource` | 419 PDF resources were recorded as a permanent gap. Measuring found **96% carry a text layer** |
 | `list_portals` | Three of the seven served portals are measurably flaky. A caller needs to know which are answering before believing an empty result |
 

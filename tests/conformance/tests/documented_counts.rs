@@ -1294,9 +1294,16 @@ fn the_superseded_coverage_figure_appears_only_where_its_correction_is_recorded(
     assert!(
         offenders.is_empty(),
         "`7.5%` or `73 of 971` is back in {offenders:?}. DataStore coverage on the national \
-         catalog is 192 of 5,157 — 3.72% — measured by enumerating every resource on \
-         2026-08-17. The 7.5% was a 971-resource sample of a 5,157-resource catalogue and it \
-         reached fourteen places, including what every client is told on connect."
+         catalog is {} ({}), measured by enumerating every resource, and held by \
+         `NATIONAL_DATASTORE_COVERAGE`. The 7.5% was a 971-resource sample of a 5,157-resource \
+         catalogue and it reached fourteen places, including what every client is told on \
+         connect.",
+        tn_ckan_server::NATIONAL_DATASTORE_COVERAGE
+            .ratio_label()
+            .unwrap_or_default(),
+        tn_ckan_server::NATIONAL_DATASTORE_COVERAGE
+            .share_label()
+            .unwrap_or_default()
     );
 }
 
@@ -1479,10 +1486,39 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
     /// tool count was invisible to `states_count`: the guard knew what to look for and not
     /// how the text is written. Two instances of one lesson in one file is enough to make
     /// it a rule — **ban the number, generate the spellings.**
-    const SUPERSEDED_NUMBERS: &[(u32, &str)] = &[(
-        2_898,
-        "the national catalogue holds 2,897 datasets, as every other place says",
-    )];
+    ///
+    /// `5_157` is the national catalogue's resource total of the enumeration on 2026-08-17.
+    /// The enumeration of 2026-12-21 counted 5,241, held with the share in
+    /// `NATIONAL_DATASTORE_COVERAGE` (#486). The count beside it, 192, is not banned: it is
+    /// also an address prefix and an issue number, and a ban that fires on those is
+    /// muted within a month. The denominator is distinctive, so the old pair cannot return
+    /// without it.
+    ///
+    /// The third field names the files that may state the number in addition to
+    /// `RECORDS_THE_CORRECTION`. It is per ban: the files that hold dated evidence of the
+    /// 5,157 enumeration have no reason to be exempt from the `2,898` ban or the phrase bans.
+    const SUPERSEDED_NUMBERS: &[(u32, &str, &[&str])] = &[
+        (
+            2_898,
+            "the national catalogue holds 2,897 datasets, as every other place says",
+            &[],
+        ),
+        (
+            5_157,
+            "the national catalogue held 5,241 resources on 2026-12-21, of which 215 were \
+             DataStore-active; quote them from `NATIONAL_DATASTORE_COVERAGE`",
+            &[
+                // Dated evidence keeps the figures it recorded: the 2026-08-17 enumeration
+                // had 5,157 resources, and these say so because that is what was counted.
+                "REVERIFY-2026-12-11.md",
+                "REVERIFY-2026-12-21.md",
+                "ADR-0009-handling-untrusted-portal-content.md",
+                // The output of one recorded run of `list_portals`, made before the figure
+                // moved.
+                "CLIENT-VERIFICATION.md",
+            ],
+        ),
+    ];
 
     /// The exact superseded string, and what replaced it.
     const SUPERSEDED: &[(&str, &str)] = &[
@@ -1496,8 +1532,8 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
         ),
         (
             "92%",
-            "3.7% of the national catalog's resources are DataStore-queryable (192 of 5,157, \
-             2026-08-17), so the rest is about 96%; 92% was the complement of the superseded \
+            "4.1% of the national catalog's resources are DataStore-queryable (215 of 5,241, \
+             2026-12-21), so the rest is about 96%; 92% was the complement of the superseded \
              7.5% sample (DOC-10)",
         ),
     ];
@@ -1556,7 +1592,10 @@ fn the_figures_superseded_on_the_twentieth_appear_only_where_corrected() {
             }
         }
         for (number, line) in text.lines().enumerate() {
-            for (stale, correction) in SUPERSEDED_NUMBERS {
+            for (stale, correction, exempt) in SUPERSEDED_NUMBERS {
+                if exempt.contains(&name) {
+                    continue;
+                }
                 for spelling in spellings_of(*stale) {
                     if states_number(line, &spelling) {
                         offenders.push(format!(

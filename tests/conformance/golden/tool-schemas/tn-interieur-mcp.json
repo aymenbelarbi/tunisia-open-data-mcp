@@ -1264,7 +1264,7 @@
       "readOnlyHint": true,
       "title": "Search interior ministry datasets"
     },
-    "description": "Search the datasets published by Tunisia's Ministry of the Interior, 210 when counted on 2026-08-17: road safety, administrative divisions, municipal and regional figures. Matches a title in French or Arabic, and filters on type, category and producing directorate in French. Most of this catalogue dates from 2013-2015, so the coverage dates are returned with every result and should be quoted. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Search the datasets published by Tunisia's Ministry of the Interior, 210 when counted on 2026-12-21: road safety, administrative divisions, municipal and regional figures. Matches a title in French or Arabic, and filters on type, category and producing directorate in French. Most of this catalogue dates from 2013-2015, so the coverage dates are returned with every result and should be quoted. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

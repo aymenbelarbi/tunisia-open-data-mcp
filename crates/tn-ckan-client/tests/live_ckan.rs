@@ -16,6 +16,10 @@
 
 use tn_ckan_client::{CkanClient, CkanClientConfig, CkanError, SearchQuery};
 
+// When a test skips and when it fails; held to real error values by `no_answer_rule.rs`.
+#[path = "support/no_answer.rs"]
+mod no_answer;
+
 #[tokio::test]
 #[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn data_gov_tn_capabilities_match_reconnaissance() {
@@ -73,9 +77,13 @@ async fn agridata_works_without_reporting_a_version() {
 #[tokio::test]
 #[ignore = "reaches catalog.data.gov.tn and catalog.agridata.tn; run deliberately"]
 async fn bulk_export_is_gated_on_the_detected_capability() {
-    let transport = CkanClient::connect(CkanClientConfig::transport().unwrap())
-        .await
-        .expect("transport should connect");
+    let Some(transport) = no_answer::answered_or_skip(
+        "transport",
+        "should connect",
+        CkanClient::connect(CkanClientConfig::transport().unwrap()).await,
+    ) else {
+        return;
+    };
 
     assert!(
         !transport.capabilities().supports_bulk_export(),
@@ -149,12 +157,12 @@ async fn most_national_catalog_resources_are_files_not_tables() {
 
     assert!(total > 0, "expected resources in the sample");
     let ratio = (active as f64) / (total as f64);
-    // A full enumeration on 2026-08-17 measured 192 of 5,157 — 3.72%. Assert the
+    // A full enumeration on 2026-12-21 measured 215 of 5,241 — 4.10%. Assert the
     // shape of the claim, not the exact figure: this is one page, not the catalogue.
     assert!(
         ratio < 0.5,
-        "DataStore coverage was {active}/{total} ({:.1}%) — a full enumeration on 2026-08-17 \
-         measured 3.72%; if this \
+        "DataStore coverage was {active}/{total} ({:.1}%) — a full enumeration on 2026-12-21 \
+         measured 4.10%; if this \
          has genuinely risen, the tabular fallback is less critical than documented",
         ratio * 100.0
     );
@@ -362,14 +370,25 @@ async fn a_missing_dataset_is_a_4xx_not_a_two_hundred() {
         ("agridata", CkanClientConfig::agridata()),
         ("transport", CkanClientConfig::transport()),
     ] {
-        let client = CkanClient::connect(config.unwrap())
-            .await
-            .unwrap_or_else(|e| panic!("{portal} should connect: {e}"));
+        let Some(client) = no_answer::answered_or_skip(
+            portal,
+            "should connect",
+            CkanClient::connect(config.unwrap()).await,
+        ) else {
+            continue;
+        };
 
         let error = client
             .package_show("qqzzxx-nonexistent-dataset-9182")
             .await
             .expect_err("a dataset that does not exist must not resolve");
+
+        // A portal that stops answering between the two calls is a skip. Any other
+        // error is the answer this test judges below.
+        if let Some(line) = no_answer::skip_line(portal, &error) {
+            println!("{line}");
+            continue;
+        }
 
         match error {
             CkanError::Http(http) => {
@@ -401,24 +420,36 @@ async fn a_missing_dataset_is_a_4xx_not_a_two_hundred() {
 async fn datastore_fields_report_whether_the_portal_supplies_info() {
     let cases = [
         (
+            "agridata",
             CkanClientConfig::agridata().unwrap(),
             "aad3a977-bc2f-461f-a3fd-a5260cc588fd",
         ),
         (
+            "openculture",
             CkanClientConfig::openculture().unwrap(),
             "3c819ce4-c3f7-4f1b-8e54-1573ea43ee05",
         ),
         (
+            "transport",
             CkanClientConfig::transport().unwrap(),
             "c7b11fad-3da8-4f67-a8da-c7ef33cd1233",
         ),
     ];
-    for (config, resource) in cases {
-        let client = CkanClient::connect(config).await.expect("portal connects");
-        let page = client
-            .datastore_search(resource, 1, 0)
-            .await
-            .expect("the recorded resource answers");
+    for (portal, config, resource) in cases {
+        let Some(client) = no_answer::answered_or_skip(
+            portal,
+            "portal connects",
+            CkanClient::connect(config).await,
+        ) else {
+            continue;
+        };
+        let Some(page) = no_answer::answered_or_skip(
+            portal,
+            "the recorded resource answers",
+            client.datastore_search(resource, 1, 0).await,
+        ) else {
+            continue;
+        };
         for field in &page.fields {
             eprintln!(
                 "{resource} {:?}: type={:?} label={:?} notes={:?} info={:?}",

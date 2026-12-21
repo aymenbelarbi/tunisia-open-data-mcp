@@ -132,7 +132,7 @@ pub enum DatastoreCoverage {
         active: u32,
         /// Resources examined.
         sampled: u32,
-        /// When, as `YYYY-MM`.
+        /// When, as `YYYY-MM` or `YYYY-MM-DD`.
         measured: &'static str,
     },
     /// Never sampled. Say so rather than guessing.
@@ -148,6 +148,31 @@ impl DatastoreCoverage {
                 active, sampled, ..
             } if sampled > 0 => Some(f64::from(active) * 100.0 / f64::from(sampled)),
             _ => None,
+        }
+    }
+
+    /// The share as the texts quote it, to one decimal place: `4.1%`.
+    ///
+    /// One rendering for every sentence and document that quotes a share, so two places
+    /// cannot round the same ratio two ways.
+    #[must_use]
+    pub fn share_label(self) -> Option<String> {
+        self.share_percent().map(|share| format!("{share:.1}%"))
+    }
+
+    /// The count and its denominator as the texts quote them, with thousands separators:
+    /// `215 of 5,241`.
+    #[must_use]
+    pub fn ratio_label(self) -> Option<String> {
+        match self {
+            Self::Measured {
+                active, sampled, ..
+            } => Some(format!(
+                "{} of {}",
+                grouped_thousands(active),
+                grouped_thousands(sampled)
+            )),
+            Self::Unsampled => None,
         }
     }
 
@@ -171,6 +196,39 @@ impl DatastoreCoverage {
         }
     }
 }
+
+/// `5241` as `5,241`.
+fn grouped_thousands(n: u32) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// The national catalogue's DataStore coverage: every resource enumerated, not a sample.
+///
+/// The one place this measurement is held. `PortalProfile::of(PortalId::DataGovTn)` reads
+/// it, the CKAN servers' instructions and the description of `query_tabular_dataset` are
+/// built from it, and `quoted_figures.rs` in the conformance suite holds every living
+/// document that quotes the share to it. To refresh it, run the live suite `decisions_live`,
+/// record the count in a re-verification document under `docs/07-reference/`, change the
+/// three fields here, accept the new text in `tests/conformance/golden/instructions/` and
+/// `tests/conformance/golden/tool-schemas/` (the `protocol` test names the `cp` commands),
+/// and bring the documents `quoted_figures.rs` names to the same figures.
+///
+/// History: a 971-resource sample read 7.5% and over-stated the share about twofold
+/// (issue #62). The enumeration of 2026-08-17 read 3.7% and the one of 2026-12-21 read
+/// 4.1%; both are recorded in the re-verification documents under `docs/07-reference/`.
+pub const NATIONAL_DATASTORE_COVERAGE: DatastoreCoverage = DatastoreCoverage::Measured {
+    active: 215,
+    sampled: 5_241,
+    measured: "2026-12-21",
+};
 
 /// How many of a sample of PDF resources had a real text layer, as the `read_pdf_resource`
 /// description quotes it. Held here so the quoted figure has one source, which
@@ -238,21 +296,10 @@ impl PortalProfile {
                 // REVERIFY-2026-12-21.
                 dataset_count: 2_953,
                 dataset_count_measured: "2026-12-21",
-                // **Not a sample.** Every resource on the portal was enumerated on
-                // 2026-08-17 — 26 requests at `rows=200` — and 192 of 5,157 are
-                // DataStore-active.
-                //
-                // The figure this replaced was `73 / 971`, **7.5%**, and it was
-                // wrong by a factor of two in the direction that matters: it made
-                // the catalogue look twice as queryable as it is. A 971-resource
-                // sample of a 5,157-resource catalogue over-represented the
-                // queryable slice, and nothing re-ran it for a fortnight while
-                // fourteen documents and tool descriptions repeated it. Issue #62.
-                datastore_coverage: DatastoreCoverage::Measured {
-                    active: 192,
-                    sampled: 5_157,
-                    measured: "2026-08-17",
-                },
+                // **Not a sample.** Every resource on the portal was enumerated: see
+                // [`NATIONAL_DATASTORE_COVERAGE`], which also records why the 971-resource
+                // sample that came before it was refuted.
+                datastore_coverage: NATIONAL_DATASTORE_COVERAGE,
                 notes: "The largest catalog, and it harvests the sector portals — so it \
                         usually holds a copy of what the others publish. Most resources are \
                         files (XLSX 1212, CSV 1203, XLS 492, PDF 419 on 2026-08-01) rather than queryable \
@@ -449,9 +496,9 @@ mod tests {
     fn coverage_reports_its_sample_size_or_admits_it_has_none() {
         let national = PortalProfile::of(PortalId::DataGovTn).datastore_coverage;
         let share = national.share_percent().expect("measured");
-        assert!((share - 3.72).abs() < 0.05, "expected ~3.72%, got {share}");
+        assert!((share - 4.10).abs() < 0.05, "expected ~4.10%, got {share}");
         assert!(
-            national.describe().contains("5157") || national.describe().contains("5,157"),
+            national.describe().contains("5241") || national.describe().contains("5,241"),
             "the denominator must be stated, and it is the whole catalogue rather than a \
              sample: {}",
             national.describe()

@@ -787,7 +787,7 @@ From #68 (comment of 2026-12-19, from #147 and #241).
 
 Pass over the live catalogue and list the datasets whose data exists only as legacy XLS or
 PDF, which only the parser worker reads. The national catalogue lists 492 XLS and 419 PDF
-resources of 5,157; the recorded fixtures cannot say which have no other format
+resources (counted 2026-08-01); the recorded fixtures cannot say which have no other format
 ([parser-worker.md](../05-architecture/parser-worker.md)).
 
 From #68 (comment of 2026-12-19, from #370).

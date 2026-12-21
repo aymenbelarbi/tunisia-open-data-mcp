@@ -80,7 +80,8 @@ pub use places::{
     find_in as find_places, find_transport as find_transport_stops, listing_cache,
 };
 pub use profile::{
-    DatastoreCoverage, PDF_TEXT_LAYER_SAMPLE, PdfTextSample, PortalId, PortalProfile,
+    DatastoreCoverage, NATIONAL_DATASTORE_COVERAGE, PDF_TEXT_LAYER_SAMPLE, PdfTextSample, PortalId,
+    PortalProfile,
 };
 pub use registry::{
     OnAvailable, PortalRegistry, PortalSnapshot, PortalStatus, RECHECK_EVERY, STOPPED_AFTER,

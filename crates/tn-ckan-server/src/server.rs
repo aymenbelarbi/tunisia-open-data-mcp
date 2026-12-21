@@ -13,7 +13,7 @@ use tn_mcp_common::{Caveat, ResultEnvelope, ServerIdentity, ToolFailure};
 use tn_mcp_security::{Budget, Sanitiser};
 
 use crate::catalog;
-use crate::profile::{DatastoreCoverage, PortalId, PortalProfile};
+use crate::profile::{DatastoreCoverage, NATIONAL_DATASTORE_COVERAGE, PortalId, PortalProfile};
 use crate::registry::{PortalRegistry, PortalSnapshot, PortalStatus};
 use crate::rows;
 
@@ -21,13 +21,17 @@ use crate::rows;
 ///
 /// Worth the words. A model that learns these three facts up front asks better
 /// questions than one that discovers them through failed calls.
+///
+/// The national catalog's share and its date are placeholders here, filled from
+/// `NATIONAL_DATASTORE_COVERAGE` by [`instructions`], so the sentence cannot say something
+/// the profile does not.
 const INSTRUCTIONS: &str = "\
 Read-only access to Tunisian government open data across four CKAN portals.
 
 Three things worth knowing before you start:
 
-1. Most resources are files, not queryable tables. Only 3.7% of the national \
-catalog was DataStore-queryable when counted on 2026-08-17; agridata is the exception, at \
+1. Most resources are files, not queryable tables. Only {NATIONAL_SHARE} of the national \
+catalog was DataStore-queryable when counted on {NATIONAL_COUNTED}; agridata is the exception, at \
 roughly 62% in a 2026-08 sample. Call `list_portals` to see measured coverage, and check `datastore_active` on the specific \
 resource rather than assuming. `get_dataset_metadata` gives every resource an `access` \
 sentence naming the tool that reads it: `query_tabular_dataset` for DataStore rows, \
@@ -267,15 +271,45 @@ const PORTAL_TOOLS: [(&str, PortalId); 9] = [
     ("find_agricultural_cooperatives", PortalId::Agridata),
 ];
 
+/// The national catalog's DataStore share, as `4.1%`, and the date it was counted.
+fn national_share() -> (String, &'static str) {
+    let DatastoreCoverage::Measured { measured, .. } = NATIONAL_DATASTORE_COVERAGE else {
+        unreachable!("the national catalog's coverage is a measurement");
+    };
+    (
+        NATIONAL_DATASTORE_COVERAGE
+            .share_label()
+            .unwrap_or_default(),
+        measured,
+    )
+}
+
+/// The description of `query_tabular_dataset`, with the national share filled from
+/// `NATIONAL_DATASTORE_COVERAGE`.
+fn query_tabular_dataset_description() -> String {
+    let (share, counted) = national_share();
+    format!(
+        "Query rows from a resource loaded into CKAN's DataStore, with exact-match \
+         column filters, full-text search, field selection and paging. When the resource has no \
+         DataStore entry — the common case: {share} of the national catalog did on {counted} — \
+         this returns a successful result saying so, with the download URL and the name of the \
+         tool that can read the file, rather than an error."
+    )
+}
+
 /// The instructions a server over `portals` gives: the bundle's, with the first line
 /// naming the portals actually served, and the national catalog's fallback said only
 /// where it and another portal are both served.
 fn instructions(portals: &[PortalId]) -> String {
+    let (share, counted) = national_share();
+    let template = INSTRUCTIONS
+        .replace("{NATIONAL_SHARE}", &share)
+        .replace("{NATIONAL_COUNTED}", counted);
     if portals.is_empty() || portals.len() == PortalId::ALL.len() {
-        return INSTRUCTIONS.to_owned();
+        return template;
     }
     let named: Vec<String> = portals.iter().map(|p| format!("`{p}`")).collect();
-    let mut text = INSTRUCTIONS.replacen(
+    let mut text = template.replacen(
         "across four CKAN portals.",
         &format!(
             "on the {} CKAN portal{}. The family's other portals are served by \
@@ -1141,11 +1175,7 @@ impl CkanMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Query rows from a resource loaded into CKAN's DataStore, with exact-match \
-            column filters, full-text search, field selection and paging. When the resource has no \
-            DataStore entry — the common case: 3.7% of the national catalog did on 2026-08-17 — \
-            this returns a successful result saying so, with the download URL and the name of the \
-            tool that can read the file, rather than an error."
+        description = query_tabular_dataset_description()
     )]
     pub async fn query_tabular_dataset(
         &self,

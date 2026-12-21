@@ -46,11 +46,15 @@ portals, the status light of the server in a client, and the mark beside the nam
 | Time | Scene | On screen |
 |---|---|---|
 | 0 to 8 s | The announcement | "Tunisia's open data. One point of access.", then the name and the positioning line |
-| 8 to 16 s | The opportunity | The seven portals by name, then "Seven public portals. Thousands of datasets. Your AI assistant could read them all." |
+| 8 to 16 s | The opportunity | "Seven public portals. Thousands of datasets.", the seven portals by name and address, then "Your AI assistant could read them all." |
 | 16 to 26 s | The solution | The point joins an assistant to the seven portals, one sentence says what MCP is, and three counts appear: 7 portals, 8 servers, 35 tools |
 | 26 to 42 s | The demonstration | Two questions, the tool calls they lead to and the results: 19 museums on the map, then a table of olive oil exports |
 | 42 to 48 s | Who it is for | Developers, assistants that name their sources and researchers, then "Read-only. Open source, Apache-2.0. No account, no key." |
 | 48 to 56 s | The launch | The name, the positioning line, "Now available", v1.0.0, 21 December 2026 and the repository address |
+
+The closing card says "Now available: v1.0.0". Version 1.0.0 was built and handed to the owner
+on 2026-12-21. Its tag and its release page are the owner's step, item OA-01 of the
+[owner page](../01-program/OWNER-ACTIONS.md), so the card is true once that step is done.
 
 ## What is real in it
 
@@ -81,7 +85,8 @@ stands in for the client such a page talks to. The film's colours reach it the w
 theme would.
 
 The three counts in the solution scene are the tree's. The film names seven portals, and on
-the day it was made two of them did not answer: the transport catalogue and INS
+the day it was made two of them could not be read: the transport catalogue accepted no
+connection, and INS refused every request
 ([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md#portals-that-are-unavailable)).
 The demonstration calls only portals that answered.
 
@@ -91,11 +96,15 @@ The demonstration calls only portals that answered.
 What backs "all-in-one": one project reads seven portals through one protocol, and one of its
 programs, `tn-opendata-mcp`, reads four of them through one interface.
 
-"First" was not established. A search of GitHub repositories on 2026-12-21 found eight other
-public repositories that describe an MCP server for Tunisian data. The earliest was created on
-2026-04-05. By their descriptions, six serve one source and two serve more than one, and none
-describes seven portals. Their code was not read. This repository was created on 2026-07-31
-and became public on 2026-12-21.
+"First" was not established. On 2026-12-21 GitHub's repository search was asked for
+`tunisia mcp`, `tunisie mcp`, `data.gov.tn mcp`, `tunisian open data mcp`, `agridata mcp` and
+`ins tunisia mcp`. It returned nine other public repositories whose description offers
+Tunisian public or official data through MCP. The earliest was created on 2026-04-05. By
+their descriptions, six serve one source, two serve more than one, and one serves business
+reference data for three countries. None describes seven portals. Their code was not read.
+This repository was created on 2026-07-31 and became public on 2026-12-21.
+
+The line also opens the README, by the owner's choice.
 
 A cut without the word renders from the same source: `--tagline plain` writes "The all-in-one
 MCP for Tunisia's open data." in its place.
@@ -110,8 +119,9 @@ MCP for Tunisia's open data." in its place.
   variable fonts of the Fontsource packages, and the licence text is beside them.
 - **Map.** The outline of Tunisia comes from Natural Earth's 1:10m countries, which are in the
   public domain, through the `world-atlas` package. The film draws it as 1,473 dots.
-- **Motion.** One spring of half a second for every entry, 0.35 seconds for every exit, and
-  cuts on the bar lines of the score.
+- **Motion.** Text and cards enter on one spring of half a second and leave in 0.35 seconds.
+  The map, the lines and the dots take from 0.35 seconds to one second. Cuts fall on the bar
+  lines of the score.
 - **Sound.** The score is code: `score.py` synthesises it with numpy and uses no recording and
   no sample. It runs at 120 beats a minute for 28 bars in A minor, and measures −16.1 LUFS
   integrated with a peak of −2.8 dBFS. Running the script again gives the same file, byte for
@@ -140,9 +150,13 @@ To capture the replies again, unpack a release archive and run the two scripts i
 `capture/`. The portals answer with what they hold that day, so the figures can change:
 
 ```sh
+mkdir -p /tmp/replies
 python3 capture/capture_demo.py /path/to/tn-opendata-mcp /tmp/replies
 python3 capture/build_demo_data.py /tmp/replies data
 ```
+
+The outline in `data/tunisia.json` came from `capture/tunisia.mjs`, which needs the npm
+packages `world-atlas` and `topojson-client`.
 
 ## How the README shows it
 
@@ -190,7 +204,8 @@ Checked on 2026-12-21:
   ([above](#the-positioning-line)).
 - Four stills were rendered from this folder and compared with the delivered frames. Two were
   identical byte for byte, and two differed in fewer than 200 of about two million pixels.
-- The score was generated again from this folder and matched the delivered one byte for byte.
+- The score was generated again from this folder and matched, byte for byte, the WAV that went
+  into the film. The WAV is not kept in the repository; `score.py` writes it.
 - The capture scripts were run again at 20:38 UTC. Of the 167 values they produce, 163 matched
   the film's data. The 4 that differed were the times of the calls.
 - The address the cover links to answered with the type `video/mp4`, accepted a request for a

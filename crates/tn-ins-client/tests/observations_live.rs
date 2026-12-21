@@ -20,7 +20,11 @@
     clippy::panic
 )]
 
-use tn_ins_client::{Frequency, InsClient, Outcome, Selection};
+use tn_ins_client::{Catalogue, Frequency, InsClient, Outcome, Selection};
+
+// When a test skips and when it fails; held to real error values by `no_answer_rule.rs`.
+#[path = "support/no_answer.rs"]
+mod no_answer;
 
 const CUBE: &str = "C_NSO";
 const INDICATOR: &str = "27523489"; // Superficie agricole utilisée totale (SAU)
@@ -34,16 +38,30 @@ fn selection(indicator: &str) -> Selection {
         .with(DIM_REGIONS, REGION)
 }
 
+/// The catalogue, or `None` after printing the skip line when the portal gives none.
+///
+/// Every test here needs it. The portal not answering and the portal answering
+/// `GetStructure` with `IncorrectRequest` are skips (`no_answer::skip_line`). Any other
+/// error is an answer and fails the test.
+async fn catalogue_or_skip(client: &InsClient) -> Option<Catalogue> {
+    match client.structure().await {
+        Ok(catalogue) => Some(catalogue),
+        Err(error) => match no_answer::skip_line(&error) {
+            Some(line) => {
+                println!("{line}");
+                None
+            }
+            None => panic!("GetStructure failed: {error}"),
+        },
+    }
+}
+
 #[tokio::test]
 #[ignore = "hits the live INS portal"]
 async fn observations_still_arrive() {
     let client = InsClient::new().expect("client");
-    let catalogue = match client.structure().await {
-        Ok(c) => c,
-        Err(e) => {
-            println!("portal not answering ({e}); skipping rather than failing");
-            return;
-        }
+    let Some(catalogue) = catalogue_or_skip(&client).await else {
+        return;
     };
 
     // ---- borders ---------------------------------------------------------
@@ -181,6 +199,10 @@ fn stratified_args(
 async fn unconstrained_dimensions_are_named_rather_than_flattened_in_silence() {
     use rmcp::handler::server::wrapper::Parameters;
 
+    let probe = InsClient::new().expect("client");
+    if catalogue_or_skip(&probe).await.is_none() {
+        return;
+    }
     let server = tn_ins_client::InsMcpServer::new().expect("the server builds");
 
     let loose = server
@@ -304,6 +326,10 @@ async fn unconstrained_dimensions_are_named_rather_than_flattened_in_silence() {
 async fn an_empty_indicator_list_is_refused_rather_than_fetching_the_whole_cube() {
     use rmcp::handler::server::wrapper::Parameters;
 
+    let probe = InsClient::new().expect("client");
+    if catalogue_or_skip(&probe).await.is_none() {
+        return;
+    }
     let server = tn_ins_client::InsMcpServer::new().expect("the server builds");
     let mut args = stratified_args(None);
     args.indicators = Vec::new();

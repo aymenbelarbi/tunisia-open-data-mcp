@@ -351,8 +351,9 @@ which the owner sets after measuring how long pathological files run.
 
 ### Most of the national catalog is not row-queryable
 
-Only **192 of 5,157 resources (3.7%)** on data.gov.tn are `datastore_active` (every
-resource, enumerated 2026-08-17, superseding a 971-resource sample that read 7.5%). The
+Only **215 of 5,241 resources (4.1%)** on data.gov.tn are `datastore_active` (every
+resource, enumerated 2026-12-21; the enumeration of 2026-08-17 had found a similar share,
+and a 971-resource sample before it had read 7.5%). The
 catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Agridata is far
 better at 62%. The tools check each resource and degrade to file reading or a download link.
 `read_pdf_resource` reads PDFs; the scans it cannot read are described above.

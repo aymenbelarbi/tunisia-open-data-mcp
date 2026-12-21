@@ -54,7 +54,7 @@ use crate::interieur::{
 
 const INSTRUCTIONS: &str = "\
 Tunisia's Ministry of the Interior publishes datasets at opendata.interieur.gov.tn, 210 \
-when counted on 2026-08-17: road safety, administrative divisions, municipal and regional statistics, and the \
+when counted on 2026-12-21: road safety, administrative divisions, municipal and regional statistics, and the \
 ministry's own access-to-information reports.
 
 Five things to know before you rely on it:
@@ -1042,7 +1042,7 @@ impl InterieurMcpServer {
             open_world_hint = true
         ),
         description = "Search the datasets published by Tunisia's Ministry of the Interior, 210 when \
-            counted on 2026-08-17: road safety, administrative divisions, municipal and regional figures. Matches a title in French or \
+            counted on 2026-12-21: road safety, administrative divisions, municipal and regional figures. Matches a title in French or \
             Arabic, and filters on type, category and producing directorate in French. Most of this catalogue dates \
             from 2013-2015, so the coverage dates are returned with every result and should be \
             quoted."
@@ -2483,14 +2483,19 @@ mod tests {
             .and_then(|t| t.description.clone())
             .expect("search_interior_datasets is served");
 
+        // The total and the date of its last passing count, as one phrase: the date is
+        // part of the claim.
+        let counted = crate::interieur::EXPECTED_DATASETS_COUNTED;
+        let phrase = format!("{stated} when counted on {counted}");
+        let squeeze = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
-            described.contains(&stated),
-            "the tool description no longer states {stated}, which is what the crawl \
-             expects: {described}"
+            squeeze(&described).contains(&phrase),
+            "the tool description no longer states `{phrase}`, which is what the crawl \
+             expects and when it was last counted: {described}"
         );
         assert!(
-            INSTRUCTIONS.contains(&stated),
-            "INSTRUCTIONS no longer states {stated}"
+            squeeze(INSTRUCTIONS).contains(&phrase),
+            "INSTRUCTIONS no longer states `{phrase}`"
         );
         // And the number is not some other figure that happens to match: the two prose
         // strings and the constant have to be the same thing, which is what fails when

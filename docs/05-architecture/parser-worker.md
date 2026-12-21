@@ -120,7 +120,7 @@ tighter limits through `enable_worker_isolation_with`.
 
 ## Resources published only as XLS or PDF
 
-The national catalogue lists 492 XLS and 419 PDF resources of 5,157
+The national catalogue lists 492 XLS and 419 PDF resources (counted 2026-08-01)
 ([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md)); they are the files
 this
 worker serves. The recorded fixtures in the repository hold one PDF
