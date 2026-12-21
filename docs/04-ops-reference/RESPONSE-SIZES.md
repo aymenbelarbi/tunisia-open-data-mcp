@@ -55,7 +55,7 @@ diff to review.
 | ckan | `get_dataset_metadata` | recorded answer | 9190 | 4437 | 4437 | 2547 | 488 | 659 | 701 | 0 |
 | ckan | `list_themes` | recorded answer | 2696 | 1256 | 1256 | 719 | 356 | 34 | 105 | 0 |
 | ckan | `search` | recorded answer | 3480 | 1655 | 1655 | 0 | 0 | 215 | 0 | 1400 |
-| ckan | `list_portals` | recorded answer | 2338 | 1090 | 1090 | 860 | 211 | 0 | 0 | 0 |
+| ckan | `list_portals` | recorded answer | 2422 | 1130 | 1130 | 900 | 211 | 0 | 0 | 0 |
 | ins | `list_ins_cubes` | recorded answer | 31036 | 14737 | 14737 | 14030 | 338 | 94 | 233 | 0 |
 | ins | `describe_ins_cube` | recorded answer | 2832 | 1312 | 1312 | 605 | 338 | 94 | 233 | 0 |
 | ins | `search_ins_indicators` | recorded answer | 3764 | 1794 | 1794 | 106 | 338 | 599 | 709 | 0 |

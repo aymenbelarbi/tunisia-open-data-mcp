@@ -1,5 +1,5 @@
 {
-  "commit": "88a9885aab829cb3fff6ac3b1c7cfc9a49aa1e6f",
+  "commit": "b19dea89fcfa07e8cc936eb2110118b34a009108",
   "date": "2026-12-21",
   "rows": [
     {
@@ -65,13 +65,13 @@
     {
       "bytes": {
         "caveats": 0,
-        "data": 860,
+        "data": 900,
         "other": 0,
         "source": 211,
-        "structured": 1090,
-        "text_mirror": 1090,
+        "structured": 1130,
+        "text_mirror": 1130,
         "warnings": 0,
-        "whole_result": 2338
+        "whole_result": 2422
       },
       "server_family": "ckan",
       "tool": "list_portals",

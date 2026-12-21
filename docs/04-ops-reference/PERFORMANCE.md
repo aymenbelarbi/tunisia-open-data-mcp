@@ -90,6 +90,10 @@ memory figure is still the 2026-12-19 measurement.
   value-state counts on three tools), and the `response_bytes` of `get_ins_observations` rose by
   310 and of `read_environment_inventory` by 136 (the `field_classes` declarations), in both
   transports and in the two workflows built from them.
+- On 2026-12-21, for #477 and #478: the six handshake `tools_list_bytes` fell by 29 (the number
+  formats left the output schemas, and the descriptions of the search tools gained their first
+  sentence), and the `response_bytes` of `list_portals` rose by 84 (`checked_at_utc`), in both
+  transports.
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|

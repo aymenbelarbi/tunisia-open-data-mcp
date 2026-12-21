@@ -858,7 +858,9 @@ the client in the room:
 
 - `client_portability.rs` reads what each server advertises: every input schema is in the
   JSON Schema subset that clients translating MCP into their own function-calling format can
-  read, with no `$ref`, no `$defs` and no union of any kind.
+  read, with no `$ref`, no `$defs` and no union of any kind, and no input or output schema carries
+  a `format` that JSON Schema does not define (dropping a Rust number format is not a
+  removed or retyped field).
 - `client_simulation.rs` drives a real client through a real handshake and a real `tools/call`
   at every protocol revision the SDK knows, reading only `content` and never
   `structuredContent`, because that is what an old client can see.

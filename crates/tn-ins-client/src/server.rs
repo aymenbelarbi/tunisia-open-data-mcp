@@ -1429,10 +1429,10 @@ impl InsMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search Tunisia's national statistics cubes by name. Returns documents with \
-            ids that `fetch` reads. Generic entry point, for clients that can only call `search` and \
-            `fetch`. Prefer `search_ins_indicators` to find a specific measure, and \
-            `get_ins_observations` to read values."
+        description = "Use this one-argument search only if your client can call just `search` and \
+            `fetch`; otherwise use `search_ins_indicators` to find a specific measure and \
+            `get_ins_observations` to read values. Searches Tunisia's national statistics cubes by name. Returns documents with \
+            ids that `fetch` reads."
     )]
     pub async fn search(
         &self,

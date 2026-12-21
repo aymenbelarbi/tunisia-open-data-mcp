@@ -340,7 +340,7 @@ the [versioning rules](../01-program/COMPATIBILITY.md#semantic-versioning-with-t
 
 ### Units and formats
 
-- `retrieved_at`, `checked_at` and `map_validated_at` are RFC 3339 in UTC.
+- `retrieved_at`, `checked_at_utc` and `map_validated_at` are RFC 3339 in UTC. `checked_at` in `list_portals` is the same instant as `checked_at_utc`, in seconds since the Unix epoch.
 - Distances are kilometres (`within_km` in, `distance_km` out). Coordinates are decimal
   degrees: latitude -90 to 90, longitude -180 to 180.
 - A climate `value` is a number; its `unit` is the portal's text, `null` when the row states
@@ -462,7 +462,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `list_environment_inventories` | `count`, `source_page`, `workbooks` | none | none |
 | `list_ins_cubes` | `count`, `cubes` | none | none |
 | `list_organizations` | `count`, `organizations`, `portal` | none | none |
-| `list_portals` | `available`, `base_url`, `bulk_export`, `dataset_count`, `dataset_count_measured`, `datastore_coverage`, `datastore_coverage_note`, `datastore_installed`, `id`, `notes`, `plaintext_http`, `reachability`, `title` | none | `checked_at`, `ckan_version`, `unavailable_reason` |
+| `list_portals` | `available`, `base_url`, `bulk_export`, `dataset_count`, `dataset_count_measured`, `datastore_coverage`, `datastore_coverage_note`, `datastore_installed`, `id`, `notes`, `plaintext_http`, `reachability`, `title` | none | `checked_at`, `checked_at_utc`, `ckan_version`, `unavailable_reason` |
 | `list_themes` | `count`, `portal`, `themes` | none | none |
 | `query_tabular_dataset` | `outcome` | none | `columns`, `download_url`, `format`, `next_offset`, `next_step`, `reason`, `returned`, `rows`, `total` |
 | `read_environment_inventory` | `agency`, `column_types`, `columns`, `returned`, `rows`, `total_rows` | none | `next_offset`, `sheet`, `sheets` |
@@ -536,7 +536,7 @@ classification instead.
 | `list_environment_inventories` | `count`, `source_page`, `workbooks` | none | `workbooks[].agency`, `file_name`, `label` and `url` are the ministry page's |
 | `list_ins_cubes` | `count`, `cubes` | none | `cubes[].id`, `name`, `description` and the dimension names in `cubes[].dimensions` are the portal's |
 | `list_organizations` | `count`, `organizations`, `portal` | none | `organizations[]` are the portal's slugs |
-| `list_portals` | `available`, `base_url`, `bulk_export`, `checked_at`, `dataset_count`, `dataset_count_measured`, `datastore_coverage`, `datastore_coverage_note`, `datastore_installed`, `id`, `notes`, `plaintext_http`, `reachability`, `title` | `ckan_version`, `unavailable_reason` | the registry entries and the probe results are ours; `ckan_version` and `unavailable_reason` are what the portal answered |
+| `list_portals` | `available`, `base_url`, `bulk_export`, `checked_at`, `checked_at_utc`, `dataset_count`, `dataset_count_measured`, `datastore_coverage`, `datastore_coverage_note`, `datastore_installed`, `id`, `notes`, `plaintext_http`, `reachability`, `title` | `ckan_version`, `unavailable_reason` | the registry entries and the probe results are ours; `ckan_version` and `unavailable_reason` are what the portal answered |
 | `list_themes` | `count`, `portal`, `themes` | none | `themes[]` are the portal's group slugs |
 | `query_tabular_dataset` | `next_offset`, `next_step`, `outcome`, `reason`, `returned` | `columns`, `download_url`, `format`, `rows`, `total` | `columns[].value_states` counts the returned cells of that column that are null, blank or a marker such as `n/a`, present only when there is one, computed by this product and declared in `field_classes`; `columns[].name`, `datastore_type`, the rows' keys and cells are the DataStore's; `total` is the portal's count; `download_url` and `format` are the resource's |
 | `read_environment_inventory` | `agency`, `column_types`, `next_offset`, `returned`, `total_rows` | `columns`, `rows`, `sheet`, `sheets` | `column_types` is inferred by this product (declared `calculated` in `field_classes`); the column names, cells and sheet names are the workbook's |
@@ -918,7 +918,7 @@ them is refused, like any argument a tool does not declare.
 
 | Tool | What it does | Arguments |
 |---|---|---|
-| `list_portals` | Lists the four portals with live availability, detected CKAN capabilities, measured DataStore coverage and whether the portal is plain HTTP. Each dataset count comes with the date it was counted (`dataset_count_measured`), because it is not live. Call this first when unsure. | none |
+| `list_portals` | Lists the four portals with live availability, detected CKAN capabilities, measured DataStore coverage and whether the portal is plain HTTP. Each dataset count comes with the date it was counted (`dataset_count_measured`), because it is not live. Call this first when unsure. A portal that is `unavailable` refuses calls to it with a retryable `portal_unavailable` error until its next check, five minutes after the last, and a `refused` one is never contacted: pick another portal or tell the user. | none |
 | `list_themes` | Theme slugs for the `theme` filter on search. Uses CKAN groups, not the portal's `national_theme` field, which holds test values and raw UUIDs. | `portal` |
 | `list_organizations` | A portal's publishing bodies, as slugs for the `organization` filter on search. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. | `portal` |
 | `search_tunisian_open_data` | Free-text search over French and Arabic titles, descriptions and tags. A common catalogue word is searched under every spelling the catalogues use, so `petrole` finds what `pétrole` finds; the result lists them in `spellings_searched`. Says how many resources of each hit are DataStore-queryable. | `query`, `theme`, `organization`, `tags` (exact, all must match, at most 10), `format`, `spatial_name` (a governorate is matched under its French and Arabic names and the catalogue's own spellings), `spatial_level`, `temporal_frequency`, `datastore_only`, `limit` (1–50, default 10), `offset`, `portal` |

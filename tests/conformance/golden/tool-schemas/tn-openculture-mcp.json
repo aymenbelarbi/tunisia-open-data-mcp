@@ -7,7 +7,7 @@
       "readOnlyHint": true,
       "title": "Fetch an open-data dataset"
     },
-    "description": "Read one document returned by `search`. Takes an `id` from a `search` result, copied exactly. Ids are opaque and encode which portal the document is on; one that was guessed rather than copied is refused rather than resolved against the wrong portal. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Read one document returned by `search`. Takes an `id` from a `search` result, copied exactly; for a dataset found with `search_tunisian_open_data`, use `get_dataset_metadata`. Ids are opaque and encode which portal the document is on; one that was guessed rather than copied is refused rather than resolved against the wrong portal. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -207,7 +207,7 @@
       "readOnlyHint": true,
       "title": "Find cultural events"
     },
-    "description": "Find Tunisian festivals by name or near a point, with coordinates, venue and category where the portal records them. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names the dataset it came from, because these cover different years and regions. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_sites for museums and monuments. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Find Tunisian festivals by name or near a point, with coordinates, venue and category where the portal records them; prefer it to `search_tunisian_open_data` when you want events, not datasets. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names the dataset it came from, because these cover different years and regions. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_sites for museums and monuments. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -303,12 +303,10 @@
               "type": "string"
             },
             "matched": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
             "next_offset": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -325,18 +323,15 @@
                     ]
                   },
                   "distance_km": {
-                    "format": "double",
                     "type": [
                       "number",
                       "null"
                     ]
                   },
                   "latitude": {
-                    "format": "double",
                     "type": "number"
                   },
                   "longitude": {
-                    "format": "double",
                     "type": "number"
                   },
                   "name": {
@@ -579,7 +574,7 @@
       "readOnlyHint": true,
       "title": "Find cultural sites"
     },
-    "description": "Find Tunisian museums, classified monuments, archaeological sites and regional libraries by name or near a point, with coordinates. Reads five pinned resources on the culture portal — 1,452 rows surveyed on 2026-08-03 — rather than returning datasets to search yourself. That count is rows surveyed, not rows mapped: a row with no usable name or coordinates is left out, so fewer places come back than rows exist, and the omitted rows are counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Find Tunisian museums, classified monuments, archaeological sites and regional libraries by name or near a point, with coordinates; prefer it to `search_tunisian_open_data` when you want places, not datasets. Reads five pinned resources on the culture portal — 1,452 rows surveyed on 2026-08-03 — rather than returning datasets to search yourself. That count is rows surveyed, not rows mapped: a row with no usable name or coordinates is left out, so fewer places come back than rows exist, and the omitted rows are counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -675,12 +670,10 @@
               "type": "string"
             },
             "matched": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
             "next_offset": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -697,18 +690,15 @@
                     ]
                   },
                   "distance_km": {
-                    "format": "double",
                     "type": [
                       "number",
                       "null"
                     ]
                   },
                   "latitude": {
-                    "format": "double",
                     "type": "number"
                   },
                   "longitude": {
-                    "format": "double",
                     "type": "number"
                   },
                   "name": {
@@ -1070,7 +1060,6 @@
               "type": "string"
             },
             "queryable_resource_count": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -1114,7 +1103,6 @@
                     "type": "string"
                   },
                   "size_bytes": {
-                    "format": "uint64",
                     "minimum": 0,
                     "type": [
                       "integer",
@@ -1537,7 +1525,6 @@
                   "type": "string"
                 },
                 "size_bytes": {
-                  "format": "uint64",
                   "minimum": 0,
                   "type": [
                     "integer",
@@ -1808,7 +1795,6 @@
         "data": {
           "properties": {
             "count": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -2026,7 +2012,7 @@
       "readOnlyHint": true,
       "title": "List open-data portals"
     },
-    "description": "List the Tunisian open-data portals this server can reach, with each portal's live availability, detected CKAN capabilities, measured DataStore coverage, and whether it is served over plain HTTP. Call this first when unsure which portal holds the data you need. Each dataset count is the one recorded on its `dataset_count_measured` date, not a live figure: `search_tunisian_open_data` on that portal with no query or filter returns today's as `total_matched`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "List the Tunisian open-data portals this server can reach, with each portal's live availability, detected CKAN capabilities, measured DataStore coverage, and whether it is served over plain HTTP. Call this first when unsure which portal holds the data you need. A portal that is `unavailable` refuses calls to it with a retryable `portal_unavailable` error until its next check, five minutes after the last, and a `refused` one is never contacted: pick another portal or tell the user. Each dataset count is the one recorded on its `dataset_count_measured` date, not a live figure: `search_tunisian_open_data` on that portal with no query or filter returns today's as `total_matched`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -2071,10 +2057,15 @@
                 "type": "boolean"
               },
               "checked_at": {
-                "format": "uint64",
                 "minimum": 0,
                 "type": [
                   "integer",
+                  "null"
+                ]
+              },
+              "checked_at_utc": {
+                "type": [
+                  "string",
                   "null"
                 ]
               },
@@ -2085,7 +2076,6 @@
                 ]
               },
               "dataset_count": {
-                "format": "uint32",
                 "minimum": 0,
                 "type": "integer"
               },
@@ -2097,7 +2087,6 @@
                   {
                     "properties": {
                       "active": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -2109,7 +2098,6 @@
                         "type": "string"
                       },
                       "sampled": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       }
@@ -2437,7 +2425,6 @@
         "data": {
           "properties": {
             "count": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -2790,27 +2777,22 @@
                       "value_states": {
                         "properties": {
                           "empty": {
-                            "format": "uint32",
                             "minimum": 0,
                             "type": "integer"
                           },
                           "missing": {
-                            "format": "uint32",
                             "minimum": 0,
                             "type": "integer"
                           },
                           "not_applicable": {
-                            "format": "uint32",
                             "minimum": 0,
                             "type": "integer"
                           },
                           "suppressed": {
-                            "format": "uint32",
                             "minimum": 0,
                             "type": "integer"
                           },
                           "unknown": {
-                            "format": "uint32",
                             "minimum": 0,
                             "type": "integer"
                           }
@@ -2830,7 +2812,6 @@
                   "type": "array"
                 },
                 "next_offset": {
-                  "format": "uint32",
                   "minimum": 0,
                   "type": [
                     "integer",
@@ -2842,7 +2823,6 @@
                   "type": "string"
                 },
                 "returned": {
-                  "format": "uint",
                   "minimum": 0,
                   "type": "integer"
                 },
@@ -2854,7 +2834,6 @@
                   "type": "array"
                 },
                 "total": {
-                  "format": "uint64",
                   "minimum": 0,
                   "type": [
                     "integer",
@@ -3190,12 +3169,10 @@
         "data": {
           "properties": {
             "from_page": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
             "next_page": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -3221,7 +3198,6 @@
               "type": "string"
             },
             "returned": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -3229,7 +3205,6 @@
               "type": "string"
             },
             "total_pages": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             }
@@ -3539,27 +3514,22 @@
                   "value_states": {
                     "properties": {
                       "empty": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       },
                       "missing": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       },
                       "not_applicable": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       },
                       "suppressed": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       },
                       "unknown": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       }
@@ -3585,7 +3555,6 @@
               "type": "string"
             },
             "next_offset": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -3605,7 +3574,6 @@
               "type": "string"
             },
             "returned": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -3632,7 +3600,6 @@
               "type": "string"
             },
             "total_rows_parsed": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             }
@@ -3841,7 +3808,7 @@
       "readOnlyHint": true,
       "title": "Search open-data datasets"
     },
-    "description": "Search Tunisian government open data by free text, across every portal this server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic titles, descriptions and tags. Generic entry point, for clients that can only call `search` and `fetch`. Portals that failed or timed out, or held more matches than returned, are named in `source_status` and `caveats`; if none answers it is a retryable error. Every other tool returns more: typed fields, coverage caveats and portal provenance. Prefer them when you can call them. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `search_tunisian_open_data`, which takes a portal, filters and a page. Searches Tunisian government open data by free text, across every portal this server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic titles, descriptions and tags. Portals that failed or timed out, or held more matches than returned, are named in `source_status` and `caveats`; if none answers it is a retryable error. Every other tool returns typed fields, coverage caveats and portal provenance. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -4091,7 +4058,7 @@
       "readOnlyHint": true,
       "title": "Search Tunisian open data"
     },
-    "description": "Search Tunisian government open data by free text and filters. The query matches French and Arabic titles, descriptions and tags. Filters cover theme, resource format, geographic scope and update frequency. Results say how many resources of each dataset are DataStore-queryable, which decides how to read them next. Spatial and temporal filters are sparsely populated on the national catalog and unmeasured on the other three; any result using one carries a caveat saying which of those it is. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this search whenever you can choose a portal, filter or page; `search` takes one query and is for clients that can only call `search` and `fetch`. Searches Tunisian government open data by free text and filters. The query matches French and Arabic titles, descriptions and tags. Filters cover theme, resource format, geographic scope and update frequency. Results say how many resources of each dataset are DataStore-queryable, which decides how to read them next. Spatial and temporal filters are sparsely populated on the national catalog and unmeasured on the other three; any result using one carries a caveat saying which of those it is. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -4239,7 +4206,6 @@
               "items": {
                 "properties": {
                   "datastore_resource_count": {
-                    "format": "uint",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -4286,7 +4252,6 @@
                     "type": "string"
                   },
                   "resource_count": {
-                    "format": "uint",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -4454,7 +4419,6 @@
               "type": "array"
             },
             "next_offset": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -4471,7 +4435,6 @@
               "type": "string"
             },
             "returned": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -4482,7 +4445,6 @@
               "type": "array"
             },
             "total_matched": {
-              "format": "uint64",
               "minimum": 0,
               "type": "integer"
             }
