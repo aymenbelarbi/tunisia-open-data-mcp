@@ -1,28 +1,45 @@
 # Releasing without GitHub Actions
 
-Version 1.0.0 was the first release. It and every release since were built and checked on a
-maintainer's machine by one script, `scripts/release-local.sh`. The script publishes nothing: the tag, the
-GitHub release and the upload are a separate step, below, taken by the owner. `release.yml` and `tag.yml` stay in
-the repository for a day when runners are available, but they are not the route of record
-(owner decision of 2026-12-13; the gate for ordinary changes is in
-[`local-gate.md`](local-gate.md)).
+This runbook is for the person who runs `scripts/release-local.sh`: it lists what to install,
+the command, what to read in the output, how to publish by hand and how to withdraw a release.
+Version 1.0.0 and every release since were built and checked on a maintainer's machine by that
+one script. The script publishes nothing. The tag, the GitHub release and the upload are a
+separate step, taken by the owner ([Publishing](#publishing)).
+
+`release.yml` and `tag.yml` stay in the repository for a day when runners are available, but
+they are not the route of record (owner decision of 2026-12-13). The gate for ordinary
+changes is in [`local-gate.md`](local-gate.md); what a release contains and how a user
+verifies it is in [`RELEASE.md`](../04-ops-reference/RELEASE.md).
+
+## Contents
+
+- [What this route produces, and what it does not](#what-this-route-produces-and-what-it-does-not)
+- [Prerequisites](#prerequisites)
+- [The command](#the-command)
+- [The Linux ARM archive](#the-linux-arm-archive)
+- [What to check in the output](#what-to-check-in-the-output)
+- [Publishing](#publishing)
+- [Withdrawing a release](#withdrawing-a-release)
+- The dated runs, from [Dry runs on 2026-12-13](#dry-runs-on-2026-12-13) to
+  [The 1.8.0 run on 2026-12-20](#the-180-run-on-2026-12-20)
 
 ## What this route produces, and what it does not
 
 | Produced | Not produced |
 | --- | --- |
-| One archive per target that was built **and** smoke-tested on the release machine | An archive for any target that was not both (the manifest lists each, with the reason) |
+| One archive per target that was built and smoke-tested on the release machine | An archive for any target that was not both (the manifest lists each, with the reason) |
 | `SHA256SUMS` and one `.sha256` per archive and per bundle | Build-provenance attestations: they need Actions |
 | From 1.6.0: one MCP Bundle (`.mcpb`) per server, for each Linux target that passed the smoke test, where `npx` is installed ([BUNDLES.md](../04-ops-reference/BUNDLES.md)) | Bundles for macOS and Windows; signed bundles |
 | `sbom/workspace.cdx.json`, the merged software bill of materials of the commit, and one document per workspace member | A container image, unless it can be built, run and pushed from this machine; for 1.0.0 none is provided |
 | `release-notes.md`, the file for the release page (at most 125,000 characters), and, when the changelog section is longer than that, `release-notes-full.md` with the whole section | |
 | `release-manifest.txt`: commit, gate result, targets built and not built, and whether the run is releasable | |
 
-Platforms: Linux x86_64 (musl, static) is the archive this route builds and can test on a
-Linux x86_64 host. Linux ARM (aarch64 musl) is built with `cargo-zigbuild` and zig and run under a user-mode qemu
-(see "The Linux ARM archive" below); without the tools, or without qemu, the target is recorded
-as not built or built but not run, and it is not attached. macOS and Windows have no pre-built archive: they build
-from source, and the README says so. No archive is claimed that was not built and smoke-tested.
+The archive this route builds and can test on a Linux x86_64 host is Linux x86_64 (musl,
+static). Linux ARM (aarch64 musl) is built with `cargo-zigbuild` and zig and run under a
+user-mode qemu ([The Linux ARM archive](#the-linux-arm-archive)). Without the tools, or without
+qemu, the target is recorded as not built or built but not run, and it is not attached. macOS
+and Windows have no pre-built archive: they build from source, and the README says so. The
+route claims no archive that was not both built and smoke-tested.
 
 ## Prerequisites
 
@@ -31,13 +48,15 @@ from source, and the README says so. No archive is claimed that was not built an
   otherwise (`scripts/check-release-tag.sh`).
 - Everything `./scripts/ci-local.sh` needs, including `cargo-audit`, `cargo-deny` and
   `cargo-cyclonedx` (`cargo install cargo-cyclonedx --version 0.5.9 --locked`).
-- For each target: `rustup target add <target>` and a C compiler for it, because the TLS
-  library compiles C. The build looks for `x86_64-linux-musl-gcc` (and `aarch64-linux-musl-gcc`
-  for ARM); `CC_x86_64_unknown_linux_musl=musl-gcc` points it at the `musl-tools` compiler
-  instead, which has not been tried here. A missing compiler does not stop the run: that target
-  is recorded as not built, with the compiler Cargo could not find.
-- For the ARM archive: `cargo-zigbuild`, a zig and `qemu-user-static` (see "The Linux ARM
-  archive"). Without them the run goes on and says that no ARM archive was built.
+- For each target, `rustup target add <target>` and a C compiler for it, because the TLS
+  library compiles C. The build looks for `x86_64-linux-musl-gcc`, and for
+  `aarch64-linux-musl-gcc` for ARM. `CC_x86_64_unknown_linux_musl=musl-gcc` points the build
+  at the `musl-tools` compiler instead, which has not been tried here. A missing compiler does
+  not stop the run: that target is recorded as not built, with the compiler Cargo could not
+  find.
+- For the ARM archive: `cargo-zigbuild`, a zig and `qemu-user-static` (see
+  [The Linux ARM archive](#the-linux-arm-archive)). Without them the run goes on and says that
+  no ARM archive was built.
 - `unshare` (util-linux) for the smoke test, which runs with no network. Without it the
   script falls back to a proxy address that refuses every connection and says so.
 - For the bundles: `python3`, and `npx`, which comes with Node.js. The first run downloads
@@ -52,22 +71,30 @@ from source, and the README says so. No archive is claimed that was not built an
 ```
 
 The commands on this page name 1.0.0; put the version being released in its place. That is
-the workspace version in `Cargo.toml`: the run stops when the two differ.
+the workspace version in `Cargo.toml`, and the run stops when the two differ.
 
 ![The script first checks that the tree is clean, that the version matches the workspace and the changelog, that every change to the tool contract has its changelog entry, and that the gate passes. Then it builds each target with locked dependencies. Then it starts every program of each archive with no network and checks that it answers initialize and tools/list. Last it writes the checksums and verifies them, then the SBOM, the release notes and the manifest. A step that fails stops the run. Nothing is pushed, tagged or uploaded.](../assets/diagrams/release-local-steps.svg)
 
-In order, each step stopping the run when it fails: the tree is clean; the version matches the
-workspace and the changelog; every change to the tool contract since the previous release has its
-`Breaking` or `Deprecated` changelog entry (`scripts/check-contract-change.sh`); `ci-local.sh`
-passes every step; each target is built with
-`--locked` by `scripts/package-release.sh`; every server binary in each archive starts,
-answers `initialize` and `tools/list` over stdio and exits when its input closes (with no
-network, so no portal is contacted); `SHA256SUMS` is written and verified; the SBOM is
-written; the release notes are written; the manifest is written. It never pushes, tags or
-uploads.
+The script runs these steps in order, and each stops the run when it fails:
+
+1. The tree is clean.
+2. The version matches the workspace and the changelog.
+3. Every change to the tool contract since the previous release has its `Breaking` or
+   `Deprecated` changelog entry (`scripts/check-contract-change.sh`).
+4. `ci-local.sh` passes every step.
+5. Each target is built with `--locked` by `scripts/package-release.sh`.
+6. Every server binary in each archive starts, answers `initialize` and `tools/list` over
+   stdio and exits when its input closes. The check runs with no network, so no portal is
+   contacted.
+7. `SHA256SUMS` is written and verified.
+8. The SBOM is written.
+9. The release notes are written.
+10. The manifest is written.
+
+The script never pushes, tags or uploads.
 
 Two flags exist for rehearsals: `--skip-gate` and `--targets a,b`. Either makes the manifest
-say `releasable: no`. A release is cut from a run without them.
+say `releasable: no`. Cut a release from a run without them.
 
 ## The Linux ARM archive
 
@@ -77,7 +104,7 @@ library, `aws-lc-sys`, compiles C). `scripts/package-release.sh` uses them when 
 that target on a machine that is not ARM, and `scripts/release-local.sh` smoke-tests the
 programs as it does the x86_64 ones.
 
-Getting the tools (tried on 2026-12-19 and 2026-12-20 on Ubuntu 24.04, x86_64, with
+Install the tools as follows (tried on 2026-12-19 and 2026-12-20 on Ubuntu 24.04, x86_64, with
 cargo-zigbuild 0.25.1 and ziglang 0.17.1):
 
 ```
@@ -100,48 +127,47 @@ What the route does:
   manifest. The run stays releasable, because the ARM archive is optional.
 - It starts each ARM program under `qemu-aarch64-static` (or `qemu-aarch64`) with no network,
   exactly as it starts the x86_64 ones. Install the emulator with
-  `apt-get install -y qemu-user-static`; without it the manifest says the ARM programs were built
-  and not run, and the ARM archive is not part of the release. On an ARM machine the programs run
-  natively and no emulator is needed.
+  `apt-get install -y qemu-user-static`. Without it the manifest says the ARM programs were
+  built and not run, and the ARM archive is not part of the release. On an ARM machine the
+  programs run natively and no emulator is needed.
 
 `scripts/package-release.sh` also copies `docs/assets/diagrams/*.svg` into each archive, beside
 the `README.md` that embeds them.
 
 The build with these tools was run on 2026-12-19 and produced the ARM programs. The 1.8.0 run
 of 2026-12-20 was the first whole release run to build the ARM archive and start its programs
-under qemu. The distribution
-compiler `gcc-aarch64-linux-gnu` does not work: it targets glibc, so the link fails on
-glibc-only symbols (`__memcpy_chk`, `__isoc23_strtol`, `__vsnprintf_chk`) that musl does not
-have. Building on an ARM Linux machine with `musl-tools` and
-`CC_aarch64_unknown_linux_musl=musl-gcc` is the other way; that setting has not been run.
+under qemu. The distribution compiler `gcc-aarch64-linux-gnu` does not work: it targets glibc,
+so the link fails on glibc-only symbols (`__memcpy_chk`, `__isoc23_strtol`,
+`__vsnprintf_chk`) that musl does not have. Building on an ARM Linux machine with `musl-tools`
+and `CC_aarch64_unknown_linux_musl=musl-gcc` is the other way; that setting has not been run.
 
 ## What to check in the output
 
-Open `release-manifest.txt` in the output folder.
+Open `release-manifest.txt` in the output folder and read these lines.
 
 1. `gate:` says `PASSED on <the commit>`, and the commit is the one to be tagged.
-   `tool contract:` says whether the comparison with the previous release was made. `NOT
-   COMPARED (...)` means it could not be (the first release, or a clone that lacks the previous
-   release's commit): read the reason, and compare by hand with
-   `./scripts/check-contract-change.sh --release <version>` where the commit exists.
-   The previous release's commit is the tag `v<previous>` when there is one, else the newest
+2. `tool contract:` says whether the comparison with the previous release was made. `NOT
+   COMPARED (...)` means it could not be (the first release, or a clone that lacks the
+   previous release's commit). Read the reason, and compare by hand with
+   `./scripts/check-contract-change.sh --release <version>` where the commit exists. The
+   previous release's commit is the tag `v<previous>` when there is one, else the newest
    commit whose subject starts `Cut version <previous>` (the development branch) or
-   `Version <previous>` (the squash merge on `main`); message bodies are not read.
-2. `releasable:` says `yes`. A real run that came out short exits 1 and says why.
-3. `built and smoke-tested:` lists the targets that will be attached, and `not built:` lists
+   `Version <previous>` (the squash merge on `main`). Message bodies are not read.
+3. `releasable:` says `yes`. A real run that came out short exits 1 and says why.
+4. `built and smoke-tested:` lists the targets that will be attached, and `not built:` lists
    the rest with the reason. The README's platform table must match the first list.
-4. `archives/` holds only the archives of the first list, the bundles listed under
+5. `archives/` holds only the archives of the first list, the bundles listed under
    `bundles`, `SHA256SUMS`, and the checksums. `bundles not packed:` gives the reason for
    each bundle that is missing; a missing bundle does not make the run short.
-5. `release page notes:` names the file for the release page. `release-notes.md` is always
-   the file to pass to `gh release create`: it holds the changelog section when that fits a
-   page, otherwise a short file (what the release is, the files, how it was checked, where the
-   full changes are). In that case `release-notes-full.md` holds the whole section and is
-   attached as a file.
+6. `release page notes:` names the file for the release page. `release-notes.md` is always
+   the file to pass to `gh release create`. It holds the changelog section when that fits a
+   page, and otherwise a short file (what the release is, the files, how it was checked,
+   where the full changes are). In that case `release-notes-full.md` holds the whole section
+   and is attached as a file.
 
 ## Publishing
 
-This is the step that cannot be undone, so it is separate and by hand. Tags are never moved.
+Publishing cannot be undone, so it is a separate step done by hand. Tags are never moved.
 
 ```sh
 git tag -a v1.0.0 -m "v1.0.0 — <date>"     # on the commit the manifest names
@@ -158,23 +184,26 @@ beside the archive, and their checksums are already in `SHA256SUMS`.
 `--notes-file` takes `release-notes.md`, which the script keeps within the 125,000 characters a
 release page takes (`gh release create` refuses more). The 1.0.0 changelog section alone was
 210,266 bytes, so for such a version the script writes a short `release-notes.md` and keeps the
-whole section in `release-notes-full.md`, which goes up as a file (omit it from the command when
-the folder has none). A conformance test fails if the page file is over the limit.
+whole section in `release-notes-full.md`, which goes up as a file. Omit it from the command
+when the folder has none. A conformance test fails if the page file is over the limit.
 
-Pushing a tag from some development environments is refused with HTTP 403 (see
-`docs/04-ops-reference/RELEASE.md`); push it from a machine with ordinary git access. A tag
-pushed while `release.yml` can run will start that workflow as well; it builds a second set of
-archives and attestations beside these. If that is not wanted, create the release first and
-the tag with it (`gh release create` can create the tag), or disable the workflow for the
-push.
+Some development environments refuse a tag push with HTTP 403 (see
+`docs/04-ops-reference/RELEASE.md`); push the tag from a machine with ordinary git access. A
+tag pushed while `release.yml` can run starts that workflow as well, and it builds a second
+set of archives and attestations beside these. To avoid that, create the release first and the
+tag with it (`gh release create` can create the tag), or disable the workflow for the push.
 
 ## Withdrawing a release
 
 A published tag is never moved or deleted, because someone may already have fetched it. To
-withdraw a bad release: mark it a pre-release or delete the GitHub release and its assets
-(`gh release delete v1.0.0` keeps the tag), say why in the issue tracker, fix the cause, and
-publish the next patch version through this same route. Do not re-upload different files under
-the same tag.
+withdraw a bad release:
+
+1. Mark it a pre-release, or delete the GitHub release and its assets
+   (`gh release delete v1.0.0` keeps the tag).
+2. Say why in the issue tracker.
+3. Fix the cause and publish the next patch version through this same route.
+
+Do not re-upload different files under the same tag.
 
 ## Dry runs on 2026-12-13
 
