@@ -1,0 +1,33 @@
+# Every version of this project, oldest first: the one list the changelog headings, the
+# decision record ADR-0016 and the contract check are held to.
+#
+# Columns, separated by spaces:
+#   version   the identifier in use since 2026-12-21
+#   formerly  the identifier the version carried until 2026-12-21, or `=` when it kept its own
+#   date      the date of the version's changelog heading
+#   commit    the commit the version was cut at; `pending` for a version whose commit is not
+#             merged yet (its tag or its merge commit's subject names it until this file does)
+#
+# 0.1.0 to 0.6.0 were cut before `main` was restarted on 2026-12-08, so their commits are not
+# ancestors of `main`. 0.1.0 to 0.3.0 are reachable from the branch `history/pre-2026-08-17`.
+#
+# `tests/conformance/tests/release_history.rs` reads this file. A new version adds one line
+# at the end.
+0.1.0 = 2026-08-03 04f592a47233fa121bcf617bd1394e8727e81074
+0.2.0 = 2026-08-06 1f526841a40ba0de71e5f236b61fe080a2cb0a8b
+0.3.0 = 2026-08-06 71f24298f9b30af9e049ba7e4021d42855d89971
+0.4.0 = 2026-08-16 9acdef4b8eff7baec5a0ec1aaa749e6b120a86f1
+0.5.0 = 2026-08-20 c234756dbda7076e665a36c57180fbd43ec2fa0c
+0.6.0 = 2026-09-03 81b00fff3cfe39023f7d44167bc3e08269301940
+0.7.0 1.0.0 2026-12-18 ac4f1d1e6ac824eac4dd6d741d9540847d46a48f
+0.8.0 1.1.0 2026-12-19 e935ed58be4c0df8d18bfed5d0a9100a587c3297
+0.9.0 1.2.0 2026-12-19 dbcc89e4a8d9518af9b3caaddae2a65d9fa815c4
+0.10.0 1.3.0 2026-12-19 83d650a8948a32243f99cdc1c5c31cc76a6676db
+0.11.0 1.4.0 2026-12-19 aa6b6b7c7e44c6e1382c032193a89a8414ca9d0d
+0.12.0 1.5.0 2026-12-19 a2af6f6890f420bd9378471c6d514cbb58a3dc98
+0.12.1 1.5.1 2026-12-19 cf834faefb350008d31a2b4a7580c8a0e1cf1640
+0.13.0 1.6.0 2026-12-19 0ae38dafa0842286d342f3649cc94f6811642b89
+0.14.0 1.7.0 2026-12-19 d977e2eb62b64c433ce59dda90500a10dcfe100c
+0.15.0 1.8.0 2026-12-20 8584764f4393182dc7d5d83ed48a2b376c4c27b1
+0.16.0 1.9.0 2026-12-21 f099b61d63dddaee1aba4294f551a453779f9ec4
+0.17.0 1.10.0 2026-12-21 1fae5ae4f0ecd1e82dbc1a06ab20183d2dc6e77d

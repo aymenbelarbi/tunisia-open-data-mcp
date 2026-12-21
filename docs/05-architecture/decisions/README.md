@@ -21,6 +21,8 @@ decisions that day to the AI agent working on this repository, and can reverse a
 ADR-0014 and ADR-0015 were written and decided on 2026-12-19, after the audit: ADR-0014 on the
 owner's request for an MCP App, ADR-0015 on the owner's instruction of 2026-12-13 to decide
 such questions.
+ADR-0016 was written and decided on 2026-12-21: the owner decided the project's name and that
+the current code is version 1.0.0, and the agent decided the number each earlier version takes.
 
 Each record keeps the audit's proposal as it was written and adds a `## Decision` section that
 states what was taken, option by option. Two statuses are in use:
@@ -62,6 +64,7 @@ overlaps, so that a decision is taken once and recorded in both places.
 | [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md) | Personal data in relayed portal rows | ACCEPTED IN PART | Legal Counsel | Q147, Q148, Q149, Q150, Q151, Q152, Q153, Q248 | [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients |
 | [ADR-0014](ADR-0014-table-preview-page-for-mcp-apps.md) | A table preview page for assistants that support MCP Apps | ACCEPTED | Technical Lead | None from the audit | [#445](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/445) |
 | [ADR-0015](ADR-0015-multi-identifier-operations-and-per-call-caps.md) | Multi-identifier operations and per-call caps | ACCEPTED | Technical Lead | Q189 | [#113](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/113) |
+| [ADR-0016](ADR-0016-project-name-and-release-numbering.md) | Project name and release numbering for the public launch | ACCEPTED | Product Owner | None from the audit | [#482](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/482), [#483](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/483) |
 
 Every record opens with a table that states its `Status`, its `Date` (`YYYY-MM-DD`, or
 `unknown` when it cannot be established) and its `Decision owner` role.

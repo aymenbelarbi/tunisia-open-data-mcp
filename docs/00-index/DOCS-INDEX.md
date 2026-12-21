@@ -130,6 +130,7 @@ the current facts.
 | [`ADR-0013`](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md) | How personal data in relayed portal rows is treated. |
 | [`ADR-0014`](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md) | Why a table preview page is served to clients that support MCP Apps. |
 | [`ADR-0015`](../05-architecture/decisions/ADR-0015-multi-identifier-operations-and-per-call-caps.md) | Which operations take several identifiers, and the per-call caps. |
+| [`ADR-0016`](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md) | The project's name, and the number each version carries since 2026-12-21. |
 
 ## Change the code
 
