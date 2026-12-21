@@ -2254,11 +2254,6 @@ mod tests {
         );
     }
 
-    /// [`super::cell_to_json`] with a throwaway sanitiser.
-    ///
-    /// Shadows the real one for the tests about type preservation. The
-    /// sanitisation test below calls the real function and interrogates the
-    /// sanitiser it passed in.
     /// The window of a recorded file as the tool returns it.
     fn window_of(
         data: &[u8],
@@ -2333,6 +2328,11 @@ mod tests {
         assert_eq!(window[0][0], serde_json::json!("n/a"));
     }
 
+    /// [`super::cell_to_json`] with a throwaway sanitiser.
+    ///
+    /// Shadows the real one for the tests about type preservation. The
+    /// sanitisation test below calls the real function and interrogates the
+    /// sanitiser it passed in.
     fn cell_to_json(cell: &Cell) -> serde_json::Value {
         super::cell_to_json(cell, &mut Sanitiser::default())
     }
