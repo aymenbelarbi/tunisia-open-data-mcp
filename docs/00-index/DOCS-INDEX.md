@@ -23,6 +23,7 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`troubleshooting.md`](../06-runbooks/troubleshooting.md) | A symptom a user or operator sees, and how to fix it. |
 | [`BUNDLES.md`](../04-ops-reference/BUNDLES.md) | How to install a server from one MCP Bundle file, build one, and how a bundle is checked. |
 | [`TABLE-PREVIEW.md`](../04-ops-reference/TABLE-PREVIEW.md) | The table an MCP Apps client shows for `read_tabular_resource`: what it shows and cannot do. |
+| [`LAUNCH-FILM.md`](../07-reference/LAUNCH-FILM.md) | What the launch film of version 1.0.0 shows, which replies in it are real, and how to render it again. |
 | [`examples/README.md`](../../examples/README.md) | Which client configuration, hand-sent request or prompt each examples folder holds. |
 | [`examples/claude-desktop/README.md`](../../examples/claude-desktop/README.md) | Where the Claude Desktop configuration file goes on each operating system. |
 | [`examples/claude-code/README.md`](../../examples/claude-code/README.md) | The `claude mcp add` line, the three scopes, and how to check and remove the server in Claude Code. |

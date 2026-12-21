@@ -2,9 +2,15 @@
 
 # Tunisia Open Data MCP
 
-**Ask an AI assistant about Tunisian government open data, and get answers that name their source.**
+**The first all-in-one MCP for Tunisia's open data.**
+
+<!-- launch-film:start -->
+[![Cover of the launch film: the name Tunisia Open Data MCP beside a dot map of Tunisia, with a play button. Select it to watch the 56-second film.](docs/assets/launch/tunisia-open-data-mcp-launch-poster-play.jpg)](docs/assets/launch/tunisia-open-data-mcp-launch.mp4)
+<!-- launch-film:end -->
 
 [Start](#start-in-four-steps) · [Which program](#which-program-to-install) · [Portals](#the-portals) · [Tools](#the-tools-you-will-use-most) · [Safety](#safety) · [Documentation](#documentation)
+
+Ask an AI assistant about Tunisian government open data, and get answers that name their source.
 
 </div>
 
@@ -19,7 +25,7 @@
 | **How much data** | When [counted in 2026](#the-portals) the portals held roughly **4,800 datasets** and **78 statistical cubes** (tables of official statistics). |
 | **What it needs** | One program and one entry in the assistant's configuration. No account, no key and no port. |
 | **What it never does** | Write to a portal. The programs only read: [Safety](#safety) says how that is held. |
-| **What to know first** | Titles on the portals are French and Arabic. Most resources are files, which the servers download and read. Two portals serve no HTTPS, and the transport portal last answered on 2026-10-05. The pre-built archives are for Linux on Intel or AMD and, when the release has one, on ARM; on other systems you build from source. |
+| **What to know first** | Titles on the portals are French and Arabic. Most resources are files, which the servers download and read. Two portals serve no HTTPS, the transport portal last answered on 2026-10-05, and the statistics portal refused every request made to it on 2026-12-11 and 2026-12-21. The pre-built archives are for Linux on Intel or AMD and, when the release has one, on ARM; on other systems you build from source. |
 
 Questions you can ask:
 
@@ -86,8 +92,7 @@ tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
 
-Without `sudo`, copy `$A/tn-opendata-mcp` to a folder of your own, such as `~/.local/bin`,
-and give step 2 its full path. The other programs install the same way.
+Without `sudo`, copy `$A/tn-opendata-mcp` to a folder of your own, such as `~/.local/bin`, and give step 2 its full path. The other programs install the same way.
 
 The checksum is the only proof that an archive arrived intact. A release also carries a
 CycloneDX SBOM, the list of every dependency compiled into the programs. Releases built on a
@@ -242,7 +247,7 @@ Where the data comes from, and how much each portal held on the date it was coun
 | [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,167 datasets | 2026-12-21 | HTTPS |
 | [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective-taxi lines, timetables in GTFS format | 136 datasets | 2026-08-01 | HTTPS; **last answered 2026-10-05**, still silent on 2026-12-21 |
 | [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | 2026-12-21 | plain HTTP only |
-| [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, prices, employment | 78 cubes, 7,361 indicators | 2026-08-01 | plain HTTP only; **answered `IncorrectRequest` to every request from the development network on 2026-12-11 and 2026-12-21** ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-03-ins--refused-every-request-from-the-development-network-on-2026-12-11)) |
+| [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, prices, employment | 78 cubes, 7,361 indicators | 2026-08-01 | plain HTTP only; **answered `IncorrectRequest` to every request from the development network on 2026-12-11 and 2026-12-21, and to GitHub's runners on 2026-12-21** ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-03-ins--refused-every-request-from-the-development-network-on-2026-12-11)) |
 | [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-12-21 | HTTPS |
 | [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-08-17 | HTTPS |
 
@@ -254,8 +259,7 @@ Where the data comes from, and how much each portal held on the date it was coun
 
 ## The tools you will use most
 
-You do not call a tool yourself: the assistant picks one from its description. This list
-is for telling whether it picked well.
+You do not call a tool yourself: the assistant picks one from its description. This list is for telling whether it picked well.
 
 ![The usual sequence of tools: list_portals, then search_tunisian_open_data, then get_dataset_metadata. If the portal keeps the rows in its database, query_tabular_dataset filters them; usually the resource is a file, which read_tabular_resource or read_pdf_resource downloads and reads. Every result carries the data, its source, the terms and the caveats.](docs/assets/diagrams/tool-sequence.svg)
 
@@ -364,8 +368,7 @@ desktop user is most likely to need:
 | `TN_INS_CACHE_DIR` | `tn-ins-mcp` only: a directory that keeps the cube catalogue across restarts. Unset, the catalogue is kept in memory |
 | `TN_LOG_FORMAT` | `json` or `human`. Unset: human-readable when stderr is a terminal, JSON otherwise. Logs always go to stderr |
 
-Every variable a server reads, with its default, is in
-[`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md#environment).
+Every variable a server reads, with its default, is in [`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md#environment).
 
 ### Remote mode
 
@@ -391,9 +394,7 @@ setting, the limits and the endpoints, and copy the environment in
 - Nothing needs a key. The portals are public, so the servers need and store no account, key or password. Remote mode has one secret, its token, which the operator supplies.
 - Requests go only to the portals. Outbound requests are held to a list of the portals' hosts and the hosts storing their files, and every redirect is checked against it.
 
-The threat model, each control and the test that holds it are in
-[`SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md). To report a vulnerability, see
-[`SECURITY.md`](SECURITY.md).
+The threat model, each control and the test that holds it are in [`SECURITY-MODEL.md`](docs/01-program/SECURITY-MODEL.md). To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
 ## Documentation
 
@@ -408,7 +409,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Query capabilities](docs/01-program/QUERY-CAPABILITIES.md) | What each tool can filter, sort and page by, and where that runs |
 | | [Known limitations](docs/04-ops-reference/KNOWN-LIMITATIONS.md) | What does not work, with the measurement behind each limit |
 | | [Troubleshooting](docs/06-runbooks/troubleshooting.md) | From a symptom to its fix, and where each assistant keeps the server's log |
-| | [Bundles](docs/04-ops-reference/BUNDLES.md), [table preview](docs/04-ops-reference/TABLE-PREVIEW.md) | Installing from a `.mcpb` file; the sortable table an assistant with MCP Apps shows |
+| | [Bundles](docs/04-ops-reference/BUNDLES.md), [table preview](docs/04-ops-reference/TABLE-PREVIEW.md), [launch film](docs/07-reference/LAUNCH-FILM.md) | Installing from a `.mcpb` file; the sortable table an assistant with MCP Apps shows; what the launch film shows and which replies in it are real |
 | | [Examples](examples/README.md): [Claude Desktop](examples/claude-desktop/), [Claude Code](examples/claude-code/), [Cursor](examples/cursor/), [any stdio client](examples/generic-stdio/), [command line](examples/cli/), [hosted](examples/hosted/), [a first prompt](examples/prompts/flagship-path.md) | A configuration file for each assistant, requests to send by hand, a server behind a proxy, a prompt to start from |
 | **Run a server for other people** | [Deployment](docs/04-ops-reference/DEPLOYMENT.md) | Installing and running, every environment variable, remote mode |
 | | [Operations](docs/04-ops-reference/OPERATIONS.md) | The standing practice after deployment, and where each topic lives |
@@ -441,8 +442,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Resource maps](docs/06-runbooks/resource-map.md), [fuzzing](fuzz/README.md) | Maintaining a resource map; the fuzz targets |
 | | [Changelog](CHANGELOG.md), [code of conduct](CODE_OF_CONDUCT.md), [`CLAUDE.md`](CLAUDE.md) | What changed in each version, conduct, and the instructions coding agents follow |
 
-[`DOCS-INDEX.md`](docs/00-index/DOCS-INDEX.md) lists every document by name, including each
-server specification and decision record, and the documents that were removed.
+[`DOCS-INDEX.md`](docs/00-index/DOCS-INDEX.md) lists every document by name, including each server specification and decision record, and the documents that were removed.
 
 ## For developers
 

@@ -554,10 +554,15 @@ Until a later run decides it, `get_ins_observations` may answer `upstream_reject
 
 On 2026-12-21 every request made still answered `IncorrectRequest` (two operations were
 asked, `GetStructure` and `GetDimensionElements`), the home page answered 403
-and the API page `/en/Api` answered 404. No weekly run from GitHub's runners has executed
-since 2026-12-07 (the runs scheduled on 2026-12-15 and 2026-12-21 did not start), so the
-question of whether INS changed its API is still open
+and the API page `/en/Api` answered 404. The weekly runs scheduled on 2026-12-15 and
+2026-12-21 did not start
 ([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2).
+
+That evening the drift suites ran once on GitHub's runners, the network that had read INS
+data on 2026-12-07, and `GetStructure` answered `IncorrectRequest` there too (§ 10 of the same
+record). Two networks now get the refusal, so INS changed its API or changed which networks
+it answers. What the API now expects is not known, the client was not changed, and finding
+out is item OA-45 of the [owner page](../01-program/OWNER-ACTIONS.md).
 
 ### MCP-08 industrie — dead
 

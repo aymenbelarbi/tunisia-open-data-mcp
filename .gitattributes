@@ -16,3 +16,8 @@ crates/*/fixtures/** -text
 *.pdf binary
 *.der binary
 *.png binary
+
+# The launch film and the files that render it.
+*.mp4 binary
+*.jpg binary
+*.woff2 binary
