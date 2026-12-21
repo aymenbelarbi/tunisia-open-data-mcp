@@ -155,9 +155,9 @@ Windows write the full path with doubled backslashes, as JSON requires:
 Then quit the assistant completely and reopen it. Closing the window is not enough on macOS.
 
 Ready-made files, and where each assistant keeps its file on each operating system, are in
-[`examples/`](examples/). The menu paths and the `claude mcp add` flags above were written
-from the vendors' documentation and, as of 2026-12-19, not run on a real client
-([log](docs/07-reference/CLIENT-VERIFICATION.md)). To run one server for several people over
+[`examples/`](examples/). Claude Code was run against two servers on 2026-12-21. The menu
+paths and the `claude mcp add` flags above come from the vendors' documentation and were not
+run ([log](docs/07-reference/CLIENT-VERIFICATION.md)). To run one server for several people over
 the network instead, see [remote mode](#remote-mode).
 
 ## 3. Check that it works
@@ -426,7 +426,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Data model](docs/04-ops-reference/DATA-MODEL-REFERENCE.md), [value conventions](docs/07-reference/value-conventions.md), [value states](docs/07-reference/value-states.md) | The shapes results use, and what is done with numbers, nulls and dates |
 | | [Glossary](docs/07-reference/glossary.md), [gazetteer](docs/07-reference/gazetteer.md), [crosswalk](docs/07-reference/crosswalk.md), [fold rules](docs/07-reference/fold-rules.md) | The words results use, the governorate codes, how two institutions' terms relate, how names are compared |
 | | Portal evidence: [RECON-2026-08](docs/07-reference/RECON-2026-08.md), [REVERIFY-2026-08-17](docs/07-reference/REVERIFY-2026-08-17.md), [REVERIFY-2026-12-11](docs/07-reference/REVERIFY-2026-12-11.md) | The dated measurements behind every portal fact |
-| | Client evidence: [client verification](docs/07-reference/CLIENT-VERIFICATION.md), [second client run](docs/07-reference/SECOND-CLIENT-RUN.md), [hosted client credentials](docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md) | What MCP clients were seen to do with the servers, and on which day |
+| | Client evidence: [client verification](docs/07-reference/CLIENT-VERIFICATION.md), [SDK client runs](docs/07-reference/SECOND-CLIENT-RUN.md), [hosted client credentials](docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md) | What MCP clients were seen to do with the servers, and on which day |
 | **Understand how it is built** | [Architecture](docs/01-program/ARCHITECTURE.md) | What every server has in common and what varies by portal |
 | | [Transports](docs/01-program/TRANSPORTS.md) | How a server gets on a wire: stdio and HTTP |
 | | [Compatibility](docs/01-program/COMPATIBILITY.md) | The public interface and what a change to it costs |

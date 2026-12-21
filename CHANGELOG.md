@@ -6,6 +6,22 @@ paragraphs; that text is in this file's history: `git show 9c06582:CHANGELOG.md`
 
 ## Unreleased
 
+### Added
+
+- `tests/sdk-interop/run.sh` runs the official Python and TypeScript SDK clients against the built programs with no network. The run of 2026-12-21 made 1,368 checks and none failed: `docs/07-reference/SECOND-CLIENT-RUN.md` (#475).
+- `scripts/bench-compare/run.sh` measures a program beside a reference server on the official Python SDK. The run of 2026-12-21 is in `docs/04-ops-reference/PERFORMANCE.md` (#474).
+- `scripts/assistant-session.sh` runs Claude Code against two programs with no network. The run of 2026-12-21 is the first row of `docs/07-reference/CLIENT-VERIFICATION.md` (#478).
+
+### Changed
+
+- The first sentence of each `search` and `search_tunisian_open_data` description says which to pick, `fetch` and each `find_*` tool say when to prefer them to the general tools, `list_portals` says what an unavailable portal means for the next call, and each of its entries gains `checked_at_utc`, the check time as RFC 3339 text beside the Unix `checked_at` (#478).
+- A refused argument is explained in plain words: the message keeps the value that was sent and what is accepted, without the Rust wording an assistant had to decode (#478).
+
+### Fixed
+
+- Output schemas no longer carry the Rust number formats (`uint`, `uint32`, `uint64`, `int64`, `double`), so a client's validator logs no unknown-format warning; no field is removed or retyped, and `tools/list` is between 66 and 1,416 bytes smaller per program (#477).
+- `tools/list` is computed once per server and reused. It was rebuilt on every call, which took longer than a reference server on the official Python SDK and slowed further when callers arrived together; the figures before and after are in `docs/04-ops-reference/PERFORMANCE.md` (#479).
+
 ### Documentation
 
 - The 1.9.0 release run of 2026-12-21 is recorded in `docs/06-runbooks/release-local.md`, and the owner's page lists the changelog's form among the decisions already taken (#345).

@@ -865,22 +865,24 @@ the client in the room:
   at every protocol revision the SDK knows, reading only `content` and never
   `structuredContent`, because that is what an old client can see.
 
-A second implementation is run by hand: `tests/second-client/run.mjs` drives the TypeScript
-SDK through `initialize`, `tools/list` and one `tools/call` over stdio and over HTTP
-([record](../07-reference/SECOND-CLIENT-RUN.md)). It backs no label below.
+Other implementations are run by script, with no network. `tests/sdk-interop/run.sh` drives
+the official Python SDK client and the official TypeScript client against all eight programs
+over stdio and over HTTP, and `tests/second-client/run.mjs` drives the earlier TypeScript SDK
+against one of them ([record](../07-reference/SECOND-CLIENT-RUN.md)). They back no label below.
 
 Neither can check a specific product's behaviour, so the Status column records what
 evidence exists. "Tested." appears only beside a link to a dated row in the
 [client verification log](../07-reference/CLIENT-VERIFICATION.md), and
-`tests/conformance/tests/client_verification.rs` fails on one without it. No row exists yet:
-no client product has been run from the machine that keeps this repository, and the log says
-so. The v1 targets are those the table does not mark "not targeted"
+`tests/conformance/tests/client_verification.rs` fails on one without it. One row exists:
+the agent that maintains the repository ran Claude Code on 2026-12-21. No other client
+product has been run, and the log says so. The v1 targets are those the table does not mark "not targeted"
 ([ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md),
 decision 8):
 
 | Client family | Transport | Auth | Status |
 |---|---|---|---|
 | Claude Desktop | stdio | none needed | **Expected to work, no dated test recorded.** [`examples/claude-desktop/`](../../examples/claude-desktop/); [log](../07-reference/CLIENT-VERIFICATION.md#claude-desktop) |
+| Claude Code | stdio | none needed | **Tested.** Version 2.1.353 on Linux, 2026-12-21, with two servers installed together: [log](../07-reference/CLIENT-VERIFICATION.md#claude-code); [`examples/claude-code/`](../../examples/claude-code/) |
 | Cursor | stdio | none needed | **Expected to work, no dated test recorded.** [`examples/cursor/`](../../examples/cursor/); [log](../07-reference/CLIENT-VERIFICATION.md#cursor) |
 | Any stdio client | stdio | none needed | **Expected to work.** [`examples/generic-stdio/`](../../examples/generic-stdio/); no credential, no port; the flagship path |
 | A hosted connector, token | Streamable HTTP | bearer | **Expected to work.** [`examples/hosted/`](../../examples/hosted/); exercised over real HTTP by `tn-mcp-remote`'s `edge.rs`; what the vendors' pages say is [below](#hosted-connectors-what-the-vendors-pages-say) |

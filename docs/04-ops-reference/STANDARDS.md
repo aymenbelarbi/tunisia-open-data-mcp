@@ -67,6 +67,17 @@ table does not name, and when the table names one that no program declares.
 | Tool-list size | Each program's `tools/list` stays within its byte budget | `every_tool_list_fits_its_budget` in `tests/conformance/tests/protocol.rs` | |
 | Performance budgets | Size, start-up, memory, requests per call, response bytes and parse scaling are held to budgets | the tests listed in [PERFORMANCE.md](PERFORMANCE.md#budgets-and-the-tests-that-hold-them), for example `a_second_run_reproduces_every_count_and_the_baseline_holds` in `tests/conformance/tests/perf_harness/main.rs` | The portals' network latency |
 
+## Run with outside clients
+
+The tests above use the servers' own SDK. Three dated runs used software this project did not
+write. One script repeats each, and none needs a network.
+
+| What was run | Date | Result | Record |
+|---|---|---|---|
+| The official Python SDK client (`mcp` 2.3.0) and the official TypeScript client (2.6.0), against all eight programs, over stdio and Streamable HTTP, with both handshakes | 2026-12-21 | 1,368 checks passed, none failed, 160 did not apply | [SECOND-CLIENT-RUN.md](../07-reference/SECOND-CLIENT-RUN.md#recorded-run-2026-12-21) |
+| Claude Code 2.1.353, with `tn-opendata-mcp` and `tn-ins-mcp` installed together | 2026-12-21 | Connected to both, listed every tool, kept each server's `search` and `fetch` apart, read a designed failure, printed no warning | [CLIENT-VERIFICATION.md](../07-reference/CLIENT-VERIFICATION.md#claude-code) |
+| A reference server written with the official Python SDK, serving the same tool list, measured beside the programs | 2026-12-21 | `tools/list` in 0.72 ms over stdio against 2.76 ms, and 1,338 to 2,953 requests per second over HTTP against 371 to 410. The program also started faster and held less memory | [PERFORMANCE.md](PERFORMANCE.md#compared-with-a-reference-server-on-the-official-python-sdk) |
+
 ## Not proven or not done
 
 | Standard or practice | State | What would prove it or close it |
@@ -74,6 +85,7 @@ table does not name, and when the table names one that no program declares.
 | Authorization (OAuth 2.1) | Not done, by decision: remote mode serves one operator with static bearer tokens (ADR-0007) | A decision to serve more than one party |
 | Tasks extension | Not done, by decision: a call is answered when it finishes or at the 600-second deadline | A decision to support long-running calls without holding the request |
 | Output schema of tools with no recorded fixture | Their structured results are not validated against their schemas: the harness cannot drive them offline | A recorded answer for each, which adds them to `every_structured_result_validates_against_its_output_schema` |
-| Interoperability with named desktop clients | Only the SDK's own client and a TypeScript SDK run by hand are exercised | A recorded session per client, repeated at each release |
+| Interoperability with named desktop clients | Claude Code was run on 2026-12-21 ([Run with outside clients](#run-with-outside-clients)). No desktop assistant and no hosted connector has been run | A recorded session per client, repeated at each release |
+| The official conformance suite and the MCP Inspector | Not run. Neither was on the build machine, and the agent's session was not allowed to install them on 2026-12-21 | A run of `@modelcontextprotocol/conformance` against one program ([OA-42](../01-program/OWNER-ACTIONS.md#oa-42-run-the-protocols-own-conformance-suite-or-allow-the-agent-to-install-it)) |
 
 These are also in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#protocol-limitations).

@@ -50,8 +50,9 @@ claude mcp remove tn-opendata
 
 ## What has not been checked
 
-No run of Claude Code against this server is recorded. The command and the scope names were
-written from the vendor's documentation and were not run on a real client, so if a flag has
-changed in your version, the vendor's documentation wins. The log is the
-[client verification log](../../docs/07-reference/CLIENT-VERIFICATION.md#claude-code); a dated
-run goes there, signed by the person who ran it.
+One run of Claude Code against these servers is recorded. The maintaining agent made it on
+2026-12-21 with a configuration file
+([client verification log](../../docs/07-reference/CLIENT-VERIFICATION.md#claude-code)). The
+`claude mcp add` command and the scope names above were written from the vendor's
+documentation and were not run, so if a flag has changed in your version, the vendor's
+documentation wins. A dated run goes in the log, signed by whoever ran it.

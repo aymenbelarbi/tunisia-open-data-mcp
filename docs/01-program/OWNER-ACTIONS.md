@@ -6,8 +6,8 @@ AI agent that maintains the repository cannot take these steps. Each needs you i
 qualified person, money or a key, a product decision, or live requests to government portals
 that the project does not make by default.
 
-Each item came from a GitHub issue that was closed on 2026-12-20 when the item moved here. The
-issue was closed as moved, and the work it describes is still to do.
+Each item came from a GitHub issue that was closed when the item moved here, most of them on
+2026-12-20. The issue was closed as moved, and the work it describes is still to do.
 
 ## Contents
 
@@ -70,6 +70,7 @@ come back. A finished item is removed; the last section says how.
 | OA-39 | Choose models and a budget for the model evaluation | money or credentials | #176 | Any measurement of how models use the tools |
 | OA-40 | List the servers in the MCP Registry | publish | #189 | Clients that find servers through the registry |
 | OA-41 | Optional: supply icons for the servers and their tools | person with a skill | #451 | Icons in clients that show them |
+| OA-42 | Run the protocol's own conformance suite, or allow the agent to install it | person with a skill | #475 | A verdict from a test suite this project did not write |
 
 ## Publish the release
 
@@ -809,10 +810,12 @@ From #68 (comments of 2026-12-19, from #203, #233 and #359).
 ### OA-35 Run real assistants against a built server and record each run
 
 Run each supported client product once against a built server and record the dated run in
-[CLIENT-VERIFICATION.md](../07-reference/CLIENT-VERIFICATION.md). No client product has been
-run against these servers, and no run has been recorded by anyone (2026-12-19).
+[CLIENT-VERIFICATION.md](../07-reference/CLIENT-VERIFICATION.md). One product has been run:
+on 2026-12-21 the agent ran Claude Code on the build machine with
+`scripts/assistant-session.sh`, the servers kept off the network, and the row is in the log.
+No desktop assistant, no hosted connector and no other product has been run by anyone.
 
-1. Run each client the page has a section for: Claude Desktop (including the Linux beta),
+1. Run each remaining client the page has a section for: Claude Desktop (including the Linux beta),
    Cursor, a generic stdio client and a hosted connector, each with its example under
    [`examples/`](../../examples/). #68 also names VS Code and ChatGPT. Confirm the
    configuration and log paths on current client versions while you do.
@@ -822,7 +825,7 @@ run against these servers, and no run has been recorded by anyone (2026-12-19).
    `read_tabular_resource`. No assistant has shown the table preview, and no phone, narrow
    window or screen reader was tried ([TABLE-PREVIEW.md](../04-ops-reference/TABLE-PREVIEW.md)).
 4. With two servers installed together, note whether the client shows each server's
-   `search` and `fetch` as separate tools.
+   `search` and `fetch` as separate tools. Claude Code did (2026-12-21).
 5. Set how old a run may be before it counts as stale. The page's section
    [How old a row may be](../07-reference/CLIENT-VERIFICATION.md#how-old-a-row-may-be) waits
    for that number of days.
@@ -830,8 +833,8 @@ run against these servers, and no run has been recorded by anyone (2026-12-19).
 A row is added only for a run that happened, signed by the person who ran it, with no token,
 header value or private path in the transcript.
 
-Once rows exist, the client table in [COMPATIBILITY.md](COMPATIBILITY.md) may say "Tested."
-for those clients.
+The client table in [COMPATIBILITY.md](COMPATIBILITY.md#clients) says "Tested." for Claude
+Code, and may say it for each client that gains a row.
 
 From item 29 of #68, and its comments of 2026-12-19 from #175, #439 and #445.
 
@@ -876,6 +879,32 @@ no icon for themselves or for a tool, so a client that shows icons shows its own
 Nothing else waits on this.
 
 From #451, item 93-7.
+
+### OA-42 Run the protocol's own conformance suite, or allow the agent to install it
+
+Run the official MCP conformance suite against one built program and record the result in
+[STANDARDS.md](../04-ops-reference/STANDARDS.md#not-proven-or-not-done). It has not been run.
+The suite is the npm package `@modelcontextprotocol/conformance`. It was not on the build
+machine, and on 2026-12-21 the agent's session was not allowed to install new packages from
+the npm registry. The checks made that day used what was already installed: the official
+Python and TypeScript SDK clients
+([SECOND-CLIENT-RUN.md](../07-reference/SECOND-CLIENT-RUN.md)), Claude Code
+([CLIENT-VERIFICATION.md](../07-reference/CLIENT-VERIFICATION.md#claude-code)) and a reference
+server written with the official Python SDK
+([PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md#compared-with-a-reference-server-on-the-official-python-sdk)).
+
+1. Run the suite's server checks against one program, as the package's README describes. No
+   command is quoted here because none was run.
+2. Do the same with the MCP Inspector (`@modelcontextprotocol/inspector`): connect, list the
+   tools and call `list_portals`.
+3. Or tell the agent it may install the two packages on the build machine. It then runs
+   them with the servers kept off the network and records what they report.
+
+No other CKAN MCP server has been installed or measured either. The comparison in
+PERFORMANCE.md is with a reference server that serves this project's own tool list. Name a
+server if you want that comparison made.
+
+From #475.
 
 ## Pay for a model evaluation
 

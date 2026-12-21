@@ -796,6 +796,13 @@ machine (2026-12-21). None has been started on either system, and no test has ru
 was run, and what failed, is in
 [COMPATIBILITY.md](../01-program/COMPATIBILITY.md#platforms).
 
+### The protocol's own conformance suite has not been run
+
+The official MCP conformance suite and the MCP Inspector were not on the build machine, and
+the agent's session was not allowed to install them on 2026-12-21. What was run that day is
+in [STANDARDS.md](STANDARDS.md#run-with-outside-clients). The run that would close this is
+[OA-42](../01-program/OWNER-ACTIONS.md#oa-42-run-the-protocols-own-conformance-suite-or-allow-the-agent-to-install-it).
+
 ## Protocol limitations
 
 Dynamic tool registration is not reliable across clients, so the bundled tool surface stays
@@ -803,9 +810,10 @@ curated and static.
 
 What is not proven against the MCP specification (revision `2026-07-28`) is listed in
 [STANDARDS.md](STANDARDS.md#not-proven-or-not-done). In short: OAuth and the tasks extension
-are not offered, by decision; only the SDK's own client and a TypeScript SDK run by hand are
-exercised, no named desktop client; and the structured results of tools with no recorded
-fixture are not validated against their output schemas.
+are not offered, by decision; the official SDK clients and Claude Code were run on
+2026-12-21, but no desktop assistant, and not the protocol's own conformance suite; and the
+structured results of tools with no recorded fixture are not validated against their output
+schemas.
 
 Requests to the portals do not ask for compressed answers. A cold `search_ins_indicators`
 downloads 236 KB of uncompressed XML for the indicator dimension. Asking for gzip needs a new
