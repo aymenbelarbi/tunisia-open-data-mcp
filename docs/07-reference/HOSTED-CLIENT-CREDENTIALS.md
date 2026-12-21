@@ -1,19 +1,22 @@
 # Hosted clients and a static header credential
 
-The question ([ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md),
-"What stays open"): which hosted MCP clients accept a static header credential, that is
+This page answers which hosted MCP clients accept a static header credential, that is
 `Authorization: Bearer <token>` with a token the operator issued, which is the only credential
-the remote mode of these servers understands. The answer has to come from the vendors' own
-documentation, read on a stated date.
+the remote mode of these servers understands. It is the open question of
+[ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md)
+("What stays open"), and the answer comes from the vendors' own documentation, read on a
+stated date.
 
 **State on 2026-12-20: answered for six client families, from vendor pages read on 2026-12-19
 and 2026-12-20.** Two accept a static bearer credential (Claude's custom connector, Mistral's
 Le Chat), three are unclear (ChatGPT, Microsoft Copilot Studio, Perplexity's custom connectors)
 and one is not established (Gemini Enterprise). The OpenAI API guide for remote MCP tools passes
-an `authorization` field it describes as an OAuth access token, which is a request parameter
-for developers and not a connector setting, so it is not a row. A row can be wrong tomorrow:
-where this document and a vendor's current page differ, the page wins, as the latest dated
-observation ([precedence rule](../../CLAUDE.md#precedence-when-documents-disagree), item 2).
+an `authorization` field it describes as an OAuth access token. That field is a request
+parameter for developers and not a connector setting, so it has no row.
+
+A row can be wrong tomorrow. Where this page and a vendor's current page differ, the vendor's
+page wins as the latest dated observation
+([precedence rule](../../CLAUDE.md#precedence-when-documents-disagree), item 2).
 
 ## What the server needs from a client
 
@@ -33,7 +36,8 @@ One row per hosted client family. A row is filled only by reading the vendor's d
 page and writing down the address, the date read and the sentence that decides the answer.
 `Accepts` means the page says the operator can enter a bearer token or an `Authorization`
 header value. `Unclear` means the page describes an API key or header option without saying
-what is sent. `Not established` means the page was read and does not settle it. `Not read` means no page was read; a client family with that entry has nothing else filled in.
+what is sent. `Not established` means the page was read and does not settle it. `Not read`
+means no page was read, and a client family with that entry has nothing else filled in.
 
 | Client family | Static header credential | Page read | Date read | Deciding sentence |
 |---|---|---|---|---|
@@ -55,6 +59,6 @@ page.
 Read the current page of each client family marked `Not read`, replace `Not read`
 with `Accepts`, `Refuses` or `Unclear`, and fill the page address, the date and the quoted
 sentence. The two `Unclear` rows that name a header or API key option (Copilot Studio,
-Perplexity) are settled by the vendor's next version of the page, or by a run in a real account,
-which is an owner action. The client table in
+Perplexity) are settled by the vendor's next version of the page, or by a run in a real
+account, which is an owner action. The client table in
 [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients) carries the dates of these reads.

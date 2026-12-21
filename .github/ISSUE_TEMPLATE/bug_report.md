@@ -35,8 +35,8 @@ labels: ["type:bug"]
 
 ## Severity
 
-- [ ] **Wrong data returned as if correct** — partial results shown as complete, stale data
-      served as live, mis-parsed table presented as tidy. Treat as highest severity.
+- [ ] **Wrong data returned as if correct** (partial results shown as complete, stale data
+      served as live, a mis-parsed table presented as tidy). This is the highest severity.
 - [ ] Tool errors or server will not start
 - [ ] Degraded but correct
 

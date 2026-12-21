@@ -1,15 +1,15 @@
 # Client verification log
 
-What a named MCP client product was seen to do with these servers, on which day. This
-is the evidence behind the "Tested." label in the client table of
+This log answers which MCP client products were run against these servers, on which day, and
+what was seen. It is the evidence behind the "Tested." label in the client table of
 [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients). The label is allowed only
 where a dated row below backs it; every other claim reads "Expected to work" or "Not
 verified" ([`CONTRIBUTING.md`](../../CONTRIBUTING.md) requires it).
 
 **State on 2026-12-19: no client product has been run against these servers from the
 machine that keeps this repository, and no run has been recorded by anyone.** Every client
-below is therefore not verified. The conformance suites check what a client is *sent*
-(`client_portability.rs`, `client_simulation.rs`); they do not run a product. Menu paths
+below is therefore not verified. The conformance suites check what a client is sent
+(`client_portability.rs`, `client_simulation.rs`) and run no product. Menu paths
 and the `claude mcp add` flags in the examples were written from the vendors' documentation
 and were not run either.
 

@@ -71,9 +71,9 @@ documents removed on 2026-12-19 and the command that prints each one from git hi
 | [`MCP-05-openculture-gov-tn-5.md`](../02-server-specs/MCP-05-openculture-gov-tn-5.md) | The specification of the server for the culture portal. |
 | [`MCP-06-opendata-interieur-gov-tn-6.md`](../02-server-specs/MCP-06-opendata-interieur-gov-tn-6.md) | The specification of the server for the Interior ministry portal. |
 | [`MCP-07-environnement-gov-tn-7.md`](../02-server-specs/MCP-07-environnement-gov-tn-7.md) | The specification of the server for the environment ministry's published files. |
-| [`MCP-08-data-industrie-gov-tn-8.md`](../02-server-specs/MCP-08-data-industrie-gov-tn-8.md) | The industry portal, examined and not built because the portal is dead. |
-| [`MCP-09-registre-data-gov-tn-9.md`](../02-server-specs/MCP-09-registre-data-gov-tn-9.md) | The public data inventory register, examined and not built because it holds almost nothing. |
-| [`MCP-10-openbaladiati-10.md`](../02-server-specs/MCP-10-openbaladiati-10.md) | The municipal portal, examined and parked because the domain no longer publishes municipal data. |
+| [`MCP-08-data-industrie-gov-tn-8.md`](../02-server-specs/MCP-08-data-industrie-gov-tn-8.md) | Why no server was built for the industry portal: the portal is dead. |
+| [`MCP-09-registre-data-gov-tn-9.md`](../02-server-specs/MCP-09-registre-data-gov-tn-9.md) | Why no server was built for the public data inventory register: it holds almost nothing. |
+| [`MCP-10-openbaladiati-10.md`](../02-server-specs/MCP-10-openbaladiati-10.md) | Why the municipal portal is parked: the domain no longer publishes municipal data. |
 | [`DATA-MODEL-REFERENCE.md`](../04-ops-reference/DATA-MODEL-REFERENCE.md) | The data shapes the portals return and the domain models built from them. |
 | [`value-conventions.md`](../07-reference/value-conventions.md) | Per result family: types, nulls, number and date reading, units, each tied to code. |
 | [`value-states.md`](../07-reference/value-states.md) | The five value states, which code emits each, and the fixture that shows it. |
@@ -150,7 +150,7 @@ the current facts.
 | [`fixtures/tls/test-ca/README.md`](../../fixtures/tls/test-ca/README.md) | The throwaway CA that lets a test show the pinned-intermediate check failing. |
 | [`CHANGELOG.md`](../../CHANGELOG.md) | What changed in each published version, and what is waiting in Unreleased. |
 | [`CODE_OF_CONDUCT.md`](../../CODE_OF_CONDUCT.md) | How participants are expected to behave, and how to report a problem. |
-| [`DOCS-INDEX.md`](DOCS-INDEX.md) | This index. |
+| [`DOCS-INDEX.md`](DOCS-INDEX.md) | Which document answers a question, and where each removed document can be read. |
 
 ## Removed documents
 
