@@ -1,122 +1,140 @@
 # Known Limitations
 
-## Purpose
-Records the measured uncertainties and constraints in the Tunisia MCP family. First recorded
-2026-08-01; every figure carries the date it was measured, and the evidence is in
+This page lists what does not work, or works only in part, in the Tunisian open-data servers,
+and why. Read it before you rely on a server: each entry names the portal or tool affected,
+what you will see, and what to do about it. Every figure carries the date it was measured;
+the first entries were recorded on 2026-08-01, and the evidence is in
 `docs/07-reference/RECON-2026-08.md` and the `REVERIFY-*` documents beside it.
 
-## Upstream defects we must work around
+## Contents
+
+- [Defects in the portals and how the servers work around them](#defects-in-the-portals-and-how-the-servers-work-around-them)
+- [Coverage limitations](#coverage-limitations)
+- [Portals that are unavailable](#portals-that-are-unavailable)
+- [Portal-side security observations](#portal-side-security-observations)
+- [Reliability limitations](#reliability-limitations)
+- [Open unknowns](#open-unknowns)
+- [Protocol limitations](#protocol-limitations)
+- [What to do with an uncertain server](#operational-consequence)
+
+## Defects in the portals and how the servers work around them
 
 ### `*.data.gov.tn` serves a broken TLS certificate chain
+
 The leaf `CN=*.data.gov.tn` is issued by `Sectigo Public Server Authentication CA DV R36`,
 but the server presents the unrelated legacy `Sectigo RSA Domain Validation Secure Server
 CA` as its intermediate. The chain cannot build. Browsers cope by chasing the AIA
-extension; **rustls does not**. Affects MCP-01 and MCP-09.
+extension; **rustls does not**. This affects MCP-01 and MCP-09.
 
-Mitigation: pin the correct intermediate as an extra trust anchor. **Never disable
+The servers pin the correct intermediate as an extra trust anchor. **Never disable
 certificate verification**: the `Safety guards` step of the local gate
-(`./scripts/ci-local.sh`) enforces this. Worth reporting upstream to
-`opendata@tunisia.gov.tn`; if fixed, the pin can be dropped.
+(`./scripts/ci-local.sh`) enforces this. Report the defect upstream to
+`opendata@tunisia.gov.tn`; if it is fixed, the pin can be dropped.
 
-**Still broken on 2026-12-11**, for `catalog.data.gov.tn`, `registre.data.gov.tn` and
-`opendata.interieur.gov.tn`: an ordinary client (`curl`) fails to build the chain on all
-three (exit 60). Two checks exist:
+The chain was still broken on 2026-12-11, for `catalog.data.gov.tn`, `registre.data.gov.tn`
+and `opendata.interieur.gov.tn`: an ordinary client (`curl`) fails to build the chain on all
+three (exit 60). Two checks watch it:
 
 - The drift run prints `chain complete: yes|no` for each host in its log. A `yes` means the
   pin can be removed for that host. Nothing is filed: someone has to read the run (review
   DOC-13). `portal-drift.yml` schedules it weekly, but Actions does not run on this account,
   so it runs when someone runs the live suites by hand
   ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)).
-- An anchor is not checked for revocation by a TLS handshake. So
-  `scripts/check-pinned-intermediate.sh` checks three things, for both anchors tn-http
-  vendors: the Sectigo intermediate, and TunTrust Services CA, the only anchor for agridata
-  and transport. Each must be signed by its root (Sectigo Public Server Authentication Root
-  R46, TunTrust Root CA), identified by its SHA-256 and not by the download's say-so. It
-  must not be on that root's CRL. And it must not expire within 180 days. The local gate
-  runs it (`./scripts/ci-local.sh`, which needs a network to fetch the two lists); the
-  workflow that files an issue on failure does not run. On 2026-12-11
-  neither was revoked: Sectigo's serial `397A66CC2756362E0DAA87CA6EABE3B1`, which
-  expires 2036-03-21, against a CRL of one other serial; TunTrust's
-  `601A7C2F6093B7A673DA5F8C9C885F37A75897C0`, which expires 2039-04-26, against a CRL
-  of two (SEC-29).
+- A TLS handshake does not check an anchor for revocation, so
+  `scripts/check-pinned-intermediate.sh` does. It covers both anchors `tn-http` vendors: the
+  Sectigo intermediate, and TunTrust Services CA, the only anchor for agridata and
+  transport. Each must be signed by its root (Sectigo Public Server Authentication Root R46,
+  TunTrust Root CA), identified by its SHA-256 and not by the download's say-so. It must not
+  be on that root's CRL. And it must not expire within 180 days. The local gate runs it
+  (`./scripts/ci-local.sh`, which needs a network to fetch the two lists); the workflow that
+  files an issue on failure does not run. On 2026-12-11 neither anchor was revoked:
+  Sectigo's serial `397A66CC2756362E0DAA87CA6EABE3B1`, which expires 2036-03-21, against a CRL
+  of one other serial; TunTrust's `601A7C2F6093B7A673DA5F8C9C885F37A75897C0`, which expires
+  2039-04-26, against a CRL of two (SEC-29).
 
 ### `datastore_search_sql` is not used — and no longer returns HTTP 500
-Recorded 2026-08-01 as returning a 39 KB HTML error page rather than JSON. **Re-tested
-2026-08-17: it works.** `?sql=SELECT 1` answers HTTP 200 with `"success": true` and a real
-result set, three times running.
 
-**It is still not used, and that has not changed.** Arbitrary SQL composed by a model is an
-injection surface, `read_only.rs` bans the endpoint by name, and MCP-01's SQL guardrail
-section and the `sqlguard` crate remain unbuilt. What changed is the *reason*: this is a
-design refusal, not an upstream defect, and it should never have been filed here under
-"defects we must work around".
+The portal's SQL endpoint answered with a 39 KB HTML error page instead of JSON when it was
+first recorded on 2026-08-01. **Re-tested 2026-08-17: it works.** `?sql=SELECT 1` answers
+HTTP 200 with `"success": true` and a real result set, three times running.
+
+The servers still do not use it. Arbitrary SQL composed by a model is an injection surface,
+`read_only.rs` bans the endpoint by name, and MCP-01's SQL guardrail section and the
+`sqlguard` crate remain unbuilt. The reason is a design refusal, not an upstream defect.
 
 ### Two portals serve no HTTPS at all
-`www.openculture.gov.tn` and `dataportal.ins.tn` reset connections on port 443. All
-traffic to them is plaintext. It is declared per host in the compiled portal profiles, logged
-once per host when the first client for it is built, and caveated on every result, never a
-silent downgrade. There is no runtime switch to enable it over stdio; `TN_REFUSE_PLAINTEXT=1` refuses it,
-and those two portals are then unreachable. A remote server refuses it by default and reaches
-them only when the operator sets `TN_REFUSE_PLAINTEXT=0` (#371). A redirect from HTTPS into plaintext is refused
-whatever the host.
 
-**It reaches further than those two portals.** The national catalog is HTTPS but harvests
-the sector portals, so a resource listed on `catalog.data.gov.tn` frequently downloads
-from `http://www.openculture.gov.tn/…`. A caller reading a file from the "secure" portal
-can therefore still be reading it in the clear. Since 2026-08-03 `read_tabular_resource` reports the host
-it fetched, not the portal that listed the resource: see
-[`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md) § Transport confidentiality for
-the defect this corrects and how it is now prevented.
+`www.openculture.gov.tn` and `dataportal.ins.tn` reset connections on port 443, so all
+traffic to them is plaintext. The compiled portal profiles declare this per host, the server
+logs it once per host when the first client for it is built, and every result carries a
+caveat. The downgrade is never silent.
+
+Over stdio there is no runtime switch to enable plaintext; `TN_REFUSE_PLAINTEXT=1` refuses
+it, and those two portals are then unreachable. A remote server refuses plaintext by default
+and reaches them only when the operator sets `TN_REFUSE_PLAINTEXT=0` (#371). A redirect from
+HTTPS into plaintext is refused whatever the host.
+
+The exposure reaches further than those two portals. The national catalog is HTTPS but
+harvests the sector portals, so a resource listed on `catalog.data.gov.tn` frequently
+downloads from `http://www.openculture.gov.tn/…`. A caller reading a file from the "secure"
+portal can therefore still be reading it in the clear. Since 2026-08-03
+`read_tabular_resource` reports the host it fetched, not the portal that listed the
+resource: see [`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md) § Transport
+confidentiality for the defect this corrects and how it is now prevented.
 
 ### 221 resources point at hosts this client will not contact
 
 Measured 2026-08-16 over all four CKAN portals (4,495 datasets,
-`crates/tn-ckan-server/tests/resource_host_survey_live.rs`). **35 hosts outside the
-allowlist carry 221 resources.** Downloads from them are refused before a request is made,
-which is the allowlist working, but it had never been measured, so nobody knew the size of
-it.
+`crates/tn-ckan-server/tests/resource_host_survey_live.rs`): **35 hosts outside the
+allowlist carry 221 resources.** Downloads from them are refused before a request is made.
+That is the allowlist working; the survey measured how large the refused set is.
 
-None was worth adding, and the two that looked most like real data were probed rather than
-assumed:
+None of the hosts was worth adding. The two that looked most like real data were probed
+rather than assumed:
 
 | Host | Resources | What it does |
 |---|---|---|
 | `41.231.38.254` | 122 | CKAN download URLs behind a bare IP. Recorded as answering **HTTP 503**; on 2026-08-17 it **does not answer at all**: `http` times out, `https` refuses at TLS. **On 2026-12-11** the national catalogue no longer listed it, and neither did agridata or openculture. Transport's catalogue, which probably held the other half, could not be checked, so it is still recorded and `access_hint` still warns. |
 | `catalog.industrie.gov.tn` | 20 | CKAN download URLs. nginx/1.4.6 answers **301 to the identical URL**, an infinite redirect loop. See #39. |
 
-The bare IP is worth a second note: an IP host cannot be verified by hostname, and the
-TunTrust anchor excludes every IP address deliberately. Allowlisting it would mean plaintext
-downloads from an unauthenticated address, so its 503 is not the only reason to leave it out.
+An IP host cannot be verified by hostname, and the TunTrust anchor excludes every IP address
+deliberately. Allowlisting the bare IP would mean plaintext downloads from an unauthenticated
+address, so its 503 is not the only reason to leave it out.
 
-The remaining 33 split in two. Eleven are **upstream URL corruption**: a bare filename with
-a scheme glued on, so `guide.pdf` is published as `http://guide.pdf` and the filename parses
-as a hostname. The other 22 were never data: web pages, two 3D-tour embeds, a Facebook page,
-a Google My Maps link, a `bit.ly` shortener, a OneDrive share, and one dataset pointing at a
-free `000webhostapp.com` domain.
+The remaining 33 hosts split in two. Eleven are **upstream URL corruption**: a bare filename
+with a scheme glued on, so `guide.pdf` is published as `http://guide.pdf` and the filename
+parses as a hostname. The other 22 were never data: web pages, two 3D-tour embeds, a Facebook
+page, a Google My Maps link, a `bit.ly` shortener, a OneDrive share, and one dataset pointing
+at a free `000webhostapp.com` domain.
 
-The survey now fails on any **new** host, so this stays a decision rather than a drift.
+The survey fails on any **new** host, so a change in this set is a decision and not a drift.
 
 ### `www.agridata.tn` returns HTTP 200 HTML for every path
-Including nonexistent ones. A naive client sees success and non-JSON. This host is not an
-API and must not be allowlisted.
+
+It answers 200 with HTML even for paths that do not exist, so a naive client sees success
+and non-JSON. This host is not an API and must not be allowlisted.
 
 ### `national_theme` on data.gov.tn is polluted
+
 Values are raw UUIDs plus literal test data: `ntheme_test` on 151 datasets,
-`AAAAX-BBBBX-00015`, comma-joined multi-values. Unusable as a facet; use `group_list`.
+`AAAAX-BBBBX-00015`, comma-joined multi-values. The field is unusable as a facet; use
+`group_list`.
 
 ### Malformed upstream tables
+
 Transport's `taxis-collectifs` consumed its header row as a column name, so the field id is
 a full line of text and the table is a single-column dump. Header detection must be
-heuristic and must report low confidence rather than emitting garbage. **It affects all twenty
-resources, not one**; see below.
+heuristic and must report low confidence rather than emit garbage. **It affects all twenty
+resources, not one**; see
+[the collective-taxi entry](#the-collective-taxi-dataset-is-malformed-on-every-resource-not-one).
 
 On the interior portal's detail pages the `uncertain_header` caveat fires for a table with a
-single row, where nothing is left once row zero is read as the header (#294). A table of two or
-more rows whose first row is data and which has no header row is not flagged; no recorded table
-has that shape.
+single row, where nothing is left once row zero is read as the header (#294). A table of two
+or more rows whose first row is data and which has no header row is not flagged; no recorded
+table has that shape.
 
-Openculture has a field id containing a stray space (`Nombre_de _emprunteurs`): field ids
-must be used verbatim, never reconstructed.
+Openculture has a field id containing a stray space (`Nombre_de _emprunteurs`). Use field
+ids verbatim and never reconstruct them.
 
 INS cube names contain literal `&#x9;` tab entities and descriptions contain mojibake (a
 stray Arabic combining mark inside the French word `Cِette`).
@@ -132,15 +150,15 @@ in more than one `unite`:
 | `Point de Rosée` | `°C`, `°c` | case only |
 | `Pression atmosphérique` | `hPa`, **`mm/j`** | millimetres per day is a rainfall unit and cannot be a pressure |
 
-`get_climate_observations` returns the unit verbatim per reading and `list_climate_stations`
-returns **every** unit a station reports for a name, so the disagreement reaches the caller.
-It is not normalised: picking one would hide an upstream data error behind a tidy answer.
+`get_climate_observations` returns the unit verbatim per reading, and
+`list_climate_stations` returns **every** unit a station reports for a name, so the
+disagreement reaches you. The servers do not normalise it: picking one unit would hide an
+upstream data error behind a tidy answer.
 
-**The same corpus is also not one vocabulary.** 27 distinct measurements, 2 to 13 per
-station, across two firmware families that share no name: eight stations report
-`Température`, five report `HC Air temperature`, none report both. Any code treating the
-station vocabulary as uniform is wrong; the first version of `get_climate_observations` did,
-and refused fifteen real measurements (#40).
+The station corpus also has no single vocabulary. It holds 27 distinct measurements, 2 to 13
+per station, across two firmware families that share no name: eight stations report
+`Température`, five report `HC Air temperature`, none report both. Code that treats the
+station vocabulary as uniform refuses real measurements (#40).
 
 ### The time zone of the climate station `Date` values is not stated
 
@@ -149,12 +167,13 @@ No recorded fixture and no portal document says whether the station `Date` value
 offset. `get_climate_observations` therefore compares `from` and `to` with them as the clock
 time written, never converts, and returns `observed_at` as published. A bound written with a
 trailing `Z` is accepted (the input pattern allows it) and compared the same way; the result
-carries a caveat that it was not converted. If the portal records in Africa/Tunis, a UTC window
-is shifted by the offset; this was not measured, because a live check is opt-in only (#283).
+carries a caveat that it was not converted. If the portal records in Africa/Tunis, a UTC
+window is shifted by the offset. This was not measured, because a live check is opt-in only
+(#283).
 
-The station search behind both climate tools is one request of 100 datasets (17 stations were
-counted on 2026-08). When the portal reports more datasets than it returned, the results carry a
-caveat saying so, and a station that is not found says the index was cut.
+The station search behind both climate tools is one request of 100 datasets (17 stations
+were counted on 2026-08). When the portal reports more datasets than it returned, the
+results carry a caveat saying so, and a station that is not found says the index was cut.
 
 ### Agridata's crop and water tables share almost nothing
 
@@ -164,9 +183,10 @@ else; the largest cluster is 12 resources and 187 rows. The crop and the unit li
 *column names* (`Production lait bovin (tonne)`), several tables are pivots with years as
 columns, and some are transliterated Arabic without diacritics.
 
-Consequence: MCP-02's normalised `CropProductionRecord` / `WaterResourceRecord` are not
-buildable. `find_crop_production_data` and `find_water_resource_data` return which tables are
-queryable instead: **178 of the 360** carry a resolvable period and area column and a row.
+MCP-02's normalised `CropProductionRecord` and `WaterResourceRecord` are therefore not
+buildable. `find_crop_production_data` and `find_water_resource_data` return which tables
+are queryable instead: **178 of the 360** carry a resolvable period and area column and a
+row.
 
 ### The collective-taxi dataset is malformed on every resource, not one
 
@@ -175,22 +195,22 @@ column whose *name* is the first taxi line's description**: the header row was c
 upstream, per governorate file. Six of the twenty hold zero rows. Many are transliterated
 Arabic (`lkhT`, `by'r mshrq@`); some contain embedded newlines and numbered lists.
 
-An earlier note here described this as one broken resource. It is the whole dataset.
-Consequence: MCP-04's `findtaxilines` cannot answer "origin/destination for line L":
-there are no origin, destination or line-id columns to map.
+MCP-04's `findtaxilines` cannot answer "origin/destination for line L": there are no origin,
+destination or line-id columns to map.
 
 ### INS silently drops an unrecognised dimension filter
-A `<Dimension Id>` the portal does not recognise is **not rejected**. The filter is
-dropped and the whole cube is returned, with `State="Success"` and no indication that a
-narrowing was ignored: 251,141 observations and 29 MB on `C_NSO`. A typo therefore costs
-a 29 MB download and yields a result that looks correct.
 
-Mitigation: the indicator and region dimensions are resolved from the cube's own declared
-dimensions, and every other dimension id a caller names (`filters` on `get_ins_observations`,
-`dimension` on `search_ins_indicators`) is checked against that list and refused, with the
-cube's real ids, before any request is sent: the built selection goes through
-`Selection::validate_against` (`crates/tn-ins-client/src/observations.rs`), and the test
-`an_unknown_dimension_id_in_filters_is_refused_before_getdata`
+A `<Dimension Id>` the portal does not recognise is **not rejected**. The portal drops the
+filter and returns the whole cube, with `State="Success"` and no sign that a narrowing was
+ignored: 251,141 observations and 29 MB on `C_NSO`. A typo therefore costs a 29 MB download
+and yields a result that looks correct.
+
+The servers check before they send. The indicator and region dimensions are resolved from the
+cube's own declared dimensions, and every other dimension id a caller names (`filters` on
+`get_ins_observations`, `dimension` on `search_ins_indicators`) is checked against that list
+and refused, with the cube's real ids, before any request is sent. The built selection goes
+through `Selection::validate_against` (`crates/tn-ins-client/src/observations.rs`), and the
+test `an_unknown_dimension_id_in_filters_is_refused_before_getdata`
 (`tests/conformance/tests/sanitisation_behaviour_others.rs`) shows a refused call sends no
 `GetData` request. An empty dimension answer is never cached. The answer is also compared
 with the request: coordinates or periods the request did not ask for add a
@@ -202,15 +222,18 @@ The same API also disagrees with itself about where `SourceId` goes: an *attribu
 
 ### Free text in a catalogue search reaches Solr as query syntax
 
-`search_tunisian_open_data` (and the `find_*` tools, which search the same way) send the model's
-`query` to the portal's Solr index as written, so `AND`, `OR`, a leading `-` and quotation marks
-act as operators. Whether plain words should be escaped by default, with the operators behind an
-explicit mode, is not decided; `SearchQuery::solr_text` in `tn-ckan-client` is the one named way
-to send raw text, and a unit test pins that it is sent unchanged. Filter clauses are not free
-text: each goes through `FilterClause::new`, which refuses unbalanced quotes and brackets, and
-`facet.field` is written as JSON. `query_tabular_dataset` checks `sort` and `fields` against the
-resource's own columns before it sends the query, at the cost of one extra DataStore request when
-either is given; a column the portal added a moment ago may be refused until the next call.
+`search_tunisian_open_data` (and the `find_*` tools, which search the same way) send the
+model's `query` to the portal's Solr index as written, so `AND`, `OR`, a leading `-` and
+quotation marks act as operators. Whether plain words should be escaped by default, with the
+operators behind an explicit mode, is not decided. `SearchQuery::solr_text` in
+`tn-ckan-client` is the one named way to send raw text, and a unit test pins that it is sent
+unchanged.
+
+Filter clauses are not free text. Each goes through `FilterClause::new`, which refuses
+unbalanced quotes and brackets, and `facet.field` is written as JSON. `query_tabular_dataset`
+checks `sort` and `fields` against the resource's own columns before it sends the query, at
+the cost of one extra DataStore request when either is given; a column the portal added a
+moment ago may be refused until the next call.
 
 ## Coverage limitations
 
@@ -220,36 +243,38 @@ Every answer is what the portal publishes at the moment of the call (`retrieved_
 when). The servers keep no revisions, snapshots, validity periods or as-known-at queries
 ([ADR-0010](../05-architecture/decisions/ADR-0010-caching-persistence-and-history.md),
 option H1). A figure a portal has since replaced cannot be asked for again, and a portal
-that withdraws a dataset leaves no copy here. A caller that needs to reproduce a result
-keeps the answer envelope, which carries the source and the retrieval time. Each server's
-instructions state this as "Current view only" (#373).
+that withdraws a dataset leaves no copy here. If you need to reproduce a result, keep the
+answer envelope, which carries the source and the retrieval time. Each server's instructions
+state this as "Current view only" (#373).
 
 ### Scanned PDFs cannot be read, and a third of a recent sample were scans
 
-`read_pdf_resource` extracts text from PDFs that have a text layer. Two samples of the national
-catalog disagree on how many do. **On 2026-08-03, 28 of 29 did (96%). On 2026-12-07, 23 of 35
-did (66%):** the other 12 were photographs of pages, made by "HP Scan" and "My Image Garden",
-with no text-showing operator in them. The samples were drawn differently (the first by
-`pdf_survey`, the second from the first 60 datasets returned for `res_format:PDF`), so neither
-figure is the catalog's; both are recorded until a larger sample settles it. Scans need OCR,
-which is not implemented and is a separate decision with a much larger dependency.
+`read_pdf_resource` extracts text from PDFs that have a text layer. Two samples of the
+national catalog disagree on how many do. **On 2026-08-03, 28 of 29 did (96%). On
+2026-12-07, 23 of 35 did (66%):** the other 12 were photographs of pages, made by "HP Scan"
+and "My Image Garden", with no text-showing operator in them. The samples were drawn
+differently (the first by `pdf_survey`, the second from the first 60 datasets returned for
+`res_format:PDF`), so neither figure is the catalog's; both are recorded until a larger
+sample settles it. Scans need OCR, which is not implemented and is a separate decision with a
+much larger dependency.
 
 A scanned PDF is **refused with its page count and the reason**, never returned as an empty
 success: those are different answers and only one has a next step. The verdict is taken from
 the pages read: the window asked for and the first eight pages (`PdfText::pages_parsed`), not
 every page. A document whose first eight pages and the window asked for are all images is
-refused as a scan even if later pages hold text; asked from a page that holds text, it reads. Re-measure with
+refused as a scan even if later pages hold text; asked from a page that holds text, it
+reads. Re-measure with
 `cargo test -p tn-ckan-server --features live-tests --test pdf_survey -- --ignored`.
 
-No layout or table reconstruction is attempted. A PDF table is a visual arrangement, not a
-structure; inferring one would produce rows nobody can check against the source.
+No layout or table reconstruction is attempted. A PDF table is a visual arrangement with no
+structure behind it; inferring one would produce rows nobody can check against the source.
 
 ### Some PDFs are refused before they are read
 
-Since 2026-12-07 `read_pdf_resource` measures a PDF before it hands it to the parser, because
-the parser's failures on hostile files are aborts, not errors: a 1 MB PDF asked lopdf for
-1 GiB, a form that draws itself overflowed the stack, and four megabytes of empty arrays
-became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
+Since 2026-12-07 `read_pdf_resource` measures a PDF before it hands it to the parser,
+because the parser's failures on hostile files are aborts, not errors: a 1 MB PDF asked lopdf
+for 1 GiB, a form that draws itself overflowed the stack, and four megabytes of empty arrays
+became 1.2 GB once parsed. The check refuses these cases, each as `budget_exceeded`:
 
 - Streams that expand past 256 MB (`IngestLimits::max_uncompressed_bytes`), counted on the
   raw bytes before lopdf inflates anything: every stage of a filter chain, what a PNG
@@ -277,59 +302,68 @@ became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
   the scan's own reading, the bytes each decoder consumes included, is capped.
 - An encrypted PDF that has a cross-reference stream or an object stream: lopdf decrypts
   it while loading it and inflates its object streams in the same step, and the bytes are
-  ciphertext until then, so there is no point at which a size can be checked. Whether a file
-  has one is read from its dictionaries, not from offsets, which a file can disguise. Encrypted
-  PDFs with classic `xref` tables are read, with every stream measured after decryption. The
-  22 MB PDF specification is one: it was refused until 2026-12-07 because outline entries'
-  `/Prev 1234 0 R` were read as cross-reference offsets, and is now read in full.
+  ciphertext until then, so there is no point at which a size can be checked. The check
+  reads whether a file has one from its dictionaries, not from offsets, which a file can
+  disguise. Encrypted PDFs with classic `xref` tables are read, with every stream measured
+  after decryption. The 22 MB PDF specification is one of them and is read in full.
 
 **A page that would take more than 256 MB to read is skipped, not refused.** It comes back
 empty in its place, and the answer says which pages were left out. A page is charged for its
 content, every form it draws and every character map and Type 1 program its fonts make the
 parser read, at about 600 bytes per drawing operation: 4 MiB of text operators parses to
 280 MB, and 4 MiB of `q Q` to 1.2 GB. Text pages are tens of kilobytes, so this catches maps
-and engraved drawings, not text. An image costs its size: the parser stops at its first byte.
-A document whose every page is skipped is refused.
+and engraved drawings, not text. An image costs its size: the parser stops at its first
+byte. A document whose every page is skipped is refused.
 
-Measured on 2026-12-07 against 38 real PDFs (35 from the national catalog, an arXiv paper, the
-PDF specification and a W3C sample): no page was skipped and no file was refused as too
+Measured on 2026-12-07 against 38 real PDFs (35 from the national catalog, an arXiv paper,
+the PDF specification and a W3C sample): no page was skipped and no file was refused as too
 costly. Every verdict matched the reader's before the check, but one: the specification,
-which is now read. The charges are measured constants for lopdf 0.42; the
-guard's module documentation (`crates/tn-tabular/src/pdf_guard.rs`) lists what it does not
-model, chiefly CPU time and `cff-parser`.
+which is now read. The charges are measured constants for lopdf 0.42; the guard's module
+documentation (`crates/tn-tabular/src/pdf_guard.rs`) lists what it does not model, chiefly
+CPU time and `cff-parser`.
 
-**CPU time is bounded for the caller, and for the two formats with confirmed blow-ups, for the
-process.** pdf-extract decodes a form again each time it is drawn, so a file can spend minutes
+#### What bounds CPU time
+
+CPU time is bounded for the caller, and for the two formats with confirmed blow-ups, for the
+process. pdf-extract decodes a form again each time it is drawn, so a file can spend minutes
 inside the memory budget. Legacy XLS and PDF files are therefore parsed in a worker process,
-the server's own executable run again in a hidden mode, which the parent kills at 28 s or when
-it passes 512 MiB resident; the call fails with `budget_exceeded`, the slot is free again and
-the server keeps serving ([`parser-worker.md`](../05-architecture/parser-worker.md), #369,
-with the measurements behind the ceiling, #370). The ceiling is polled, not enforced by the
-kernel, and the macOS and Windows memory readers are not exercised by the repository's checks;
-each read costs a process start of about 15 ms. Every other parse (XLSX, CSV, the statistics
-XML, the HTML pages) still runs on the blocking pool, two at a time, and the caller is answered
-after 30 s (`tn_mcp_common::off_the_workers`). A thread cannot be killed, though: such a parse
-runs on, holding one of the two slots, until it ends. Interim containment (#321): the slots
-held and the parses abandoned among them are counted (`parse_slots_held` and `parses_abandoned`
-in the metrics snapshot, [`OBSERVABILITY.md`](OBSERVABILITY.md)), and once two abandoned parses
-hold both slots a new read is refused at once, with a retryable `budget_exceeded` error that
-says every slot is held by an abandoned parse, instead of after waiting 30 s. A slot held by a
-caller who is still waiting is waited for as before. The bound is two, the slot count
-(`MAX_ABANDONED_PARSES`); keeping a slot free for live callers would mean a lower number, which
-the owner sets after measuring how long pathological files run.
+the server's own executable run again in a hidden mode, which the parent kills at 28 s or
+when it passes 512 MiB resident. The call then fails with `budget_exceeded`, the slot is free
+again and the server keeps serving
+([`parser-worker.md`](../05-architecture/parser-worker.md), #369, with the measurements
+behind the ceiling, #370). The ceiling is polled, not enforced by the kernel, and the macOS
+and Windows memory readers are not exercised by the repository's checks; each read costs a
+process start of about 15 ms.
+
+Every other parse (XLSX, CSV, the statistics XML, the HTML pages) still runs on the blocking
+pool, two at a time, and the caller is answered after 30 s
+(`tn_mcp_common::off_the_workers`). A thread cannot be killed, though: such a parse runs on,
+holding one of the two slots, until it ends.
+
+Interim containment (#321): the slots held and the parses abandoned among them are counted
+(`parse_slots_held` and `parses_abandoned` in the metrics snapshot,
+[`OBSERVABILITY.md`](OBSERVABILITY.md)). Once two abandoned parses hold both slots, a new
+read is refused at once, with a retryable `budget_exceeded` error that says every slot is
+held by an abandoned parse, instead of after waiting 30 s. A slot held by a caller who is
+still waiting is waited for as before. The bound is two, the slot count
+(`MAX_ABANDONED_PARSES`); keeping a slot free for live callers would mean a lower number,
+which the owner sets after measuring how long pathological files run.
 
 ### Most of the national catalog is not row-queryable
-Only **192 of 5,157 resources (3.7%)** on data.gov.tn are `datastore_active` (every resource, enumerated 2026-08-17, superseding a 971-resource sample that read 7.5%). The
+
+Only **192 of 5,157 resources (3.7%)** on data.gov.tn are `datastore_active` (every
+resource, enumerated 2026-08-17, superseding a 971-resource sample that read 7.5%). The
 catalog is dominated by files: XLSX 1,212 · CSV 1,203 · XLS 492 · PDF 419. Agridata is far
-better at 62%. Tools must check per resource and degrade to file reading or a download
-link. PDFs are read by `read_pdf_resource`; see above for the scans that cannot be.
+better at 62%. The tools check each resource and degrade to file reading or a download link.
+`read_pdf_resource` reads PDFs; the scans it cannot read are described above.
 
 ### Place results keep five columns of the source row
-`find_cultural_sites`, `find_cultural_events` and `find_transport_stops` return the columns that
-the pinned resource map names (name, latitude, longitude, venue, category) and the dataset the row
-came from. Other columns of the row, such as opening hours, are not returned. To read the full
-row, call `get_dataset_metadata` on the place's `source_dataset` to list its resources, then
-`read_tabular_resource` on the resource (decision 10 of
+
+`find_cultural_sites`, `find_cultural_events` and `find_transport_stops` return the columns
+that the pinned resource map names (name, latitude, longitude, venue, category) and the
+dataset the row came from. Other columns of the row, such as opening hours, are not
+returned. To read the full row, call `get_dataset_metadata` on the place's `source_dataset`
+to list its resources, then `read_tabular_resource` on the resource (decision 10 of
 [ADR-0002](../05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md)).
 
 ### A single-portal binary still lists every portal in the `portal` argument
@@ -337,14 +371,16 @@ row, call `get_dataset_metadata` on the place's `source_dataset` to list its res
 `tn-agridata-mcp`, `tn-datagovtn-mcp`, `tn-transport-mcp` and `tn-openculture-mcp` serve one
 portal each, but the `portal` argument of their tools still names all four. The argument's
 text tells the model to omit it for the server's default, and a portal the binary does not
-serve is refused with "portal `x` is not served here: this server fronts `y`". The enum is not
-restricted per binary, on purpose: the argument types are shared with the bundle, the input
-schemas are frozen by the golden files under `tests/conformance/golden/tool-schemas/`, and a
-per-binary enum would change every tool's schema on four binaries to save a model one refused
-call that names the portal to use. Decided 2026-12-19 (#255). Reconsider if a client is found
-to pick a portal the binary does not serve often enough to matter.
+serve is refused with "portal `x` is not served here: this server fronts `y`". The enum is
+not restricted per binary, on purpose: the argument types are shared with the bundle, the
+input schemas are frozen by the golden files under
+`tests/conformance/golden/tool-schemas/`, and a per-binary enum would change every tool's
+schema on four binaries to save a model one refused call that names the portal to use.
+Decided 2026-12-19 (#255). Reconsider if a client is found to pick a portal the binary does
+not serve often enough to matter.
 
 ### The spatial and temporal search filters match a small part of the catalog
+
 `search_tunisian_open_data` can filter by `spatial_name`, `spatial_level` and
 `temporal_frequency`, but few national-catalog datasets fill those fields in: about 1.8%
 carried `spatial_name`, 7.2% `spatial_level` and 21.7% `temporal_frequency` (measured
@@ -365,51 +401,50 @@ One definition serves the three readers (`tn_tabular::IngestLimits`, default 100
   between two rows of data costs one of the 100,000. Leading blank rows cost nothing. A CSV
   has no blank rows to count: its blank lines are not records.
 - Text is cut at 32768 bytes a cell and the cut cells are counted, in a workbook as in a CSV,
-  and named in a `partial_coverage` caveat; a workbook sheet is also charged against the 256 MB
-  text budget.
-- A sheet whose data lies **only** past the column cap is a cut sheet, not an empty one: it is
-  returned with no columns, `dropped_columns` set and a `partial_coverage` caveat. The next
-  sheet is not offered in its place.
-- A workbook's table starts at its first used column, so empty columns in front of the data are
-  not returned; a CSV returns them as empty cells. This is layout, not a cap.
+  and named in a `partial_coverage` caveat; a workbook sheet is also charged against the
+  256 MB text budget.
+- A sheet whose data lies **only** past the column cap is a cut sheet, not an empty one: it
+  is returned with no columns, `dropped_columns` set and a `partial_coverage` caveat. The
+  next sheet is not offered in its place.
+- A workbook's table starts at its first used column, so empty columns in front of the data
+  are not returned; a CSV returns them as empty cells. This is layout, not a cap.
 
-Before 2026-12-18 the XLS reader counted columns from the first used column, and XLSX read a
-sheet with data only past column 512 as empty and returned the next sheet (#270). The
-defaults above are checked against `IngestLimits::default()` by a test.
+A test checks the defaults above against `IngestLimits::default()`.
 
 ### Column names with control characters are shown escaped
 
-Some DataStore field names carry control characters (openculture's `Nombres d'activit\u{82}s 2023`
-is a CP850 byte decoded as U+0082). `query_tabular_dataset` shows such a name with each control
-character written `\u{82}`, in `columns` and in the row keys, and accepts that form in `filters`,
-`fields` and `sort`, turning it back into the portal's own spelling before the request. Before
-2026-12-18 the character was dropped from the shown name and the true name was refused as a filter
-(#285). A name with no control character is shown and sent as it always was.
+Some DataStore field names carry control characters (openculture's
+`Nombres d'activit\u{82}s 2023` is a CP850 byte decoded as U+0082). `query_tabular_dataset`
+shows such a name with each control character written `\u{82}`, in `columns` and in the row
+keys, and accepts that form in `filters`, `fields` and `sort`, turning it back into the
+portal's own spelling before the request (#285). A name with no control character is shown
+and sent unchanged.
 
 ### A text cut at its limit can split a character in scripts the cut rule does not list
 
-A portal-written text field longer than its character limit (4,000 by default) is cut and ends
-in ` [… truncated]`, inside the limit. The cut never falls between a letter and a combining mark
-of Latin, Greek, Cyrillic, Hebrew, Arabic, Syriac, Thaana, N'Ko or Tifinagh text, inside an emoji
-joined by a zero-width joiner, before a skin-tone modifier or through a flag.
+A portal-written text field longer than its character limit (4,000 by default) is cut and
+ends in ` [… truncated]`, inside the limit. The cut never falls between a letter and a
+combining mark of Latin, Greek, Cyrillic, Hebrew, Arabic, Syriac, Thaana, N'Ko or Tifinagh
+text, inside an emoji joined by a zero-width joiner, before a skin-tone modifier or through
+a flag.
 
-The rule is short and written by hand, and it is narrower than Unicode's grapheme clusters. The
-marks of the Indic scripts, Thai, Lao and Tibetan, conjoining Hangul jamo, conjuncts formed with a
-virama and prepended signs such as the Arabic number sign are not in it, so a cut can still split
-a character there. No crate in the workspace segments graphemes, and one was not added to the
-crate every program links for a cosmetic defect (#319). The rule and its tests are in
-`crates/tn-mcp-security/src/cluster.rs`.
+The rule is short and written by hand, and it is narrower than Unicode's grapheme clusters.
+The marks of the Indic scripts, Thai, Lao and Tibetan, conjoining Hangul jamo, conjuncts
+formed with a virama and prepended signs such as the Arabic number sign are not in it, so a
+cut can still split a character there. No crate in the workspace segments graphemes, and one
+was not added to the crate every program links for a cosmetic defect (#319). The rule and its
+tests are in `crates/tn-mcp-security/src/cluster.rs`.
 
 ### A spreadsheet spanning more than five million cells is refused
 
 `read_tabular_resource` expands a sheet into a grid of rows by columns, and refuses one whose
 grid would exceed 5,000,000 cells (`tn_tabular::IngestLimits::max_cells`, 120 MB of cell
-records, not counting their text).
-The cap exists for hostile files: a 1,531-byte XLSX holding `A1` and `XFD1048576` names a
-grid of 17 billion cells, and before 2026-12-07 it aborted the process (SEC-01). A genuine
-table can reach it too. 100,000 rows and a header, 50 columns wide, is 5,000,050 cells and
-is refused as `budget_exceeded` with the sheet's span; the user is pointed at the download
-URL. The largest real workbook in the fixtures is 63 rows by 12 columns.
+records, not counting their text). The cap exists for hostile files: a 1,531-byte XLSX
+holding `A1` and `XFD1048576` names a grid of 17 billion cells, which would abort the
+process (SEC-01). A genuine table can reach the cap too. 100,000 rows and a header, 50
+columns wide, is 5,000,050 cells and is refused as `budget_exceeded` with the sheet's span;
+the error points you at the download URL. The largest real workbook in the fixtures is 63
+rows by 12 columns.
 
 XLSX is streamed, so the cap applies per sheet and after the row and column caps: a cell
 past column 512, or more than 100,002 rows below the first occupied row seen, is dropped and
@@ -427,32 +462,35 @@ reported, not spanned. Two more XLSX limits close what the cell count does not:
 Legacy XLS has no streaming reader. calamine expands every sheet when the file is opened, so
 for XLS the cap covers all sheets together and counts the blanks inside each sheet's span
 (BIFF8 itself stops at 65,536 by 256). A workbook past it is refused before any row is read.
+
 **Text is bounded for XLS before it is copied.** The workbook stream is read before
 calamine opens it, and the characters of every string a cell names are summed at three
 bytes each. A workbook past `max_uncompressed_bytes` (256 MiB, so about 89 million
 characters) is refused as `budget_exceeded` (`TextTooLarge`), unopened; the test file, a
 long string named by 60,000 cells in under a megabyte, was a 2.6 GB table and is refused
 within 300 MiB. Legitimate workbooks are far under it.
+
 **What this does not bound for XLS:** calamine decodes a shared formula into every cell
 that uses it, while it opens the file and before the cap is checked. A small XLS built that
-way can still use more memory than its size suggests. A file that does
-this is stopped by the worker's memory ceiling and fails the call
+way can still use more memory than its size suggests. A file that does this is stopped by
+the worker's memory ceiling and fails the call
 ([`parser-worker.md`](../05-architecture/parser-worker.md)).
 
 ### Three CKAN versions, two of which do not report their version
-2.11.7 (openculture) / 2.9.7 (data.gov.tn) / 2.10.4 (agridata). `status_show` omits
-`ckan_version` on agridata and transport. Capability detection at runtime is required.
 
-**Openculture changed version without notice.** It ran CKAN 2.5.3, from 2016, which lacks
-much of the modern Action API surface. On 2026-12-11 it reported **2.11.7**, behind Caddy,
-still serving no HTTPS. Its 9 pinned resources validated, and `culture_live` passed 5 of 5.
-That is because capabilities are detected at runtime rather than assumed from the version,
-which is the reason for this section. A running server re-probes a portal when its list
-may be out of date (an hour after the last probe, or five minutes after a refusal for a missing
-capability; [`OBSERVABILITY.md`](OBSERVABILITY.md)), so a portal upgrade is learned without a
-restart. The workarounds written for 2.5.3 elsewhere in these
-docs may no longer be needed; they have not been re-measured
-([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md)).
+The portals run 2.11.7 (openculture), 2.9.7 (data.gov.tn) and 2.10.4 (agridata).
+`status_show` omits `ckan_version` on agridata and transport, so the servers detect
+capabilities at runtime instead of reading a version number.
+
+Openculture changed version without notice. It ran CKAN 2.5.3, from 2016, which lacks much
+of the modern Action API surface. On 2026-12-11 it reported **2.11.7**, behind Caddy, still
+serving no HTTPS. Its 9 pinned resources validated, and `culture_live` passed 5 of 5. That
+is because capabilities are detected at runtime rather than assumed from the version. A
+running server re-probes a portal when its list may be out of date (an hour after the last
+probe, or five minutes after a refusal for a missing capability;
+[`OBSERVABILITY.md`](OBSERVABILITY.md)), so a portal upgrade is learned without a restart.
+The workarounds written for 2.5.3 elsewhere in these docs may no longer be needed; they have
+not been re-measured ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md)).
 
 ## Portals that are unavailable
 
@@ -480,22 +518,23 @@ Telling them apart needs a probe from a Tunisian network or a word with the port
 contact (`opendata-to@transport.tn`). That step waits on the repository owner: item OA-22 of
 [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-22-probe-the-transport-portal-from-tunisia-or-ask-its-contact).
 
-**What a caller sees.** `find_transport_stops` and `find_taxi_lines` fail with
+**What you see.** `find_transport_stops` and `find_taxi_lines` fail with
 `portal_unavailable`. They say there is no other portal to try, because their resources are
-read by id on this portal alone. Until 2026-12-11 they suggested trying `data-gov-tn`,
-which a tool that takes no `portal` cannot do. `list_portals` reports transport as
-unavailable, with the reason and when it was checked. The generic tools refuse
-`portal: transport` the same way, and for those `data-gov-tn` is a real suggestion: the
-national catalog harvests the transport catalog's metadata.
+read by id on this portal alone. `list_portals` reports transport as unavailable, with the
+reason and when it was checked. The generic tools refuse `portal: transport` the same way,
+and for those `data-gov-tn` is a real suggestion: the national catalog harvests the
+transport catalog's metadata.
 
 **What is unverified.** The five pinned transport resources, the 10,902 stops and 1,251
-taxi lines [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md) cites, and the 136-dataset count were all last confirmed on or before
-2026-10-05. `portal-drift.yml` counts the failed weeks in the open issue labelled
-`portal-unreachable` and from the third labels it P1. It needs a runner, and Actions does not
-run on this account. The count stood at 10 failed runs in a row when it was seeded by hand on
-2026-12-11 in #66. That issue was closed on 2026-12-20, when the step that would settle the
-cause moved to the owner page; until Actions runs again the count moves when someone runs the
-live suites and reopens the issue to record the run
+taxi lines [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md) cites, and the 136-dataset count were
+all last confirmed on or before 2026-10-05.
+
+**How the outage is tracked.** `portal-drift.yml` counts the failed weeks in the open issue
+labelled `portal-unreachable` and from the third labels it P1. It needs a runner, and
+Actions does not run on this account. The count stood at 10 failed runs in a row when it was
+seeded by hand on 2026-12-11 in #66. That issue was closed on 2026-12-20, when the step that
+would settle the cause moved to the owner page; until Actions runs again the count moves
+when someone runs the live suites and reopens the issue to record the run
 ([`incident-response.md`](../06-runbooks/incident-response.md)).
 
 ### MCP-03 INS — refused every request from the development network on 2026-12-11
@@ -508,54 +547,54 @@ Until a later run decides it, `get_ins_observations` may answer `upstream_reject
 ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 2).
 
 ### MCP-08 industrie — dead
-**HTTP 503 on every path**, with a 798-byte generic maintenance page: no `<title>`, no
-*Erreur de la base de données*, no Drupal fingerprint. Eleven consecutive 503s; no scheme,
-port, method, user-agent or `Host` header reaches anything else. **Parked.** The datasets
-are served through the national catalog: `text:industrie` matches 280, and the
-organisation `ministere-industrie` holds **221**.
 
-> **Corrected 2026-08-17.** This read *"Drupal 7 with a failed database; identical HTTP 500
-> on every path. Apache itself is healthy (`/robots.txt` returns a normal 403), so only the
-> application is broken."* **Both halves are refuted.** It is 503 everywhere, and
-> `/robots.txt` and `/sitemap.xml` return the same 503, so nothing supports the claim that
-> the web server is up and only the database is down. The cause is no longer observable
-> from outside. See [`REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) § 1.4.
+The portal answers **HTTP 503 on every path**, with a 798-byte generic maintenance page: no
+`<title>`, no *Erreur de la base de données*, no Drupal fingerprint. Eleven consecutive
+503s; no scheme, port, method, user-agent or `Host` header reaches anything else. The
+program is **parked**. The datasets are served through the national catalog:
+`text:industrie` matches 280, and the organisation `ministere-industrie` holds **221**.
+
+Corrected 2026-08-17: `/robots.txt` and `/sitemap.xml` return the same 503 as every other
+path, so nothing supports a claim that the web server is up and only the database is down.
+The cause is no longer observable from outside. See
+[`REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) § 1.4.
 
 ### MCP-10 openbaladiati — the domain no longer publishes municipal data
-Recorded as "WordPress, no machine-readable interface". **Both halves were wrong**, and the
-truth is worse. It serves the stock `wp/v2` REST API with 129 routes (137 on 2026-12-11), and it is now a
-sixteen-post affiliate blog on cosmetics, footwear and real estate. Zero pages, zero
-municipal content, a media library of sixteen images and no CSV, XLSX or PDF.
+
+The domain serves the stock `wp/v2` REST API with 129 routes (137 on 2026-12-11), and it is
+now a sixteen-post affiliate blog on cosmetics, footwear and real estate. It has zero pages,
+zero municipal content, a media library of sixteen images and no CSV, XLSX or PDF.
 `app.openbaladiati.tn` is **NXDOMAIN from its own authoritative nameservers**.
 
-**Its harvested resources are dead too**, which removes the stated fallback: a full census
-found **1,194** resources in the national catalog pointing at these hosts (689 CSV, 37
-XLSX), and twelve of twelve sampled returned **404**. Both names were taken off the
+Its harvested resources are dead too, so the national catalog offers no fallback: a full
+census found **1,194** resources in the national catalog pointing at these hosts (689 CSV,
+37 XLSX), and twelve of twelve sampled returned **404**. Both names were taken off the
 download allowlist in #209, because an allowlisted name that a third party holds is a host
-this server would download from; a resource on either is answered with the dead-host
+this server would download from. A resource on either is answered with the dead-host
 explanation, without a request, rather than as a policy refusal. See
 [`../07-reference/REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) § 1.1–1.2
 and issue #59.
 
 ### MCP-09 registre — almost no content
-6 entries, 3 of them test records, and `?status=open` returns zero. It is an inventory of
-*not-yet-open* data, not a data catalog. Does not justify a dedicated binary at current
-volume. **Re-confirmed 2026-08-17**, along with a second inventory nobody had counted:
-`/fr/inventaire/etablissements`, holding 2 public organisations.
+
+The portal lists 6 entries, 3 of them test records, and `?status=open` returns zero. It is
+an inventory of *not-yet-open* data, not a data catalog, and does not justify a dedicated
+binary at current volume. Re-confirmed 2026-08-17, along with a second inventory nobody had
+counted: `/fr/inventaire/etablissements`, holding 2 public organisations.
 
 The host is **flaky, not unreachable**: measured ~17% success, in bursts. Where this project
-records it as "unreachable after five attempts", that is a description of the default retry
-budget being exhausted rather than of the host being absent. Since 2026-08-20 the host has
-its own budget (`RetryPolicy::for_host` gives it eight attempts under a 20 s backoff
-ceiling, chosen to span a burst rather than to add tries inside one), so the recorded
-phrasing describes what the five-attempt default produced, not what a fresh run would.
-Nothing in this workspace fetches the host, so the budget follows from the recorded failure
-shape rather than from a run that got through. Was issue #62.
+records it as "unreachable after five attempts", that describes the default retry budget
+being exhausted, not the host being absent. Since 2026-08-20 the host has its own budget
+(`RetryPolicy::for_host` gives it eight attempts under a 20 s backoff ceiling, chosen to
+span a burst rather than to add tries inside one), so that recorded phrasing describes what
+the five-attempt default produced, not what a fresh run would. Nothing in this workspace
+fetches the host, so the budget follows from the recorded failure shape rather than from a
+run that got through. Was issue #62.
 
 ## Portal-side security observations
 
-Findings about the portals themselves, not about this client. Recorded because a maintainer
-should know them before pointing new code at these hosts.
+These findings are about the portals themselves, not about this client. Read them before you
+point new code at these hosts.
 
 - `www.openculture.gov.tn` answers `user_list` anonymously. Measured 2026-08-06:
   `GET /api/3/action/user_list` returns HTTP **200** there, where the same call returns
@@ -563,9 +602,9 @@ should know them before pointing new code at these hosts.
   should; the contents were deliberately not retrieved, so nothing is recorded here about
   what it contains. The status code is the whole finding.
 
-  Worth reporting upstream to the portal operator alongside the TLS-chain issue. Until
-  then, treat openculture as a portal that may expose more than it means to: it is also
-  the one serving no HTTPS at all, so anything it returns crosses the network in the clear.
+  Report it upstream to the portal operator alongside the TLS-chain issue. Until then, treat
+  openculture as a portal that may expose more than it means to: it also serves no HTTPS at
+  all, so anything it returns crosses the network in the clear.
 
 - `catalog.data.gov.tn` sits behind a web firewall that blocks some searches. On
   2026-12-11 it answered `fq=spatial_geoName:("Sfax" OR "Safaqis")` with HTTP 500 and a
@@ -584,8 +623,8 @@ should know them before pointing new code at these hosts.
 | opendata.interieur.gov.tn | DNS round-robins 3 IPs; intermittent TCP resets; **HEAD requests rejected** |
 | dataportal.ins.tn | Transient `503 DNS resolution failure`, succeeded on retry |
 
-Retry with backoff is a baseline requirement. One upstream request, retries, backoff sleeps
-and rate-limit waits included, is bounded by an overall time budget of **270 seconds**
+The servers retry with backoff. One upstream request, retries, backoff sleeps and
+rate-limit waits included, is bounded by an overall time budget of **270 seconds**
 (`tn_http::TOTAL_BUDGET`, `RetryPolicy::total_budget`, ADR-0012): 600 seconds of tool
 deadline minus the 60 seconds a parse may wait and run, divided by the two sequential
 requests a call may make. A portal that accepts a connection and never answers therefore
@@ -595,28 +634,29 @@ the CKAN hosts, 180 s for INS; five attempts of the latter once reached 15 minut
 `Retry-After` longer than the time left is answered at once, not waited for. A tool that
 makes more than two sequential requests can still reach the 600-second deadline, which
 stays the backstop. The value is provisional until the measurement in #241 shows how often
-a second attempt on INS matters. **Live portal tests must not run in the local
-gate**: they would produce false failures.
+a second attempt on INS matters.
+
+**Live portal tests must not run in the local gate**: they would produce false failures.
 
 ## Open unknowns
 
-- ~~The INS `GetData` response schema is unmapped.~~ **Resolved 2026-08-03.** The request
-  schema is published by the portal itself at `http://dataportal.ins.tn/en/Api`, pointed
-  to by page 79 of the user guide. Twelve guessed payloads had failed before that, and
-  they failed *structurally*: the portal answers anything it does not understand with an
-  identical 63-byte document, so there was no signal to iterate against. `GetStructure`
-  (78 cubes) and `GetData` are both mapped; `get_ins_observations` ships.
-- ~~The interior portal's dataset **detail-page URL pattern** was undetermined: row links did
-  not match the guessed `/fr/datas/view/…`.~~ **Settled when `tn-interieur-mcp` was built
-  (M5, #33):** a dataset's page is `https://opendata.interieur.gov.tn/fr/catalog/<slug>`, or
-  `/ar/catalog/<slug>` for the datasets whose French page is a placeholder.
+Each entry below is either still open or closed with the date it was settled.
+
+- **INS `GetData` response schema: resolved 2026-08-03.** The portal itself publishes the
+  request schema at `http://dataportal.ins.tn/en/Api`, pointed to by page 79 of the user
+  guide. Twelve guessed payloads had failed before that, and they failed *structurally*: the
+  portal answers anything it does not understand with an identical 63-byte document, so
+  there was no signal to iterate against. `GetStructure` (78 cubes) and `GetData` are both
+  mapped; `get_ins_observations` ships.
+- **Interior portal dataset detail-page URL pattern: settled** when `tn-interieur-mcp` was
+  built (M5, #33). A dataset's page is `https://opendata.interieur.gov.tn/fr/catalog/<slug>`,
+  or `/ar/catalog/<slug>` for the datasets whose French page is a placeholder.
   `get_interior_dataset` reads it and returns it as `source_page`, and `interieur_live.rs`
-  (11 tests) reads real pages when it is run. The last recorded run, on 2026-12-11, passed all 11. This
-  bullet stayed open for four months after the answer was in the code (ISS-11).
-- ~~Whether transport's Keycloak protects any non-public action; only anonymous reads were
-  tested.~~ **Probed 2026-08-06.** The question as written cannot be settled without
-  credentials, so it was replaced with the one that matters: *does it withhold anything
-  from the tools this project ships?* No.
+  (11 tests) reads real pages when it is run. The last recorded run, on 2026-12-11, passed
+  all 11 (ISS-11).
+- **Whether transport's Keycloak protects any non-public action: probed 2026-08-06.** The
+  question as first asked cannot be settled without credentials, so it was replaced with the
+  one that matters: *does it withhold anything from the tools this project ships?* No.
 
   | Portal | `user_list` | `package_search` count | `package_list` |
   |---|---|---|---|
@@ -626,57 +666,54 @@ gate**: they would produce false failures.
 
   Anonymous callers see all 136 transport datasets (`package_search` and `package_list`
   agree), and every Action API endpoint the tools use answers 200. Privileged endpoints are
-  gated, and agridata gates them identically **without** Keycloak, so this is CKAN's own
-  authorisation rather than anything the extension adds. Whether *private* datasets exist
-  beyond the 136 remains unknowable without an account; that is now a permanent statement
-  rather than an open question.
-- Whether CKAN `resource_id` values are stable across xloader re-runs. If they are not,
-  committed resource maps will drift silently. The `portal-drift` workflow (weekly when
+  restricted, and agridata restricts them identically **without** Keycloak, so this is CKAN's own
+  authorisation and not something the extension adds. Whether *private* datasets exist
+  beyond the 136 remains unknowable without an account; that is a permanent statement, not
+  an open question.
+- **Whether CKAN `resource_id` values are stable across xloader re-runs: open.** If they are
+  not, committed resource maps will drift silently. The `portal-drift` workflow (weekly when
   it runs) runs `resource_map_live` against the 14 pinned ids (9 on openculture, 5 on
   transport) and reports rather than gates.
 
-  **Checked 2026-08-06: the series held zero runs**, because Actions had stopped assigning
-  runners (#45). **Checked 2026-12-07: it has run every Monday since 2026-10-05**, nine runs
+  Checked 2026-08-06: the series held zero runs, because Actions had stopped assigning
+  runners (#45). Checked 2026-12-07: it has run every Monday since 2026-10-05, nine runs
   to 2026-11-30, each on a real runner (37315530107 to 46479430064). What they show is not
   stability yet: the openculture map validated intact (9 of 9 on 2026-11-23), and the
   transport map has been unverifiable since 2026-10-12, because that host resets the
   connection from GitHub's runners (#66). The workflow's report also listed openculture as
   unreachable on most of those runs, which was a false positive of its own regex (CI-04 in
   #69).
-- ~~Rate limits and CORS policy on all portals: not probed.~~ **Measured 2026-08-06**,
-  two runs, `fixtures/portals/characterisation-2026-08-06.json`. Four of six portals
-  answered and all four served 24 concurrent requests without refusing; one rate rose
-  (`catalog.data.gov.tn`, 5 → 10 rps) and three were left where they were for reasons
-  recorded in `tn_http::RateProfile::for_host`. **CORS:** `dataportal.ins.tn` declares
+- **Rate limits and CORS policy on all portals: measured 2026-08-06**, two runs,
+  `fixtures/portals/characterisation-2026-08-06.json`. Four of six portals answered and all
+  four served 24 concurrent requests without refusing; one rate rose (`catalog.data.gov.tn`,
+  5 → 10 rps) and three were left where they were for reasons recorded in
+  `tn_http::RateProfile::for_host`. **CORS:** `dataportal.ins.tn` declares
   `access-control-allow-origin: *`; the other three declare nothing. **No portal in this
-  family declares a `RateLimit-*` header**, which is worth recording once so nobody looks again.
+  family declares a `RateLimit-*` header.**
 
-  **Completed 2026-08-15**, `fixtures/portals/characterisation-2026-08-15.json`: the two
-  portals that run left unmeasured were measured, and **all six now carry evidence**. Both
-  climbed the whole ladder to 24 concurrent requests without refusing anything. Neither rate
-  rose: see below for why, and `tn_http::RateProfile::for_host` for the reasoning beside
-  each number.
+  Completed 2026-08-15, `fixtures/portals/characterisation-2026-08-15.json`: the two
+  portals left unmeasured were measured, and **all six now carry evidence**. Both climbed
+  the whole ladder to 24 concurrent requests without refusing anything. Neither rate rose:
+  see below for why, and `tn_http::RateProfile::for_host` for the reasoning beside each
+  number.
 
 ### RESOLVED 2026-08-15 — two portals were never unreachable
 
-This section used to read *"Two portals do not answer from GitHub's network"*, and said
-`catalog.agridata.tn` and `catalogue-data.transport.tn` had **refused the connection at
-concurrency 1** on both characterisation runs and on the weekly drift run, five retry
-attempts each, while answering `curl` from another network the same day. It concluded that
-the path between GitHub runners and those hosts was at fault.
-
-Every part of that is wrong except the symptom. Neither portal refused anything. **This
-client refused their certificates**, and nothing in the stack could tell the difference:
+Two portals, `catalog.agridata.tn` and `catalogue-data.transport.tn`, appeared not to answer
+from GitHub's network. They had **refused the connection at concurrency 1** on both
+characterisation runs and on the weekly drift run, five retry attempts each, while answering
+`curl` from another network the same day. Neither portal refused anything. **This client
+refused their certificates**, and nothing in the stack could tell the difference:
 `HttpError` had a single variant for every pre-response failure, and the harness collapsed
-it further to `Outcome::Transport`, rendered as "connection failed". The retries were the
-same mistake compounding: a rejected certificate cannot succeed on a retry, so five
-attempts went to a public service on every call for nothing.
+it further to `Outcome::Transport`, rendered as "connection failed". The retries compounded
+the mistake: a rejected certificate cannot succeed on a retry, so five attempts went to a
+public service on every call for nothing.
 
 The cause is a Name Constraints extension on `TunTrust Services CA`, marked critical,
 carrying a `directoryName` permitted subtree. `rustls-webpki` rejects any chain that
-constrains a directoryName. That is deliberate, since RFC 5280 §4.2.1.10 requires a verifier to
-either process a critical constraint or reject the certificate, and it has not implemented
-that name form. curl and OpenSSL evaluate it and accept.
+constrains a directoryName. That is deliberate, since RFC 5280 §4.2.1.10 requires a verifier
+to either process a critical constraint or reject the certificate, and it has not
+implemented that name form. curl and OpenSSL evaluate it and accept.
 
 **The fix.** `TlsProfile::TunTrust` anchors the affected hosts at the vendored CA
 (`crates/tn-http/assets/tuntrust-services-ca.pem`) with the constraint set reduced to what
@@ -684,7 +721,7 @@ the verifier can evaluate: the `DNS:tn` permitted subtree and both IP exclusions
 and enforced; only the `directoryName` subtree is dropped. For those hosts that anchor
 is the *only* one trusted, which is narrower than the default store, not wider.
 
-**It was not two hosts, it was three.** On 2026-08-16 a new live test
+**Three hosts are affected, not two.** On 2026-08-16 a new live test
 (`crates/tn-http/tests/live_resource_host_tls.rs`) pointed a verifying client at the
 resource-download hosts for the first time, and `www.marchespublics.gov.tn`, a host the
 national catalog serves dataset files from, failed with `CertificateRejected`. Its issuer
@@ -694,22 +731,21 @@ was confirmed against the peer's own certificate before anything changed: leaf
 days longer than the portals did purely because nobody had ever fetched from it. With
 `TlsProfile::TunTrust` it verifies and returns 91,155 bytes.
 
-The lesson generalises past this host: TunTrust is Tunisia's national CA, so the set of
-affected hosts is "whichever ones get exercised", not a fixed pair. Treat any new
-`.gov.tn` download host as a candidate until a verifying client has fetched from
-it.
+The set of affected hosts is not a fixed pair. TunTrust is Tunisia's national CA, so it is
+whichever hosts get exercised. Treat any new `.gov.tn` download host as a candidate until a
+verifying client has fetched from it.
 
 Vendoring the certificate as an ordinary extra root, the fix that works for
 `catalog.data.gov.tn`, does **not** work here: webpki applies a trust anchor's own
-constraints exactly as it applies an intermediate's. Measured four ways before the
+constraints exactly as it applies an intermediate's. This was measured four ways before the
 workaround was written.
 
-**What now works from any network:** both portals verify and answer. The live suites for
+**What works from any network:** both portals verify and answer. The live suites for
 agridata (`climate_live`, 5 tests) and transport (`transport_live`, 5 tests) pass, and the
 weekly drift job can validate transport's five pinned resource ids.
 
-**And both have now been characterised**, on 2026-08-15, the same day, once the trust
-decision was fixed. Each climbed the full ladder to concurrency 24 without one refusal:
+Both portals were then characterised on 2026-08-15, the same day, once the trust decision
+was fixed. Each climbed the full ladder to concurrency 24 without one refusal:
 
 | Portal | Baseline p50/p95 | c=1 p50 | c=24 p50 | Halt |
 |---|---|---|---|---|
@@ -726,38 +762,37 @@ fix from a recorded copy of agridata's own chain, with no network at all.
 
 ### A measurement that measured this project's own limiter
 
-Recorded because it nearly went into a fixture. A first pass at the concurrency ladder was
-written as a throwaway test using `PortalClient::for_host`, with `requests_per_second: 50`
-passed in to keep the limiter out of the way. `for_host` **overwrites** the rate from
-`RateProfile::for_host`, so the client ran at the configured 5 rps with a burst of 10,
-and the resulting curve looked like a portal with a serialising backend: p95 rising almost
-exactly linearly with concurrency (171 → 343 → 502 → 811ms), p50 flat.
+A first pass at the concurrency ladder was written as a throwaway test using
+`PortalClient::for_host`, with `requests_per_second: 50` passed in to keep the limiter out of
+the way. `for_host` **overwrites** the rate from `RateProfile::for_host`, so the client ran
+at the configured 5 rps with a burst of 10, and the resulting curve looked like a portal
+with a serialising backend: p95 rising almost exactly linearly with concurrency
+(171 → 343 → 502 → 811ms), p50 flat.
 
 That is the limiter's own shape. Ten requests pass on the burst allowance and the rest wait
 200ms each. A control against `catalog.data.gov.tn` looked flat only because its burst is
 20 and a rung is 20 requests, so no request ever waited.
 
 The real harness uses `PortalClient::with_profile` for exactly this reason, and says so at
-`measuring_client`. The lesson generalises past this one function: a harness that measures a
-system **through** that system's own governor measures the governor. Re-run properly, both
-portals were flat to 24.
+`measuring_client`. A harness that measures a system **through** that system's own governor
+measures the governor. Run properly, both portals were flat to 24.
 
 ### `catalog.data.gov.tn` stalled at concurrency 24 on 2026-08-15
 
-Noted as an open observation, not a resolved one. Run as the control for the above, it was
-flat to concurrency 16 (p50 167 → 292ms) and then stalled at 24: **p50 15,189ms, with all
+This observation is open. Run as the control for the measurement above, the portal was flat
+to concurrency 16 (p50 167 → 292ms) and then stalled at 24: **p50 15,189ms, with all
 twenty requests still answered**. Two runner runs on 2026-08-06 saw no knee at 24 at all.
 
 It is not the network: agridata and transport climbed to 24 flat through the same proxy
 minutes later. Whether it is load on the day, a connection limit on the portal, or something
 about the pinned-chain path is unknown; one observation is not a diagnosis. Its 10 rps is
-unaffected either way, sitting below the 16 it held even then. Worth re-checking on the next
-run rather than acting on now.
+unaffected either way, sitting below the 16 it held even then. Re-check it on the next run
+rather than acting on it now.
 
 ## Protocol limitations
 
-Dynamic tool registration should not be treated as universally reliable across clients.
-Keep the bundled tool surface curated and static.
+Dynamic tool registration is not reliable across clients, so the bundled tool surface stays
+curated and static.
 
 What is not proven against the MCP specification (revision `2026-07-28`) is listed in
 [STANDARDS.md](STANDARDS.md#not-proven-or-not-done). In short: OAuth and the tasks extension
@@ -767,10 +802,11 @@ fixture are not validated against their output schemas.
 
 Requests to the portals do not ask for compressed answers. A cold `search_ins_indicators`
 downloads 236 KB of uncompressed XML for the indicator dimension. Asking for gzip needs a new
-crate and a review of the decompression ratio on the download path; the measured figures are in
-[PERFORMANCE.md](PERFORMANCE.md#what-was-examined-and-left-as-it-is).
+crate and a review of the decompression ratio on the download path; the measured figures are
+in [PERFORMANCE.md](PERFORMANCE.md#what-was-examined-and-left-as-it-is).
 
 ## Operational consequence
 
-Treat uncertain servers as conditional until verified. Prefer fail-closed behaviour over
-guessing, and surface upstream drift as an explicit warning rather than an empty result.
+Treat a server whose portal is uncertain as conditional until it is verified. The servers
+fail closed instead of guessing, and surface upstream drift as an explicit warning rather
+than an empty result.
