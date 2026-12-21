@@ -30,6 +30,8 @@ fn declared() -> BTreeSet<String> {
         .into_iter()
         .chain(tn_ckan_server::climate_field_inventory())
         .chain(tn_ckan_server::taxi_field_inventory())
+        .chain(tn_ckan_server::row_field_inventory())
+        .chain(tn_html_crawl::environnement_field_inventory())
         .chain(tn_html_crawl::interior_field_inventory())
         .chain(tn_ins_client::ins_field_inventory())
         .map(|(tool, path, class)| format!("{tool} {path} {}", class.as_str()))
@@ -65,4 +67,111 @@ async fn every_inventoried_tool_exists_and_no_field_is_called_source_or_inferred
         );
     }
     assert_eq!(FieldClass::Source.as_str(), "source");
+}
+
+/// The inventory lines of one tool, as `(path, class)`.
+fn lines_of(tool: &str) -> Vec<(String, String)> {
+    inventory()
+        .into_iter()
+        .filter_map(|line| {
+            let mut parts = line.split(' ');
+            if parts.next()? != tool {
+                return None;
+            }
+            Some((parts.next()?.to_owned(), parts.next()?.to_owned()))
+        })
+        .collect()
+}
+
+fn declares(tool: &str, expected: &[(&str, &str)]) {
+    let got = lines_of(tool);
+    for (path, class) in expected {
+        assert!(
+            got.iter().any(|(p, c)| p == path && c == class),
+            "{tool} does not declare {path} as {class}: {got:?}"
+        );
+    }
+}
+
+/// #184: a column's type is computed here from its cells, and ADR-0001 has no `inferred`
+/// class, so the boundary rule's `calculated` is the declaration.
+#[test]
+fn read_tabular_resource_declares_the_inferred_column_type_and_the_value_state_counts() {
+    declares(
+        "read_tabular_resource",
+        &[
+            ("columns[].inferred_type", "calculated"),
+            ("columns[].value_states", "calculated"),
+        ],
+    );
+}
+
+#[test]
+fn query_tabular_dataset_declares_the_value_state_counts() {
+    declares(
+        "query_tabular_dataset",
+        &[("columns[].value_states", "calculated")],
+    );
+    assert!(
+        !lines_of("query_tabular_dataset")
+            .iter()
+            .any(|(p, _)| p.contains("datastore_type")),
+        "datastore_type is the portal's own word for the type"
+    );
+}
+
+#[test]
+fn read_environment_inventory_declares_the_inferred_column_types() {
+    declares(
+        "read_environment_inventory",
+        &[("column_types", "calculated")],
+    );
+}
+
+#[test]
+fn list_climate_stations_declares_the_station_join_and_its_grouped_vocabulary() {
+    declares(
+        "list_climate_stations",
+        &[
+            ("stations[]", "merged"),
+            ("stations[].measurements[]", "calculated"),
+        ],
+    );
+}
+
+#[test]
+fn get_climate_observations_declares_what_it_computes_from_the_rows_read() {
+    declares(
+        "get_climate_observations",
+        &[
+            ("measurements", "calculated"),
+            ("oldest_observation_read", "calculated"),
+            ("window_start_reached", "calculated"),
+            ("value_states", "calculated"),
+        ],
+    );
+}
+
+#[test]
+fn get_ins_observations_declares_its_grouped_and_stratified_series() {
+    declares(
+        "get_ins_observations",
+        &[
+            ("series[]", "calculated"),
+            ("series[].attribution", "transformed"),
+            ("stratified_by[]", "calculated"),
+        ],
+    );
+}
+
+#[test]
+fn find_taxi_lines_declares_the_lines_it_puts_together() {
+    declares(
+        "find_taxi_lines",
+        &[
+            ("lines[]", "merged"),
+            ("lines[].governorate", "calculated"),
+            ("lines[].match_kind", "calculated"),
+        ],
+    );
 }

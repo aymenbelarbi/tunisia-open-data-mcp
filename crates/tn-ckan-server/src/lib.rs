@@ -89,6 +89,7 @@ pub use registry::{
 pub use resource_map::{
     MapError, MappedResource, ResourceHealth, ResourceMap, Validation, validate,
 };
+pub use rows::derived_field_inventory as row_field_inventory;
 pub use rows::{
     Downloads, HeldPdf, ParsedFile, PdfArgs, PdfResult, QueryArgs, QueryColumn, QueryOutcome,
     QueryResult, ReadArgs, TabularColumn, TabularResult, parsed_file_cache, pdf_file_cache,

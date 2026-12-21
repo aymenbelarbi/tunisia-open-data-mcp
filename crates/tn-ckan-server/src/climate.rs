@@ -242,20 +242,72 @@ pub struct Stations {
     pub matched: usize,
 }
 
-/// The fields of a climate observation answer that are not the portal's own text (#233): the
-/// reading is parsed from the text the portal wrote, which `raw_value` keeps.
-pub(crate) const OBSERVATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[(
-    "observations[].value",
-    tn_mcp_common::FieldClass::Transformed,
-)];
+/// The fields of a climate observation answer that are not the portal's own text (#233, #184):
+/// the reading is parsed from the text the portal wrote, which `raw_value` keeps; the distinct
+/// measurement names, the oldest date read and whether the window start was reached are
+/// computed here from the rows read. `observed_at`, `measurement`, `unit` and `raw_value` are
+/// the portal's own cells, from one station's DataStore resource.
+pub(crate) const OBSERVATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    (
+        "observations[].value",
+        tn_mcp_common::FieldClass::Transformed,
+    ),
+    ("measurements", tn_mcp_common::FieldClass::Calculated),
+    (
+        "oldest_observation_read",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+    (
+        "window_start_reached",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+];
 
-/// The derived fields the climate tool declares, for the conformance inventory.
+/// As [`OBSERVATION_FIELD_CLASSES`], when the answer carries the per-column value-state counts
+/// of #358, which are computed here from the returned readings.
+pub(crate) const OBSERVATION_FIELD_CLASSES_WITH_STATES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    (
+        "observations[].value",
+        tn_mcp_common::FieldClass::Transformed,
+    ),
+    ("measurements", tn_mcp_common::FieldClass::Calculated),
+    (
+        "oldest_observation_read",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+    (
+        "window_start_reached",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+    ("value_states", tn_mcp_common::FieldClass::Calculated),
+];
+
+/// The fields of the station list that are not one dataset's own values (#184): each station
+/// joins the catalogue record (title, organisation, count) with the vocabulary read from its
+/// DataStore rows, and the vocabulary groups the distinct name and unit pairs by name here.
+/// The names and units themselves are the portal's.
+pub(crate) const STATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    ("stations[]", tn_mcp_common::FieldClass::Merged),
+    (
+        "stations[].measurements[]",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+    (
+        "stations[].measurements[].unit_not_stated",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+];
+
+/// The derived fields the climate tools declare, for the conformance inventory.
 #[must_use]
 pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, tn_mcp_common::FieldClass)> {
-    OBSERVATION_FIELD_CLASSES
+    let observations = OBSERVATION_FIELD_CLASSES_WITH_STATES
         .iter()
-        .map(|(path, class)| ("get_climate_observations", *path, *class))
-        .collect()
+        .map(|(path, class)| ("get_climate_observations", *path, *class));
+    let stations = STATION_FIELD_CLASSES
+        .iter()
+        .map(|(path, class)| ("list_climate_stations", *path, *class));
+    observations.chain(stations).collect()
 }
 
 /// One reading.
@@ -273,6 +325,9 @@ pub struct Observation {
     pub value: f64,
     /// The reading exactly as the portal wrote it, beside the parsed `value`.
     pub raw_value: String,
+    /// The state of the `unite` cell this reading came from, for the per-column summary.
+    #[serde(skip)]
+    unit_state: Option<tn_mcp_common::value_state::ValueState>,
 }
 
 /// What `get_climate_observations` returns.
@@ -310,6 +365,11 @@ pub struct Observations {
     /// carries a `window_not_reached` caveat.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub window_start_reached: Option<bool>,
+    /// For each returned field whose source cells were null, blank or an unexplained marker
+    /// such as `n/a`, how many of the returned readings were in each state. Today only
+    /// `unit` can be. Absent when none was. Never a tag on a reading.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value_states: Option<tn_mcp_common::value_state::ValueStatesByColumn>,
 }
 
 /// The oldest `Date` among rows, as the portal wrote it, compared as dates.
@@ -433,6 +493,13 @@ fn observation_from_row(
         unit,
         value,
         raw_value: raw,
+        unit_state: match row.get("unite") {
+            Some(serde_json::Value::String(cell)) => {
+                tn_mcp_common::value_state::classify_text(&clean.text(cell))
+            }
+            Some(other) => tn_mcp_common::value_state::classify_json(other),
+            None => None,
+        },
     })
 }
 
@@ -750,7 +817,8 @@ pub async fn list_stations(
     // Merged from several resources, so derived (#179).
     let mut result = PortalId::Agridata
         .envelope_aged(Stations { stations, matched }, age)
-        .derived();
+        .derived()
+        .with_field_classes(STATION_FIELD_CLASSES);
     result = with_text_caveats(result, &clean);
     // Free text that found nothing: say which language to try next (ADR-0003, #360).
     if matched == 0
@@ -1101,6 +1169,16 @@ pub async fn observations(
     let offset = args.offset.unwrap_or(0) as usize;
     let (truncated, next_offset) = tn_mcp_common::page(&mut readings, offset, limit)?;
 
+    let value_states = {
+        let mut unit = tn_mcp_common::value_state::ValueStateCounts::default();
+        for reading in &readings {
+            unit.record(reading.unit_state);
+        }
+        let mut by_column = tn_mcp_common::value_state::ValueStatesByColumn::default();
+        by_column.insert("unit", unit);
+        by_column.present()
+    };
+
     let present: Vec<String> = readings
         .iter()
         .map(|o| o.measurement.clone())
@@ -1124,6 +1202,7 @@ pub async fn observations(
             unreadable_dates,
             oldest_observation_read: oldest_clean.clone(),
             window_start_reached,
+            value_states,
         },
         PortalId::Agridata.as_str(),
         crate::catalog::record_call(
@@ -1134,7 +1213,12 @@ pub async fn observations(
         ),
         tn_cache::Clock::now_unix(&tn_cache::SystemClock),
     );
-    result = with_text_caveats(result, &clean).with_field_classes(OBSERVATION_FIELD_CLASSES);
+    let declared = if result.data.value_states.is_some() {
+        OBSERVATION_FIELD_CLASSES_WITH_STATES
+    } else {
+        OBSERVATION_FIELD_CLASSES
+    };
+    result = with_text_caveats(result, &clean).with_field_classes(declared);
 
     // An empty result for a name the station does not use is the case that used
     // to be reported as a confident success. Say both halves: nothing came
@@ -1818,6 +1902,26 @@ mod tests {
         assert_eq!(observation.unit.as_deref(), Some("°C"));
         assert!((observation.value - 19.3).abs() < f64::EPSILON);
         assert_eq!(observation.observed_at, "2026-08-02 00:00:00");
+    }
+
+    /// #358: the state of the unit cell is read from the cell, and a reading with a unit has
+    /// none. The rows are built here; no recorded climate row has a blank unit.
+    #[test]
+    fn a_blank_or_marked_unit_cell_is_in_a_state_and_a_unit_is_not() {
+        use tn_mcp_common::value_state::ValueState;
+        for (cell, state) in [
+            (serde_json::Value::Null, Some(ValueState::Missing)),
+            (serde_json::Value::from(""), Some(ValueState::Empty)),
+            (serde_json::Value::from("n/a"), Some(ValueState::Unknown)),
+            (serde_json::Value::from("°C"), None),
+        ] {
+            let mut r = real_row();
+            r.insert("unite".to_owned(), cell.clone());
+            let o = observation_from_row(&r).expect("a reading");
+            assert_eq!(o.unit_state, state, "{cell}");
+        }
+        let json = serde_json::to_string(&observation_from_row(&real_row())).unwrap_or_default();
+        assert!(!json.contains("state"), "a per-cell tag: {json}");
     }
 
     /// #233: the reading is parsed with the shared grammar and the text stays beside it.
