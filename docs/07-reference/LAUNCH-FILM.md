@@ -146,16 +146,32 @@ python3 capture/build_demo_data.py /tmp/replies data
 
 ## How the README shows it
 
-The README shows the cover as a picture that links to the film file in the repository. It
-stands between two `launch-film` markers, after the positioning line and before the quick
-links.
+The README shows the cover as a picture between two `launch-film` markers, after the
+positioning line and before the quick links. Selecting the cover opens the film in the
+browser's own player.
 
-GitHub's documentation says an MP4 of up to 10 MB can be attached to an issue, a pull request
-or a comment in the browser, and recommends H.264; the film is 6.6 MB of H.264. An attached
-file gets an address under `github.com/user-attachments/`, and a README that carries such an
-address on a line of its own is reported to show a player. That was not tried here: it takes a
-browser signed in to GitHub, which the session that made the film did not have. It is item
-OA-44 of the [owner page](../01-program/OWNER-ACTIONS.md).
+The cover links to a copy of the committed file that the jsDelivr CDN serves from this
+repository, pinned to the commit that put the film on `main`:
+
+```text
+https://cdn.jsdelivr.net/gh/aymenbelarbi/tunisia-open-data-mcp@5e47778cbbeefe0c8e0a2f842ab7cd36f2a4303a/docs/assets/launch/tunisia-open-data-mcp-launch.mp4
+```
+
+jsDelivr mirrors the files of public GitHub repositories, so nothing was uploaded to it. A
+link to the file's own page on GitHub would not play the film. On 2026-12-21 that page said
+the file was too big to show and offered it as a download, and GitHub's raw address sent it
+as a download as well.
+
+The film does not play inside the README. GitHub's documentation says an MP4 of up to 10 MB
+can be attached to an issue, a pull request or a comment in the browser, and recommends
+H.264; the film is 6.6 MB of H.264. An attached file gets an address under
+`github.com/user-attachments/`, and a README that carries such an address on a line of its
+own is reported to show a player. That was not tried here: it takes a browser signed in to
+GitHub, which the session that made the film did not have. It is item OA-44 of the
+[owner page](../01-program/OWNER-ACTIONS.md).
+
+The CDN belongs to a third party. If it stops serving the file, the cover still shows and its
+link fails; the film stays in the repository under [The files](#the-files).
 
 The archive README carries no film. `scripts/readme-for-archive.sh` drops what stands between
 the markers, because an archive holds neither the film nor its cover, and the test
@@ -177,9 +193,19 @@ Checked on 2026-12-21:
 - The score was generated again from this folder and matched the delivered one byte for byte.
 - The capture scripts were run again at 20:38 UTC. Of the 167 values they produce, 163 matched
   the film's data. The 4 that differed were the times of the calls.
+- The address the cover links to answered with the type `video/mp4`, accepted a request for a
+  byte range, and served the committed file byte for byte.
+- A headless Chromium 158 opened that address the way a click on the cover does. Its player
+  loaded the film as 56 seconds of 1920×1080 video and played it: the position moved from
+  3.5 to 6.5 seconds in three seconds, and a screenshot showed the announcement frame.
+- The README was read back from GitHub on `main`: the title, the positioning line, the cover,
+  the quick links and the description, in that order.
 
 Not checked:
 
 - Nobody listened to the score. Its loudness and its peak were measured.
-- The film was not watched playing, in a browser or on a phone. It was reviewed as stills.
+- No person watched the film play from start to end, in a browser or on a phone. It was
+  reviewed as stills, and a browser with no one watching played three seconds of it.
+- The cover was not selected on GitHub's own page, which the session that made the film
+  cannot open. The link it carries was opened directly.
 - Nobody outside the session that made it reviewed it.

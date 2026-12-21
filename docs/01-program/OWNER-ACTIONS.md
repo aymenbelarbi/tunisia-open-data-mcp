@@ -170,9 +170,11 @@ From #189.
 ### OA-44 Upload the launch film to GitHub so the README plays it
 
 Upload `docs/assets/launch/tunisia-open-data-mcp-launch.mp4` to GitHub from a browser, so
-that the README can show a player in place of the linked cover. GitHub's documentation says
-an MP4 of up to 10 MB can be attached to an issue, a pull request or a comment in the
-browser; the film is 6.6 MB. The agent's session has no browser signed in to GitHub.
+that the README can show a player in place of the linked cover. Until then the cover opens
+the film in the browser's own player, from a copy of the committed file on a third-party
+CDN. GitHub's documentation says an MP4 of up to 10 MB can be attached to an issue, a pull
+request or a comment in the browser; the film is 6.6 MB. The agent's session has no browser
+signed in to GitHub.
 
 1. Open any issue of the repository and drag the MP4 into the comment box. GitHub replaces
    it with an address under `github.com/user-attachments/`. Copy the address; the comment

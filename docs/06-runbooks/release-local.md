@@ -193,12 +193,15 @@ while read -r version formerly date commit; do
   sleep 1
 done
 git push origin --tags
-gh release create v1.0.0 --title v1.0.0 --notes-file dist/release-1.0.0/release-notes.md \
+gh release create v1.0.0 --verify-tag --title v1.0.0 --notes-file dist/release-1.0.0/release-notes.md \
   dist/release-1.0.0/archives/*.tar.gz dist/release-1.0.0/archives/*.sha256 \
   dist/release-1.0.0/archives/*.mcpb \
   dist/release-1.0.0/archives/SHA256SUMS dist/release-1.0.0/sbom/*.cdx.json \
   dist/release-1.0.0/release-manifest.txt dist/release-1.0.0/release-notes-full.md
 ```
+
+`--verify-tag` stops `gh release create` when the tag is not on GitHub yet. Without it the
+command creates the tag itself, on the head of the default branch.
 
 A later version is tagged alone, on the commit its manifest names, and its release page is
 created the same way:
