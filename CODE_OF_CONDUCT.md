@@ -47,12 +47,12 @@ are obligated to respect the privacy and security of the reporter.
 
 Maintainers will follow these guidelines in determining consequences:
 
-1. **Correction** — a private written warning, with clarity about why the behaviour was
+1. Correction: a private written warning, with clarity about why the behaviour was
    inappropriate.
-2. **Warning** — a warning with consequences for continued behaviour, including a period of
+2. Warning: a warning with consequences for continued behaviour, including a period of
    no interaction with those involved.
-3. **Temporary ban** — a temporary ban from any sort of public interaction with the project.
-4. **Permanent ban** — a permanent ban from public interaction with the project.
+3. Temporary ban: a temporary ban from any sort of public interaction with the project.
+4. Permanent ban: a permanent ban from public interaction with the project.
 
 ## Attribution
 

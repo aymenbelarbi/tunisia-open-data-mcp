@@ -251,10 +251,10 @@ the parser's failures on hostile files are aborts, not errors: a 1 MB PDF asked 
 1 GiB, a form that draws itself overflowed the stack, and four megabytes of empty arrays
 became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
 
-- **Streams that expand past 256 MB** (`IngestLimits::max_uncompressed_bytes`), counted on the
+- Streams that expand past 256 MB (`IngestLimits::max_uncompressed_bytes`), counted on the
   raw bytes before lopdf inflates anything: every stage of a filter chain, what a PNG
   predictor hands the next stage, and each page's contents once per time the page lists them.
-- **Objects that would take more than 1 GiB once parsed** (`IngestLimits::max_parsed_bytes`).
+- Objects that would take more than 1 GiB once parsed (`IngestLimits::max_parsed_bytes`).
   lopdf holds about 120 bytes for a number, 210 for a dictionary entry and over 600 for an
   empty array, so the scan charges every object a cross-reference entry points to at those
   costs, every entry of an object stream's index, and every cross-reference entry. A table
@@ -262,20 +262,20 @@ became 1.2 GB once parsed. What is refused, each as `budget_exceeded`:
   it that many times. Real documents take ten to sixty times their size: measured on
   2026-12-07, a 2.6 MB catalog report 152 MB and the 22 MB PDF specification 268 MB, which
   the charge over-states by a fifth to a quarter.
-- **Recursion without a bottom**: a page tree or form that loops, forms nested more than 32
+- Recursion without a bottom: a page tree or form that loops, forms nested more than 32
   deep, a chain of stream lengths that loops or runs more than 16 deep (`/Length 12 0 R`,
   where object 12 is a stream whose length is another object), and a font's character map
   or Type 1 program nested more than 64 deep. Each would recurse until the stack overflowed.
-- **A character map whose ranges span more than 262,144 codes.** The font parser writes out
+- A character map whose ranges span more than 262,144 codes: the font parser writes out
   every code of a range, so `<00000000> <FFFFFFFF>` is four billion map entries. Four full
   two-byte ranges fit.
-- **A character map that writes more than 512 bytes for one code.** The parser writes a
+- A character map that writes more than 512 bytes for one code: the parser writes a
   code's text out again for every glyph drawn with it; real maps write one to four UTF-16
   units (a ligature, an accented letter). Below that, a page's text still stops at the cell
   cap (32 KiB), marked `[… page truncated]`.
-- **A file whose structure costs more to check than the file is long**, eight times over:
+- A file whose structure costs more to check than the file is long, eight times over:
   the scan's own reading, the bytes each decoder consumes included, is capped.
-- **An encrypted PDF that has a cross-reference stream or an object stream.** lopdf decrypts
+- An encrypted PDF that has a cross-reference stream or an object stream: lopdf decrypts
   it while loading it and inflates its object streams in the same step, and the bytes are
   ciphertext until then, so there is no point at which a size can be checked. Whether a file
   has one is read from its dictionaries, not from offsets, which a file can disguise. Encrypted
@@ -358,13 +358,13 @@ filed as, French, Arabic and the catalogue's own spellings: Béja's datasets are
 One definition serves the three readers (`tn_tabular::IngestLimits`, default 100,000 rows,
 512 columns, 32768 bytes a cell):
 
-- **Columns** are counted from column A (the first field of a CSV). A cell in column 513 or
+- Columns are counted from column A (the first field of a CSV). A cell in column 513 or
   later is dropped and `dropped_columns` is set, whatever the file's first used column is.
   Fields that are blank past the cap are not data and set nothing.
-- **Rows** are counted as positions from the first row that holds anything, so a blank row
+- Rows are counted as positions from the first row that holds anything, so a blank row
   between two rows of data costs one of the 100,000. Leading blank rows cost nothing. A CSV
   has no blank rows to count: its blank lines are not records.
-- **Text** is cut at 32768 bytes a cell and the cut cells are counted, in a workbook as in a CSV,
+- Text is cut at 32768 bytes a cell and the cut cells are counted, in a workbook as in a CSV,
   and named in a `partial_coverage` caveat; a workbook sheet is also charged against the 256 MB
   text budget.
 - A sheet whose data lies **only** past the column cap is a cut sheet, not an empty one: it is
@@ -401,11 +401,11 @@ XLSX is streamed, so the cap applies per sheet and after the row and column caps
 past column 512, or more than 100,002 rows below the first occupied row seen, is dropped and
 reported, not spanned. Two more XLSX limits close what the cell count does not:
 
-- **The text a sheet keeps is charged against the 256 MB byte budget.** A cell that names a
+- The text a sheet keeps is charged against the 256 MB byte budget. A cell that names a
   shared string costs about 22 bytes in the file whatever the string's length, so one long
   string named by every cell multiplies. Past the budget the sheet is refused as
   `budget_exceeded`.
-- **The style table is measured before the workbook opens.** calamine copies each style's
+- The style table is measured before the workbook opens. calamine copies each style's
   number format, font, fill and border into it when it opens the file. A table whose style
   count times its longest value would pass the budget is refused, unopened. Excel's own
   limits (a format code of 255 characters, 64,000 styles) are far inside it.
@@ -450,10 +450,10 @@ failure contacting catalogue-data.transport.tn after 5 attempt(s)* (#66). Probed
 this project's development network on **2026-12-11**
 ([`RECON-2026-08.md`](../07-reference/RECON-2026-08.md), MCP-04, *2026-12-11*):
 
-- **443** accepts the connection through the proxy and resets it after the TLS ClientHello,
+- 443 accepts the connection through the proxy and resets it after the TLS ClientHello,
   with the portal's own server name, with another (`www.transport.tn`), and with none. So it
   is not a filter on this one name.
-- **80** does not accept a connection: the proxy answers 503 *upstream connect error …
+- 80 does not accept a connection: the proxy answers 503 *upstream connect error …
   connection timeout*.
 - `www.transport.tn`, on another address in the same network, answers 200 over HTTPS.
 
@@ -543,7 +543,7 @@ shape rather than from a run that got through. Was issue #62.
 Findings about the portals themselves, not about this client. Recorded because a maintainer
 should know them before pointing new code at these hosts.
 
-- **`www.openculture.gov.tn` answers `user_list` anonymously.** Measured 2026-08-06:
+- `www.openculture.gov.tn` answers `user_list` anonymously. Measured 2026-08-06:
   `GET /api/3/action/user_list` returns HTTP **200** there, where the same call returns
   **403** on transport and agridata. No tool in this family calls that endpoint and none
   should; the contents were deliberately not retrieved, so nothing is recorded here about
@@ -553,7 +553,7 @@ should know them before pointing new code at these hosts.
   then, treat openculture as a portal that may expose more than it means to: it is also
   the one serving no HTTPS at all, so anything it returns crosses the network in the clear.
 
-- **`catalog.data.gov.tn` sits behind a web firewall that blocks some searches.** On
+- `catalog.data.gov.tn` sits behind a web firewall that blocks some searches. On
   2026-12-11 it answered `fq=spatial_geoName:("Sfax" OR "Safaqis")` with HTTP 500 and a
   "Web Page Blocked … Attack ID: 20000008" page, while the same two names in the other
   order passed: a signature on the request's text, most likely for SQL injection. Tools
