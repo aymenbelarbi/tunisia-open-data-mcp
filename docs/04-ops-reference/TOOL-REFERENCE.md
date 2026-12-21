@@ -1,17 +1,20 @@
 # Tool reference
 
-What each tool does, the arguments it takes, and what every answer carries.
+This page says what each tool does, which arguments it takes and what every answer carries.
+It is for a user who wants to check that the assistant picked the right tool, and for a
+developer who writes client code that reads the answers. What a rename or a changed argument
+costs is set out in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md), the measured limits
+of the portals in [`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md), and how numbers, nulls,
+dates and units are read in [`value-conventions.md`](../07-reference/value-conventions.md).
 
-You do not call these tools yourself: your assistant picks one from its description. This
-page is for checking that it picked well, for writing a prompt that names a tool, and for
-client code that reads the answers.
+You do not call these tools yourself: your assistant picks one from its description. Use this
+page to check that it picked well, to write a prompt that names a tool, and to read the
+answers in code.
 
 The servers are the authority. The tool names and the count per server are checked against
 `tests/conformance/golden/tool-surface.txt` by `tests/conformance/tests/documented_counts.rs`,
 and the exact input and output schema of every tool is recorded under
 `tests/conformance/golden/tool-schemas/`. A row limit written here is the one in that schema.
-What a rename or a changed argument costs is set out in
-[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md).
 
 The four servers list 35 tools between them, under 29 distinct names: `search` and `fetch`
 are on every server, so a client that connects to all four sees each of those two names four
@@ -79,7 +82,9 @@ words and their titles are French and Arabic: on 2026-12-11 the national catalog
 nothing for `water`, 128 datasets for `eau` and 43 for `مياه`. Each server's instructions
 and every `query` argument tell the assistant to translate an English query first.
 
-**Platform tools and domain tools.** Each tool has a class, recorded in
+### Platform tools and domain tools
+
+Each tool has a class, recorded in
 `tests/conformance/golden/tool-classes.txt`. A platform tool takes a `portal` argument and
 works on any CKAN portal the program serves: `search_tunisian_open_data`,
 `get_dataset_metadata`, `get_resource_schema`, `query_tabular_dataset`,
@@ -110,15 +115,46 @@ Every tool except `search` and `fetch` returns the same envelope.
 |---|---|
 | `data` | The result itself. |
 | `source.portal` | The portal it came from. |
-| `source.url` | Where the answer came from, credentials stripped: the file that was read, or the API call that returned the record, with the parameter naming it kept (`…/package_show?id=…`, `…/datastore_search?resource_id=…`). A listing cites the call that listed. Two kinds of answer cite the portal itself: a tool that merges several resources or searches a whole subject (`list_climate_stations`, `find_taxi_lines`, `find_crop_production_data`, `find_water_resource_data`, `find_agricultural_cooperatives`, `find_cultural_sites`, `find_cultural_events`, `find_transport_stops`), and INS, which publishes no page per cube. |
-| `source.retrieved_at` | When the data was fetched from the portal, RFC 3339 in UTC. An answer read from a cache, inside its freshness window, after a failed refresh or after a refresh that was still running at 20 seconds, carries the time the cached value was fetched, not the time of the call. The INS observation tools fetch their series on every call, so only a stale catalogue or dimension read moves their time back. The `find_*` listings are held for five minutes and carry the time that read was made. |
+| `source.url` | Where the answer came from, credentials stripped: the file that was read, or the API call that returned the record. [What it cites](#what-sourceurl-cites) depends on the tool. |
+| `source.retrieved_at` | When the data was fetched from the portal, RFC 3339 in UTC. An answer read from a cache carries the time its value was fetched: see [how old it can be](#how-old-retrieved_at-can-be). |
 | `source.terms` | What the source states about who produced the data and under which terms. See [the terms block](#the-terms-block). |
 | `caveats` | Zero or more machine-readable qualifications, each tagged with a `caveat` field. Absent when empty. |
 | `warnings` | The same caveats as sentences. The tagged form is for code; the sentence is what a model reads. Absent when empty. |
-| `field_classes` | Optional, absent when empty. Fields of `data` that this product itself merged, calculated or transformed, each a `path` (`[]` standing for every array element) and a `class`: `source`, `transformed`, `calculated` or `merged`. A field not listed is the source's own value. Today: `places[]` merged and `places[].distance_km` calculated on the place finders, `governorates[]` merged on `get_administrative_divisions`, the parsed climate `value`, and the INS period dates and currency companions as transformed. There is no `inferred` class. |
+| `field_classes` | Optional, absent when empty. The fields of `data` that this product merged, calculated or transformed, each a `path` and a `class`. A field not listed is the source's own value. See [what it lists today](#what-field_classes-lists). |
 | `page_url` | On a dataset or a resource in `data`: its page on the portal, for a person to open and for a citation. |
 | `portal` | On a dataset or a resource in `data`: the portal holding it. Pass it back with the dataset's UUID, because a slug can name a different dataset on another portal. |
 | `map_validated_at` | On `find_cultural_sites`, `find_cultural_events` and `find_transport_stops`: when the resources they read were last checked against the portal. Past 30 days a caveat says how old the check is; a resource the portal added since is not read. On 2026-12-11 the date was 2026-12-11 for culture and 2026-10-05 for transport, whose portal has not answered since. |
+
+### What `source.url` cites
+
+A tool that reads one record or one file cites the file that was read, or the API call that
+returned the record, with the parameter that names it kept (`…/package_show?id=…`,
+`…/datastore_search?resource_id=…`). A listing cites the call that listed.
+
+Two kinds of answer cite the portal itself. The first is a tool that merges several resources
+or searches a whole subject: `list_climate_stations`, `find_taxi_lines`,
+`find_crop_production_data`, `find_water_resource_data`, `find_agricultural_cooperatives`,
+`find_cultural_sites`, `find_cultural_events` and `find_transport_stops`. The second is INS,
+which publishes no page per cube.
+
+### How old `retrieved_at` can be
+
+`source.retrieved_at` is the time the cached value was fetched, not the time of the call, when
+the answer was read from a cache inside its freshness window, after a failed refresh, or after
+a refresh that was still running at 20 seconds.
+
+The INS observation tools fetch their series on every call, so only a stale catalogue or
+dimension read moves their time back. The `find_*` listings are held for five minutes and
+carry the time that read was made.
+
+### What `field_classes` lists
+
+Each entry names a `path` (`[]` standing for every array element) and one of four classes:
+`source`, `transformed`, `calculated` or `merged`. There is no `inferred` class. The fields
+declared today are listed per tool in
+[the compatibility policy](../01-program/COMPATIBILITY.md#which-returned-fields-are-not-the-sources-own-values-184)
+and one per line in `tests/conformance/golden/derived-fields.txt`, which
+`tests/conformance/tests/field_classes.rs` compares with what each tool declares.
 
 ### The six caveats
 
@@ -144,12 +180,16 @@ result is qualified", which is the safe reading
 | Field | What it is |
 |---|---|
 | `producer` | The producer as the source names it. |
-| `licence` | `stated`, `id`, `title` and `url` exactly as the source publishes them. `stated: false` with three nulls when the record publishes no licence. The whole block is `null` on a result that spans records that each state their own (every search hit has its own `terms`) and for a source whose terms have not been established (INS: its terms page has not been read). |
+| `licence` | `stated`, `id`, `title` and `url` exactly as the source publishes them. `stated: false` with three nulls when the record publishes no licence. |
 | `terms_ref`, `terms_review_status` | The entry in the [reuse-conditions register](../07-reference/reuse-conditions-register.md) and whether anyone qualified has reviewed it. `unreviewed` is not permission. |
 | `source_updated_at` | When the source says the data itself was last updated, in the source's own format, or `null`. A CKAN dataset's metadata edit date is never put here; a CKAN resource's own `last_modified` is. |
 | `period_start`, `period_end`, `update_frequency` | The period the dataset covers and the update cadence its record declares, as the source wrote them, each `null` when the record states nothing (INS, Interior and Environment state none). The frequency is free text and is never interpreted, and nothing says whether an update is overdue. |
 | `terms_refs` | The register ids of every source that contributed, deduplicated. |
 | `derived` | `true` when this product joined, reshaped or calculated the result (the administrative-division join, INS series, place and taxi-line listings, climate stations merged from several resources). `false` for source values as the source gave them. |
+
+The whole `source.terms` block is `null` in two cases. One is a result that spans records that
+each state their own terms: every search hit has its own `terms`. The other is a source whose
+terms have not been established: INS, whose terms page has not been read.
 
 `conditions_text` is reserved for text approved by legal counsel and is never present today.
 On `search` each hit carries the same block as `terms`; `fetch` carries it in
@@ -196,14 +236,18 @@ are in the [security model](../01-program/SECURITY-MODEL.md#argument-size-limits
 
 Each call makes at most the number of requests to the source that the table states, counted
 on a cold cache with one attempt per request; retries are bounded separately by the retry
-budget. A request to a file host counts like a request to a portal. A tool that composes
-several upstream reads reports a failed item by name and carries on with the rest (`per-item`):
-the result says which resource, page or station did not answer and the call still returns
-what was read. The catalogue crawl of the interior ministry (`search` and
-`search_interior_datasets`) fails whole: a listing read page after page builds one index, and
-an index with a page missing would drop datasets without saying so, so the crawl keeps the
-last complete index and fails the call that needed a new one. Every other tool fails the whole
-call when its one needed request fails (`whole`). Where a cap cuts a list short, a caveat names what was not read.
+budget. A request to a file host counts like a request to a portal. Where a cap cuts a list
+short, a caveat names what was not read.
+
+The Failure column says what a failed request does. A tool that composes several upstream
+reads reports a failed item by name and carries on with the rest (`per-item`): the result
+says which resource, page or station did not answer, and the call still returns what was
+read. Every other tool fails the whole call when its one needed request fails (`whole`).
+
+The catalogue crawl of the interior ministry (`search` and `search_interior_datasets`) also
+fails whole. A listing read page after page builds one index, and an index with a page
+missing would drop datasets without saying so, so the crawl keeps the last complete index and
+fails the call that needed a new one.
 
 `get_ins_observations` is the one tool that takes a list of identifiers: 1 to 20 indicator
 keys, one data request for all of them. The ceiling of 12 is the widest recorded cube: the
@@ -255,68 +299,83 @@ server holds each count (`request_ceilings` in `tn-ckan-server`, `tn-html-crawl`
 
 ## Conventions and exceptions
 
-One vocabulary runs through every tool; the departures are listed by tool. Each statement is
-read from the code or from the schemas under `tests/conformance/golden/tool-schemas/`. The
+One vocabulary runs through every tool, and the departures are listed by tool. Each statement
+is read from the code or from the schemas under `tests/conformance/golden/tool-schemas/`. The
 two tables at the end of this section are checked against those schemas by
 `tests/conformance/tests/tool_contract_page.rs`
 (`every_golden_tool_has_a_row_and_its_derived_columns_are_current`): it fails when a tool is
 added, removed or changed without this page.
 
-**Arguments.**
+### Arguments
 
 - Every input schema refuses an argument it does not declare.
 - A count (`limit`, `pages`) has a minimum of 1, a maximum and a default in its schema. A
   value outside is brought inside, with a `partial_coverage` caveat.
 - `offset` counts items skipped, from 0. A tool that takes `limit` also takes `offset` and
-  answers with `next_offset`; the PDF reader takes `from_page` and answers with
-  `next_page`. The one capped tool with no way past its cap is `search_ins_indicators`: its
-  tree has seven levels and names repeat across branches, so the remedy is a narrower query
+  answers with `next_offset`; the PDF reader takes `from_page` and answers with `next_page`.
+- The one capped tool with no way past its cap is `search_ins_indicators`: its tree has seven
+  levels and names repeat across branches, so the remedy is a narrower query
   (`tests/conformance/tests/paging.rs` names it).
 
-**What `limit` counts is not the same everywhere.** Rows on the DataStore and spreadsheet
-readers, readings on `get_climate_observations`, values summed across series on
-`get_ins_observations`, datasets on both dataset searches, places and lines on the finders,
-and tables on the three `find_*_data` tools, where `offset` counts the candidate resources
-inspected and so advances by more than `returned`. The first table says which for each tool.
+### What `limit` counts
 
-**Date ranges are not named the same.** Climate readings take `from` and `to`, each
-`YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`. INS takes `from_year` and
-`to_year`, each four digits. The PDF reader takes `from_page` and `pages`. No other tool
-has a range. A rename is a contract change under the
-[versioning rules](../01-program/COMPATIBILITY.md#semantic-versioning-with-tools-as-api).
+It is not the same everywhere:
 
-**Units and formats.**
+- rows on the DataStore and spreadsheet readers;
+- readings on `get_climate_observations`;
+- values summed across series on `get_ins_observations`;
+- datasets on both dataset searches;
+- places and lines on the finders;
+- tables on the three `find_*_data` tools, where `offset` counts the candidate resources
+  inspected and so advances by more than `returned`.
+
+The first table below says which for each tool.
+
+### How date ranges are named
+
+Climate readings take `from` and `to`, each `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or
+`YYYY-MM-DD HH:MM:SS`. INS takes `from_year` and `to_year`, each four digits. The PDF reader
+takes `from_page` and `pages`. No other tool has a range. A rename is a contract change under
+the [versioning rules](../01-program/COMPATIBILITY.md#semantic-versioning-with-tools-as-api).
+
+### Units and formats
 
 - `retrieved_at`, `checked_at` and `map_validated_at` are RFC 3339 in UTC.
 - Distances are kilometres (`within_km` in, `distance_km` out). Coordinates are decimal
   degrees: latitude -90 to 90, longitude -180 to 180.
 - A climate `value` is a number; its `unit` is the portal's text, `null` when the row states
-  none; `raw_value` is the portal's own text. An INS `unit` is the portal's text, and a
-  money unit also carries `unit_currency` beside it, never instead of it.
-  An INS point with no `value` says why in `value_state` when its text is blank (`empty`) or a
+  none; `raw_value` is the portal's own text.
+- An INS `unit` is the portal's text, and a money unit also carries `unit_currency` beside it,
+  never instead of it.
+- An INS point with no `value` says why in `value_state` when its text is blank (`empty`) or a
   bare marker such as `n/a` (`unknown`); the states are in
   [`value-states.md`](../07-reference/value-states.md).
 - A file size is `size_bytes`, in bytes. `age_seconds` on a `stale` caveat is in seconds.
 - Source values are verbatim; what this product computed or merged is named in
   `field_classes`.
-- How numbers, nulls, dates and units are read, per result family and with the code and test
-  behind each statement, is in [`value-conventions.md`](../07-reference/value-conventions.md).
 
-**Null and omitted.** The output schema says which one a field is. A field in the schema's
-`required` list is always written, and is `null` when it has no value (a climate reading's
-`unit`). A field not in it is left out when it has no value. The second table lists each
-tool's `data` fields in those groups. `caveats`, `warnings` and `field_classes` are left out
-when empty. A client should read a missing optional field and `null` alike.
+How numbers, nulls, dates and units are read, per result family and with the code and test
+behind each statement, is in [`value-conventions.md`](../07-reference/value-conventions.md).
 
-**Identifiers.** CKAN datasets and resources are passed as UUIDs together with `portal`,
-because a slug can name different datasets on different portals. `search` and `fetch` ids are
-opaque: copy them. INS takes numeric indicator keys, never names. An Interior `slug`, an
-Environment `agency` and a climate `station` are copied from the listing that names them.
+### Null and omitted fields
 
-**Departures, by tool.**
+The output schema says which one a field is. A field in the schema's `required` list is
+always written, and is `null` when it has no value (a climate reading's `unit`). A field not
+in it is left out when it has no value. The second table below lists each tool's `data`
+fields in those groups. `caveats`, `warnings` and `field_classes` are left out when empty. A
+client should read a missing optional field and `null` alike.
+
+### Identifiers
+
+CKAN datasets and resources are passed as UUIDs together with `portal`, because a slug can
+name different datasets on different portals. `search` and `fetch` ids are opaque: copy them.
+INS takes numeric indicator keys, never names. An Interior `slug`, an Environment `agency`
+and a climate `station` are copied from the listing that names them.
+
+### Where a tool departs from the convention
 
 - `search` and `fetch` have no envelope, no `limit` and no paging; provenance is in each hit
-  and in `metadata` ([above](#search-and-fetch-the-generic-pair)).
+  and in `metadata` ([below](#search-and-fetch-the-generic-pair)).
 - `list_portals` has a list for `data`, one item per portal, and never fails.
 - `query_tabular_dataset` has two shapes of `data`, chosen by `outcome`: rows, or a statement
   that the resource is not in the DataStore with its download link. The groups below pool
@@ -326,7 +385,8 @@ Environment `agency` and a climate `station` are copied from the listing that na
   reach is bounded by the pages it reads. The result states `oldest_observation_read` and
   `window_start_reached`. A row whose `Date` is not a readable date (`YYYY-MM-DD`, with or
   without a time) is counted in `unreadable_dates`.
-- An `offset` at or past a known end is refused as `invalid_arguments` (`slice_page_follows_the_past_the_end_rule` in `tn-mcp-common`,
+- An `offset` at or past a known end is refused as `invalid_arguments`
+  (`slice_page_follows_the_past_the_end_rule` in `tn-mcp-common`,
   `an_offset_past_the_end_is_refused` in `tn-ins-client`,
   `query_tabular_dataset_refuses_an_offset_past_the_total` in `tn-ckan-server`), and
   `within_km` without a point is refused rather than ignored
@@ -424,9 +484,12 @@ calculates or merges (`field_classes`) and the keys of every object it builds. A
 build on those: the contract rules in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md)
 govern them. A **source-owned** field is a value the portal published and this product
 passes through: its text, its numbers, and, for a table, the column names and the keys of
-every row. Result contents are not promised ([`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#portal-drift-is-not-a-version-event)),
-so a portal that renames a column or edits a title changes source-owned fields only; a
-change to an interface-owned field is a contract change.
+every row.
+
+Result contents are not promised
+([`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#portal-drift-is-not-a-version-event)).
+A portal that renames a column or edits a title changes source-owned fields only; a change to
+an interface-owned field is a contract change.
 
 Most objects mix the two, so the table has three columns: the top-level fields of `data`
 that are interface-owned, the ones that are source-owned, and, inside either, which nested
@@ -437,16 +500,17 @@ every tool is in exactly one of them. The rule for a new tool is the same test: 
 until the tool's row says which of its fields are which.
 
 The three tools that read a pinned resource map (`find_cultural_sites`,
-`find_cultural_events` and `find_transport_stops`) show the difference:
-the keys of a place (`name`, `venue`, `category`, `latitude`, `longitude`,
-`source_dataset`) are fixed by this product, the map says which portal column fills each,
-and a portal that renames one of those columns does not rename a key. The resource is
-reported in `resources_unavailable` as drifted, with the column that moved, and counts as a
-drift signal. `a_renamed_upstream_column_changes_source_owned_values_only` in
-`tn-ckan-server` renames a column in a recorded-shape portal answer and shows this. The
-marking of source-owned fields inside the output schemas themselves is not done: it would
-change the golden schemas, which is a minor-version change under ADR-0011, and this page
-carries the classification instead.
+`find_cultural_events` and `find_transport_stops`) show the difference. The keys of a place
+(`name`, `venue`, `category`, `latitude`, `longitude`, `source_dataset`) are fixed by this
+product, the map says which portal column fills each, and a portal that renames one of those
+columns does not rename a key. The resource is reported in `resources_unavailable` as
+drifted, with the column that moved, and counts as a drift signal.
+`a_renamed_upstream_column_changes_source_owned_values_only` in `tn-ckan-server` renames a
+column in a recorded-shape portal answer and shows this.
+
+The output schemas do not mark source-owned fields. Marking them would change the golden
+schemas, which is a minor-version change under ADR-0011, so this page carries the
+classification instead.
 
 | Tool | Interface-owned | Source-owned | Inside those: the other kind |
 |---|---|---|---|
@@ -459,13 +523,13 @@ carries the classification instead.
 | `find_crop_production_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
 | `find_cultural_events` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
 | `find_cultural_sites` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
-| `find_taxi_lines` | `governorates`, `lines`, `matched`, `next_offset`, `resources_read` | none | `lines[].description` is the portal's text verbatim; `lines[].governorate` and `governorates[]` are the governorate named in the resource's title; `lines[].source_resource` names the resource; `from_consumed_header` is ours and `lines[]` is merged from several resources (declared in `field_classes`, with `governorate` and `match_kind` as calculated); `lines[].match_kind` (`code`, `name`, `alias` or `words`; present only when a `governorate` filter was given) says how the filter matched; `lines[].ins_code` and `lines[].iso_code` are the gazetteer's codes for that governorate, merged by this product (declared in `field_classes`) and omitted when the title names no governorate the gazetteer knows |
+| `find_taxi_lines` | `governorates`, `lines`, `matched`, `next_offset`, `resources_read` | none | `lines[].description` is the portal's text verbatim; the governorate, the match and the codes are ours: see [nested ownership](#find_taxi_lines-nested-ownership) |
 | `find_transport_stops` | `collection`, `map_validated_at`, `matched`, `next_offset`, `places`, `portal`, `resources_read`, `resources_unavailable` | none | `places[]` is merged by this product (`field_classes`) and `places[].distance_km` is calculated; `places[].name`, `venue`, `category`, `latitude`, `longitude` and `source_dataset` are the pinned resource's values, read through the resource map; `resources_read` and `resources_unavailable` name resources and, for the second, the column that drifted |
 | `find_water_resource_data` | `datasets_considered`, `datasets_matched`, `inspected`, `next_offset`, `next_step`, `portal`, `returned`, `tables` | none | `tables[].columns`, `measure_columns`, `place_column` and `year_column` hold the portal's column names (this product picks which); `tables[].dataset`, `title`, `organization` and `resource_id` are the portal's; `tables[].rows` is a count |
-| `get_administrative_divisions` | `deeper_levels`, `delegations_counted_total`, `delegations_listed_total`, `disagreements`, `governorates`, `imadas_total`, `sources`, `sources_unavailable`, `total_governorates` | none | `governorates[]` is merged by this product (`field_classes`); its `ins_code` and `iso_code` are the gazetteer's codes for the governorate the name resolves to (`null` when it resolves to none; see [the gazetteer](../07-reference/gazetteer.md)); its `name`, `also_spelled`, `capital`, `latitude`, `longitude`, `delegation_names`, `delegations_counted`, `delegations_listed` and `imadas` are each one source dataset's value; the totals are sums of those values; `disagreements[].figures[].value` is the portal's figure beside the dataset that states it |
+| `get_administrative_divisions` | `deeper_levels`, `delegations_counted_total`, `delegations_listed_total`, `disagreements`, `governorates`, `imadas_total`, `sources`, `sources_unavailable`, `total_governorates` | none | `governorates[]` is merged by this product; each figure in it is one source dataset's value: see [nested ownership](#get_administrative_divisions-nested-ownership) |
 | `get_climate_observations` | `matched`, `next_offset`, `observations`, `oldest_observation_read`, `unparseable_values`, `unreadable_dates`, `value_states`, `window_start_reached` | `measurements`, `station` | `observations[].measurement`, `observed_at`, `raw_value` and `unit` are the portal's; `observations[].value` is the number read from `raw_value` (declared in `field_classes`); `oldest_observation_read` is a portal timestamp, as written, chosen by this product as the oldest date read; `measurements` and `window_start_reached` are computed here and `value_states` counts the returned readings whose unit cell was null, blank or a marker (all declared in `field_classes`) |
 | `get_dataset_metadata` | `page_url`, `portal`, `queryable_resource_count`, `resources`, `notes_ar_script`, `title_ar_script` | `created`, `id`, `last_modified`, `license`, `name`, `notes`, `notes_ar`, `organization`, `spatial_geo_level`, `spatial_geo_name`, `tags`, `temporal_end_date`, `temporal_frequency`, `temporal_start_date`, `themes`, `title`, `title_ar` | `resources[].id`, `name`, `format`, `size_bytes`, `url` and `datastore_active` are the portal's; `resources[].access`, `page_url` and `portal` are ours |
-| `get_ins_observations` | `count`, `cube`, `indicator_dimension`, `next_offset`, `outcome`, `series`, `source_status`, `stratified_by` | `declared_period` | `series[].indicator`, `indicator_key`, `attribution`, `unit`, `coordinates`, `coordinate_labels` and `points[].period`, `value`, `raw_value` are the portal's; `series[].frequency` is ours (`annual`, `monthly` or `other` with the portal's tag); `points[].period_start`, `period_end`, `series[].unit_currency` and `unit_is_subunit` are ours (declared in `field_classes`); `series[].region_ins_code` and `region_iso_code`, present when the `RDS_DICT_REGIONS_NSO` coordinate is one of the 24 governorates, are the gazetteer's codes, merged by this product (declared in `field_classes`); `series[]` is grouped by this product from the flat observations and `series[].attribution` is composed from the indicator's source, unit and edit time (declared in `field_classes`); `stratified_by[]` is found by this product, and its `id` and `name` are the portal's |
+| `get_ins_observations` | `count`, `cube`, `indicator_dimension`, `next_offset`, `outcome`, `series`, `source_status`, `stratified_by` | `declared_period` | the points and the indicator are the portal's; the grouping, the period bounds, the currency and the codes are ours: see [nested ownership](#get_ins_observations-nested-ownership) |
 | `get_interior_dataset` | `files`, `metadata`, `next_offset`, `published_totals`, `source_page`, `tables` | `slug`, `title` | `files[].url` and `format`, `metadata[].label` and `value`, `tables[].columns` and `rows` and `published_totals` are the page's, cell by cell; `tables[].index` and `rows_total` are ours |
 | `get_resource_schema` | `fields`, `has_schema`, `portal`, `resource` | none | `fields[].name`, `datastore_type`, `label` and `notes` are the portal's; `resource` is as in `get_dataset_metadata` |
 | `list_climate_stations` | `matched`, `stations` | none | `stations[].name`, `title`, `organization`, `measurements[].name` and `measurements[].units` are the portal's; `stations[].observations` and `measurements[].unit_not_stated` are ours; `stations[]` joins the catalogue record with the rows' vocabulary and `measurements[]` groups the distinct name and unit pairs, both declared in `field_classes` |
@@ -482,9 +546,70 @@ carries the classification instead.
 | `search` on `tn-ins-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
 | `search` on `tn-interieur-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
 | `search` on `tn-opendata-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
-| `search_ins_indicators` | `cube`, `dimension_size`, `matches`, `total_matched` | `dimension` | `matches[].ins_code` and `iso_code`, present only on a governorate of the region dimension, repeat that element's key and its `ISO` attribute once the gazetteer confirms them; `matches[].key`, `name`, `path`, `unit`, `attribution` and `measurable` are the portal's (the dictionary's own entries); outside the indicator dimension every key is a valid selection, so `measurable` is `true`, `attribution` says the portal states a source for indicators only, and there is no `unit` (#262) |
+| `search_ins_indicators` | `cube`, `dimension_size`, `matches`, `total_matched` | `dimension` | `matches[].key`, `name`, `path`, `unit` and `attribution` are the portal's; the codes are the gazetteer's: see [nested ownership](#search_ins_indicators-nested-ownership) |
 | `search_interior_datasets` | `available_categories`, `available_producers`, `available_types`, `datasets`, `matched`, `next_offset`, `returned`, `source_page`, `stated_total`, `total_in_catalogue` | none | `datasets[]` (`slug`, `title`, `title_ar`, `category`, `dataset_type`, `producer`, `published`, `temporal_coverage`) and the values listed in `available_*` are the catalogue's; `datasets[].title_ar_script` is ours |
 | `search_tunisian_open_data` | `datasets`, `next_offset`, `portal`, `returned`, `spellings_searched` | `total_matched` | `datasets[].id`, `name`, `title`, `title_ar`, `notes`, `organization`, `spatial_name`, `temporal_frequency`, `last_modified`, `formats` and `themes` are the portal's; `datasets[].datastore_resource_count`, `resource_count`, `page_url`, `portal`, `title_ar_script` and `terms` are ours |
+
+### Nested ownership, row by row
+
+Four rows of the table above would not fit a cell. Each is set out here, with every nested
+field on the side it belongs to.
+
+#### `find_taxi_lines`: nested ownership
+
+- `lines[].description` is the portal's text verbatim.
+- `lines[].governorate` and `governorates[]` are the governorate named in the resource's
+  title. `lines[].source_resource` names the resource.
+- `from_consumed_header` is ours.
+- `lines[]` is merged from several resources. It is declared in `field_classes`, with
+  `governorate` and `match_kind` as calculated.
+- `lines[].match_kind` is present only when a `governorate` filter was given. Its values are
+  `code`, `name`, `alias` or `words`, and it says how the filter matched.
+- `lines[].ins_code` and `lines[].iso_code` are the gazetteer's codes for that governorate,
+  merged by this product and declared in `field_classes`. They are omitted when the title
+  names no governorate the gazetteer knows.
+
+#### `get_administrative_divisions`: nested ownership
+
+- `governorates[]` is merged by this product (`field_classes`).
+- Its `ins_code` and `iso_code` are the gazetteer's codes for the governorate the name
+  resolves to, `null` when it resolves to none (see [the gazetteer](../07-reference/gazetteer.md)).
+- Its `name`, `also_spelled`, `capital`, `latitude`, `longitude`, `delegation_names`,
+  `delegations_counted`, `delegations_listed` and `imadas` are each one source dataset's
+  value. The totals are sums of those values.
+- `disagreements[].figures[].value` is the portal's figure, beside the dataset that states it.
+
+#### `get_ins_observations`: nested ownership
+
+The portal's own fields:
+
+- `series[].indicator`, `indicator_key`, `unit`, `coordinates` and `coordinate_labels`;
+- `points[].period`, `value` and `raw_value`;
+- `stratified_by[].id` and `name`.
+
+Ours:
+
+- `series[].frequency` is `annual`, `monthly` or `other` with the portal's tag.
+- `points[].period_start`, `period_end`, `series[].unit_currency` and `unit_is_subunit` are
+  declared in `field_classes`.
+- `series[].region_ins_code` and `region_iso_code` are the gazetteer's codes, merged by this
+  product and declared in `field_classes`. They are present when the `RDS_DICT_REGIONS_NSO`
+  coordinate is one of the 24 governorates.
+- `series[]` is grouped by this product from the flat observations, and
+  `series[].attribution` is composed from the indicator's source, unit and edit time (both
+  declared in `field_classes`).
+- `stratified_by[]` is found by this product.
+
+#### `search_ins_indicators`: nested ownership
+
+- `matches[].key`, `name`, `path`, `unit`, `attribution` and `measurable` are the portal's
+  (the dictionary's own entries).
+- `matches[].ins_code` and `iso_code` are present only on a governorate of the region
+  dimension. They repeat that element's key and its `ISO` attribute once the gazetteer
+  confirms them.
+- Outside the indicator dimension every key is a valid selection, so `measurable` is `true`,
+  `attribution` says the portal states a source for indicators only, and there is no `unit`
+  (#262).
 
 ## What each tool does to the data
 
@@ -521,15 +646,15 @@ is named in `field_classes`; the decision and its reasons are in
 | `find_agricultural_cooperatives` | Searches the portal's datasets for the subject's words, reads each candidate's DataStore schema and keeps the tables keyed by a period and an area; names which columns look like the period, the area and the measures (`year_column`, `place_column`, `measure_columns`); orders a page largest table first. Returns tables, not figures: nothing is summed or normalised. | Column names and row counts as the DataStore states them. | `crates/tn-ckan-server/src/agri.rs#find_tables`, `crates/tn-ckan-server/src/agri.rs#classify`, `crates/tn-ckan-server/src/agri.rs#is_queryable` |
 | `find_crop_production_data` | Searches the portal's datasets for the subject's words, reads each candidate's DataStore schema and keeps the tables keyed by a period and an area; names which columns look like the period, the area and the measures (`year_column`, `place_column`, `measure_columns`); orders a page largest table first. Returns tables, not figures: nothing is summed or normalised. | Column names and row counts as the DataStore states them. | `crates/tn-ckan-server/src/agri.rs#find_tables`, `crates/tn-ckan-server/src/agri.rs#classify`, `crates/tn-ckan-server/src/agri.rs#is_queryable` |
 | `find_cultural_events` | As `find_cultural_sites`, over the festival resources. | As `find_cultural_sites`. | `crates/tn-ckan-server/src/places.rs#read_listing`, `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-ckan-server/src/places.rs#distance_km`, `crates/tn-ckan-server/src/places.rs#find_in` |
-| `find_cultural_sites` | Reads the pinned resources through the resource map (the map says which portal column fills `name`, `latitude`, `longitude`, `venue`, `category`); drops rows with no usable name or coordinates, or coordinates outside Tunisia, and counts them with the reason in a caveat; matches `query` ignoring case and accents; calculates `distance_km` (haversine) and filters by `within_km` when a point is given; orders nearest first or by name; holds the listing five minutes. | `name`, `venue`, `category` and the coordinates as the resource states them (cleaned of invisible characters); `source_dataset` names the resource. | `crates/tn-ckan-server/src/places.rs#read_listing`, `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-ckan-server/src/places.rs#distance_km`, `crates/tn-ckan-server/src/places.rs#find_in`, `crates/tn-ckan-server/src/resource_map.rs#MappedResource` |
+| `find_cultural_sites` | Reads the pinned resources through the resource map, drops rows with no usable name or coordinates and counts them in a caveat, matches `query` ignoring case and accents, calculates `distance_km` and filters by `within_km` when a point is given, orders nearest first or by name, and holds the listing five minutes. [The steps](#the-place-finders-what-each-step-does). | `name`, `venue`, `category` and the coordinates as the resource states them (cleaned of invisible characters); `source_dataset` names the resource. | `crates/tn-ckan-server/src/places.rs#read_listing`, `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-ckan-server/src/places.rs#distance_km`, `crates/tn-ckan-server/src/places.rs#find_in`, `crates/tn-ckan-server/src/resource_map.rs#MappedResource` |
 | `find_taxi_lines` | Reads each louage resource's one text column; takes the governorate from the resource's title (resources whose title names none are read and named in a caveat); matches `query` and `governorate` ignoring case and accents; counts resources that did not answer and rows with no text. Nothing is split into origin and destination. | `lines[].description`, one free-text row each, verbatim. | `crates/tn-ckan-server/src/taxi.rs#find_lines`, `crates/tn-ckan-server/src/taxi.rs#governorate_of`, `crates/tn-ckan-server/src/taxi.rs#keeps` |
 | `find_transport_stops` | As `find_cultural_sites`, over the stop resources. | As `find_cultural_sites`. | `crates/tn-ckan-server/src/places.rs#read_listing`, `crates/tn-ckan-server/src/places.rs#place_from_row`, `crates/tn-ckan-server/src/places.rs#distance_km`, `crates/tn-ckan-server/src/places.rs#find_in` |
 | `find_water_resource_data` | Searches the portal's datasets for the subject's words, reads each candidate's DataStore schema and keeps the tables keyed by a period and an area; names which columns look like the period, the area and the measures (`year_column`, `place_column`, `measure_columns`); orders a page largest table first. Returns tables, not figures: nothing is summed or normalised. | Column names and row counts as the DataStore states them. | `crates/tn-ckan-server/src/agri.rs#find_tables`, `crates/tn-ckan-server/src/agri.rs#classify`, `crates/tn-ckan-server/src/agri.rs#is_queryable` |
-| `get_administrative_divisions` | Joins four ministry datasets by governorate name (names folded to a key), counts delegations two ways (the dataset that lists them and the one that counts them), sums totals, attaches each governorate's capital coordinates, and lists every disagreement with the dataset that states each figure; a dataset that did not answer, or answered with a page this join cannot read (a changed header, a lost row), is left out and named with the reason in `sources_unavailable`, its totals absent, not zero, and the others still join (the same rule for both failures; only when none can be read is the call refused); the delegation names parsed from the prose column are counted against the count the same dataset states, and a governorate where they differ is named in a caveat (a hyphen with no space around it stays inside a name); a dataset whose main table does not hold exactly 24 rows (fewer, or an extra row such as a totals line) is read as a changed page shape, naming the dataset and the extra row, and set aside as above. | Each figure as its dataset states it, beside the dataset's slug. | `crates/tn-html-crawl/src/divisions.rs#assemble`, `crates/tn-html-crawl/src/divisions.rs#key_of`, `crates/tn-html-crawl/src/interieur_server.rs#get_administrative_divisions` |
-| `get_climate_observations` | Pages the station's DataStore rows (newest page, or back from `from`, at most five pages); matches the measurement name ignoring case and accents and refuses an ambiguous one; applies `from` and `to` to the rows read, compared as dates (a `to` of `2019-02` runs to the end of February; `T` and space separators are one thing; a row whose date is not a readable date is counted in `unreadable_dates` and left out of a windowed answer); reads the portal's text `valeur` into a number (comma decimal and digit grouping read, an ambiguous `1,234` or a non-number counted in `unparseable_values` and left out); counts `unparseable_values` only for rows inside the window; compares bounds as the portal's own clock time without converting a trailing `Z` (a caveat says so); adds a partial-coverage caveat when the station search reported more datasets than it read; orders oldest first. | `raw_value` is the portal's text beside the number; `unit` and `observed_at` as published, `unit` is `null` when the row states none. | `crates/tn-ckan-server/src/climate.rs#observation_from_row`, `crates/tn-ckan-server/src/climate.rs#resolve_measurement`, `crates/tn-ckan-server/src/climate.rs#within`, `crates/tn-ckan-server/src/climate.rs#oldest_read` |
+| `get_administrative_divisions` | Joins four ministry datasets by governorate name, counts delegations two ways, sums totals, attaches each governorate's capital coordinates and lists every disagreement with the dataset that states each figure. A dataset that cannot be read is left out and named in `sources_unavailable`. [The join](#get_administrative_divisions-the-join). | Each figure as its dataset states it, beside the dataset's slug. | `crates/tn-html-crawl/src/divisions.rs#assemble`, `crates/tn-html-crawl/src/divisions.rs#key_of`, `crates/tn-html-crawl/src/interieur_server.rs#get_administrative_divisions` |
+| `get_climate_observations` | Pages the station's DataStore rows, matches the measurement name, applies `from` and `to` to the rows read, reads the portal's text `valeur` into a number and orders oldest first. [Windowing and parsing](#get_climate_observations-windowing-and-parsing). | `raw_value` is the portal's text beside the number; `unit` and `observed_at` as published, `unit` is `null` when the row states none. | `crates/tn-ckan-server/src/climate.rs#observation_from_row`, `crates/tn-ckan-server/src/climate.rs#resolve_measurement`, `crates/tn-ckan-server/src/climate.rs#within`, `crates/tn-ckan-server/src/climate.rs#oldest_read` |
 | `get_dataset_metadata` | Maps the package record to named fields (the portal's extras to `spatial_*` and `temporal_*`), lists each resource with an `access` sentence naming the next tool and counts the DataStore-queryable ones; links are re-serialised. | Every metadata value as published, including `license` and the dates. | `crates/tn-ckan-server/src/server.rs#get_dataset_metadata`, `crates/tn-ckan-server/src/catalog.rs#summarise_resource`, `crates/tn-ckan-server/src/catalog.rs#access_hint`, `crates/tn-mcp-common/src/routing.rs#next_step`, `crates/tn-ckan-server/src/catalog.rs#link` |
-| `get_ins_observations` | Builds the selection (indicators, region, years), expands a region that stratifies the cube and says so in `stratified_by`, groups observations into series by indicator, other coordinates and frequency, labels coordinates from the cached dimension elements, orders periods oldest first when every label is one of the two documented forms, adds `period_start` and `period_end` (ISO dates) and `unit_currency` / `unit_is_subunit` (a dinar or millime unit), reads the value as a number and keeps the text only when it is not one, ends a page at 40 series. A series with no attribution is refused. | `period` as sent, `unit` as sent, `raw_value` when the value is not a number, `attribution`, coordinates and their labels. | `crates/tn-ins-client/src/observations.rs#build`, `crates/tn-ins-client/src/observations.rs#period_bounds`, `crates/tn-ins-client/src/observations.rs#period_key`, `crates/tn-ins-client/src/server.rs#get_ins_observations`, `crates/tn-ins-client/src/server.rs#window` |
-| `get_interior_dataset` | Parses the dataset page into metadata pairs, files, data tables and the separate totals table the ministry prints beside the data; an unknown slug is refused. | Column names and cells exactly as printed; `published_totals` cell by cell. A cell that spans rows or columns (`rowspan`, `colspan`) is repeated into each position it covers so every row has the header's width, and a caveat says how many cells were repeated rather than published in their own row; a span that cannot be resolved leaves the table ragged and the caveat names the table and rows. | `crates/tn-html-crawl/src/interieur.rs#parse_detail`, `crates/tn-html-crawl/src/interieur_server.rs#get_interior_dataset` |
+| `get_ins_observations` | Builds the selection, expands a region that stratifies the cube and says so in `stratified_by`, groups observations into series, adds period bounds and currency fields, reads the value as a number and ends a page at 40 series. A series with no attribution is refused. [The steps](#get_ins_observations-building-the-series). | `period` as sent, `unit` as sent, `raw_value` when the value is not a number, `attribution`, coordinates and their labels. | `crates/tn-ins-client/src/observations.rs#build`, `crates/tn-ins-client/src/observations.rs#period_bounds`, `crates/tn-ins-client/src/observations.rs#period_key`, `crates/tn-ins-client/src/server.rs#get_ins_observations`, `crates/tn-ins-client/src/server.rs#window` |
+| `get_interior_dataset` | Parses the dataset page into metadata pairs, files, data tables and the separate totals table the ministry prints beside the data; an unknown slug is refused. | Column names and cells exactly as printed; `published_totals` cell by cell. A cell that spans rows or columns is repeated into each position it covers, and a caveat says so: [spanning cells](#get_interior_dataset-spanning-cells). | `crates/tn-html-crawl/src/interieur.rs#parse_detail`, `crates/tn-html-crawl/src/interieur_server.rs#get_interior_dataset` |
 | `get_resource_schema` | Reads the DataStore field list; a resource with no DataStore entry is reported as `has_schema: false` with the tool that can read it. | Field names, types, `label` and `notes` as the portal supplies them. | `crates/tn-ckan-server/src/server.rs#get_resource_schema` |
 | `list_climate_stations` | Groups the climate resources by station and lists the measurement and unit pairs each one states; a measurement with rows that state no unit gets `unit_not_stated` and no placeholder; counts observations per station. | Station slugs, measurement names and every unit seen, as published (`°C` and `°c` are both listed). | `crates/tn-ckan-server/src/climate.rs#measurements_from_pairs` |
 | `list_environment_inventories` | Parses the ministry page into the seven workbooks (`.xlsx` or legacy `.xls` links, each read in the format its link declares) with their agency; returns an error, not an empty list, when the page changes shape. | Agency, file name, label and link as the page gives them. | `crates/tn-html-crawl/src/environnement_server.rs#list_environment_inventories` |
@@ -537,17 +662,130 @@ is named in `field_classes`; the decision and its reasons are in
 | `list_organizations` | Lists publishing-body slugs only, one request, no titles fetched. | Each slug as published. | `crates/tn-ckan-server/src/server.rs#list_organizations` |
 | `list_portals` | Probes each portal and reports its availability and the CKAN capabilities it detected; joins that to the registry entry, whose dataset count and DataStore coverage are measurements with their own date, not live figures. | `ckan_version` and `unavailable_reason` as the portal answered. | `crates/tn-ckan-server/src/server.rs#list_portals` |
 | `list_themes` | Lists CKAN group slugs; the portal's `national_theme` field is not used. | Each slug as published. | `crates/tn-ckan-server/src/server.rs#list_themes` |
-| `query_tabular_dataset` | Sends column filters, the text query, field selection and sort to the DataStore (column names escaped for the portal); checks `sort` (`column`, `column asc` or `column desc`, comma-separated) and `fields` against the resource's real columns first, which costs one extra DataStore request when either is given, and refuses an unknown column, a malformed direction or an empty key with the real columns named; brings `limit` inside its range; refuses an offset past the total; a resource with no DataStore entry gets a successful answer with its download link. | Every row and column as the DataStore returns it; no type conversion. | `crates/tn-ckan-server/src/rows.rs#query_rows`, `crates/tn-ckan-server/src/rows.rs#escape_column`, `crates/tn-ckan-server/src/rows.rs#not_queryable` |
+| `query_tabular_dataset` | Sends filters, the text query, field selection and sort to the DataStore, after checking `sort` and `fields` against the resource's real columns. A resource with no DataStore entry gets a successful answer with its download link. [The checks](#query_tabular_dataset-what-it-checks-first). | Every row and column as the DataStore returns it; no type conversion. | `crates/tn-ckan-server/src/rows.rs#query_rows`, `crates/tn-ckan-server/src/rows.rs#escape_column`, `crates/tn-ckan-server/src/rows.rs#not_queryable` |
 | `read_environment_inventory` | Looks up the agency's workbook on the ministry page, then reads it as `read_tabular_resource` does (header guess, inferred column types, truncation, window, sheet choice). | As `read_tabular_resource`. | `crates/tn-html-crawl/src/environnement_server.rs#read_environment_inventory`, `crates/tn-tabular/src/parse.rs#parse_sheet` |
 | `read_pdf_resource` | Extracts the text layer page by page and returns the window of pages asked for; a page that reads as an image is refused instead of returned empty; page text is capped in length. | The text of each page as extracted, not re-flowed. | `crates/tn-ckan-server/src/rows.rs#read_pdf`, `crates/tn-tabular/src/pdf.rs#extract_pages`, `crates/tn-tabular/src/pdf.rs#reads_as_text`, `crates/tn-tabular/src/pdf.rs#finish_page` |
-| `read_tabular_resource` | Downloads the file, detects the format, decodes the text and guesses a CSV separator and character set, picks the header row (`header_confidence`), infers a type per column from the data, writes workbook dates as ISO 8601, reads numbers by one grammar (an ambiguous `1,234` stays text and is counted), cuts cells and rows at the limits and returns the window asked for. | Text cells and every cell the grammar does not take as a number or date, unchanged; a count says how many were left as text. | `crates/tn-ckan-server/src/rows.rs#read_tabular`, `crates/tn-ckan-server/src/rows.rs#declared_format`, `crates/tn-tabular/src/parse.rs#sniff_delimiter`, `crates/tn-tabular/src/parse.rs#decode_text`, `crates/tn-tabular/src/parse.rs#detect_header`, `crates/tn-tabular/src/table.rs#infer_column_type`, `crates/tn-tabular/src/table.rs#as_f64`, `crates/tn-tabular/src/parse.rs#render_excel_datetime`, `crates/tn-tabular/src/parse.rs#truncate` |
+| `read_tabular_resource` | Downloads the file, detects the format, decodes the text, picks the header row, infers a type per column, reads numbers by one grammar, cuts cells and rows at the limits and returns the window asked for. [The steps](#how-read_tabular_resource-reads-a-file). | Text cells and every cell the grammar does not take as a number or date, unchanged; a count says how many were left as text. | `crates/tn-ckan-server/src/rows.rs#read_tabular`, `crates/tn-ckan-server/src/rows.rs#declared_format`, `crates/tn-tabular/src/parse.rs#sniff_delimiter`, `crates/tn-tabular/src/parse.rs#decode_text`, `crates/tn-tabular/src/parse.rs#detect_header`, `crates/tn-tabular/src/table.rs#infer_column_type`, `crates/tn-tabular/src/table.rs#as_f64`, `crates/tn-tabular/src/parse.rs#render_excel_datetime`, `crates/tn-tabular/src/parse.rs#truncate` |
 | `search` on `tn-environnement-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-html-crawl/src/environnement_server.rs#search` |
 | `search` on `tn-ins-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-ins-client/src/server.rs#search` |
 | `search` on `tn-interieur-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-html-crawl/src/interieur_server.rs#search` |
 | `search` on `tn-opendata-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-ckan-server/src/server.rs#search` |
 | `search_ins_indicators` | Searches the indicator tree ignoring case and accents and ranks hits (exact name, name prefix, name contains, full name contains; measurable leaves before headings; shorter names first); returns the path through the tree and, for the indicator dimension, the attribution the portal states; caps the list. | `key`, `name`, `unit` and `attribution` as the portal states them. | `crates/tn-ins-client/src/elements.rs#search`, `crates/tn-ins-client/src/server.rs#search_ins_indicators` |
-| `search_interior_datasets` | Parses the catalogue pages into datasets; filters by title (French or Arabic, ignoring case and accents), type, category and producer; lists the values each filter accepts; pages. The index holds one row per slug (a slug listed on two pages is kept once), `total_in_catalogue` is the number of rows it holds and `stated_total` the figure the portal's listing states; a difference between them, or a crawl cut short by the listing page cap, is a `partial_coverage` caveat naming both figures. | Titles, dates and coverage text as the catalogue prints them. | `crates/tn-html-crawl/src/interieur.rs#parse_listing`, `crates/tn-html-crawl/src/interieur_server.rs#search_interior_datasets` |
+| `search_interior_datasets` | Parses the catalogue pages into datasets, filters by title, type, category and producer, lists the values each filter accepts and pages. A difference between the index and the stated total is a `partial_coverage` caveat. [The index and its counts](#search_interior_datasets-the-index-and-its-counts). | Titles, dates and coverage text as the catalogue prints them. | `crates/tn-html-crawl/src/interieur.rs#parse_listing`, `crates/tn-html-crawl/src/interieur_server.rs#search_interior_datasets` |
 | `search_tunisian_open_data` | Turns the arguments into the portal's search query and filters (a format name is resolved against the formats the portal holds, an accented query is searched in both spellings and `spellings_searched` says which); reduces each package to a summary with resource counts and a `terms` block. Ranking is the portal's. | Titles, descriptions, tags, organisation and dates as published; `title_ar` and `notes_ar` beside the French. | `crates/tn-ckan-server/src/catalog.rs#search`, `crates/tn-ckan-server/src/catalog.rs#build_filters`, `crates/tn-ckan-server/src/catalog.rs#split_accented`, `crates/tn-ckan-server/src/catalog.rs#resolve_format`, `crates/tn-ckan-server/src/catalog.rs#summarise` |
+
+### `get_administrative_divisions`: the join
+
+The tool joins four ministry datasets by governorate name, with the names folded to a key.
+
+1. It counts delegations two ways: from the dataset that lists them and from the one that
+   counts them.
+2. It sums the totals and attaches each governorate's capital coordinates.
+3. It lists every disagreement, with the dataset that states each figure. On 2026-08-17 the
+   portal's two delegation datasets disagreed, 264 against 274, on eight governorates, and the
+   tool lists those eight.
+4. It parses the delegation names from the prose column and counts them against the count the
+   same dataset states. A governorate where they differ is named in a caveat. A hyphen with no
+   space around it stays inside a name.
+
+A dataset that did not answer, or answered with a page this join cannot read (a changed
+header, a lost row), is left out. It is named with the reason in `sources_unavailable`, its
+totals are absent, not zero, and the others still join. Both failures follow the same rule;
+only when none can be read is the call refused.
+
+A dataset whose main table does not hold exactly 24 rows, fewer or with an extra row such as a
+totals line, is read as a changed page shape. The tool names the dataset and the extra row and
+sets the dataset aside as above.
+
+### `get_climate_observations`: windowing and parsing
+
+The tool reads the station's DataStore rows, newest page first or back from `from`, at most
+five pages. The arguments behave as follows.
+
+- `measurement` is matched ignoring case and accents, and an ambiguous name is refused.
+- `from` and `to` are each `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`. A short
+  `to` covers the whole year, month or day (`2019-02` runs to the end of February), and a
+  `from` after `to` is refused.
+- A `from` older than the newest 2,000 rows reads back up to 5 pages of 2,000. The result
+  states `oldest_observation_read` and `window_start_reached`.
+- Bounds are compared as the portal's own clock time. A trailing `Z` is not converted, and a
+  caveat says so.
+
+Rows are handled as follows.
+
+- `from` and `to` apply to the rows read, compared as dates. `T` and space separators are one
+  thing. A row whose date is not a readable date is counted in `unreadable_dates` and left
+  out of a windowed answer.
+- The portal's text `valeur` is read into a number: a comma decimal and digit grouping are
+  read (`47,5` and `4 069 681`). An ambiguous `1,234` or a non-number is counted in
+  `unparseable_values` and left out. That count covers only rows inside the window.
+- `raw_value` keeps the portal's text beside the number. `unit` and `observed_at` are as
+  published, and `unit` is `null` when the row states none, never a placeholder word.
+- A partial-coverage caveat is added when the station search reported more datasets than it
+  read.
+- The order is oldest first.
+
+### `get_ins_observations`: building the series
+
+The tool takes these steps, in this order.
+
+1. It builds the selection from the indicators, the region and the years.
+2. It expands a region that stratifies the cube and says so in `stratified_by`.
+3. It groups observations into series by indicator, other coordinates and frequency, and
+   labels the coordinates from the cached dimension elements.
+4. It orders periods oldest first when every label is one of the two documented forms.
+5. It adds `period_start` and `period_end` (ISO dates) and `unit_currency` /
+   `unit_is_subunit` (a dinar or millime unit).
+6. It reads the value as a number and keeps the text only when it is not one.
+7. It ends a page at 40 series.
+
+A series with no attribution is refused, and `attribution` is composed from the indicator's
+source, unit and edit time. `period` and `unit` are returned as sent, and so are `raw_value`
+when the value is not a number and the coordinates with their labels.
+
+### `get_interior_dataset`: spanning cells
+
+A cell that spans rows or columns (`rowspan`, `colspan`) is repeated into each position it
+covers, so every row has the header's width. A caveat says how many cells were repeated
+rather than published in their own row. A span that cannot be resolved leaves the table
+ragged, and the caveat names the table and rows.
+
+### `query_tabular_dataset`: what it checks first
+
+The tool sends column filters, the text query, field selection and sort to the DataStore,
+with column names escaped for the portal. Before that it checks `sort` (`column`,
+`column asc` or `column desc`, comma-separated) and `fields` against the resource's real
+columns. The check costs one extra DataStore request when either is given. It refuses an
+unknown column, a malformed direction or an empty key, and names the real columns.
+
+The tool also brings `limit` inside its range and refuses an offset past the total. A
+resource with no DataStore entry gets a successful answer with its download link.
+
+### `search_interior_datasets`: the index and its counts
+
+The index holds one row per slug; a slug listed on two pages is kept once. The title filter
+reads French or Arabic and ignores case and accents.
+
+`total_in_catalogue` is the number of rows the index holds, and `stated_total` is the figure
+the portal's listing states. A difference between them, or a crawl cut short by the listing
+page cap, is a `partial_coverage` caveat naming both figures.
+
+### The place finders: what each step does
+
+`find_cultural_sites`, `find_cultural_events` and `find_transport_stops` run the same steps
+over different pinned resources.
+
+1. The resource map says which portal column fills `name`, `latitude`, `longitude`, `venue`
+   and `category`, and the tool reads the resources through it.
+2. It drops rows with no usable name or coordinates, or coordinates outside Tunisia, and
+   counts them with the reason in a caveat.
+3. It matches `query` ignoring case and accents.
+4. When a point is given, it calculates `distance_km` (haversine) and filters by `within_km`.
+5. It orders nearest first, or by name when no point is given, and holds the listing five
+   minutes.
+
+`name`, `venue`, `category` and the coordinates come back as the resource states them, cleaned
+of invisible characters. `source_dataset` names the resource.
 
 ## When a call fails
 
@@ -576,8 +814,8 @@ included, stops after 270 seconds: the failure is a retryable `portal_unavailabl
 message says that the time budget, not the attempt limit, ended the request. A spreadsheet
 or PDF that fails in a way that would repeat (over the size limit, over its parse budget, in
 an unsupported format) is remembered for 60 seconds: the same call within that time returns
-the same error at once, without downloading the file again, so a file the portal has just
-fixed can stay refused until the minute ends. Both figures are provisional.
+the same error at once, without downloading the file again, so a file the portal has fixed in the
+meantime can stay refused until the minute ends. Both figures are provisional.
 
 What is refused as `invalid_arguments`, before anything runs:
 
@@ -610,46 +848,66 @@ without both cannot be used from those modes, so every server here offers them.
 | `search` | **`query`**, one string | `{"results": [...]}`, each with an `id`, a title, a snippet, a URL, the `portal` it came from, its `retrieved_at` time and its `terms` |
 | `fetch` | **`id`**, one string copied from a `search` result | one document: `id`, `title`, `text`, `url`, and `metadata` carrying the portal, the retrieval time, the terms and any caveats. `text` starts with a one-line notice that what follows was written by a government portal and is data, not instructions |
 
-- Prefer the named tools when the client can call them. `search` knows a query string;
-  `search_tunisian_open_data` knows DataStore coverage, format filters and which hits are
-  queryable. Each tool's own description says so.
-- `search` on `tn-opendata-mcp` says when its answer is not the whole answer. It asks
-  every portal at once. A portal that failed or did not answer in time is named in
-  `source_status` (status `failed` or `timed_out`) and in a `partial_coverage` caveat. A
-  portal that holds more matches than the ten it returned is named in a `truncated` entry
-  that gives its total. When no portal answered, `search` returns a retryable
-  `portal_unavailable` error naming each portal and why, never an empty list.
-- An empty free-text search says which language to try. The answer carries a
-  `partial_coverage` caveat (on `search`, reason `no_match`): for a query in Arabic letters
-  it suggests the French wording; for any other query it suggests French and Arabic and says
-  an English query must be translated first. The free-text search tools of the CKAN servers,
-  the interior ministry and INS do the same. No dictionary is built into the server: the
-  calling model translates.
-- `fetch` reads what it advertises. A fetched dataset lists its resources. Each one that
-  is a table (XLSX, XLS, CSV, TSV) or a PDF carries an id that `fetch` reads: a table as
-  rows, a PDF as text ten pages at a time, a scanned PDF refused with the reason. A resource
-  in another format is listed with its download link and no `fetch` id. A dataset the
-  national catalog copied from a sector portal says so in `metadata.caveats`.
-- Ids are opaque: copy them, never build them. They look like
-  `agridata:dataset:ab1ba486-…` or `environnement:sheet:ANGED`. The portal is inside the id
-  because `tn-opendata-mcp` fronts four portals and one slug can exist on two of them with
-  different contents. A guessed id is refused. CKAN ids are UUIDs, never slugs, for the same
-  reason.
-- The two return the same facts as the typed tools, with three differences that stay.
-  `tests/conformance/tests/search_fetch_consistency.rs` asks both sides the same question of one
-  recorded portal answer and fails when the datasets, ids, titles, page links, terms, counts or
-  the Arabic title differ, or when `fetch` of a dataset states a resource, a page or a caveat that
-  `get_dataset_metadata` does not. The differences it pins: `search` on `tn-opendata-mcp` asks each
-  portal for the typed tool's default window (ten datasets) and cannot page, and says so in a
-  `truncated` entry with the portal's total, which the typed tool gives as `total_matched`;
-  `search` on the interior and environment servers has no window and returns every match, where
-  `search_interior_datasets` returns 25 by default and states `matched`; and INS `search` reads the
-  cubes only (as `list_ins_cubes` does), where `search_ins_indicators` searches the indicator
-  dictionary.
-- These two do not return the envelope. Their shape is fixed by the client contract, so
-  provenance is in each hit and in each document's `metadata`. Each `url` is the record's own
-  page, so two hits never share a citation. INS cubes have no page; a fetched cube's text
-  ends with how to cite it.
+Prefer the named tools when the client can call them. `search` knows a query string;
+`search_tunisian_open_data` knows DataStore coverage, format filters and which hits are
+queryable. Each tool's own description says so.
+
+### When `search` is not the whole answer
+
+`search` on `tn-opendata-mcp` says when its answer is partial. It asks every portal at once.
+
+- A portal that failed or did not answer in time is named in `source_status` (status `failed`
+  or `timed_out`) and in a `partial_coverage` caveat.
+- A portal that holds more matches than the ten it returned is named in a `truncated` entry
+  that gives its total.
+- When no portal answered, `search` returns a retryable `portal_unavailable` error naming
+  each portal and why, never an empty list.
+
+### An empty search says which language to try
+
+The answer carries a `partial_coverage` caveat (on `search`, reason `no_match`). For a query
+in Arabic letters it suggests the French wording. For any other query it suggests French and
+Arabic and says an English query must be translated first. The free-text search tools of the
+CKAN servers, the interior ministry and INS do the same. No dictionary is built into the
+server: the calling model translates.
+
+### What `fetch` reads
+
+`fetch` reads what it advertises. A fetched dataset lists its resources. Each one that is a
+table (XLSX, XLS, CSV, TSV) or a PDF carries an id that `fetch` reads: a table as rows, a PDF
+as text ten pages at a time, a scanned PDF refused with the reason. A resource in another
+format is listed with its download link and no `fetch` id. A dataset the national catalog
+copied from a sector portal says so in `metadata.caveats`.
+
+### Ids are opaque
+
+Copy them, never build them. They look like `agridata:dataset:ab1ba486-…` or
+`environnement:sheet:ANGED`. The portal is inside the id because `tn-opendata-mcp` fronts four
+portals and one slug can exist on two of them with different contents. A guessed id is
+refused. CKAN ids are UUIDs, never slugs, for the same reason.
+
+### How the generic pair differs from the typed tools
+
+The two return the same facts as the typed tools, with three differences that stay.
+`tests/conformance/tests/search_fetch_consistency.rs` asks both sides the same question of one
+recorded portal answer. It fails when the datasets, ids, titles, page links, terms, counts or
+the Arabic title differ, or when `fetch` of a dataset states a resource, a page or a caveat
+that `get_dataset_metadata` does not. The three differences it pins:
+
+- `search` on `tn-opendata-mcp` asks each portal for the typed tool's default window (ten
+  datasets) and cannot page. It says so in a `truncated` entry with the portal's total, which
+  the typed tool gives as `total_matched`.
+- `search` on the interior and environment servers has no window and returns every match,
+  where `search_interior_datasets` returns 25 by default and states `matched`.
+- INS `search` reads the cubes only (as `list_ins_cubes` does), where `search_ins_indicators`
+  searches the indicator dictionary.
+
+### Provenance without the envelope
+
+These two do not return the envelope. Their shape is fixed by the client contract, so
+provenance is in each hit and in each document's `metadata`. Each `url` is the record's own
+page, so two hits never share a citation. INS cubes have no page; a fetched cube's text ends
+with how to cite it.
 
 ## `tn-opendata-mcp` — open data catalogs (20 tools)
 
@@ -665,19 +923,19 @@ them is refused, like any argument a tool does not declare.
 | `list_organizations` | A portal's publishing bodies, as slugs for the `organization` filter on search. Measured 2026-08-03: 220 on the national catalog, 55 on agriculture. | `portal` |
 | `search_tunisian_open_data` | Free-text search over French and Arabic titles, descriptions and tags. A common catalogue word is searched under every spelling the catalogues use, so `petrole` finds what `pétrole` finds; the result lists them in `spellings_searched`. Says how many resources of each hit are DataStore-queryable. | `query`, `theme`, `organization`, `tags` (exact, all must match, at most 10), `format`, `spatial_name` (a governorate is matched under its French and Arabic names and the catalogue's own spellings), `spatial_level`, `temporal_frequency`, `datastore_only`, `limit` (1–50, default 10), `offset`, `portal` |
 | `get_dataset_metadata` | One dataset's full metadata: every resource with format, size, queryability, and an `access` sentence naming the tool to use next. Accepts a slug or a UUID; any other id is refused as `invalid_arguments` before the portal is contacted, and the CKAN client checks it again before building the request. | **`dataset`**, `portal` |
-| `get_resource_schema` | A resource's columns. The real field list with types for a DataStore resource, plus the publisher's own `label` and `notes` for a column when the portal supplies them (verbatim, as portal-supplied text; absent when it supplies none). For a plain file it says so and names the tool that reads it. An id that is not a UUID is refused as `invalid_arguments` before the portal is contacted. | **`resource_id`**, `portal` |
+| `get_resource_schema` | A resource's columns: the DataStore field list with types, plus the publisher's own `label` and `notes` per column when the portal supplies them (verbatim, as portal-supplied text; absent when it supplies none). A plain file is reported as such, naming the tool that reads it. A non-UUID id is refused as `invalid_arguments` before the portal is contacted. | **`resource_id`**, `portal` |
 | `query_tabular_dataset` | Rows from a DataStore-backed resource: exact-match filters, full-text search, field selection, sorting, paging. If the resource is not in the DataStore it returns a successful result saying so, with the download URL, not an error. | **`resource_id`**, `filters` (`{"col": value}`, a string, number or boolean; `null` is refused), `query`, `fields`, `sort` (`column`, `column asc` or `column desc`, comma-separated), `limit` (1–500, default 50), `offset`, `portal` |
 | `read_tabular_resource` | Downloads and parses the file: XLSX, XLS, CSV or TSV. Types are inferred from the data. See [how files are read](#how-read_tabular_resource-reads-a-file). PDFs go to `read_pdf_resource`; other formats are refused rather than guessed at. | **`resource_id`**, `sheet`, `limit` (1–500, default 50), `offset`, `portal` |
-| `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned PDF is refused with the reason, never returned empty. A PDF built to exhaust memory or loop the parser is refused before it is parsed. Only the pages asked for (and the first eight, to tell a scan from text) are extracted, and a page's text stops at 32 KiB, marked `[… page truncated]`. | **`resource_id`**, `pages` (1–50, default 10), `from_page` (default 1; pass the `next_page` a result gives), `portal` |
-| `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads five pinned resources, 1,452 rows surveyed on 2026-08-03; these are rows surveyed, not rows mapped. A row with no usable name or coordinates is left out, so fewer places come back than rows exist, and the omitted rows are counted, with the reason, in a caveat. | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25; needs a point), `limit` (1–200, default 50), `offset` |
+| `read_pdf_resource` | Extracts a PDF's text, page by page. A scanned PDF is refused with the reason, never returned empty. A PDF built to exhaust memory or loop the parser is refused before it is parsed. [What it extracts](#how-read_pdf_resource-limits-what-it-extracts). | **`resource_id`**, `pages` (1–50, default 10), `from_page` (default 1; pass the `next_page` a result gives), `portal` |
+| `find_cultural_sites` | Museums, classified monuments, archaeological sites and regional libraries, by name or near a point. Reads five pinned resources, 1,452 rows surveyed on 2026-08-03. [What the count means](#the-two-culture-tools). | `query`, `near_latitude`, `near_longitude`, `within_km` (default 25; needs a point), `limit` (1–200, default 50), `offset` |
 | `find_cultural_events` | Festivals, with venue and category where recorded. Reads four pinned resources covering Nabeul, Sousse, Tozeur and a national list. Each row names its source dataset. Rows left out are counted in a caveat. | same as `find_cultural_sites` |
 | `find_transport_stops` | Bus, metro and rail stops by name or near a point. Reads five pinned resources, 10,902 stops on 2026-08-03: the national reference, TRANSTU in Tunis, the metro and two GTFS files. Rows left out are counted in a caveat. | same as `find_cultural_sites` |
-| `find_taxi_lines` | Collective-taxi (louage) lines by text or governorate, **1,251 lines on 2026-08-03: 19 governorates have a file and 13 of those files hold lines**; one more file, for Djerba, names no governorate. Each line is the portal's own free-text description, returned verbatim: mostly Arabic script, French on some governorates. Resources whose title names no governorate are still read when a governorate is given, and named in a caveat. Resources that did not answer or have no column to read, and rows with no text, are counted in caveats; `resources_read` counts only the resources that contributed. | `query`, `governorate` (French or Arabic: `Sfax` or `صفاقس`; or a code, `34` or `TN-61`. A name that is not a governorate matches only by whole words: `Tunisie` is not `Tunis`), `limit` (1–200, default 50), `offset` |
+| `find_taxi_lines` | Collective-taxi (louage) lines by text or governorate. Reads 1,251 lines on 2026-08-03: 19 governorates have a file and 13 of those files hold lines. Each line is the portal's own free-text description, returned verbatim. [What the data holds](#find_taxi_lines). | `query`, `governorate` (a French or Arabic name, or a code; see [`find_taxi_lines`](#find_taxi_lines)), `limit` (1–200, default 50), `offset` |
 | `list_climate_stations` | Tunisia's automatic weather stations, with the identifier `get_climate_observations` needs and the measurements each station records. Call it first: the identifiers are long portal slugs, and stations do not all measure the same things. | `query` (substring) |
-| `get_climate_observations` | Hourly readings from one station: temperature, humidity, rainfall, solar radiation, wind. Values come back as numbers with their unit. Each reading keeps the portal's text in `raw_value` beside the parsed `value` (`47,5` and `4 069 681` read; an ambiguous `1,234` is no reading); a row that states no unit has `unit: null`, never a placeholder word. | **`station`**, `measurement`, `from`, `to` (`YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`; a short `to` covers the whole year, month or day, and `from` after `to` is refused; a `from` older than the newest 2,000 rows reads back up to 5 pages of 2,000, and the result states `oldest_observation_read` and `window_start_reached`), `limit` (1–500, default 100), `offset` |
+| `get_climate_observations` | Hourly readings from one station: temperature, humidity, rainfall, solar radiation, wind. Values come back as numbers with their unit, and each reading keeps the portal's text in `raw_value` beside the parsed `value`. | **`station`**, `measurement`, `from`, `to` (`YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`; [how the window is read](#get_climate_observations-windowing-and-parsing)), `limit` (1–500, default 100), `offset` |
 | `find_crop_production_data` | Finds tables, not figures: which agriculture-portal tables cover crop, livestock and fisheries output, with each one's real columns and row count, so the right one can be read with `query_tabular_dataset`. | `query` (substring), `limit` (1–25, default 10), `offset` |
 | `find_water_resource_data` | The same, for dams, aquifers, irrigation and drinking-water supply. | same as `find_crop_production_data` |
-| `find_agricultural_cooperatives` | The same, for agricultural cooperatives (SMSA, *Sociétés Mutuelles de Services Agricoles*). Searches the word the portal uses: `cooperative` finds one dataset where the subject has 16, because they are titled `mutuelle`. Coverage is regional: 13 of 24 governorates published one on 2026-08-17, and the tables returned are a smaller subset again. The result says so in a caveat and names the producing organisation on every table. | same as `find_crop_production_data` |
+| `find_agricultural_cooperatives` | The same, for agricultural cooperatives (SMSA, *Sociétés Mutuelles de Services Agricoles*). Coverage is regional, and the result says so in a caveat. See [the `find_*_data` tools](#the-find__data-tools). | same as `find_crop_production_data` |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
@@ -685,6 +943,18 @@ Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
 An assistant that supports MCP Apps also shows the rows as a table the person can sort; the
 result itself is the same either way. See [`TABLE-PREVIEW.md`](TABLE-PREVIEW.md).
+
+The tool takes these steps.
+
+1. It downloads the file and detects the format.
+2. It decodes the text and guesses a CSV separator and character set.
+3. It picks the header row and reports `header_confidence`.
+4. It infers a type per column from the data and writes workbook dates as ISO 8601.
+5. It reads numbers by one grammar. An ambiguous `1,234` stays text and is counted.
+6. It cuts cells and rows at the limits and returns the window asked for.
+
+Text cells and every cell the grammar does not take as a number or date come back unchanged,
+and a count says how many were left as text. Four cases need more than a step.
 
 - A workbook's result lists every sheet in `sheets`, and says so when it read only the first
   visible sheet with rows. A hidden sheet is never chosen over a visible one; it is read
@@ -695,6 +965,9 @@ result itself is the same either way. See [`TABLE-PREVIEW.md`](TABLE-PREVIEW.md)
   label then year columns (`Gouvernorat,2019,2020`) is read as a header.
 - A CSV whose commas do not split it evenly is read with the semicolon, tab or pipe that
   does, and says so. Cells keep their text, so `12,5` stays `12,5`.
+
+Three limits apply to the content.
+
 - A file that is not UTF-8 is decoded as Windows-1256, IBM850 or Windows-1252, and the caveat
   names the guess.
 - A cell cut at the 32 KiB limit, including the rows an unbalanced quote swallows, is
@@ -705,6 +978,11 @@ result itself is the same either way. See [`TABLE-PREVIEW.md`](TABLE-PREVIEW.md)
 How numbers, dates and units are read is in
 [`value-conventions.md`](../07-reference/value-conventions.md); the size caps are in
 [`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md#xls-xlsx-and-csv-apply-the-same-column-row-and-cell-caps).
+
+### How `read_pdf_resource` limits what it extracts
+
+Only the pages asked for are extracted, plus the first eight, which the tool reads to tell a
+scan from text. A page's text stops at 32 KiB and is marked `[… page truncated]`.
 
 ### The two climate tools
 
@@ -723,17 +1001,37 @@ none reports both. So `list_climate_stations` gives each station's own measureme
 station's measurements is an error listing them. A name the station does not use returns no
 observations and says what it does record.
 
+How `get_climate_observations` windows and parses the rows is in
+[its transformation section](#get_climate_observations-windowing-and-parsing).
+
 ### `find_taxi_lines`
 
-It answers "which lines run here". It cannot answer "what is the origin and destination of
-line L". The dataset has 21 resources, one per governorate, and every one of the 20
+The tool answers "which lines run here". It cannot answer "what is the origin and destination
+of line L". The dataset has 21 resources, one per governorate, and every one of the 20
 queryable ones consumed its header row into its single column name. There are no origin,
 destination or line-id fields, only one free-text description per row, and the tool does not
 split it: that would produce structure nobody can check against the source. Six resources
 hold no rows. Because the header row became a column name, one real line per governorate
 lives there; those are returned too, flagged `from_consumed_header`.
 
-With a `governorate` filter each line also carries `match_kind`, and a name that resolves to no governorate matches only by whole words, never by containment inside a word. Each line also carries `ins_code` and `iso_code`, the codes of the governorate its resource
+On 2026-08-03, 19 governorates had a file and 13 of those files held lines. One more file,
+for Djerba, names no governorate. Each line is the portal's own free-text description,
+returned verbatim: mostly Arabic script, French on some governorates.
+
+Three cases are counted or named in caveats.
+
+- Resources whose title names no governorate are still read when a governorate is given, and
+  are named in a caveat.
+- Resources that did not answer or have no column to read, and rows with no text, are
+  counted in caveats.
+- `resources_read` counts only the resources that contributed.
+
+With a `governorate` filter each line also carries `match_kind`, and a name that resolves to
+no governorate matches only by whole words, never by containment inside a word (`Tunisie` is
+not `Tunis`). The `governorate` argument takes French or Arabic (`Sfax` or `صفاقس`) or a code
+(`34` or `TN-61`).
+
+Each line also carries `ins_code` and `iso_code`, the codes of the governorate its resource
 title names, taken from the gazetteer (`crates/tn-mcp-common/data/gazetteer-governorates.tsv`).
 They differ for 17 of the 24 governorates (Sfax is `34` and `TN-61`), so a result names which
 system a code belongs to. The codes are not in the portal's data. Places and the climate
@@ -750,6 +1048,12 @@ and would drop whatever it failed to map. So the tools filter to what is queryab
 (DataStore-active, non-empty, keyed by a period and an area: 178 of the 360) and return the
 real column names to query with.
 
+`find_agricultural_cooperatives` searches the word the portal uses. Agricultural cooperatives
+(SMSA) are titled `mutuelle`, so a search for `cooperative` finds one dataset where the
+subject has 16. Coverage is regional: 13 of 24 governorates published one on 2026-08-17, and
+the tables returned are a smaller subset again. The result says so in a caveat and names the
+producing organisation on every table.
+
 ### The two culture tools
 
 The culture portal has 87 queryable resources with 87 different schemas, with column names
@@ -760,16 +1064,22 @@ spellings the portal uses, verified against the portal on 2026-08-03. How a pinn
 revalidated is in
 [`resource-map.md`](../06-runbooks/resource-map.md).
 
-### Copies in the national catalog
+The 1,452 rows of `find_cultural_sites` are rows surveyed, not rows mapped. A row with no
+usable name or coordinates is left out, so fewer places come back than rows exist, and the
+omitted rows are counted, with the reason, in a caveat.
+
+### What a copy in the national catalog says
 
 The national catalog harvests the sector portals, so it usually holds a copy of what they
 publish. That is why the error for a down sector portal suggests the national catalog: the
 assistant repeats the call with `portal` set, and the server never does it for it
-([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)). A copy says it is one: on 2026-12-11, 1,440 of the national catalog's
-datasets were copies, and `get_dataset_metadata` says so for each. For the 271 copied from
-openculture and agridata it also names the portal and id of the original and the call that
-reads it there; for the other 1,169 it names the host they came from. A copy can have other
-resources, another DataStore status, or downloads that no longer answer.
+([failure semantics](../01-program/COMPATIBILITY.md#failure-semantics)).
+
+A copy says it is one. On 2026-12-11, 1,440 of the national catalog's datasets were copies,
+and `get_dataset_metadata` says so for each. For the 271 copied from openculture and agridata
+it also names the portal and id of the original and the call that reads it there; for the
+other 1,169 it names the host they came from. A copy can have other resources, another
+DataStore status, or downloads that no longer answer.
 
 ## `tn-ins-mcp` — national statistics (6 tools)
 
@@ -778,48 +1088,73 @@ resources, another DataStore status, or downloads that no longer answer.
 | `list_ins_cubes` | The statistical cubes (78 when counted on 2026-08-01) and what each covers. Start here. | none |
 | `describe_ins_cube` | One cube's dimensions and what can be retrieved from it. An unknown id returns suggestions, not an arbitrary near match. | **`cube`** (for example `C_NSO`) |
 | `search_ins_indicators` | Searches a cube's indicator dictionary, ignoring accents (`irriguee` matches `irriguée`). Returns each hit's numeric key, its full path through the indicator tree, and the source attribution the portal states. | **`query`**, `cube` (default `C_NSO`), `dimension`, `limit` (1–50, default 10) |
-| `get_ins_observations` | The numbers, for one or more indicators, as series: one per indicator and coordinate, with its source, name and unit stated once and the values as period and number. Each period also carries ISO `period_start` and `period_end` for the `yyyy` and `m.yyyy` forms, and a `Dt`, `DT` or `millime` unit carries `unit_currency: "TND"` (with `unit_is_subunit` for the millime), always beside the text as sent and never converted. An empty result says either that data exists in other years, naming them, or that the selection has no data. When several indicators are asked for and some return no series, each is named in `source_status` (`no_data`) and in a `partial_coverage` caveat. | **`indicators`** (array of 1 to 20 keys; more is refused, so split the list over calls), `cube`, `region`, `filters` (any other dimension, as dimension id to element key), `from_year`, `to_year` (`yyyy`; one alone runs to the first or last year INS has figures for, or to the year the cube declares when that cannot be measured, and the answer says which year it used and where it came from), `limit` (values, 1–1000, default 500), `offset` |
+| `get_ins_observations` | The numbers, for one or more indicators, as series: one per indicator and coordinate, with its source, name and unit stated once and the values as period and number. An empty result says either that data exists in other years, naming them, or that the selection has no data. [Reading the answer](#get_ins_observations-reading-the-answer). | **`indicators`** (array of 1 to 20 keys; more is refused, so split the list over calls), `cube`, `region`, `filters` (any other dimension, as dimension id to element key), `from_year`, `to_year` (`yyyy`), `limit` (values, 1–1000, default 500), `offset` |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
-**Keys, not names.** The indicator tree is seven levels deep and names repeat across
-branches. A name does not identify an indicator; the key does. Always call
-`search_ins_indicators` first.
+### Keys, not names
 
-**Leaving out `region` or a `filters` entry does not mean "the total".** The portal answers
-with every combination of the elements that were not constrained. Measured on 2026-08-20:
-on `C_NSO`, omitting `region` returned the national total; on `OBJ6943049` the same omission
-returned all 31 regions. When that happens the result names the expanded dimension in
-`stratified_by` and carries a caveat. Name a key to be certain.
+The indicator tree is seven levels deep and names repeat across branches. A name does not
+identify an indicator; the key does. Always call `search_ins_indicators` first.
 
-**Cube descriptions keep the characters the portal wrote as references.** `&amp;`, `&lt;`,
-`&#233;` and the other three predefined entities, numeric character references and CDATA
-sections in a catalogue description are resolved to the characters they stand for, so
-`A &amp; B` reads `A & B`. A name that is not one of the five predefined entities, or a
-numeric reference that is not a character, makes the catalogue read fail instead of dropping
-the text. A line break the portal wrote as an escaped tag (`&lt;br&gt;`) is shown as the text
-`<br>`, exactly as published, and is not turned into a newline.
+### Leaving out `region` or a `filters` entry
 
-**Monthly cubes: whole-year bounds only.** `from_year` and `to_year` take `yyyy`; a bound such
-as `3.2014` is refused with a message that says so. A cube that reports monthly values returns
-every month of the years asked for, oldest first by year and month, each period as the portal
-wrote it (`m.yyyy`), and the result carries a `partial_coverage` caveat saying the window was
-in whole years. No monthly response has been recorded: see `docs/02-server-specs/MCP-03-ins-dataportal-3.md`.
+It does not mean "the total". The portal answers with every combination of the elements that
+were not constrained. Measured on 2026-08-20: on `C_NSO`, omitting `region` returned the
+national total; on `OBJ6943049` the same omission returned all 31 regions. When that happens
+the result names the expanded dimension in `stratified_by` and carries a caveat. Name a key to
+be certain.
 
-**The answer is checked against the request.** Each observation's region, indicator and
-`filters` coordinates must be among the keys asked for, and its period inside the years asked
-for. When the portal returns something else, a `partial_coverage` caveat names the dimension
-and keys, or the periods, and how many observations carry them; the observations are still
-returned as sent. `search_ins_indicators` refuses a `dimension` the cube does not declare,
-naming the cube's dimensions, before asking the portal. See
-`docs/05-architecture/ins-request-checks.md`.
+### `get_ins_observations`: reading the answer
+
+Each period carries ISO `period_start` and `period_end` for the `yyyy` and `m.yyyy` forms. A
+`Dt`, `DT` or `millime` unit carries `unit_currency: "TND"`, with `unit_is_subunit` for the
+millime. Both sit beside the text as sent and never replace it: nothing is converted.
+
+`from_year` and `to_year` take `yyyy`. One alone runs to the first or last year INS has
+figures for, or to the year the cube declares when that cannot be measured, and the answer
+says which year it used and where it came from.
+
+An empty result says either that data exists in other years, naming them, or that the
+selection has no data. When several indicators are asked for and some return no series, each
+is named in `source_status` (`no_data`) and in a `partial_coverage` caveat.
+
+### Monthly cubes take whole-year bounds only
+
+`from_year` and `to_year` take `yyyy`; a bound such as `3.2014` is refused with a message that
+says so. A cube that reports monthly values returns every month of the years asked for,
+oldest first by year and month, each period as the portal wrote it (`m.yyyy`), and the result
+carries a `partial_coverage` caveat saying the window was in whole years. No monthly response
+has been recorded: see `docs/02-server-specs/MCP-03-ins-dataportal-3.md`.
+
+### The answer is checked against the request
+
+Each observation's region, indicator and `filters` coordinates must be among the keys asked
+for, and its period inside the years asked for. When the portal returns something else, a
+`partial_coverage` caveat names the dimension and keys, or the periods, and how many
+observations carry them; the observations are still returned as sent.
+
+`search_ins_indicators` refuses a `dimension` the cube does not declare, naming the cube's
+dimensions, before asking the portal. See `docs/05-architecture/ins-request-checks.md`.
+
+### Cube descriptions keep the characters the portal wrote as references
+
+`&amp;`, `&lt;`, `&#233;` and the other three predefined entities, numeric character
+references and CDATA sections in a catalogue description are resolved to the characters they
+stand for, so `A &amp; B` reads `A & B`. A name that is not one of the five predefined
+entities, or a numeric reference that is not a character, makes the catalogue read fail
+instead of dropping the text. A line break the portal wrote as an escaped tag (`&lt;br&gt;`)
+is shown as the text `<br>`, exactly as published, and is not turned into a newline.
 
 ## `tn-environnement-mcp` — environment ministry (4 tools)
 
 | Tool | What it does | Arguments |
 |---|---|---|
-| `list_environment_inventories` | The seven agency inventories (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Lists only workbook links a download can reach, with any query string removed; a caveat counts the links left out because they point to another host. Returns an error rather than an empty list if the ministry's page changes shape: no workbook means the HTML changed, not that the agencies withdrew data. | none |
+| `list_environment_inventories` | The seven agency inventories (ANGED, ANPE, APAL, BNG, CITET, ME, ONAS). Lists only workbook links a download can reach, with any query string removed; a caveat counts the links left out because they point to another host. | none |
 | `read_environment_inventory` | Parses one agency's spreadsheet into typed rows, listing every sheet it has. | **`agency`** (for example `ANPE`), `sheet`, `limit` (1–500, default 50), `offset` |
+
+If the ministry's page changes shape, `list_environment_inventories` returns an error rather
+than an empty list: no workbook means the HTML changed, not that the agencies withdrew data.
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
@@ -829,21 +1164,23 @@ Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 |---|---|---|
 | `search_interior_datasets` | Searches the 210 datasets the interior ministry published on 2026-08-17, by title in French or Arabic, and by type, category or producing directorate in French. An Arabic query is matched against the portal's Arabic titles, which each result carries as `title_ar`. Returns every filter value the catalogue uses, so a search can be narrowed without guessing. | `query`, `dataset_type`, `category`, `producer`, `limit` (1–200, default 25), `offset` |
 | `get_interior_dataset` | Reads one dataset: its metadata and its data tables, with the column names as the portal publishes them, and the ministry's own totals row where the page prints one (`published_totals`). A table longer than `limit` rows is cut, with `next_offset` to continue and a `truncated` caveat. | **`slug`**, `table`, `limit`, `offset` |
-| `get_administrative_divisions` | All 24 governorates with their delegation counts, imada counts, delegation names and capital coordinates. The portal publishes two delegation datasets that disagreed on 2026-08-17, 264 against 274, so both figures come back with the dataset that states each, and the eight governorates they differ on are listed. It joins four datasets and answers from whichever of them respond; a total whose dataset is missing or unreadable comes back absent, not as zero. | `governorate` (French or Arabic), `include_delegation_names` |
+| `get_administrative_divisions` | All 24 governorates with their delegation counts, imada counts, delegation names and capital coordinates. The portal's two delegation datasets disagreed on 2026-08-17, 264 against 274, so both figures come back with the dataset that states each. [The join](#get_administrative_divisions-the-join). | `governorate` (French or Arabic), `include_delegation_names` |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
-- The portal has no API. No CKAN, no `/data.json`, and the XML export its own listing
-  advertises does not answer. Everything is parsed from HTML, so a page that changes shape
-  is reported as an error, not as an empty result.
-- It is an archive, not a feed. 187 of the 210 datasets were published between 2013 and
-  2015; nothing statistical has appeared since February 2016 and nothing at all since August
-  2022 (counted 2026-08-17). Every result carries its coverage dates. Quote them: a 2013
+Four facts about the portal shape these tools.
+
+- The portal has no API. It has no CKAN and no `/data.json`, and the XML export its own
+  listing advertises does not answer. Everything is parsed from HTML, so a page that changes
+  shape is reported as an error, not as an empty result.
+- It is an archive that has stopped growing. 187 of the 210 datasets were published between
+  2013 and 2015; nothing statistical has appeared since February 2016 and nothing at all
+  since August 2022 (counted 2026-08-17). Every result carries its coverage dates. Quote them: a 2013
   road-safety figure presented as current would mislead.
-- Every dataset has its own schema. 31 sampled datasets produced 30 distinct sets of
-  column names, so nothing is renamed or normalised across datasets.
-- A wrong address looks like a page. The portal answers HTTP 200 with its home page for
-  any address it does not recognise. That is detected on every response and refused.
+- Every dataset has its own schema. 31 sampled datasets produced 30 distinct sets of column
+  names, so nothing is renamed or normalised across datasets.
+- A wrong address looks like a page. The portal answers HTTP 200 with its home page for any
+  address it does not recognise. That is detected on every response and refused.
 
 ## The single-portal programs
 
