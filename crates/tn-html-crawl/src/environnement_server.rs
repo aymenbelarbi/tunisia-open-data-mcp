@@ -142,6 +142,20 @@ pub struct DeepFetchArgs {
 /// This portal's token in a document id.
 const PORTAL: &str = "environnement";
 
+/// The fields of an inventory table that this product computes (#184): each column's type is
+/// inferred by sampling its cells, a `calculated` value by the boundary rule of ADR-0001.
+pub(crate) const INVENTORY_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] =
+    &[("column_types", tn_mcp_common::FieldClass::Calculated)];
+
+/// The derived fields `read_environment_inventory` declares, for the conformance inventory.
+#[must_use]
+pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, tn_mcp_common::FieldClass)> {
+    INVENTORY_FIELD_CLASSES
+        .iter()
+        .map(|(path, class)| ("read_environment_inventory", *path, *class))
+        .collect()
+}
+
 /// Parse an id and insist it names the kind this server has.
 ///
 /// A kind mismatch is refused rather than coerced into the nearest thing that
@@ -547,7 +561,8 @@ impl EnvironnementMcpServer {
                 },
                 stale_age,
             )
-            .with_caveats(caveats),
+            .with_caveats(caveats)
+            .with_field_classes(INVENTORY_FIELD_CLASSES),
         ))
     }
 

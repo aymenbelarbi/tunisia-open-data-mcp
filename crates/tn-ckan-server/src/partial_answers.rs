@@ -321,6 +321,16 @@ mod climate {
         };
         assert_eq!(by_name("ariana").measurements.len(), 2);
         assert!(by_name("beja").measurements.is_empty());
+        // #184: the station list joins a catalogue record with rows read from its DataStore.
+        let json = serde_json::to_value(&found).expect("serialises");
+        let classes = json.get("field_classes").expect("the join is declared");
+        assert!(
+            classes
+                .as_array()
+                .expect("a list")
+                .contains(&serde_json::json!({"path": "stations[]", "class": "merged"})),
+            "{classes}"
+        );
         assert!(
             said(&found, "1 of 2 stations did not answer a vocabulary query")
                 && said(&found, "station-climatique-beja"),
@@ -814,6 +824,14 @@ mod rows {
         );
         let wire = serde_json::to_string(rows).expect("serialises");
         assert!(!wire.contains("value_state"), "a per-cell tag: {wire}");
+        // #184: the counts are computed here, and the answer says so.
+        let json = serde_json::to_value(&answer).expect("serialises");
+        assert_eq!(
+            json.get("field_classes"),
+            Some(&serde_json::json!([
+                {"path": "columns[].value_states", "class": "calculated"}
+            ]))
+        );
     }
 
     /// Text a portal wrote reaches the caller cleaned and labelled; nulls and empty strings
@@ -964,6 +982,15 @@ mod rows {
             "the byte-order mark is not part of the first column's name"
         );
         assert_eq!(first.data.format, "CSV");
+        // #184: the column types are inferred here, and the recorded file has no blank cell
+        // or marker, so no per-column counts are declared.
+        let json = serde_json::to_value(&first).expect("serialises");
+        assert_eq!(
+            json.get("field_classes"),
+            Some(&serde_json::json!([
+                {"path": "columns[].inferred_type", "class": "calculated"}
+            ]))
+        );
         let asked_after_first = asked.load(SeqCst);
 
         let second = read_tabular(

@@ -182,7 +182,7 @@ conformance test that fails when the line that sets it is removed:
   19,553 to 20,300 bytes; its budget rose from 19,650 to 20,400. 2026-12-19, #257: the script labels `title_ar_script` and
   `notes_ar_script` and the reworded descriptions take the bundled server to 94,557 bytes and the
   other five affected programs by 16 to 57 bytes over their budgets; the budgets rose by 50 to 120
-  bytes above that. 2026-12-20, #343: one sentence on each of the three place tools names the tools that return the full source row (165 bytes a tool), taking `tn-opendata-mcp` to 95,052, `tn-transport-mcp` to 60,709 and `tn-openculture-mcp` to 60,748 bytes; their budgets rose by 91 to 102 bytes above that. Earlier raises, each with its
+  bytes above that. 2026-12-20, #343: one sentence on each of the three place tools names the tools that return the full source row (165 bytes a tool), taking `tn-opendata-mcp` to 95,052, `tn-transport-mcp` to 60,709 and `tn-openculture-mcp` to 60,748 bytes; their budgets rose by 91 to 102 bytes above that. 2026-12-21, #358: the optional `value_states` counts on the columns of `query_tabular_dataset` and `read_tabular_resource` and on `get_climate_observations` (one shared schema definition) take `tn-opendata-mcp` to 96,173, `tn-agridata-mcp` to 75,674, `tn-datagovtn-mcp` to 51,199, `tn-transport-mcp` to 61,429 and `tn-openculture-mcp` to 61,468 bytes; their budgets rose by 100 to 130 bytes above that. Earlier raises, each with its
   measurement, are in the comment above `LIST_BUDGET`.
 
 ## Paging
@@ -537,15 +537,31 @@ four of the ADR-0001 boundary rule and no others:
 - `merged`: rows or values joined from more than one dataset.
 
 There is no `inferred` class: a tool does not return a value that the source did not state
-and that this product did not compute by a named method, and the server makes no model call,
-so it emits no AI-generated text. Declared today: `places[]` as merged on the three place
-finders (`find_cultural_sites`, `find_cultural_events`, `find_transport_stops`) and
-`places[].distance_km` as calculated when a point was given; `governorates[]` as merged on
-`get_administrative_divisions`. The committed inventory is
-`tests/conformance/golden/derived-fields.txt`, and `field_classes.rs` fails when a tool's
-declaration and the inventory differ. The boolean `source.terms.derived` is unchanged. Other
-derived values (grouped INS series, the climate value read from a decimal comma, the column
-types the tabular tools report from sampling) are not yet declared.
+and that this product did not compute by a named method. No program here calls a model, so no
+result carries AI-generated text. A column type that this product computes by sampling the
+column's cells is declared `calculated`, the class the boundary rule gives a value computed by
+a named method. Adding `field_classes`, a path to it or a counted field is an additive change
+and a minor version.
+
+The committed inventory is `tests/conformance/golden/derived-fields.txt`, one line per
+declared field, and `field_classes.rs` fails when a tool's declaration and the inventory
+differ. It lists derived fields only, and a tool's comment in the declaring crate says which
+of its other fields are the portal's own values. Declared as of 2026-12-21:
+
+| Tools | Declared |
+|---|---|
+| `find_cultural_sites`, `find_cultural_events`, `find_transport_stops` | `places[]` merged; `places[].distance_km` calculated when a point was given |
+| `get_administrative_divisions` | `governorates[]` merged |
+| `find_taxi_lines` | `lines[]` merged from several resources; `governorate`, `match_kind` and `from_consumed_header` calculated; `ins_code` and `iso_code` merged from the gazetteer |
+| `get_ins_observations` | `series[]` and `stratified_by[]` calculated; `series[].attribution` transformed; the ISO period bounds and currency fields transformed; the region codes merged |
+| `get_climate_observations` | `observations[].value` transformed; `measurements`, `oldest_observation_read`, `window_start_reached` and `value_states` calculated |
+| `list_climate_stations` | `stations[]` merged; `measurements[]` and `unit_not_stated` calculated |
+| `read_tabular_resource` | `columns[].inferred_type` and `columns[].value_states` calculated |
+| `query_tabular_dataset` | `columns[].value_states` calculated |
+| `read_environment_inventory` | `column_types` calculated |
+
+The boolean `source.terms.derived` is unchanged. The per-column counts are described in
+[value-states](../07-reference/value-states.md).
 
 ### Normalised companions beside verbatim values (#233)
 

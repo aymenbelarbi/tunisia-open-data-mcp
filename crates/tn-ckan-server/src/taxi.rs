@@ -147,11 +147,20 @@ pub struct TaxiLine {
     pub from_consumed_header: bool,
 }
 
-/// The fields of a taxi line that are not the portal's own values: the gazetteer's codes,
-/// joined to the governorate the resource title names (#224).
+/// The fields of a taxi answer that are not the portal's own values (#184, #224): the lines of
+/// several resources put into one list, the governorate read from each resource's title, the
+/// gazetteer's codes joined to it, the way a governorate filter matched, and the flag for a
+/// line recovered from a column name. `description` and `source_resource` are the portal's.
 pub(crate) const TAXI_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    ("lines[]", tn_mcp_common::FieldClass::Merged),
+    ("lines[].governorate", tn_mcp_common::FieldClass::Calculated),
     ("lines[].ins_code", tn_mcp_common::FieldClass::Merged),
     ("lines[].iso_code", tn_mcp_common::FieldClass::Merged),
+    ("lines[].match_kind", tn_mcp_common::FieldClass::Calculated),
+    (
+        "lines[].from_consumed_header",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
 ];
 
 /// The derived fields the taxi tool declares, for the conformance inventory.
@@ -824,8 +833,12 @@ mod tests {
         assert_eq!(
             json.get("field_classes"),
             Some(&serde_json::json!([
+                {"path": "lines[]", "class": "merged"},
+                {"path": "lines[].governorate", "class": "calculated"},
                 {"path": "lines[].ins_code", "class": "merged"},
                 {"path": "lines[].iso_code", "class": "merged"},
+                {"path": "lines[].match_kind", "class": "calculated"},
+                {"path": "lines[].from_consumed_header", "class": "calculated"},
             ]))
         );
         assert_eq!(codes_of(Some("Djerba")), (None, None));

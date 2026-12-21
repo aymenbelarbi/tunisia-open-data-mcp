@@ -242,20 +242,72 @@ pub struct Stations {
     pub matched: usize,
 }
 
-/// The fields of a climate observation answer that are not the portal's own text (#233): the
-/// reading is parsed from the text the portal wrote, which `raw_value` keeps.
-pub(crate) const OBSERVATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[(
-    "observations[].value",
-    tn_mcp_common::FieldClass::Transformed,
-)];
+/// The fields of a climate observation answer that are not the portal's own text (#233, #184):
+/// the reading is parsed from the text the portal wrote, which `raw_value` keeps; the distinct
+/// measurement names, the oldest date read and whether the window start was reached are
+/// computed here from the rows read. `observed_at`, `measurement`, `unit` and `raw_value` are
+/// the portal's own cells, from one station's DataStore resource.
+pub(crate) const OBSERVATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    (
+        "observations[].value",
+        tn_mcp_common::FieldClass::Transformed,
+    ),
+    ("measurements", tn_mcp_common::FieldClass::Calculated),
+    (
+        "oldest_observation_read",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+    (
+        "window_start_reached",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+];
 
-/// The derived fields the climate tool declares, for the conformance inventory.
+/// As [`OBSERVATION_FIELD_CLASSES`], when the answer carries the per-column value-state counts
+/// of #358, which are computed here from the returned readings.
+pub(crate) const OBSERVATION_FIELD_CLASSES_WITH_STATES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    (
+        "observations[].value",
+        tn_mcp_common::FieldClass::Transformed,
+    ),
+    ("measurements", tn_mcp_common::FieldClass::Calculated),
+    (
+        "oldest_observation_read",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+    (
+        "window_start_reached",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+    ("value_states", tn_mcp_common::FieldClass::Calculated),
+];
+
+/// The fields of the station list that are not one dataset's own values (#184): each station
+/// joins the catalogue record (title, organisation, count) with the vocabulary read from its
+/// DataStore rows, and the vocabulary groups the distinct name and unit pairs by name here.
+/// The names and units themselves are the portal's.
+pub(crate) const STATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    ("stations[]", tn_mcp_common::FieldClass::Merged),
+    (
+        "stations[].measurements[]",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+    (
+        "stations[].measurements[].unit_not_stated",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+];
+
+/// The derived fields the climate tools declare, for the conformance inventory.
 #[must_use]
 pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, tn_mcp_common::FieldClass)> {
-    OBSERVATION_FIELD_CLASSES
+    let observations = OBSERVATION_FIELD_CLASSES_WITH_STATES
         .iter()
-        .map(|(path, class)| ("get_climate_observations", *path, *class))
-        .collect()
+        .map(|(path, class)| ("get_climate_observations", *path, *class));
+    let stations = STATION_FIELD_CLASSES
+        .iter()
+        .map(|(path, class)| ("list_climate_stations", *path, *class));
+    observations.chain(stations).collect()
 }
 
 /// One reading.
@@ -765,7 +817,8 @@ pub async fn list_stations(
     // Merged from several resources, so derived (#179).
     let mut result = PortalId::Agridata
         .envelope_aged(Stations { stations, matched }, age)
-        .derived();
+        .derived()
+        .with_field_classes(STATION_FIELD_CLASSES);
     result = with_text_caveats(result, &clean);
     // Free text that found nothing: say which language to try next (ADR-0003, #360).
     if matched == 0
@@ -1160,7 +1213,12 @@ pub async fn observations(
         ),
         tn_cache::Clock::now_unix(&tn_cache::SystemClock),
     );
-    result = with_text_caveats(result, &clean).with_field_classes(OBSERVATION_FIELD_CLASSES);
+    let declared = if result.data.value_states.is_some() {
+        OBSERVATION_FIELD_CLASSES_WITH_STATES
+    } else {
+        OBSERVATION_FIELD_CLASSES
+    };
+    result = with_text_caveats(result, &clean).with_field_classes(declared);
 
     // An empty result for a name the station does not use is the case that used
     // to be reported as a confident success. Say both halves: nothing came

@@ -204,6 +204,46 @@ pub struct TabularResult {
     pub source_url: String,
 }
 
+/// The fields of a parsed file's answer that this product computes (#184): each column's type
+/// is inferred here, by sampling its cells with the shared number grammar. ADR-0001's boundary
+/// rule has no `inferred` class; a type computed by a named method is `calculated`.
+pub(crate) const TABULAR_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[(
+    "columns[].inferred_type",
+    tn_mcp_common::FieldClass::Calculated,
+)];
+
+/// As [`TABULAR_FIELD_CLASSES`], when some column carries per-column value-state counts (#358),
+/// which are computed here from the returned cells.
+pub(crate) const TABULAR_FIELD_CLASSES_WITH_STATES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    (
+        "columns[].inferred_type",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+    (
+        "columns[].value_states",
+        tn_mcp_common::FieldClass::Calculated,
+    ),
+];
+
+/// The fields of a DataStore row answer that this product computes: the per-column
+/// value-state counts, present when some column has a null, blank or marker cell.
+pub(crate) const QUERY_FIELD_CLASSES_WITH_STATES: &[(&str, tn_mcp_common::FieldClass)] = &[(
+    "columns[].value_states",
+    tn_mcp_common::FieldClass::Calculated,
+)];
+
+/// The derived fields the two row tools declare, for the conformance inventory.
+#[must_use]
+pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, tn_mcp_common::FieldClass)> {
+    let read = TABULAR_FIELD_CLASSES_WITH_STATES
+        .iter()
+        .map(|(path, class)| ("read_tabular_resource", *path, *class));
+    let query = QUERY_FIELD_CLASSES_WITH_STATES
+        .iter()
+        .map(|(path, class)| ("query_tabular_dataset", *path, *class));
+    read.chain(query).collect()
+}
+
 /// Counts for one DataStore column over the returned rows. Only a cell that is there is
 /// counted: a JSON null is `missing`, blank text `empty`, a marker `unknown`.
 fn datastore_column_states(
@@ -623,6 +663,12 @@ pub(crate) async fn query_rows(
     for column in &mut columns {
         column.value_states = datastore_column_states(&rows, &column.name);
     }
+    let declared: &[(&str, tn_mcp_common::FieldClass)] =
+        if columns.iter().any(|c| c.value_states.is_some()) {
+            QUERY_FIELD_CLASSES_WITH_STATES
+        } else {
+            &[]
+        };
 
     let result = QueryResult {
         portal: profile.id,
@@ -645,7 +691,8 @@ pub(crate) async fn query_rows(
         caveats,
         tn_mcp_common::CacheAge::NOW,
     )
-    .with_terms(terms))
+    .with_terms(terms)
+    .with_field_classes(declared))
 }
 
 /// Both texts that route a model from a resource to the tool that reads it: the catalog's
@@ -966,6 +1013,11 @@ pub async fn read_tabular(
     caveats.extend(text_caveats(&clean));
     sanitising.finish();
 
+    let declared = if columns.iter().any(|c| c.value_states.is_some()) {
+        TABULAR_FIELD_CLASSES_WITH_STATES
+    } else {
+        TABULAR_FIELD_CLASSES
+    };
     let result = TabularResult {
         portal: profile.id,
         resource_id: resource_id.to_owned(),
@@ -984,7 +1036,11 @@ pub async fn read_tabular(
     // `Some(&url)`: this is the URL the bytes actually came from, which on a
     // harvested resource is a different host — and sometimes a different
     // scheme — from the portal that named it.
-    Ok(finish(result, profile, Source::Download(&url), caveats, stale_age).with_terms(terms))
+    Ok(
+        finish(result, profile, Source::Download(&url), caveats, stale_age)
+            .with_terms(terms)
+            .with_field_classes(declared),
+    )
 }
 
 /// A PDF resource's text.

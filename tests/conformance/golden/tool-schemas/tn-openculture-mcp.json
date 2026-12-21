@@ -2786,6 +2786,39 @@
                       },
                       "name": {
                         "type": "string"
+                      },
+                      "value_states": {
+                        "properties": {
+                          "empty": {
+                            "format": "uint32",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "missing": {
+                            "format": "uint32",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "not_applicable": {
+                            "format": "uint32",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "suppressed": {
+                            "format": "uint32",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "unknown": {
+                            "format": "uint32",
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "type": [
+                          "object",
+                          "null"
+                        ]
                       }
                     },
                     "required": [
@@ -3502,6 +3535,39 @@
                   },
                   "name": {
                     "type": "string"
+                  },
+                  "value_states": {
+                    "properties": {
+                      "empty": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "missing": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "not_applicable": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "suppressed": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "unknown": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "type": [
+                      "object",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
