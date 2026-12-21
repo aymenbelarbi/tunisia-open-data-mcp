@@ -8,7 +8,8 @@ when it last answered and what the two domain tools do.
 
 **Status, 2026-12-21: unreachable since 2026-10-12.** On 2026-12-11 the TLS connection
 was reset after the ClientHello, whatever the server name, and port 80 did not connect. On
-2026-12-21 each request to `catalogue-data.transport.tn` ended in `Connection reset by peer`,
+2026-12-21 each of five curl requests to `catalogue-data.transport.tn` ended in
+`Connection reset by peer`, the programs' own requests timed out connecting,
 `http://data.transport.tn` did not connect, and `www.transport.tn` answered 200. The portal last answered
 on 2026-10-05. `find_transport_stops` and `find_taxi_lines` fail with `portal_unavailable` and
 say there is no other portal to try. The evidence and the next step are in:

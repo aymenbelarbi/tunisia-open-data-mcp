@@ -12,7 +12,7 @@ holds the prerequisites, the command, what to check in its output, the publishin
 how to withdraw a release. Where this guide and the runbook disagree, the runbook decides
 ([precedence rule](../../CLAUDE.md#precedence-when-documents-disagree)).
 
-Every version from 0.7.0 (2026-12-18) to 1.0.0 (2026-12-21) was cut and built this way. The
+Every version from 0.7.0 (2026-12-18) to 1.0.0 (2026-12-21) is cut and built this way. The
 release workflow ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) and
 the tag workflow ([`.github/workflows/tag.yml`](../../.github/workflows/tag.yml)) stay in the
 repository for a day when runners are available. They have never run and nothing here depends
@@ -229,9 +229,9 @@ input is breaking. The full table, including the case of adding an enum variant,
 Breaking changes need a migration note in `CHANGELOG.md` giving the old name, the new name
 and the argument mapping, and at least one minor release in which both work.
 
-Versions 0.1.0 to 0.6.0 were prepared and never published. `CHANGELOG.md` names them in its
-last section, `## Earlier versions`, and their notes stay readable in git history; the first
-published release is 1.0.0.
+No version below 1.0.0 was published. `CHANGELOG.md` has a section for each of 0.7.0 to
+0.17.0 and names 0.1.0 to 0.6.0 in its last section, `## Earlier versions`; their notes stay
+readable in git history. The first published release is 1.0.0.
 
 ## Distribution order
 
@@ -255,8 +255,8 @@ The release route writes a `server.json` for each bundled program and does not s
 ([BUNDLES.md](BUNDLES.md#the-mcp-registry-entry)). Listing is an owner action, after the
 release is public:
 
-1. Make the repository public and publish the release with the bundles attached, so that the
-   addresses in each `server.json` exist.
+1. Publish the release with the bundles attached, so that the addresses in each
+   `server.json` exist. The repository is public since 2026-12-21.
 2. Confirm the namespace `io.github.aymenbelarbi/` (it must be the owner's GitHub account).
 3. Sign in to the registry with the registry's publisher tool using that GitHub account, and
    publish each `server.json`. Follow the registry's current documentation for the command.

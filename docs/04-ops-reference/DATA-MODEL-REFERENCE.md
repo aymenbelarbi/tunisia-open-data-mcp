@@ -171,7 +171,7 @@ prose is what a model reads.
 
 ## Tabular file models
 
-Only 3.7% of national-catalog resources are DataStore-queryable. The rest are XLSX, CSV or XLS
+Only 3.7% of national-catalog resources were DataStore-queryable when counted on 2026-08-17. The rest are XLSX, CSV or XLS
 files, so the shared `tabular` crate defines its own core types:
 
 - `TabularTable`: column names, inferred types, rows and the total row count.

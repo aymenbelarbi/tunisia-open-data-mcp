@@ -513,9 +513,9 @@ this project's development network on **2026-12-11**
 On **2026-12-18** `list_portals`, run from the same network, still reported the portal
 unavailable: *transport failure contacting catalogue-data.transport.tn after 5 attempt(s):
 … client error (Connect): operation timed out*.
-On **2026-12-21** the portal still gave no answer: each request to
+On **2026-12-21** the portal still gave no answer: each of five curl requests to
 `https://catalogue-data.transport.tn` ended in `Connection reset by peer` after about 18
-seconds, `http://data.transport.tn` on port 80 did not connect (the answer was the proxy's own
+seconds, the programs' own requests timed out connecting after five attempts, `http://data.transport.tn` on port 80 did not connect (the answer was the proxy's own
 503, its connection attempt having timed out), and `https://www.transport.tn/` answered 200
 ([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2).
 
@@ -552,7 +552,8 @@ networks differently; the record does not settle which, and the client was not c
 Until a later run decides it, `get_ins_observations` may answer `upstream_rejected`
 ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 2).
 
-On 2026-12-21 every operation still answered `IncorrectRequest`, the home page answered 403
+On 2026-12-21 every request made still answered `IncorrectRequest` (two operations were
+asked, `GetStructure` and `GetDimensionElements`), the home page answered 403
 and the API page `/en/Api` answered 404. No weekly run from GitHub's runners has executed
 since 2026-12-07 (the runs scheduled on 2026-12-15 and 2026-12-21 did not start), so the
 question of whether INS changed its API is still open

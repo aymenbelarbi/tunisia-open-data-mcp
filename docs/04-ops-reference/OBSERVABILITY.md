@@ -190,7 +190,7 @@ fails if one of them does not report the upstream and cache counters (CODE-09).
 - Latency buckets are `10 / 50 / 250 / 1 000 / 5 000 / 30 000 / +Inf` ms, listed in that
   order as `latency_buckets_ms: [{le_ms, count}, ...]` with cumulative counts (a 5 ms call is
   in every bucket, the `+Inf` bucket holds every call), as Prometheus does. They come from
-  measured behaviour: a cached answer lands under 10 ms, a healthy `package_search` around
+  measured behaviour: a cached answer lands in under 35 ms, a healthy `package_search` around
   250 ms, and the INS indicator dictionary took 40 s to deliver 2.3 MB. Buckets stopping at
   one second would put "fine" and "about to time out" in the same place.
 - P50, P95 and P99 are read from the buckets, as an upper bound. For a quantile `q` of `N`

@@ -48,7 +48,7 @@ table that are built, and those in the second table. The golden list is
 | `searchdatasets` | `search_tunisian_open_data` | Free text over French and Arabic, plus portal, organization, theme, tags, format, spatial and temporal filters; a search that finds nothing names the other language to try |
 | `getdatasetdetails` | `get_dataset_metadata` | Each resource carries an `access` sentence naming the tool to use next |
 | `getresourceschema` | `get_resource_schema` | Reports "no schema" as a normal outcome, not an error; carries the portal's own column `label` and `notes` when it supplies them |
-| `queryresourcerows` | `query_tabular_dataset` | DataStore; reaches 3.7% of resources |
+| `queryresourcerows` | `query_tabular_dataset` | DataStore; reached 3.7% of resources on 2026-08-17 |
 | `readtabularresource` | `read_tabular_resource` | XLSX, XLS and CSV; reaches most of the rest; says when it guessed a separator or character set, cut cells, or found a number or date it cannot read one way |
 | `listthemes` | `list_themes` | Backed by `group_list`, never `national_theme` |
 | none | `list_portals` | Not in the spec. Added because a model needs to know which portals answered before it chooses one |
@@ -257,7 +257,7 @@ These names are the design intent. § 0.1 gives the name each one ships under.
 - `searchdatasets`: free text plus organization, group, format, spatial and temporal filters
 - `getdatasetdetails`
 - `getresourceschema`
-- `queryresourcerows`: DataStore; reaches 3.7% of resources
+- `queryresourcerows`: DataStore; reached 3.7% of resources on 2026-08-17
 - `readtabularresource`: downloads and parses XLSX, XLS and CSV; reaches the rest
 - `listorganizations` (220 organizations)
 - `listthemes`: backed by `group_list`, never `national_theme`

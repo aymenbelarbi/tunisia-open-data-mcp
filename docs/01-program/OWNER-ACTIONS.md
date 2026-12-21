@@ -81,11 +81,12 @@ Push the tags and create the release page of version 1.0.0, because the agent's 
 refused both. No tag and no release page exist on GitHub (checked 2026-12-21): the session's
 push of the eighteen tags of the earlier versions was refused that day with HTTP 403.
 
-Version 1.0.0 was built in the agent's session and handed to you as a set of files with a
-`PUBLISH.md`, which holds every command below with its commits and file names. The files are
-not in the repository. If you no longer have them, the runbook
-[release-local.md](../06-runbooks/release-local.md) builds them again: its section for the
-version records the commit.
+Version 1.0.0 is built in the agent's session, from the commit that carries it on `main`, and
+handed to you as a set of files with a `PUBLISH.md`, which holds every command below with its
+commits and file names. The files are not in the repository. If you no longer have them, the
+runbook [release-local.md](../06-runbooks/release-local.md) builds them again from the commit
+that [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for
+1.0.0.
 
 Two things you did on 2026-12-21, and one to leave as it is:
 

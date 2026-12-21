@@ -146,7 +146,7 @@ registry accepts these files has not been tried.
 | No bundle for Linux ARM | The release route builds the ARM programs and packs no bundle from them. Whether any assistant installs bundles on Linux ARM is not known. Install from the archive |
 | No bundle is signed | Signing needs a certificate, which is the maintainer's to obtain |
 | No install in a real assistant has been recorded | The checks above stop at the official packaging tool and at starting the program from the unpacked bundle |
-| No entry in the MCP Registry | It needs a public repository, a published release and the owner's sign-in ([RELEASE.md](RELEASE.md#the-mcp-registry)) |
+| No entry in the MCP Registry | It needs a published release and the owner's sign-in; the repository is public since 2026-12-21 ([RELEASE.md](RELEASE.md#the-mcp-registry)) |
 
 ## Related documents
 

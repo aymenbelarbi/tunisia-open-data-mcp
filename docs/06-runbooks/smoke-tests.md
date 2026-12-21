@@ -59,7 +59,7 @@ curl -sS --cacert "$BUNDLE" \
 curl -sS "https://catalog.agridata.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
 
 # MCP-03: expect "Method not allowed" on all four (no POST needed). On 2026-12-11 and
-# again on 2026-12-21 INS answered `IncorrectRequest` to every operation from the
+# again on 2026-12-21 INS answered `IncorrectRequest` to every request made from the
 # development network and 403 on its home page, while GitHub's runners had data on
 # 2026-12-07: run these from more than one network before calling INS down
 # (REVERIFY-2026-12-21 § 2).

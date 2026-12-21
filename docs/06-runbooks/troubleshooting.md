@@ -74,7 +74,7 @@ lines on stderr around it.
 | One portal is always unavailable | That portal is down. `catalogue-data.transport.tn` last answered on 2026-10-05 and had not answered by 2026-12-18 ([`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)) | Use `tn-opendata-mcp`, which can often answer from the national catalog's copy. No restart is needed when the portal comes back: an unavailable portal is checked again every five minutes, and by the first call that needs it after that |
 | A portal that was working turns `unavailable` mid-session, and `list_portals` says it "stopped answering" | Three requests to it in a row got no answer: each failed after its retries, or a search gave up waiting for it after its request was sent. A request that only waited in this server's own request limit is not counted. Any answer in between, even "not found", starts the count again | Nothing to do. It is checked again five minutes later, like any unavailable portal, and used again once it answers |
 | A call fails as `portal_unavailable`, and the message says the time budget was spent | The portal accepted the request and answered too slowly. One upstream request, its retries and waits included, stops after 270 seconds, so that a tool call ends inside the server's own ten-minute limit | The error is retryable: try again later. `list_portals` shows whether the portal answers its checks |
-| Every statistics tool fails with `IncorrectRequest` | INS refused the network the request came from. On 2026-12-11 and again on 2026-12-21 it answered `IncorrectRequest` to every operation, and 403 on its home page, from the development network, while GitHub's runners had data from it on 2026-12-07 | Try another network before deciding INS is down |
+| Every statistics tool fails with `IncorrectRequest` | INS refused the network the request came from. On 2026-12-11 and again on 2026-12-21 it answered `IncorrectRequest` to every request made, and 403 on its home page, from the development network, while GitHub's runners had data from it on 2026-12-07 | Try another network before deciding INS is down |
 | `list_portals` shows openculture unavailable, "refused by this deployment", and `tn-ins-mcp` refuses every call that needs its portal | `TN_REFUSE_PLAINTEXT=1` is set, or this is a remote server without `TN_REFUSE_PLAINTEXT=0`, and those two portals serve no HTTPS | Expected under that setting. Over stdio unset it; on a remote server set `TN_REFUSE_PLAINTEXT=0`; they are then reached over plain HTTP, with a `plaintext_transport` caveat on every result |
 | A resource is refused as `host_not_allowed`: a non-standard port, an address that is not public, or a redirect into plaintext | The resource's URL, or a redirect it answered with, points somewhere the servers do not go: another port on a portal's host, a portal name that resolved to a private or local address, or an HTTPS download redirected to plain HTTP | Retrying gives the same answer. Try another resource of the same dataset. If a portal's name resolves to a private address for every call, check the machine's DNS |
 
@@ -351,8 +351,8 @@ with `"success": true`, so a 500 today is a portal problem worth reporting.
 
 ### "Resource is not queryable"
 
-This is the majority case. Only 3.7% of national-catalog resources are `datastore_active`,
-against 62% on agridata, both measured 2026-08-17. The correct behaviour is to return the
+This is the majority case. Only 3.7% of national-catalog resources were `datastore_active` on
+2026-08-17, against 62% of an agridata sample taken in 2026-08 (284 of 455). The correct behaviour is to return the
 download link and point at `read_tabular_resource`.
 
 If the tool returns an error in place of that structured response, the degradation path has

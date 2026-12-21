@@ -2,7 +2,7 @@
 
 This runbook is for the person who runs `scripts/release-local.sh`: it lists what to install,
 the command, what to read in the output, how to publish by hand and how to withdraw a release.
-Every version from 0.7.0 to 1.0.0 was built and checked on a maintainer's machine by that one
+Every version from 0.7.0 to 1.0.0 is built and checked on a maintainer's machine by that one
 script. The script publishes nothing. The tag, the GitHub release and the upload are a
 separate step, taken by the owner ([Publishing](#publishing)).
 

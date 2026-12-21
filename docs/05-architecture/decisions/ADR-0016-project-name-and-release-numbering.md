@@ -107,6 +107,8 @@ The compatibility rules of [`COMPATIBILITY.md`](../../01-program/COMPATIBILITY.m
 | Tools, arguments and result fields | all of them | The tool contract |
 | Keys in a result's `_meta` | `tn-gov-data/error`, `tn-gov-data/notes` | A client reads the failure object by this key |
 | Address of the table preview | `ui://tn-gov-data/table-preview.html` | A host fetches the page by this address, and the page names itself to the host |
+| Name the table preview gives its host | `tn-gov-data table preview` | It goes with the address above, so a host that logs the page sees one name for it |
+| Package name of the preview's browser check | `tn-gov-data-widget-check`, in `scripts/widget-check/` | A private development package that is never published; nothing reads its name |
 | Names in the MCP Registry files | `io.github.aymenbelarbi/<program>` | The namespace is the owner's account and the rest is the program name |
 | Server titles | "Tunisia open data", "Tunisia statistics (INS)" and the others | Each describes one server, and none carried the old name |
 

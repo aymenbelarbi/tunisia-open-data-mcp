@@ -23,8 +23,8 @@ What may need a change on your side, if you ran a build of 0.17.0 or earlier: th
 ### Changed
 
 - The project is named Tunisia Open Data MCP and its repository is `tunisia-open-data-mcp`. Documents, package metadata, each server's `websiteUrl`, the bundle manifests, the software bill of materials and the container image name follow, and a release archive is `tunisia-open-data-mcp-<version>-<target>.tar.gz`. Program names, tool names, arguments, result fields and `TN_` variables keep theirs (#482).
-- 2026-12-21: the owner renamed the repository on GitHub to `tunisia-open-data-mcp` and gave it a description, which settles OA-43. GitHub redirects the old address for web links and for git (#482).
-- 2026-12-21: the owner made the repository public, which settles OA-02. A pattern search of every commit reachable from any branch, 1,073 of them, for ten kinds of credential found none. That search is not a full secret scan (#68).
+- 2026-12-21: the owner renamed the repository on GitHub to `tunisia-open-data-mcp` and gave it a description, which settles item OA-43 of the owner page, the rename. GitHub redirects the old address for web links and for git (#482).
+- 2026-12-21: the owner made the repository public, which settles item OA-02 of the owner page, the choice of visibility. A pattern search of every commit reachable from any branch, 1,073 of them, for ten kinds of credential found none. That search is not a full secret scan (#68).
 - Requests to the portals carry `User-Agent: tunisia-open-data-mcp/<version>` (#482).
 - The drift baseline is kept in a folder named `tunisia-open-data-mcp` under the platform's state directory. A baseline written under the old folder name is not read, so the first run writes a new one; `TN_DRIFT_BASELINE` still names the file outright (#482).
 - `list_portals` returns the dataset counts of 2026-12-21: 2,953 for the national catalogue (2,946 on 2026-12-11) and 1,167 for agridata (1,164). Openculture's count is unchanged at 328 and carries the new date. Transport's stays 136, dated 2026-08-01, because its catalogue did not answer (#484).
@@ -48,6 +48,7 @@ What may need a change on your side, if you ran a build of 0.17.0 or earlier: th
 - `docs/04-ops-reference/PERFORMANCE.md` takes its tool-call table and its peak-memory figures from the committed baseline `tests/conformance/perf/baseline-2026-12-19-release.json`, which the page's own table had drifted from, names the version each figure was measured on, and says that no figure was measured again on 1.0.0 (#485).
 - `docs/01-program/THREAT-MODEL.md` and `SECURITY.md` say that argument length limits and the worker process for legacy XLS and PDF are built; both pages still called them decided and not built (#485).
 - `docs/01-program/OWNER-ACTIONS.md` gives the steps to publish 1.0.0 and to tag every version, which the agent's session is refused, and `docs/06-runbooks/release-local.md` holds the commands. The release workflow is disabled in the repository's settings until the tags are pushed (#483, #485).
+- `README.md` gives the keyword counts of `RECON-2026-08.md` for datasets the national catalogue also carries, in place of a figure no record holds; `docs/04-ops-reference/OBSERVABILITY.md` takes its cached-call figure from the performance page; and the pages that quote the DataStore share give its date, 2026-08-17 (#485).
 
 ## v0.17.0 — 2026-12-21
 
@@ -719,5 +720,5 @@ numbers. So does any text read with `git show` from a commit before that date.
 
 ## Earlier versions
 
-Versions 0.1.0 to 0.6.0 were prepared and never published: no tag or release page exists for them.
+Versions 0.1.0 to 0.6.0 were prepared and never published, and none has a release page. Each gets a tag when 1.0.0 is published, so that its source stays reachable under its number.
 Their notes can be read with `git show dc93a5e7f23179e9263382849c72d782f0180015:CHANGELOG.md`.
