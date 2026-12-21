@@ -34,7 +34,7 @@ Everything is under `docs/assets/launch/`.
 | `docs/assets/launch/film/data/` | The outline of the map and the captured replies the film shows. |
 | `docs/assets/launch/film/capture/` | The scripts that captured the replies and cut the outline. |
 | `docs/assets/launch/film/audio/` | The score, written as code, and its cue sheet. |
-| `docs/assets/launch/film/fonts/` | Geist and Geist Mono, with their licence. |
+| `docs/assets/launch/film/fonts/` | Geist and Geist Mono, with their licence. `scripts/render-diagrams.sh` draws the documentation's diagrams from the same files. |
 | `docs/assets/launch/film/copy-deck.txt` | Every line of text on screen. |
 
 ## What the film shows
