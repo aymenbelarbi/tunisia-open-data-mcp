@@ -18,13 +18,14 @@
 use std::fs;
 
 use tn_conformance::root;
-use tn_mcp_common::value_state::{ValueState, classify_json, classify_text};
+use tn_mcp_common::value_state::{ValueState, classify_json, classify_table_cell, classify_text};
 
 const PAGE: &str = "docs/07-reference/value-states.md";
 const SECTION: &str = "## Observation by family";
-const FAMILIES: [&str; 5] = [
+const FAMILIES: [&str; 6] = [
     "CKAN DataStore rows",
     "Spreadsheet and CSV cells",
+    "Climate readings",
     "INS statistical series",
     "Interior ministry pages",
     "Environment ministry pages",
@@ -70,6 +71,33 @@ fn rows() -> Vec<(String, Vec<String>)> {
         .collect()
 }
 
+/// Whether some cell of the named column of a recorded spreadsheet or delimited file is in
+/// `state`, read the way the tools return it (a blank cell is `empty`). The name is compared
+/// trimmed, because a recorded header has a trailing space the page cannot show.
+fn column_has_state(path: &str, column: &str, state: ValueState) -> bool {
+    use tn_tabular::{IngestLimits, TabularFormat, parse};
+    let format = match path.rsplit('.').next() {
+        Some("xlsx") => TabularFormat::Xlsx,
+        Some("csv") => TabularFormat::Csv,
+        Some("tsv") => TabularFormat::Tsv,
+        other => {
+            panic!("{path}: a column is read from a workbook or a delimited file, not {other:?}")
+        }
+    };
+    let bytes = fs::read(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let table =
+        parse(&bytes, format, &IngestLimits::default()).unwrap_or_else(|e| panic!("{path}: {e:?}"));
+    let index = table
+        .columns
+        .iter()
+        .position(|c| c.name.trim() == column)
+        .unwrap_or_else(|| panic!("{path}: no column `{column}`"));
+    table.rows.iter().any(|row| {
+        let value = serde_json::to_value(&row[index]).unwrap();
+        classify_table_cell(&value) == Some(state)
+    })
+}
+
 #[test]
 fn every_family_has_a_cell_for_every_state() {
     let rows = rows();
@@ -96,6 +124,23 @@ fn every_claimed_observation_is_in_its_fixture() {
             });
             let path = path.trim().trim_matches('`');
             let needle = needle.trim().trim_matches('`');
+            if let Some(column) = needle.strip_prefix("column ") {
+                let column = column.trim().trim_matches('`');
+                assert!(
+                    !path.contains("handbuilt")
+                        && !path.contains("synthetique")
+                        && !path.starts_with("fixtures/offline/"),
+                    "{family}/{}: {path} is not a recording",
+                    state.as_str()
+                );
+                assert!(
+                    column_has_state(path, column, *state),
+                    "{family}/{}: no cell of column `{column}` in {path} is in that state",
+                    state.as_str()
+                );
+                observed += 1;
+                continue;
+            }
             assert!(
                 !path.contains("handbuilt")
                     && !path.contains("synthetique")

@@ -1,0 +1,30 @@
+// title: How a cell's text becomes a value state
+// alt: A returned cell is first asked whether it is a JSON null. A null in a DataStore row is missing; a null in a spreadsheet or CSV row is a blank cell, which is empty. A cell that is not a null and not text, a number or a boolean, is an ordinary value with no state. Text that is blank after trimming is empty. Text that is n/a, null or a lone hyphen in any case is unknown. Any other text is an ordinary value. The cell itself is never changed.
+digraph value_states {
+  // @style
+  rankdir=TB;
+  nodesep="0.3";
+
+  cell    [kind=step label=<<B>A returned cell</B>>];
+  isnull  [kind=decision label=<Is it a<BR/>JSON null?>];
+  isrow   [kind=decision label=<In a DataStore<BR/>row?>];
+  missing [kind=ok label=<<code>missing</code>>];
+  istext  [kind=decision label=<Is it text?>];
+  blank   [kind=decision label=<Blank after<BR/>trimming?>];
+  empty   [kind=ok label=<<code>empty</code>>];
+  marker  [kind=decision label=<n/a, null or a lone hyphen,<BR/>in any case?>];
+  unknown [kind=ok label=<<code>unknown</code>>];
+  plain   [kind=step label=<<B>Ordinary value</B><BR/><small>no state</small>>];
+
+  cell -> isnull;
+  isnull -> isrow [label="yes"];
+  isnull -> istext [kind=no label="no"];
+  isrow -> missing [label="yes"];
+  isrow -> empty [kind=no label="no, a blank cell"];
+  istext -> plain [kind=no label="no"];
+  istext -> blank [label="yes"];
+  blank -> empty [label="yes"];
+  blank -> marker [kind=no label="no"];
+  marker -> unknown [label="yes"];
+  marker -> plain [kind=no label="no"];
+}

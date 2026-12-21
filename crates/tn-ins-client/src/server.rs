@@ -330,10 +330,20 @@ const SERIES_PER_PAGE: usize = 40;
 /// series, not the cost of reading.
 const MAX_INDICATORS: usize = 20;
 
-/// The fields of `get_ins_observations` that are companions computed from the portal's text
-/// (#233): the period as ISO dates beside the label, and the currency a dinar or millime
-/// unit names beside the unit. The label, the unit and the raw value stay as sent.
+/// The fields of `get_ins_observations` that are not the portal's own values (#233, #184): the
+/// period as ISO dates beside the label, the currency a dinar or millime unit names beside the
+/// unit, the series formed by grouping the flat observations on indicator, other coordinates
+/// and frequency, the one-line attribution composed from the indicator's source, unit and
+/// edit time, and the dimensions found to split the answer. The label, the unit, the value
+/// and the raw value stay as sent, and so do the indicator name and the coordinate labels,
+/// which are the portal's strings from its own dimension listing.
 pub(crate) const OBSERVATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)] = &[
+    ("series[]", tn_mcp_common::FieldClass::Calculated),
+    (
+        "series[].attribution",
+        tn_mcp_common::FieldClass::Transformed,
+    ),
+    ("stratified_by[]", tn_mcp_common::FieldClass::Calculated),
     (
         "series[].points[].period_start",
         tn_mcp_common::FieldClass::Transformed,

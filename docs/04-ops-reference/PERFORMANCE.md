@@ -69,6 +69,8 @@ script labels and caveat add bytes: the six handshake `tools_list_bytes`, and th
 them. The new counts are those a run on the merged tree measured. Every time, CPU and memory
 figure is still the 2026-12-19 measurement.
 
+On 2026-12-21 the counts were replaced again for #358 and #184: the six handshake `tools_list_bytes` rose by 720 (the value-state counts on three tools), and the `response_bytes` of `get_ins_observations` rose by 310 and of `read_environment_inventory` by 136 (the `field_classes` declarations), in both transports and in the two workflows built from them.
+
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
 | `search_tunisian_open_data` | 0.46 / 0.53 / 4.92 | 0.38 / 0.50 / 5.69 | 1 / 1 | 5,242 | 4,918 |

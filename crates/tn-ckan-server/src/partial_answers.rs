@@ -321,6 +321,16 @@ mod climate {
         };
         assert_eq!(by_name("ariana").measurements.len(), 2);
         assert!(by_name("beja").measurements.is_empty());
+        // #184: the station list joins a catalogue record with rows read from its DataStore.
+        let json = serde_json::to_value(&found).expect("serialises");
+        let classes = json.get("field_classes").expect("the join is declared");
+        assert!(
+            classes
+                .as_array()
+                .expect("a list")
+                .contains(&serde_json::json!({"path": "stations[]", "class": "merged"})),
+            "{classes}"
+        );
         assert!(
             said(&found, "1 of 2 stations did not answer a vocabulary query")
                 && said(&found, "station-climatique-beja"),
@@ -783,6 +793,47 @@ mod rows {
         assert_eq!(past.kind(), tn_mcp_common::ToolErrorKind::InvalidArguments);
     }
 
+    /// A column with a null, a blank or a marker among the returned cells carries a count of
+    /// each; a column with none carries nothing, and no cell carries a tag (#358). The rows
+    /// are a hand-built file, so this tests the summary and is not evidence of what a portal
+    /// writes.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn query_rows_summarises_value_states_per_column_and_never_per_cell() {
+        let client = datastore_portal(DATASTORE_PAGE.to_owned()).await;
+        let answer = query_rows(&client, &profile(), &query(Some(3), None))
+            .await
+            .expect("rows");
+        let (columns, rows, _, _, _) = rows_of(&answer);
+        let summary: Vec<(String, String)> = columns
+            .iter()
+            .filter_map(|c| {
+                let counts = c.value_states.as_ref()?;
+                Some((
+                    c.name.clone(),
+                    serde_json::to_string(counts).expect("counts"),
+                ))
+            })
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                ("nom_fr".to_owned(), r#"{"missing":1}"#.to_owned()),
+                ("unite".to_owned(), r#"{"empty":1}"#.to_owned()),
+                ("valeur".to_owned(), r#"{"missing":1}"#.to_owned()),
+            ]
+        );
+        let wire = serde_json::to_string(rows).expect("serialises");
+        assert!(!wire.contains("value_state"), "a per-cell tag: {wire}");
+        // #184: the counts are computed here, and the answer says so.
+        let json = serde_json::to_value(&answer).expect("serialises");
+        assert_eq!(
+            json.get("field_classes"),
+            Some(&serde_json::json!([
+                {"path": "columns[].value_states", "class": "calculated"}
+            ]))
+        );
+    }
+
     /// Text a portal wrote reaches the caller cleaned and labelled; nulls and empty strings
     /// stay what they were.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -931,6 +982,15 @@ mod rows {
             "the byte-order mark is not part of the first column's name"
         );
         assert_eq!(first.data.format, "CSV");
+        // #184: the column types are inferred here, and the recorded file has no blank cell
+        // or marker, so no per-column counts are declared.
+        let json = serde_json::to_value(&first).expect("serialises");
+        assert_eq!(
+            json.get("field_classes"),
+            Some(&serde_json::json!([
+                {"path": "columns[].inferred_type", "class": "calculated"}
+            ]))
+        );
         let asked_after_first = asked.load(SeqCst);
 
         let second = read_tabular(

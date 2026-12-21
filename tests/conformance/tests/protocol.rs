@@ -874,15 +874,21 @@ fn differences(
 /// `find_transport_stops`) gains one sentence naming the tools that return the full source row,
 /// 165 bytes a tool. 95,052 bytes (`tn-opendata-mcp`), 60,709 (`tn-transport-mcp`) and 60,748
 /// (`tn-openculture-mcp`); their budgets rose by 91 to 102 bytes above that.
+///
+/// Raised again for #358: the optional `value_states` counts on the columns of
+/// `query_tabular_dataset` and `read_tabular_resource` and on `get_climate_observations`, one
+/// shared schema definition. 96,173 bytes (`tn-opendata-mcp`), 75,674 (`tn-agridata-mcp`),
+/// 51,199 (`tn-datagovtn-mcp`), 61,429 (`tn-transport-mcp`) and 61,468 (`tn-openculture-mcp`);
+/// their budgets rose by 100 to 130 bytes above that.
 const LIST_BUDGET: &[(&str, usize)] = &[
-    ("tn-opendata-mcp", 95_150),
+    ("tn-opendata-mcp", 96_300),
     ("tn-ins-mcp", 24_100),
     ("tn-environnement-mcp", 12_350),
     ("tn-interieur-mcp", 20_500),
-    ("tn-agridata-mcp", 74_650),
-    ("tn-datagovtn-mcp", 50_600),
-    ("tn-transport-mcp", 60_800),
-    ("tn-openculture-mcp", 60_850),
+    ("tn-agridata-mcp", 75_800),
+    ("tn-datagovtn-mcp", 51_300),
+    ("tn-transport-mcp", 61_550),
+    ("tn-openculture-mcp", 61_600),
 ];
 
 /// Each server's `tools/list` fits its budget (TOOL-14).
