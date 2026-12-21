@@ -1014,7 +1014,7 @@
       "readOnlyHint": true,
       "title": "Search interior ministry data"
     },
-    "description": "Search the Tunisian interior ministry's open-data catalogue by free text over dataset titles, categories and producers; an Arabic query is matched against the Arabic titles. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `search_interior_datasets`, which filters and returns more. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `search_interior_datasets`, which filters and returns more. Searches the Tunisian interior ministry's open-data catalogue by free text over dataset titles, categories and producers; an Arabic query is matched against the Arabic titles. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

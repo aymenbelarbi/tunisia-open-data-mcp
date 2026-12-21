@@ -579,10 +579,9 @@ impl EnvironnementMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search the Tunisian environment ministry's published data inventories by \
-            agency name or file name. Returns documents with ids that `fetch` reads. Generic entry \
-            point, for clients that can only call `search` and `fetch`. Prefer \
-            `list_environment_inventories`, which returns more."
+        description = "Use this one-argument search only if your client can call just `search` and \
+            `fetch`; otherwise use `list_environment_inventories`, which returns more. Searches the Tunisian environment ministry's published data inventories by \
+            agency name or file name. Returns documents with ids that `fetch` reads."
     )]
     pub async fn search(
         &self,

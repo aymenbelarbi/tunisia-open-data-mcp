@@ -1356,7 +1356,7 @@
       "readOnlyHint": true,
       "title": "Search INS statistics"
     },
-    "description": "Search Tunisia's national statistics cubes by name. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `search_ins_indicators` to find a specific measure, and `get_ins_observations` to read values. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `search_ins_indicators` to find a specific measure and `get_ins_observations` to read values. Searches Tunisia's national statistics cubes by name. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

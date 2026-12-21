@@ -797,7 +797,7 @@
       "readOnlyHint": true,
       "title": "Search environment inventories"
     },
-    "description": "Search the Tunisian environment ministry's published data inventories by agency name or file name. Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer `list_environment_inventories`, which returns more. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `list_environment_inventories`, which returns more. Searches the Tunisian environment ministry's published data inventories by agency name or file name. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

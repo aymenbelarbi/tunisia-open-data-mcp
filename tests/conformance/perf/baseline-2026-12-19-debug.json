@@ -129,7 +129,7 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 51209
+        "tools_list_bytes": 51180
       },
       "revision": "2024-11-05",
       "timing": {
@@ -149,7 +149,7 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 51209
+        "tools_list_bytes": 51180
       },
       "revision": "2025-03-26",
       "timing": {
@@ -169,7 +169,7 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 51209
+        "tools_list_bytes": 51180
       },
       "revision": "2025-06-18",
       "timing": {
@@ -189,7 +189,7 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 51209
+        "tools_list_bytes": 51180
       },
       "revision": "2025-11-25",
       "timing": {
@@ -209,7 +209,7 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 51270
+        "tools_list_bytes": 51241
       },
       "revision": "2026-07-28",
       "timing": {
@@ -229,7 +229,7 @@
     {
       "counts": {
         "tools": 11,
-        "tools_list_bytes": 51270
+        "tools_list_bytes": 51241
       },
       "revision": "2026-07-28",
       "timing": {
@@ -662,7 +662,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 2338,
+          "response_bytes": 2422,
           "rows_read": null,
           "rows_returned": 1,
           "upstream_requests": 0
@@ -671,7 +671,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 2338,
+          "response_bytes": 2422,
           "rows_read": null,
           "rows_returned": 1,
           "upstream_requests": 0
@@ -712,7 +712,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 2362,
+          "response_bytes": 2446,
           "rows_read": null,
           "rows_returned": 1,
           "upstream_requests": 0
@@ -721,7 +721,7 @@
           "bytes_down": 0,
           "bytes_up": 0,
           "is_error": false,
-          "response_bytes": 2362,
+          "response_bytes": 2446,
           "rows_read": null,
           "rows_returned": 1,
           "upstream_requests": 0

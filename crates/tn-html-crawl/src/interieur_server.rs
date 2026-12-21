@@ -596,10 +596,10 @@ impl InterieurMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search the Tunisian interior ministry's open-data catalogue by free text over \
+        description = "Use this one-argument search only if your client can call just `search` and \
+            `fetch`; otherwise use `search_interior_datasets`, which filters and returns more. Searches the Tunisian interior ministry's open-data catalogue by free text over \
             dataset titles, categories and producers; an Arabic query is matched against the Arabic titles. \
-            Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer \
-            `search_interior_datasets`, which filters and returns more."
+            Returns documents with ids that `fetch` reads."
     )]
     pub async fn search(
         &self,

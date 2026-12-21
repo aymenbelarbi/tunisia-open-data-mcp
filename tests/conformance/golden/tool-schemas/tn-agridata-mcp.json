@@ -7,7 +7,7 @@
       "readOnlyHint": true,
       "title": "Fetch an open-data dataset"
     },
-    "description": "Read one document returned by `search`. Takes an `id` from a `search` result, copied exactly. Ids are opaque and encode which portal the document is on; one that was guessed rather than copied is refused rather than resolved against the wrong portal. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Read one document returned by `search`. Takes an `id` from a `search` result, copied exactly; for a dataset found with `search_tunisian_open_data`, use `get_dataset_metadata`. Ids are opaque and encode which portal the document is on; one that was guessed rather than copied is refused rather than resolved against the wrong portal. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -207,7 +207,7 @@
       "readOnlyHint": true,
       "title": "Find agricultural cooperatives"
     },
-    "description": "Find the agriculture portal's queryable tables on agricultural cooperatives — SMSA, Sociétés Mutuelles de Services Agricoles — returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Searches the word the portal actually uses: on 2026-08-17, `cooperative` found one dataset where the subject had sixteen, because they are titled `mutuelle`. Coverage is regional rather than national: on 2026-08-17, 13 of Tunisia's 24 governorates published a cooperative dataset and the rest none, and the tables actually returned are a smaller subset again — only those keyed by a period and an area — so a total summed across them is not a national figure and not even a figure for all thirteen. The result states this in a caveat and names the producing organisation on every table, which is the only coverage the payload itself can evidence. Like the crop and water tools it returns tables rather than figures, because the subject's queryable resources share no schema. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Find the agriculture portal's queryable tables on agricultural cooperatives — SMSA, Sociétés Mutuelles de Services Agricoles — returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Prefer it to `search_tunisian_open_data` for this subject: it returns each table's columns and row count, which a dataset search does not. Searches the word the portal actually uses: on 2026-08-17, `cooperative` found one dataset where the subject had sixteen, because they are titled `mutuelle`. Coverage is regional rather than national: on 2026-08-17, 13 of Tunisia's 24 governorates published a cooperative dataset and the rest none, and the tables actually returned are a smaller subset again — only those keyed by a period and an area — so a total summed across them is not a national figure and not even a figure for all thirteen. The result states this in a caveat and names the producing organisation on every table, which is the only coverage the payload itself can evidence. Like the crop and water tools it returns tables rather than figures, because the subject's queryable resources share no schema. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -561,7 +561,7 @@
       "readOnlyHint": true,
       "title": "Find crop production data"
     },
-    "description": "Find the agriculture portal's queryable tables on crop, livestock and fisheries output, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. It returns tables, not figures: a survey on 2026-08-03 found 309 distinct schemas across 360 resources, with the crop and the unit written into column names rather than a shared vocabulary, so no normalised production record can be built without inventing one. Only tables keyed by a period and an area are offered. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Find the agriculture portal's queryable tables on crop, livestock and fisheries output, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Prefer it to `search_tunisian_open_data` for this subject: it returns each table's columns and row count, which a dataset search does not. It returns tables, not figures: a survey on 2026-08-03 found 309 distinct schemas across 360 resources, with the crop and the unit written into column names rather than a shared vocabulary, so no normalised production record can be built without inventing one. Only tables keyed by a period and an area are offered. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -915,7 +915,7 @@
       "readOnlyHint": true,
       "title": "Find water resource data"
     },
-    "description": "Find the agriculture portal's queryable tables on dams, aquifers, irrigation and drinking-water supply, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Like the crop tool it returns tables rather than figures, because the portal's water resources share no schema — 33 water tables measured on 2026-08-03, 33 different column sets. Only tables keyed by a period and an area are offered. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Find the agriculture portal's queryable tables on dams, aquifers, irrigation and drinking-water supply, returning each table's real columns and row count so you can read the right one with query_tabular_dataset. Prefer it to `search_tunisian_open_data` for this subject: it returns each table's columns and row count, which a dataset search does not. Like the crop tool it returns tables rather than figures, because the portal's water resources share no schema — 33 water tables measured on 2026-08-03, 33 different column sets. Only tables keyed by a period and an area are offered. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -3037,7 +3037,7 @@
       "readOnlyHint": true,
       "title": "List open-data portals"
     },
-    "description": "List the Tunisian open-data portals this server can reach, with each portal's live availability, detected CKAN capabilities, measured DataStore coverage, and whether it is served over plain HTTP. Call this first when unsure which portal holds the data you need. Each dataset count is the one recorded on its `dataset_count_measured` date, not a live figure: `search_tunisian_open_data` on that portal with no query or filter returns today's as `total_matched`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "List the Tunisian open-data portals this server can reach, with each portal's live availability, detected CKAN capabilities, measured DataStore coverage, and whether it is served over plain HTTP. Call this first when unsure which portal holds the data you need. A portal that is `unavailable` refuses calls to it with a retryable `portal_unavailable` error until its next check, five minutes after the last, and a `refused` one is never contacted: pick another portal or tell the user. Each dataset count is the one recorded on its `dataset_count_measured` date, not a live figure: `search_tunisian_open_data` on that portal with no query or filter returns today's as `total_matched`. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -3085,6 +3085,12 @@
                 "minimum": 0,
                 "type": [
                   "integer",
+                  "null"
+                ]
+              },
+              "checked_at_utc": {
+                "type": [
+                  "string",
                   "null"
                 ]
               },
@@ -4827,7 +4833,7 @@
       "readOnlyHint": true,
       "title": "Search open-data datasets"
     },
-    "description": "Search Tunisian government open data by free text, across every portal this server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic titles, descriptions and tags. Generic entry point, for clients that can only call `search` and `fetch`. Portals that failed or timed out, or held more matches than returned, are named in `source_status` and `caveats`; if none answers it is a retryable error. Every other tool returns more: typed fields, coverage caveats and portal provenance. Prefer them when you can call them. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `search_tunisian_open_data`, which takes a portal, filters and a page. Searches Tunisian government open data by free text, across every portal this server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic titles, descriptions and tags. Portals that failed or timed out, or held more matches than returned, are named in `source_status` and `caveats`; if none answers it is a retryable error. Every other tool returns typed fields, coverage caveats and portal provenance. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -5077,7 +5083,7 @@
       "readOnlyHint": true,
       "title": "Search Tunisian open data"
     },
-    "description": "Search Tunisian government open data by free text and filters. The query matches French and Arabic titles, descriptions and tags. Filters cover theme, resource format, geographic scope and update frequency. Results say how many resources of each dataset are DataStore-queryable, which decides how to read them next. Spatial and temporal filters are sparsely populated on the national catalog and unmeasured on the other three; any result using one carries a caveat saying which of those it is. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this search whenever you can choose a portal, filter or page; `search` takes one query and is for clients that can only call `search` and `fetch`. Searches Tunisian government open data by free text and filters. The query matches French and Arabic titles, descriptions and tags. Filters cover theme, resource format, geographic scope and update frequency. Results say how many resources of each dataset are DataStore-queryable, which decides how to read them next. Spatial and temporal filters are sparsely populated on the national catalog and unmeasured on the other three; any result using one carries a caveat saying which of those it is. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
