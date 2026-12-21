@@ -98,7 +98,7 @@ A server reads two more things from the environment, in both modes:
   filter egress by address, and the server logs a warning once, naming the variables, when it
   starts with one set ([`SECURITY-MODEL.md`](../01-program/SECURITY-MODEL.md#proxy-environment-variables-bypass-the-address-check-287)).
 - The state folder: when `TN_DRIFT_BASELINE` is unset, the file is
-  `tn-gov-data-mcp/drift-baseline.json` under `XDG_STATE_HOME`, else under `LOCALAPPDATA`,
+  `tunisia-open-data-mcp/drift-baseline.json` under `XDG_STATE_HOME`, else under `LOCALAPPDATA`,
   else under `$HOME/.local/state`.
 
 ### Plaintext portals
@@ -501,7 +501,7 @@ the measurements: [`parser-worker.md`](../05-architecture/parser-worker.md).
 - The native binary is the primary artifact. Every release so far ships one Linux x86_64
   archive; other platforms build from source
   ([RELEASE.md](RELEASE.md#what-a-release-produces)).
-- From 1.6.0 the four servers are also packed as MCP Bundles, one file an assistant installs
+- From 0.13.0 the four servers are also packed as MCP Bundles, one file an assistant installs
   directly, for Linux x86_64 only ([BUNDLES.md](BUNDLES.md)).
 - The OCI image is optional and mainly useful for remote servers. The `Dockerfile` copies a
   directory `oci/<arch>/` of unpacked musl binaries, which the release workflow's `image`

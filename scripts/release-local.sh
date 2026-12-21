@@ -244,7 +244,7 @@ for target in "${TARGETS[@]}"; do
     tail -n 5 "$log"
     continue
   fi
-  archive="$OUT/archives/tn-gov-data-mcp-$VERSION-$target.tar.gz"
+  archive="$OUT/archives/tunisia-open-data-mcp-$VERSION-$target.tar.gz"
   [ -f "$archive" ] || { miss "$target" "$target: no archive was produced"; continue; }
 
   # Smoke-test the binaries as they sit in the archive, not as they sit in target/.

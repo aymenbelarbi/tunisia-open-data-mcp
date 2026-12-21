@@ -9,7 +9,7 @@
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Data Steward |
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q040, Q043, Q239, Q240, Q241, Q242, Q243, Q244, Q245, Q246, Q251 |
-| Decision issue | [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125) Decide the authoritative, versioned source for Tunisian administrative geography and reference registries |
+| Decision issue | [#125](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/125) Decide the authoritative, versioned source for Tunisian administrative geography and reference registries |
 
 ## Context and problem
 
@@ -29,7 +29,7 @@ All records in this area are undecided. The problem: which reference data is aut
 - Preserve official source text exactly; normalised forms are for comparison only.
 - Stable, dated keys so that statistics, Interior and catalogue results can be joined.
 - Evidence before assertion: reference data must cite its authority and date.
-- Arabic review capacity, which item 28 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) notes is unassigned.
+- Arabic review capacity, which item 28 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) notes is unassigned.
 
 ## Constraints and requirements
 
@@ -44,7 +44,7 @@ All records in this area are undecided. The problem: which reference data is aut
 
 - Option G1: seed a versioned gazetteer from the statistics institute's classification and its published region dimension (institute and ISO codes, validity dates, source). Gains: an official, coded seed with an institute-published ISO mapping. Costs: the latest edition located is dated 2012, so later changes must be added from other sources and reviewed.
 - Option G2: derive the gazetteer from the Interior ministry portal at call time (current practice for the hierarchy). Gains: no curated asset. Costs: two disagreeing lists and no codes.
-- Option G3: adopt a non-government boundary dataset for the spine (named in item 26 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)). Gains: may include boundaries. Costs: licence and authority questions; a Product Owner decision under [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md).
+- Option G3: adopt a non-government boundary dataset for the spine (named in item 26 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)). Gains: may include boundaries. Costs: licence and authority questions; a Product Owner decision under [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md).
 - The answer records propose G1 with the Data Steward confirming authority; this record does not choose for the Data Steward.
 
 **Language labelling (Q239, Q242).**
@@ -68,12 +68,12 @@ The decision taken is in the next section. This section is the proposal the audi
 
 Proposed for the Data Steward, with the Product Owner deciding the language and query policy:
 
-1. The Data Steward decides the authoritative, versioned source for administrative geography and for any other reference registry, after a dated inventory of candidate registries ([#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125), [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125), [#223](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/223)). The answer records recommend option G1; the decision and its legal review are the owner's.
-2. The Product Owner adopts a preserve-source language policy: source text is never rewritten, returned text may carry optional script or language labels (option L1), and cross-language querying stays with the client model, with zero-result answers hinting at the other language ([#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126), [#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126)).
-3. Matching follows option M1: code-based place resolution with match kinds and a no-false-merge test set; the normalisation policy is written and the gaps in `fold` are closed with failing-first tests ([#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229), [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228), [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229)).
-4. Identity over time is represented by validity dates and replacement links in the gazetteer, not by silent updates ([#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224), [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228)).
-5. The bilingual institutional, legal-form, procurement and budget vocabulary is deferred until the registry inventory exists; the Data Steward decides its scope then ([#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125)).
-6. Numbers, dates, currency and units follow the representation contract in [ADR-0002](ADR-0002-canonical-data-model-and-semantic-layer.md) ([#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196)).
+1. The Data Steward decides the authoritative, versioned source for administrative geography and for any other reference registry, after a dated inventory of candidate registries ([#125](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/125), [#125](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/125), [#223](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/223)). The answer records recommend option G1; the decision and its legal review are the owner's.
+2. The Product Owner adopts a preserve-source language policy: source text is never rewritten, returned text may carry optional script or language labels (option L1), and cross-language querying stays with the client model, with zero-result answers hinting at the other language ([#126](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/126), [#126](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/126)).
+3. Matching follows option M1: code-based place resolution with match kinds and a no-false-merge test set; the normalisation policy is written and the gaps in `fold` are closed with failing-first tests ([#229](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/229), [#228](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/228), [#229](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/229)).
+4. Identity over time is represented by validity dates and replacement links in the gazetteer, not by silent updates ([#224](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/224), [#228](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/228)).
+5. The bilingual institutional, legal-form, procurement and budget vocabulary is deferred until the registry inventory exists; the Data Steward decides its scope then ([#125](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/125)).
+6. Numbers, dates, currency and units follow the representation contract in [ADR-0002](ADR-0002-canonical-data-model-and-semantic-layer.md) ([#196](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/196)).
 
 Rationale: the code already refuses to guess for governorates; this record extends that stance to every place and to language labels, and adds the missing piece, an authoritative, dated key.
 
@@ -133,7 +133,7 @@ Negative:
 - A must-not-match test set (including "Tunisie" against "Tunis") and a must-match set across scripts and spellings pass.
 - Every gazetteer entry carries authority, edition date and validity dates, checked by a test.
 - Statistics and Interior results for the same governorate carry the same code.
-- A localized fixture corpus covers decomposed accents, non-breaking spaces, the gaf letter and Arabic-Indic digits ([#232](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/232)).
+- A localized fixture corpus covers decomposed accents, non-breaking spaces, the gaf letter and Arabic-Indic digits ([#232](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/232)).
 
 ## Review this decision when
 
@@ -144,8 +144,8 @@ Negative:
 
 ## Related work
 
-- Gaps: [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125), [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125), [#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126), [#126](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/126), [#125](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/125), [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224), [#223](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/223), [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229), [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228), [#229](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/229), [#224](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/224), [#228](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/228), [#196](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/196), [#232](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/232).
+- Gaps: [#125](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/125), [#125](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/125), [#126](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/126), [#126](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/126), [#125](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/125), [#224](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/224), [#223](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/223), [#229](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/229), [#228](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/228), [#229](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/229), [#224](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/224), [#228](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/228), [#196](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/196), [#232](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/232).
 - Risks: R-10, R-12, R-11.
 - Code review and debt: CR-041, CR-132, TD-096.
-- Existing issues: [#63](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/63), [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68), [#81](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/81), [#82](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/82).
+- Existing issues: [#63](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/63), [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68), [#81](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/81), [#82](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/82).
 - Related records: [ADR-0002](ADR-0002-canonical-data-model-and-semantic-layer.md), [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md).

@@ -58,7 +58,7 @@ needs PyPI and the npm registry, so the run is not part of `cargo test` or of
 
 ## Recorded run, 2026-12-21
 
-Release build for `x86_64-unknown-linux-musl` of commit `cf71c32`, the code of version 1.10.0
+Release build for `x86_64-unknown-linux-musl` of commit `cf71c32`, the code of version 0.17.0
 before its number changed, on Ubuntu 24.04.5 with Python 3.13.18 and Node 22.23.5. Exit
 status 0 after 2 min 59 s.
 
@@ -84,7 +84,7 @@ longer exists (16).
 The handshake was clean in all 128 sessions. In `auto` each client asked for `2026-07-28` and
 got it without falling back. In `legacy` each asked for `2025-11-25` and got it.
 
-A first run that day, against the 1.9.0 release programs, passed 1,365 checks and failed 3.
+A first run that day, against the 0.16.0 release programs, passed 1,365 checks and failed 3.
 It led to two changes:
 
 - The three failures were the check's. Over HTTP at `2026-07-28`, a method the program does
@@ -141,7 +141,8 @@ CI gate; until then it stays opt-in, and no gate depends on it.
 ## Recorded run, 2026-12-19
 
 Build of the commit that added `tests/second-client/`, Linux, Node 22.23.5, exit status 0.
-Standard output:
+The output shows 1.5.0, the number the workspace carried that day; it is 0.12.0 in the
+numbering in use since 2026-12-21. Standard output:
 
 ```text
 stdio initialize: server tn-opendata-mcp 1.5.0, capabilities {"tools":{}}

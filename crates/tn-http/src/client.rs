@@ -155,7 +155,7 @@ impl Default for PortalClientConfig {
             max_response_bytes: DEFAULT_MAX_RESPONSE_BYTES,
             max_queue_wait: DEFAULT_MAX_QUEUE_WAIT,
             retry: RetryPolicy::default(),
-            user_agent: concat!("tn-gov-data-mcp/", env!("CARGO_PKG_VERSION")).to_owned(),
+            user_agent: concat!("tunisia-open-data-mcp/", env!("CARGO_PKG_VERSION")).to_owned(),
             observer: None,
             refuse_plaintext: plaintext_refused(),
         }

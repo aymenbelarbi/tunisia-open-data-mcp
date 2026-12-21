@@ -4,13 +4,31 @@ Each change is one line under its kind and names its issue or audit finding. A m
 (`### Breaking` or `### Deprecated`) keeps its own section. Until 2026-12-21 entries ran to several
 paragraphs; that text is in this file's history: `git show 9c06582:CHANGELOG.md`.
 
+Version 1.0.0 is the first release made for the public. The versions below it were renumbered on
+2026-12-21: [How the versions were renumbered](#how-the-versions-were-renumbered) gives the
+number each one carried before.
+
 ## Unreleased
 
-Nothing yet.
+### Changed
 
-## v1.10.0 — 2026-12-21
+- The project is named Tunisia Open Data MCP and its repository is `tunisia-open-data-mcp`. Documents, package metadata, each server's `websiteUrl`, the bundle manifests, the software bill of materials and the container image name follow, and a release archive is `tunisia-open-data-mcp-<version>-<target>.tar.gz`. Program names, tool names, arguments, result fields and `TN_` variables keep theirs (#482).
+- Requests to the portals carry `User-Agent: tunisia-open-data-mcp/<version>` (#482).
+- The drift baseline is kept in a folder named `tunisia-open-data-mcp` under the platform's state directory. A baseline written under the old folder name is not read, so the first run writes a new one; `TN_DRIFT_BASELINE` still names the file outright (#482).
+- Every earlier version takes a number below 1.0.0, in its order: the versions cut as 1.0.0 to 1.10.0 are 0.7.0 to 0.17.0, and 0.1.0 to 0.6.0 keep theirs. [How the versions were renumbered](#how-the-versions-were-renumbered) has the table, and ADR-0016 the commit of each (#483).
 
-Version 1.10.0 answers `tools/list` from a list built once per process. On the build machine that took `tn-opendata-mcp` from 204 to 1,338 requests per second on one HTTP connection and from 45 to 2,808 on eight, and put it ahead of a reference server on the official Python SDK, which 1.9.0 trailed on that request. The official Python and TypeScript SDK clients and Claude Code were run against the programs for the first time, and what they found is fixed here: output schemas no longer carry Rust number formats, a refused argument is explained in plain words, and the descriptions say which tool to pick. No field is removed or retyped.
+### Added
+
+- `tests/conformance/golden/release-history.txt` lists every version with the number it carried before and its commit. A conformance test holds the changelog headings, the table in this file and ADR-0016 to it and checks that each commit's manifest carried the listed number, and `scripts/check-contract-change.sh` reads the list to find a renumbered version's commit (#483).
+
+### Documentation
+
+- `docs/06-runbooks/release-local.md` heads each run record with the version's new number, keeps commands and output as they were on the day, and records the build of 0.17.0 (#483).
+- `docs/04-ops-reference/PERFORMANCE.md` records the allocator measurement of 2026-12-21: with mimalloc `tn-opendata-mcp` started and answered faster and held 2.4 to 2.7 times the memory, over the release budget, so the static programs keep musl's allocator (#480).
+
+## v0.17.0 — 2026-12-21
+
+Version 0.17.0 answers `tools/list` from a list built once per process. On the build machine that took `tn-opendata-mcp` from 204 to 1,338 requests per second on one HTTP connection and from 45 to 2,808 on eight, and put it ahead of a reference server on the official Python SDK, which 0.16.0 trailed on that request. The official Python and TypeScript SDK clients and Claude Code were run against the programs for the first time, and what they found is fixed here: output schemas no longer carry Rust number formats, a refused argument is explained in plain words, and the descriptions say which tool to pick. No field is removed or retyped.
 
 ### Added
 
@@ -30,10 +48,10 @@ Version 1.10.0 answers `tools/list` from a list built once per process. On the b
 
 ### Documentation
 
-- The 1.9.0 release run of 2026-12-21 is recorded in `docs/06-runbooks/release-local.md`, and the owner's page lists the changelog's form among the decisions already taken (#345).
+- The 0.16.0 release run of 2026-12-21 is recorded in `docs/06-runbooks/release-local.md`, and the owner's page lists the changelog's form among the decisions already taken (#345).
 - The compatibility page says what is compiled, linked, run and tested on each system. The programs compile and link for Windows and type-check for macOS (2026-12-21); none was run there (#476).
 
-## v1.9.0 — 2026-12-21
+## v0.16.0 — 2026-12-21
 
 A minor version: results say more about the values they carry, a text cut at its limit says so, and the documentation is rewritten for its readers. No tool was renamed or removed, and no output field was removed or retyped.
 
@@ -62,9 +80,9 @@ What results gain: the tabular tools count, per column, the returned cells that 
 - `docs/02-server-specs/MCP-01-data-gov-tn.md` is rewritten in the layout of the other specifications, and `docs/05-architecture/repo-architecture.md` is corrected against the tree (#456).
 - The security model, the known limitations, the deployment, observability, release and standards references, the owner's page, the contributing guide and eleven smaller pages are rewritten for one reader each; an independent checker compared each with the version before (#456).
 - The compatibility policy, the tool reference, the performance page and the two value references are restructured: an opening that says what the page answers, a contents list, short table cells and a section for each long explanation. An independent checker compared each with the version before (#456).
-- The 1.8.0 release run of 2026-12-20, the first with a Linux ARM archive, is recorded in `docs/06-runbooks/release-local.md` (#395).
+- The 0.15.0 release run of 2026-12-20, the first with a Linux ARM archive, is recorded in `docs/06-runbooks/release-local.md` (#395).
 
-## v1.8.0 — 2026-12-20
+## v0.15.0 — 2026-12-20
 
 A minor version: arguments are checked before a portal is asked, results and errors say more, and the release route gains a Linux ARM archive. No tool was renamed or removed, and no output field was removed or retyped.
 
@@ -149,7 +167,7 @@ A minor version: arguments are checked before a portal is asked, results and err
 - Which hosted clients accept a static header credential, read from vendor pages (#367).
 - The owner's page takes the last leftovers of the older roadmap (#451, #189).
 
-## v1.7.0 — 2026-12-19
+## v0.14.0 — 2026-12-19
 
 A minor version: one tool gains a table preview for assistants that support MCP Apps. No tool was renamed or removed, and no result changed.
 
@@ -163,7 +181,7 @@ A minor version: one tool gains a table preview for assistants that support MCP 
 
 - A table preview for assistants that support MCP Apps (#445).
 
-## v1.6.0 — 2026-12-19
+## v0.13.0 — 2026-12-19
 
 A minor version: it adds two optional result fields and a new way to install. No tool was renamed or removed, and no result field was removed or retyped.
 
@@ -216,9 +234,9 @@ A minor version: it adds two optional result fields and a new way to install. No
 
 - Protocol-feature support and client-capability behaviour, checked by tests (#174).
 
-## v1.5.1 — 2026-12-19
+## v0.12.1 — 2026-12-19
 
-Everything merged after the 1.5.0 cut; fixes, tests and documents only, and no tool gained or
+Everything merged after the 0.12.0 cut; fixes, tests and documents only, and no tool gained or
 lost an argument or a result field. Each server's instructions now end with a short paragraph
 saying that the servers show the current view only: no earlier versions, no revisions and no
 as-known-at queries. The README and the compatibility policy list what the quality signals
@@ -246,9 +264,9 @@ compared with the one before it.
 - The README and the compatibility policy say what is not measured, and a test keeps the quality signals in step (#361).
 - Data-handling statement (#226).
 
-## v1.5.0 — 2026-12-19
+## v0.12.0 — 2026-12-19
 
-Everything merged after the 1.4.0 cut. A governorate gazetteer, taken from the statistics
+Everything merged after the 0.11.0 cut. A governorate gazetteer, taken from the statistics
 institute's own region dimension, gives each of the 24 governorates its INS and ISO 3166-2
 codes: administrative divisions, taxi lines, INS search and INS observations now carry the
 codes in their results, and a place filter accepts a code as well as a name. Name comparison
@@ -287,9 +305,9 @@ releases before it, by `scripts/release-local.sh`; the gate every change in it p
 - Name comparison handles Unicode variants, no-break spaces and the Tunisian gaf (#229).
 - The culture tool description separates rows surveyed from places returned (#264).
 
-## v1.4.0 — 2026-12-19
+## v0.11.0 — 2026-12-19
 
-Everything merged after the 1.3.0 cut. The Interior reader keeps the governorate column in
+Everything merged after the 0.10.0 cut. The Interior reader keeps the governorate column in
 tables with spanned cells, no longer mistakes a real page for the home page, never caches a
 refused page, and refuses an extra row such as a totals line instead of joining a 25th
 governorate. INS answers are compared with what was asked, an invented dimension id is
@@ -351,9 +369,9 @@ releases before it, by `scripts/release-local.sh`; the gate every change in it p
 - Client support claims need a dated record (#175).
 - Which hosted clients accept a static header credential (#367).
 
-## v1.3.0 — 2026-12-19
+## v0.10.0 — 2026-12-19
 
-Everything merged after the 1.2.0 cut. A server now refuses excess work at once instead of
+Everything merged after the 0.9.0 cut. A server now refuses excess work at once instead of
 queueing it: three settings cap the tool calls in flight, the calls in flight for one
 portal and the downloaded files held, and a refused call gets a retryable `budget_exceeded`
 error. Each tool call logs per-stage timings at debug level, and the metrics gain response
@@ -387,9 +405,9 @@ releases before it, by `scripts/release-local.sh`; the gate every change in it p
 - A data-semantics reference states how numbers, nulls, dates and units behave for every tool (#234).
 - The tool reference lists what each tool does to the data, and the decision on a transformations list is recorded (#185).
 
-## v1.2.0 — 2026-12-19
+## v0.9.0 — 2026-12-19
 
-Everything merged after the 1.1.0 cut. Remote mode re-reads its token file while it runs,
+Everything merged after the 0.8.0 cut. Remote mode re-reads its token file while it runs,
 counts refused requests, keeps its rate limit per token, limits the total time a request
 body may take, and refuses zero limits and placeholder tokens at startup. Every documented
 drift signal is now emitted, and a parse that outlives its caller is counted and reported.
@@ -423,9 +441,9 @@ releases before it, by `scripts/release-local.sh`; the gate every change in it p
 - The README lists the licence value observed for each source (#182).
 - The cache policy and runbook match what the code does (#187).
 
-## v1.1.0 — 2026-12-19
+## v0.8.0 — 2026-12-19
 
-Everything merged after the 1.0.0 cut. Results now carry the producer, the licence as
+Everything merged after the 0.7.0 cut. Results now carry the producer, the licence as
 published and the source's update date; file reads, listings and fan-outs are cached and
 bounded; every paged tool refuses an offset past the end in the same way; spreadsheets are
 read without silent alteration and say what was cut or guessed; search hits name their
@@ -437,7 +455,7 @@ No tool was renamed or removed and no input schema changed since 1.0.0. Results 
 fields that are always present (`source.terms`, and `portal`, `retrieved_at` and `terms` on
 search hits) and `list_portals` gained the reachability value `refused`: additions, so this
 is a minor version under [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md). It is built
-and checked like 1.0.0, by `scripts/release-local.sh`; the gate every change in it passed is
+and checked like 0.7.0, by `scripts/release-local.sh`; the gate every change in it passed is
 `./scripts/ci-local.sh` on the exact commit.
 
 ### Security
@@ -463,7 +481,7 @@ and checked like 1.0.0, by `scripts/release-local.sh`; the gate every change in 
 - A cache refresh has a deadline, serves the stale value meanwhile and stops when nobody waits (#151).
 - A file that fails in a way that repeats is remembered for a minute (#167).
 - Climate units are never "unknown", and periods and dinar units gain normalised companions (#233).
-- Every living document read against the code after the 1.0.0 release (#406).
+- Every living document read against the code after the 0.7.0 release (#406).
 - Search hits name their portal and retrieval time, and fetch marks harvested copies (#166).
 - Rows dropped by validation are counted in the result (#158).
 - Climate station, agridata schema and taxi line fan-outs are cached, single-flighted and capped (#160).
@@ -494,7 +512,7 @@ and checked like 1.0.0, by `scripts/release-local.sh`; the gate every change in 
 - The runbook says plainly that the Linux ARM archive is built on an ARM machine (#395).
 - The tag workflow says plainly that the release workflow is started by hand (#243).
 
-## v1.0.0 — 2026-12-18, the first release
+## v0.7.0 — 2026-12-18, the first version built as a release
 
 The first version with a release. It holds everything since v0.6.0, which was a version
 number in this file and never a published release. It is built and checked by
@@ -639,6 +657,42 @@ no build-provenance attestations and no container image in this release.
 ### Documentation
 
 - What was flagged, what reached this code, and what closed it (SEC-07).
+
+## How the versions were renumbered
+
+On 2026-12-21 the project took its name, Tunisia Open Data MCP, and its versions were renumbered
+so that the first public release is 1.0.0. The decision and each version's commit are in
+[ADR-0016](docs/05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md). The
+notes above are unchanged apart from the version numbers.
+
+| Version | Numbered until 2026-12-21 | Date |
+|---|---|---|
+| 1.0.0 | (new) | 2026-12-21 |
+| 0.17.0 | 1.10.0 | 2026-12-21 |
+| 0.16.0 | 1.9.0 | 2026-12-21 |
+| 0.15.0 | 1.8.0 | 2026-12-20 |
+| 0.14.0 | 1.7.0 | 2026-12-19 |
+| 0.13.0 | 1.6.0 | 2026-12-19 |
+| 0.12.1 | 1.5.1 | 2026-12-19 |
+| 0.12.0 | 1.5.0 | 2026-12-19 |
+| 0.11.0 | 1.4.0 | 2026-12-19 |
+| 0.10.0 | 1.3.0 | 2026-12-19 |
+| 0.9.0 | 1.2.0 | 2026-12-19 |
+| 0.8.0 | 1.1.0 | 2026-12-19 |
+| 0.7.0 | 1.0.0 | 2026-12-18 |
+| 0.6.0 | 0.6.0 | 2026-09-03 |
+| 0.5.0 | 0.5.0 | 2026-08-20 |
+| 0.4.0 | 0.4.0 | 2026-08-16 |
+| 0.3.0 | 0.3.0 | 2026-08-06 |
+| 0.2.0 | 0.2.0 | 2026-08-06 |
+| 0.1.0 | 0.1.0 | 2026-08-03 |
+
+No version below 1.0.0 was published: no tag and no release page existed for any of them when
+1.0.0 was cut. Where their notes say "release", they mean a version that
+`scripts/release-local.sh` built.
+
+Commit subjects, pull request titles and issue text written before 2026-12-21 use the old
+numbers. So does any text read with `git show` from a commit before that date.
 
 ## Earlier versions
 

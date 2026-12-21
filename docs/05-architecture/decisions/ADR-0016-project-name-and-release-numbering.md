@@ -78,7 +78,7 @@ The project is **Tunisia Open Data MCP**. Its repository is `aymenbelarbi/tunisi
 
 The date is the date of the version's changelog heading. The commit is the one the version was cut at; from 0.7.0 on it is also the commit `scripts/release-local.sh` built. The machine-readable copy of this table is [`release-history.txt`](../../../tests/conformance/golden/release-history.txt), and a test holds the changelog headings and this table to it.
 
-The commits of 0.1.0 to 0.6.0 are not ancestors of `main`, which was restarted on 2026-12-08. Those of 0.1.0 to 0.3.0 are reachable from the branch `history/pre-2026-08-17`. Those of 0.4.0 to 0.6.0 are reachable only from six Dependabot branches opened before the restart, so deleting those branches would lose them. A tag on each commit keeps it.
+Every commit of the table is an ancestor of `main`: GitHub's comparison of each with `main` on 2026-12-21 reported it behind by no commit. A clone made with a limited depth does not hold the older ones until it fetches the full history.
 
 ### 3. Version 1.0.0
 

@@ -1,4 +1,4 @@
-# tn-gov-data-mcp Architecture Map
+# Tunisia Open Data MCP Architecture Map
 
 This page maps the repository: its layout, crates, binaries, tools, tests, fixtures, scripts,
 workflows and branches. A contributor reads it to find where a change belongs.
@@ -11,7 +11,7 @@ Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-24 scripts, 8 workflows, 88 conformance suites.
+24 scripts, 8 workflows, 89 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -25,7 +25,7 @@ portal servers, tests, fixtures, docs, packaging and release automation.
 ## 2. Top-level layout
 
 ```text
-tn-gov-data-mcp/
+tunisia-open-data-mcp/
 ├── Cargo.toml            workspace: resolver 3, edition 2024, MSRV 1.89
 ├── Cargo.lock
 ├── rust-toolchain.toml   pins 1.94
@@ -253,6 +253,7 @@ tests/
         ├── recon_entry_template.rs
         ├── recorded_answers.rs
         ├── release_arm.rs
+        ├── release_history.rs
         ├── release_local.rs
         ├── release_programs.rs
         ├── release_tag.rs

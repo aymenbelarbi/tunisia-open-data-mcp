@@ -21,7 +21,7 @@ Then restart Claude Desktop. **The file is read once at startup**, so an edit wi
 restart looks like a broken install.
 
 On Windows use a full path with escaped backslashes:
-`"C:\\Program Files\\tn-gov-data-mcp\\tn-opendata-mcp.exe"`.
+`"C:\\Program Files\\tunisia-open-data-mcp\\tn-opendata-mcp.exe"`.
 
 ## Environment variables
 

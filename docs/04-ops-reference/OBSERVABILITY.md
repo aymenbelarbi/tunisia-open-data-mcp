@@ -272,7 +272,7 @@ fingerprint of each portal's extension list:
 | Variable | Effect |
 |---|---|
 | `TN_DRIFT_BASELINE` | Explicit path to the baseline file |
-| `XDG_STATE_HOME` / `LOCALAPPDATA` / `HOME` | Fall back to `<state>/tn-gov-data-mcp/drift-baseline.json` |
+| `XDG_STATE_HOME` / `LOCALAPPDATA` / `HOME` | Fall back to `<state>/tunisia-open-data-mcp/drift-baseline.json` |
 | `TN_DRIFT_ACCEPT` | Set to `1` for one run to accept the changes that run reports as the new baseline (see below) |
 
 With none of these set, cross-restart drift is not detected. The servers are stdio processes

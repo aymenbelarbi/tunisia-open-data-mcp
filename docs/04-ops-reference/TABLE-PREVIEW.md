@@ -16,7 +16,7 @@ The decision behind this page, and its limits, are in
 
 ## Which programs serve it
 
-The programs that list `read_tabular_resource` serve the page, from version 1.7.0:
+The programs that list `read_tabular_resource` serve the page, from version 0.14.0:
 `tn-opendata-mcp` and the four single-portal programs, `tn-agridata-mcp`,
 `tn-datagovtn-mcp`, `tn-openculture-mcp` and `tn-transport-mcp`.
 
@@ -71,7 +71,7 @@ The server has no setting to turn it off. An assistant decides whether to show i
 | `initialize` | `capabilities` holds `tools` and `resources`, each with no option |
 | `tools/list` | `read_tabular_resource` carries `_meta.ui.resourceUri` and `_meta["ui/resourceUri"]`, both `ui://tn-gov-data/table-preview.html` |
 | `resources/list` | One resource: that address, MIME type `text/html;profile=mcp-app` |
-| `resources/read` of that address | The page: 278,214 bytes of HTML in version 1.7.0 |
+| `resources/read` of that address | The page: 278,214 bytes of HTML in version 0.14.0 |
 | `resources/read` of any other address | Refused: `-32002`, or `-32602` for a client at revision `2026-07-28` |
 | `resources/templates/list` | An empty list |
 | `resources/subscribe`, `resources/unsubscribe` | `-32601` |

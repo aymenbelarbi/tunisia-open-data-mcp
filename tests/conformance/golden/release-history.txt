@@ -3,13 +3,14 @@
 #
 # Columns, separated by spaces:
 #   version   the identifier in use since 2026-12-21
-#   formerly  the identifier the version carried until 2026-12-21, or `=` when it kept its own
+#   formerly  the identifier the version carried until 2026-12-21; `=` when it kept its own;
+#             `-` for a version first numbered after that day
 #   date      the date of the version's changelog heading
 #   commit    the commit the version was cut at; `pending` for a version whose commit is not
 #             merged yet (its tag or its merge commit's subject names it until this file does)
 #
-# 0.1.0 to 0.6.0 were cut before `main` was restarted on 2026-12-08, so their commits are not
-# ancestors of `main`. 0.1.0 to 0.3.0 are reachable from the branch `history/pre-2026-08-17`.
+# Every commit listed is an ancestor of `main` (checked against GitHub on 2026-12-21). A clone
+# made with a limited depth does not hold the older ones.
 #
 # `tests/conformance/tests/release_history.rs` reads this file. A new version adds one line
 # at the end.
@@ -31,3 +32,4 @@
 0.15.0 1.8.0 2026-12-20 8584764f4393182dc7d5d83ed48a2b376c4c27b1
 0.16.0 1.9.0 2026-12-21 f099b61d63dddaee1aba4294f551a453779f9ec4
 0.17.0 1.10.0 2026-12-21 1fae5ae4f0ecd1e82dbc1a06ab20183d2dc6e77d
+1.0.0 - 2026-12-21 pending

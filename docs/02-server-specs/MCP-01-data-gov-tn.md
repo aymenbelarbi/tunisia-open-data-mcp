@@ -11,7 +11,7 @@ original spec asked for, and the dated measurements behind each design choice.
 | Portal | https://catalog.data.gov.tn |
 | Platform | CKAN 2.9.7 with the DataStore extension, verified with `status_show`. The `3` in `/api/3/` is the API version, not the software version |
 | Program | `tn-datagovtn-mcp`, tier 1, written in Rust; also one of the four portals of the bundled `tn-opendata-mcp` |
-| Status | Built. `tn-datagovtn-mcp` ships since v1.0.0; § 0.1 names the tools it serves |
+| Status | Built. `tn-datagovtn-mcp` ships since v0.7.0; § 0.1 names the tools it serves |
 | Server code | `tn-ckan-server` for the tools and `tn-ckan-client` for the API. These are the base CKAN crates that the other CKAN-backed programs reuse |
 | Tools | Eleven, named in § 0.1 ([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)) |
 | Endpoints verified | 2026-08-01, see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) |

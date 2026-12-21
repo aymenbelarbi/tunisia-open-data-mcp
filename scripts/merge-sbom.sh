@@ -109,7 +109,7 @@ bom = {
         # The workspace, not a crate. See the header.
         "component": {
             "type": "application",
-            "name": "tn-gov-data-mcp",
+            "name": "tunisia-open-data-mcp",
             "description": (
                 "Every binary in the release archives, and every dependency of "
                 "all of them."

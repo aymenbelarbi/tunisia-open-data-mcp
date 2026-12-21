@@ -3,7 +3,7 @@
 //! `package-release.sh` puts a README into every archive, and for four releases
 //! that was the repository's own — which opens by saying **no release has been
 //! published**. True where it is written; false everywhere it is read. Someone
-//! who downloaded `tn-gov-data-mcp-0.4.0-…tar.gz`, unpacked it and opened the
+//! who downloaded the archive of version 0.4.0, unpacked it and opened the
 //! README was told the version was still awaiting its tag, that the Releases
 //! page was empty, and that building from source was the way in. The document
 //! contradicted the artifact it was inside and argued against installing it.
@@ -55,7 +55,7 @@ fn archive_readme(version: &str) -> String {
 const REPOSITORY_ONLY: &[&str] = &[
     "its release page may not be published yet",
     "publishing the page is a step the",
-    "if it lists v1.10.0, download the archive for your machine from it",
+    "if it lists v1.0.0, download the archive for your machine from it",
     "the release page has not been published yet",
 ];
 
@@ -149,7 +149,7 @@ fn no_document_says_this_repository_has_no_runners() {
 /// the `tar -xzf` line, the `install` line and the Windows path are passed through from the
 /// repository copy, which had its own literal written down. `readme-for-archive.sh 0.5.0`
 /// therefore produced a banner reading *"This is release v0.5.0"* above a table listing
-/// `tn-gov-data-mcp-0.4.0-*.tar.gz`, and told a reader holding one archive to unpack another.
+/// the archives of 0.4.0, and told a reader holding one archive to unpack another.
 ///
 /// The generator substitutes the version into those filenames now, so this asserts the
 /// property that fix has: **exactly one** release version is named, and it is the one asked
@@ -159,11 +159,11 @@ fn no_document_says_this_repository_has_no_runners() {
 fn the_archive_readme_names_no_version_but_its_own() {
     for version in ["0.4.0", "0.5.0", "1.2.3-rc.1"] {
         let readme = archive_readme(version);
-        let expected = format!("tn-gov-data-mcp-{version}");
+        let expected = format!("tunisia-open-data-mcp-{version}");
         let mut wrong = Vec::new();
         for (number, line) in readme.lines().enumerate() {
             let mut rest = line;
-            while let Some(at) = rest.find("tn-gov-data-mcp-") {
+            while let Some(at) = rest.find("tunisia-open-data-mcp-") {
                 let tail = rest.get(at..).unwrap_or_default();
                 if !tail.starts_with(&expected) {
                     let named: String = tail
@@ -173,7 +173,7 @@ fn the_archive_readme_names_no_version_but_its_own() {
                     wrong.push(format!("{}: {named}", number + 1));
                 }
                 rest = rest
-                    .get(at + "tn-gov-data-mcp-".len()..)
+                    .get(at + "tunisia-open-data-mcp-".len()..)
                     .unwrap_or_default();
             }
         }
@@ -192,7 +192,7 @@ fn the_archive_readme_names_no_version_but_its_own() {
 /// real tree — a workspace at `1.1.0` with a stale `1.0.0` in the README — are proved on a
 /// synthetic document instead of being asserted about in a comment.
 fn archive_names_not_of(text: &str, version: &str) -> Vec<(usize, String)> {
-    const PREFIX: &str = "tn-gov-data-mcp-";
+    const PREFIX: &str = "tunisia-open-data-mcp-";
     let expected = format!("{PREFIX}{version}");
     let mut wrong = Vec::new();
     for (number, line) in text.lines().enumerate() {
@@ -245,8 +245,8 @@ fn workspace_version() -> String {
 ///
 /// # Three holes in the first version
 ///
-/// It found the first match per line only; it searched for `tn-gov-data-mcp-0.` and so could
-/// not see a stale `1.0.0` once the workspace reached `1.x`; and it read the first
+/// It found the first match per line only; it searched for the archive prefix followed by `0.`
+/// and so could not see a stale name once a version began with another digit; and it read the first
 /// `version = "` in `Cargo.toml` regardless of section. All three are now in
 /// [`archive_names_not_of`] and [`workspace_version`], and the second is proved below on a
 /// synthetic README because it cannot be staged on the real one.
@@ -270,15 +270,15 @@ fn the_repository_readme_names_the_workspace_version() {
 /// The cases the real tree cannot stage.
 #[test]
 fn a_stale_archive_name_is_found_whatever_the_major_version_and_however_many_per_line() {
-    let readme = "one `tn-gov-data-mcp-1.0.0-x.tar.gz` and `tn-gov-data-mcp-1.1.0-y.tar.gz` here\n\
-                  and tn-gov-data-mcp-1.0.0-z on its own\n\
-                  the project tn-gov-data-mcp itself is not a filename\n";
+    let readme = "one `tunisia-open-data-mcp-1.0.0-x.tar.gz` and `tunisia-open-data-mcp-1.1.0-y.tar.gz` here\n\
+                  and tunisia-open-data-mcp-1.0.0-z on its own\n\
+                  the project tunisia-open-data-mcp itself is not a filename\n";
     let wrong = archive_names_not_of(readme, "1.1.0");
     assert_eq!(
         wrong,
         vec![
-            (1, "tn-gov-data-mcp-1.0.0-x.tar.gz".to_owned()),
-            (2, "tn-gov-data-mcp-1.0.0-z".to_owned()),
+            (1, "tunisia-open-data-mcp-1.0.0-x.tar.gz".to_owned()),
+            (2, "tunisia-open-data-mcp-1.0.0-z".to_owned()),
         ]
     );
     assert!(

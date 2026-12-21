@@ -9,11 +9,11 @@
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Technical Lead |
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q023, Q024, Q026, Q029, Q054, Q055, Q142, Q198, Q207, Q211, Q213, Q215 |
-| Decision issue | [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export |
+| Decision issue | [#135](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/135) Decide and record the retrieval mode of every source, including use of CKAN bulk catalogue export |
 
 ## Context and problem
 
-Nothing is ingested or stored long-term. Every tool call fetches, parses, validates and replies (Q025). Bounded caches sit in front of some reads, through `crates/tn-cache`, each with a fresh period, a stale grace period, and entry and byte bounds (presets at `crates/tn-cache/src/policy.rs:140-199`): parsed files for 24 hours plus 24 hours of grace, the statistics catalogue for 24 hours plus 12 hours, and the Interior crawl indexes for 12 hours plus 12 hours (Q213). CKAN catalogue metadata, DataStore rows and statistics observations are read live; the owner settled CKAN metadata caching on 2026-12-11 by deleting the unused presets (item 22 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)). The cache publishes only complete values and serves a stale complete value, with a caveat, when a refresh fails (`crates/tn-cache/src/cache.rs:21-34`). One refresh per key runs at a time (`crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh`). The statistics catalogue can persist to disk behind an opt-in directory setting (Q211).
+Nothing is ingested or stored long-term. Every tool call fetches, parses, validates and replies (Q025). Bounded caches sit in front of some reads, through `crates/tn-cache`, each with a fresh period, a stale grace period, and entry and byte bounds (presets at `crates/tn-cache/src/policy.rs:140-199`): parsed files for 24 hours plus 24 hours of grace, the statistics catalogue for 24 hours plus 12 hours, and the Interior crawl indexes for 12 hours plus 12 hours (Q213). CKAN catalogue metadata, DataStore rows and statistics observations are read live; the owner settled CKAN metadata caching on 2026-12-11 by deleting the unused presets (item 22 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)). The cache publishes only complete values and serves a stale complete value, with a caveat, when a refresh fails (`crates/tn-cache/src/cache.rs:21-34`). One refresh per key runs at a time (`crates/tn-cache/tests/cache.rs::concurrent_misses_collapse_into_one_upstream_refresh`). The statistics catalogue can persist to disk behind an opt-in directory setting (Q211).
 
 Known problems:
 
@@ -32,7 +32,7 @@ The problem: the retrieval mode per source, the acceptable staleness per informa
 - Honest freshness: a cached answer must say how old it is.
 - Protect rate-sensitive portals without serving data older than its users can tolerate.
 - Keep the stateless design unless a decided need justifies state, because stored data brings retention, licence and invalidation duties.
-- Availability when a portal is down, which is a normal condition for some sources (transport has been unreachable since October 2026 per [#66](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/66)).
+- Availability when a portal is down, which is a normal condition for some sources (transport has been unreachable since October 2026 per [#66](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/66)).
 
 ## Constraints and requirements
 
@@ -53,7 +53,7 @@ The problem: the retrieval mode per source, the acceptable staleness per informa
 
 - Option T1: the Product Owner records acceptable staleness per information type; cache windows are aligned to it; cache age is shown on every answer; the documented refresh triggers are either wired or removed from the documents. Proposed.
 - Option T2: shorten all windows. Simpler; more load on the portals.
-- Conditional revalidation: measure validator support per host first, then decide ([#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200), [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200)).
+- Conditional revalidation: measure validator support per host first, then decide ([#200](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/200), [#200](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/200)).
 
 **History (Q054, Q055).**
 
@@ -68,13 +68,13 @@ The decision taken is in the next section. This section is the proposal the audi
 
 Proposed for the Technical Lead, with the Product Owner and Data Steward deciding their parts:
 
-1. Record option R1 as the retrieval mode for every built source in one table checked against the host lists, and correct the portal matrix ([#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135), [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135)).
-2. The Product Owner records acceptable staleness per information type, and the Technical Lead aligns cache windows to it ([#136](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/136)). Wire the documented refresh triggers or correct the documents ([#187](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/187)); serve a stale complete value while a bounded refresh continues rather than after it fails ([#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151)).
-3. The Product Owner decides whether local snapshots of any dataset, or an ingestion step with a local store, are in scope, and at what freshness ([#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137)). Until then, no store is added.
-4. The Product Owner decides between H1 and H2; the records propose H1 with the limit stated in documents and tool text ([#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137)).
-5. The Data Steward decides whether operators need a way to withdraw a dataset or resource without a release ([#138](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/138)).
-6. Decide whether catalogue-wide operations should use the CKAN bulk export where available, after measuring validator and cadence support ([#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135), [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200), [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200)).
-7. Strengthen cache correctness regardless: include portal and download URL in the parsed-file key ([#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153)); the tamper control for disk entries is decided in [ADR-0009](ADR-0009-handling-untrusted-portal-content.md).
+1. Record option R1 as the retrieval mode for every built source in one table checked against the host lists, and correct the portal matrix ([#135](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/135), [#135](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/135)).
+2. The Product Owner records acceptable staleness per information type, and the Technical Lead aligns cache windows to it ([#136](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/136)). Wire the documented refresh triggers or correct the documents ([#187](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/187)); serve a stale complete value while a bounded refresh continues rather than after it fails ([#151](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/151)).
+3. The Product Owner decides whether local snapshots of any dataset, or an ingestion step with a local store, are in scope, and at what freshness ([#137](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/137), [#137](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/137)). Until then, no store is added.
+4. The Product Owner decides between H1 and H2; the records propose H1 with the limit stated in documents and tool text ([#137](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/137), [#137](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/137)).
+5. The Data Steward decides whether operators need a way to withdraw a dataset or resource without a release ([#138](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/138)).
+6. Decide whether catalogue-wide operations should use the CKAN bulk export where available, after measuring validator and cadence support ([#135](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/135), [#200](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/200), [#200](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/200)).
+7. Strengthen cache correctness regardless: include portal and download URL in the parsed-file key ([#153](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/153)); the tamper control for disk entries is decided in [ADR-0009](ADR-0009-handling-untrusted-portal-content.md).
 
 Rationale: the current mode is sound and cheap; the defects are honesty (age), documentation that promises more than the code, and undecided scope. Recording R1, T1 and H1 makes the stateless design explicit, while leaving snapshots and history as visible, owner-level choices.
 
@@ -145,8 +145,8 @@ Negative:
 
 ## Related work
 
-- Gaps: [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135), [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#138](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/138), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#135](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/135), [#137](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/137), [#136](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/136), [#187](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/187), [#151](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/151), [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200), [#200](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/200), [#153](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/153), [#159](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/159).
+- Gaps: [#135](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/135), [#135](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/135), [#137](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/137), [#137](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/137), [#138](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/138), [#137](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/137), [#135](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/135), [#137](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/137), [#136](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/136), [#187](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/187), [#151](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/151), [#200](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/200), [#200](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/200), [#153](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/153), [#159](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/159).
 - Risks: R-06, R-20, R-09.
 - Code review and debt: CR-016, CR-023, CR-014, CR-109, TD-074.
-- Existing issues: [#66](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/66), [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68).
+- Existing issues: [#66](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/66), [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68).
 - Related records: [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md), [ADR-0009](ADR-0009-handling-untrusted-portal-content.md), [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md).

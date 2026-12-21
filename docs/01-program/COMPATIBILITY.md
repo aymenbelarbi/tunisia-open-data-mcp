@@ -173,9 +173,9 @@ the tree and which script checks it.
 
 ### Before the first release
 
-Steps 1 to 3 apply from version 1.0.0, cut on 2026-12-18. Until then no version of this
-project had been published, so no user had a version to upgrade from, and a breaking change
-landed in one step. Step 4 still applied: the migration note is written in `CHANGELOG.md`,
+Steps 1 to 3 were adopted with version 0.7.0, cut on 2026-12-18. Until then a breaking
+change landed in one step, because no version of this project had been published and no
+user had a version to upgrade from. Step 4 still applied: the migration note is written in `CHANGELOG.md`,
 naming each old field and its new form, so a reader of the history can follow it.
 TOOL-15's change to `get_ins_observations` is the first case (review API-02).
 
@@ -219,8 +219,8 @@ the tree, and a script checks it.
    Removed `old_tool` from `tn-opendata-mcp`. Use `new_tool`; argument `q` is now `query`.
    ```
 
-Before the first release the [pre-release exception](#before-the-first-release) stands; from
-1.0.0 the check applies to every change.
+Before 0.7.0 the [pre-release exception](#before-the-first-release) stands; from 0.7.0 the
+check applies to every change.
 
 ### What `scripts/check-contract-change.sh` compares
 
@@ -276,7 +276,7 @@ the rule in the table above; the rest are output additions and one wording chang
 
 ### Two tightened behaviours taken in a minor version (#363, #371)
 
-Version 1.4.0 holds two changes that the versioning table calls major, and takes them in a
+Version 0.11.0 holds two changes that the versioning table calls major, and takes them in a
 minor version. The reason is recorded here so the exception is not read as the rule.
 
 - `get_ins_observations` gained `maxItems: 20` on `indicators` (#363, decision ADR-0005). A
@@ -287,7 +287,7 @@ minor version. The reason is recorded here so the exception is not read as the r
   or openculture with the variable unset no longer does. Migration: set
   `TN_REFUSE_PLAINTEXT=0`. The stdio default is unchanged.
 
-Both merged on 2026-12-19, when versions 1.0.0 to 1.3.0 had been cut and built but none had
+Both merged on 2026-12-19, when versions 0.7.0 to 0.10.0 had been cut and built but none had
 been published: the repository had no tag and no release page, so no published binary carried
 the old behaviour. That is the same ground on which the tightening of the schemas was
 accepted (see [Errors](#errors)). Once a version is published, a change like either of these
@@ -1507,7 +1507,7 @@ shasum -a 256 -c <archive>.sha256  # macOS
 ```
 
 A release built by the GitHub Actions workflow also carries SLSA provenance and an SBOM
-attestation, checked with `gh attestation verify <archive> --repo aymenbelarbi/tn-gov-data-mcp`.
+attestation, checked with `gh attestation verify <archive> --repo aymenbelarbi/tunisia-open-data-mcp`.
 Every release so far was built on a maintainer's machine and has neither
 ([`RELEASE.md`](../04-ops-reference/RELEASE.md) says what each route produces).
 

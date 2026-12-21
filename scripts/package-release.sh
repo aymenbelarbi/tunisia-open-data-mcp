@@ -9,7 +9,7 @@
 #
 #   ./scripts/package-release.sh x86_64-unknown-linux-musl 0.1.0 dist
 #
-# Produces dist/tn-gov-data-mcp-<version>-<target>.{tar.gz|zip} containing every
+# Produces dist/tunisia-open-data-mcp-<version>-<target>.{tar.gz|zip} containing every
 # server binary, and a matching .sha256.
 
 set -euo pipefail
@@ -59,7 +59,7 @@ case "$TARGET" in
   *)         EXT="" ;;
 esac
 
-NAME="tn-gov-data-mcp-${VERSION}-${TARGET}"
+NAME="tunisia-open-data-mcp-${VERSION}-${TARGET}"
 STAGE="${OUTDIR}/${NAME}"
 
 # shellcheck source=zig-tools.sh

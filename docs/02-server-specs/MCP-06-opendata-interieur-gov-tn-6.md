@@ -12,7 +12,7 @@ it stops, and the dated evidence behind each claim.
 |---|---|
 | Portal | https://opendata.interieur.gov.tn |
 | Platform | A custom CakePHP application on Apache. Not CKAN. Confirmed 2026-08-01. |
-| Program | `tn-interieur-mcp`, in `servers/tn-interieur-mcp`, in release since v1.0.0 (issue #33) |
+| Program | `tn-interieur-mcp`, in `servers/tn-interieur-mcp`, in release since v0.7.0 (issue #33) |
 | Dependency model | `html-crawl`: the portal has no API to adapt to |
 | Scale | 210 datasets |
 | Tools | `search_interior_datasets`, `get_interior_dataset`, `get_administrative_divisions`, and the generic `search` and `fetch` ([`tool-surface.txt`](../../tests/conformance/golden/tool-surface.txt)) |

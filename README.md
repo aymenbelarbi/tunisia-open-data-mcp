@@ -1,6 +1,6 @@
 <div align="center">
 
-# tn-gov-data-mcp
+# Tunisia Open Data MCP
 
 **Ask an AI assistant about Tunisian government open data, and get answers that name their source.**
 
@@ -30,8 +30,8 @@ Questions you can ask:
 - "What does this PDF report on the agriculture portal say?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.10.0 was built and checked on 2026-12-21; 1.0.0, the first
-release, on 2026-12-18.
+**Release status.** Version 1.0.0, dated 2026-12-21, is the first release made for the
+public. The versions before it, 0.1.0 to 0.17.0, were never published.
 Its release page may not be published yet: publishing the page is a step the repository
 owner performs. [Install](#1-install) says what to do in both cases.
 <!-- release-status:end -->
@@ -65,7 +65,7 @@ are under [Which program to install](#which-program-to-install). New to MCP?
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.10.0, download the archive for
+Look at the [Releases page](../../releases). If it lists v1.0.0, download the archive for
 your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
 been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
@@ -73,7 +73,7 @@ been published yet: use [Option B](#option-b--build-from-source).
 | Your computer | Archive |
 |---|---|
 | Linux, Intel or AMD | the one whose name ends in `x86_64-unknown-linux-musl.tar.gz` |
-| Linux, ARM | the one ending in `aarch64-unknown-linux-musl.tar.gz` when the release has one; releases before 1.8.0 have none. Without it: [build from source](#option-b--build-from-source) |
+| Linux, ARM | the one ending in `aarch64-unknown-linux-musl.tar.gz` when the release has one. Without it: [build from source](#option-b--build-from-source) |
 | macOS, Windows | none: [build from source](#option-b--build-from-source) |
 
 An archive holds every program, statically linked, so it runs on any Linux distribution.
@@ -81,7 +81,7 @@ In the folder holding both downloaded files, check the archive, unpack it and in
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tn-gov-data-mcp-1.10.0-x86_64-unknown-linux-musl   # the archive's name, without .tar.gz
+A=tunisia-open-data-mcp-1.0.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
@@ -103,8 +103,8 @@ this shell's path; skip them if you have Rust.
 ```sh
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 . "$HOME/.cargo/env"
-git clone https://github.com/aymenbelarbi/tn-gov-data-mcp.git
-cd tn-gov-data-mcp
+git clone https://github.com/aymenbelarbi/tunisia-open-data-mcp.git
+cd tunisia-open-data-mcp
 cargo build --release --bin tn-opendata-mcp     # ends with a "Finished `release` profile" line
 sudo install -m 755 target/release/tn-opendata-mcp /usr/local/bin/
 ```
@@ -121,7 +121,7 @@ them all. On Windows there is no `install` step: the program is
 
 ### Option C — open a bundle
 
-From version 1.6.0 a release also carries one `.mcpb` file per server: an MCP Bundle, which
+A release also carries one `.mcpb` file per server: an MCP Bundle, which
 an assistant that supports bundles installs from the file itself, in place of steps 1 and 2.
 So far the bundles are built for Linux on Intel or AMD only, none is signed, and none was
 tried in a real assistant here. [`BUNDLES.md`](docs/04-ops-reference/BUNDLES.md) says how to
@@ -150,7 +150,7 @@ The assistant needs one entry that says "run this program": no credential and no
 
 If the file already has an `mcpServers` object, add the `tn-opendata` entry inside it. On
 Windows write the full path with doubled backslashes, as JSON requires:
-`"C:\\Users\\you\\tn-gov-data-mcp\\target\\release\\tn-opendata-mcp.exe"`.
+`"C:\\Users\\you\\tunisia-open-data-mcp\\target\\release\\tn-opendata-mcp.exe"`.
 
 Then quit the assistant completely and reopen it. Closing the window is not enough on macOS.
 

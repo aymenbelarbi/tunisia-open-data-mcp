@@ -172,7 +172,7 @@ longer exists. Each stays readable in git history with the command shown.
 | `docs/07-reference/endpoint-catalog.md` | A pointer to `ENDPOINT-REFERENCE.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/endpoint-catalog.md` |
 | `docs/07-reference/portal-matrix.md` | A pointer to `PORTAL-MATRIX.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/portal-matrix.md` |
 | `docs/07-reference/limitation-log.md` | A duplicate log; every dated entry is in `KNOWN-LIMITATIONS.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/limitation-log.md` |
-| `docs/01-program/ROADMAP-TO-1.0.md` | The plan to version 1.0.0, which shipped on 2026-12-18. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/01-program/ROADMAP-TO-1.0.md` |
+| `docs/01-program/ROADMAP-TO-1.0.md` | The plan to the version then numbered 1.0.0, now 0.7.0, which was cut on 2026-12-18. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/01-program/ROADMAP-TO-1.0.md` |
 | `docs/03-build-playbook/RUST-SHARED-CRATES.md` | Its crate table duplicated `repo-architecture.md`; the rest is in `crate-boundaries.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/03-build-playbook/RUST-SHARED-CRATES.md` |
 | `docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md` | Moved, unchanged, to `docs/06-runbooks/resource-map.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md` |
 | `CHANGELOG.md`, sections v0.6.0 to v0.1.0 | Versions prepared and never published. | `git show dc93a5e7f23179e9263382849c72d782f0180015:CHANGELOG.md` |

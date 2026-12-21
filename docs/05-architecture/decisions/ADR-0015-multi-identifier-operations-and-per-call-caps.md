@@ -7,7 +7,7 @@
 | Decided | 2026-12-19 by the AI agent working on this repository, as Technical Lead, on the owner's instruction of 2026-12-13 to make such decisions; the owner can reverse it |
 | Decision owner | Technical Lead |
 | Questions | Q189 of the audit of 2026-12-12 |
-| Decision issue | [#113](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/113) Decide which operations accept several identifiers per call and the per-call caps that apply |
+| Decision issue | [#113](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/113) Decide which operations accept several identifiers per call and the per-call caps that apply |
 
 ## Context and problem
 
@@ -88,7 +88,7 @@ No tool is unbounded.
 ## What stays open
 
 - **Latency.** The counts here are requests, not time. What each tool costs in time on the recorded fixtures is in [`PERFORMANCE.md`](../../04-ops-reference/PERFORMANCE.md); latency to a live portal is not measured, because no test reaches one.
-- **Target numbers.** The caps are the ones the code enforces. The owner can set different ones, and each change is made in the table, the test and the reference together. The fan-out budgets belong to the decision of [#144](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/144).
+- **Target numbers.** The caps are the ones the code enforces. The owner can set different ones, and each change is made in the table, the test and the reference together. The fan-out budgets belong to the decision of [#144](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/144).
 - **Typical workflows.** How many client calls a multi-entity question needs today is not measured. It waits for the client evaluation (epic #83).
 
 ## Consequences and trade-offs
@@ -106,4 +106,4 @@ No tool is unbounded.
 ## Related work
 
 - [ADR-0005](ADR-0005-query-and-analytical-execution-model.md), the orchestration decision this record applies.
-- [#362](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/362), the test and the reference section.
+- [#362](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/362), the test and the reference section.

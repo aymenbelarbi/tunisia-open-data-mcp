@@ -9,7 +9,7 @@
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Product Owner |
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q033, Q034, Q035, Q036, Q037, Q039, Q041, Q042, Q047, Q063, Q066, Q068, Q073, Q098 |
-| Decision issue | [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122) Decide the canonical-model strategy and which entity types receive shared identity first |
+| Decision issue | [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122) Decide the canonical-model strategy and which entity types receive shared identity first |
 
 ## Context and problem
 
@@ -65,12 +65,12 @@ The decision taken is in the next section. This section is the proposal the audi
 
 Proposed for the Product Owner, with the Data Steward deciding the vocabulary items and the Technical Lead the representation contract:
 
-1. Adopt Option B as the model strategy: verbatim source values remain the default, and a thin shared reference layer is added beside them ([#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122)).
-2. Give shared identity first to geography, then to institutions; other entity types only on demonstrated need ([#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122)). Geography authority is settled in [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md).
-3. Express cross-dataset relationships as fields on results, not as a persisted index ([#124](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/124)).
-4. The Data Steward decides how terminology and code lists are standardised, by reference to external standards plus a reviewed crosswalk with explicit relation types ([#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123)), and decides cross-dataset semantics for the shared geography key, entity vocabulary, units and time basis ([#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123)).
-5. The Data Steward defines one vocabulary for missing, suppressed, not-applicable and unknown values ([#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123)).
-6. The Technical Lead writes the data-semantics contract (types, null handling, numeric coercion and precision, units, dates) with the rule that ambiguous numbers are rejected with a caveat rather than guessed, and records which output fields are interface-owned per tool ([#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#233](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/233), [#203](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/203)).
+1. Adopt Option B as the model strategy: verbatim source values remain the default, and a thin shared reference layer is added beside them ([#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122)).
+2. Give shared identity first to geography, then to institutions; other entity types only on demonstrated need ([#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122)). Geography authority is settled in [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md).
+3. Express cross-dataset relationships as fields on results, not as a persisted index ([#124](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/124)).
+4. The Data Steward decides how terminology and code lists are standardised, by reference to external standards plus a reviewed crosswalk with explicit relation types ([#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123)), and decides cross-dataset semantics for the shared geography key, entity vocabulary, units and time basis ([#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123)).
+5. The Data Steward defines one vocabulary for missing, suppressed, not-applicable and unknown values ([#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123)).
+6. The Technical Lead writes the data-semantics contract (types, null handling, numeric coercion and precision, units, dates) with the rule that ambiguous numbers are rejected with a caveat rather than guessed, and records which output fields are interface-owned per tool ([#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#233](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/233), [#203](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/203)).
 
 Rationale: Option B keeps the property that protects source meaning today, while closing the confirmed ways numbers and missing values are misread. It is additive, so it fits the existing compatibility policy, and it can grow towards Option C later if the product boundary in [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) widens.
 
@@ -132,7 +132,7 @@ Negative:
 
 ## Validation
 
-- A localized fixture corpus covers comma decimals, thousands separators, Arabic and French dates and each null form, and tests fail first against today's code ([#232](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/232)).
+- A localized fixture corpus covers comma decimals, thousands separators, Arabic and French dates and each null form, and tests fail first against today's code ([#232](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/232)).
 - A conformance test asserts that every tool states its interface-owned fields.
 - No result contains a parsed number whose raw form is ambiguous without a caveat.
 
@@ -144,8 +144,8 @@ Negative:
 
 ## Related work
 
-- Gaps: [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123), [#122](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/122), [#124](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/124), [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/123), [#233](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/233), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/234), [#203](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/203), [#232](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/232).
+- Gaps: [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#122](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/122), [#124](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/124), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#123](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/123), [#233](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/233), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#234](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/234), [#203](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/203), [#232](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/232).
 - Risks: R-01, R-11, R-10.
 - Code review and debt: CR-053, CR-009, TD-010.
-- Existing issues: [#82](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/82).
+- Existing issues: [#82](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/82).
 - Related records: [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md), [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md), [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md).

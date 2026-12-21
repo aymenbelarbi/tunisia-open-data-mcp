@@ -42,7 +42,7 @@ pub struct ServerIdentity {
 
 /// The project's home, given to clients as every server's `websiteUrl` (MCP-11): a
 /// client's server picker, a registry and an MCPB manifest link back to it.
-pub const PROJECT_URL: &str = "https://github.com/aymenbelarbi/tn-gov-data-mcp";
+pub const PROJECT_URL: &str = "https://github.com/aymenbelarbi/tunisia-open-data-mcp";
 
 impl ServerIdentity {
     /// Name and version, both of which appear in client UIs.

@@ -89,7 +89,7 @@ a 4.06 ms `tools/list` median and a 20,244 KiB peak.
 On 2026-12-21 `tn-opendata-mcp` answered `tools/list` in 0.72 ms at the median over stdio. A
 reference server on the official Python SDK took 2.76 ms for the same answer. Over HTTP the
 program served 1,338 to 2,953 `tools/list` requests per second, the reference 371 to 410.
-Version 1.9.0 was the slower of the two on this request, because it rebuilt its tool list on
+Version 0.16.0 was the slower of the two on this request, because it rebuilt its tool list on
 every call. That is fixed (#479).
 
 The reference is a minimal server on the low-level `mcp.server.Server` of the Python SDK 2.3.0.
@@ -105,11 +105,11 @@ first, and the busiest cell used 25 percent of it.
 
 The machine is the one in [Machine and method](#machine-and-method), with nothing else running
 (load average 0.96 at the start). The programs are the release build for
-`x86_64-unknown-linux-musl` of commit `cf71c32`, which holds the code of version 1.10.0, and the
-1.9.0 release program. The reference was measured over stdio with and without the SDK's default
+`x86_64-unknown-linux-musl` of commit `cf71c32`, which holds the code of version 0.17.0, and the
+0.16.0 release program. The reference was measured over stdio with and without the SDK's default
 OpenTelemetry middleware, and each row gives the better of its two figures.
 
-| Over stdio, one client | 1.10.0 code | 1.9.0 | Reference |
+| Over stdio, one client | 0.17.0 code | 0.16.0 | Reference |
 |---|---|---|---|
 | Start to the `initialize` answer, median of 30 | 22.2 ms | 21.8 ms | 577.2 ms |
 | Resident memory after the timed calls | 16,452 kB | 15,004 kB | 68,772 kB |
@@ -118,7 +118,7 @@ OpenTelemetry middleware, and each row gives the better of its two figures.
 | `list_portals` round trip, median, 10 kB answer | 0.254 ms | 0.235 ms | 0.585 ms |
 | `list_portals` calls per second, back to back | 3,762 | 4,058 | 1,702 |
 
-| Requests per second over HTTP | Connections | 1.10.0 code | 1.9.0 | Reference |
+| Requests per second over HTTP | Connections | 0.17.0 code | 0.16.0 | Reference |
 |---|---|---|---|---|
 | `tools/list` | 1 | 1,338 | 204 | 386 |
 | `tools/list` | 8 | 2,808 | 45 | 410 |
@@ -130,15 +130,15 @@ OpenTelemetry middleware, and each row gives the better of its two figures.
 | `ping` | 8 | 8,442 | 7,900 | 2,243 |
 | `ping` | 32 | 12,805 | 9,277 | 2,282 |
 
-At 32 connections the 99th percentile of a `tools/list` answer was 20.9 ms for the 1.10.0 code,
-1,164 ms for 1.9.0 and 97.2 ms for the reference. No request failed in any cell of the table.
-At revision `2026-07-28` the `tools/list` rates were 1,302, 2,263 and 2,980 for the 1.10.0 code
+At 32 connections the 99th percentile of a `tools/list` answer was 20.9 ms for the 0.17.0 code,
+1,164 ms for 0.16.0 and 97.2 ms for the reference. No request failed in any cell of the table.
+At revision `2026-07-28` the `tools/list` rates were 1,302, 2,263 and 2,980 for the 0.17.0 code
 and 367, 374 and 373 for the reference. The other programs were measured over stdio only: they
 start in 7.8 to 17.7 ms at the median and answer `tools/list` in 0.16 to 0.58 ms.
 
-Version 1.9.0 built the list again on every `tools/list`: it flattened every schema and
+Version 0.16.0 built the list again on every `tools/list`: it flattened every schema and
 serialised every output schema to look for one field. At 8 connections that cost 68 ms of
-processor time per request. The 1.10.0 code builds the list once per process and shares it
+processor time per request. The 0.17.0 code builds the list once per process and shares it
 between sessions, and the first `tools/list` of a process pays for it (table above).
 `every_server_builds_its_tool_list_once_and_its_clones_share_it` in
 `tests/conformance/tests/tool_list_reuse.rs` holds that.
@@ -163,16 +163,54 @@ between sessions, and the first `tools/list` of a process pays for it (table abo
 
 ### What is still open
 
-After the fix, nothing measured here is slower than the reference. Three observations have no
+After the fix, nothing measured here is slower than the reference. One observation has no
 explanation yet:
 
 - Processor time per request rises between 1 and 8 connections: from 0.82 to 1.05 ms for
   `tools/list`, from 0.53 to 0.89 ms for `list_portals` and from 0.18 to 0.33 ms for `ping`.
-- On 1.9.0 a glibc build of the same tree answered `tools/list` in 2.716 ms, where the static
-  build took 4.496 ms. That points at the allocator the static build links. Whether another
-  allocator would help the calls that still allocate heavily is #480.
+
+Two others are explained by the allocator the static build links, which was measured on
+2026-12-21 and kept ([next section](#the-allocator-of-the-static-build-measured-and-kept)):
+
+- On 0.16.0 a glibc build of the same tree answered `tools/list` in 2.716 ms, where the static
+  build took 4.496 ms.
 - `tn-opendata-mcp`, `tn-openculture-mcp` and `tn-datagovtn-mcp` start in 16.7 to 22.2 ms at
-  the median, with a minimum near 8 ms. The cause was not examined.
+  the median, with a minimum near 8 ms. With another allocator `tn-opendata-mcp` started in
+  8.96 ms at the median.
+
+### The allocator of the static build, measured and kept
+
+The static Linux programs link musl's allocator, and they keep it. On 2026-12-21 the code of
+version 0.17.0 was built twice for `x86_64-unknown-linux-musl`: once as released, and once with
+mimalloc 0.1.52, built with its `secure` feature, as the global allocator. Both builds of
+`tn-opendata-mcp` went through `scripts/bench-compare/run.sh` in one run, on the same machine
+with nothing else running (load average 0.03 at the start).
+
+| Measure | musl's allocator, as released | mimalloc |
+|---|---|---|
+| Cold start to the `initialize` answer, median | 22.22 ms | 8.96 ms |
+| `tools/list` over stdio, median | 0.746 ms | 0.602 ms |
+| `list_portals` over stdio, median | 0.273 ms | 0.235 ms |
+| `tools/list` over HTTP, requests per second at 1, 8 and 32 connections | 1,379, 2,817 and 3,147 | 1,343, 6,455 and 6,424 |
+| `list_portals` over HTTP, same connections | 2,068, 2,487 and 2,864 | 3,056, 13,436 and 15,567 |
+| Resident memory over stdio after the first two answers | 14,984 kB | 35,728 kB |
+| Resident memory over stdio after the timed loops | 15,420 kB | 41,344 kB |
+| Highest resident memory over stdio | 15,620 kB | 63,972 kB |
+| Highest resident memory over HTTP | 18,624 kB | 78,048 kB |
+
+mimalloc is faster on every timed row except `tools/list` over HTTP at one connection, where
+it is about 3 percent slower. It holds 2.4 to 2.7 times the memory over stdio and about four
+times at the peak, and 41,344 kB is over the 40,960 kB budget that
+[`release_programs`](#budgets-and-the-tests-that-hold-them) holds.
+
+The programs keep musl's allocator for three reasons. The timed rows are calls that reach no
+portal; a tool call spends its time waiting for a portal, which no allocator shortens. Memory
+is held for as long as a program runs, and an assistant can run several of the eight at once.
+The measurement is one run of one program, made on the day of the release.
+
+Reconsider if a hosted deployment serves many clients at once and its rate of calls is
+limited by the server's processor, not by the portals. The experiment was a branch that was
+not merged; the figures are copied from the report of its run (#480).
 
 ## A tool call, cold and from the cache
 
@@ -337,7 +375,6 @@ are in [Compared with a reference server on the official Python SDK](#compared-w
 | Regular expressions compiled per call | No regular expression is compiled in shipped code | Nothing to change |
 | Connections not reused | One HTTP client per portal host is built at start-up and shared by every call | Nothing to change |
 | Response compression | Requests do not ask for gzip; the INS dimension of a cold `search_ins_indicators` is 236 KB of XML | It needs a new crate (`async-compression` through a reqwest feature) and a review of the decompression ratio on the download path; recorded in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#protocol-limitations) |
-| The tool list built per `tools/list` | 2 to 4 ms per list in a release build; clients ask once per session | Caching it would save about 2 ms once per session |
 | CSV parse at 20 MB/s | A cell is a `String`; the 4.9 million cells at the cap take 1.5 s and 300 MiB | 5 percent of the 30-second limit; a faster table needs a new cell representation, not a cheap change |
 | Eight identical CKAN calls make eight requests | No single-flight on the uncached CKAN tools | Needs a cache decision for CKAN answers, not a performance fix |
 | Interior pages parsed again on a cache hit | `get_administrative_divisions` takes 33 ms at the median with no request, `get_interior_dataset` 14 ms | Caching the parsed answer adds a cache entry, which goes through the cache-key review (#368); recorded here for that change |

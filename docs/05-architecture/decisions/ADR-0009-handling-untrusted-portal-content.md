@@ -9,7 +9,7 @@
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Security Owner |
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q146, Q154, Q155, Q156, Q158, Q159, Q161, Q162, Q165 |
-| Decision issue | [#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131) Decide parser isolation for portal files: in-process guards only or a resource-limited child process |
+| Decision issue | [#131](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/131) Decide parser isolation for portal files: in-process guards only or a resource-limited child process |
 
 ## Context and problem
 
@@ -29,7 +29,7 @@ Weaknesses from the code review (confirmed unless marked otherwise):
 - Dead and third-party-controlled hosts remain on the download allowlist (CR-113), and a redirect cap is returned as a success (CR-037) (R-19).
 - Free-text tool arguments are forwarded to portals, two of them over plaintext, with no length limit (Q162).
 
-Item 13 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) asks the owner to choose between in-process guards and a resource-limited child process for parsers; item 14 asks whether the legacy XLS format and the PDF reader stay on by default. Neither is ticked. The answer records mark four positions as decided: prompt-injection containment (Q158), protection of tool metadata (Q159), separation of data from instructions (Q161) and the bounds on resource exhaustion (Q165), each with implementation still partial. Parser isolation, content integrity, anomaly detection, cache tamper control and the argument channel are undecided (Q146, Q154, Q155, Q156, Q162), as is the residual-risk decision on review of security-sensitive files that the Q159 record asks for.
+Item 13 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) asks the owner to choose between in-process guards and a resource-limited child process for parsers; item 14 asks whether the legacy XLS format and the PDF reader stay on by default. Neither is ticked. The answer records mark four positions as decided: prompt-injection containment (Q158), protection of tool metadata (Q159), separation of data from instructions (Q161) and the bounds on resource exhaustion (Q165), each with implementation still partial. Parser isolation, content integrity, anomaly detection, cache tamper control and the argument channel are undecided (Q146, Q154, Q155, Q156, Q162), as is the residual-risk decision on review of security-sensitive files that the Q159 record asks for.
 
 ## Decision drivers
 
@@ -50,7 +50,7 @@ Item 13 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) asks
 **Parser isolation (Q146, Q155, Q165).**
 
 - Option P1: in-process guards only (bounds, slots, deadlines), with the confirmed bound violations fixed and regression-tested. Gains: no new process model; lower latency. Costs: an allocation abort or stack overflow still takes the process down.
-- Option P2: parse in a re-executed child process under operating-system resource limits. Gains: contains aborts and memory exhaustion. Costs: process start-up per parse or a worker pool, data transfer between processes, platform differences (the Windows platform question is item 10 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)).
+- Option P2: parse in a re-executed child process under operating-system resource limits. Gains: contains aborts and memory exhaustion. Costs: process start-up per parse or a worker pool, data transfer between processes, platform differences (the Windows platform question is item 10 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)).
 - Option P3: disable the riskiest formats by default (legacy XLS, PDF) until containment lands. Gains: removes the worst paths quickly. Costs: loses coverage of resources only published in those formats.
 - The answer records ask the Security Owner to choose; P1 fixes are needed under every option.
 
@@ -63,7 +63,7 @@ Item 13 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) asks
 
 - Option I1: record the accepted limit: transport and destination are verified, content is not, and well-formed false data cannot be detected. Optionally fingerprint pinned resources and compare on read.
 - Option I2: require publisher signatures or checksums. Not available from the sources as far as the records show.
-- Cache tamper control: document a private cache directory, or verify a content hash on read ([#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132)).
+- Cache tamper control: document a private cache directory, or verify a content hash on read ([#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132)).
 
 **Anomaly and malware detection (Q155).** In scope or explicitly out of scope; the records leave this to the Security Owner.
 
@@ -75,13 +75,13 @@ The decision taken is in the next section. This section is the proposal the audi
 
 Proposed for the Security Owner:
 
-1. Decide parser isolation between P1 and P2, and whether P3 applies in the meantime; this closes item 13 and informs item 14 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) ([#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131)). Whatever the choice, fix the confirmed bound violations with regression tests first ([#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208)).
-2. Adopt S2: a success-path sanitisation backstop at the dispatch layer in addition to per-tool rules, and close the known gaps ([#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211), [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211)).
-3. Record the content-integrity position (option I1) as an explicit, owner-accepted limit, and decide whether pinned-resource fingerprints are worth adding ([#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132)). Accepting the residual risk is the Security Owner's decision, not this record's.
-4. Decide the on-disk cache tamper control ([#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132)) and whether content anomaly or malware detection is in scope ([#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132)).
-5. Decide how changes to security-sensitive files are reviewed: golden tool files, workflows, the allowlist and the trust anchors ([#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133), [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133)).
-6. Decide how outbound tool arguments are treated: length limits and plaintext refusal for hosted use, or a recorded accepted risk ([#134](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/134)).
-7. Remove dead and third-party-controlled hosts from the allowlist and treat a redirect cap as a failure ([#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209), [#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209)).
+1. Decide parser isolation between P1 and P2, and whether P3 applies in the meantime; this closes item 13 and informs item 14 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) ([#131](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/131)). Whatever the choice, fix the confirmed bound violations with regression tests first ([#208](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/208)).
+2. Adopt S2: a success-path sanitisation backstop at the dispatch layer in addition to per-tool rules, and close the known gaps ([#211](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/211), [#211](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/211)).
+3. Record the content-integrity position (option I1) as an explicit, owner-accepted limit, and decide whether pinned-resource fingerprints are worth adding ([#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132)). Accepting the residual risk is the Security Owner's decision, not this record's.
+4. Decide the on-disk cache tamper control ([#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132)) and whether content anomaly or malware detection is in scope ([#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132)).
+5. Decide how changes to security-sensitive files are reviewed: golden tool files, workflows, the allowlist and the trust anchors ([#133](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/133), [#133](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/133)).
+6. Decide how outbound tool arguments are treated: length limits and plaintext refusal for hosted use, or a recorded accepted risk ([#134](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/134)).
+7. Remove dead and third-party-controlled hosts from the allowlist and treat a redirect cap as a failure ([#209](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/209), [#209](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/209)).
 
 Rationale: the containment of hostile text is already well designed and tested; the gaps are placement (per tool rather than central) and confirmed bound violations. Parser isolation is the only item with a real architectural cost, which is why it is framed as an owner choice with interim options.
 
@@ -151,8 +151,8 @@ Negative:
 
 ## Related work
 
-- Gaps: [#131](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/131), [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/132), [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133), [#133](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/133), [#134](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/134), [#208](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/208), [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211), [#211](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/211), [#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209), [#209](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/209).
+- Gaps: [#131](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/131), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#132](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/132), [#133](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/133), [#133](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/133), [#134](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/134), [#208](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/208), [#211](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/211), [#211](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/211), [#209](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/209), [#209](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/209).
 - Risks: R-05, R-07, R-19, R-20.
 - Code review and debt: CR-010, CR-007, CR-052, CR-006, CR-129, CR-105, CR-062, CR-113, CR-037, TD-009, TD-094.
-- Existing issues: [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68), [#93](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/93).
+- Existing issues: [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68), [#93](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/93).
 - Related records: [ADR-0010](ADR-0010-caching-persistence-and-history.md), [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md).

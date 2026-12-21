@@ -13,7 +13,7 @@ in the [README](../../README.md#1-install) stay the main ones.
 
 ## Which bundles exist
 
-From version 1.6.0, the local release route packs one bundle for each of the four servers.
+From version 0.13.0, the local release route packs one bundle for each of the four servers.
 The four single-portal programs are for debugging a portal and have none.
 
 | Bundle | What the server reads |
@@ -28,7 +28,7 @@ A bundle holds one program for one operating system and one processor.
 | Your computer | Bundle |
 |---|---|
 | Linux, Intel or AMD | `linux-x86_64`, packed and started on the release machine |
-| Linux, ARM | None. From 1.8.0 a release has an ARM archive, and no bundle is packed from it: install the programs from the archive |
+| Linux, ARM | None. From 0.15.0 a release has an ARM archive, and no bundle is packed from it: install the programs from the archive |
 | macOS | None yet. It needs the program built on macOS |
 | Windows | None yet. It needs the program built on Windows |
 
@@ -37,7 +37,7 @@ Windows, the Linux bundles do not serve it: either
 [build a bundle yourself](#build-a-bundle-for-your-own-machine) or install the program as
 the README describes.
 
-Each bundle also carries `LICENSE` and `THIRD-PARTY-NOTICES.txt`. From version 1.7.0 the
+Each bundle also carries `LICENSE` and `THIRD-PARTY-NOTICES.txt`. From version 0.14.0 the
 `tn-opendata-mcp` program serves a [table preview](TABLE-PREVIEW.md) page, and the notices
 are for the script inside that page.
 
@@ -81,10 +81,10 @@ was used here; no older version was tried.
 
 ```sh
 cargo build --release --bin tn-opendata-mcp
-./scripts/package-mcpb.sh tn-opendata-mcp 1.6.0 target/release/tn-opendata-mcp dist
+./scripts/package-mcpb.sh tn-opendata-mcp 1.0.0 target/release/tn-opendata-mcp dist
 ```
 
-The second command writes `dist/tn-opendata-mcp-1.6.0-<platform>-<processor>.mcpb` and a
+The second command writes `dist/tn-opendata-mcp-1.0.0-<platform>-<processor>.mcpb` and a
 `.sha256` beside it. Give it the version in `Cargo.toml`.
 
 On first use `npx` downloads the packaging tool, `@anthropic-ai/mcpb`, at the version the
@@ -113,7 +113,7 @@ reason.
 
 ## The MCP Registry entry
 
-From 1.8.0, `release-local.sh` also writes one `server.json` per bundled
+From 0.15.0, `release-local.sh` also writes one `server.json` per bundled
 program, in `server-json/<program>/server.json` of the release folder. A `server.json` is the
 file the [MCP Registry](https://modelcontextprotocol.io/registry/package-types) reads to list a
 server. It is made by `scripts/make-server-json.py` from the same manifest as the bundle

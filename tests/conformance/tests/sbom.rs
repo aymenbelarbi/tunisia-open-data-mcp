@@ -297,7 +297,7 @@ fn the_merged_document_names_the_workspace_rather_than_a_member() {
     assert_eq!(
         bom.pointer("/metadata/component/name")
             .and_then(|v| v.as_str()),
-        Some("tn-gov-data-mcp"),
+        Some("tunisia-open-data-mcp"),
         "naming a member here reintroduces the confusion one level down: a reader who \
          trusts this field would again believe the archive holds one program"
     );

@@ -7,8 +7,8 @@ version = "1.10.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
-repository = "https://github.com/aymenbelarbi/tn-gov-data-mcp"
-authors = ["tn-gov-data-mcp maintainers"]
+repository = "https://github.com/aymenbelarbi/tunisia-open-data-mcp"
+authors = ["Tunisia Open Data MCP maintainers"]
 
 [workspace.dependencies]
 # --- internal crates -------------------------------------------------------
