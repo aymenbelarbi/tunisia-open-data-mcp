@@ -242,7 +242,6 @@
         "data": {
           "properties": {
             "count": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -563,7 +562,6 @@
               "type": "array"
             },
             "next_offset": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -571,7 +569,6 @@
               ]
             },
             "returned": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -595,7 +592,6 @@
               "type": "array"
             },
             "total_rows": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             }

@@ -332,12 +332,10 @@
               "type": "array"
             },
             "matched": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
             "next_offset": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -345,7 +343,6 @@
               ]
             },
             "resources_read": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             }
@@ -645,12 +642,10 @@
               "type": "string"
             },
             "matched": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
             "next_offset": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -667,18 +662,15 @@
                     ]
                   },
                   "distance_km": {
-                    "format": "double",
                     "type": [
                       "number",
                       "null"
                     ]
                   },
                   "latitude": {
-                    "format": "double",
                     "type": "number"
                   },
                   "longitude": {
-                    "format": "double",
                     "type": "number"
                   },
                   "name": {
@@ -1040,7 +1032,6 @@
               "type": "string"
             },
             "queryable_resource_count": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -1084,7 +1075,6 @@
                     "type": "string"
                   },
                   "size_bytes": {
-                    "format": "uint64",
                     "minimum": 0,
                     "type": [
                       "integer",
@@ -1507,7 +1497,6 @@
                   "type": "string"
                 },
                 "size_bytes": {
-                  "format": "uint64",
                   "minimum": 0,
                   "type": [
                     "integer",
@@ -1778,7 +1767,6 @@
         "data": {
           "properties": {
             "count": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -2041,7 +2029,6 @@
                 "type": "boolean"
               },
               "checked_at": {
-                "format": "uint64",
                 "minimum": 0,
                 "type": [
                   "integer",
@@ -2055,7 +2042,6 @@
                 ]
               },
               "dataset_count": {
-                "format": "uint32",
                 "minimum": 0,
                 "type": "integer"
               },
@@ -2067,7 +2053,6 @@
                   {
                     "properties": {
                       "active": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -2079,7 +2064,6 @@
                         "type": "string"
                       },
                       "sampled": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       }
@@ -2407,7 +2391,6 @@
         "data": {
           "properties": {
             "count": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -2760,27 +2743,22 @@
                       "value_states": {
                         "properties": {
                           "empty": {
-                            "format": "uint32",
                             "minimum": 0,
                             "type": "integer"
                           },
                           "missing": {
-                            "format": "uint32",
                             "minimum": 0,
                             "type": "integer"
                           },
                           "not_applicable": {
-                            "format": "uint32",
                             "minimum": 0,
                             "type": "integer"
                           },
                           "suppressed": {
-                            "format": "uint32",
                             "minimum": 0,
                             "type": "integer"
                           },
                           "unknown": {
-                            "format": "uint32",
                             "minimum": 0,
                             "type": "integer"
                           }
@@ -2800,7 +2778,6 @@
                   "type": "array"
                 },
                 "next_offset": {
-                  "format": "uint32",
                   "minimum": 0,
                   "type": [
                     "integer",
@@ -2812,7 +2789,6 @@
                   "type": "string"
                 },
                 "returned": {
-                  "format": "uint",
                   "minimum": 0,
                   "type": "integer"
                 },
@@ -2824,7 +2800,6 @@
                   "type": "array"
                 },
                 "total": {
-                  "format": "uint64",
                   "minimum": 0,
                   "type": [
                     "integer",
@@ -3160,12 +3135,10 @@
         "data": {
           "properties": {
             "from_page": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
             "next_page": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -3191,7 +3164,6 @@
               "type": "string"
             },
             "returned": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -3199,7 +3171,6 @@
               "type": "string"
             },
             "total_pages": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             }
@@ -3509,27 +3480,22 @@
                   "value_states": {
                     "properties": {
                       "empty": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       },
                       "missing": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       },
                       "not_applicable": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       },
                       "suppressed": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       },
                       "unknown": {
-                        "format": "uint32",
                         "minimum": 0,
                         "type": "integer"
                       }
@@ -3555,7 +3521,6 @@
               "type": "string"
             },
             "next_offset": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -3575,7 +3540,6 @@
               "type": "string"
             },
             "returned": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -3602,7 +3566,6 @@
               "type": "string"
             },
             "total_rows_parsed": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             }
@@ -4209,7 +4172,6 @@
               "items": {
                 "properties": {
                   "datastore_resource_count": {
-                    "format": "uint",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -4256,7 +4218,6 @@
                     "type": "string"
                   },
                   "resource_count": {
-                    "format": "uint",
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -4424,7 +4385,6 @@
               "type": "array"
             },
             "next_offset": {
-              "format": "uint32",
               "minimum": 0,
               "type": [
                 "integer",
@@ -4441,7 +4401,6 @@
               "type": "string"
             },
             "returned": {
-              "format": "uint",
               "minimum": 0,
               "type": "integer"
             },
@@ -4452,7 +4411,6 @@
               "type": "array"
             },
             "total_matched": {
-              "format": "uint64",
               "minimum": 0,
               "type": "integer"
             }

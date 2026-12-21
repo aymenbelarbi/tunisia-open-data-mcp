@@ -65,7 +65,7 @@ use serde_json::{Map, Value};
 ///
 /// After it, each is shaped for what it is. An input schema is closed and stripped of
 /// what no client can use (`tidy_input`). An output schema keeps its shape and loses
-/// its prose, and the caveat union becomes its list of tags (`shape_only`) — which is
+/// its prose and its Rust number formats, and the caveat union becomes its list of tags (`shape_only`) — which is
 /// not lossless, on purpose: what was dropped is documentation, said to the model in
 /// every answer's `warnings` and to people in the README.
 #[must_use]
@@ -81,7 +81,8 @@ pub fn portable(mut tool: Tool) -> Tool {
     tool
 }
 
-/// An output schema as the shape of the answer, without the prose (TOOL-14).
+/// An output schema as the shape of the answer, without the prose or the Rust number
+/// formats (TOOL-14, #477).
 ///
 /// # What it cost
 ///
@@ -104,9 +105,13 @@ pub fn portable(mut tool: Tool) -> Tool {
 /// `description` is kept, since it is a field of the answer — and the caveat union, the
 /// largest repeated block, becomes the list of tags it can carry. The tags are the
 /// vocabulary; each caveat's extra fields are documented in the README.
+///
+/// A `format` outside [`STANDARD_FORMATS`] (`uint`, `uint32`, `uint64`, `double`, `int64`)
+/// goes as well, because a client's validator logs a warning for each one it finds.
 fn shape_only(root: &mut Map<String, Value>) {
     collapse_caveat_union(root);
     drop_prose(root);
+    drop_rust_formats(root, false);
 }
 
 /// `caveats.items`' six-variant union to `{"caveat": one of the six tags}`.
@@ -165,7 +170,7 @@ fn drop_prose(object: &mut Map<String, Value>) {
     }
 }
 
-/// The formats JSON Schema defines that an argument here can carry.
+/// The formats JSON Schema defines that a schema here can carry, input or output.
 ///
 /// `schemars` writes `uint32` and `double`, which are Rust's names, not JSON Schema's:
 /// a validator ignores them at best, and a strict function-calling translator may
@@ -200,8 +205,8 @@ fn format_ceiling(format: &str) -> Option<Value> {
 ///   seventy-one keys across the family. A real default is kept.
 /// - **No non-standard `format`**: see [`STANDARD_FORMATS`].
 ///
-/// Input only. An output schema describes what this server sends, which no client
-/// validates its own arguments against; it goes through [`shape_only`] instead.
+/// Input only. An output schema describes what this server sends; it goes through
+/// [`shape_only`] instead, which drops the same formats and adds no `maximum`.
 fn tidy_input(root: &mut Map<String, Value>) {
     root.entry("additionalProperties".to_owned())
         .or_insert(Value::Bool(false));
@@ -212,17 +217,7 @@ fn tidy_node(object: &mut Map<String, Value>) {
     if object.get("default").is_some_and(Value::is_null) {
         object.remove("default");
     }
-    if let Some(format) = object
-        .get("format")
-        .and_then(Value::as_str)
-        .map(str::to_owned)
-        && !STANDARD_FORMATS.contains(&format.as_str())
-    {
-        object.remove("format");
-        if let Some(ceiling) = format_ceiling(&format) {
-            object.entry("maximum".to_owned()).or_insert(ceiling);
-        }
-    }
+    remove_rust_format(object, true);
     for value in object.values_mut() {
         match value {
             Value::Object(inner) => tidy_node(inner),
@@ -230,6 +225,44 @@ fn tidy_node(object: &mut Map<String, Value>) {
                 for item in items {
                     if let Value::Object(inner) = item {
                         tidy_node(inner);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Remove a `format` outside [`STANDARD_FORMATS`] from one schema node.
+///
+/// With `add_ceiling`, an integer format's upper bound becomes a `maximum` (inputs: a
+/// client validates its arguments against it). An output schema describes what the server
+/// sends and adds no bound: `u64::MAX` is not exact as a JSON number in most clients, and
+/// a validator that rounds it would reject a value the server can send.
+fn remove_rust_format(object: &mut Map<String, Value>, add_ceiling: bool) {
+    if let Some(format) = object
+        .get("format")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        && !STANDARD_FORMATS.contains(&format.as_str())
+    {
+        object.remove("format");
+        if add_ceiling && let Some(ceiling) = format_ceiling(&format) {
+            object.entry("maximum".to_owned()).or_insert(ceiling);
+        }
+    }
+}
+
+/// [`remove_rust_format`] on every node, recursively (output schemas).
+fn drop_rust_formats(object: &mut Map<String, Value>, add_ceiling: bool) {
+    remove_rust_format(object, add_ceiling);
+    for value in object.values_mut() {
+        match value {
+            Value::Object(inner) => drop_rust_formats(inner, add_ceiling),
+            Value::Array(items) => {
+                for item in items {
+                    if let Value::Object(inner) = item {
+                        drop_rust_formats(inner, add_ceiling);
                     }
                 }
             }
@@ -702,10 +735,13 @@ mod tests {
         let output = Value::Object((*portable(tool).output_schema.expect("kept")).clone());
         assert!(output.get("description").is_none(), "{output}");
         assert!(output["properties"]["n"].get("description").is_none());
-        assert_eq!(
-            output["properties"]["n"]["format"],
-            json!("uint32"),
-            "only prose goes; the shape is left as schemars wrote it"
+        assert!(
+            output["properties"]["n"].get("format").is_none(),
+            "a Rust number format is not a JSON Schema format"
+        );
+        assert!(
+            output["properties"]["n"].get("maximum").is_none(),
+            "an output schema adds no bound"
         );
         assert!(
             output["properties"].get("title").is_some(),
