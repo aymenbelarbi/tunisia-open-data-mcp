@@ -6,6 +6,11 @@ paragraphs; that text is in this file's history: `git show 9c06582:CHANGELOG.md`
 
 ## Unreleased
 
+### Added
+
+- `query_tabular_dataset` and `read_tabular_resource` count, per column, the returned cells that are missing, empty or an unexplained marker (`value_states`), and `get_climate_observations` returns the same counts by field. No cell is tagged and the cells are unchanged (#358).
+- `field_classes` also declares what the tabular, INS, taxi-line and climate tools compute, convert or join, in the four classes of ADR-0001 (#184).
+
 ### Changed
 
 - `Claude.md` is renamed `CLAUDE.md`, the name Claude Code loads by itself; every link, script and test follows (#68).
