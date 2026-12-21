@@ -739,9 +739,10 @@ model nothing. Eight refusals write a remedy (the candidates for an ambiguous st
 the missing half of a coordinate pair) that a protocol error would drop.
 
 Arguments so malformed that the SDK cannot deserialise them are still answered by rmcp before
-any tool runs. rmcp's own refusal of arguments it cannot read (`invalid type: integer`,
-`unknown variant`) is reshaped into the same `invalid_arguments` failure, keeping rmcp's
-words.
+any tool runs. rmcp's own refusal of arguments it cannot read (a wrong type, a value outside
+an enumeration, an unknown or missing argument) is reshaped into the same `invalid_arguments`
+failure. Since 2026-12-21 the message is in plain words: it keeps the value that was sent and
+what is accepted, and `unknown variant` reads "is not a value it accepts" (#478).
 
 ### An error carries no `structuredContent`
 
