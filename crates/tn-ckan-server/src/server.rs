@@ -230,6 +230,8 @@ pub struct CkanMcpServer {
     /// The clients resource files are downloaded through, reporting to `metrics`.
     downloads: Arc<rows::Downloads>,
     tool_router: ToolRouter<Self>,
+    /// The advertised tools, computed once and shared by every clone (#479).
+    surface: tn_mcp_common::surface::AdvertisedTools,
 }
 
 impl std::fmt::Debug for CkanMcpServer {
@@ -323,6 +325,7 @@ impl CkanMcpServer {
             metrics,
             search_budget: SEARCH_BUDGET,
             tool_router: Self::router_for(&registry_ids),
+            surface: tn_mcp_common::surface::AdvertisedTools::default(),
             registry,
         }
     }
@@ -2107,11 +2110,10 @@ impl ServerHandler for CkanMcpServer {
     /// The same treatment for a single tool, which some clients fetch instead
     /// of listing.
     fn get_tool(&self, name: &str) -> Option<rmcp::model::Tool> {
-        self.tool_router
-            .get(name)
+        self.advertised_tools()
+            .iter()
+            .find(|tool| tool.name == name)
             .cloned()
-            .map(tn_mcp_common::advertised)
-            .map(crate::widget::with_preview)
     }
 
     /// The one resource this server has: the table preview page (ADR-0014).
@@ -2198,12 +2200,24 @@ impl CkanMcpServer {
         // `list_tools`. Shape only one of them and the guard certifies a surface
         // nobody is served — which is the shape of defect this repository keeps
         // finding.
-        self.tool_router
-            .list_all()
-            .into_iter()
-            .map(tn_mcp_common::advertised)
-            .map(crate::widget::with_preview)
-            .collect()
+        self.advertised_tools().to_vec()
+    }
+
+    /// The advertised tools, built on first use and kept for the life of the server.
+    ///
+    /// Building them flattens every schema. `tools/list` used to do that on every call,
+    /// which was slower than a reference server on the official Python SDK and slower
+    /// still when callers arrived together (#479). The tools are fixed when the server is
+    /// built, so they are computed once, and every clone of the server shares them.
+    fn advertised_tools(&self) -> &[rmcp::model::Tool] {
+        self.surface.get_or_build(|| {
+            self.tool_router
+                .list_all()
+                .into_iter()
+                .map(tn_mcp_common::advertised)
+                .map(crate::widget::with_preview)
+                .collect()
+        })
     }
 }
 
