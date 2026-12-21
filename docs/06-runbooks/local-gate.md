@@ -68,7 +68,9 @@ run.
   have failed this repository (BWK awk, a `wc` that pads), and `--windows` compiles every
   target for Windows under `-D warnings`, which is what the Windows leg most often fails on.
   That reduces the risk and does not remove it. Both need tools that are not on every
-  machine, and the run says which tools it lacked.
+  machine, and the run says which tools it lacked. On 2026-12-21 the `--windows` compile ran
+  on the build machine with MinGW GCC 13 and passed
+  ([Platforms](../01-program/COMPATIBILITY.md#platforms)).
 - A scheduled scan. A run is a point in time.
 - Anything that needs a runner's secrets.
 

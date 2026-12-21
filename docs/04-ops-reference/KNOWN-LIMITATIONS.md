@@ -789,6 +789,13 @@ about the pinned-chain path is unknown; one observation is not a diagnosis. Its 
 unaffected either way, sitting below the 16 it held even then. Re-check it on the next run
 rather than acting on it now.
 
+### No program has been started on Windows or macOS
+
+The eight programs compile and link for Windows, and type-check for macOS, on the Linux build
+machine (2026-12-21). None has been started on either system, and no test has run there. What
+was run, and what failed, is in
+[COMPATIBILITY.md](../01-program/COMPATIBILITY.md#platforms).
+
 ## Protocol limitations
 
 Dynamic tool registration is not reliable across clients, so the bundled tool surface stays

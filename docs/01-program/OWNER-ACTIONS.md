@@ -474,6 +474,10 @@ documented output of `tasklist` and is unverified
 worker tests in [OA-36](#oa-36-run-the-parser-worker-tests-on-macos-and-windows) become a
 release requirement.
 
+Known since 2026-12-21: the eight programs compile for Windows with warnings denied, and
+link, on the Linux build machine. None has been started on Windows
+([Platforms](COMPATIBILITY.md#platforms)).
+
 Once you decide, the agent records it in [COMPATIBILITY.md](COMPATIBILITY.md) and the README.
 
 From #68, item 10.

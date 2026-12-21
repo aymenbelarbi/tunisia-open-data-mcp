@@ -46,6 +46,7 @@ report portal drift are in [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILIT
 - [Upstream compatibility](#upstream-compatibility): behaviour pinned against the portals
 - [Portal drift is not a version event](#portal-drift-is-not-a-version-event)
 - [Every tool the original specs named, and what became of it](#every-tool-the-original-specs-named-and-what-became-of-it)
+- [Platforms](#platforms): what is compiled, run, tested and shipped on each system
 - [Minimum supported Rust version](#minimum-supported-rust-version)
 - [Parser dependencies](#parser-dependencies)
 - [Verifying a build](#verifying-a-build)
@@ -1352,6 +1353,40 @@ telling a caller that published data does not exist:
   a caveat, with `source.url` naming `/ar/catalog/…` rather than the page asked for. Their
   column names come back in Arabic, because they are the portal's own and nothing here
   translates them. The other 205 are untouched: no second request, no caveat (#63).
+
+## Platforms
+
+Linux on x86_64 and on ARM is built, run and tested, and is what a release ships. Windows and
+macOS are compiled only: no program has been run on either, and no test has run there.
+
+| Platform | Compiled | Linked | Run | Tests | Shipped |
+|---|---|---|---|---|---|
+| Linux x86_64, `x86_64-unknown-linux-musl` | yes | yes | yes | the whole gate | archive and bundles |
+| Linux ARM, `aarch64-unknown-linux-musl` | yes | yes | under `qemu-aarch64` only, never on ARM hardware | start-up, `initialize` and `tools/list` | archive |
+| Windows x86_64, `x86_64-pc-windows-gnu` | yes, 2026-12-21 | yes, 2026-12-21 | no | none | nothing |
+| macOS on Apple silicon, `aarch64-apple-darwin` | type-checked, 2026-12-21 | no: the linker needs Apple's SDK | no | none | nothing |
+
+The Windows and macOS rows come from one run on 2026-12-21, on the Linux build machine, at
+commit `a2a7bc5`:
+
+- The Windows compile is the Windows leg of `scripts/ci-local.sh`:
+  `RUSTFLAGS="-D warnings" cargo check --locked --target x86_64-pc-windows-gnu --workspace --all-targets`.
+  It passed in 49 seconds with MinGW GCC 13. Until then the gate skipped that leg on this
+  machine for want of the compiler.
+- `cargo build --locked --release --target x86_64-pc-windows-gnu` built and linked the eight
+  programs. Each is a 64-bit console executable of 11,259,392 to 15,469,568 bytes.
+- No Windows program was started. Wine 9.0 was installed to start them, and on this machine
+  it aborts before it starts any program, its own command shell included.
+- The macOS type-check is
+  `cargo-zigbuild check --locked --target aarch64-apple-darwin --workspace --all-targets`
+  with warnings denied and zig as the C compiler. It passed in 75 seconds.
+- The macOS link fails: the linker cannot find the `Security` and `CoreFoundation`
+  frameworks. They come with Apple's SDK, which is on a Mac.
+
+Whether Windows becomes a supported platform is the owner's decision
+([OA-15](OWNER-ACTIONS.md#oa-15-decide-whether-windows-is-a-supported-platform)). The parser
+worker's memory readers for Windows and macOS have never run
+([OA-36](OWNER-ACTIONS.md#oa-36-run-the-parser-worker-tests-on-macos-and-windows)).
 
 ## Minimum supported Rust version
 

@@ -9,6 +9,7 @@ paragraphs; that text is in this file's history: `git show 9c06582:CHANGELOG.md`
 ### Documentation
 
 - The 1.9.0 release run of 2026-12-21 is recorded in `docs/06-runbooks/release-local.md`, and the owner's page lists the changelog's form among the decisions already taken (#345).
+- The compatibility page says what is compiled, linked, run and tested on each system. The programs compile and link for Windows and type-check for macOS (2026-12-21); none was run there (#476).
 
 ## v1.9.0 — 2026-12-21
 
