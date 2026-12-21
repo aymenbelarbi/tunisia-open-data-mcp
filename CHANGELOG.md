@@ -29,6 +29,9 @@ Version 1.8.0 was built on 2026-12-20 with both Linux archives; `docs/06-runbook
   policy, the security model, the testing strategy, the deployment, known-limitations,
   observability, release and tool references, `CONTRIBUTING.md`, the decision-record index,
   the fuzzing README, the code of conduct and two GitHub templates. No fact changes.
+- `CONTRIBUTING.md` and the testing strategy open with a paragraph that says what the page is
+  for and when to read it. The dash pauses of `CLAUDE.md`, the task template and the two
+  release-note preambles are plain punctuation.
 
 ### A text cut at its limit says so and keeps letters whole (#319)
 
