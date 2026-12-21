@@ -126,7 +126,7 @@ Each version gets one annotated tag, `v<version>` in the new numbering, on the c
 - The archives built before 2026-12-21 carry the old name in their file names, and their programs report the old version. They were handed to the owner, never published, and are not rebuilt.
 - A drift baseline that a development build wrote under the old directory is not read. The first run of 1.0.0 writes a new one.
 - A portal operator sees a new `User-Agent` from 1.0.0 on.
-- A link written with the old repository address keeps working through GitHub's redirect once the repository is renamed. A link written with the new address works only after the rename.
+- The owner renamed the repository on GitHub on 2026-12-21, so a link written with the new address resolves. A link written with the old address keeps working through GitHub's redirect.
 - The contract check finds the previous release's commit in `release-history.txt` when no tag names it.
 - The prefix `tn-gov-data/` stays in two wire identifiers after the name it came from is gone.
 

@@ -32,7 +32,6 @@ come back. A finished item is removed; the last section says how.
 | Id | Item | Kind | From | What waits on it |
 |---|---|---|---|---|
 | OA-01 | Publish version 1.0.0, the first public release | publish | #55, #68, #483, #485 | The first release page anyone can download from, and a tag for every version |
-| OA-02 | Choose the repository's visibility | account setting | #68 | Who can see the release; attestations and rulesets |
 | OA-03 | Turn on Dependabot alerts and check private vulnerability reporting | account setting | #68 | Security alerts reaching you; the reporting route in `SECURITY.md` |
 | OA-04 | Delete eight leftover branches | account setting | #68 | A clean branch list |
 | OA-05 | Ask publishers in writing for their reuse terms | letter to a publisher | #169 | Register entries that say "not established"; input to OA-07 |
@@ -71,11 +70,10 @@ come back. A finished item is removed; the last section says how.
 | OA-40 | List the servers in the MCP Registry | publish | #189 | Clients that find servers through the registry |
 | OA-41 | Optional: supply icons for the servers and their tools | person with a skill | #451 | Icons in clients that show them |
 | OA-42 | Run the protocol's own conformance suite, or allow the agent to install it | person with a skill | #475 | A verdict from a test suite this project did not write |
-| OA-43 | Rename the repository to `tunisia-open-data-mcp` | account setting | #482 | Every link to the repository in the documents and in each server's metadata; the About box |
 
 ## Publish the release
 
-![You start from the files handed over for version 1.0.0. If the release is meant for everyone, choose the repository's visibility first. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of PUBLISH.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of version 1.0.0 with every file. Once the page exists you can list the servers in the MCP Registry, which also needs a public repository and your sign-in.](../assets/diagrams/owner-publish-path.svg)
+![You start from the files handed over for version 1.0.0. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of PUBLISH.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of version 1.0.0 with every file. Once the page exists you can list the servers in the MCP Registry, which also needs your sign-in.](../assets/diagrams/owner-publish-path.svg)
 
 ### OA-01 Publish version 1.0.0, the first public release
 
@@ -89,13 +87,18 @@ not in the repository. If you no longer have them, the runbook
 [release-local.md](../06-runbooks/release-local.md) builds them again: its section for the
 version records the commit.
 
-Three things come first:
+Two things you did on 2026-12-21, and one to leave as it is:
 
-- If the release is meant for everyone, decide
-  [OA-02](#oa-02-choose-the-repositorys-visibility): the repository is private (checked
-  2026-12-21).
-- Rename the repository ([OA-43](#oa-43-rename-the-repository-to-tunisia-open-data-mcp)),
-  because every link in the documents points at its new address.
+- The repository carries its new name, `tunisia-open-data-mcp`, with a description. You
+  renamed it; the agent's own request to change a repository setting had been refused that
+  day. Every link in the documents points at the new address, and GitHub redirects the old
+  one for web links and for git. In an existing clone,
+  `git remote set-url origin https://github.com/aymenbelarbi/tunisia-open-data-mcp.git`
+  points it at the new address (not run here). The About box has no topics yet; `mcp`,
+  `model-context-protocol`, `mcp-server`, `open-data`, `tunisia`, `ckan` and `rust` would fit.
+- The repository is public. The agent read `private: false` from GitHub's API that day, and
+  then searched every commit reachable from any branch, 1,073 of them, for ten kinds of
+  credential pattern. It found none. That is a pattern search and not a full secret scan.
 - Leave the release workflow disabled until the tags are pushed and the page exists. The agent
   disabled `.github/workflows/release.yml` in the repository's Actions settings on
   2026-12-21, because it starts when a `v*` tag is pushed and the tags of the earlier
@@ -134,6 +137,10 @@ Version 1.0.0 is the first version you publish, so read the migration notes at t
 0.11.0 and 0.12.0 sections of [`CHANGELOG.md`](../../CHANGELOG.md) first: later sections do
 not repeat them.
 
+A public repository with a published page also allows three install routes that are not
+written today: a `cargo install --locked --git` line in the README, `cargo binstall` metadata
+and a Homebrew tap (#451, item MCP-16).
+
 Once the page exists, the agent updates the release status block in the README and the
 runbook, and later versions are published the same way. To let a later tag build a release on
 GitHub, turn the workflow back on with `gh workflow enable release.yml` (not run here).
@@ -149,40 +156,15 @@ and checks it offline against a copy of the registry's schema
 ([BUNDLES.md](../04-ops-reference/BUNDLES.md#the-mcp-registry-entry)). Nothing has been sent
 to the registry, and whether it accepts these files has not been tried.
 
-Listing needs four things that only you have or decide: a public repository
-([OA-02](#oa-02-choose-the-repositorys-visibility)), a published release (OA-01), your
-sign-in to the registry, and the namespace. The files use `io.github.aymenbelarbi`, which the
+Listing needs three things that only you have or decide: a published release (OA-01), your
+sign-in to the registry, and the namespace. The repository is public since 2026-12-21, which
+the registry also needs. The files use `io.github.aymenbelarbi`, which the
 registry verifies by your GitHub sign-in. The steps are in
 [RELEASE.md](../04-ops-reference/RELEASE.md#the-mcp-registry).
 
 From #189.
 
 ## Change repository settings
-
-### OA-02 Choose the repository's visibility
-
-Decide whether the repository stays private or becomes public. It is private (checked
-2026-12-21).
-
-#68 recorded what private costs on the account's current plan: artifact attestations are
-limited to public repositories, rulesets and required checks are unavailable, and standard
-runners are not free. Without a ruleset, code-owner review cannot be required, although
-[`CODEOWNERS`](../../CODEOWNERS) names you since 2026-12-11.
-
-| Option | What it costs | What it unlocks |
-|---|---|---|
-| Stay private | Only people you add can see the code and the release page | Nothing changes |
-| Go public | Scan the whole git history for secrets first | Anyone can read and download; attestations and rulesets become available on this plan |
-
-#68 recommended going public before the first release, after the history scan.
-
-Going public would also allow three install routes that are not written today, because each
-points at a public repository or a published release file: a `cargo install --locked --git`
-line in the README, `cargo binstall` metadata and a Homebrew tap (#451, item MCP-16).
-
-Once you decide, the agent records the date in this item.
-
-From #68, item 1.
 
 ### OA-03 Turn on Dependabot alerts and check private vulnerability reporting
 
@@ -243,36 +225,6 @@ The agent's working branch, `claude/focused-ramanujan-clqlul`, stays: it is wher
 change is prepared before it merges.
 
 From #68, item 6, and a check of the branch list on 2026-12-20.
-
-### OA-43 Rename the repository to `tunisia-open-data-mcp`
-
-Rename the repository on GitHub from `tn-gov-data-mcp` to `tunisia-open-data-mcp`, and fill in
-its About box. The agent's session cannot. Its request to set the repository's description was
-refused on 2026-12-21 with HTTP 403 and the message "Repository settings writes are not
-permitted through this proxy". A rename is the same kind of request, so it was not sent.
-Setting the topics was refused as well.
-
-The project took the name Tunisia Open Data MCP on 2026-12-21 ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)). Every link
-to the repository in the documents, and each server's `websiteUrl`, already points at
-`github.com/aymenbelarbi/tunisia-open-data-mcp`. Those links do not resolve until the rename,
-so rename before the repository goes public or a release page exists.
-
-1. On GitHub, open the repository's Settings. Under General, change the repository name to
-   `tunisia-open-data-mcp`.
-2. On the repository's front page, edit the About box. A description that matches the README:
-   "Tunisia Open Data MCP: Model Context Protocol servers that give AI assistants read-only
-   access to Tunisian government open data." Topics that fit: `mcp`,
-   `model-context-protocol`, `mcp-server`, `open-data`, `tunisia`, `ckan`, `rust`.
-3. In each clone, point the remote at the new address (not run here):
-
-   ```sh
-   git remote set-url origin https://github.com/aymenbelarbi/tunisia-open-data-mcp.git
-   ```
-
-GitHub redirects the old address to the new one for web links and for git. The redirect stops
-if a repository is later created under the old name.
-
-From #482.
 
 ## Write to the publishers
 
@@ -989,6 +941,7 @@ appear above:
 
 | #68 item | Where it was settled |
 |---|---|
+| 1, the repository's visibility | Public since 2026-12-21, by your change (this was OA-02). What it unlocks on the account's plan, by #68: artifact attestations, rulesets and required checks, and free standard runners |
 | 5, CODEOWNERS | `CODEOWNERS` names you since 2026-12-11 |
 | 8, the version number | The first public release is 1.0.0, dated 2026-12-21. The versions cut before it carry the numbers 0.1.0 to 0.17.0 and were never published ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md), #317, #451, #483) |
 | 13 and 14, parser isolation and legacy formats | [ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md): a worker process for legacy XLS and PDF (#369); both formats stay on |
