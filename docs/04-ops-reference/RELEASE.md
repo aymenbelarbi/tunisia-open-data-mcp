@@ -3,8 +3,8 @@
 This guide is for the person who cuts a release. It says what a release contains, how it is
 built and checked, and how a user verifies a download.
 
-GitHub Actions does not run on this account (owner decision of 2026-12-13). A maintainer
-builds, checks and packages a release on their own machine with
+A release is not built on GitHub Actions (owner decision of 2026-12-13). A maintainer
+builds, checks and packages it on their own machine with
 [`scripts/release-local.sh`](../../scripts/release-local.sh), after the local gate
 ([`../06-runbooks/local-gate.md`](../06-runbooks/local-gate.md)) has passed on the exact
 commit. The runbook [`../06-runbooks/release-local.md`](../06-runbooks/release-local.md)
@@ -15,10 +15,10 @@ how to withdraw a release. Where this guide and the runbook disagree, the runboo
 Every version from 0.7.0 (2026-12-18) to 1.0.0 (2026-12-21) is cut and built this way. The
 release workflow ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) and
 the tag workflow ([`.github/workflows/tag.yml`](../../.github/workflows/tag.yml)) stay in the
-repository for a day when runners are available. They have never run and nothing here depends
-on them; see [The workflow route](#the-workflow-route-never-run). The release workflow has been
-disabled in the repository's Actions settings since 2026-12-21, so that a pushed tag starts
-nothing; `gh workflow enable release.yml` turns it back on (not run here).
+repository for the day the owner moves releases to GitHub. They have never run and nothing
+here depends on them; see [The workflow route](#the-workflow-route-never-run). The release
+workflow has been disabled in the repository's Actions settings since 2026-12-21, so that a
+pushed tag starts nothing; `gh workflow enable release.yml` turns it back on (not run here).
 
 ## Contents
 
@@ -149,7 +149,8 @@ that `verify` resolved (`every_release_checkout_uses_the_resolved_ref` fails if 
 
 Nothing in this section has been exercised: no runner has executed `tag.yml` or
 `release.yml`. What is proven is that the guards hold and the YAML parses, not a real run.
-If runners are available, do a dry run first to find out whether the workflow still works.
+Do a dry run first to find out whether the workflow still works. The release workflow is
+disabled, so enable it for the run (`gh workflow enable release.yml`).
 `workflow_dispatch` with `publish` left off takes a version and runs `verify`, `build` and
 `sbom` while skipping `publish` and `image`. It is the only way to exercise a release build
 without minting a release.

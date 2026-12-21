@@ -4,8 +4,8 @@ This runbook gives an operator the cheap live checks that confirm each portal st
 documented, and the steps to run them. Run them after a deployment, after a portal incident and
 on a schedule you keep. Never run them in the local gate (`./scripts/ci-local.sh`): several
 portals are measurably flaky and would produce false failures. `.github/workflows/portal-drift.yml`
-schedules the Rust live suites weekly, but GitHub Actions does not run on this account, so
-nothing runs them unless you do; see [Running the live suites](#running-the-live-suites).
+schedules the Rust live suites every Monday, and they run then only in the weeks GitHub starts
+the job. To run them yourself, see [Running the live suites](#running-the-live-suites).
 
 Full evidence and the re-verification script are in `docs/07-reference/RECON-2026-08.md`. The
 expected values below are as of the last re-verification,

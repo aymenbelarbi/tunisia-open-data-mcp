@@ -1448,6 +1448,7 @@ delegation of 2026-12-13; the owner can reverse it. Floors are in
 | `lopdf` | 0.42.0 | Held. `pdf-extract` 0.12.1, the latest release, takes `lopdf ^0.42`, and a loaded document is handed to it, so 0.48 cannot be used here. |
 | `pdf-extract` | 0.12.1 | The latest release. |
 | `weezl` | 0.1.12 | Held for the same reason: `pdf_guard` models the LZW decoder `lopdf` 0.42 runs, which is `weezl` 0.1. Taking 0.2 would add a second copy and model a decoder that is not the one running. Moves with `lopdf`. |
+| `sha2` | 0.10.9 | Not a parser. A test of `tn-ckan-server` uses it to check the hash of the MCP Apps SDK file kept in `widget/`. Held on the 0.10 line, which `lopdf` 0.42 already brings, so the tree holds one copy of the digest crates; 0.11 would add six crates. Moves with `lopdf`. |
 
 ### The XML parser: one copy
 
@@ -1475,18 +1476,18 @@ The pin is lower risk because a PDF is read in a worker process that is killed a
 publishes a release on a newer `lopdf`, or if an advisory without a fix lands on `lopdf`
 0.42, `pdf-extract` 0.12.1 or `ttf-parser`.
 
-Dependabot is told to hold both crates: `.github/dependabot.yml` ignores minor and major
-updates of `lopdf` and `weezl` in the workspace entry and in the `fuzz/` entry, and patch
-releases still arrive (#438). A test fails if the rule is removed from either entry. Remove
-the rule when the pin is reconsidered.
+Dependabot is told to hold these crates: `.github/dependabot.yml` ignores minor and major
+updates of `lopdf`, `weezl` and `sha2` in the workspace entry and in the `fuzz/` entry, and
+patch releases still arrive (#438, #496). A test fails if the rule is removed from either
+entry. Remove the rule when the pin is reconsidered.
 
 ### Coverage: floors beside the scan
 
 Two options were considered:
 
 - Scan only. The weekly cargo-audit and cargo-deny scan covers every crate with no list to
-  keep, but it needs the advisory database and a network and, with GitHub Actions not running
-  on this account, it runs when the maintainer runs it.
+  keep, but it needs the advisory database and a network, and in a week when GitHub starts no
+  job it runs only when the maintainer runs it.
 - Floors only. They fail offline on every `cargo test`, but cover only known advisories.
 
 The choice is to keep the scan, which `./scripts/ci-local.sh` runs where `cargo-deny` is

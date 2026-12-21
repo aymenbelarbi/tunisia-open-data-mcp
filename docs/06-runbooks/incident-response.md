@@ -89,11 +89,13 @@ failed run and the number of runs in a row it has failed. The table in its body 
 `portal-drift.yml` updates it when it runs, opens one when none is open, retitles it from the
 third weekly run, and closes it when every host answers.
 
-GitHub Actions does not run on this account, so the count moves only when someone runs the live
-suites by hand ([`smoke-tests.md`](smoke-tests.md)) and edits the issue. The last such issue is
-#66. It was closed on 2026-12-20 with the transport portal at 10 failed runs in a row; reopen it
-to record a run, so the count continues. What is above the bot's
-section in the issue body is yours and is kept. Write the state in the same form:
+In a week when GitHub starts no job, the count moves only when someone runs the live suites by
+hand ([`smoke-tests.md`](smoke-tests.md)) and edits the issue. #66 was kept that way, and was
+closed on 2026-12-20 with the transport portal at 10 failed runs in a row. The run of
+2026-12-21 found no open issue and opened #488 with each host at 1; #488 was closed the same
+day, after triage. To continue a count, reopen the issue that holds it before the next run.
+What is above the bot's section in the issue body is yours and is kept. Write the state in the
+same form:
 `<!-- drift-state:begin {"host":{"since":"YYYY-MM-DD","runs":N}} -->` and
 `<!-- drift-state:end -->`. To list the hosts a drift log shows unreachable, run
 `scripts/drift-unreachable.sh drift.log`.
