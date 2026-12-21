@@ -67,6 +67,10 @@ pub struct PortalReport {
     /// Absent while the first check is running.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub checked_at: Option<u64>,
+    /// `checked_at` as RFC 3339 text in UTC to the second, for reading beside the
+    /// answer's `retrieved_at`. Absent when `checked_at` is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checked_at_utc: Option<String>,
     /// Why not, when it did not.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unavailable_reason: Option<String>,
@@ -133,6 +137,7 @@ impl PortalReport {
                 PortalStatus::Refused(_) => Reachability::Refused,
             },
             checked_at: portal.checked_at,
+            checked_at_utc: portal.checked_at.map(tn_mcp_common::rfc3339_utc),
             unavailable_reason: match status {
                 PortalStatus::Unavailable(reason) | PortalStatus::Refused(reason) => {
                     Some(clean.text(reason))
@@ -230,6 +235,8 @@ pub struct CkanMcpServer {
     /// The clients resource files are downloaded through, reporting to `metrics`.
     downloads: Arc<rows::Downloads>,
     tool_router: ToolRouter<Self>,
+    /// The advertised tools, computed once and shared by every clone (#479).
+    surface: tn_mcp_common::surface::AdvertisedTools,
 }
 
 impl std::fmt::Debug for CkanMcpServer {
@@ -323,6 +330,7 @@ impl CkanMcpServer {
             metrics,
             search_budget: SEARCH_BUDGET,
             tool_router: Self::router_for(&registry_ids),
+            surface: tn_mcp_common::surface::AdvertisedTools::default(),
             registry,
         }
     }
@@ -381,7 +389,7 @@ impl CkanMcpServer {
             open_world_hint = true
         ),
         description = "Find Tunisian museums, classified monuments, archaeological sites and \
-            regional libraries by name or near a point, with coordinates. Reads five pinned \
+            regional libraries by name or near a point, with coordinates; prefer it to `search_tunisian_open_data` when you want places, not datasets. Reads five pinned \
             resources on the culture portal — 1,452 rows surveyed on 2026-08-03 — rather than returning \
             datasets to search yourself. That count is rows surveyed, not rows mapped: a row with no usable name or coordinates is left out, so fewer places come back than rows exist, and the omitted rows are counted, with the reason, in a caveat. Use find_cultural_events for festivals, which are dated rather than permanent. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row."
     )]
@@ -407,7 +415,7 @@ impl CkanMcpServer {
             open_world_hint = true
         ),
         description = "Find Tunisian festivals by name or near a point, with coordinates, venue and \
-            category where the portal records them. Reads four pinned resources covering Nabeul, \
+            category where the portal records them; prefer it to `search_tunisian_open_data` when you want events, not datasets. Reads four pinned resources covering Nabeul, \
             Sousse, Tozeur and a national list. Each row names the dataset it came from, because \
             these cover different years and regions. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. Use find_cultural_sites for museums and \
             monuments. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row."
@@ -463,7 +471,7 @@ impl CkanMcpServer {
             open_world_hint = true
         ),
         description = "Find Tunisian bus, metro and rail stops by name or near a point, with \
-            coordinates. Reads five pinned resources on the transport portal — 10,902 stops on \
+            coordinates; prefer it to `search_tunisian_open_data` when you want stops, not datasets. Reads five pinned resources on the transport portal — 10,902 stops on \
             2026-08-03 — covering the national reference, the TRANSTU network in Tunis, the metro and two GTFS station \
             files. Each row names the dataset it came from, because the resources overlap and \
             disagree. Rows with no usable name or coordinates are left out and counted, with the reason, in a caveat. A place holds only the columns mapped to its fields: get_dataset_metadata on its source_dataset lists the resources, and read_tabular_resource returns the full row."
@@ -517,7 +525,7 @@ impl CkanMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search Tunisia's collective-taxi (louage) lines by text or governorate. Each \
+        description = "Search Tunisia's collective-taxi (louage) lines by text or governorate; prefer it to `search_tunisian_open_data`, which finds the datasets but not their lines. Each \
             line comes back as the portal's own free-text description, verbatim — mostly Arabic \
             script, French on some governorates — so search `query` in the language the file uses. \
             `governorate` takes French or Arabic, e.g. `Sfax` or `صفاقس`; resources whose title \
@@ -551,7 +559,7 @@ impl CkanMcpServer {
         ),
         description = "Find the agriculture portal's queryable tables on crop, livestock and \
             fisheries output, returning each table's real columns and row count so you can read the \
-            right one with query_tabular_dataset. It returns tables, not figures: a survey on \
+            right one with query_tabular_dataset. Prefer it to `search_tunisian_open_data` for this subject: it returns each table's columns and row count, which a dataset search does not. It returns tables, not figures: a survey on \
             2026-08-03 found 309 distinct schemas across 360 resources, with the crop and the unit written into column \
             names rather than a shared vocabulary, so no normalised production record can be built \
             without inventing one. Only tables keyed by a period and an area are offered."
@@ -579,7 +587,7 @@ impl CkanMcpServer {
         ),
         description = "Find the agriculture portal's queryable tables on dams, aquifers, irrigation \
             and drinking-water supply, returning each table's real columns and row count so you can \
-            read the right one with query_tabular_dataset. Like the crop tool it returns tables \
+            read the right one with query_tabular_dataset. Prefer it to `search_tunisian_open_data` for this subject: it returns each table's columns and row count, which a dataset search does not. Like the crop tool it returns tables \
             rather than figures, because the portal's water resources share no schema — 33 water \
             tables measured on 2026-08-03, 33 different column sets. Only tables keyed by a period and an area are \
             offered."
@@ -608,7 +616,7 @@ impl CkanMcpServer {
         description = "Find the agriculture portal's queryable tables on agricultural \
             cooperatives — SMSA, Sociétés Mutuelles de Services Agricoles — returning each \
             table's real columns and row count so you can read the right one with \
-            query_tabular_dataset. Searches the word the portal actually uses: on 2026-08-17, \
+            query_tabular_dataset. Prefer it to `search_tunisian_open_data` for this subject: it returns each table's columns and row count, which a dataset search does not. Searches the word the portal actually uses: on 2026-08-17, \
             `cooperative` found one dataset where the subject had sixteen, because they are \
             titled `mutuelle`. \
             Coverage is regional rather than national: on 2026-08-17, 13 of Tunisia's 24 \
@@ -689,7 +697,9 @@ impl CkanMcpServer {
         description = "List the Tunisian open-data portals this server can reach, with each portal's \
             live availability, detected CKAN capabilities, measured DataStore coverage, and whether \
             it is served over plain HTTP. Call this first when unsure which portal holds the data \
-            you need. Each dataset count is the one recorded on its `dataset_count_measured` date, \
+            you need. A portal that is `unavailable` refuses calls to it with a retryable `portal_unavailable` \
+            error until its next check, five minutes after the last, and a `refused` one is never contacted: pick \
+            another portal or tell the user. Each dataset count is the one recorded on its `dataset_count_measured` date, \
             not a live figure: `search_tunisian_open_data` on that portal with no query or filter \
             returns today's as `total_matched`."
     )]
@@ -880,7 +890,8 @@ impl CkanMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search Tunisian government open data by free text and filters. The query \
+        description = "Use this search whenever you can choose a portal, filter or page; `search` takes \
+            one query and is for clients that can only call `search` and `fetch`. Searches Tunisian government open data by free text and filters. The query \
             matches French and Arabic titles, descriptions and tags. Filters cover theme, resource \
             format, geographic scope and update frequency. Results say how many resources of each \
             dataset are DataStore-queryable, which decides how to read them next. Spatial and \
@@ -1190,13 +1201,13 @@ impl CkanMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search Tunisian government open data by free text, across every portal this \
+        description = "Use this one-argument search only if your client can call just `search` and \
+            `fetch`; otherwise use `search_tunisian_open_data`, which takes a portal, filters and a page. Searches Tunisian government open data by free text, across every portal this \
             server fronts. Returns documents with ids that `fetch` reads. Matches French and Arabic \
-            titles, descriptions and tags. Generic entry point, for clients that can only call \
-            `search` and `fetch`. Portals that failed or timed out, or held more matches than \
+            titles, descriptions and tags. Portals that failed or timed out, or held more matches than \
             returned, are named in `source_status` and `caveats`; if none answers it is a \
-            retryable error. Every other tool returns more: typed fields, coverage caveats and \
-            portal provenance. Prefer them when you can call them."
+            retryable error. Every other tool returns typed fields, coverage caveats and \
+            portal provenance."
     )]
     pub async fn search(
         &self,
@@ -1326,7 +1337,7 @@ impl CkanMcpServer {
             open_world_hint = true
         ),
         description = "Read one document returned by `search`. Takes an `id` from a `search` result, \
-            copied exactly. Ids are opaque and encode which portal the document is on; one that was \
+            copied exactly; for a dataset found with `search_tunisian_open_data`, use `get_dataset_metadata`. Ids are opaque and encode which portal the document is on; one that was \
             guessed rather than copied is refused rather than resolved against the wrong portal."
     )]
     pub async fn fetch(
@@ -2107,11 +2118,10 @@ impl ServerHandler for CkanMcpServer {
     /// The same treatment for a single tool, which some clients fetch instead
     /// of listing.
     fn get_tool(&self, name: &str) -> Option<rmcp::model::Tool> {
-        self.tool_router
-            .get(name)
+        self.advertised_tools()
+            .iter()
+            .find(|tool| tool.name == name)
             .cloned()
-            .map(tn_mcp_common::advertised)
-            .map(crate::widget::with_preview)
     }
 
     /// The one resource this server has: the table preview page (ADR-0014).
@@ -2198,12 +2208,24 @@ impl CkanMcpServer {
         // `list_tools`. Shape only one of them and the guard certifies a surface
         // nobody is served — which is the shape of defect this repository keeps
         // finding.
-        self.tool_router
-            .list_all()
-            .into_iter()
-            .map(tn_mcp_common::advertised)
-            .map(crate::widget::with_preview)
-            .collect()
+        self.advertised_tools().to_vec()
+    }
+
+    /// The advertised tools, built on first use and kept for the life of the server.
+    ///
+    /// Building them flattens every schema. `tools/list` used to do that on every call,
+    /// which was slower than a reference server on the official Python SDK and slower
+    /// still when callers arrived together (#479). The tools are fixed when the server is
+    /// built, so they are computed once, and every clone of the server shares them.
+    fn advertised_tools(&self) -> &[rmcp::model::Tool] {
+        self.surface.get_or_build(|| {
+            self.tool_router
+                .list_all()
+                .into_iter()
+                .map(tn_mcp_common::advertised)
+                .map(crate::widget::with_preview)
+                .collect()
+        })
     }
 }
 
@@ -2564,6 +2586,7 @@ pub(crate) mod tests {
             assert_eq!(report.reachability, Reachability::Connecting);
             assert!(!report.available);
             assert_eq!(report.checked_at, None);
+            assert_eq!(report.checked_at_utc, None, "absent with `checked_at`");
             assert_eq!(report.unavailable_reason, None, "not down, connecting");
         }
         let caveats = serde_json::to_string(&envelope).expect("serialises");
@@ -2600,6 +2623,18 @@ pub(crate) mod tests {
         let report = envelope.data.first().expect("one portal");
         assert_eq!(report.reachability, Reachability::Unavailable);
         assert!(report.checked_at.is_some());
+        // #478: the same instant as RFC 3339 text, for reading beside `retrieved_at`.
+        assert_eq!(
+            report.checked_at_utc,
+            report.checked_at.map(tn_mcp_common::rfc3339_utc)
+        );
+        let text = report.checked_at_utc.as_deref().expect("a check time");
+        assert!(text.ends_with('Z') && text.len() == 20, "{text}");
+        let wire = serde_json::to_value(report).expect("serialises");
+        assert_eq!(
+            wire.get("checked_at").and_then(serde_json::Value::as_u64),
+            report.checked_at
+        );
         assert_eq!(
             report.unavailable_reason.as_deref(),
             Some("connection refused")

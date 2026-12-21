@@ -43,6 +43,7 @@
 //! [`discovery`], and what a client is told about caching is decided in this file.
 
 use std::borrow::Cow;
+use std::sync::{Arc, OnceLock};
 
 use rmcp::model::{
     CacheScope, DiscoverResult, ListToolsResult, ProtocolVersion, ServerConfig, Tool,
@@ -74,6 +75,27 @@ pub fn advertised(tool: Tool) -> Tool {
         tool.description = Some(Cow::Owned(format!("{base} {TERMS_SENTENCE}")));
     }
     tool
+}
+
+/// The tools a server advertises, computed once and shared by every clone of the server.
+///
+/// [`advertised`] flattens a tool's schemas, and a server used to run it over every tool on
+/// every `tools/list`. For twenty tools that took 4.5 ms, 1.7 to 1.9 times as long as a
+/// reference server on the official Python SDK, and a quarter of that server's rate when
+/// eight callers arrived together, because each call allocated enough to queue the others
+/// (#479). A server's tools are fixed when it is built, so each server keeps one of these
+/// and builds the list on first use.
+#[derive(Clone, Debug, Default)]
+pub struct AdvertisedTools(Arc<OnceLock<Vec<Tool>>>);
+
+impl AdvertisedTools {
+    /// The list: from `build` the first time, from memory after that.
+    ///
+    /// Callers that arrive together before the list exists wait for one build.
+    #[must_use]
+    pub fn get_or_build(&self, build: impl FnOnce() -> Vec<Tool>) -> &[Tool] {
+        self.0.get_or_init(build)
+    }
 }
 
 /// What a description says about the `terms` block.
@@ -122,6 +144,28 @@ mod tests {
         assert_eq!(list.cache_scope, Some(CacheScope::Public));
         assert_eq!(list.result_type, Some(ResultType::COMPLETE));
         assert!(list.next_cursor.is_none());
+    }
+
+    #[test]
+    fn the_advertised_tools_are_built_once_and_shared_by_every_clone() {
+        let tools = AdvertisedTools::default();
+        let clone = tools.clone();
+        let mut builds = 0;
+        let first = tools.get_or_build(|| {
+            builds += 1;
+            vec![Tool::new(
+                "probe",
+                "A probe.",
+                Arc::new(rmcp::model::JsonObject::new()),
+            )]
+        });
+        let again = clone.get_or_build(|| {
+            builds += 1;
+            Vec::new()
+        });
+        assert_eq!(builds, 1, "the second caller must not build again");
+        assert_eq!(again.len(), 1);
+        assert!(std::ptr::eq(first, again), "a clone reads the same list");
     }
 
     #[test]

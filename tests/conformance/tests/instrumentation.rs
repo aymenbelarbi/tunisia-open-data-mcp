@@ -1106,7 +1106,7 @@ async fn rmcps_refusal_of_unreadable_arguments_arrives_in_the_family_shape() {
     let failure = failure_line(&log);
     assert_eq!(logged_field(&failure, "kind"), "invalid_arguments");
     assert!(
-        logged_field(&failure, "reason").contains("unknown variant `datagovtn`"),
+        logged_field(&failure, "reason").contains("`datagovtn` is not a value it accepts"),
         "{failure}"
     );
 }

@@ -194,6 +194,46 @@ async fn every_tool_description_helps_a_model_choose() {
     );
 }
 
+/// The first sentence of a search description says which search to pick, and each `find_*`
+/// tool says when to prefer it to the general search (#478).
+#[tokio::test]
+async fn the_search_tools_say_which_to_pick_and_each_find_tool_says_when() {
+    let mut offenders = Vec::new();
+    for surface in common::all_surfaces().await {
+        let names: Vec<&str> = surface.tools.iter().map(|t| &*t.name).collect();
+        for tool in &surface.tools {
+            let description = tool.description.as_deref().unwrap_or_default();
+            let first = description.split(". ").next().unwrap_or_default();
+            let at = |what: &str| format!("{} / {}: {what}", surface.server, tool.name);
+            if tool.name == "search" {
+                if !first.contains("only if your client can call just `search` and `fetch`") {
+                    offenders.push(at("first sentence does not say when to use `search`"));
+                }
+                let named = first.split('`').skip(1).step_by(2);
+                if !named
+                    .clone()
+                    .any(|n| n != "search" && n != "fetch" && names.contains(&n))
+                {
+                    offenders.push(at("first sentence names no richer search tool that exists"));
+                }
+            }
+            if tool.name == "search_tunisian_open_data"
+                && !(first.contains("whenever") && first.contains("`search`"))
+            {
+                offenders.push(at("first sentence does not say it is the one to pick"));
+            }
+            if tool.name.starts_with("find_")
+                && !(description.to_lowercase().contains("prefer")
+                    && description.contains("`search_tunisian_open_data`")
+                    && names.contains(&"search_tunisian_open_data"))
+            {
+                offenders.push(at("does not say when to prefer it to the general search"));
+            }
+        }
+    }
+    assert!(offenders.is_empty(), "{}", offenders.join("\n"));
+}
+
 /// The length rule counts the author's words, not the appended sentence.
 #[test]
 fn the_length_rule_does_not_count_the_appended_sentence() {

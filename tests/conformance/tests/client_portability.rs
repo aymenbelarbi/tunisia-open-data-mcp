@@ -431,6 +431,46 @@ async fn every_input_schema_is_closed_and_uses_only_standard_keywords() {
     assert!(offenders.is_empty(), "{}", offenders.join("\n"));
 }
 
+/// No advertised schema, input or output, carries a `format` JSON Schema does not define (#477).
+///
+/// Claude Code 2.1.353 logged one warning per `uint`, `uint32` or `uint64` it found in an
+/// output schema. The list is the one `portable.rs` keeps for inputs.
+#[tokio::test]
+async fn no_advertised_schema_carries_a_format_outside_the_standard_list() {
+    const STANDARD_FORMATS: &[&str] = &["date", "date-time", "uri", "email"];
+    let mut offenders = Vec::new();
+    for surface in common::all_surfaces().await {
+        for tool in &surface.tools {
+            let mut schemas = vec![("input", schema_value(&tool.input_schema))];
+            if let Some(output) = &tool.output_schema {
+                schemas.push(("output", schema_value(output)));
+            }
+            for (which, schema) in schemas {
+                let mut formats = Vec::new();
+                occurrences(&schema, "format", "$".to_owned(), &mut formats);
+                for path in formats.iter().filter(|p| !p.ends_with(".properties")) {
+                    let pointer = path
+                        .trim_start_matches('$')
+                        .split('.')
+                        .filter(|s| !s.is_empty())
+                        .fold(String::new(), |acc, key| format!("{acc}/{key}"));
+                    let value = schema
+                        .pointer(&format!("{pointer}/format"))
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    if !STANDARD_FORMATS.contains(&value) {
+                        offenders.push(format!(
+                            "{} / {} ({which}): `format: {value}` at {path}",
+                            surface.server, tool.name
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert!(offenders.is_empty(), "{}", offenders.join("\n"));
+}
+
 /// The numbers in "`1–500`. Defaults to 50." as `(min, max, default)`, if all three.
 fn stated_window(text: &str) -> Option<(u64, u64, u64)> {
     let numbers = |s: &str| -> Vec<u64> {

@@ -627,7 +627,7 @@ impl<T> ResultEnvelope<T> {
 /// conversion is Howard Hinnant's `civil_from_days`, which is exact for the
 /// whole proleptic Gregorian range; the tests pin it against known dates
 /// including a leap day and a leap-century boundary.
-fn rfc3339_utc(unix_seconds: u64) -> String {
+pub fn rfc3339_utc(unix_seconds: u64) -> String {
     let days = (unix_seconds / 86_400) as i64;
     let secs_of_day = unix_seconds % 86_400;
 

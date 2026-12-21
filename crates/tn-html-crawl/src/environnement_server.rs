@@ -248,6 +248,8 @@ pub struct EnvironnementMcpServer {
     parsed: Arc<Cache<TabularTable>>,
     metrics: Arc<tn_observability::Metrics>,
     tool_router: ToolRouter<Self>,
+    /// The advertised tools, computed once and shared by every clone (#479).
+    surface: tn_mcp_common::surface::AdvertisedTools,
 }
 
 impl std::fmt::Debug for EnvironnementMcpServer {
@@ -319,6 +321,7 @@ impl EnvironnementMcpServer {
             ),
             metrics,
             tool_router: Self::tool_router(),
+            surface: tn_mcp_common::surface::AdvertisedTools::default(),
         }
     }
 
@@ -579,10 +582,9 @@ impl EnvironnementMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search the Tunisian environment ministry's published data inventories by \
-            agency name or file name. Returns documents with ids that `fetch` reads. Generic entry \
-            point, for clients that can only call `search` and `fetch`. Prefer \
-            `list_environment_inventories`, which returns more."
+        description = "Use this one-argument search only if your client can call just `search` and \
+            `fetch`; otherwise use `list_environment_inventories`, which returns more. Searches the Tunisian environment ministry's published data inventories by \
+            agency name or file name. Returns documents with ids that `fetch` reads."
     )]
     pub async fn search(
         &self,
@@ -801,10 +803,10 @@ impl ServerHandler for EnvironnementMcpServer {
     /// The same treatment for a single tool, which some clients fetch instead
     /// of listing.
     fn get_tool(&self, name: &str) -> Option<rmcp::model::Tool> {
-        self.tool_router
-            .get(name)
+        self.advertised_tools()
+            .iter()
+            .find(|tool| tool.name == name)
             .cloned()
-            .map(tn_mcp_common::advertised)
     }
 
     /// `server/discover`, with the same cache hints as `tools/list`.
@@ -867,11 +869,23 @@ impl EnvironnementMcpServer {
         // `list_tools`. Shape only one of them and the guard certifies a surface
         // nobody is served — which is the shape of defect this repository keeps
         // finding.
-        self.tool_router
-            .list_all()
-            .into_iter()
-            .map(tn_mcp_common::advertised)
-            .collect()
+        self.advertised_tools().to_vec()
+    }
+
+    /// The advertised tools, built on first use and kept for the life of the server.
+    ///
+    /// Building them flattens every schema. `tools/list` used to do that on every call,
+    /// which was slower than a reference server on the official Python SDK and slower
+    /// still when callers arrived together (#479). The tools are fixed when the server is
+    /// built, so they are computed once, and every clone of the server shares them.
+    fn advertised_tools(&self) -> &[rmcp::model::Tool] {
+        self.surface.get_or_build(|| {
+            self.tool_router
+                .list_all()
+                .into_iter()
+                .map(tn_mcp_common::advertised)
+                .collect()
+        })
     }
 }
 

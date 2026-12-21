@@ -768,10 +768,92 @@ fn in_family_shape(
         return result;
     };
     crate::ToolFailure::invalid_arguments(format!(
-        "`{tool}` could not read its arguments: {reason}"
+        "`{tool}` could not read its arguments: {}",
+        in_plain_words(reason)
     ))
     .suggesting(takes(accepted))
     .into_tool_response()
+}
+
+/// serde's wording for arguments it refused, without the Rust vocabulary.
+///
+/// A model reads this message to correct its call, so "unknown variant" becomes "is not
+/// a value it accepts" and a type name such as `u32` becomes what it means. Every fact
+/// stays: the value that was sent, the values or the type that are accepted, and the
+/// argument's name where serde gives it. Wording outside these five refusals passes
+/// through unchanged.
+fn in_plain_words(reason: &str) -> String {
+    if let Some((value, accepted)) = reason
+        .strip_prefix("unknown variant ")
+        .and_then(|rest| rest.rsplit_once(", expected "))
+    {
+        let accepted = accepted.strip_prefix("one of ").unwrap_or(accepted);
+        return format!("{value} is not a value it accepts; it accepts {accepted}");
+    }
+    if let Some(rest) = reason.strip_prefix("unknown field ") {
+        let name = rest.split_once(", ").map_or(rest, |(name, _)| name);
+        return format!("it has no argument named {name}");
+    }
+    if let Some(name) = reason.strip_prefix("missing field ") {
+        return format!("the argument {name} is required");
+    }
+    for (prefix, what) in [
+        ("invalid type: ", "an argument has the wrong type"),
+        (
+            "invalid value: ",
+            "an argument has a value it does not accept",
+        ),
+    ] {
+        if let Some((sent, takes)) = reason
+            .strip_prefix(prefix)
+            .and_then(|rest| rest.rsplit_once(", expected "))
+        {
+            return format!(
+                "{what}: it was sent {} and takes {}",
+                plain_value(sent),
+                plain_type(takes)
+            );
+        }
+    }
+    reason.to_owned()
+}
+
+/// serde's name for what was sent, in JSON's terms.
+fn plain_value(sent: &str) -> String {
+    for (theirs, ours) in [
+        ("floating point ", "number "),
+        ("unit value", "null"),
+        ("Option value", "null"),
+        ("sequence", "a list"),
+        ("map", "an object"),
+    ] {
+        if let Some(rest) = sent.strip_prefix(theirs) {
+            return format!("{ours}{rest}");
+        }
+    }
+    sent.to_owned()
+}
+
+/// serde's name for what is accepted, in JSON's terms.
+fn plain_type(takes: &str) -> String {
+    let integer = |sign: char| {
+        takes.strip_prefix(sign).is_some_and(|width| {
+            width == "size" || (!width.is_empty() && width.bytes().all(|b| b.is_ascii_digit()))
+        })
+    };
+    if integer('u') {
+        "a whole number that is not negative".to_owned()
+    } else if integer('i') {
+        "a whole number".to_owned()
+    } else if matches!(takes, "f32" | "f64") {
+        "a number".to_owned()
+    } else if takes == "a sequence" {
+        "a list".to_owned()
+    } else if takes == "a map" || takes.starts_with("struct ") {
+        "an object".to_owned()
+    } else {
+        takes.to_owned()
+    }
 }
 
 fn too_slow(tool: &str, deadline: Duration) -> Result<CallToolResponse, ErrorData> {
@@ -1173,12 +1255,14 @@ mod tests {
         };
         let payload = crate::error::failure_payload(result).expect("the family's fields");
         assert_eq!(payload["error"], "invalid_arguments");
+        let message = payload["message"].as_str().unwrap_or_default();
         assert!(
-            payload["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("invalid type: integer `2019`, expected a string"),
-            "rmcp's words are kept: {payload:?}"
+            message.contains("integer `2019`") && message.contains("a string"),
+            "what was sent and what is accepted are kept: {payload:?}"
+        );
+        assert!(
+            !message.contains("invalid type"),
+            "serde's vocabulary is not sent to a model: {payload:?}"
         );
 
         // Any other unstructured tool error, a success, or a protocol error: untouched.
@@ -1187,6 +1271,49 @@ mod tests {
         assert!(matches!(kept, Ok(CallToolResponse::Complete(r)) if r == other));
         let protocol = in_family_shape(Err(ErrorData::internal_error("x", None)), "t", &[]);
         assert!(protocol.is_err());
+    }
+
+    #[test]
+    fn a_refused_argument_is_explained_without_rust_vocabulary() {
+        for (serde_said, plain) in [
+            (
+                "unknown variant `atlantis`, expected one of `data-gov-tn`, `agridata`",
+                "`atlantis` is not a value it accepts; it accepts `data-gov-tn`, `agridata`",
+            ),
+            (
+                "unknown variant `x`, expected `asc` or `desc`",
+                "`x` is not a value it accepts; it accepts `asc` or `desc`",
+            ),
+            (
+                "unknown field `colour`, expected one of `query`, `limit`",
+                "it has no argument named `colour`",
+            ),
+            ("missing field `query`", "the argument `query` is required"),
+            (
+                "invalid type: integer `2019`, expected a string",
+                "an argument has the wrong type: it was sent integer `2019` and takes a string",
+            ),
+            (
+                "invalid type: floating point `1.5`, expected u32",
+                "an argument has the wrong type: it was sent number `1.5` and takes a whole \
+                 number that is not negative",
+            ),
+            (
+                "invalid type: map, expected a sequence",
+                "an argument has the wrong type: it was sent an object and takes a list",
+            ),
+            (
+                "invalid value: integer `-1`, expected usize",
+                "an argument has a value it does not accept: it was sent integer `-1` and \
+                 takes a whole number that is not negative",
+            ),
+            (
+                "something serde does not say",
+                "something serde does not say",
+            ),
+        ] {
+            assert_eq!(in_plain_words(serde_said), plain);
+        }
     }
 
     #[test]

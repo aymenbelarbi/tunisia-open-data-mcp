@@ -461,6 +461,8 @@ pub struct InterieurMcpServer {
     /// times counts once (#205). Bounded: cleared when it passes [`SIGNALLED_PAGES`].
     shape_signalled: Arc<std::sync::Mutex<std::collections::HashSet<u64>>>,
     tool_router: ToolRouter<Self>,
+    /// The advertised tools, computed once and shared by every clone (#479).
+    surface: tn_mcp_common::surface::AdvertisedTools,
 }
 
 /// How many distinct changed pages are remembered before the memory is cleared.
@@ -534,6 +536,7 @@ impl InterieurMcpServer {
             metrics,
             shape_signalled: Arc::default(),
             tool_router: Self::tool_router(),
+            surface: tn_mcp_common::surface::AdvertisedTools::default(),
         }
     }
 
@@ -576,11 +579,23 @@ impl InterieurMcpServer {
         // `list_tools`. Shape only one of them and the guard certifies a surface
         // nobody is served — which is the shape of defect this repository keeps
         // finding.
-        self.tool_router
-            .list_all()
-            .into_iter()
-            .map(tn_mcp_common::advertised)
-            .collect()
+        self.advertised_tools().to_vec()
+    }
+
+    /// The advertised tools, built on first use and kept for the life of the server.
+    ///
+    /// Building them flattens every schema. `tools/list` used to do that on every call,
+    /// which was slower than a reference server on the official Python SDK and slower
+    /// still when callers arrived together (#479). The tools are fixed when the server is
+    /// built, so they are computed once, and every clone of the server shares them.
+    fn advertised_tools(&self) -> &[rmcp::model::Tool] {
+        self.surface.get_or_build(|| {
+            self.tool_router
+                .list_all()
+                .into_iter()
+                .map(tn_mcp_common::advertised)
+                .collect()
+        })
     }
 
     // ----------------------------------------- the deep-research two-tool door
@@ -596,10 +611,10 @@ impl InterieurMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search the Tunisian interior ministry's open-data catalogue by free text over \
+        description = "Use this one-argument search only if your client can call just `search` and \
+            `fetch`; otherwise use `search_interior_datasets`, which filters and returns more. Searches the Tunisian interior ministry's open-data catalogue by free text over \
             dataset titles, categories and producers; an Arabic query is matched against the Arabic titles. \
-            Returns documents with ids that `fetch` reads. Generic entry point, for clients that can only call `search` and `fetch`. Prefer \
-            `search_interior_datasets`, which filters and returns more."
+            Returns documents with ids that `fetch` reads."
     )]
     pub async fn search(
         &self,
@@ -2041,10 +2056,10 @@ impl ServerHandler for InterieurMcpServer {
     /// The same treatment for a single tool, which some clients fetch instead
     /// of listing.
     fn get_tool(&self, name: &str) -> Option<rmcp::model::Tool> {
-        self.tool_router
-            .get(name)
+        self.advertised_tools()
+            .iter()
+            .find(|tool| tool.name == name)
             .cloned()
-            .map(tn_mcp_common::advertised)
     }
 
     /// `server/discover`, with the same cache hints as `tools/list`.

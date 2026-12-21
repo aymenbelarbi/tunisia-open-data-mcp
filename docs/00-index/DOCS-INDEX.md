@@ -93,7 +93,7 @@ the current facts.
 | [`REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) | Which dead, empty or no-API claims of the reconnaissance held when re-tested on 2026-08-17. |
 | [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) | The portal facts re-measured on 2026-12-11, and the weekly drift runs tabulated. |
 | [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
-| [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | One non-rmcp client run against the stdio binary and the HTTP edge, and what it found. |
+| [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
 | [`HOSTED-CLIENT-CREDENTIALS.md`](../07-reference/HOSTED-CLIENT-CREDENTIALS.md) | Which hosted MCP clients accept a static header credential, and what the server needs. |
 
 ## Understand how it is built

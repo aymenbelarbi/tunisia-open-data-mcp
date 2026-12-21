@@ -46,6 +46,7 @@ report portal drift are in [`OBSERVABILITY.md`](../04-ops-reference/OBSERVABILIT
 - [Upstream compatibility](#upstream-compatibility): behaviour pinned against the portals
 - [Portal drift is not a version event](#portal-drift-is-not-a-version-event)
 - [Every tool the original specs named, and what became of it](#every-tool-the-original-specs-named-and-what-became-of-it)
+- [Platforms](#platforms): what is compiled, run, tested and shipped on each system
 - [Minimum supported Rust version](#minimum-supported-rust-version)
 - [Parser dependencies](#parser-dependencies)
 - [Verifying a build](#verifying-a-build)
@@ -738,9 +739,10 @@ model nothing. Eight refusals write a remedy (the candidates for an ambiguous st
 the missing half of a coordinate pair) that a protocol error would drop.
 
 Arguments so malformed that the SDK cannot deserialise them are still answered by rmcp before
-any tool runs. rmcp's own refusal of arguments it cannot read (`invalid type: integer`,
-`unknown variant`) is reshaped into the same `invalid_arguments` failure, keeping rmcp's
-words.
+any tool runs. rmcp's own refusal of arguments it cannot read (a wrong type, a value outside
+an enumeration, an unknown or missing argument) is reshaped into the same `invalid_arguments`
+failure. Since 2026-12-21 the message is in plain words: it keeps the value that was sent and
+what is accepted, and `unknown variant` reads "is not a value it accepts" (#478).
 
 ### An error carries no `structuredContent`
 
@@ -856,27 +858,31 @@ the client in the room:
 
 - `client_portability.rs` reads what each server advertises: every input schema is in the
   JSON Schema subset that clients translating MCP into their own function-calling format can
-  read, with no `$ref`, no `$defs` and no union of any kind.
+  read, with no `$ref`, no `$defs` and no union of any kind, and no input or output schema carries
+  a `format` that JSON Schema does not define (dropping a Rust number format is not a
+  removed or retyped field).
 - `client_simulation.rs` drives a real client through a real handshake and a real `tools/call`
   at every protocol revision the SDK knows, reading only `content` and never
   `structuredContent`, because that is what an old client can see.
 
-A second implementation is run by hand: `tests/second-client/run.mjs` drives the TypeScript
-SDK through `initialize`, `tools/list` and one `tools/call` over stdio and over HTTP
-([record](../07-reference/SECOND-CLIENT-RUN.md)). It backs no label below.
+Other implementations are run by script, with no network. `tests/sdk-interop/run.sh` drives
+the official Python SDK client and the official TypeScript client against all eight programs
+over stdio and over HTTP, and `tests/second-client/run.mjs` drives the earlier TypeScript SDK
+against one of them ([record](../07-reference/SECOND-CLIENT-RUN.md)). They back no label below.
 
 Neither can check a specific product's behaviour, so the Status column records what
 evidence exists. "Tested." appears only beside a link to a dated row in the
 [client verification log](../07-reference/CLIENT-VERIFICATION.md), and
-`tests/conformance/tests/client_verification.rs` fails on one without it. No row exists yet:
-no client product has been run from the machine that keeps this repository, and the log says
-so. The v1 targets are those the table does not mark "not targeted"
+`tests/conformance/tests/client_verification.rs` fails on one without it. One row exists:
+the agent that maintains the repository ran Claude Code on 2026-12-21. No other client
+product has been run, and the log says so. The v1 targets are those the table does not mark "not targeted"
 ([ADR-0001](../05-architecture/decisions/ADR-0001-product-boundary-and-operating-modes.md),
 decision 8):
 
 | Client family | Transport | Auth | Status |
 |---|---|---|---|
 | Claude Desktop | stdio | none needed | **Expected to work, no dated test recorded.** [`examples/claude-desktop/`](../../examples/claude-desktop/); [log](../07-reference/CLIENT-VERIFICATION.md#claude-desktop) |
+| Claude Code | stdio | none needed | **Tested.** Version 2.1.353 on Linux, 2026-12-21, with two servers installed together: [log](../07-reference/CLIENT-VERIFICATION.md#claude-code); [`examples/claude-code/`](../../examples/claude-code/) |
 | Cursor | stdio | none needed | **Expected to work, no dated test recorded.** [`examples/cursor/`](../../examples/cursor/); [log](../07-reference/CLIENT-VERIFICATION.md#cursor) |
 | Any stdio client | stdio | none needed | **Expected to work.** [`examples/generic-stdio/`](../../examples/generic-stdio/); no credential, no port; the flagship path |
 | A hosted connector, token | Streamable HTTP | bearer | **Expected to work.** [`examples/hosted/`](../../examples/hosted/); exercised over real HTTP by `tn-mcp-remote`'s `edge.rs`; what the vendors' pages say is [below](#hosted-connectors-what-the-vendors-pages-say) |
@@ -1352,6 +1358,40 @@ telling a caller that published data does not exist:
   a caveat, with `source.url` naming `/ar/catalog/…` rather than the page asked for. Their
   column names come back in Arabic, because they are the portal's own and nothing here
   translates them. The other 205 are untouched: no second request, no caveat (#63).
+
+## Platforms
+
+Linux on x86_64 and on ARM is built, run and tested, and is what a release ships. Windows and
+macOS are compiled only: no program has been run on either, and no test has run there.
+
+| Platform | Compiled | Linked | Run | Tests | Shipped |
+|---|---|---|---|---|---|
+| Linux x86_64, `x86_64-unknown-linux-musl` | yes | yes | yes | the whole gate | archive and bundles |
+| Linux ARM, `aarch64-unknown-linux-musl` | yes | yes | under `qemu-aarch64` only, never on ARM hardware | start-up, `initialize` and `tools/list` | archive |
+| Windows x86_64, `x86_64-pc-windows-gnu` | yes, 2026-12-21 | yes, 2026-12-21 | no | none | nothing |
+| macOS on Apple silicon, `aarch64-apple-darwin` | type-checked, 2026-12-21 | no: the linker needs Apple's SDK | no | none | nothing |
+
+The Windows and macOS rows come from one run on 2026-12-21, on the Linux build machine, at
+commit `a2a7bc5`:
+
+- The Windows compile is the Windows leg of `scripts/ci-local.sh`:
+  `RUSTFLAGS="-D warnings" cargo check --locked --target x86_64-pc-windows-gnu --workspace --all-targets`.
+  It passed in 49 seconds with MinGW GCC 13. Until then the gate skipped that leg on this
+  machine for want of the compiler.
+- `cargo build --locked --release --target x86_64-pc-windows-gnu` built and linked the eight
+  programs. Each is a 64-bit console executable of 11,259,392 to 15,469,568 bytes.
+- No Windows program was started. Wine 9.0 was installed to start them, and on this machine
+  it aborts before it starts any program, its own command shell included.
+- The macOS type-check is
+  `cargo-zigbuild check --locked --target aarch64-apple-darwin --workspace --all-targets`
+  with warnings denied and zig as the C compiler. It passed in 75 seconds.
+- The macOS link fails: the linker cannot find the `Security` and `CoreFoundation`
+  frameworks. They come with Apple's SDK, which is on a Mac.
+
+Whether Windows becomes a supported platform is the owner's decision
+([OA-15](OWNER-ACTIONS.md#oa-15-decide-whether-windows-is-a-supported-platform)). The parser
+worker's memory readers for Windows and macOS have never run
+([OA-36](OWNER-ACTIONS.md#oa-36-run-the-parser-worker-tests-on-macos-and-windows)).
 
 ## Minimum supported Rust version
 

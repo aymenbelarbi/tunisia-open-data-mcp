@@ -88,8 +88,8 @@ pub use discovery::{
     SourceState, SourceStatus, UNTRUSTED_TEXT_NOTICE,
 };
 pub use envelope::{
-    CacheAge, Caveat, FieldClass, FieldClassEntry, Provenance, ResultEnvelope, page, truncate,
-    unsteady_listing,
+    CacheAge, Caveat, FieldClass, FieldClassEntry, Provenance, ResultEnvelope, page, rfc3339_utc,
+    truncate, unsteady_listing,
 };
 pub use error::{
     ERROR_META_KEY, ToolErrorKind, ToolFailure, cache_key, describe_with_causes, failure_payload,

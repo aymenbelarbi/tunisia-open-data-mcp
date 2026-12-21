@@ -11,7 +11,7 @@ Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-23 scripts, 8 workflows, 87 conformance suites.
+24 scripts, 8 workflows, 88 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -281,6 +281,7 @@ tests/
         ├── threat_model.rs
         ├── tool_classes.rs
         ├── tool_contract_page.rs
+        ├── tool_list_reuse.rs
         ├── value_states.rs
         └── workflow_hygiene.rs
 ```
@@ -332,6 +333,7 @@ nothing to record. The endpoint works upstream as of 2026-08-17; the refusal is 
 <!-- derived-scripts:start -->
 | Script | Does |
 |---|---|
+| `assistant-session.sh` | Record one run of a real assistant against built servers, with the servers kept off the |
 | `check-commit-refs.sh` | Every commit in a range references the issue it serves, or says why it does not (ISS-20). |
 | `check-contract-change.sh` | Fail when the tool contract changed since the last release in a way CHANGELOG.md does not |
 | `check-decision-records.sh` | Fail when a decision record does not state its status, its date and its owner. |

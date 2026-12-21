@@ -1,5 +1,5 @@
 {
-  "measured": "2026-12-19, release profile, shared 4-core Intel Xeon Processor with 15 GiB, 21 starts per program, no network (unshare -rn); figures in docs/04-ops-reference/PERFORMANCE.md",
+  "measured": "2026-12-21, release profile, static build for x86_64-unknown-linux-musl, 4-core Intel Xeon Processor with 15 GiB and nothing else running, 21 starts per program, no network (unshare -rn); figures in docs/04-ops-reference/PERFORMANCE.md",
   "budgets": {
     "program_bytes": 20971520,
     "initialize_ms_median": 250,
@@ -7,9 +7,9 @@
     "peak_rss_kib": 40960
   },
   "why": {
-    "program_bytes": "20 MiB: the largest program measured 17,147,800 bytes stripped; the margin is about 22 percent, so a new dependency of a few MB is noticed",
-    "initialize_ms_median": "a wall-clock budget, because nothing else measures start-up: the slowest median measured was 24.0 ms, and 250 ms is about ten times that, for a shared or slow machine",
-    "tools_list_ms_median": "a wall-clock budget: the slowest median measured was 4.06 ms; 50 ms is about twelve times that. The byte size of the list has its own budget (LIST_BUDGET in protocol.rs)",
-    "peak_rss_kib": "40 MiB at idle after initialize and tools/list: the largest peak measured was 20,244 KiB; twice that"
+    "program_bytes": "20 MiB: the largest program measured 17,431,984 bytes stripped; the margin is about 20 percent, so a new dependency of a few MB is noticed",
+    "initialize_ms_median": "a wall-clock budget, because nothing else measures start-up: the slowest median measured was 21.1 ms, and 250 ms is about twelve times that, for a shared or slow machine",
+    "tools_list_ms_median": "a wall-clock budget: the slowest median measured was 4.94 ms, for the first call in a new process, which builds the list; 50 ms is about ten times that. The byte size of the list has its own budget (LIST_BUDGET in protocol.rs)",
+    "peak_rss_kib": "40 MiB at idle after initialize and tools/list: the largest peak measured was 15,128 KiB on the static build and 20,244 KiB on a glibc build; twice the larger"
   }
 }
