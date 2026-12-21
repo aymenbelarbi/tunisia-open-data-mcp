@@ -67,8 +67,8 @@ Claude Desktop, stdio. Configuration: [`examples/claude-desktop/`](../../example
 Claude Code, stdio. Configuration: [`examples/claude-code/`](../../examples/claude-code/).
 
 One run is recorded. `scripts/assistant-session.sh` made it. The script starts the client
-with a configuration file that names the two programs, each inside `unshare -rn` so that no
-portal is contacted. It asks the assistant to list the tools, to call `list_portals` and to
+with a configuration file that names `tn-opendata-mcp` and `tn-ins-mcp`, each inside
+`unshare -rn` so that no portal is contacted. It asks the assistant to list the tools, to call `list_portals` and to
 make one call that must fail. With no portal reachable, the run shows the connection, the
 tool list and the designed failures. It shows no dataset.
 

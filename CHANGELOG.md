@@ -16,7 +16,7 @@ Version 1.10.0 answers `tools/list` from a list built once per process. On the b
 
 - `tests/sdk-interop/run.sh` runs the official Python and TypeScript SDK clients against the built programs with no network. The run of 2026-12-21 made 1,368 checks and none failed: `docs/07-reference/SECOND-CLIENT-RUN.md` (#475).
 - `scripts/bench-compare/run.sh` measures a program beside a reference server on the official Python SDK. The run of 2026-12-21 is in `docs/04-ops-reference/PERFORMANCE.md` (#474).
-- `scripts/assistant-session.sh` runs Claude Code against two programs with no network. The run of 2026-12-21 is the first row of `docs/07-reference/CLIENT-VERIFICATION.md` (#478).
+- `scripts/assistant-session.sh` runs Claude Code against `tn-opendata-mcp` and `tn-ins-mcp` with no network. The run of 2026-12-21 is the first row of `docs/07-reference/CLIENT-VERIFICATION.md` (#478).
 
 ### Changed
 
