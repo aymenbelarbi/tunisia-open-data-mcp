@@ -37,8 +37,8 @@ three (exit 60). Two checks watch it:
 
 - The drift run prints `chain complete: yes|no` for each host in its log. A `yes` means the
   pin can be removed for that host. Nothing is filed: someone has to read the run (review
-  DOC-13). `portal-drift.yml` schedules it weekly, but Actions does not run on this account,
-  so it runs when someone runs the live suites by hand
+  DOC-13). `portal-drift.yml` schedules it every Monday. In a week when GitHub starts no job,
+  it runs when someone runs the live suites by hand
   ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)).
 - A TLS handshake does not check an anchor for revocation, so
   `scripts/check-pinned-intermediate.sh` does. It covers both anchors `tn-http` vendors: the
@@ -537,12 +537,12 @@ taxi lines [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md) cites, and the 136-dataset c
 all last confirmed on or before 2026-10-05.
 
 **How the outage is tracked.** `portal-drift.yml` counts the failed weeks in the open issue
-labelled `portal-unreachable` and from the third labels it P1. It needs a runner, and
-Actions does not run on this account. The count stood at 10 failed runs in a row when it was
-seeded by hand on 2026-12-11 in #66. That issue was closed on 2026-12-20, when the step that
-would settle the cause moved to the owner page; until Actions runs again the count moves
-when someone runs the live suites and reopens the issue to record the run
-([`incident-response.md`](../06-runbooks/incident-response.md)).
+labelled `portal-unreachable` and from the third labels it P1. The count was seeded by hand on
+2026-12-11 in #66, at 10 failed runs in a row, while GitHub started no job for this
+repository. #66 was closed on 2026-12-20, when the step that would settle the cause moved to
+the owner page. The workflow ran on 2026-12-21, found no open issue and started a new count at
+1 in #488, which was closed the same day after triage. How to keep or continue a count by hand
+is in [`incident-response.md`](../06-runbooks/incident-response.md).
 
 ### MCP-03 INS — refused every request from the development network on 2026-12-11
 

@@ -27,12 +27,15 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     # Held on purpose: `pdf-extract` 0.12.1 takes `lopdf` 0.42, and the PDF guard models
-    # the LZW decoder of `weezl` 0.1. Patch releases still arrive. The decision and what
-    # would change it are in docs/01-program/COMPATIBILITY.md, "Parser dependencies".
+    # the LZW decoder of `weezl` 0.1. `sha2` stays on the line `lopdf` 0.42 brings, so the
+    # tree holds one copy of the digest crates. Patch releases still arrive. The decision and
+    # what would change it are in docs/01-program/COMPATIBILITY.md, "Parser dependencies".
     ignore:
       - dependency-name: lopdf
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: weezl
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: sha2
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
     labels: [dependencies, "area:security"]
 
@@ -49,12 +52,15 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     # Held on purpose: `pdf-extract` 0.12.1 takes `lopdf` 0.42, and the PDF guard models
-    # the LZW decoder of `weezl` 0.1. Patch releases still arrive. The decision and what
-    # would change it are in docs/01-program/COMPATIBILITY.md, "Parser dependencies".
+    # the LZW decoder of `weezl` 0.1. `sha2` stays on the line `lopdf` 0.42 brings, so the
+    # tree holds one copy of the digest crates. Patch releases still arrive. The decision and
+    # what would change it are in docs/01-program/COMPATIBILITY.md, "Parser dependencies".
     ignore:
       - dependency-name: lopdf
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: weezl
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: sha2
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
     labels: [dependencies, "area:security"]
 

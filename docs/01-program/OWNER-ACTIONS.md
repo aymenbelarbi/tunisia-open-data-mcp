@@ -48,7 +48,7 @@ come back. A finished item is removed; the last section says how.
 | OA-18 | Decide agridata coverage for four subjects | decision | #92 | New search terms or tool descriptions for rain, irrigation, GDA and hill lakes |
 | OA-19 | Choose the guides' languages and appoint an Arabic reviewer | decision | #191, #68 | French and Arabic guides, a three-language glossary, a recorded gallery |
 | OA-20 | Reconsider OAuth 2.1 if a trigger fires | decision | #57, #68 | Clients that accept only OAuth |
-| OA-21 | Steps if you turn GitHub Actions back on | decision | #55, #68 | The workflow route: attestations, a container image, scheduled runs |
+| OA-21 | Steps for the workflows on GitHub Actions | decision | #55, #68 | The workflow route: attestations, a container image, scheduled runs |
 | OA-22 | Probe the transport portal from Tunisia, or ask its contact | live portal access | #66, #68 | The transport tools and their unverified figures |
 | OA-23 | Renew two recorded portal fixtures and set what may run on a schedule | live portal access | #277 | The certificate-chain test fixture, which expires 2026-12-26 |
 | OA-24 | Survey validators, ranges and update cadence per source | live portal access | #200 | The retrieval mode and refresh window of each source |
@@ -595,11 +595,13 @@ version first: validating someone else's tokens is a fraction of the work of iss
 
 From #57, and item 20 of #68.
 
-### OA-21 Steps if you turn GitHub Actions back on
+### OA-21 Steps for the workflows on GitHub Actions
 
-Nothing to do while GitHub Actions stays off. It does not run on this account by your
-decision of 2026-12-13 ([RELEASE.md](../04-ops-reference/RELEASE.md)), and releases are
-built locally. If you turn it back on, these steps wait on you:
+GitHub started jobs for this repository again on 2026-12-21, the day it became public
+([history](../06-runbooks/after-pushing.md#history-of-runner-availability)). Releases are
+still built locally by your decision of 2026-12-13
+([RELEASE.md](../04-ops-reference/RELEASE.md)), and the release workflow is disabled. These
+steps wait on you:
 
 1. Check the plan and billing: which plan the account is on, which repositories used the
    Actions allowance of September 2026, and whether a spending limit or a payment problem
@@ -615,10 +617,12 @@ built locally. If you turn it back on, these steps wait on you:
    with `gh attestation verify`, then move the SBOM attestation from `actions/attest-sbom` to
    `actions/attest`, as [RELEASE.md](../04-ops-reference/RELEASE.md#action-versions) says.
    No runner has executed the workflow with its current action versions.
-6. Before the first scheduled drift run, reopen #66. `portal-drift.yml` keeps its count of
-   failed weeks in the open issue labelled `portal-unreachable`; with none open it creates a
-   new one and the count for the transport portal starts again at 1 instead of continuing
-   from 10 ([OA-22](#oa-22-probe-the-transport-portal-from-tunisia-or-ask-its-contact)).
+6. Decide whether the transport count continues from 10. `portal-drift.yml` keeps its count
+   of failed weeks in the open issue labelled `portal-unreachable`. Its run of 2026-12-21
+   found none open and opened #488 with each host at 1; #488 was closed the same day, after
+   triage. Reopen #66 before a Monday run to continue from 10. With no issue open, the next
+   run starts again at 1
+   ([OA-22](#oa-22-probe-the-transport-portal-from-tunisia-or-ask-its-contact)).
 
 The publish and image jobs of `.github/workflows/release.yml` have never run, so their first
 run is also their first test. A dry run with `publish` left off exercises the build without
