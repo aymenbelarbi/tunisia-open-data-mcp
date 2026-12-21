@@ -26,6 +26,7 @@ paragraphs; that text is in this file's history: `git show 9c06582:CHANGELOG.md`
 - Fifteen more diagrams, and a diagram on every page that explains a flow (#454).
 - `docs/02-server-specs/MCP-01-data-gov-tn.md` is rewritten in the layout of the other specifications, and `docs/05-architecture/repo-architecture.md` is corrected against the tree (#456).
 - The security model, the known limitations, the deployment, observability, release and standards references, the owner's page, the contributing guide and eleven smaller pages are rewritten for one reader each; an independent checker compared each with the version before (#456).
+- The compatibility policy, the tool reference, the performance page and the two value references are restructured: an opening that says what the page answers, a contents list, short table cells and a section for each long explanation. An independent checker compared each with the version before (#456).
 - The 1.8.0 release run of 2026-12-20, the first with a Linux ARM archive, is recorded in `docs/06-runbooks/release-local.md` (#395).
 
 ## v1.8.0 — 2026-12-20
