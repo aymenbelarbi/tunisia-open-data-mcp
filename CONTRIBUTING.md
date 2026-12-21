@@ -429,7 +429,10 @@ correctness.
   no issue says `[no-issue]` and why, on the same line. CI's `Commit references` job runs
   `./scripts/check-commit-refs.sh` over the pushed range and fails on a commit that does
   neither. Run the script with no arguments before pushing to check what you have not pushed.
-- Update `CHANGELOG.md` for anything user-visible.
+- Update `CHANGELOG.md` for anything user-visible: one line under `## Unreleased`, below the
+  heading of its kind (`### Security`, `### Added`, `### Changed`, `### Fixed`, `### Removed`
+  or `### Documentation`). The line says what changed for the user and names the issue. The
+  account of how it was done belongs in the issue and in the documents.
 - Tool name and schema changes are API changes and need a migration note. A removed tool, a
   removed or retyped argument or output field, an argument that became required and a tool
   newly marked deprecated each need a `### Breaking` or `### Deprecated` entry in
