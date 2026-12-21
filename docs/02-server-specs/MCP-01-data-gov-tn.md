@@ -241,7 +241,7 @@ higher-level structs only where the schema is stable and known.
 
 192 of 5,157 resources (3.7%) are `datastore_active`. The count covers every resource on the
 portal, enumerated on 2026-08-17, and is not a sample. A tool must check each resource and
-fall back to a download link when the resource is not queryable. That is the common path,
+degrade to a download link when the resource is not queryable. That is the common path,
 not an edge case.
 
 ### Files dominate the catalogue
@@ -286,7 +286,7 @@ off the list in #209: one now serves an unrelated blog and the other does not re
 
 ## 7. Errors
 
-The spec requires these outcomes:
+The spec asks for these outcomes:
 
 | Situation | Outcome |
 |---|---|

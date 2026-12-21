@@ -1,18 +1,23 @@
 # Standards the servers meet, and the proof
 
-Each row below names an MCP rule or a common practice for MCP servers, what the eight programs do
-about it, and the test that fails if they stop. A row whose proof cannot be named is in
+This page maps each MCP rule and each common practice for MCP servers to what the eight
+programs do about it and to the test that fails if they stop. It is for a reviewer who wants to
+check a claim against its proof. A row whose proof cannot be named is in
 [Not proven or not done](#not-proven-or-not-done). The tests run offline in the default
-`cargo test --workspace --locked` unless the row says otherwise; `./scripts/ci-local.sh` runs them
-all, and is the gate a change must pass.
+`cargo test --workspace --locked` unless the row says otherwise; `./scripts/ci-local.sh` runs
+them all and is the gate a change must pass.
 
-Specification revision: `2026-07-28`, the newest revision that
+## Which protocol revision the page covers
+
+The specification revision is `2026-07-28`, the newest revision that
 [COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support) records. The
 specification's own versioning page named `2026-07-28` as the current protocol version when it
-was read on 2026-12-20. A draft exists beyond it; the servers do not implement the draft, and
-this page was not compared with the specification's text line by line. The servers answer `initialize` at revisions `2024-11-05` to
-`2025-11-25` and the stateless `server/discover` handshake of `2026-07-28`; the full feature table
-is in [COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support).
+was read on 2026-12-20. A draft exists beyond it, and the servers do not implement the draft.
+This page was not compared with the specification's text line by line.
+
+The servers answer `initialize` at revisions `2024-11-05` to `2025-11-25`, and they answer the
+stateless `server/discover` handshake of `2026-07-28`. The full feature table is in
+[COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support).
 
 ## Capabilities declared at `initialize`
 
@@ -22,9 +27,9 @@ is in [COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support
 | `resources` | each program that lists `read_tabular_resource` (five in all), without `subscribe` or `listChanged` | one static page, the table preview for MCP Apps hosts |
 
 No other capability is declared: no `prompts`, `completions`, `logging`, `experimental` or
-`extensions`. The guard `the_page_lists_every_declared_capability` in
-`tests/conformance/tests/standards_page.rs` fails when a program declares a capability this table
-does not name.
+`extensions`. `the_page_lists_every_declared_capability` in
+`tests/conformance/tests/standards_page.rs` fails when a program declares a capability this
+table does not name, and when the table names one that no program declares.
 
 ## Proven
 

@@ -1,12 +1,13 @@
 # Owner actions
 
 This page lists every step that waits on you, the repository owner, or on a person you
-appoint: a lawyer, a reviewer, a tester, or someone on a network that reaches the portals.
-The AI agent that maintains the repository cannot take these steps, because each needs you
-in person, a qualified person, money or a key, a product decision, or live requests to
-government portals that the project does not make by default. Each item came from a GitHub
-issue that was closed on 2026-12-20 when the item moved here; the issue was closed as
-moved, and the work it describes is still to do.
+appoint: a lawyer, a reviewer, a tester, or someone on a network that reaches the portals. The
+AI agent that maintains the repository cannot take these steps. Each needs you in person, a
+qualified person, money or a key, a product decision, or live requests to government portals
+that the project does not make by default.
+
+Each item came from a GitHub issue that was closed on 2026-12-20 when the item moved here. The
+issue was closed as moved, and the work it describes is still to do.
 
 ## Contents
 
@@ -25,8 +26,8 @@ moved, and the work it describes is still to do.
 ## All items at a glance
 
 The groups below are in the order that unblocks the most: publishing first, then the
-settings, then the letters and the legal review, because their answers take the longest
-to come back.
+settings, then the letters and the legal review, because their answers take the longest to
+come back. A finished item is removed; the last section says how.
 
 | Id | Item | Kind | From | What waits on it |
 |---|---|---|---|---|
@@ -160,7 +161,7 @@ runners are not free. Without a ruleset, code-owner review cannot be required, a
 
 Going public would also allow three install routes that are not written today, because each
 points at a public repository or a published release file: a `cargo install --locked --git`
-line in the README, `cargo binstall` metadata, and a Homebrew tap (#451, item MCP-16).
+line in the README, `cargo binstall` metadata and a Homebrew tap (#451, item MCP-16).
 
 Once you decide, the agent records the date in this item.
 
@@ -699,7 +700,7 @@ basis and licence as stated, format, last-update signal and retrieval date, and 
 host that cannot be reached as not established. Candidates in #223: the INS geographic code,
 the NAT and CTP classifications, the finance ministry's budget nomenclature, the business
 register and tax identifier, the procurement platform and regulator, the official gazette,
-postal codes, and the organisation and group lists the portals pass through.
+postal codes and the organisation and group lists the portals pass through.
 
 The repository owns one reference list, the 24 governorates.
 [ADR-0003](../05-architecture/decisions/ADR-0003-multilingual-text-and-tunisian-reference-data.md)

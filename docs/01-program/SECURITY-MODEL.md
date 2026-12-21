@@ -5,79 +5,334 @@
 a dated finding with its own arithmetic, and rewriting the number as the surface grows
 would destroy the evidence rather than update it. -->
 
-## Security posture
+This page says how the servers defend against hostile portal content, hostile clients and
+hostile dependencies. An operator or a security reviewer uses it to decide whether the servers
+are safe to run: each threat names the code that answers it and what that code does not cover.
+A contributor adding a tool uses it to see which guards the tool passes through. The assets,
+threat actors, trust boundaries and per-tool abuse cases are in
+[`THREAT-MODEL.md`](THREAT-MODEL.md); this page says how each control is built.
+
+## Contents
+
+- [How a request is protected](#how-a-request-is-protected)
+- [What answers each threat](#what-answers-each-threat)
+- [How each threat is answered](#how-each-threat-is-answered)
+- [Why every tool goes through the Sanitiser: the 2026-08-04 measurement](#why-every-tool-goes-through-the-sanitiser-the-2026-08-04-measurement)
+- [Read-only is verified at run time (#212)](#read-only-is-verified-at-run-time-212)
+- [Argument size limits (#213)](#argument-size-limits-213)
+- [Re-measuring the PDF guard (#271)](#re-measuring-the-pdf-guard-271)
+- [Accepted positions (ADR-0009)](#accepted-positions-adr-0009)
+- [Accepted advisories](#accepted-advisories)
+- [Advisories closed on 2026-12-07](#advisories-closed-on-2026-12-07)
+- [Transport confidentiality](#transport-confidentiality)
+- [Capability register (#374)](#capability-register-374)
+- [Personal data in relayed rows](#personal-data-in-relayed-rows)
+- [Portal file parsing](#portal-file-parsing)
+- [Authentication](#authentication)
+- [Approval](#approval)
+
+## How a request is protected
 
 ![A request crosses boundary 1 from the client to the server edge, where authentication, rate limits and caps apply in remote mode. Boundary 2 leads from the edge to tool dispatch, which applies admission, a deadline, a scrub and a byte ceiling. Boundary 3 leads from dispatch to the portals, through the host allowlist. Boundary 4 leads from dispatch to the private disk cache. Boundary 5 returns the result to the client after it is sanitised and wrapped in an envelope.](../assets/diagrams/trust-boundaries.svg)
 
-The assets, threat actors, trust boundaries and per-tool abuse cases are in [`THREAT-MODEL.md`](THREAT-MODEL.md); this document says how each control is built.
+All portals, files, and tool inputs are untrusted until validated. Five rules follow, each
+with the code that carries it:
 
-All portals, files, and tool inputs are untrusted until validated.
+- Least privilege: every tool is read only, and a test and a run-time check hold it
+  ([Read-only is verified at run time](#read-only-is-verified-at-run-time-212)).
+- Explicit allowlists: every request, and every redirect hop, is checked against the host
+  allowlist ([Transport confidentiality](#transport-confidentiality)).
+- Input validation at every trust boundary: every argument declares a size and dispatch
+  refuses a call over it ([Argument size limits](#argument-size-limits-213)).
+- Output validation before returning structured data: portal text passes through the
+  `Sanitiser`, and dispatch scrubs every result again ([Prompt injection](#prompt-injection)).
+- Narrow tool scope: a capability beyond tools needs a recorded decision and a row in the
+  [capability register](#capability-register-374).
 
-## Core principles
-- Least privilege.
-- Explicit allowlists.
-- Input validation at every trust boundary.
-- Output validation before returning structured data.
-- Narrow tool scope.
+## What answers each threat
 
-## Threats, and what answers each one
-
-A list of threat names is not a control. Each row names the code that implements
-it and, the part usually left out, what it does **not** cover.
+A list of threat names is not a control. Each row names the code that implements it and, the
+part usually left out, what it does not cover. A long cell links to the section below that
+holds its detail.
 
 | Threat | The control, and where it lives | What it does not cover |
 |---|---|---|
-| **Prompt injection** | Portal free text is capped and stripped of control characters and hidden formatting: bidi overrides, zero-width characters, the tag characters that can hide a whole sentence behind a visible one, variation selectors, and every other code point Unicode marks default-ignorable (`tn_mcp_security::Sanitiser`, over `Budget::sanitize_text`; one list, `is_hidden_format`, which a 4xx excerpt in an error is cleaned with too) and labelled `portal_sourced_text` on the result. A text cut at the cap ends in ` [… truncated]` inside the cap, the cut falls between characters as far as the rule in `crates/tn-mcp-security/src/cluster.rs` knows them, and the two Unicode line breaks that are not control characters (U+2028, U+2029) leave as a newline (#319). The marks Arabic text needs (ZWJ, ZWNJ, LRM, RLM, ALM) are kept as an accepted risk (a run of joiners can encode bits, though not text a model reads without being told how), and regional flag emoji lose their tags. Every tool error's message and suggestion is cleaned once, in `ToolFailure::into_tool_response`, and every caveat once, in `ResultEnvelope::with_caveat`. Enforced by behaviour for **all four kinds of server**: `tests/conformance/tests/sanitisation_behaviour.rs` serves a CKAN portal whose every string carries a bidi override, a tag character and a zero-width space (with its resources in the DataStore, and a second pass with every DataStore resource empty), and `sanitisation_behaviour_others.rs` does the same to the INS portal's XML, the interior ministry's pages and the environment ministry's page and workbooks; each calls every tool the server lists, with arguments built from its own schema, and fails if any of the three characters comes back, raw or escaped, in any result, tool error or protocol error. Every sweep, for all four servers, also runs with every optional argument supplied, and the hostile text now includes bidi isolates, a byte-order mark and a soft hyphen as well as the three characters above; the environment sweep plants a raw right-to-left override in a workbook link of the scraped page. Each sweep checks that a `fetch` document's `text` starts with the untrusted-source notice (`FetchedDocument::new` puts it there, and the type is `non_exhaustive` so no server can build one without it). `sanitisation.rs` remains as a quick per-module check; it accepts a module only if it builds or takes a `Sanitiser` in code, not if a comment or `use` line mentions it. Fetch-metadata caveats are cleaned like the envelope's, and `list_environment_inventories` returns only workbook links the download allowlist permits, with the query string redacted and the dropped ones counted in a caveat, and the environment `search` tool lists the same links and no others (#211). Server instructions tell the model to treat it as content. **A backstop at dispatch** (#335, ADR-0009 option S2, `tn_mcp_common::backstop`): every successful result, whichever tool built it, has the characters `is_hidden_format` lists and the control characters other than newline and tab removed from its text blocks and its structured content, keys included, and the two Unicode line breaks U+2028 and U+2029 turned into a newline; a text block holding the JSON escape of a control character is read as JSON and cleaned the same way. It caps nothing and trims nothing, so a result a tool already cleaned comes through unchanged (idempotent) and the Arabic joiners and direction marks survive. A change is counted (`results_scrubbed`) and logged with the tool's name, so a tool that relies on it is visible. `a_tool_that_skips_its_sanitiser_is_scrubbed_at_dispatch` in `tests/conformance/tests/instrumentation.rs` drives a tool that never touches the sanitiser. Two keys that clean to one name are both kept, the later with a `#2` suffix. | **Detection is deliberately not attempted.** The dispatch backstop removes hidden and control characters only: visible adversarial text, such as a title saying to ignore instructions, passes through it as through the tools. A filter that can be evaded gives false confidence; this bounds and labels, it does not claim the text is safe. Identifiers (UUIDs, dataset slugs) are cleaned only of hidden and control characters, which no real CKAN identifier contains, so a real one is never changed; links are re-serialised by the URL parser, which percent-encodes anything hidden in them. Until 2026-12-08 both were returned exactly as the portal wrote them (SEC-10). Extending the behavioural test on 2026-12-09 found ten more places portal text reached the model raw: INS cube, dimension and indicator ids and a dimension's name; interior slugs and a governorate in a count disagreement; DataStore field types; a drifted column's name; the CKAN version and failure reason in `list_portals`, which had been the one tool claimed exempt; and empty taxi resources named in a caveat. All are now cleaned. |
+| **Prompt injection** | Portal free text is capped, stripped of control characters and hidden formatting, and labelled `portal_sourced_text`; dispatch scrubs every result again. [Detail](#prompt-injection). | Detection: visible adversarial text passes through, labelled. [Detail](#what-prompt-injection-handling-does-not-cover). |
 | **Tool poisoning** | The tool surface is pinned by `tests/conformance/golden/tool-surface.txt` and fails CI on any rename or addition. Descriptions are checked for length and shape. | A malicious *commit* that updates the golden file too. This catches drift and accident, not a hostile maintainer. Accepted, see [Accepted positions](#accepted-positions-adr-0009) (review of security-sensitive files). |
-| **Resource poisoning** | Every download goes through `tn_http::HostAllowlist::portal_family`, built for the URL's own host, and **every redirect hop is checked against the same list**: see below; until 2026-08-20 only the first request was. The resource hosts are `data.transport.tn`, `s3-data.transport.tn`, `www.commune-metouia.gov.tn`, `www.commune-jendouba.gov.tn`, and `www.marchespublics.gov.tn`, each with a recorded fixture or a stated ownership basis in `allowlist.rs`'s tests (the evidence test has no exception); `openbaladiati.tn` (now an unrelated blog) and `app.openbaladiati.tn` (NXDOMAIN) were removed in #209, and `www.cmam.tn` in #384 because no owner is on record (a resource on it is answered without a request, as withheld for ownership, not as dead). A host is contacted on its scheme's default port only, and a family name whose DNS answer holds only loopback, private, link-local or other non-public addresses is not connected to (`tn_http`'s `resolve.rs`, SEC-22). Formats are allowlisted; XLSX is size- and ratio-capped against zip bombs (`tn_tabular::IngestLimits`). | Content that is well-formed and wrong. A portal publishing false numbers is indistinguishable from one publishing true ones. Behind an HTTP proxy the proxy resolves portal names, so the address check is the proxy's to make (measured, and warned about at start: see [Proxy environment variables](#proxy-environment-variables-bypass-the-address-check-287)). |
-| **Local tampering with the disk cache and the token file** | The INS disk cache directory is created `0700` and is refused when it belongs to another user or is writable by group or others; an entry file is skipped when it is not a regular file, belongs to another user, is writable by others or is over 64 MiB, and an entry ages from the older of its stored write time and its file's modification time (`crates/tn-cache/src/private.rs`, ADR-0009 decision 6, #320). The token file named by `TN_MCP_TOKEN_FILE` is refused when writable by group or others, over 64 KiB, or owned by a user other than the server's or root, at start and at every reload, and warned about when readable by others (`crates/tn-mcp-remote/src/tokens.rs`, ADR-0007). | A writer who is the server's own user, or root: no hash is stored, because such a writer can rewrite it. Modes mean nothing without Unix permissions, so on Windows only type and size are checked. |
+| **Resource poisoning** | Every download goes through `tn_http::HostAllowlist::portal_family`, built for the URL's own host, and every redirect hop is checked against the same list. [Detail](#resource-poisoning). | Well-formed false content; behind an HTTP proxy the address check is the proxy's to make. [Detail](#what-resource-poisoning-handling-does-not-cover). |
+| **Local tampering with the disk cache and the token file** | The INS disk cache directory is private (`0700`) and its entries are checked on read; the token file named by `TN_MCP_TOKEN_FILE` is checked at start and at every reload. [Detail](#local-tampering-with-the-disk-cache-and-the-token-file). | A writer who is the server's own user, or root; no hash is stored. |
 | **Hidden state abuse** | No per-connection business state, which the 2026-07-28 stateless core requires. The portal registry is shared by every session; the only thing in it that changes is each portal's status, as the server re-checks the upstream, and no client can set it. Remote mode runs with `legacy_session_mode` off. | Nothing, at present: there is no session to abuse. SEP-2322 multi-round-trip would reintroduce this and its `requestState` must be treated as untrusted when it lands. |
-| **Log forging through text a client or a portal sent** | **The rule: text this process did not write never starts a log line.** In the human log format every field of an event and of a span is written by `one_line_fields` (`crates/tn-observability/src/logging.rs`), which writes control characters, line and paragraph separators and hidden formatting characters as escapes (the same list the result sanitiser uses, `tn_mcp_security::is_hidden_format`); before 2026-12-19 a value recorded with `%` was written as it was, so a tool name holding a line break produced a second, forged line (#222). The tool name a client sends also passes through `tn_observability::log_safe` before it enters the span of its call, which cuts it at 96 characters. The JSON format encodes every string. Tests: `foreign_text_stays_on_its_own_log_line_in_the_human_format` in `crates/tn-observability/src/logging.rs` and `a_client_supplied_name_cannot_forge_or_corrupt_a_log_line` in `crates/tn-observability/src/correlation.rs`. | Text that is misleading without any control character: a tool name that reads like a log level stays on its own line, inside its field, and is still shown. A log viewer that interprets the escapes it is shown is outside this process. |
+| **Log forging through text a client or a portal sent** | Text this process did not write never starts a log line: the human log format escapes control and hidden characters in every field. [Detail](#log-forging-through-text-a-client-or-a-portal-sent). | Misleading text without control characters; a log viewer that interprets escapes. |
 | **Path traversal** | Cache keys become filenames, so they are a `SafeKey` or they do not exist: `tn_mcp_security::validate::cache_key` rejects separators, `..`, absolute paths, NUL and control characters. Traversal is a type error, not a review comment. | Nothing known. The newtype is the boundary; a path built any other way would not compile against the cache API. |
-| **File-parser abuse** | Size caps before parsing, decompression ratio caps, and format sniffing before dispatch (`%PDF`, zip magic) so a mislabelled resource costs no parse. A PDF is modelled before lopdf or pdf-extract sees it (`crates/tn-tabular/src/pdf_guard.rs`): its streams are decoded against the same decompression budget, filter chains and predictors as lopdf runs them; every object a cross-reference entry points to, and every object-stream entry, is charged at what lopdf measurably holds for it against `IngestLimits::max_parsed_bytes`; a page that would hold more than the budget to read, its forms and fonts' maps included, is skipped rather than parsed; only the pages asked for are extracted, with the first eight beside them to tell a scan from text (`PdfText::pages_parsed` says how many), so ten pages of an 8,000-page file read in about 2 s in a debug build where reading all of them took 28 s; the text of a page is written through a writer that stops at the cell cap (32 KiB by default) and the window stops at the byte budget, and a font map whose destination for one code is over 512 bytes is refused, because a map multiplies each glyph drawn (a 1,151-byte file held 1.96 GB, and now peaks under 300 MiB); the guard's own work is linear, each stream-length target resolved once and every candidate charged to the work allowance (20,000 streams naming one object listed 20,000 times took 85 s in a debug build, and now about a second); and anything that would recurse without end (page tree, forms, chains of stream lengths, font maps and Type 1 programs) is refused. A panic inside the PDF parser becomes a readable error. A grid cap, `IngestLimits::max_cells`, bounds what a sheet may expand into: XLSX is streamed cell by cell and refused as `SheetTooSparse` past it, its kept text is charged against the byte budget, and its style table is measured before calamine opens it; XLS, which calamine expands at open, is opened with the same cap, and its workbook stream is read first (`crates/tn-tabular/src/xls_guard.rs`): the shared strings and the cells that name them are summed at three bytes a character, each sheet read from the offset its BOUNDSHEET gives and counted once for every BOUNDSHEET that names it, as calamine reads it, and a workbook past `IngestLimits::max_uncompressed_bytes` is refused as `TextTooLarge` before calamine copies a string into any cell (a 1.2 MB file that was a 2.6 GB table, 7.7 GB resident, is refused in under 300 MiB, asserted in `crates/tn-tabular/tests/xls_hostile.rs`); the formulas calamine decodes into each cell that shares one are not bounded. Until 2026-12-07 a 1,531-byte XLSX aborted the process (SEC-01). | Parser bugs in `calamine`, `lopdf` or `csv` themselves. Mitigated by caps, not eliminated, and the PDF model is a model: its costs are measured constants for lopdf 0.42, and it does not cover `cff-parser`, which pdf-extract runs on Type 1C fonts; `unsafe_code = "forbid"` means a memory-safety bug there is not a memory-safety bug here. **CPU time**, only partly: the byte budget bounds what is held at once, not how often work repeats, and pdf-extract decodes a form again each time it is drawn. Every parse runs off the async workers, two at a time, waiting at most 30 s for a slot and then running at most 30 s before it is abandoned (`tn_mcp_common::off_the_workers`; the INS client's XML and the environment ministry's discovery page since 2026-12-07), but a thread cannot be killed: an abandoned parse runs on, holding its slot, until it ends. Legacy XLS and PDF are therefore parsed in a worker process, the same executable run again with a hidden argument, killed at 28 s or past 512 MiB resident, which fails the call and frees the slot ([`parser-worker.md`](../05-architecture/parser-worker.md), #369); the other parsers stay in-process and can still be abandoned. An encrypted PDF with a cross-reference or object stream is refused unread, because lopdf would decrypt and inflate it in one step with nowhere to check; whether it has one is read from its dictionaries, not from offsets a file can disguise. |
-| **Repeated-call DoS** | Per-portal rate limiting and retry-with-backoff in `tn-http`; per-call row and page budgets; parsing on the blocking pool, two files at a time with a 30 s deadline, so slow files cannot occupy the async workers; every call stopped when its client cancels it, or after ten minutes; **one response-byte ceiling for every tool**, enforced in `tn_mcp_common::dispatch` rather than per tool, because a limit each tool decides is a limit the next tool will not have. Remote mode adds RPS, burst and body caps at the edge, per token (one bucket for each token label, in front of one for the whole server) and never per peer address, because behind a proxy every request appears to come from the proxy — and at most 512 open connections, each closed if it makes no request within ten seconds of opening, if its headers or body stall that long, if it stops reading its response that long, if it sits idle that long between HTTP/1 requests, or if it leaves an HTTP/2 ping unanswered. | A caller with a valid token making expensive-but-legal calls. Remote mode's limits bound the rate, not the total cost. A client that keeps its connections making progress (a probe request every few seconds on each needs no token at all) can hold all 512 slots, the probes' included; only a proxy that limits connections per client stops that. |
-| **Supply-chain compromise** | `cargo-deny` (licence allowlist, yanked = deny, no unknown registries) and `cargo-audit` in CI; a CycloneDX SBOM with every release, and SLSA build provenance for a release built by GitHub Actions (the local route, which has built every release so far, produces none, see [`RELEASE.md`](../04-ops-reference/RELEASE.md)); `Cargo.lock` committed and `--locked` in release builds. | A compromise upstream of crates.io that predates the advisory. Provenance proves what *we* built, not that what we built was clean. |
+| **File-parser abuse** | Size caps, ratio caps and format sniffing before any parse, a memory model of a PDF before the parser sees it, a cell cap for sheets, and a worker process for legacy XLS and PDF. [Detail](#file-parser-abuse). | Parser bugs in the libraries themselves, and CPU time only in part. [Detail](#what-file-parser-handling-does-not-cover). |
+| **Repeated-call DoS** | Per-portal rate limits, per-call budgets, a 30 s parse deadline, one response-byte ceiling for every tool, and in remote mode per-token limits and a 512-connection cap. [Detail](#repeated-call-dos). | A valid token making expensive but legal calls; a client that holds all 512 connections open. |
+| **Supply-chain compromise** | `cargo-deny` (licence allowlist, yanked = deny, no unknown registries) and `cargo-audit` in CI; a CycloneDX SBOM with every release, and SLSA build provenance for a release built by GitHub Actions (the local route, which has built every release so far, produces none, see [`RELEASE.md`](../04-ops-reference/RELEASE.md)); `Cargo.lock` committed and `--locked` in release builds. | A compromise upstream of crates.io that predates the advisory. Provenance proves what this repository built, not that what it built was clean. |
 
-Two dependencies were added after this document was written, both deliberately:
-`lopdf` via `pdf-extract`, for the national-catalog PDFs that carry a text layer (96% of a
-first sample, 66% of a second), and nothing else. Each addition is a supply-chain decision and is recorded
-in `CHANGELOG.md` with the measurement that justified it.
+The PDF reader is the one dependency added for a feature: `pdf-extract` and its dependency
+`lopdf`, for the national-catalog PDFs that carry a text layer (96% of a first sample, 66% of
+a second). Each addition is a supply-chain decision and is recorded in `CHANGELOG.md` with the
+measurement that justified it.
 
-### The prompt-injection row was a claim before it was a control
+## How each threat is answered
 
-The row above described the system as it was designed rather than as it was
-built. Measured on 2026-08-04, of the twenty-two tools that return
-portal-authored text: **fifteen** did neither half, **three** attached the
-`portal_sourced_text` label and skipped the cleaning entirely (`read_pdf_resource`
-returned `lopdf`'s raw output under a caveat saying it had been cleaned), and
-**two** cleaned some fields and attached the label only when something had been
-stripped, which inverts what the label means. `get_dataset_metadata` cleaned
-three of its sixteen string fields, leaving `title_ar` and `notes_ar` raw; a
-right-to-left override hides best in text that is already right-to-left.
+### Prompt injection
 
-Nothing was wrong with `Budget::sanitize_text`. What was wrong is that calling it
-was a decision each tool made separately, the same shape as the three copies of
-the accent fold, one of which carried a bug the other two shared.
+Portal free text is capped and stripped of control characters and hidden formatting: bidi
+overrides, zero-width characters, the tag characters that can hide a whole sentence behind a
+visible one, variation selectors, and every other code point Unicode marks default-ignorable.
+`tn_mcp_security::Sanitiser` does the cleaning over `Budget::sanitize_text`, with one list,
+`is_hidden_format`, which also cleans a 4xx excerpt in an error. The result is labelled
+`portal_sourced_text`.
 
-The fix is `tn_mcp_security::Sanitiser`: a value you hold, that every
-portal-authored string goes through, and that remembers whether it had to change
-anything so the caveat is derived rather than remembered. It carries
-`json`/`row` for CKAN's DataStore records, because which fields of a row are
-strings is a property of the resource rather than of this code, and `absorb` for
-the tools that read several resources concurrently.
+A text cut at the cap ends in ` [… truncated]` inside the cap. The cut falls between characters
+as far as the rule in `crates/tn-mcp-security/src/cluster.rs` knows them, and the two Unicode
+line breaks that are not control characters (U+2028, U+2029) leave as a newline (#319). The
+marks Arabic text needs (ZWJ, ZWNJ, LRM, RLM, ALM) are kept as an accepted risk: a run of
+joiners can encode bits, though not text a model reads without being told how. Regional flag
+emoji lose their tags.
 
-`tests/conformance/tests/sanitisation.rs` names every published tool, where its
-result is assembled, and whether it returns portal text, and fails naming the
-tool if a module that should clean does not. Exactly one tool claims exemption
-(`list_portals`, whose every field is measured or configured here), and that
-claim is pinned so adding a second shows up as a diff.
+Every tool error's message and suggestion is cleaned once, in
+`ToolFailure::into_tool_response`, and every caveat once, in `ResultEnvelope::with_caveat`.
+Fetch-metadata caveats are cleaned like the envelope's. `list_environment_inventories` returns
+only workbook links the download allowlist permits, with the query string redacted and the
+dropped ones counted in a caveat, and the environment `search` tool lists the same links and
+no others (#211). Server instructions tell the model to treat portal text as content.
 
-**Two caveats, deliberately, saying different things.** `portal_sourced_text` is
-unconditional: the text is untrusted whether or not it needed cleaning. A
-`partial_coverage` caveat is added only when something was removed or
-truncated, which is the rarer and more alarming fact.
+A `fetch` document's `text` starts with the untrusted-source notice. `FetchedDocument::new`
+puts it there, and the type is `non_exhaustive`, so no server can build one without it.
 
-### Read-only is verified at run time (#212)
+**A backstop at dispatch** (#335, ADR-0009 option S2, `tn_mcp_common::backstop`): every
+successful result, whichever tool built it, has the characters `is_hidden_format` lists and the
+control characters other than newline and tab removed from its text blocks and its structured
+content, keys included. The two Unicode line breaks U+2028 and U+2029 become a newline. A text
+block holding the JSON escape of a control character is read as JSON and cleaned the same way.
+The backstop caps nothing and trims nothing, so a result a tool already cleaned comes through
+unchanged (it is idempotent), and the Arabic joiners and direction marks survive. A change is
+counted (`results_scrubbed`) and logged with the tool's name, so a tool that relies on the
+backstop is visible. Two keys that clean to one name are both kept, the later with a `#2`
+suffix. `a_tool_that_skips_its_sanitiser_is_scrubbed_at_dispatch` in
+`tests/conformance/tests/instrumentation.rs` drives a tool that never touches the sanitiser.
+
+Behavioural tests enforce the cleaning for all four kinds of server.
+`tests/conformance/tests/sanitisation_behaviour.rs` serves a CKAN portal whose every string
+carries a bidi override, a tag character and a zero-width space, with its resources in the
+DataStore and a second pass with every DataStore resource empty.
+`sanitisation_behaviour_others.rs` does the same to the INS portal's XML, the interior
+ministry's pages and the environment ministry's page and workbooks. Each calls every tool the
+server lists, with arguments built from its own schema, and fails if any of the three
+characters comes back, raw or escaped, in any result, tool error or protocol error.
+
+Every sweep, for all four servers, also runs with every optional argument supplied. The hostile
+text also includes bidi isolates, a byte-order mark and a soft hyphen, and the environment
+sweep plants a raw right-to-left override in a workbook link of the scraped page.
+`sanitisation.rs` stays as a quick per-module check: it accepts a module only if it builds or
+takes a `Sanitiser` in code, not if a comment or `use` line mentions it.
+
+#### What prompt-injection handling does not cover
+
+Detection is deliberately not attempted. The dispatch backstop removes hidden and control
+characters only: visible adversarial text, such as a title saying to ignore instructions,
+passes through it as through the tools. A filter that can be evaded gives false confidence, so
+this control bounds and labels the text and does not claim it is safe.
+
+Identifiers (UUIDs, dataset slugs) are cleaned only of hidden and control characters, which no
+real CKAN identifier contains, so a real one is never changed. Links are re-serialised by the
+URL parser, which percent-encodes anything hidden in them. Until 2026-12-08 both were returned
+exactly as the portal wrote them (SEC-10).
+
+Extending the behavioural test on 2026-12-09 found ten more places where portal text reached
+the model raw: INS cube, dimension and indicator ids and a dimension's name; interior slugs and
+a governorate in a count disagreement; DataStore field types; a drifted column's name; the CKAN
+version and failure reason in `list_portals`, which had been the one tool claimed exempt; and
+empty taxi resources named in a caveat. All are now cleaned.
+
+### Resource poisoning
+
+Every download goes through `tn_http::HostAllowlist::portal_family`, built for the URL's own
+host, and every redirect hop is checked against the same list (see
+[Transport confidentiality](#transport-confidentiality); until 2026-08-20 only the first
+request was).
+
+The resource hosts are `data.transport.tn`, `s3-data.transport.tn`,
+`www.commune-metouia.gov.tn`, `www.commune-jendouba.gov.tn`, and `www.marchespublics.gov.tn`.
+Each has a recorded fixture or a stated ownership basis in `allowlist.rs`'s tests, and the
+evidence test has no exception. `openbaladiati.tn` (now an unrelated blog) and
+`app.openbaladiati.tn` (NXDOMAIN) were removed in #209, and `www.cmam.tn` in #384 because no
+owner is on record. A resource on `www.cmam.tn` is answered without a request, as withheld for
+ownership, not as dead.
+
+A host is contacted on its scheme's default port only. A family name whose DNS answer holds
+only loopback, private, link-local or other non-public addresses is not connected to
+(`tn_http`'s `resolve.rs`, SEC-22). Formats are allowlisted, and XLSX is size- and ratio-capped
+against zip bombs (`tn_tabular::IngestLimits`).
+
+#### What resource-poisoning handling does not cover
+
+Content that is well-formed and wrong. A portal publishing false numbers is indistinguishable
+from one publishing true ones. Behind an HTTP proxy the proxy resolves portal names, so the
+address check is the proxy's to make (measured, and warned about at start: see
+[Proxy environment variables](#proxy-environment-variables-bypass-the-address-check-287)).
+
+### Local tampering with the disk cache and the token file
+
+The INS disk cache directory is created `0700` and is refused when it belongs to another user
+or is writable by group or others. An entry file is skipped when it is not a regular file,
+belongs to another user, is writable by others or is over 64 MiB. An entry ages from the older
+of its stored write time and its file's modification time (`crates/tn-cache/src/private.rs`,
+ADR-0009 decision 6, #320).
+
+The token file named by `TN_MCP_TOKEN_FILE` is refused when writable by group or others, over
+64 KiB, or owned by a user other than the server's or root, at start and at every reload. It
+is warned about when readable by others (`crates/tn-mcp-remote/src/tokens.rs`, ADR-0007).
+
+Not covered: a writer who is the server's own user, or root. No hash is stored, because such a
+writer can rewrite it. Modes mean nothing without Unix permissions, so on Windows only type and
+size are checked.
+
+### Log forging through text a client or a portal sent
+
+The rule: text this process did not write never starts a log line. In the human log format
+every field of an event and of a span is written by `one_line_fields`
+(`crates/tn-observability/src/logging.rs`). It writes control characters, line and paragraph
+separators and hidden formatting characters as escapes, using the same list the result
+sanitiser uses, `tn_mcp_security::is_hidden_format`. Before 2026-12-19 a value recorded with
+`%` was written as it was, so a tool name holding a line break produced a second, forged line
+(#222).
+
+The tool name a client sends also passes through `tn_observability::log_safe` before it enters
+the span of its call, which cuts it at 96 characters. The JSON format encodes every string.
+
+Tests: `foreign_text_stays_on_its_own_log_line_in_the_human_format` in
+`crates/tn-observability/src/logging.rs` and
+`a_client_supplied_name_cannot_forge_or_corrupt_a_log_line` in
+`crates/tn-observability/src/correlation.rs`.
+
+Not covered: text that is misleading without any control character. A tool name that reads
+like a log level stays on its own line, inside its field, and is still shown. A log viewer that
+interprets the escapes it is shown is outside this process.
+
+### File-parser abuse
+
+Size caps apply before parsing, decompression ratio caps next, and format sniffing before
+dispatch (`%PDF`, zip magic), so a mislabelled resource costs no parse.
+
+A PDF is modelled before lopdf or pdf-extract sees it
+(`crates/tn-tabular/src/pdf_guard.rs`):
+
+- Its streams are decoded against the same decompression budget, filter chains and predictors
+  as lopdf runs them.
+- Every object a cross-reference entry points to, and every object-stream entry, is charged at
+  what lopdf measurably holds for it against `IngestLimits::max_parsed_bytes`.
+- A page that would hold more than the budget to read, its forms and fonts' maps included, is
+  skipped rather than parsed.
+- Only the pages asked for are extracted, with the first eight beside them to tell a scan from
+  text (`PdfText::pages_parsed` says how many). Ten pages of an 8,000-page file read in about
+  2 s in a debug build, where reading all of them took 28 s.
+- The text of a page is written through a writer that stops at the cell cap (32 KiB by
+  default), and the window stops at the byte budget.
+- A font map whose destination for one code is over 512 bytes is refused, because a map
+  multiplies each glyph drawn. A 1,151-byte file held 1.96 GB and now peaks under 300 MiB.
+- The guard's own work is linear: each stream-length target is resolved once and every
+  candidate is charged to the work allowance. A file with 20,000 streams naming one object
+  listed 20,000 times took 85 s in a debug build and now takes about a second.
+- Anything that would recurse without end is refused: the page tree, forms, chains of stream
+  lengths, font maps and Type 1 programs.
+
+A panic inside the PDF parser becomes a readable error. An encrypted PDF with a cross-reference
+or object stream is refused unread, because lopdf would decrypt and inflate it in one step with
+nowhere to check. Whether it has one is read from its dictionaries, not from offsets a file can
+disguise.
+
+A sheet is bounded by a grid cap, `IngestLimits::max_cells`, which limits what it may expand into. XLSX is
+streamed cell by cell and refused as `SheetTooSparse` past the cap. Its kept text is charged
+against the byte budget, and its style table is measured before calamine opens it.
+
+XLS, which calamine expands at open, is opened with the same cap, and its workbook stream is
+read first (`crates/tn-tabular/src/xls_guard.rs`). The shared strings and the cells that name
+them are summed at three bytes a character. Each sheet is read from the offset its BOUNDSHEET
+gives and counted once for every BOUNDSHEET that names it, as calamine reads it. A workbook
+past `IngestLimits::max_uncompressed_bytes` is refused as `TextTooLarge` before calamine
+copies a string into any cell. A 1.2 MB file that was a 2.6 GB table, 7.7 GB resident, is
+refused in under 300 MiB, asserted in `crates/tn-tabular/tests/xls_hostile.rs`. The formulas
+calamine decodes into each cell that shares one are not bounded. Until 2026-12-07 a 1,531-byte
+XLSX aborted the process (SEC-01).
+
+#### What file-parser handling does not cover
+
+Parser bugs in `calamine`, `lopdf` or `csv` themselves. Caps mitigate them and do not remove
+them. The PDF model is a model: its costs are measured constants for lopdf 0.42, and it does
+not cover `cff-parser`, which pdf-extract runs on Type 1C fonts. `unsafe_code = "forbid"`
+means a memory-safety bug there is not a memory-safety bug here.
+
+CPU time is covered only in part. The byte budget bounds what is held at once and not how
+often work repeats, and pdf-extract decodes a form again each time it is drawn. Every parse
+runs off the async workers, two at a time, waiting at most 30 s for a slot and then running at
+most 30 s before it is abandoned (`tn_mcp_common::off_the_workers`; the INS client's XML and
+the environment ministry's discovery page since 2026-12-07). A thread cannot be killed, so an
+abandoned parse runs on, holding its slot, until it ends.
+
+Legacy XLS and PDF are therefore parsed in a worker process, the same executable run again
+with a hidden argument, killed at 28 s or past 512 MiB resident, which fails the call and frees
+the slot ([`parser-worker.md`](../05-architecture/parser-worker.md), #369). The other parsers
+stay in-process and can still be abandoned.
+
+### Repeated-call DoS
+
+Every server applies these limits:
+
+- per-portal rate limiting and retry-with-backoff in `tn-http`;
+- per-call row and page budgets;
+- parsing on the blocking pool, two files at a time with a 30 s deadline, so slow files cannot
+  occupy the async workers;
+- every call stopped when its client cancels it, or after ten minutes;
+- one response-byte ceiling for every tool, enforced in `tn_mcp_common::dispatch` and not per
+  tool, because a limit each tool decides is a limit the next tool will not have.
+
+Remote mode adds RPS, burst and body caps at the edge, per token (one bucket for each token
+label, in front of one for the whole server) and never per peer address, because behind a
+proxy every request appears to come from the proxy. It also allows at most 512 open
+connections. A connection is closed if it makes no request within ten seconds of opening, if
+its headers or body stall that long, if it stops reading its response that long, if it sits
+idle that long between HTTP/1 requests, or if it leaves an HTTP/2 ping unanswered.
+
+Not covered: a caller with a valid token making expensive-but-legal calls. Remote mode's limits
+bound the rate, not the total cost. A client that keeps its connections making progress (a
+probe request every few seconds on each needs no token at all) can hold all 512 slots, the
+probes' included. Only a proxy that limits connections per client stops that.
+
+## Why every tool goes through the Sanitiser: the 2026-08-04 measurement
+
+On 2026-08-04 the prompt-injection control was measured, and it held in the design and not in
+the code. Of the twenty-two tools that return portal-authored text, fifteen did neither
+half, three attached the `portal_sourced_text` label and skipped the cleaning entirely
+(`read_pdf_resource` returned `lopdf`'s raw output under a caveat saying it had been cleaned),
+and two cleaned some fields and attached the label only when something had been stripped,
+which inverts what the label means. `get_dataset_metadata` cleaned three of its sixteen string
+fields, leaving `title_ar` and `notes_ar` raw. A right-to-left override hides best in text that
+is already right-to-left.
+
+`Budget::sanitize_text` was correct. Calling it was a decision each tool made separately, the
+same shape as the three copies of the accent fold, one of which carried a bug the other two
+shared.
+
+The answer is `tn_mcp_security::Sanitiser`: a value you hold, that every portal-authored
+string goes through, and that remembers whether it had to change anything so the caveat is
+derived and not remembered. It carries `json`/`row` for CKAN's DataStore records, because
+which fields of a row are strings is a property of the resource and not of this code, and
+`absorb` for the tools that read several resources concurrently.
+
+`tests/conformance/tests/sanitisation.rs` names every published tool, where its result is
+assembled, and whether it returns portal text, and fails naming the tool if a module that
+should clean does not. No tool claims exemption now. `list_portals` did, on the reasoning that
+every field of its result was measured or configured here, until the behavioural test found two
+strings the portal wrote (2026-12-09). `a_tool_exempt_from_cleaning_returns_nothing_the_portal_wrote`
+pins the empty list, so adding a claim shows up as a diff.
+
+Two caveats say different things. `portal_sourced_text` is unconditional: the text is
+untrusted whether or not it needed cleaning. A `partial_coverage` caveat is added only when
+something was removed or truncated, which is the rarer and more alarming fact.
+
+## Read-only is verified at run time (#212)
 
 Every tool declares `readOnlyHint`, and `tests/conformance/tests/read_only.rs` scans source
 text for names of write operations. Neither sees a name built at run time, another portal's
@@ -98,7 +353,7 @@ write endpoint or an HTTP method, so two checks run code:
 A recording test sees only the requests the fixtures trigger, so a branch with no fixture is
 not covered; all four sweeps also run with every optional argument supplied to reach more.
 
-### Argument size limits (#213)
+## Argument size limits (#213)
 
 Every free-text, list and map argument declares its size in the tool's input schema, and
 dispatch refuses a call over it as `invalid_arguments` before the tool runs, so before any
@@ -134,7 +389,7 @@ The memory model in `crates/tn-tabular/src/pdf_guard.rs` (`SCALAR_COST`, `BYTES_
 On 2026-12-20 `Cargo.lock` names `lopdf` 0.42.0 and `pdf-extract` 0.12.1, the versions the
 model was measured on, so no re-measurement was due and none was made.
 
-When it fails after a dependency update:
+When the test fails after a dependency update:
 
 1. Build release binaries and run the hostile PDFs of `crates/tn-tabular/tests/pdf_hostile.rs`
    and the seeds in `fuzz/seeds/pdf_text/`, measuring peak resident memory of the parse with
@@ -151,68 +406,71 @@ When it fails after a dependency update:
 
 ## Accepted positions (ADR-0009)
 
-[ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md) decided on 2026-12-13, under the owner's delegation, five positions that are limits rather than controls. The owner can reverse any of them. They are stated here so that a deployer reads them before relying on the rows above; `tests/conformance/tests/security_positions.rs` fails when this section, [`SECURITY.md`](../../SECURITY.md) or `CODEOWNERS` stops saying them.
+[ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md) decided on 2026-12-13, under the owner's delegation, five positions that are limits and not controls. The owner can reverse any of them. They are stated here so that a deployer reads them before relying on the controls above; `tests/conformance/tests/security_positions.rs` fails when this section, [`SECURITY.md`](../../SECURITY.md) or `CODEOWNERS` stops saying them.
 
 - Content integrity: the channel and the destination are verified, the content is not. TLS is never bypassed and every hop is checked against the host allowlist, but no checksum, signature or fingerprint of a portal file is checked, and well-formed false data cannot be detected. No fingerprints of pinned resources are built. Whether a portal publishes checksums is for its publisher to say.
-- On-disk cache: a private directory is the control, and no hash is stored. The directory must belong to the server user; the checks at open are the "Local tampering" row above (#320). A writer who is the server's user can rewrite an entry and any hash beside it, and a keyed MAC needs a stored key.
+- On-disk cache: a private directory is the control, and no hash is stored. The directory must belong to the server user; the checks at open are the [local tampering](#local-tampering-with-the-disk-cache-and-the-token-file) checks (#320). A writer who is the server's user can rewrite an entry and any hash beside it, and a keyed MAC needs a stored key.
 - Detection: out of scope. There is no malware scan and no value-anomaly detection. Size and ratio caps, format checks and the weekly drift run remain, and they bound resource use and shape; they do not judge whether a value is true.
 - Review of security-sensitive files: an accepted residual risk. The project has one maintainer. The golden files, the workflows, the allowlist, the pinned trust anchors and the security crate are listed in `CODEOWNERS` for a future branch ruleset or second reviewer; today the list names the same person on every line, so it adds no second review. A commit that edits a golden file together with the tool it pins is not caught, which is the tool-poisoning residual stated in that row.
-- Outbound arguments: volume is bounded, a short secret is not. Free-text arguments go to the portal named by the tool, two of those portals over plaintext. ADR-0009 decision 9 sets a `maxLength` on every free-text argument and a maximum count on every list or map, enforced before any outbound request, with starting values of 256 characters and 16 entries (never above 1,000 characters); issue #213 sets the final values and is not yet implemented, so until it lands the schemas advertise no such limit. A limit bounds volume; it does not stop a short secret typed into a query. Remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` (#371, "Transport confidentiality" below).
+- Outbound arguments: volume is bounded, a short secret is not. Free-text arguments go to the portal named by the tool, two of those portals over plaintext. ADR-0009 decision 9 sets a `maxLength` on every free-text argument and a maximum count on every list or map, enforced before any outbound request, with starting values of 256 characters and 16 entries (never above 1,000 characters); issue #213 sets the final values, which [Argument size limits](#argument-size-limits-213) lists. A limit bounds volume; it does not stop a short secret typed into a query. Remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` (#371, see [Transport confidentiality](#transport-confidentiality)).
 
 ## Accepted advisories
 
-`cargo audit --deny warnings` and `cargo deny check advisories` both run in CI, so
-an *informational* advisory fails the build exactly like a vulnerability. Anything
-accepted therefore has to be written down in three places that agree:
-`.cargo/audit.toml`, `deny.toml`, and here.
+`cargo audit --deny warnings` and `cargo deny check advisories` both run in CI, so an
+informational advisory fails the build exactly like a vulnerability. Anything accepted is
+written down in three places that agree: `.cargo/audit.toml`, `deny.toml`, and this section.
 
 | Advisory | Crate | Kind | Accepted | Revisit |
 |---|---|---|---|---|
-| [RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192) | `ttf-parser` 0.25.1 | **unmaintained**, not a vulnerability | 2026-08-04 | when `pdf-extract` publishes past 0.12 (checked weekly by `pdf_extract_has_published_nothing_past_0_12`), or if the advisory becomes a vulnerability or gains a patch, checked weekly by `the_ttf_parser_advisory_is_still_only_unmaintained`. Both scanners ignore this id, so `security-scan` would not report either |
+| [RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192) | `ttf-parser` 0.25.1 | unmaintained, with no vulnerability | 2026-08-04 | when `pdf-extract` publishes past 0.12 (checked weekly by `pdf_extract_has_published_nothing_past_0_12`), or if the advisory becomes a vulnerability or gains a patch, checked weekly by `the_ttf_parser_advisory_is_still_only_unmaintained` |
 
-**What it is.** The author has stated `ttf-parser` will receive no further fixes.
-`patched = []` because there is nothing to patch: no CVE, no known defect. The
-crate is itself `#![forbid(unsafe_code)]`.
+Both scanners ignore this id, so `security-scan` would report neither condition; the two weekly
+tests are the only check.
 
-**Why it is not removable here.** The path is
-`ttf-parser ← lopdf` (feature `wasm_js`) `← pdf-extract ← tn-tabular`. `pdf-extract`
-0.12 is the newest release and pins `lopdf ^0.42`; `lopdf` 0.44 still depends on
-`ttf-parser ^0.25.1`, so upgrading would not help even if the pin allowed it. The
-feature that pulls it is chosen by `pdf-extract`. The advisory names `skrifa` as
-the successor: an upstream migration, not a change this repository can make.
+### What the advisory says
 
-**What is being accepted, and what bounds it.** The alternative is dropping
-`read_pdf_resource`, and with it the 419 PDF resources on the national catalog,
-96% of which carry a text layer, measured before the dependency was added. A font
-parser inside a PDF extractor does see untrusted government files, so the exposure
-is real. What runs *before* the parser: a byte cap, the `%PDF` magic sniff, a budget
-on every stream lopdf would inflate, measured on the raw bytes, and checks that refuse
-a page tree or a form that refers back to itself (`pdf_guard` in `tn-tabular`). The page
-and per-page character caps apply to the parser's *output*. Until 2026-12-07 this
-paragraph listed them among the bounds before the parser, which was false: a 1 MB PDF
-asked for 1 GiB inside lopdf and aborted the process (SEC-02). An unmaintained
-parser will not get a fix if a defect is found in it, which is the actual cost of
-this acceptance and the reason it carries a revisit condition rather than a
-permanent exemption.
+The author has stated `ttf-parser` will receive no further fixes. `patched = []` because there
+is nothing to patch: no CVE, no known defect. The crate is itself `#![forbid(unsafe_code)]`.
 
-**This was not caught before it merged.** The dependency landed on 2026-08-03 and
-the advisory had been published on 2026-06-28; the security workflow went red on
-that commit and stayed red for six more. Local gates were run and CI was not
-looked at. The `portal-drift` and `security-scan` workflows are only useful if
-someone reads them, which is why both now file an issue for what they find: a failing scan
-opens one labelled `security-scan`, and a dependency update the minimum Rust version holds
-back opens one labelled `msrv-held-back` (see `COMPATIBILITY.md`).
+### Why `ttf-parser` cannot be removed here
 
+The path is `ttf-parser ← lopdf` (feature `wasm_js`) `← pdf-extract ← tn-tabular`.
+`pdf-extract` 0.12 is the newest release and pins `lopdf ^0.42`; `lopdf` 0.44 still depends on
+`ttf-parser ^0.25.1`, so upgrading would not help even if the pin allowed it. The feature that
+pulls it is chosen by `pdf-extract`. The advisory names `skrifa` as the successor, which is an
+upstream migration that this repository cannot make.
+
+### What the acceptance bounds
+
+The alternative is dropping `read_pdf_resource`, and with it the 419 PDF resources on the
+national catalog, 96% of which carry a text layer, measured before the dependency was added. A
+font parser inside a PDF extractor does see untrusted government files, so the exposure is
+real. An unmaintained parser gets no fix if a defect is found in it. That is the cost of this
+acceptance and the reason it carries a revisit condition and no permanent exemption.
+
+Before the parser run a byte cap, the `%PDF` magic sniff, a budget on every stream lopdf would
+inflate, measured on the raw bytes, and checks that refuse a page tree or a form that refers
+back to itself (`pdf_guard` in `tn-tabular`). The page and per-page character caps apply to
+the parser's output and bound nothing before it: a 1 MB PDF asked for 1 GiB inside lopdf and
+aborted the process until 2026-12-07 (SEC-02).
+
+### Why the advisory went unread
+
+The dependency landed on 2026-08-03 and the advisory had been published on 2026-06-28. The
+security workflow went red on that commit and stayed red for six more, while local gates were
+run and CI was not looked at. The `portal-drift` and `security-scan` workflows are only useful
+if someone reads them, so both file an issue for what they find: a failing scan opens one
+labelled `security-scan`, and a dependency update the minimum Rust version holds back opens one
+labelled `msrv-held-back` (see `COMPATIBILITY.md`).
 
 ## Advisories closed on 2026-12-07
 
-The Security scan reported these from 2026-09-02 and nobody read it for seven weeks
-(CI-03, now an issue on failure). Two commits closed every one: the dependency upgrade
-and the MSRV raise to 1.89 that calamine's second fix needed. Reachability is the
-audit's verdict of 2026-11-27 (`docs/07-reference/AUDIT-2026-11-27.md`, removed; see Removed documents in
+The Security scan reported these from 2026-09-02 and nobody read it for seven weeks (CI-03, now
+an issue on failure). Two commits closed every one: the dependency upgrade and the MSRV raise to
+1.89 that calamine's second fix needed. Reachability is the audit's verdict of 2026-11-27
+(`docs/07-reference/AUDIT-2026-11-27.md`, removed; see Removed documents in
 `docs/00-index/DOCS-INDEX.md`; SEC-03 to SEC-07).
-`tests/conformance/tests/security_floors.rs` fails if `Cargo.lock` goes back below any
-fix.
+`tests/conformance/tests/security_floors.rs` fails if `Cargo.lock` goes back below any fix.
 
 | Crate | Advisories | Reachable here | Closed by |
 |---|---|---|---|
@@ -229,127 +487,128 @@ fix.
 | `webpki-roots` | RUSTSEC-2026-0381 | Declared, never used | removed |
 | `chrono` | RUSTSEC-2026-0543 (unmaintained) | Through rmcp only | removed; banned in `deny.toml` |
 
-"Not reachable" was the reason to upgrade without urgency, never a reason not to: an
-upgrade is cheaper than re-proving reachability on every change.
+An advisory that is not reachable is a reason to upgrade without urgency, and never a reason
+to skip the upgrade: an upgrade is cheaper than re-proving reachability on every change.
+
 ## Transport confidentiality
 
-Two portals serve no HTTPS at all (`www.openculture.gov.tn` and `dataportal.ins.tn`
-reset connections on port 443), so their content is readable and modifiable in transit.
-Certificate verification is **never** disabled to compensate; `catalog.data.gov.tn`
-serves an incomplete chain and is handled by pinning the correct Sectigo intermediate,
-and CI fails any change that reintroduces a bypass. A pinned anchor is not checked for
-revocation by a TLS handshake, so `security-scan.yml` checks both of them weekly
-(`scripts/check-pinned-intermediate.sh`): the Sectigo intermediate and TunTrust Services
-CA, the only anchor for agridata and transport. Each must be signed by its expected root,
-absent from that root's CRL, and not within 180 days of expiry (SEC-29; TunTrust added by
-review CODE-11). `every_vendored_anchor_is_checked` fails if a third anchor is vendored
-without a check.
+Two portals serve no HTTPS at all (`www.openculture.gov.tn` and `dataportal.ins.tn` reset
+connections on port 443), so their content is readable and modifiable in transit. Certificate
+verification is never disabled to compensate, and CI fails any change that reintroduces a
+bypass. `catalog.data.gov.tn` serves an incomplete chain and is handled by pinning the correct
+Sectigo intermediate.
 
-**The rule: plaintext is disclosed, never silent.** Every result that crossed the network
-in the clear carries a `plaintext_transport` caveat naming the host, plus the sentence
-form in `warnings`, and the first client built for each plaintext host logs it.
+A TLS handshake does not check a pinned anchor for revocation, so `security-scan.yml` checks
+both anchors weekly (`scripts/check-pinned-intermediate.sh`): the Sectigo intermediate and
+TunTrust Services CA, the only anchor for agridata and transport. Each must be signed by its
+expected root, absent from that root's CRL, and not within 180 days of expiry (SEC-29; TunTrust
+added by review CODE-11). `every_vendored_anchor_is_checked` fails if a third anchor is
+vendored without a check.
 
-**And it can be refused.** Remote mode refuses by default (#371, ADR-0009): unless the operator sets `TN_REFUSE_PLAINTEXT=0`, a remote server sends nothing in the clear, and `crates/tn-http/tests/plaintext_refusal.rs` shows that default never reaching a loopback server. Over stdio `TN_REFUSE_PLAINTEXT=1` makes every client refuse a plaintext
-request before it is sent (`HttpError::PlaintextRefused`), on the caller's URL and on every
-redirect hop, so the two portals above cannot be reached at all. An opt-out, so a deployment
-that never set it behaves as before; `SECURITY.md` had described an opt-*in* that did not
-exist until 2026-12-08 (DOC-21). `crates/tn-http/tests/plaintext_refusal.rs` shows the
-refused request never reaching a loopback server that the same client, without the switch,
-reaches.
+### Plaintext is disclosed, and can be refused
 
-**The rule is about the host reached, not the portal that named it.** This is
-the distinction that was got wrong. `read_tabular_resource` keyed the caveat off the
-*portal profile*, which is correct for API calls and wrong for downloads: the national
-catalog is HTTPS and harvests the sector portals, so a resource on `data-gov-tn`
-routinely downloads from `http://www.openculture.gov.tn/…`. Those calls returned an empty
-`caveats` array while the bytes crossed the network unauthenticated. Found on 2026-08-03
-by calling the live tool and reading `source_url` next to the empty caveat list. No test
-covered it, because no fixture had that shape.
+The rule: plaintext is disclosed, never silent. Every result that crossed the network in the
+clear carries a `plaintext_transport` caveat naming the host, plus the sentence form in
+`warnings`, and the first client built for each plaintext host logs it.
 
-Now enforced structurally: `rows::finish` takes the fetched URL as a **required**
-argument, so every path that moves bytes has to answer the question, and
-`transport_caveat_live` exercises the whole path against the live catalog.
+Remote mode refuses plaintext by default (#371, ADR-0009). Unless the operator sets
+`TN_REFUSE_PLAINTEXT=0`, a remote server sends nothing in the clear. Over stdio
+`TN_REFUSE_PLAINTEXT=1` makes every client refuse a plaintext request before it is sent
+(`HttpError::PlaintextRefused`), on the caller's URL and on every redirect hop, so the two
+portals above cannot be reached at all. Over stdio the setting is an opt-out, so a deployment
+that never set it behaves as before. `SECURITY.md` had described an opt-in that did not exist
+until 2026-12-08 (DOC-21).
 
-The same reasoning applies to the host allowlist: downloads go through
-`PortalClient::for_host` built for the *URL's own* host, because a harvested resource
-legitimately lives elsewhere in the family. Two controls, one lesson: the portal a
-resource is listed on tells you nothing about where its bytes come from.
+`crates/tn-http/tests/plaintext_refusal.rs` shows the remote default never reaching a loopback
+server, and shows the refused request never reaching a loopback server that the same client,
+without the switch, reaches.
 
-### The allowlist governed only the first request in the chain
+### The caveat follows the host reached, not the portal that named it
 
-Found 2026-08-20 and fixed the same day. `build_client` set
-`reqwest::redirect::Policy::limited(5)` under a comment reading *"Portal metadata is
-untrusted and redirects could leave the allowlisted host"*, which names the threat
-exactly, and then caps the hop **count** and nothing else. `HostAllowlist::check` ran once,
-on the URL a caller supplied, and the final URL was never re-checked.
+`read_tabular_resource` once keyed the caveat off the portal profile, which is correct for API
+calls and wrong for downloads. The national catalog is HTTPS and harvests the sector portals,
+so a resource on `data-gov-tn` routinely downloads from `http://www.openculture.gov.tn/…`.
+Those calls returned an empty `caveats` array while the bytes crossed the network
+unauthenticated. This was found on 2026-08-03 by calling the live tool and reading
+`source_url` next to the empty caveat list. No test covered it, because no fixture had that
+shape.
 
-**A redirect chain is chosen by the portal, and portal responses are the untrusted input
-this whole crate exists for.** Any portal able to answer `302` could send the client to
-loopback, into a private range, or to a cloud metadata endpoint, and the body came back to
-the model as portal data, under a TLS profile selected for a different host entirely. The
-reach was `read_tabular_resource` and `read_pdf_resource`, whose URLs come from portal
-metadata to begin with, and redirect-answering portals are not hypothetical here:
-`catalog.industrie.gov.tn` is recorded in this repository as redirecting every URL.
+The rule is now structural: `rows::finish` takes the fetched URL as a required argument, so
+every path that moves bytes has to answer the question, and `transport_caveat_live` exercises
+the whole path against the live catalog.
 
-The policy now checks **every hop** against the same allowlist and refuses off-family
-targets with `HttpError::RedirectedOffAllowlist`, before the next request is sent, which
-is the only point at which refusing means anything, because for this class the request
-*is* the damage. It is classified with `HostNotAllowed` rather than `PortalUnavailable`:
-the portal is up, this family declined to follow it, and telling the model to retry would
-be advice to do the one thing that cannot work.
+The host allowlist follows the same reasoning. Downloads go through `PortalClient::for_host`
+built for the URL's own host, because a harvested resource legitimately lives elsewhere in the
+family. In both controls the portal a resource is listed on says nothing about where its bytes
+come from.
 
-`crates/tn-http/tests/redirect_allowlist.rs` drives a real client at a loopback listener
-that answers `302 Location: http://169.254.169.254/…`, and asserts both that the call is
-refused **and that the server was never asked for the target**. Restoring
-`Policy::limited(5)` fails it. A same-host redirect is still followed, so the fix is not
-"refuse all redirects", which would break the portal that redirects every URL to itself.
+### Every redirect hop is checked against the allowlist
 
-**The lesson is the one this file keeps relearning:** a control that runs once, at the
-edge, does not survive a protocol that lets the other side choose what happens next. The
-comment proved the risk was understood; the enforcement was never written.
+This gap was found on 2026-08-20 and fixed the same day. `build_client` set
+`reqwest::redirect::Policy::limited(5)` under a comment reading *"Portal metadata is untrusted
+and redirects could leave the allowlisted host"*, which caps the hop count and nothing else.
+`HostAllowlist::check` ran once, on the URL a caller supplied, and the final URL was never
+re-checked.
+
+A redirect chain is chosen by the portal, and portal responses are the untrusted input this
+crate exists for. Any portal able to answer `302` could send the client to loopback, into a
+private range, or to a cloud metadata endpoint, and the body came back to the model as portal
+data, under a TLS profile selected for a different host entirely. The reach was
+`read_tabular_resource` and `read_pdf_resource`, whose URLs come from portal metadata to begin
+with. Redirect-answering portals exist: `catalog.industrie.gov.tn` is recorded in this
+repository as redirecting every URL.
+
+The policy checks every hop against the same allowlist and refuses off-family targets with
+`HttpError::RedirectedOffAllowlist`, before the next request is sent, which is the only point
+at which refusing means anything, because for this class the request is the damage. The error
+is classified with `HostNotAllowed` and not `PortalUnavailable`: the portal is up, this family
+declined to follow it, and telling the model to retry would be advice to do the one thing that
+cannot work.
+
+`crates/tn-http/tests/redirect_allowlist.rs` drives a real client at a loopback listener that
+answers `302 Location: http://169.254.169.254/…`, and asserts both that the call is refused
+and that the server was never asked for the target. Restoring `Policy::limited(5)` fails it. A
+same-host redirect is still followed, because refusing all redirects would break the portal
+that redirects every URL to itself.
+
+A check that runs once, at the edge, does not survive a protocol that lets the other side
+choose what happens next. That is why the check runs on every hop.
 
 #### A capped chain and an unfollowed 3xx are errors (#210)
 
 The policy ended a chain at the hop cap with `attempt.stop()`, which hands back the last 3xx
-response, and the response handler mapped only 429 and 4xx/5xx to errors, so that redirect
-page, like a 300, a 304 or a 301/302 without `Location`, came back as `Ok` bytes and was read
-as the resource. The policy now raises `HttpError::TooManyRedirects` at the cap, and any 3xx
-that reaches the handler is `HttpError::UnexpectedRedirectStatus`. Neither is retried, and
-both reach the model as `upstream_rejected` with a hint to try another resource. The client
-sends no conditional requests, so a 304 is never an answer to one.
+response. The response handler mapped only 429 and 4xx/5xx to errors, so that redirect page,
+like a 300, a 304 or a 301/302 without `Location`, came back as `Ok` bytes and was read as the
+resource. The policy now raises `HttpError::TooManyRedirects` at the cap, and any 3xx that
+reaches the handler is `HttpError::UnexpectedRedirectStatus`. Neither is retried, and both
+reach the model as `upstream_rejected` with a hint to try another resource. The client sends no
+conditional requests, so a 304 is never an answer to one.
 
-#### And the first fix checked the host but not the scheme
+#### A redirect may not downgrade the scheme
 
-Same day, one layer down, and worth recording because of where it was found: not by a test,
-but by reading the new code against what it claimed.
+The host check alone leaves a gap one layer down, found the same day by reading the new code
+against what it claimed. A portal answering `https://catalog.data.gov.tn/…` with
+`Location: http://catalog.data.gov.tn/…` passes every assertion above: the host never leaves
+the allowlist. What leaves is the encryption, and the `PlaintextNotPermitted` gate cannot catch
+it, because that gate runs once, on the URL a caller supplied, before any hop.
 
-A portal answering `https://catalog.data.gov.tn/…` with
-`Location: http://catalog.data.gov.tn/…` passes every assertion in the paragraph above. The
-host never leaves the allowlist. What leaves is the encryption, and the
-`PlaintextNotPermitted` gate cannot catch it, because that gate runs once, on the URL a
-caller supplied, before any hop. Which is precisely the failure this whole section is
-about, reappearing inside its own remedy.
+`HttpError::RedirectDowngradedToPlaintext` refuses it. It is kept distinct from the
+off-allowlist case because the host may be entirely legitimate and only the transport changed.
 
-`HttpError::RedirectDowngradedToPlaintext` refuses it, kept distinct from the off-allowlist
-case because the host may be entirely legitimate and only the transport changed.
+The rule is one function: `tls::would_downgrade` is called by the redirect policy and by the
+caller-URL gate alike, because they ask the same question and a hop the portal chose deserves
+no more latitude than a URL a caller supplied. Two copies would drift.
 
-**The rule is one function, not two copies.** `tls::would_downgrade` is called by the
-redirect policy and by the caller-URL gate alike, because they ask the same question and a
-hop the portal chose deserves no more latitude than a URL a caller supplied. Writing it
-twice is how the two would drift, and this repository has a standing habit of finding facts
-kept in two places that have stopped agreeing.
+The same fix surfaced a third defect of the same family. The caller-URL gate had been asking
+`self.tls_profile` and not the URL's host, so a `PlaintextHttp` client carrying the
+family-wide allowlist (which is how `tn-ins-client` is built) was permitted to fetch every
+family host in the clear, the pinned one included. One table, `TlsProfile::for_host`, decides
+which hosts serve no TLS, and both callers ask it.
 
-Fixing that seam surfaced a third defect of the same family: the caller-URL gate had been
-asking `self.tls_profile` rather than the URL's host, so a `PlaintextHttp` client carrying
-the family-wide allowlist (which is how `tn-ins-client` is built) was permitted to fetch
-**every** family host in the clear, the pinned one included. One table,
-`TlsProfile::for_host`, decides which hosts serve no TLS; now both callers ask it.
+#### The allowlist checks the port and the address behind a name
 
-
-### And the allowlist checked names, not where they led
-
-Recorded 2026-11-27 (SEC-22), fixed 2026-12-08. Two gaps, both below the host name every
-check above compares:
+Recorded 2026-11-27 (SEC-22), fixed 2026-12-08. Two gaps, both below the host name every check
+above compares:
 
 - The port was never read. `https://catalog.data.gov.tn:22/` or
   `http://www.openculture.gov.tn:6379/` in a resource record names a family host, passed
@@ -391,15 +650,14 @@ is an allowlisted name that the proxy resolves to a non-public address.
 
 The decision, taken under the owner's delegation: proxy support stays, because a deployment
 that reaches the portals only through an outbound proxy has no other way out and the README
-and `DEPLOYMENT.md` tell it to set these variables. What changes is that the bypass is said.
-A client built while a proxy variable is set logs a warning once per process, naming the
+and `DEPLOYMENT.md` tell it to set these variables. The bypass is said and not removed. A
+client built while a proxy variable is set logs a warning once per process, naming the
 variables (never their values, which may hold credentials) and stating that the address check
 does not run. The requirement on the deployer is that the proxy filters egress by address:
 it must refuse connections to loopback, private, link-local, shared and metadata addresses
 for the portals' names. This repository does not enforce that and cannot test a deployer's
 proxy. Reconsider if a deployment is found that sets a proxy variable without meaning to:
 the next step would be an explicit opt-in setting, default off.
-
 
 ## Capability register (#374)
 
@@ -416,7 +674,7 @@ and no binary declares it, or when the source calls the matching rmcp API (`enab
 |---|---|---|
 | `tools` | declared | All tools read only, are annotated so, and pass the sanitisation and identifier guards. |
 | `prompts` | declined | F1: tools only in v1. |
-| `resources` | declared | One static page, the table preview of `read_tabular_resource`, on the programs that list that tool, five of the eight ([ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md)). Authorisation unchanged; the page is a constant that reaches no portal; it holds no portal text; a read costs no portal request; the server sends the client no request; one exact address is served and any other is refused. No portal data is a resource. |
+| `resources` | declared | One static table-preview page, with no portal text and no portal request. [Detail](#the-resources-capability). |
 | `completions` | declined | F1: tools only in v1. |
 | `logging` | declined | F1: no client-controlled log level; logs go to the operator. |
 | `tasks` | declined | F1: no long-running task state. |
@@ -427,24 +685,46 @@ and no binary declares it, or when the source calls the matching rmcp API (`enab
 
 Changing a `declined` row to `declared` is the review step: write the decision in the same change.
 
+### The resources capability
+
+One static page, the table preview of `read_tabular_resource`, on the programs that list that
+tool, five of the eight ([ADR-0014](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md)).
+Authorisation is unchanged. The page is a constant that reaches no portal and holds no portal
+text. A read costs no portal request, and the server sends the client no request. One exact
+address is served and any other is refused. No portal data is a resource.
+
 ## Personal data in relayed rows
-Rows are relayed as the portal published them ([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)); no control omits or masks a column, and size limits are not a privacy control. Which datasets and columns may hold person-level data is recorded, from fixtures only and with what was not examined, in [the register of 2026-12-18](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md). The register is a survey, not a legal conclusion. What the servers keep, log and cache, and what an operator must provide, is in [`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md).
 
-## Portal file parsing guidance
-Where portals expose XLSX, HTML, or similar files, parse them in small, isolated modules and reject malformed or oversized input early.
+Rows are relayed as the portal published them
+([ADR-0013](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md)). No
+control omits or masks a column, and size limits are not a privacy control. Which datasets and
+columns may hold person-level data is recorded, from fixtures only and with what was not
+examined, in [the register of 2026-12-18](../07-reference/PERSONAL-DATA-REGISTER-2026-12-18.md).
+The register is a survey and draws no legal conclusion. What the servers keep, log and cache,
+and what an operator must provide, is in
+[`DATA-HANDLING.md`](../04-ops-reference/DATA-HANDLING.md).
 
-## Authentication guidance
-Most Tunisian open-data portals are read-only public sources, but remote MCP deployments must still add authentication at the MCP edge.
+## Portal file parsing
 
-The reason is worth stating precisely, because "the data is already public" is the argument
-that ends with an open port. Authentication here protects nobody's secrets: there are none.
-It decides **who may spend the portals' capacity through this server's retries and caching**,
-and the INS portal has already gone down once during this project from unthrottled requests.
+Where portals expose XLSX, HTML, or similar files, parse them in small, isolated modules and
+reject malformed or oversized input early. The controls that do this are under
+[File-parser abuse](#file-parser-abuse).
 
-There is no exception: a public mode that served every request without a credential existed
-in an earlier design and was removed before the first release (ADR-0001, ADR-0007). A client
-that cannot carry a bearer token cannot reach this server, and a start that still sets
+## Authentication
+
+Most Tunisian open-data portals are read-only public sources, but remote MCP deployments must
+still add authentication at the MCP edge.
+
+"The data is already public" is the argument that ends with an open port. Authentication here
+protects no secret, because there are none. It decides who may spend the portals' capacity
+through this server's retries and caching, and the INS portal has already gone down once
+during this project from unthrottled requests.
+
+There is no exception. A public mode that served every request without a credential existed in
+an earlier design and was removed before the first release (ADR-0001, ADR-0007). A client that
+cannot carry a bearer token cannot reach this server, and a start that still sets
 `TN_MCP_AUTH=public` or `TN_MCP_PUBLIC_ACK` is refused with a message that says so.
 
-## Approval guidance
+## Approval
+
 Avoid broad approval fatigue by keeping sensitive actions out of the default tool set.

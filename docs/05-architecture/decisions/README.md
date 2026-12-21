@@ -1,23 +1,47 @@
 # Architecture decision records
 
-An architecture decision record (ADR) states one significant choice: the problem, the options with what each gains and costs, the proposed choice and its consequences, the accountable owner, and the observable conditions under which the choice should be reviewed. The records in this directory were written by the architecture audit of 2026-12-12. Each covers a choice that shapes interfaces, data contracts, security boundaries, query semantics, data governance or long-term maintainability, and that the audit's question records found undecided, conflicting, or decided only implicitly by code. They are grouped by decision, not by question: one record settles several questions. The audit itself was removed from the tree on 2026-12-19 (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`); its question ids (Qnnn) and its risk, code-review and debt ids, cited in these records, are kept as text.
+This directory holds the architecture decision records (ADRs) of the repository. Use it to
+find which record settled a question, what its status is, and which questions are still open.
+An ADR states one significant choice: the problem, the options with what each gains and costs,
+the proposed choice and its consequences, the accountable owner, and the observable conditions
+under which the choice should be reviewed.
 
-**Records ADR-0001 to ADR-0013 were decided on 2026-12-13.** The repository owner delegated the decisions that day to the AI agent working on this repository, and can reverse any of them. ADR-0014 and ADR-0015 were written and decided on 2026-12-19, after the audit: ADR-0014 on the owner's request for an MCP App, ADR-0015 on the owner's instruction of 2026-12-13 to decide such questions. Each record keeps the audit's proposal as it was written and adds a `## Decision` section that states what was taken, option by option. Two statuses are used. `ACCEPTED`: every point of the record is decided. `ACCEPTED IN PART`: the points are decided except those the Decision section lists as open, each with what it waits for: a measurement that does not exist yet, or a question only a qualified lawyer can answer. No record draws a legal conclusion: [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md) and [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md) decide the engineering posture only, and the legal questions stay open in issues #118 and #146. A record that was only proposed has status `PROPOSED`; none is left in that state. The Owner column names the role the audit expected to decide; the Status column says what was decided.
+The architecture audit of 2026-12-12 wrote the records. Each covers a choice that shapes
+interfaces, data contracts, security boundaries, query semantics, data governance or long-term
+maintainability, and that the audit's question records found undecided, conflicting, or
+decided only implicitly by code. A record is grouped by decision, not by question, so one
+record settles several questions. The audit was removed from the tree on 2026-12-19 (see
+Removed documents in `docs/00-index/DOCS-INDEX.md`); its question ids (Qnnn) and its risk,
+code-review and debt ids, cited in these records, are kept as text.
 
-Owner roles used: Product Owner, Technical Lead, Data Steward, Security Owner, Commercial Owner, Legal Counsel.
+## Who decided, and what the statuses mean
 
-## How the repository already records decisions
+Records ADR-0001 to ADR-0013 were decided on 2026-12-13. The repository owner delegated the
+decisions that day to the AI agent working on this repository, and can reverse any of them.
+ADR-0014 and ADR-0015 were written and decided on 2026-12-19, after the audit: ADR-0014 on the
+owner's request for an MCP App, ADR-0015 on the owner's instruction of 2026-12-13 to decide
+such questions.
 
-These records do not replace the repository's existing conventions; they sit beside them, and an accepted record should be reflected back into the document that owns the subject.
+Each record keeps the audit's proposal as it was written and adds a `## Decision` section that
+states what was taken, option by option. Two statuses are in use:
 
-- Decisions stated in the programme documents: `docs/01-program/COMPATIBILITY.md` is the main decision log in practice. It holds the versioning policy, tables headed "Asked for | Decision" (for example the refusal to make portal hostnames configurable, in its "Fourteen variables the specs asked for and this family does not offer" section), and a ledger of tools built and not built, each with the measurement behind it. Other documents state closed decisions in prose: Streamable HTTP is the only remote transport and HTTP with server-sent events "is a closed decision, not a gap" (`docs/01-program/TRANSPORTS.md`, "HTTP+SSE is not implemented, and will not be"), and load is not tested "and that is a decision rather than an omission" (`docs/01-program/TESTING-STRATEGY.md`, "Load is not tested at all").
-- The architecture folder: `docs/05-architecture/` is described as the home of "repo-wide technical decisions too large for ARCHITECTURE.md" (`docs/00-index/DOCS-INDEX.md`, "Architecture"): crate inventory, boundaries, dependency rules and cache policy. There was no ADR directory and no ADR format before this audit.
-- Decisions guarded by tests: measurements that closed a build-or-refuse decision are re-run by `tests/conformance/tests/decisions_live.rs` (an ignored live suite), so a decision fails visibly when the number behind it changes; the golden files under `tests/conformance/golden/` pin the tool surface that the compatibility policy governs.
-- Rationale in module documentation: some decisions are argued where the code lives, for example why the remote edge has no OAuth (`crates/tn-mcp-remote/src/auth.rs`, "What this is not") and why per-client limits and multi-tenancy are absent (`crates/tn-mcp-remote/src/lib.rs`, "Not in scope").
-- Owner decisions: [`OWNER-ACTIONS.md`](../../01-program/OWNER-ACTIONS.md) lists what only the repository owner can do or decide. It replaced issue [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) on 2026-12-20, and its last section names the record that settled each item of #68 no longer waiting. The roadmap was [#67](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/67). [#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57) is the standing record of an option not taken (OAuth 2.1); it is closed, and the question it keeps is item OA-20 of that page.
-- The repository contract: `CLAUDE.md` sets file placement, evidence and conflict rules for the documentation itself.
+- `ACCEPTED`: every point of the record is decided.
+- `ACCEPTED IN PART`: the points are decided except those the Decision section lists as open,
+  each with what it waits for, either a measurement that does not exist yet or a question only
+  a qualified lawyer can answer.
 
-Each record below names the items of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) and the existing issues it overlaps, so that a decision is taken once and recorded in both places.
+A record that was only proposed has status `PROPOSED`; none is left in that state.
+
+No record draws a legal conclusion. [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md),
+[ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md) and
+[ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md) decide the engineering posture only,
+and the legal questions stay open in issues #118 and #146.
+
+In the table below, the Owner column names the role the audit expected to decide, and the
+Status column says what was decided. The owner roles are Product Owner, Technical Lead, Data
+Steward, Security Owner, Commercial Owner and Legal Counsel. Each record names the items of
+[#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) and the existing issues it
+overlaps, so that a decision is taken once and recorded in both places.
 
 ## Records
 
@@ -59,7 +83,7 @@ decided.
 
 ![ADR-0001, on what the product is, frames ADR-0002, ADR-0005 and ADR-0011. ADR-0003, on reference data, comes before the geography part of ADR-0002. The legal review in ADR-0004 and the posture in ADR-0013 come before any commercial model in ADR-0008 and any snapshot store in ADR-0010. ADR-0007, on caller identity, comes before entitlements or metering in ADR-0008. The deadline in ADR-0012 is an input to the failure semantics in ADR-0006.](../../assets/diagrams/decision-dependencies.svg)
 
-Some decisions should be taken before others:
+Some decisions come before others:
 
 - [ADR-0001](ADR-0001-product-boundary-and-operating-modes.md) (what the product is) frames [ADR-0002](ADR-0002-canonical-data-model-and-semantic-layer.md), [ADR-0005](ADR-0005-query-and-analytical-execution-model.md) and [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md).
 - [ADR-0003](ADR-0003-multilingual-text-and-tunisian-reference-data.md) (authority for reference data) comes before the geography part of [ADR-0002](ADR-0002-canonical-data-model-and-semantic-layer.md).
@@ -67,6 +91,45 @@ Some decisions should be taken before others:
 - [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) (caller identity) comes before entitlements or metering in [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md).
 - The deadline in [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md) is an input to the failure semantics in [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md).
 
+## Where else the repository records decisions
+
+A record does not replace the repository's other conventions, and an accepted record is
+reflected back into the document that owns the subject.
+
+- Programme documents. `docs/01-program/COMPATIBILITY.md` is the main decision log in practice.
+  It holds the versioning policy, tables headed "Asked for | Decision" (for example the refusal
+  to make portal hostnames configurable, in its "Fourteen variables the specs asked for and
+  this family does not offer" section), and a ledger of tools built and not built, each with
+  the measurement behind it. Other documents state closed decisions in prose. Streamable HTTP
+  is the only remote transport, and HTTP with server-sent events "is a closed decision, not a
+  gap" (`docs/01-program/TRANSPORTS.md`, "HTTP+SSE is not implemented, and will not be").
+  Load is not tested "and that is a decision rather than an omission"
+  (`docs/01-program/TESTING-STRATEGY.md`, "Load is not tested at all").
+- The architecture folder. `docs/05-architecture/` is described as the home of "repo-wide
+  technical decisions too large for ARCHITECTURE.md" (`docs/00-index/DOCS-INDEX.md`,
+  "Architecture"): crate inventory, boundaries, dependency rules and cache policy.
+- Tests. `tests/conformance/tests/decisions_live.rs`, an ignored live suite, re-runs the
+  measurements that closed a build-or-refuse decision, so a decision fails visibly when the
+  number behind it changes. The golden files under `tests/conformance/golden/` pin the tool
+  surface that the compatibility policy governs.
+- Module documentation. Some decisions are argued where the code lives, for example why the
+  remote edge has no OAuth (`crates/tn-mcp-remote/src/auth.rs`, "What this is not") and why
+  per-client limits and multi-tenancy are absent (`crates/tn-mcp-remote/src/lib.rs`, "Not in
+  scope").
+- Owner decisions. [`OWNER-ACTIONS.md`](../../01-program/OWNER-ACTIONS.md) lists what only the
+  repository owner can do or decide. It replaced issue
+  [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68) on 2026-12-20, and its last
+  section names the record that settled each item of #68 no longer waiting. The roadmap was
+  [#67](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/67).
+  [#57](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/57) is the standing record of an
+  option not taken (OAuth 2.1); it is closed, and the question it keeps is item OA-20 of that
+  page.
+- The repository contract. `CLAUDE.md` sets file placement, evidence and conflict rules for the
+  documentation itself.
+
 ## Questions and gaps not covered by a record
 
-Questions whose position the audit's records found decided and adequately implemented (for example the read-only rule, Q016) have no record here. Undecided items that are engineering, documentation or validation work rather than a choice between options are tracked as gaps on their questions, not as records.
+The audit's records found some questions already decided and adequately implemented, for
+example the read-only rule (Q016), so they have no record here. Undecided items that are
+engineering, documentation or validation work rather than a choice between options are tracked
+as gaps on their questions, not as records.

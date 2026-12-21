@@ -1,21 +1,33 @@
 # Release Guide
 
-How a release is cut, what it produces, and how someone verifies it.
+This guide is for the person who cuts a release. It says what a release contains, how it is
+built and checked, and how a user verifies a download.
 
-GitHub Actions does not run on this account (owner decision of 2026-12-13). A release is
-therefore built, checked and packaged on a maintainer's machine by
+GitHub Actions does not run on this account (owner decision of 2026-12-13). A maintainer
+builds, checks and packages a release on their own machine with
 [`scripts/release-local.sh`](../../scripts/release-local.sh), after the local gate
 ([`../06-runbooks/local-gate.md`](../06-runbooks/local-gate.md)) has passed on the exact
 commit. The runbook [`../06-runbooks/release-local.md`](../06-runbooks/release-local.md)
 holds the prerequisites, the command, what to check in its output, the publishing step and
-how to withdraw a release; where this guide and the runbook disagree, the runbook decides
+how to withdraw a release. Where this guide and the runbook disagree, the runbook decides
 ([precedence rule](../../CLAUDE.md#precedence-when-documents-disagree)).
 
-The first release, 1.0.0, was cut on 2026-12-18 this way, and so was every release since. The release workflow
-([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) and the tag workflow
-([`.github/workflows/tag.yml`](../../.github/workflows/tag.yml)) stay in the repository for a
-day when runners are available. They have never run and nothing here depends on them; see
-[The workflow route](#the-workflow-route-never-run).
+The first release, 1.0.0, was cut on 2026-12-18 this way, and so was every release since. The
+release workflow ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) and
+the tag workflow ([`.github/workflows/tag.yml`](../../.github/workflows/tag.yml)) stay in the
+repository for a day when runners are available. They have never run and nothing here depends
+on them; see [The workflow route](#the-workflow-route-never-run).
+
+## Contents
+
+- [Cutting a release](#cutting-a-release)
+- [What a release produces](#what-a-release-produces)
+- [Verifying a download](#verifying-a-download)
+- [The workflow route (never run)](#the-workflow-route-never-run)
+- [Versioning](#versioning)
+- [Distribution order](#distribution-order)
+- [Announcing](#announcing)
+- [The MCP Registry](#the-mcp-registry)
 
 ## Cutting a release
 
@@ -35,26 +47,32 @@ To exercise packaging alone, without a release, run the script for one target:
 ./scripts/package-release.sh "$(rustc -vV | sed -n 's/host: //p')" 0.0.0-test /tmp/dist
 ```
 
-Packaging that only ever runs inside a release is packaging whose first execution is also
-its first test, on the artifact users download. `package-release.sh` also calls
+Packaging that only runs inside a release gets its first test on the artifact users
+download, so run it alone first. `package-release.sh` also calls
 `scripts/readme-for-archive.sh` for the archive's `README.md`, so a README the generator
 cannot rewrite fails here rather than at the release. After editing the README's fenced
-sections, run `cargo test -p tn-conformance --test archive_readme`: that suite knows what the
+sections, run `cargo test -p tn-conformance --test archive_readme`, which checks what the
 fences are for.
 
 ## What a release produces
 
 What the local route produces for a version is listed, with what it does not produce, in
 [release-local.md](../06-runbooks/release-local.md#what-this-route-produces-and-what-it-does-not).
-In short: one archive per target that was built and smoke-tested on the release machine,
-`SHA256SUMS` with one `.sha256` per archive, a merged CycloneDX software bill of materials
-(`sbom/workspace.cdx.json`), the release notes and `release-manifest.txt`. Releases up to 1.7.0
-have one archive, Linux x86_64 (musl); 1.8.0 is the first with a Linux ARM archive as well. The route builds the Linux ARM archive when `cargo-zigbuild`
-and a zig are installed, and runs the programs under `qemu-user-static`; without them it says on
-the terminal and in the manifest that no ARM archive was built, and the run stays releasable
-([how to get the tools](../06-runbooks/release-local.md#the-linux-arm-archive)). macOS and Windows build from source. There are no build-provenance attestations and no
-container image. From 1.6.0 the local route also packs the four servers as MCP Bundles, one
-`.mcpb` file each, from the programs it has just smoke-tested ([BUNDLES.md](BUNDLES.md)).
+In short, the route produces:
+
+- one archive per target that was built and smoke-tested on the release machine;
+- `SHA256SUMS`, with one `.sha256` per archive;
+- a merged CycloneDX software bill of materials (`sbom/workspace.cdx.json`);
+- the release notes and `release-manifest.txt`.
+
+Releases up to 1.7.0 have one archive, Linux x86_64 (musl). 1.8.0 is the first with a Linux
+ARM archive as well. The route builds the Linux ARM archive when `cargo-zigbuild` and a zig
+are installed, and runs the programs under `qemu-user-static`. Without them it says on the
+terminal and in the manifest that no ARM archive was built, and the run stays releasable
+([how to get the tools](../06-runbooks/release-local.md#the-linux-arm-archive)). macOS and
+Windows build from source. There are no build-provenance attestations and no container image.
+From 1.6.0 the local route also packs the four servers as MCP Bundles, one `.mcpb` file each,
+from the programs it has just smoke-tested ([BUNDLES.md](BUNDLES.md)).
 
 | Artifact | Name | Route |
 |---|---|---|
@@ -70,34 +88,35 @@ The workflow builds `x86_64` and `aarch64` for Linux (musl) and macOS, and `x86_
 Windows. The local route builds the two Linux musl targets
 (`DEFAULT_TARGETS` in `release-local.sh`).
 
-**Linux builds are musl, not glibc.** A statically linked binary runs on whatever Linux the
-user has; a glibc build made on a newer machine refuses to start on anything older. It is
-also what lets the container image be `FROM scratch`.
+Linux builds use musl and link statically. A static binary runs on whatever Linux the user
+has, where a glibc build made on a newer machine refuses to start on an older one, and it lets
+the container image be `FROM scratch`.
 
 Each archive carries every server binary plus `LICENSE`, `THIRD-PARTY-NOTICES.txt` (the
-notices for the script inside the [table preview](TABLE-PREVIEW.md) page), `DEPLOYMENT.md`, the whole of
-`examples/`, and a `README.md` that `scripts/readme-for-archive.sh` generates from the
-repository copy rather than copies: the sections that only make sense with a checkout are
-dropped, the install section is replaced by one that says what the archive holds, the
-program list is computed from the tree rather than typed, and every archive filename is
-rewritten to the version being built. `tests/conformance/tests/archive_readme.rs` holds the
-generator to each of those.
+notices for the script inside the [table preview](TABLE-PREVIEW.md) page), `DEPLOYMENT.md`,
+the whole of `examples/`, and a `README.md`. `scripts/readme-for-archive.sh` generates that
+`README.md` from the repository copy instead of copying it: it drops the sections that only
+make sense with a checkout, replaces the install section with one that says what the archive
+holds, computes the program list from the tree, and rewrites every archive filename to the
+version being built. `tests/conformance/tests/archive_readme.rs` holds the generator to each
+of those.
 
 ### The container image
 
-The `Dockerfile` builds the remote-mode image from the binaries of a release. It is
-`FROM scratch` plus one file of trust anchors: the HTTP client verifies portal chains with
-the platform verifier, which reads the system locations, so the `Dockerfile` copies
+The `Dockerfile` builds the remote-mode image from the binaries of a release. The image is
+`FROM scratch` plus one file of trust anchors. The HTTP client verifies portal chains with the
+platform verifier, which reads the system locations, so the `Dockerfile` copies
 `/etc/ssl/certs/ca-certificates.crt` from a build stage (`alpine:3.22` with
 `ca-certificates`, Mozilla's roots) and sets `SSL_CERT_FILE` to it. The bundle is whatever
-that Alpine minor release packaged on the build day and ages with the image; it is refreshed
-by building a new image (or bumping the Alpine tag). Certificate verification is never
-relaxed. `scripts/smoke-image-trust.sh` checks that the bundle exists at that path, holds a
-real number of certificates and is named by `SSL_CERT_FILE`; it does not perform a TLS
-handshake, because the image has no client to run one. The workflow runs it before it pushes
-the image, and `release_image_has_a_trust_store_and_is_smoked_before_push` fails if the
-`Dockerfile` has no certificate source or the workflow's smoke step is missing or after the
-push. No image has been published.
+that Alpine minor release packaged on the build day and ages with the image. Building a new
+image, or bumping the Alpine tag, refreshes it. Certificate verification is never relaxed.
+
+`scripts/smoke-image-trust.sh` checks that the bundle exists at that path, holds a real number
+of certificates and is named by `SSL_CERT_FILE`. It does not perform a TLS handshake, because
+the image has no client to run one. The workflow runs it before it pushes the image.
+`release_image_has_a_trust_store_and_is_smoked_before_push` fails if the `Dockerfile` has no
+certificate source, or if the workflow's smoke step is missing or runs after the push. No
+image has been published.
 
 ## Verifying a download
 
@@ -106,58 +125,63 @@ sha256sum -c --ignore-missing SHA256SUMS      # Linux
 shasum -a 256 -c --ignore-missing SHA256SUMS  # macOS
 ```
 
-`--ignore-missing` lets the check pass when only one archive was downloaded: `SHA256SUMS`
+`--ignore-missing` lets the check pass when you downloaded only one archive: `SHA256SUMS`
 lists every archive of the release. The `shasum` line was run with `shasum` 6.04 on Linux on
 2026-12-19 and has not been run on a Mac.
 
-The checksum says the archive arrived intact. It does not say who built it. A release built
-by the workflow route also has build-provenance attestations, which say which workflow, from
-which commit, built an archive:
+The checksum shows that the archive arrived intact and says nothing about who built it. A
+release built by the workflow route also has build-provenance attestations, which say which
+workflow, from which commit, built an archive:
 
 ```sh
 gh attestation verify <archive> --repo aymenbelarbi/tn-gov-data-mcp
 ```
 
-A release from the local route has none, so that command fails on it; `release-manifest.txt`
-names the commit and the gate result instead. The software bill of materials describes the
-tree the archives were built from: `release-local.sh` generates it from the commit it builds,
-and in the workflow every job after `verify` checks out the ref that `verify` resolved
-(`every_release_checkout_uses_the_resolved_ref` fails if one omits it).
+A release from the local route has no attestation, so that command fails on it;
+`release-manifest.txt` names the commit and the gate result instead. The software bill of
+materials describes the tree the archives were built from. `release-local.sh` generates it
+from the commit it builds, and in the workflow every job after `verify` checks out the ref
+that `verify` resolved (`every_release_checkout_uses_the_resolved_ref` fails if one omits it).
 
 ## The workflow route (never run)
 
 Nothing in this section has been exercised: no runner has executed `tag.yml` or
-`release.yml`, so what is proven is that the guards hold and the YAML parses, not a real run.
-If runners are available, a dry run first is the way to find out whether the workflow still
-works: `workflow_dispatch` with `publish` left off takes a version and runs `verify`,
-`build` and `sbom` while skipping `publish` and `image`, which is the only way to exercise a
-release build without minting a release.
+`release.yml`. What is proven is that the guards hold and the YAML parses, not a real run.
+If runners are available, do a dry run first to find out whether the workflow still works.
+`workflow_dispatch` with `publish` left off takes a version and runs `verify`, `build` and
+`sbom` while skipping `publish` and `image`. It is the only way to exercise a release build
+without minting a release.
 
-**Tagging.** A tag is permanent the moment it exists: tags are never moved. `tag.yml`,
-dispatched with a version (no leading `v`), creates and pushes the tag with `GITHUB_TOKEN`.
-It refuses a version that does not match `Cargo.toml` and a tag that already exists. It does
-not start `release.yml`: GitHub does not run workflows for events that token creates. The
-next step is a manual dispatch, which the last step of `tag.yml` prints:
+### Tagging
+
+A tag is permanent the moment it exists: tags are never moved. `tag.yml`, dispatched with a
+version (no leading `v`), creates and pushes the tag with `GITHUB_TOKEN`. It refuses a
+version that does not match `Cargo.toml` and a tag that already exists. It does not start
+`release.yml`, because GitHub does not run workflows for events that token creates. The next
+step is a manual dispatch, which the last step of `tag.yml` prints:
 
 ```sh
 gh workflow run release.yml -f version=1.0.0 -f publish=true
 ```
 
-(`version` without the leading `v`.) A tag pushed by hand from a maintainer's machine is
-different: that push uses the maintainer's credentials and does start `release.yml`. The
-alternatives, a dispatch step at the end of `tag.yml` or tagging inside `release.yml`, are
-not implemented; if one is added, the conformance test `release_runbook_matches_the_tag_workflow`
-obliges this paragraph to change with it.
+`version` takes no leading `v`. A tag pushed by hand from a maintainer's machine behaves
+differently: that push uses the maintainer's credentials and does start `release.yml`. A
+dispatch step at the end of `tag.yml`, or tagging inside `release.yml`, are not implemented.
+If one is added, the conformance test `release_runbook_matches_the_tag_workflow` obliges this
+paragraph to change with it.
 
-**Publishing from a dispatch.** `workflow_dispatch` takes `publish`, off by default. Turned
-on, it resolves the ref to `v<version>` and checks that tag out, so what is verified, built,
-packaged and attested is the tag's tree and not whatever the default branch holds. If the tag
-does not exist the checkout fails, which is the existence check. The version, the tag name
-and the publish decision are resolved once, in `verify`, and every job downstream reads that
-answer; `tests/conformance/tests/release_tag.rs` fails if any job derives them elsewhere.
+### Publishing from a dispatch
 
-**Pushing a tag can be refused with HTTP 403** from some development environments. Measured
-on 2026-08-20 by trying it:
+`workflow_dispatch` takes `publish`, off by default. Turned on, it resolves the ref to
+`v<version>` and checks that tag out, so what is verified, built, packaged and attested is the
+tag's tree and not whatever the default branch holds. If the tag does not exist the checkout
+fails, which is the existence check. The version, the tag name and the publish decision are
+resolved once, in `verify`, and every job downstream reads that answer;
+`tests/conformance/tests/release_tag.rs` fails if any job derives them elsewhere.
+
+### Pushing a tag can be refused with HTTP 403
+
+Some development environments refuse a tag push. Measured on 2026-08-20 by trying it:
 
 | Operation | Result |
 |---|---|
@@ -167,16 +191,16 @@ on 2026-08-20 by trying it:
 | delete a ref | 403 |
 
 The same endpoint, method and credentials allow the first two and refuse the last two, so
-something reads the refspec in the request and refuses tag creates and ref deletes; that
+something reads the refspec in the request and refuses tag creates and ref deletes. That
 points at a tag-protection rule or a GitHub App permission, visible only in settings. Treat
-it as a deliberate guardrail on agent-created refs and do not route around it: push the tag
-from a machine with ordinary git access, as the runbook says. `git push --dry-run` is not
-evidence either way, because it never sends the request that carries the ref update.
+the refusal as a deliberate guardrail on agent-created refs and do not route around it: push
+the tag from a machine with ordinary git access, as the runbook says. `git push --dry-run`
+is no evidence either way, because it never sends the request that carries the ref update.
 
 ### Action versions
 
-The actions in `release.yml` were moved to their current major versions on 2026-12-19 from
-their release notes alone. No runner executed the workflow with them.
+The actions in `release.yml` were moved to their current major versions on 2026-12-19 on the
+strength of their release notes alone. No runner executed the workflow with them.
 
 | Action | From | To | What the release notes and the action's manifest say |
 |---|---|---|---|
@@ -189,16 +213,16 @@ their release notes alone. No runner executed the workflow with them.
 
 Two things are left for the first real run:
 
-- Check the attestations. `gh attestation verify` on one archive and on the image is the
-  proof that the two wrapper actions still sign what this guide says they sign.
+- Check the attestations. `gh attestation verify` on one archive and on the image proves that
+  the two wrapper actions still sign what this guide says they sign.
 - Move the SBOM attestation to `actions/attest`. The release notes say its inputs are
   compatible; that has not been tried here.
 
 ## Versioning
 
-Semantic, with the tool surface treated as the public API: a rename or a newly required
-input is breaking. The full table, including the awkward case of adding an enum variant, is
-in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md).
+Versions are semantic, and the tool surface is the public API: a rename or a newly required
+input is breaking. The full table, including the case of adding an enum variant, is in
+[`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md).
 
 Breaking changes need a migration note in `CHANGELOG.md` giving the old name, the new name
 and the argument mapping, and at least one minor release in which both work.
@@ -209,19 +233,19 @@ published release is 1.0.0.
 
 ## Distribution order
 
-1. Native binaries, first, because they make local stdio trivial and remove every
+1. Native binaries come first, because they make local stdio trivial and remove every
    runtime dependency.
-2. Building from source with a Rust toolchain, for platforms with no archive.
-3. OCI image, for remote mode. Not useful locally: a container between a desktop client
-   and its stdio server adds a process boundary for nothing. None is published yet.
-4. Homebrew and Winget, only if adoption justifies the maintenance. A package that lags
+2. Building from source with a Rust toolchain covers platforms with no archive.
+3. An OCI image serves remote mode. It is no use locally: a container between a desktop
+   client and its stdio server adds a process boundary and nothing else. None is published
+   yet.
+4. Homebrew and Winget come only if adoption justifies the maintenance. A package that lags
    two releases behind is worse than a download link.
 
 ## Announcing
 
-State support changes plainly: which protocol version, which platforms, and anything
-removed. A release that quietly drops a target is a release someone discovers by failing to
-upgrade.
+State support changes plainly when you announce a release: the protocol version, the platforms, and anything
+removed. A user finds a target that a release drops without saying so by failing to upgrade.
 
 ## The MCP Registry
 
