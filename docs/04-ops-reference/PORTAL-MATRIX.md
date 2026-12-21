@@ -16,7 +16,7 @@ carries the date it was measured; REVERIFY-2026-12-21 § 9 lists what was not re
 
 | MCP | Source type | Reachable | Datasets | DataStore | Stateful cache | Main risk | Default stance |
 |---|---|---|---|---|---|---|---|
-| MCP-01 data.gov.tn | CKAN 2.9.7 | Yes, TLS pin needed | 2,953 (2026-12-21) | 3.7% (2026-08-17) | Low | broken cert chain; file-heavy catalog | **Core server** |
+| MCP-01 data.gov.tn | CKAN 2.9.7 | Yes, TLS pin needed | 2,953 (2026-12-21) | 4.1% (2026-12-21) | Low | broken cert chain; file-heavy catalog | **Core server** |
 | MCP-02 agridata | CKAN 2.10.4 | Yes | 1,167 (2026-12-21) | 62% (2026-08) | Medium | resource-map drift | Reuse CKAN core |
 | MCP-03 INS | Prognoz POX/XML | Yes, **HTTP only**, from GitHub's runners through 2026-12-07. **On 2026-12-11 and again on 2026-12-21 every request made answered `IncorrectRequest` and the home page 403** from the development network; `/en/Api` answered 404 on 2026-12-21, and a run on GitHub's runners that evening got the same refusal, so INS changed its API or which networks it answers (REVERIFY-2026-12-21 § 2 and § 10) | 78 cubes (2026-08-01) | n/a | Medium | XML parsing; an unrecognised dimension id returns the whole 29 MB cube as `Success` | Separate adapter |
 | MCP-04 transport | CKAN (host corrected) | **No, TLS reset after ClientHello since 2026-10-12; last answered 2026-10-05** (#66, re-probed 2026-12-21) | 136 (2026-08-01) | partial | Medium | unreachable; malformed upstream tables | CKAN + local index; tools say there is no fallback |
@@ -49,8 +49,8 @@ The national catalog harvests the sector portals. `catalog.data.gov.tn` already 
 industrie, 232 openculture, 148 transport and 43 agridata datasets, which is why MCP-08 and
 MCP-10 can be parked without losing their content.
 
-DataStore coverage varies by an order of magnitude: 3.7% on the national catalog against
-62% on agridata. A tool checks each resource, not each portal, and degrades to file
+DataStore coverage varies by an order of magnitude: 4.1% on the national catalog (2026-12-21)
+against 62% on agridata (2026-08). A tool checks each resource, not each portal, and degrades to file
 reading or a download link.
 
 Openculture and INS serve no HTTPS at all. This is a documented constraint that operators

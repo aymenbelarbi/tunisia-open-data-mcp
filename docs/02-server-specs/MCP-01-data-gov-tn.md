@@ -16,7 +16,7 @@ original spec asked for, and the dated measurements behind each design choice.
 | Tools | Eleven, named in § 0.1 ([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)) |
 | Endpoints verified | 2026-08-01, see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) |
 | Scale | 2,953 datasets and 220 organizations (2026-12-21; 2,946 datasets on 2026-12-11 and 2,897 on 2026-08-17) |
-| DataStore coverage | 192 of 5,157 resources are `datastore_active`, 3.7%. The count covers every resource on the portal, enumerated 2026-08-17 |
+| DataStore coverage | 215 of 5,241 resources are `datastore_active`, 4.1%. The count covers every resource on the portal, enumerated 2026-12-21 |
 
 ![The assistant starts with list_portals when it does not know where to look, then finds a dataset with search_tunisian_open_data and reads its description with get_dataset_metadata. If the portal keeps the rows in its database, query_tabular_dataset filters them there. Usually it does not, and the resource is a file: read_tabular_resource downloads and reads a spreadsheet or CSV file, and read_pdf_resource reads a PDF that has a text layer. Every result carries the data, its source, the terms the source states and the caveats.](../assets/diagrams/tool-sequence.svg)
 
@@ -48,7 +48,7 @@ table that are built, and those in the second table. The golden list is
 | `searchdatasets` | `search_tunisian_open_data` | Free text over French and Arabic, plus portal, organization, theme, tags, format, spatial and temporal filters; a search that finds nothing names the other language to try |
 | `getdatasetdetails` | `get_dataset_metadata` | Each resource carries an `access` sentence naming the tool to use next |
 | `getresourceschema` | `get_resource_schema` | Reports "no schema" as a normal outcome, not an error; carries the portal's own column `label` and `notes` when it supplies them |
-| `queryresourcerows` | `query_tabular_dataset` | DataStore; reached 3.7% of resources on 2026-08-17 |
+| `queryresourcerows` | `query_tabular_dataset` | DataStore; reached 4.1% of resources on 2026-12-21 |
 | `readtabularresource` | `read_tabular_resource` | XLSX, XLS and CSV; reaches most of the rest; says when it guessed a separator or character set, cut cells, or found a number or date it cannot read one way |
 | `listthemes` | `list_themes` | Backed by `group_list`, never `national_theme` |
 | none | `list_portals` | Not in the spec. Added because a model needs to know which portals answered before it chooses one |
@@ -239,8 +239,8 @@ higher-level structs only where the schema is stable and known.
 
 ### DataStore coverage is sparse
 
-192 of 5,157 resources (3.7%) are `datastore_active`. The count covers every resource on the
-portal, enumerated on 2026-08-17, and is not a sample. A tool must check each resource and
+215 of 5,241 resources (4.1%) are `datastore_active`. The count covers every resource on the
+portal, enumerated on 2026-12-21, and is not a sample. A tool must check each resource and
 degrade to a download link when the resource is not queryable. That is the common path,
 not an edge case.
 
@@ -257,7 +257,7 @@ These names are the design intent. § 0.1 gives the name each one ships under.
 - `searchdatasets`: free text plus organization, group, format, spatial and temporal filters
 - `getdatasetdetails`
 - `getresourceschema`
-- `queryresourcerows`: DataStore; reached 3.7% of resources on 2026-08-17
+- `queryresourcerows`: DataStore; reached 4.1% of resources on 2026-12-21
 - `readtabularresource`: downloads and parses XLSX, XLS and CSV; reaches the rest
 - `listorganizations` (220 organizations)
 - `listthemes`: backed by `group_list`, never `national_theme`

@@ -118,6 +118,15 @@ pub const LISTING_PAGE_AR: &str = "https://opendata.interieur.gov.tn/ar/datas/in
 /// deleting its data.
 pub const EXPECTED_DATASETS: usize = 210;
 
+/// The date of the last passing live count of [`EXPECTED_DATASETS`], as `YYYY-MM-DD`.
+///
+/// The server instructions and the description of `search_interior_datasets` quote the total
+/// "when counted on" this date, and the README row for the interior portal carries it.
+/// `interieur_live` is the count; the unit test `the_catalogue_size_in_prose_is_the_one_the_code_uses`
+/// and the conformance suite's `quoted_figures.rs` hold the prose to this value. The portal
+/// held 210 on 2026-08-17 and again on 2026-12-21, so only this date moved.
+pub const EXPECTED_DATASETS_COUNTED: &str = "2026-12-21";
+
 /// Rows the portal puts on one listing page.
 pub const ROWS_PER_PAGE: usize = 10;
 

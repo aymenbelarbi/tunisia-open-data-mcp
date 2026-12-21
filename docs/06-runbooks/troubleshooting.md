@@ -120,7 +120,7 @@ or removed while it ran: restart the server.
 |---|---|---|
 | A search returns nothing for an obvious term | Titles are in French and Arabic, and the search matches words, not meanings | Use the French or Arabic term (`sites archéologiques`, not `archaeological sites`). On 2026-12-11, `water` found 0 datasets, `eau` 128 and `مياه` 43 |
 | A search fails with "web firewall blocked this request (attack id …)" | The national catalog's web firewall refused the request for what it contained; the portal is up. Several quoted values joined by OR have tripped it | Search with fewer or simpler values, one at a time. The same request is refused again, so the tool does not retry it |
-| `query_tabular_dataset` says the resource is not queryable | Normal: 3.7% of the national catalog's resources are in the DataStore (2026-08-17) | Use `read_tabular_resource` on the same `resource_id` |
+| `query_tabular_dataset` says the resource is not queryable | Normal: 4.1% of the national catalog's resources are in the DataStore (2026-12-21) | Use `read_tabular_resource` on the same `resource_id` |
 | A file read fails with "a redirect that leads nowhere" (`upstream_rejected`) | The portal answered the download with a redirect loop, or with a redirect that names no target. Such an answer is an error, never read as the file | Retrying gives the same answer. Try another resource of the same dataset, or read the dataset's metadata for a direct link |
 | A PDF resource cannot be read | It is a scan: a photograph of a page, with no text layer. `read_pdf_resource` refuses it | None: reading it needs OCR, which is not implemented. 23 of 35 sampled national-catalog PDFs had a text layer on 2026-12-07, so try another resource |
 | A PDF is refused before it is read, as `budget_exceeded` or as encrypted | A property of the file: its streams would expand past 256 MB, its objects would take more than 1 GiB once parsed, something in it would recurse without end, a font's character map writes more than 512 bytes of text for one code, or it is encrypted and has a cross-reference or object stream | Open it from the download URL in the error. Retrying gives the same answer. The same refusal for a spreadsheet or PDF (over the size limit, over its parse budget, unsupported) is remembered for 60 seconds, so a repeat call within the minute is answered at once without downloading the file again; a file the portal has just fixed can stay refused until the minute ends |
@@ -351,8 +351,8 @@ with `"success": true`, so a 500 today is a portal problem worth reporting.
 
 ### "Resource is not queryable"
 
-This is the majority case. Only 3.7% of national-catalog resources were `datastore_active` on
-2026-08-17, against 62% of an agridata sample taken in 2026-08 (284 of 455). The correct behaviour is to return the
+This is the majority case. Only 4.1% of national-catalog resources were `datastore_active` on
+2026-12-21, against 62% of an agridata sample taken in 2026-08 (284 of 455). The correct behaviour is to return the
 download link and point at `read_tabular_resource`.
 
 If the tool returns an error in place of that structured response, the degradation path has

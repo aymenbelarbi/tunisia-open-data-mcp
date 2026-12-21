@@ -1908,7 +1908,7 @@
       "readOnlyHint": true,
       "title": "Query a tabular dataset"
     },
-    "description": "Query rows from a resource loaded into CKAN's DataStore, with exact-match column filters, full-text search, field selection and paging. When the resource has no DataStore entry — the common case: 3.7% of the national catalog did on 2026-08-17 — this returns a successful result saying so, with the download URL and the name of the tool that can read the file, rather than an error. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Query rows from a resource loaded into CKAN's DataStore, with exact-match column filters, full-text search, field selection and paging. When the resource has no DataStore entry — the common case: 4.1% of the national catalog did on 2026-12-21 — this returns a successful result saying so, with the download URL and the name of the tool that can read the file, rather than an error. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

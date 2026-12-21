@@ -21,7 +21,9 @@
 
 use tn_conformance::{bash, bsd_tools_path, posix_path, root};
 
-/// One line of each shape the live suites and the error types print with a host in it.
+/// One line of each shape the live suites and the error types print with a host in it,
+/// including the skip lines of `live_ckan.rs`, `live_tls.rs` and `observations_live.rs`
+/// (#491): the three suites that skip when a portal does not answer.
 const LOG: &str = "\
 test culture_live ... ok
   Fetched from www.openculture.gov.tn over plain HTTP; that portal serves no HTTPS, so the content was not authenticated in transit.
@@ -31,6 +33,10 @@ catalogue-data.transport.tn: transport failure contacting catalogue-data.transpo
 response from catalog.data.gov.tn exceeded the 52428800 byte cap
 page from www.environnement.gov.tn was not valid UTF-8
 transport failure contacting catalogue-data.transport.tn after 5 attempt(s)
+transport did not answer (transport failure contacting catalogue-data.transport.tn after 5 attempt(s)); skipping rather than failing
+catalog.data.gov.tn did not answer (transport failure contacting catalog.data.gov.tn after 5 attempt(s)); skipping rather than failing
+dataportal.ins.tn did not answer (transport failure contacting dataportal.ins.tn after 5 attempt(s)); skipping rather than failing
+dataportal.ins.tn answered GetStructure with IncorrectRequest; skipping rather than failing
 ";
 
 fn unreachable(log: &str, path: Option<&std::ffi::OsStr>) -> Vec<String> {
@@ -68,15 +74,51 @@ fn unreachable(log: &str, path: Option<&std::ffi::OsStr>) -> Vec<String> {
 fn only_a_transport_failure_makes_a_host_unreachable() {
     assert_eq!(
         unreachable(LOG, None),
-        vec!["catalogue-data.transport.tn".to_owned()],
-        "the plain-HTTP success caveat, an oversized response and a non-UTF-8 page all \
-         mean the host answered"
+        vec![
+            "catalog.data.gov.tn".to_owned(),
+            "catalogue-data.transport.tn".to_owned(),
+            "dataportal.ins.tn".to_owned()
+        ],
+        "the plain-HTTP success caveat, an oversized response, a non-UTF-8 page and an INS \
+         `IncorrectRequest` all mean the host answered; each skip line of a host that did \
+         not answer carries the client's own `transport failure contacting` wording"
     );
     if let Some(path) = bsd_tools_path() {
         assert_eq!(
             unreachable(LOG, Some(&path)),
-            vec!["catalogue-data.transport.tn".to_owned()],
+            vec![
+                "catalog.data.gov.tn".to_owned(),
+                "catalogue-data.transport.tn".to_owned(),
+                "dataportal.ins.tn".to_owned()
+            ],
             "same answer under the BSD tools macOS ships"
+        );
+    }
+}
+
+/// A skip because the portal answered `IncorrectRequest` names the host and is not an outage:
+/// the portal did answer (#491).
+#[test]
+fn an_incorrect_request_skip_is_not_an_outage() {
+    let skipped = "dataportal.ins.tn answered GetStructure with IncorrectRequest; skipping rather than failing\n";
+    assert!(unreachable(skipped, None).is_empty());
+}
+
+/// The three suites print their skip lines in the form the script counts, and not by
+/// printing an error value of their own (#491).
+#[test]
+fn the_live_suites_print_the_clients_own_wording_when_a_portal_does_not_answer() {
+    for support in [
+        "crates/tn-http/tests/support/unpinned_verdict.rs",
+        "crates/tn-ckan-client/tests/support/no_answer.rs",
+        "crates/tn-ins-client/tests/support/no_answer.rs",
+    ] {
+        let source = std::fs::read_to_string(root().join(support)).expect(support);
+        assert!(
+            source.contains("did not answer ({error}); skipping rather than failing"),
+            "{support} no longer prints the skip line `drift-unreachable.sh` reads: the \
+             client's Display, `transport failure contacting <host> after N attempt(s)`, \
+             inside `<host> did not answer (...)`"
         );
     }
 }

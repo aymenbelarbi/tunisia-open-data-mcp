@@ -111,9 +111,9 @@ impl Capabilities {
 
     /// Whether row-level queries are possible at all on this portal.
     ///
-    /// Even when true, coverage is a **per-resource** question: 192 of 5,157
-    /// resources on data.gov.tn are `datastore_active` against 284 of 455 on agridata.
-    /// Always check the resource, never just the portal.
+    /// Even when true, coverage is a **per-resource** question: 215 of 5,241
+    /// resources on data.gov.tn were `datastore_active` on 2026-12-21, against 284 of 455 on
+    /// agridata. Always check the resource, never just the portal.
     #[must_use]
     pub fn supports_row_queries(&self) -> bool {
         self.datastore

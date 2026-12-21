@@ -35,12 +35,22 @@
 //! whatever else is between you and it.
 
 #![cfg(feature = "live-tests")]
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::print_stdout
+)]
 
 use std::time::Duration;
 
 use tn_http::{HostAllowlist, HttpError, PortalClient, PortalClientConfig, TlsProfile};
 use url::Url;
+
+// The decision about the control's answer, shared with `unpinned_verdict.rs`, which holds
+// it to real error values in the ordinary test run.
+#[path = "support/unpinned_verdict.rs"]
+mod unpinned_verdict;
 
 fn config() -> PortalClientConfig {
     PortalClientConfig {
@@ -107,23 +117,13 @@ async fn without_the_pin_the_broken_chain_is_rejected() {
     let url = Url::parse("https://catalog.data.gov.tn/api/3/action/status_show").unwrap();
     let result: Result<serde_json::Value, HttpError> = client.get_json(&url).await;
 
-    match result {
-        // `UnknownIssuer` — not merely "something failed". Before
-        // `CertificateRejected` existed this arm could only assert
-        // `Transport`, which a DNS outage or a reset would also satisfy: the
-        // control would have passed on a day the portal was simply down, and
-        // reported that the pin was still needed without having tested it.
-        Err(HttpError::CertificateRejected { detail, .. }) => assert!(
-            detail.contains("UnknownIssuer"),
-            "the chain should fail because the intermediate is missing, not for some \
-             other reason: {detail}"
-        ),
-        Err(other) => panic!("expected the certificate to be refused, got: {other}"),
-        Ok(_) => panic!(
-            "catalog.data.gov.tn verified WITHOUT the pinned intermediate. \
-             The portal appears to have fixed its chain — retire TlsProfile::Pinned and \
-             update docs/07-reference/RECON-2026-08.md §2.2."
-        ),
+    // The control is a verdict about the pin only when the portal answered. When it did
+    // not, the test prints the skip line the drift report counts and returns; a
+    // certificate that verifies, or a refusal for another reason, still fails.
+    match unpinned_verdict::verdict(&result) {
+        unpinned_verdict::Verdict::Rejected => {}
+        unpinned_verdict::Verdict::DidNotAnswer(line) => println!("{line}"),
+        unpinned_verdict::Verdict::Differs(message) => panic!("{message}"),
     }
 }
 

@@ -67,7 +67,7 @@ Which clients have been tested, and what each needs, is in
 
 CKAN, the software behind four of the portals, has a "DataStore" that makes a resource's
 rows queryable like a database table. Most Tunisian resources are not in it: on the national
-catalog, 192 of 5,157 resources were (3.7%, every resource counted on 2026-08-17). The rest
+catalog, 215 of 5,241 resources were (4.1%, every resource counted on 2026-12-21). The rest
 are files, mostly XLSX, CSV, XLS and PDF. The breakdown is in
 [`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md#most-of-the-national-catalog-is-not-row-queryable).
 

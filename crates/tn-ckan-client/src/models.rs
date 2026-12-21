@@ -211,8 +211,8 @@ pub struct Package {
 impl Package {
     /// Resources that can be queried row-by-row through the DataStore.
     ///
-    /// Usually a minority: 192 of the national catalog's 5,157 resources — 3.7% —
-    /// on a full enumeration, 2026-08-17.
+    /// Usually a minority: 215 of the national catalog's 5,241 resources (4.1%)
+    /// on a full enumeration, 2026-12-21.
     pub fn datastore_resources(&self) -> impl Iterator<Item = &Resource> {
         self.resources.iter().filter(|r| r.datastore_active)
     }
