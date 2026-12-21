@@ -6,6 +6,12 @@ paragraphs; that text is in this file's history: `git show 9c06582:CHANGELOG.md`
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.10.0 — 2026-12-21
+
+Version 1.10.0 answers `tools/list` from a list built once per process. On the build machine that took `tn-opendata-mcp` from 204 to 1,338 requests per second on one HTTP connection and from 45 to 2,808 on eight, and put it ahead of a reference server on the official Python SDK, which 1.9.0 trailed on that request. The official Python and TypeScript SDK clients and Claude Code were run against the programs for the first time, and what they found is fixed here: output schemas no longer carry Rust number formats, a refused argument is explained in plain words, and the descriptions say which tool to pick. No field is removed or retyped.
+
 ### Added
 
 - `tests/sdk-interop/run.sh` runs the official Python and TypeScript SDK clients against the built programs with no network. The run of 2026-12-21 made 1,368 checks and none failed: `docs/07-reference/SECOND-CLIENT-RUN.md` (#475).

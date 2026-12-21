@@ -892,9 +892,9 @@ def do_all(a):
     quick = a.quick
     res = {"machine": machine_info(), "args": {k: v for k, v in vars(a).items() if k != "func"}}
     res["program_versions"] = program_versions(a.programs, home)
-    for n, v in res["program_versions"].items():
-        if not v.endswith("1.9.0"):
-            log("WARNING: %s reports %r" % (n, v))
+    versions = sorted({(v.split() or [v])[-1] for v in res["program_versions"].values()})
+    if len(versions) != 1:
+        log("WARNING: the programs report more than one version: %r" % (versions,))
     cap_path = os.path.join(a.out, "capture.json")
     cap = do_capture(a.programs, home, cap_path, log)
     res["capture_stable"] = cap["stable"]
