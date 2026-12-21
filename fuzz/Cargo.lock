@@ -2390,7 +2390,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tn-cache"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2414,7 +2414,7 @@ dependencies = [
 
 [[package]]
 name = "tn-html-crawl"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "rmcp",
  "schemars",
@@ -2435,7 +2435,7 @@ dependencies = [
 
 [[package]]
 name = "tn-http"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "futures",
  "governor",
@@ -2455,7 +2455,7 @@ dependencies = [
 
 [[package]]
 name = "tn-ins-client"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "futures",
  "quick-xml",
@@ -2477,7 +2477,7 @@ dependencies = [
 
 [[package]]
 name = "tn-mcp-common"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "futures",
  "rmcp",
@@ -2493,7 +2493,7 @@ dependencies = [
 
 [[package]]
 name = "tn-mcp-security"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "serde_json",
  "thiserror",
@@ -2502,7 +2502,7 @@ dependencies = [
 
 [[package]]
 name = "tn-observability"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2514,7 +2514,7 @@ dependencies = [
 
 [[package]]
 name = "tn-tabular"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "calamine",
  "cfb",

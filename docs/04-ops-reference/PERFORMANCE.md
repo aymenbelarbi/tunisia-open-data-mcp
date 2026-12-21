@@ -7,8 +7,25 @@ rest and are each under 17.2 MB on disk. The heaviest parse allowed, a 29 MB CSV
 takes about 1.5 s and 300 MiB. Each figure below has its date, machine, build profile, method and
 budget, and names the test that holds the budget.
 
-What this page does not measure is the portals' own network latency: see
+The page answers how fast and how large a call is on recorded portal answers, how that was
+measured, and which test enforces each budget. It leaves the byte size of each tool's answer to
+[RESPONSE-SIZES.md](RESPONSE-SIZES.md). The portals' own network latency is not measured: see
 [What a user sees from a slow portal](#what-a-user-sees-from-a-slow-portal).
+
+## Contents
+
+- [Machine and method](#machine-and-method)
+- [The release programs: size, start-up, tool list, memory](#the-release-programs-size-start-up-tool-list-memory)
+- [A tool call, cold and from the cache](#a-tool-call-cold-and-from-the-cache)
+- [Parse throughput of the file readers](#parse-throughput-of-the-file-readers)
+- [Peak memory](#peak-memory)
+- [INS indicator search and key lookup](#ins-indicator-search-and-key-lookup)
+- [Changes made on 2026-12-19, with their before and after figures](#changes-made-on-2026-12-19-with-their-before-and-after-figures)
+- [What was examined and left as it is](#what-was-examined-and-left-as-it-is)
+- [Budgets and the tests that hold them](#budgets-and-the-tests-that-hold-them)
+- [What a user sees from a slow portal](#what-a-user-sees-from-a-slow-portal)
+- [Tools the harness cannot drive](#tools-the-harness-cannot-drive)
+- [Running the harness](#running-the-harness)
 
 ## Machine and method
 
@@ -63,13 +80,16 @@ Each case runs on a fresh server and portal ("cold"), then again on the same ser
 framing. Requests and bytes are counted by the local portal. The full document, both transports
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`.
 
-On 2026-12-20 the counts in that file and in the debug baseline were replaced for #257, whose
-script labels and caveat add bytes: the six handshake `tools_list_bytes`, and the
-`response_bytes` of the CKAN search and dataset metadata cases and of the workflow built from
-them. The new counts are those a run on the merged tree measured. Every time, CPU and memory
-figure is still the 2026-12-19 measurement.
+Two later changes replaced counts in that file and in the debug baseline. Every time, CPU and
+memory figure is still the 2026-12-19 measurement.
 
-On 2026-12-21 the counts were replaced again for #358 and #184: the six handshake `tools_list_bytes` rose by 720 (the value-state counts on three tools), and the `response_bytes` of `get_ins_observations` rose by 310 and of `read_environment_inventory` by 136 (the `field_classes` declarations), in both transports and in the two workflows built from them.
+- On 2026-12-20, for #257, whose script labels and caveat add bytes: the six handshake
+  `tools_list_bytes`, and the `response_bytes` of the CKAN search and dataset metadata cases and
+  of the workflow built from them. The new counts are those a run on the merged tree measured.
+- On 2026-12-21, for #358 and #184: the six handshake `tools_list_bytes` rose by 720 (the
+  value-state counts on three tools), and the `response_bytes` of `get_ins_observations` rose by
+  310 and of `read_environment_inventory` by 136 (the `field_classes` declarations), in both
+  transports and in the two workflows built from them.
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
@@ -89,13 +109,18 @@ On 2026-12-21 the counts were replaced again for #358 and #184: the six handshak
 
 The CKAN tools cache nothing, so a repeat makes its request again; the statistics, environment
 and interior tools answer a repeat from the cache with no request, except `get_ins_observations`,
-which asks again for the observations. Over Streamable HTTP through the hosted edge a call costs
-up to about 7 ms more at the median on loopback. Eight identical calls at once share one request
-for `describe_ins_cube` and two for `read_environment_inventory`; `search_tunisian_open_data`
-makes eight. Parsing dominates the slowest call: one cold `get_administrative_divisions` spent
-73 ms in its parse stage (four HTML pages on several threads, summed) against 8 ms fetching them.
-Its repeat makes no request but still takes 33 ms, and `get_interior_dataset`'s 14 ms, because the
-cache holds the pages and each call parses them again.
+which asks again for the observations.
+
+Over Streamable HTTP through the hosted edge a call costs up to about 7 ms more at the median on
+loopback.
+
+Eight identical calls at once share one request for `describe_ins_cube` and two for
+`read_environment_inventory`; `search_tunisian_open_data` makes eight.
+
+Parsing dominates the slowest call: one cold `get_administrative_divisions` spent 73 ms in its
+parse stage (four HTML pages on several threads, summed) against 8 ms fetching them. Its repeat
+makes no request but still takes 33 ms, and `get_interior_dataset`'s 14 ms, because the cache
+holds the pages and each call parses them again.
 
 ## Parse throughput of the file readers
 
@@ -174,9 +199,9 @@ text fold that compares names makes one intermediate string instead of three.
 
 Share of a call: in the harness (table above) a cold `search_ins_indicators` spends about 4.2 ms
 parsing the 236 KB dimension, and a repeated call, which is this scan over the cached recorded
-dimension, answers in 1.5 ms at the median; against the statistics portal, whose requests are allowed 180 seconds per attempt, the
-8.5 ms scan is not a material share. The coordinate walk was: 640 ms of one worker's time per
-large answer, without yielding.
+dimension, answers in 1.5 ms at the median. Against the statistics portal, whose requests are
+allowed 180 seconds per attempt, the 8.5 ms scan is not a material share. The coordinate walk
+was: 640 ms of one worker's time per large answer, without yielding.
 
 Guard: `naming_coordinates_does_not_grow_with_the_dimension` in
 `crates/tn-ins-client/tests/lookup_cost.rs` names 20,000 coordinates on a 736-element and on a
@@ -280,7 +305,7 @@ The name and distance filtering of the `find_*` tools, which scan a whole resour
 therefore not in the baseline; the INS indicator search over the largest recorded dimension is
 (`search_ins_indicators`, whose repeated call, a scan of the cached dimension, takes a couple of
 milliseconds in a release build). Live latency to the portals is a separate, manual, opt-in
-characterisation and is not covered.
+characterisation and is not covered here.
 
 ## Running the harness
 

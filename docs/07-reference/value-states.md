@@ -1,10 +1,13 @@
 # Value states: what a source writes when there is no value
 
-ADR-0002 item 8 gives a value that is not ordinary one of five states, in a `value_state` field beside
-the raw text. An ordinary value carries no state. This page says which states exist, which the code
-emits, and for each source family which states a recorded fixture shows. A state no fixture shows is
+This page answers what a missing, empty or unknown value looks like in each source family. A
+value that is not ordinary carries one of five states in a `value_state` field beside its raw
+text ([ADR-0002](../05-architecture/decisions/ADR-0002-canonical-data-model-and-semantic-layer.md)
+item 8); an ordinary value carries none. The page lists the states, says which the code emits,
+and shows for each source family which states a recorded fixture demonstrates. A state no fixture shows is
 `not observed` for that family: it is not assumed from another family or from the portal's
-documentation.
+documentation. How numbers, dates and units are represented is left to
+[value-conventions.md](value-conventions.md).
 
 | State | Meaning | Emitted by the code |
 |---|---|---|

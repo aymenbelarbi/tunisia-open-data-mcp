@@ -6,6 +6,16 @@ paragraphs; that text is in this file's history: `git show 9c06582:CHANGELOG.md`
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.9.0 — 2026-12-21
+
+A minor version: results say more about the values they carry, a text cut at its limit says so, and the documentation is rewritten for its readers. No tool was renamed or removed, and no output field was removed or retyped.
+
+What may need a change on your side: a text cut at its limit now ends in ` [… truncated]`. The marker is counted inside the limit, so the string is never longer than before and the kept text is at least 14 characters shorter. The Unicode line and paragraph separators (U+2028 and U+2029) arrive as a newline in results and are dropped from identifiers (#319).
+
+What results gain: the tabular tools count, per column, the returned cells that are missing, empty or an unexplained marker, and the climate tool returns the same counts by field (#358). `field_classes` declares more of the fields this product computes, converts or joins (#184). Both are additions.
+
 ### Added
 
 - `query_tabular_dataset` and `read_tabular_resource` count, per column, the returned cells that are missing, empty or an unexplained marker (`value_states`), and `get_climate_observations` returns the same counts by field. No cell is tagged and the cells are unchanged (#358).
@@ -26,6 +36,7 @@ paragraphs; that text is in this file's history: `git show 9c06582:CHANGELOG.md`
 - Fifteen more diagrams, and a diagram on every page that explains a flow (#454).
 - `docs/02-server-specs/MCP-01-data-gov-tn.md` is rewritten in the layout of the other specifications, and `docs/05-architecture/repo-architecture.md` is corrected against the tree (#456).
 - The security model, the known limitations, the deployment, observability, release and standards references, the owner's page, the contributing guide and eleven smaller pages are rewritten for one reader each; an independent checker compared each with the version before (#456).
+- The compatibility policy, the tool reference, the performance page and the two value references are restructured: an opening that says what the page answers, a contents list, short table cells and a section for each long explanation. An independent checker compared each with the version before (#456).
 - The 1.8.0 release run of 2026-12-20, the first with a Linux ARM archive, is recorded in `docs/06-runbooks/release-local.md` (#395).
 
 ## v1.8.0 — 2026-12-20
