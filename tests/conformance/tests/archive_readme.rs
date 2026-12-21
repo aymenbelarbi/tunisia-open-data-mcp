@@ -104,7 +104,13 @@ fn no_document_says_this_repository_has_no_runners() {
         root.join("CONTRIBUTING.md"),
         root.join("docs/04-ops-reference/RELEASE.md"),
         root.join("docs/04-ops-reference/KNOWN-LIMITATIONS.md"),
+        root.join("docs/01-program/COMPATIBILITY.md"),
+        root.join("docs/01-program/OWNER-ACTIONS.md"),
     ];
+    // Every runbook: five of them said it on 2026-12-21, the day jobs started again (#497).
+    if let Ok(entries) = std::fs::read_dir(root.join("docs/06-runbooks")) {
+        files.extend(entries.filter_map(Result::ok).map(|e| e.path()));
+    }
     if let Ok(entries) = std::fs::read_dir(root.join(".github/workflows")) {
         files.extend(entries.filter_map(Result::ok).map(|e| e.path()));
     }
@@ -114,6 +120,13 @@ fn no_document_says_this_repository_has_no_runners() {
         "there are no runners",
         "no runner has been allocated",
         "needs an actions runner, and none",
+        "does not run on this account",
+        "not running on this account",
+        "actions stays off",
+        "until actions runs again",
+        "if github actions runs again",
+        "when runners are available",
+        "if runners are available",
     ];
     let mut found = Vec::new();
     for file in &files {

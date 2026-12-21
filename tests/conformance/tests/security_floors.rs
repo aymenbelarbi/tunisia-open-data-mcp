@@ -192,10 +192,12 @@ fn the_tree_holds_one_xml_parser() {
     );
 }
 
-/// The two PDF crates held on purpose are held in Dependabot's file too.
+/// The crates held on purpose are held in Dependabot's file too.
 ///
 /// Without the rule Dependabot proposes `lopdf` 0.48 and `weezl` 0.2 every week (it did, in
 /// #350 and #352), and merging either would break the build or model the wrong decoder.
+/// `sha2` is held with them (#496): a test-only dependency on the line `lopdf` 0.42 brings,
+/// where 0.11 would add a second copy of the digest crates (it was proposed in #495).
 /// Both Cargo entries need it: the fuzz workspace has its own lockfile.
 #[test]
 fn dependabot_holds_the_pdf_crates_the_compatibility_document_holds() {
@@ -210,7 +212,7 @@ fn dependabot_holds_the_pdf_crates_the_compatibility_document_holds() {
         2,
         "expected one Cargo entry for the workspace and one for fuzz/"
     );
-    let held = ["lopdf", "weezl"];
+    let held = ["lopdf", "weezl", "sha2"];
     let mut missing = Vec::new();
     for entry in cargo_entries {
         let directory = entry

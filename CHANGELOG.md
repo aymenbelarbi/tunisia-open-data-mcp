@@ -21,10 +21,15 @@ number each one carried before.
 - The publishing command in the release runbook carries `--verify-tag`, so a release page cannot create its tag on another commit when the tag was not pushed first (#490).
 - 2026-12-21: the drift suites ran once on GitHub's runners. INS refused them as it refuses the development network, so the documents no longer call the cause open: INS changed its API or which networks it answers. `REVERIFY-2026-12-21.md` § 10 records the run, and finding out what INS now expects is item OA-45 of the owner page (#490).
 - 2026-12-21: the servers and the living documents quote the national catalog's DataStore share from one constant, measured on 2026-12-21: 215 of 5,241 resources (4.1%). The interior total stays 210 and now carries the date 2026-12-21. The server instructions and the description of `query_tabular_dataset` carry the new share and its date; no tool, argument or type changed. The August resource total is refused outside the records that keep that count as evidence, and a test holds the living documents to the constant (#486).
+- The fuzz workspace's lockfile takes `zip` 9.10.0, the version the shipped lockfile already holds. Dependabot is told to hold `sha2` on the line `lopdf` 0.42 brings, so the tree keeps one copy of the digest crates, and the guard on held crates covers it (#496).
 
 ### Fixed
 
 - Six live tests no longer fail when a portal does not answer. Each prints its suite's skip line and returns, so the drift issue records the host, and a real difference still fails. The INS suite also skips when `GetStructure` answers `IncorrectRequest`, which the drift report does not count as an outage. The rule is one small function per suite, held to real error values by tests that need no network (#491).
+
+### Documentation
+
+- Nine documents no longer say whether GitHub starts jobs for this repository. They state the rule: the local gate is the verdict, and a run on GitHub is an additional signal. `after-pushing.md` records what happened by date, up to the jobs that started again on 2026-12-21, and owner item OA-21 says its steps now wait on the owner. The guard against stating runner availability covers the runbooks and the phrases removed (#497).
 
 ## v1.0.0 — 2026-12-21
 

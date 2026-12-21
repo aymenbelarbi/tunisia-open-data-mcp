@@ -1,10 +1,11 @@
 # After Pushing — the local gate is the verdict
 
 The verdict on a commit is the result of `./scripts/ci-local.sh` on that exact commit. This
-runbook is for a contributor who is about to push or has just pushed. GitHub Actions does not
-run on this account (owner decision of 2026-12-13), so there is no workflow run to read and
-nothing to wait for. A passing run on the previous commit is not a verdict, and neither is
-"the tests passed locally" for a subset of the steps.
+runbook is for a contributor who is about to push or has just pushed. GitHub Actions is not
+counted on (owner decision of 2026-12-13), so there is no workflow run to wait for. A run
+there, when GitHub starts one, is an additional signal
+([Reading a run on GitHub](#reading-a-run-on-github)). A passing run on the previous commit is
+not a verdict, and neither is "the tests passed locally" for a subset of the steps.
 
 The gate includes `cargo audit` and `cargo deny` because a subset once passed for a commit it
 did not cover. `pdf-extract` was added on 2026-08-03 and pulled in a crate carrying an
@@ -59,17 +60,18 @@ so the documented commands cannot drift from what is run.
 
 ## What a local run cannot see
 
-A run is a point in time. Advisories are published after a merge, and nothing here runs on a
-timer, so a lockfile that passed on Monday can fail on Friday with no commit in between. Run
+A run is a point in time. Advisories are published after a merge, and nothing local runs on a
+timer, so a lockfile that passed on Monday can fail on Friday with no commit in between. The
+scheduled Security scan covers that only in the weeks GitHub starts it. Run
 `./scripts/ci-local.sh --job audit` (and `--job deny`) by hand before a release and whenever a
-dependency changes. Portal changes are found the same way: the live suites in
-[`smoke-tests.md`](smoke-tests.md) are run by hand.
+dependency changes. Portal changes are found the same way: by the weekly drift workflow in the
+weeks it runs, and by the live suites in [`smoke-tests.md`](smoke-tests.md) run by hand.
 
-## If GitHub Actions runs again
+## Reading a run on GitHub
 
-Its verdict is an additional signal. A red local step is not overruled by a green run there.
-When a run exists for a commit, read it with `gh`. The calls use REST, so they work where
-GraphQL is refused:
+A run on GitHub is an additional signal. A red local step is not overruled by a green run
+there. When a run exists for a commit, read it with `gh`. The calls use REST, so they work
+where GraphQL is refused:
 
 ```sh
 sha=$(git rev-parse HEAD)
@@ -108,6 +110,14 @@ run was red on the merits on all three platforms and stayed red for two weeks. A
 2026-10-05 the weekly security scan failed on a real runner for seven weeks and nobody read
 it. On 2026-12-13 the owner decided not to count on Actions, and the local gate became the
 gate of record (#346).
+
+On 2026-12-12 every job of a pull request ended within seconds with no step executed, and
+GitHub's note on the job named failed payments or a spending limit. On 2026-12-21 at 15:05 UTC
+a scheduled Security scan still ended with no step executed. The repository became public that
+day, and jobs started again in the evening: CI, Docs check and Security scan passed on the
+pushes to `main`, the drift workflow ran once, and Dependabot opened two pull requests. The
+release workflow was disabled the same day, so that a pushed tag starts nothing
+([`RELEASE.md`](../04-ops-reference/RELEASE.md)).
 
 Which state holds today is a question with an answer in the Actions tab. Documents here do
 not state it, and `archive_readme.rs` fails if one starts to.

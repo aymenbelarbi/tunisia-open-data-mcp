@@ -6,8 +6,8 @@ Every version from 0.7.0 to 1.0.0 is built and checked on a maintainer's machine
 script. The script publishes nothing. The tag, the GitHub release and the upload are a
 separate step, taken by the owner ([Publishing](#publishing)).
 
-`release.yml` and `tag.yml` stay in the repository for a day when runners are available, but
-they are not the route of record (owner decision of 2026-12-13). The gate for ordinary
+`release.yml` and `tag.yml` stay in the repository for the day the owner moves releases to
+GitHub, but they are not the route of record (owner decision of 2026-12-13). The gate for ordinary
 changes is in [`local-gate.md`](local-gate.md); what a release contains and how a user
 verifies it is in [`RELEASE.md`](../04-ops-reference/RELEASE.md).
 
