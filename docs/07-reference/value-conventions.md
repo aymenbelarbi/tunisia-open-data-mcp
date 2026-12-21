@@ -1,12 +1,30 @@
 # Data semantics: result families, nulls, numbers, dates, time zone, units
 
-What the servers do with the numbers, nulls and dates they read, and what they leave exactly as the
-portal published it. Values are carried verbatim; where a normalised value exists it sits
-beside the raw one. Nothing here is a legal or statistical conclusion.
+This page answers, for a developer reading a result, how each tool represents numbers, nulls,
+dates and units: what the servers read, and what they leave exactly as the portal published it.
+Values are carried verbatim; where a normalised value exists it sits beside the raw one. Nothing
+here is a legal or statistical conclusion. The page leaves the states a missing value can take to
+[value-states.md](value-states.md), and each tool's arguments and result fields to
+[the tool reference](../04-ops-reference/TOOL-REFERENCE.md).
+
+## Contents
+
+- [One grammar for numbers and dates](#one-grammar-for-numbers-and-dates-tn_mcp_commonnumber-tn_mcp_commondate)
+- [Numbers in spreadsheet and CSV cells](#numbers-in-spreadsheet-and-csv-cells-tn-tabular)
+- [Climate readings](#climate-readings)
+- [Dates](#dates)
+- [Time zone](#time-zone)
+- [Units and currency](#units-and-currency)
+- [How to read the rest of this page](#how-to-read-the-rest-of-this-page)
+- [Result family, per tool](#result-family-per-tool)
+- [The families](#the-families)
+- [Field dictionary](#field-dictionary)
+- [What is done when a file is parsed, at call time, and never](#what-is-done-when-a-file-is-parsed-at-call-time-and-never)
+- [Not supported: per-client quotas, tenants and billing](#not-supported-per-client-quotas-tenants-and-billing)
 
 ## One grammar for numbers and dates (`tn_mcp_common::number`, `tn_mcp_common::date`)
 
-Since #314 one module decides whether text is a number, and one whether it is a date. Spreadsheet
+One module decides whether text is a number, and one whether it is a date. Spreadsheet
 cells (`Cell::as_f64`, column type inference), climate readings, INS values, place and
 Interior-capital coordinates and the Interior division counts all call it; no other place
 converts text to a number. A refusal has a name (`Reject`: `empty`, `ambiguous`, `percent`,
@@ -32,12 +50,11 @@ this reader accepts. A date is compared as an instant, and a bound covers its wh
 of `2019-02` runs to 2019-02-28 23:59:59 (29 in a leap year), `from` of `2019-02` starts on the
 first.
 
-The previous behaviour of each place, and what #314 changed, is in the changelog: INS values
-now read a comma decimal and grouped thousands (an ambiguous `1,234` and a percent cell keep
-their text with no value, and an exponent such as `1E3` is no longer read); Arabic-Indic digits
-now read as numbers, which can type a column of them `integer`; a coordinate with a comma
-decimal is read as a decimal whatever follows the comma; division counts accept grouped
-thousands.
+Four consequences follow from the shared grammar. INS values read a comma decimal and grouped
+thousands, while an ambiguous `1,234` and a percent cell keep their text with no value and an
+exponent such as `1E3` is not read. Arabic-Indic digits read as numbers, which can type a column
+of them `integer`. A coordinate with a comma decimal is read as a decimal whatever follows the
+comma. Division counts accept grouped thousands.
 
 ## Numbers in spreadsheet and CSV cells (`tn-tabular`)
 
@@ -135,8 +152,9 @@ the test that shows it. The statements describe the code as it is. Status is one
 Code and test cells are `file#symbol`, a function, type or constant defined in that file, so
 the citation does not drift with line numbers.
 `tests/conformance/tests/data_semantics.rs` fails when a tool has no row in the first table,
-when a family used there has no section, when a record dictionary names other fields than the tool's schema, when a cited symbol is not defined in its file, or when
-the statement on quotas, tenants and billing is missing.
+when a family used there has no section, when a record dictionary names other fields than the
+tool's schema, when a cited symbol is not defined in its file, or when the statement on quotas,
+tenants and billing is missing.
 
 ## Result family, per tool
 
@@ -187,11 +205,18 @@ the statement on quotas, tenants and billing is missing.
 | Topic | Statement | Status | Code | Test |
 |---|---|---|---|---|
 | Type model | A row is an object keyed by the DataStore column name; each column carries `datastore_type`, the portal's own word for its type. A cell is whatever JSON value the portal sent. | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows` | `crates/tn-ckan-server/src/server.rs#a_datastore_row_keeps_nulls_empty_strings_and_numbers_as_sent` |
-| Null and empty | A JSON null stays null and an empty string stays an empty string; the two are not merged. No cell carries a state. Each column of the returned rows with a null, a blank or an unexplained marker such as `n/a` carries `value_states`, a count of its returned cells in each state, and a column with none carries nothing (ADR-0002 item 8; see [value-states.md](value-states.md)). | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows`, `crates/tn-ckan-server/src/rows.rs#datastore_column_states` | `crates/tn-ckan-server/src/server.rs#a_datastore_row_keeps_nulls_empty_strings_and_numbers_as_sent`, `crates/tn-ckan-server/src/partial_answers.rs#query_rows_summarises_value_states_per_column_and_never_per_cell` |
+| Null and empty | A JSON null stays null and an empty string stays an empty string; the two are not merged. No cell carries a state; a column does, as a count ([detail](#datastore-rows-null-and-empty)). | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows`, `crates/tn-ckan-server/src/rows.rs#datastore_column_states` | `crates/tn-ckan-server/src/server.rs#a_datastore_row_keeps_nulls_empty_strings_and_numbers_as_sent`, `crates/tn-ckan-server/src/partial_answers.rs#query_rows_summarises_value_states_per_column_and_never_per_cell` |
 | Decimal and thousands | Nothing is read. A number the portal typed as a number is a number; `47,5` in a text column stays the text `47,5`. | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows` | `crates/tn-ckan-server/src/server.rs#a_datastore_row_keeps_nulls_empty_strings_and_numbers_as_sent` |
 | Precision and rounding | None applied: the digits the portal sent are the digits returned. | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows` | `crates/tn-ckan-server/src/server.rs#a_datastore_row_keeps_nulls_empty_strings_and_numbers_as_sent` |
 | Dates and periods | Returned as the portal typed them, text or timestamp; no format is parsed or converted and no time zone is assumed. | implemented | `crates/tn-ckan-server/src/rows.rs#query_rows` | untested |
 | Unit and scale | The DataStore states none. A unit written in a column name or a cell is the portal's; nothing is converted or scaled. | implemented | none | untested |
+
+#### DataStore rows: null and empty
+
+A JSON null stays null and an empty string stays an empty string; the two are not merged. No
+cell carries a state. Each column of the returned rows with a null, a blank or an unexplained
+marker such as `n/a` carries `value_states`, a count of its returned cells in each state, and a
+column with none carries nothing (ADR-0002 item 8; see [value-states.md](value-states.md)).
 
 ### `spreadsheet tables`
 
@@ -200,11 +225,17 @@ the statement on quotas, tenants and billing is missing.
 | Topic | Statement | Status | Code | Test |
 |---|---|---|---|---|
 | Type model | Each cell is null, an integer, a number, a boolean or text. Each column gets a type from its data, never from a declaration: `integer`, `float`, `boolean`, `text` or `empty` (`inferred_type`). | implemented | `crates/tn-tabular/src/table.rs#Cell`, `crates/tn-tabular/src/table.rs#infer_column_type` | `crates/tn-tabular/src/table.rs#column_types_are_inferred_from_data_not_declarations` |
-| Null and empty | A blank CSV cell and an empty workbook cell are null. A workbook text cell holding only spaces is returned as text and counts as empty when the column is typed. Each returned column with a blank cell or a marker such as `n/a` carries `value_states`, a count of its returned cells in each state; a blank cell is `empty` there (see [value-states.md](value-states.md)). | implemented | `crates/tn-tabular/src/parse.rs#parse_delimited`, `crates/tn-tabular/src/table.rs#is_null` | `crates/tn-tabular/src/table.rs#blank_text_counts_as_null`, `crates/tn-ckan-server/src/rows.rs#a_recorded_workbook_summarises_its_blank_cells_per_column_of_the_window` |
+| Null and empty | A blank CSV cell and an empty workbook cell are null. A workbook text cell holding only spaces is returned as text and counts as empty when the column is typed. Columns carry a count of their cells in each state ([detail](#spreadsheet-tables-null-and-empty)). | implemented | `crates/tn-tabular/src/parse.rs#parse_delimited`, `crates/tn-tabular/src/table.rs#is_null` | `crates/tn-tabular/src/table.rs#blank_text_counts_as_null`, `crates/tn-ckan-server/src/rows.rs#a_recorded_workbook_summarises_its_blank_cells_per_column_of_the_window` |
 | Decimal and thousands | One grammar for text cells: sign, digits, one `.` or `,` decimal, optional space, no-break space or narrow no-break space grouping in threes. `1 234,5` is 1234.5; `1,234`, `1,234,567` and `1.234,5` are ambiguous, stay text and are counted in a caveat; `NaN`, `1E3`, `12%` and `007` are text. See [Numbers in spreadsheet and CSV cells](#numbers-in-spreadsheet-and-csv-cells-tn-tabular). | implemented | `crates/tn-mcp-common/src/number.rs#read_number`, `crates/tn-tabular/src/table.rs#as_f64` | `crates/tn-mcp-common/src/number.rs#each_shape_has_one_outcome`, `crates/tn-tabular/src/table.rs#the_numeric_grammar_has_one_documented_outcome_per_shape`, `crates/tn-tabular/src/table.rs#a_column_of_codes_or_ambiguous_numbers_is_not_typed_as_numbers` |
 | Precision and rounding | A workbook double that an `i64` holds exactly is returned as an integer; any other is the parsed double. Nothing is rounded and the workbook's display format is not read. | implemented | `crates/tn-tabular/src/parse.rs#float_cell` | untested |
 | Dates and periods | A workbook date cell is ISO 8601 text (`2023-03-15`, with `T` and time when it has one); a date-formatted number outside what a date can be is `#INVALID_DATE:<number>` and counted, never clamped. Dates written as text are returned as written. | implemented | `crates/tn-tabular/src/parse.rs#render_excel_datetime` | `crates/tn-tabular/src/parse.rs#a_date_cell_reads_as_a_date_and_not_as_a_day_count`, `crates/tn-tabular/src/parse.rs#a_serial_past_the_end_of_the_1904_system_is_marked_not_clamped` |
 | Unit and scale | None stated or read. A unit in a header or a cell is text; nothing is converted or scaled. | implemented | none | untested |
+
+#### Spreadsheet tables: null and empty
+
+Each returned column with a blank cell or a marker such as `n/a` carries `value_states`, a
+count of its returned cells in each state; a blank cell is `empty` there (see
+[value-states.md](value-states.md)).
 
 ### `ins observations`
 
@@ -213,11 +244,24 @@ the statement on quotas, tenants and billing is missing.
 | Topic | Statement | Status | Code | Test |
 |---|---|---|---|---|
 | Type model | A series has an indicator, its attribution, a unit, coordinates (dimension id to element key, with names beside them), a frequency and points. A point has `period` (text), `value` (number or null) and `raw_value` (text, only when the value is not a number). | implemented | `crates/tn-ins-client/src/observations.rs#Point`, `crates/tn-ins-client/src/observations.rs#build` | `crates/tn-ins-client/src/observations.rs#a_value_that_does_not_parse_keeps_what_the_portal_sent` |
-| Null and empty | A cell the portal lists with no text is kept, with `value` null and `raw_value` empty: "listed and empty" is not "not mentioned". A text that is not a number (`n/a`) is kept in `raw_value`. A non-finite number is treated the same way, and so is a percent cell (`12%`). The value is read with the shared grammar: `47,5` and `4 069 681` read, an ambiguous `1,234` is no value. A point with no value carries `value_state`: `empty` for a blank, `unknown` for a bare `n/a`, `N/A`, `null` or `-`, none for other text; no marker is read as suppressed or not applicable, because no source documents one (ADR-0002 item 8; see [value-states.md](value-states.md)). | implemented | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#a_set_with_no_value_is_kept_rather_than_dropped`, `crates/tn-ins-client/src/observations.rs#a_non_numeric_value_is_reported_rather_than_dropped`, `crates/tn-ins-client/src/observations.rs#a_value_that_is_not_a_finite_number_keeps_its_text`, `crates/tn-ins-client/src/observations.rs#ins_values_read_under_the_shared_grammar`, `crates/tn-ins-client/src/observations.rs#a_point_with_no_value_carries_its_state` |
-| Decimal and thousands | The value text is read with Rust's `f64` parser: a point decimal is read, a comma decimal or grouped digits are not (the text goes to `raw_value`). No recorded INS fixture holds a comma decimal, so which forms the portal sends beyond the point decimal is not known. | unknown | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#a_value_that_does_not_parse_keeps_what_the_portal_sent` |
+| Null and empty | A cell the portal lists with no text is kept, with `value` null and `raw_value` empty: "listed and empty" is not "not mentioned". A text that is not a number is kept in `raw_value`, and a point with no value carries `value_state` ([detail](#ins-observations-null-and-empty)). | implemented | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#a_set_with_no_value_is_kept_rather_than_dropped`, `crates/tn-ins-client/src/observations.rs#a_non_numeric_value_is_reported_rather_than_dropped`, `crates/tn-ins-client/src/observations.rs#a_value_that_is_not_a_finite_number_keeps_its_text`, `crates/tn-ins-client/src/observations.rs#ins_values_read_under_the_shared_grammar`, `crates/tn-ins-client/src/observations.rs#a_point_with_no_value_carries_its_state` |
+| Decimal and thousands | The value text is read with the shared grammar (`tn_mcp_common::number::parse_number`): a point or comma decimal and grouped thousands are read; an ambiguous `1,234` and any other text go to `raw_value`. No recorded INS fixture holds a comma decimal, so which forms the portal sends beyond the point decimal is not known. | unknown | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#a_value_that_does_not_parse_keeps_what_the_portal_sent` |
 | Precision and rounding | No rounding. The portal's `9031580.0000000000` is read as 9031580 and the text is kept only when it does not parse, so the portal's trailing zeros are not returned. | implemented | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#values_are_parsed_but_the_portals_own_formatting_is_kept` |
 | Dates and periods | `period` is the label as sent (`2014`, `2.2014`). A label in one of those two forms also gets `period_start` and `period_end` as ISO 8601 dates; another form has none. Points are ordered oldest first when every label is one of the two forms, otherwise in the portal's order. | implemented | `crates/tn-ins-client/src/observations.rs#period_bounds`, `crates/tn-ins-client/src/observations.rs#period_key` | `crates/tn-ins-client/src/observations.rs#a_period_keeps_its_label_and_gains_iso_bounds`, `crates/tn-ins-client/src/observations.rs#values_sent_newest_first_come_out_oldest_first`, `crates/tn-ins-client/src/observations.rs#a_series_with_an_unreadable_period_keeps_the_portals_order` |
 | Unit and scale | `unit` is the portal's text. `Dt` or `DT` also gets `unit_currency: "TND"`, `millime` and `millimes` get it with `unit_is_subunit: true`. No value is converted to dinars and no scale word in a unit (`Millions de dinars`) is applied to the value: whether a number is already scaled is stated only by the unit text. | implemented | `crates/tn-ins-client/src/observations.rs#build` | `crates/tn-ins-client/src/observations.rs#a_dinar_unit_gets_a_currency_companion_and_a_millime_is_a_subunit` |
+
+#### INS observations: null and empty
+
+A cell the portal lists with no text is kept, with `value` null and `raw_value` empty: "listed
+and empty" is not "not mentioned". A text that is not a number (`n/a`) is kept in `raw_value`.
+A non-finite number is treated the same way, and so is a percent cell (`12%`).
+
+The value is read with the shared grammar: `47,5` and `4 069 681` read, an ambiguous `1,234` is
+no value.
+
+A point with no value carries `value_state`: `empty` for a blank, `unknown` for a bare `n/a`,
+`N/A`, `null` or `-`, none for other text. No marker is read as suppressed or not applicable,
+because no source documents one (ADR-0002 item 8; see [value-states.md](value-states.md)).
 
 ### `climate readings`
 
@@ -226,11 +270,31 @@ the statement on quotas, tenants and billing is missing.
 | Topic | Statement | Status | Code | Test |
 |---|---|---|---|---|
 | Type model | A reading has `observed_at` (text), `measurement` (text), `unit` (text or null), `value` (number) and `raw_value` (the portal's text). | implemented | `crates/tn-ckan-server/src/climate.rs#observation_from_row` | `crates/tn-ckan-server/src/climate.rs#a_real_row_becomes_a_typed_observation` |
-| Null and empty | A row with no unit has `unit: null`; the word `unknown` is never written. `value_states.unit` counts the returned readings whose unit cell was null, blank or a marker such as `n/a`, and is absent when none was. A row missing its date, measurement or value text is not reported. A `valeur` that is not a number is left out and counted in `unparseable_values`. In `list_climate_stations` a measurement with unit-less rows has `unit_not_stated: true`. | implemented | `crates/tn-ckan-server/src/climate.rs#text`, `crates/tn-ckan-server/src/climate.rs#observation_from_row` | `crates/tn-ckan-server/src/climate.rs#a_missing_unit_is_absent_rather_than_a_placeholder`, `crates/tn-ckan-server/src/climate.rs#a_blank_or_marked_unit_cell_is_in_a_state_and_a_unit_is_not`, `crates/tn-ckan-server/src/climate.rs#a_row_missing_a_required_field_is_not_half_reported`, `crates/tn-ckan-server/src/climate.rs#a_missing_unit_in_the_vocabulary_is_flagged_and_not_listed`, `crates/tn-ckan-server/src/climate.rs#a_value_that_is_not_a_number_is_rejected_rather_than_coerced` |
+| Null and empty | A row with no unit has `unit: null`; the word `unknown` is never written. A row missing its date, measurement or value text is not reported, and a `valeur` that is not a number is counted in `unparseable_values` ([detail](#climate-readings-null-and-empty)). | implemented | `crates/tn-ckan-server/src/climate.rs#text`, `crates/tn-ckan-server/src/climate.rs#observation_from_row` | `crates/tn-ckan-server/src/climate.rs#a_missing_unit_is_absent_rather_than_a_placeholder`, `crates/tn-ckan-server/src/climate.rs#a_blank_or_marked_unit_cell_is_in_a_state_and_a_unit_is_not`, `crates/tn-ckan-server/src/climate.rs#a_row_missing_a_required_field_is_not_half_reported`, `crates/tn-ckan-server/src/climate.rs#a_missing_unit_in_the_vocabulary_is_flagged_and_not_listed`, `crates/tn-ckan-server/src/climate.rs#a_value_that_is_not_a_number_is_rejected_rather_than_coerced` |
 | Decimal and thousands | The same grammar as spreadsheet cells: `47,5` and `4 069 681` read; an ambiguous `1,234` is no reading and is counted, not read as 1.234. | implemented | `crates/tn-ckan-server/src/climate.rs#observation_from_row` | `crates/tn-ckan-server/src/climate.rs#a_comma_decimal_is_read_as_a_number`, `crates/tn-ckan-server/src/climate.rs#a_reading_keeps_its_text_and_reads_the_shared_number_grammar` |
 | Precision and rounding | No rounding; the number is the double read from `raw_value`, which is returned beside it. `NaN` and infinity are not readings. | implemented | `crates/tn-ckan-server/src/climate.rs#observation_from_row` | `crates/tn-ckan-server/src/climate.rs#a_non_finite_value_never_reaches_the_caller` |
-| Dates and periods | `observed_at` is the portal's text (`YYYY-MM-DD HH:MM:SS`) and is compared as a date against `from` and `to`, which accept `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`; a `to` covers the whole of its year, month or day, and a `T` separator is the same moment as a space. A row whose date is not one of those shapes is counted in `unreadable_dates`, left out when `from` or `to` is given, and named in a caveat. No time zone is assumed or converted. | implemented | `crates/tn-ckan-server/src/climate.rs#within`, `crates/tn-ckan-server/src/climate.rs#bounds` | `crates/tn-ckan-server/src/climate.rs#a_bare_date_in_to_covers_the_whole_day`, `crates/tn-ckan-server/src/climate.rs#a_range_excludes_both_ends_correctly`, `crates/tn-ckan-server/src/climate.rs#an_inclusive_to_includes_the_last_moment_of_every_bound_shape`, `crates/tn-ckan-server/src/climate.rs#a_row_with_an_unexpected_date_shape_is_counted` |
+| Dates and periods | `observed_at` is the portal's text (`YYYY-MM-DD HH:MM:SS`), compared as a date against `from` and `to`. A row whose date is not a readable shape is counted in `unreadable_dates`. No time zone is assumed or converted ([detail](#climate-readings-dates-and-periods)). | implemented | `crates/tn-ckan-server/src/climate.rs#within`, `crates/tn-ckan-server/src/climate.rs#bounds` | `crates/tn-ckan-server/src/climate.rs#a_bare_date_in_to_covers_the_whole_day`, `crates/tn-ckan-server/src/climate.rs#a_range_excludes_both_ends_correctly`, `crates/tn-ckan-server/src/climate.rs#an_inclusive_to_includes_the_last_moment_of_every_bound_shape`, `crates/tn-ckan-server/src/climate.rs#a_row_with_an_unexpected_date_shape_is_counted` |
 | Unit and scale | `unit` is verbatim per reading, and a station's every unit for a measurement is listed (`°C` and `°c`; `hPa` and `mm/j` for one pressure name). Nothing is normalised, converted or scaled. | implemented | `crates/tn-ckan-server/src/climate.rs#measurements_from_pairs` | `crates/tn-ckan-server/src/climate.rs#a_vocabulary_is_one_entry_per_name_with_its_units_gathered` |
+
+#### Climate readings: null and empty
+
+A row with no unit has `unit: null`; the word `unknown` is never written. `value_states.unit`
+counts the returned readings whose unit cell was null, blank or a marker such as `n/a`, and is
+absent when none was.
+
+A row missing its date, measurement or value text is not reported. A `valeur` that is not a
+number is left out and counted in `unparseable_values`.
+
+In `list_climate_stations` a measurement with unit-less rows has `unit_not_stated: true`.
+
+#### Climate readings: dates and periods
+
+`observed_at` is the portal's text (`YYYY-MM-DD HH:MM:SS`) and is compared as a date against
+`from` and `to`, which accept `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`. A `to`
+covers the whole of its year, month or day, and a `T` separator is the same moment as a space.
+
+A row whose date is not one of those shapes is counted in `unreadable_dates`, left out when
+`from` or `to` is given, and named in a caveat. No time zone is assumed or converted.
 
 ### `crawled pages`
 
