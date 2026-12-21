@@ -148,4 +148,4 @@ Each release was cut and built locally. Its release page is published by the rep
 and may not be published yet; `docs/04-ops-reference/RELEASE.md` says how a release is made
 and what is published.
 
-Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18); the latest is 1.9.0 (2026-12-21).
+Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18); the latest is 1.10.0 (2026-12-21).
