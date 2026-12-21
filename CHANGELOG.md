@@ -10,6 +10,16 @@ number each one carried before.
 
 ## Unreleased
 
+Nothing yet.
+
+## v1.0.0 — 2026-12-21
+
+Version 1.0.0 is the first release made for the public, under the project's name, Tunisia Open Data MCP. Its code is the code of 0.17.0: no tool, argument or result field differs. What differs is the name, the numbers of the earlier versions, and two values that follow the name: the `User-Agent` sent to the portals and the folder of the drift baseline.
+
+The release is eight server programs with 35 tools that read seven Tunisian public data portals and never write to them. The sections below say how it came to be: results that name their producer and the licence as stated (0.8.0), a hardened remote mode (0.9.0), excess work refused at once and per-stage timings (0.10.0), a governorate gazetteer (0.12.0), MCP Bundles and a parser worker (0.13.0), a table preview for assistants that support MCP Apps (0.14.0), arguments checked before a portal is asked and a Linux ARM archive (0.15.0), counts of missing and empty values per column (0.16.0), and a tool list built once per process (0.17.0).
+
+What may need a change on your side, if you ran a build of 0.17.0 or earlier: the archive and the folder it unpacks to carry the new name, the drift baseline starts again in a folder of the new name unless `TN_DRIFT_BASELINE` names the file, and the portals see a new `User-Agent`.
+
 ### Changed
 
 - The project is named Tunisia Open Data MCP and its repository is `tunisia-open-data-mcp`. Documents, package metadata, each server's `websiteUrl`, the bundle manifests, the software bill of materials and the container image name follow, and a release archive is `tunisia-open-data-mcp-<version>-<target>.tar.gz`. Program names, tool names, arguments, result fields and `TN_` variables keep theirs (#482).
