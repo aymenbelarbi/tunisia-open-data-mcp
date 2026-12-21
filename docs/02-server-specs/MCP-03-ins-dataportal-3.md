@@ -4,9 +4,11 @@
 statistical cubes for GDP, employment, population, CPI, trade, SDGs and related time series,
 on a proprietary Prognoz BI platform, and `tn-ins-mcp` reads it through its WebApi. This page
 tells a reviewer or contributor what the portal serves, what each tool does with it, and which
-claims of the original spec the live portal contradicted. The latest check, on 2026-12-11,
-did not reach the portal: every INS operation was refused from the development network
-([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md)).
+claims of the original spec the live portal contradicted. The latest check, on 2026-12-21,
+did not reach the portal: every INS operation was refused from the development network, the
+home page answered 403 and the API page `/en/Api` answered 404
+([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2). No weekly run has
+executed since 2026-12-07, so whether INS changed its API is still open.
 
 | | |
 |---|---|
@@ -80,7 +82,7 @@ remember.
 
 The portal documents annual and monthly data. No monthly `GetData` or `GetDataBorders`
 response has been recorded. Every INS operation was refused from the development network on
-2026-12-11 (`docs/07-reference/REVERIFY-2026-12-11.md`), and recording is an opt-in live step
+2026-12-11 and again on 2026-12-21 (`docs/07-reference/REVERIFY-2026-12-21.md`), and recording is an opt-in live step
 that was not run.
 
 Three fixtures in `fixtures/ins/` are hand-built from the documented forms (`MONTHS:m.yyyy`;

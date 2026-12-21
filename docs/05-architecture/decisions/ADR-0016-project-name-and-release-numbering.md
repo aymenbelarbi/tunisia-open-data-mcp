@@ -82,7 +82,7 @@ Every commit of the table is an ancestor of `main`: GitHub's comparison of each 
 
 ### 3. Version 1.0.0
 
-1.0.0 is the code of 0.17.0 with the new name, this numbering, documents brought in line with the code, and the portals checked again on 2026-12-21. No tool, argument or result field differs from 0.17.0.
+1.0.0 is the code of 0.17.0 with the new name, this numbering, documents brought in line with the code, and the portals checked again on 2026-12-21, with the dataset counts the programs return brought to that date. No tool, argument or result field differs from 0.17.0.
 
 The compatibility rules of [`COMPATIBILITY.md`](../../01-program/COMPATIBILITY.md) have been checked on every change since 0.7.0. 0.11.0 and 0.12.0 each tightened a behaviour in a minor version, on the recorded ground that nothing had been published; the renumbering puts both where semantic versioning allows such a change, below 1.0.0. 1.0.0 is the first published version, and the first the rules are promised for without that exception.
 

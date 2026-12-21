@@ -238,15 +238,15 @@ Where the data comes from, and how much each portal held on the date it was coun
 
 | Portal | Covers | Size | Counted | Connection |
 |---|---|---|---|---|
-| [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; also holds copies of what the sector portals publish | 2,946 datasets | 2026-12-11 | HTTPS |
-| [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,164 datasets | 2026-12-11 | HTTPS |
-| [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective-taxi lines, timetables in GTFS format | 136 datasets | 2026-08-01 | HTTPS; **last answered 2026-10-05** |
-| [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | 2026-12-11 | plain HTTP only |
-| [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, prices, employment | 78 cubes, 7,361 indicators | 2026-08-01 | plain HTTP only |
-| [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-08-01 | HTTPS |
-| [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-08-17 | HTTPS |
+| [catalog.data.gov.tn](https://catalog.data.gov.tn) | National catalog; also holds copies of what the sector portals publish | 2,953 datasets | 2026-12-21 | HTTPS |
+| [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,167 datasets | 2026-12-21 | HTTPS |
+| [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective-taxi lines, timetables in GTFS format | 136 datasets | 2026-08-01 | HTTPS; **last answered 2026-10-05**, still silent on 2026-12-21 |
+| [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | 2026-12-21 | plain HTTP only |
+| [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, prices, employment | 78 cubes, 7,361 indicators | 2026-08-01 | plain HTTP only; **answered `IncorrectRequest` to every request from the development network on 2026-12-11 and 2026-12-21** ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-03-ins--refused-every-request-from-the-development-network-on-2026-12-11)) |
+| [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-12-21 | HTTPS |
+| [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-12-21 | HTTPS |
 
-- `list_portals` returns the first four counts with their dates. The measurements behind every row are in [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md), re-tested in [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md) and [`REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md).
+- `list_portals` returns the first four counts with their dates. The measurements behind every row are in [`RECON-2026-08.md`](docs/07-reference/RECON-2026-08.md), re-tested in [`REVERIFY-2026-08-17.md`](docs/07-reference/REVERIFY-2026-08-17.md), [`REVERIFY-2026-12-11.md`](docs/07-reference/REVERIFY-2026-12-11.md) and, on the day of this release, [`REVERIFY-2026-12-21.md`](docs/07-reference/REVERIFY-2026-12-21.md).
 - The dataset counts add up to about 4,800. Up to 407 of those are counted twice: on 2026-12-11 the national catalog held that many copies of datasets from the culture, transport and agriculture portals.
 - The servers read what a portal publishes now. They keep no history: no earlier versions and no as-known-at queries ([why](docs/04-ops-reference/KNOWN-LIMITATIONS.md#the-servers-show-the-current-view-only)).
 - Most resources are files, not queryable tables: 192 of the national catalog's 5,157 resources were queryable on 2026-08-17. The servers download and read the files.
@@ -425,7 +425,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Server specifications](docs/02-server-specs/) | One per portal, MCP-01 to MCP-10 |
 | | [Data model](docs/04-ops-reference/DATA-MODEL-REFERENCE.md), [value conventions](docs/07-reference/value-conventions.md), [value states](docs/07-reference/value-states.md) | The shapes results use, and what is done with numbers, nulls and dates |
 | | [Glossary](docs/07-reference/glossary.md), [gazetteer](docs/07-reference/gazetteer.md), [crosswalk](docs/07-reference/crosswalk.md), [fold rules](docs/07-reference/fold-rules.md) | The words results use, the governorate codes, how two institutions' terms relate, how names are compared |
-| | Portal evidence: [RECON-2026-08](docs/07-reference/RECON-2026-08.md), [REVERIFY-2026-08-17](docs/07-reference/REVERIFY-2026-08-17.md), [REVERIFY-2026-12-11](docs/07-reference/REVERIFY-2026-12-11.md) | The dated measurements behind every portal fact |
+| | Portal evidence: [RECON-2026-08](docs/07-reference/RECON-2026-08.md), [REVERIFY-2026-08-17](docs/07-reference/REVERIFY-2026-08-17.md), [REVERIFY-2026-12-11](docs/07-reference/REVERIFY-2026-12-11.md), [REVERIFY-2026-12-21](docs/07-reference/REVERIFY-2026-12-21.md) | The dated measurements behind every portal fact; the last is the newest |
 | | Client evidence: [client verification](docs/07-reference/CLIENT-VERIFICATION.md), [SDK client runs](docs/07-reference/SECOND-CLIENT-RUN.md), [hosted client credentials](docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md) | What MCP clients were seen to do with the servers, and on which day |
 | **Understand how it is built** | [Architecture](docs/01-program/ARCHITECTURE.md) | What every server has in common and what varies by portal |
 | | [Transports](docs/01-program/TRANSPORTS.md) | How a server gets on a wire: stdio and HTTP |
@@ -468,7 +468,7 @@ The code is Apache-2.0: see [`LICENSE`](LICENSE).
 
 The data belongs to the agencies that publish it. Each source states its own terms, and this
 software makes no claim about what any of them permits. This section lists what each
-publisher states, read from the recorded fixtures on 2026-12-19; no portal was contacted.
+publisher states, read from the recorded fixtures on 2026-12-19. The licence identifiers each catalogue reported live on 2026-12-21 are tallied in [`REVERIFY-2026-12-21.md`](docs/07-reference/REVERIFY-2026-12-21.md#6-licence-identifiers-the-catalogues-state).
 It is not legal advice and no qualified lawyer has reviewed it.
 
 | Source | Licence value observed | Where it was read | Observation date | Terms |

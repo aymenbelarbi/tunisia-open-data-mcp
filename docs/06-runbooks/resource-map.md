@@ -62,7 +62,7 @@ mapped column exists in the recorded survey, that a vanished resource reports *m
 rather than an empty list, and that a renamed column reports its likely replacement.
 
 Step 7 is `crates/tn-ckan-server/tests/resource_map_live.rs`, which checks the committed map
-against the portal. Its last run found 9 of 9 intact on 2026-12-11, and step 8 stamped that
+against the portal. Its last run found 9 of 9 intact on 2026-12-21, and step 8 stamped that
 date as the map's `validated` date. Transport's map stays at 2026-10-05, the last week its
 portal answered, because the script refuses to stamp a run that could not check.
 

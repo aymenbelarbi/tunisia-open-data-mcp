@@ -14,7 +14,7 @@ Nothing yet.
 
 ## v1.0.0 — 2026-12-21
 
-Version 1.0.0 is the first release made for the public, under the project's name, Tunisia Open Data MCP. Its code is the code of 0.17.0: no tool, argument or result field differs. What differs is the name, the numbers of the earlier versions, and two values that follow the name: the `User-Agent` sent to the portals and the folder of the drift baseline.
+Version 1.0.0 is the first release made for the public, under the project's name, Tunisia Open Data MCP. Its code is the code of 0.17.0: no tool, argument or result field differs. What differs is the name, the numbers of the earlier versions, two values that follow the name (the `User-Agent` sent to the portals and the folder of the drift baseline), and the portal figures counted again on the release date: the dataset counts `list_portals` returns and the date of the culture resource map.
 
 The release is eight server programs with 35 tools that read seven Tunisian public data portals and never write to them. The sections below say how it came to be: results that name their producer and the licence as stated (0.8.0), a hardened remote mode (0.9.0), excess work refused at once and per-stage timings (0.10.0), a governorate gazetteer (0.12.0), MCP Bundles and a parser worker (0.13.0), a table preview for assistants that support MCP Apps (0.14.0), arguments checked before a portal is asked and a Linux ARM archive (0.15.0), counts of missing and empty values per column (0.16.0), and a tool list built once per process (0.17.0).
 
@@ -25,6 +25,8 @@ What may need a change on your side, if you ran a build of 0.17.0 or earlier: th
 - The project is named Tunisia Open Data MCP and its repository is `tunisia-open-data-mcp`. Documents, package metadata, each server's `websiteUrl`, the bundle manifests, the software bill of materials and the container image name follow, and a release archive is `tunisia-open-data-mcp-<version>-<target>.tar.gz`. Program names, tool names, arguments, result fields and `TN_` variables keep theirs (#482).
 - Requests to the portals carry `User-Agent: tunisia-open-data-mcp/<version>` (#482).
 - The drift baseline is kept in a folder named `tunisia-open-data-mcp` under the platform's state directory. A baseline written under the old folder name is not read, so the first run writes a new one; `TN_DRIFT_BASELINE` still names the file outright (#482).
+- `list_portals` returns the dataset counts of 2026-12-21: 2,953 for the national catalogue (2,946 on 2026-12-11) and 1,167 for agridata (1,164). Openculture's count is unchanged at 328 and carries the new date. Transport's stays 136, dated 2026-08-01, because its catalogue did not answer (#484).
+- The culture resource map is stamped 2026-12-21, the day its nine pinned resources were last checked against the portal, so `map_validated_at` returns that date (#484).
 - Every earlier version takes a number below 1.0.0, in its order: the versions cut as 1.0.0 to 1.10.0 are 0.7.0 to 0.17.0, and 0.1.0 to 0.6.0 keep theirs. [How the versions were renumbered](#how-the-versions-were-renumbered) has the table, and ADR-0016 the commit of each (#483).
 
 ### Added
@@ -34,9 +36,11 @@ What may need a change on your side, if you ran a build of 0.17.0 or earlier: th
 ### Fixed
 
 - The live survey of download hosts counts the three hosts taken off the allowlist in #209 and #384 as refused on purpose. It reported them as hosts nobody had classified, and failed (#484).
+- The live check of download hosts records `www.cmam.tn` as withheld and answering. It treated every withheld host as recorded dead, so it reported this one as a host that had come back (#484).
 
 ### Documentation
 
+- `docs/07-reference/REVERIFY-2026-12-21.md` records what every portal answered on the release date: dataset counts, publisher update dates, licence identifiers, the certificate chain of the three pinned hosts, and the two portals that did not answer, transport and INS. The portal matrix, the endpoint reference, the specifications and the runbooks quote it (#484).
 - `docs/06-runbooks/release-local.md` heads each run record with the version's new number, keeps commands and output as they were on the day, and records the build of 0.17.0 (#483).
 - `docs/04-ops-reference/PERFORMANCE.md` records the allocator measurement of 2026-12-21: with mimalloc `tn-opendata-mcp` started and answered faster and held 2.4 to 2.7 times the memory, over the release budget, so the static programs keep musl's allocator (#480).
 - `docs/04-ops-reference/PERFORMANCE.md` takes its tool-call table and its peak-memory figures from the committed baseline `tests/conformance/perf/baseline-2026-12-19-release.json`, which the page's own table had drifted from, names the version each figure was measured on, and says that no figure was measured again on 1.0.0 (#485).

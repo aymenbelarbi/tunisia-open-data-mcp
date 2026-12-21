@@ -325,7 +325,7 @@ Report the broken certificate chain to the national portal's operator and record
 [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md) name the address.
 
 The server presents the wrong intermediate certificate, so the chain cannot build. On
-2026-12-11 it was still broken for `catalog.data.gov.tn`, `registre.data.gov.tn` and
+2026-12-11 and again on 2026-12-21 it was still broken for `catalog.data.gov.tn`, `registre.data.gov.tn` and
 `opendata.interieur.gov.tn`. The servers work around it by pinning the correct intermediate
 as an extra trust anchor; certificate verification is never turned off.
 
@@ -663,7 +663,7 @@ verification on.
 
 Find out whether `catalogue-data.transport.tn` is down or refuses foreign addresses. It last
 answered on 2026-10-05. On 2026-12-11 port 443 reset every TLS handshake whatever server
-name was sent, and port 80 did not connect; on 2026-12-18 it still did not answer. From
+name was sent, and port 80 did not connect; on 2026-12-18 and on 2026-12-21 it still did not answer. From
 outside Tunisia the two causes look the same
 ([KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
 
@@ -680,7 +680,7 @@ the pinned transport resources and figures stay unverified since 2026-10-05. The
 count kept in #66, seeded by hand on 2026-12-11, stood at 10 failed runs in a row.
 
 Once you have an answer, the agent records it in the dated evidence
-([REVERIFY-2026-12-11.md](../07-reference/REVERIFY-2026-12-11.md) or a successor) and either
+([REVERIFY-2026-12-21.md](../07-reference/REVERIFY-2026-12-21.md) or a successor) and either
 re-verifies the transport tools or documents the portal as unreachable from abroad.
 
 From #66, and item 24 of #68.

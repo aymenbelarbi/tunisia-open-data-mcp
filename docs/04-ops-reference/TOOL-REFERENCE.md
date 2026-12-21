@@ -123,7 +123,7 @@ Every tool except `search` and `fetch` returns the same envelope.
 | `field_classes` | Optional, absent when empty. The fields of `data` that this product merged, calculated or transformed, each a `path` and a `class`. A field not listed is the source's own value. See [what it lists today](#what-field_classes-lists). |
 | `page_url` | On a dataset or a resource in `data`: its page on the portal, for a person to open and for a citation. |
 | `portal` | On a dataset or a resource in `data`: the portal holding it. Pass it back with the dataset's UUID, because a slug can name a different dataset on another portal. |
-| `map_validated_at` | On `find_cultural_sites`, `find_cultural_events` and `find_transport_stops`: when the resources they read were last checked against the portal. Past 30 days a caveat says how old the check is; a resource the portal added since is not read. On 2026-12-11 the date was 2026-12-11 for culture and 2026-10-05 for transport, whose portal has not answered since. |
+| `map_validated_at` | On `find_cultural_sites`, `find_cultural_events` and `find_transport_stops`: when the resources they read were last checked against the portal. Past 30 days a caveat says how old the check is; a resource the portal added since is not read. On 2026-12-21 the date was 2026-12-21 for culture and 2026-10-05 for transport, whose portal has not answered since. |
 
 ### What `source.url` cites
 

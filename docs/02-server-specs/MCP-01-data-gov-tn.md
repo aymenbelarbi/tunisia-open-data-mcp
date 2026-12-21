@@ -15,7 +15,7 @@ original spec asked for, and the dated measurements behind each design choice.
 | Server code | `tn-ckan-server` for the tools and `tn-ckan-client` for the API. These are the base CKAN crates that the other CKAN-backed programs reuse |
 | Tools | Eleven, named in § 0.1 ([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)) |
 | Endpoints verified | 2026-08-01, see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) |
-| Scale | 2,946 datasets and 220 organizations (2026-12-11; 2,897 datasets on 2026-08-17) |
+| Scale | 2,953 datasets and 220 organizations (2026-12-21; 2,946 datasets on 2026-12-11 and 2,897 on 2026-08-17) |
 | DataStore coverage | 192 of 5,157 resources are `datastore_active`, 3.7%. The count covers every resource on the portal, enumerated 2026-08-17 |
 
 ![The assistant starts with list_portals when it does not know where to look, then finds a dataset with search_tunisian_open_data and reads its description with get_dataset_metadata. If the portal keeps the rows in its database, query_tabular_dataset filters them there. Usually it does not, and the resource is a file: read_tabular_resource downloads and reads a spreadsheet or CSV file, and read_pdf_resource reads a PDF that has a text layer. Every result carries the data, its source, the terms the source states and the caveats.](../assets/diagrams/tool-sequence.svg)
