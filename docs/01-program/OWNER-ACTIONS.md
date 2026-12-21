@@ -70,6 +70,8 @@ come back. A finished item is removed; the last section says how.
 | OA-40 | List the servers in the MCP Registry | publish | #189 | Clients that find servers through the registry |
 | OA-41 | Optional: supply icons for the servers and their tools | person with a skill | #451 | Icons in clients that show them |
 | OA-42 | Run the protocol's own conformance suite, or allow the agent to install it | person with a skill | #475 | A verdict from a test suite this project did not write |
+| OA-44 | Upload the launch film to GitHub so the README plays it | publish | #489 | A player in the README in place of the linked cover |
+| OA-45 | Find out what the INS API now expects | live portal access | #490 | A statistics server that reads the portal again |
 
 ## Publish the release
 
@@ -164,6 +166,26 @@ registry verifies by your GitHub sign-in. The steps are in
 [RELEASE.md](../04-ops-reference/RELEASE.md#the-mcp-registry).
 
 From #189.
+
+### OA-44 Upload the launch film to GitHub so the README plays it
+
+Upload `docs/assets/launch/tunisia-open-data-mcp-launch.mp4` to GitHub from a browser, so
+that the README can show a player in place of the linked cover. GitHub's documentation says
+an MP4 of up to 10 MB can be attached to an issue, a pull request or a comment in the
+browser; the film is 6.6 MB. The agent's session has no browser signed in to GitHub.
+
+1. Open any issue of the repository and drag the MP4 into the comment box. GitHub replaces
+   it with an address under `github.com/user-attachments/`. Copy the address; the comment
+   need not be posted.
+2. In `README.md`, put that address on a line of its own between the two `launch-film`
+   markers, in place of the linked cover.
+3. Look at the README on GitHub. A README that carries such an address is reported to show a
+   player; this was not tried here. If it shows a bare link instead, restore the cover.
+
+[`LAUNCH-FILM.md`](../07-reference/LAUNCH-FILM.md#how-the-readme-shows-it) says what was
+checked.
+
+From #489.
 
 ## Change repository settings
 
@@ -767,6 +789,17 @@ resources of 5,157; the recorded fixtures cannot say which have no other format
 ([parser-worker.md](../05-architecture/parser-worker.md)).
 
 From #68 (comment of 2026-12-19, from #370).
+
+### OA-45 Find out what the INS API now expects
+
+Ask INS, or probe `dataportal.ins.tn` from a network in Tunisia, to learn why its API answers
+`IncorrectRequest`. On 2026-12-21 two networks got that answer: the development network, and
+GitHub's runners, which had read INS data on 2026-12-07. Until someone learns what the API
+now expects, the statistics server answers `upstream_rejected` wherever a call needs the
+portal. The evidence is in
+[`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md#10-the-drift-run-on-githubs-runners).
+
+From #490.
 
 ## Ask a person with the right skill or machine
 

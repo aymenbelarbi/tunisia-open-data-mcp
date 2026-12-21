@@ -312,13 +312,39 @@ fn the_repository_readme_keeps_the_markers_the_substitution_needs() {
         "<!-- release-status:end -->",
         "<!-- release-option-a:start -->",
         "<!-- release-option-a:end -->",
+        "<!-- launch-film:start -->",
+        "<!-- launch-film:end -->",
     ] {
         assert!(
             readme.contains(marker),
-            "README.md lost `{marker}`; readme-for-archive.sh needs it to find the \
-             release-state text, and without it the archive would ship the repository copy"
+            "README.md lost `{marker}`; readme-for-archive.sh needs it to find the text it \
+             replaces or drops, and without it the archive would ship the repository copy"
         );
     }
+}
+
+/// The archive holds the diagrams and no other picture, and it holds no film. So the block
+/// that shows the launch film in the repository README is dropped on the way into an
+/// archive: left in, it would be a broken picture linking to a file the reader does not have.
+#[test]
+fn the_archive_readme_carries_no_launch_film() {
+    let repository = std::fs::read_to_string(root().join("README.md")).expect("README.md exists");
+    assert!(
+        repository.contains("](docs/assets/launch/"),
+        "README.md no longer shows the launch film, so this test checks nothing; remove it \
+         with the `launch-film` markers and their rule in readme-for-archive.sh"
+    );
+    let archive = archive_readme(&workspace_version());
+    let stray: Vec<&str> = archive
+        .lines()
+        .filter(|line| line.contains("docs/assets/launch/") || line.contains("launch-film"))
+        .collect();
+    assert!(
+        stray.is_empty(),
+        "the archive README still carries the launch film block, which the archive does not \
+         hold:\n  {}",
+        stray.join("\n  ")
+    );
 }
 
 #[test]

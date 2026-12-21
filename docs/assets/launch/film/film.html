@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tunisia Open Data MCP: launch film</title>
+<!--
+  The launch film of Tunisia Open Data MCP 1.0.0, as one page.
+  Every frame is a pure function of time: render.cjs calls window.renderAt(seconds) and takes a
+  screenshot, 30 times a second for 56 seconds. Nothing here animates by itself.
+
+  What is on screen and where it comes from is recorded in docs/07-reference/LAUNCH-FILM.md.
+  The demonstration scene shows replies captured from the 1.0.0 build (data/demo.json), and the
+  table is drawn by the project's own preview page (crates/tn-ckan-server/widget/table.html).
+-->
+<style>
+@font-face { font-family: "Geist"; src: url("fonts/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/geist-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+:root {
+  --bg: #0A0B0D; --surface: #121418; --surface-2: #1A1D23; --line: #2B303A;
+  --text: #F2F1EE; --text-2: #A7ACB5;
+  --accent: #E70013;
+  --sans: "Geist", sans-serif; --mono: "Geist Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+#field { position: absolute; inset: 0; }
+.scene { position: absolute; inset: 0; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+.kicker { font: 500 24px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); }
+.hero { font: 600 92px/1.06 var(--sans); letter-spacing: -0.035em; }
+.display { font: 600 84px/1.06 var(--sans); letter-spacing: -0.035em; }
+.headline { font: 600 64px/1.12 var(--sans); letter-spacing: -0.03em; }
+.sub { font: 400 40px/1.28 var(--sans); letter-spacing: -0.012em; color: var(--text-2); }
+.ln { display: block; overflow: hidden; padding-bottom: .14em; margin-bottom: -.14em; }
+.ln > span { display: block; }
+.mono { font-family: var(--mono); }
+
+/* Scene 1 */
+#s1 .col { position: absolute; left: 140px; top: 0; width: 1010px; height: 1080px; display: grid; align-items: center; }
+#s1 .stack { grid-area: 1 / 1; }
+#s1 .kicker { margin-bottom: 30px; }
+#s1 .sub { margin-top: 30px; color: var(--text); }
+
+/* Scenes 2 and 3 share the portal list */
+#s23 .top { position: absolute; left: 140px; top: 112px; width: 960px; }
+#s23 .ask { position: absolute; left: 140px; top: 492px; width: 600px; font: 500 44px/1.2 var(--sans); letter-spacing: -0.02em; }
+#portals { position: absolute; left: 1180px; top: 218px; width: 620px; }
+.portal { display: grid; grid-template-columns: 34px 1fr; height: 92px; }
+.portal .mk { width: 12px; height: 12px; margin-top: 12px; border-radius: 6px; border: 2px solid var(--text-2); }
+.portal b { display: block; font: 500 30px/36px var(--sans); letter-spacing: -0.01em; }
+.portal i { display: block; font: 500 22px/30px var(--mono); font-style: normal; color: var(--text-2); }
+#client { position: absolute; left: 140px; top: 505px; width: 330px; height: 110px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); display: grid; grid-template-columns: 64px 1fr; align-items: center; padding: 0 22px; }
+#client b { display: block; font: 500 28px/34px var(--sans); }
+#client i { display: block; font: 500 21px/28px var(--mono); font-style: normal; color: var(--text-2); }
+#mcp { position: absolute; left: 606px; top: 537px; width: 98px; height: 46px; border-radius: 23px; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; font: 600 24px/1 var(--mono); letter-spacing: .06em; }
+#hublabel { position: absolute; left: 400px; top: 458px; width: 500px; text-align: right; font: 600 30px/1.2 var(--sans); letter-spacing: -0.01em; }
+#stats { position: absolute; left: 300px; top: 634px; width: 600px; text-align: right; font: 500 26px/1.2 var(--mono); color: var(--text-2); }
+#stats span { display: inline-block; margin-left: 30px; }
+#stats b { color: var(--text); font-weight: 600; }
+#explain { position: absolute; left: 140px; top: 800px; width: 960px; font: 400 36px/1.32 var(--sans); letter-spacing: -0.01em; color: var(--text-2); }
+#explain b { color: var(--text); font-weight: 500; }
+
+/* Scene 4: the demonstration */
+.panel { position: absolute; left: 96px; top: 120px; width: 740px; height: 840px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.panel header { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid var(--line); font: 500 22px/1 var(--mono); color: var(--text-2); }
+.panel header b { color: var(--text); font-weight: 500; }
+.group { position: absolute; left: 24px; right: 24px; top: 92px; }
+.prompt { margin-left: 60px; background: var(--surface-2); border-radius: 12px; padding: 22px 26px; font: 500 36px/1.3 var(--sans); letter-spacing: -0.015em; min-height: 91px; }
+.caret { display: inline-block; width: 3px; height: 38px; margin-left: 3px; background: var(--text); vertical-align: -6px; }
+.call { display: flex; align-items: center; gap: 14px; margin-top: 18px; height: 60px; padding: 0 20px; border: 1px solid var(--line); border-radius: 12px; font: 500 26px/1 var(--mono); white-space: nowrap; }
+.call .args { color: var(--text-2); }
+.call .got { margin-left: auto; color: var(--text-2); font-size: 24px; }
+.call svg { flex: none; }
+.result { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px 20px; background: var(--bg); }
+.result h3 { font: 600 34px/1.2 var(--sans); letter-spacing: -0.015em; margin-bottom: 12px; }
+.result li { font: 400 30px/44px var(--sans); }
+.result li.more { color: var(--text-2); }
+.src { margin-top: 14px; font: 500 24px/1.4 var(--mono); color: var(--text-2); }
+.src b { color: var(--text); font-weight: 500; }
+.chip { display: inline-flex; align-items: center; height: 46px; padding: 0 18px; margin-top: 14px; border-radius: 23px; border: 1px solid var(--line); font: 500 24px/1 var(--mono); color: var(--text-2); }
+.mlabel { position: absolute; font: 500 22px/1 var(--sans); color: var(--text); white-space: nowrap; }
+.mlabel.l { transform-origin: right center; }
+#mcount { position: absolute; left: 905px; top: 800px; font: 500 22px/1.3 var(--mono); color: var(--text-2); }
+#mcount b { display: block; font: 600 56px/1.05 var(--sans); letter-spacing: -0.03em; color: var(--text); }
+#tablecard { position: absolute; left: 900px; top: 120px; width: 924px; height: 840px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+#tablecard header { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid var(--line); font: 500 22px/1 var(--mono); color: var(--text-2); }
+#tablecard header b { color: var(--text); font-weight: 500; }
+#widgetbox { position: absolute; left: 12px; top: 76px; width: 900px; height: 752px; overflow: hidden; }
+#widget { border: 0; width: 600px; height: 500px; transform-origin: top left; background: var(--surface); }
+
+/* Scene 5 */
+#s5 .col { position: absolute; left: 140px; top: 0; width: 1010px; height: 1080px; display: grid; align-content: center; }
+#s5 .kicker { margin-bottom: 34px; }
+#s5 .use { font: 600 54px/1.24 var(--sans); letter-spacing: -0.028em; }
+#s5 .facts { margin-top: 44px; display: flex; gap: 14px; }
+#s5 .facts .chip { margin-top: 0; height: 52px; border-radius: 26px; padding: 0 22px; font-size: 24px; color: var(--text); }
+
+/* Scene 6 */
+#s6 .lock { position: absolute; left: 0; right: 0; top: 312px; text-align: center; }
+#s6 .wordmark { display: inline-block; font: 600 96px/1.06 var(--sans); letter-spacing: -0.04em; padding-left: 62px; }
+#s6 .sub { margin-top: 26px; color: var(--text); }
+#s6 .avail { margin-top: 62px; display: flex; justify-content: center; align-items: center; gap: 20px; font: 500 30px/1 var(--sans); }
+#s6 .ver { display: inline-flex; align-items: center; height: 52px; padding: 0 20px; border-radius: 26px; background: var(--accent); color: #fff; font: 600 28px/1 var(--mono); }
+#s6 .date { color: var(--text-2); font: 500 24px/1 var(--mono); }
+#s6 .cta { margin-top: 58px; font: 400 30px/1.3 var(--sans); color: var(--text-2); }
+#s6 .url { margin-top: 14px; font: 500 36px/1.3 var(--mono); letter-spacing: -0.01em; color: var(--text); }
+#over { position: absolute; inset: 0; pointer-events: none; }
+#srvdot { display: inline-block; width: 14px; height: 14px; margin-right: 12px; }
+#fade { position: absolute; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="field" width="1920" height="1080"></canvas>
+
+  <section class="scene" id="s1" data-from="0" data-to="8">
+    <div class="col">
+      <div class="stack">
+        <h1 class="hero">
+          <span class="ln" data-in="1.0" data-out="3.7"><span>Tunisia’s open data.</span></span>
+          <span class="ln" data-in="1.9" data-out="3.7"><span>One point of access.</span></span>
+        </h1>
+      </div>
+      <div class="stack">
+        <p class="kicker" data-in="4.0" data-out="7.75">Introducing</p>
+        <h1 class="display"><span class="ln" data-in="4.1" data-out="7.75"><span>Tunisia Open Data MCP</span></span></h1>
+        <p class="sub tagline" data-in="4.6" data-out="7.75"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="s23" data-from="8" data-to="26">
+    <div class="top">
+      <h2 class="headline">
+        <span class="ln" data-in="8.4" data-out="15.7"><span>Seven public portals.</span></span>
+        <span class="ln" data-in="8.7" data-out="15.7"><span>Thousands of datasets.</span></span>
+      </h2>
+    </div>
+    <p class="ask" data-in="12.5" data-out="15.7">Your AI assistant could read them all.</p>
+    <div id="portals">
+      <div class="portal" data-in="9.0" data-out="25.6" data-dx="24" data-dy="0"><span class="mk"></span><span><b>National catalogue</b><i>data.gov.tn</i></span></div>
+      <div class="portal" data-in="9.5" data-out="25.6" data-dx="24" data-dy="0"><span class="mk"></span><span><b>Agriculture and water</b><i>agridata.tn</i></span></div>
+      <div class="portal" data-in="10.0" data-out="25.6" data-dx="24" data-dy="0"><span class="mk"></span><span><b>Official statistics</b><i>dataportal.ins.tn</i></span></div>
+      <div class="portal" data-in="10.5" data-out="25.6" data-dx="24" data-dy="0"><span class="mk"></span><span><b>Transport</b><i>data.transport.tn</i></span></div>
+      <div class="portal" data-in="11.0" data-out="25.6" data-dx="24" data-dy="0"><span class="mk"></span><span><b>Culture and heritage</b><i>openculture.gov.tn</i></span></div>
+      <div class="portal" data-in="11.5" data-out="25.6" data-dx="24" data-dy="0"><span class="mk"></span><span><b>Interior and municipalities</b><i>opendata.interieur.gov.tn</i></span></div>
+      <div class="portal" data-in="12.0" data-out="25.6" data-dx="24" data-dy="0"><span class="mk"></span><span><b>Environment</b><i>environnement.gov.tn</i></span></div>
+    </div>
+    <div class="top">
+      <h2 class="headline"><span class="ln" data-in="16.5" data-out="25.6"><span>One interface for all seven.</span></span></h2>
+    </div>
+    <p id="hublabel" data-in="17.5" data-out="25.6" data-dy="10">Tunisia Open Data MCP</p>
+    <div id="client" data-in="18.5" data-out="25.6" data-dx="-24" data-dy="0">
+      <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#F2F1EE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11.5A4.5 4.5 0 0 1 11.5 7h21A4.5 4.5 0 0 1 37 11.5v14A4.5 4.5 0 0 1 32.5 30H20l-8 7v-7h-.5A4.5 4.5 0 0 1 7 25.5z"/><path d="M15 16h14M15 22h9"/></svg>
+      <span><b>Your AI assistant</b><i>any MCP client</i></span>
+    </div>
+    <div id="mcp" data-in="19.0" data-out="25.6" data-dy="0">MCP</div>
+    <p id="explain" data-in="20.0" data-out="25.6">MCP, the <b>Model Context Protocol</b>, is the open standard that lets AI assistants use tools.</p>
+    <p id="stats"><span data-in="23.0" data-out="25.6" data-dy="10"><b>7</b> portals</span><span data-in="23.5" data-out="25.6" data-dy="10"><b>8</b> servers</span><span data-in="24.0" data-out="25.6" data-dy="10"><b>35</b> tools</span></p>
+  </section>
+
+  <section class="scene" id="s4" data-from="26" data-to="42">
+    <div class="panel" data-in="26.2" data-out="41.6" data-dx="-30" data-dy="0">
+      <header><span><b>MCP client</b></span><span><span id="srvdot"></span><span id="srv"></span></span></header>
+      <div class="group" id="q1" data-in="26.6" data-out="33.7" data-dy="0">
+        <p class="prompt"><span class="typed" data-t0="27.0" data-t1="28.2" data-text="Where are Tunisia’s museums?"></span><span class="caret" data-hide="28.5"></span></p>
+        <div class="call" data-in="28.5" data-done="29.0" data-dy="12"><span>find_cultural_sites</span><span class="args">query: "musee"</span><span class="got"></span></div>
+        <div class="result" data-in="30.0" data-dy="14">
+          <h3 id="q1title"></h3>
+          <ul id="q1list"></ul>
+          <p class="src" data-in="31.0" data-dy="8">Source: <b>openculture.gov.tn</b> · read 2026-12-21</p>
+          <span class="chip" data-in="31.4" data-dy="8">Caveat: this portal serves plain HTTP</span>
+        </div>
+      </div>
+      <div class="group" id="q2" data-in="34.0" data-out="41.6" data-dy="0">
+        <p class="prompt"><span class="typed" data-t0="34.5" data-t1="36.0" data-text="Show olive oil exports by year."></span><span class="caret" data-hide="36.4"></span></p>
+        <div class="call" data-in="36.5" data-done="36.9" data-dy="12"><span>search_tunisian_open_data</span><span class="got" id="got1"></span></div>
+        <div class="call" data-in="37.0" data-done="37.4" data-dy="12"><span>get_dataset_metadata</span><span class="got">1 dataset</span></div>
+        <div class="call" data-in="37.5" data-done="38.0" data-dy="12"><span>read_tabular_resource</span><span class="got" id="got3"></span></div>
+        <div class="result" data-in="38.4" data-dy="14">
+          <h3 id="q2title"></h3>
+          <p class="src" style="margin-top:0">Publisher: <b id="q2org"></b></p>
+          <p class="src" data-in="38.9" data-dy="8">Source: <b>data.gov.tn</b> · read 2026-12-21</p>
+          <span class="chip" data-in="39.3" data-dy="8">Licence: as the publisher states it</span>
+        </div>
+      </div>
+    </div>
+    <p id="mcount" data-in="29.2" data-out="33.7" data-dy="10"><b id="mnum"></b>places with coordinates</p>
+    <div id="mlabels"></div>
+    <div id="tablecard" data-in="38.0" data-out="41.6" data-dx="30" data-dy="0">
+      <header><span><b>Table preview</b></span><span>the project’s own page, real result</span></header>
+      <div id="widgetbox"><iframe id="widget" title="Table preview"></iframe></div>
+    </div>
+  </section>
+
+  <section class="scene" id="s5" data-from="42" data-to="48">
+    <div class="col">
+      <p class="kicker" data-in="42.5" data-out="47.6">Built for</p>
+      <p class="use"><span class="ln" data-in="43.0" data-out="47.6"><span>Developers building on public data.</span></span></p>
+      <p class="use"><span class="ln" data-in="44.0" data-out="47.6"><span>Assistants that name their sources.</span></span></p>
+      <p class="use"><span class="ln" data-in="45.0" data-out="47.6"><span>Researchers exploring Tunisia’s data.</span></span></p>
+      <div class="facts">
+        <span class="chip" data-in="46.0" data-out="47.6" data-dy="10">Read-only</span>
+        <span class="chip" data-in="46.25" data-out="47.6" data-dy="10">Open source, Apache-2.0</span>
+        <span class="chip" data-in="46.5" data-out="47.6" data-dy="10">No account, no key</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="s6" data-from="48" data-to="56.5">
+    <div class="lock">
+      <h1><span class="wordmark" id="wordmark" data-in="48.7" data-dy="0" data-dx="18">Tunisia Open Data MCP</span></h1>
+      <p class="sub tagline" data-in="49.5"></p>
+      <p class="avail" data-in="51.0"><span>Now available</span><span class="ver">v1.0.0</span><span class="date">21 December 2026</span></p>
+      <p class="cta" data-in="52.0">Explore the project and get started</p>
+      <p class="url" data-in="52.2">github.com/aymenbelarbi/tunisia-open-data-mcp</p>
+    </div>
+  </section>
+  <canvas id="over" width="1920" height="1080"></canvas>
+  <div id="fade"></div>
+</div>
+
+<script>
+"use strict";
+// ---------- time helpers: one spring, one exit, used everywhere ----------
+const TAU = Math.PI * 2;
+/** Critically damped spring reaching 1; `d` is the perceptual duration (0.5 s is the default). */
+const spring = (x, d = 0.5) => { if (x <= 0) return 0; const w = TAU / d; return 1 - (1 + w * x) * Math.exp(-w * x); };
+/** Exit multiplier, 1 to 0 over `d` seconds (exits take 70% of the entry time). */
+const out = (x, d = 0.35) => { if (x <= 0) return 1; const p = Math.min(1, x / d); return 1 - p * p * (3 - 2 * p); };
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, p) => a + (b - a) * p;
+const hash = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+const TAGLINES = { first: "The first all-in-one MCP for Tunisia’s open data.", plain: "The all-in-one MCP for Tunisia’s open data." };
+const params = new URLSearchParams(location.search);
+for (const el of document.querySelectorAll(".tagline")) el.textContent = TAGLINES[params.get("tagline")] || TAGLINES.first;
+
+// ---------- the map: Tunisia as a field of dots ----------
+const LON0 = 9.52, LAT0 = 33.79, KX = Math.cos(LAT0 * Math.PI / 180), SPAN = 7.2;
+const TUNIS = { lon: 10.18, lat: 36.80 };
+const HUB = { x: 880, y: 560 };
+let dots = [], places = [], portalMarks = [], P4 = { x: 560, y: 152 }, P6 = { x: 440, y: 366 };
+const project = (m, lon, lat) => { const s = m.h / SPAN; return { x: m.cx + (lon - LON0) * KX * s, y: m.cy - (lat - LAT0) * s }; };
+function inside(rings, x, y) {
+  for (const r of rings) {
+    let c = false;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    if (c) return true;
+  }
+  return false;
+}
+function buildDots(rings) {
+  const g = 0.1, list = [];
+  let row = 0;
+  for (let lat = 37.4; lat > 30.15; lat -= g * 0.866, row++) {
+    for (let lon = 7.4 + (row % 2 ? g / KX / 2 : 0); lon < 11.7; lon += g / KX) {
+      if (!inside(rings, lon, lat)) continue;
+      const dx = (lon - TUNIS.lon) * KX, dy = lat - TUNIS.lat;
+      list.push({ lon, lat, far: Math.hypot(dx, dy), h: hash(list.length + 1) });
+    }
+  }
+  return list;
+}
+// Where the map sits, scene by scene. Each state is approached from the previous one with a slow spring.
+const MAP_KEYS = [
+  { t: -1, cx: 1400, cy: 545, h: 900, a: 1 },
+  { t: 8.0, cx: 985, cy: 575, h: 740, a: 0.85 },
+  { t: 16.0, cx: 985, cy: 575, h: 740, a: 0.2 },
+  { t: 26.0, cx: 1400, cy: 545, h: 900, a: 0.75 },
+  { t: 37.6, cx: 1400, cy: 545, h: 900, a: 0.0 },
+  { t: 41.8, cx: 1400, cy: 545, h: 900, a: 1 },
+];
+function mapAt(t) {
+  let m = { ...MAP_KEYS[0] };
+  for (let i = 1; i < MAP_KEYS.length; i++) {
+    const k = MAP_KEYS[i]; if (t <= k.t) break;
+    const p = spring(t - k.t, 1.0);
+    m = { cx: lerp(m.cx, k.cx, p), cy: lerp(m.cy, k.cy, p), h: lerp(m.h, k.h, p), a: lerp(m.a, k.a, p) };
+  }
+  return m;
+}
+// The red point: Tunis on the map, then the hub, then Tunis again, then the mark beside the name.
+function pointAt(t, m) {
+  const tunis = project(m, TUNIS.lon, TUNIS.lat);
+  let x = tunis.x, y = tunis.y, r = 11 * spring(t - 0.05, 0.45);
+  const toHub = spring(t - 16.0, 0.9) * (1 - spring(t - 26.0, 0.9));
+  x = lerp(x, HUB.x, toHub); y = lerp(y, HUB.y, toHub); r = lerp(r, 20, toHub);
+  const inDemo = spring(t - 26.0, 0.9) * (1 - spring(t - 41.7, 0.9));
+  x = lerp(x, P4.x, inDemo); y = lerp(y, P4.y, inDemo); r = lerp(r, 6.5, inDemo);
+  const toMark = spring(t - 48.0, 0.9);
+  x = lerp(x, P6.x, toMark); y = lerp(y, P6.y, toMark); r = lerp(r, 17, toMark);
+  return { x, y, r };
+}
+function bez(a, b, p) { // horizontal-tangent curve from a to b
+  const mx = (a.x + b.x) / 2, u = 1 - p;
+  return { x: u * u * u * a.x + 3 * u * u * p * mx + 3 * u * p * p * mx + p * p * p * b.x, y: a.y + (b.y - a.y) * (3 * p * p - 2 * p * p * p) };
+}
+const cv = document.getElementById("field"), g = cv.getContext("2d");
+const top2 = document.getElementById("over").getContext("2d");
+function drawField(t) {
+  const m = mapAt(t), pt = pointAt(t, m);
+  g.clearRect(0, 0, 1920, 1080);
+  // a faint pool of light behind the map gives the dark field some depth
+  const glow = g.createRadialGradient(m.cx, m.cy, 0, m.cx, m.cy, m.h * 0.75);
+  glow.addColorStop(0, `rgba(242,241,238,${0.035 * m.a})`); glow.addColorStop(1, "rgba(242,241,238,0)");
+  g.fillStyle = glow; g.fillRect(0, 0, 1920, 1080);
+
+  // dots
+  const s = m.h / SPAN, base = 2.25 * Math.sqrt(m.h / 900), demo = spring(t - 28.8, 0.6) * out(t - 33.7, 0.4);
+  const wave16 = (t - 16.0) * 5.2, wave29 = (t - 29.0) * 4.2;
+  for (const d of dots) {
+    const born = spring(t - (0.35 + d.far * 0.34), 0.4); if (born <= 0.001) continue;
+    let x = m.cx + (d.lon - LON0) * KX * s, y = m.cy - (d.lat - LAT0) * s;
+    let alpha = m.a * (0.34 + 0.22 * d.h) * born * (1 - 0.45 * demo), rad = base * (1 + 0.9 * (1 - born));
+    const w1 = Math.abs(d.far - wave16), w2 = Math.abs(d.far - wave29);
+    if (t > 16 && w1 < 0.35) alpha += 0.35 * (1 - w1 / 0.35) * clamp(1.6 - (t - 16)) ;
+    if (t > 29 && w2 < 0.3) alpha += 0.3 * m.a * (1 - w2 / 0.3) * clamp(1.9 - (t - 29));
+    if (t > 48) { const c = spring(t - 48.0 - 0.45 * d.h, 0.75); x = lerp(x, P6.x, c); y = lerp(y, P6.y, c); alpha *= 1 - c * c; rad *= 1 - 0.5 * c; }
+    if (alpha <= 0.004) continue;
+    g.fillStyle = `rgba(242,241,238,${Math.min(1, alpha)})`;
+    g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
+  }
+
+  // scene 3: one line from the assistant, seven to the portals
+  if (t > 16 && t < 26.2) {
+    const fadeOut = out(t - 25.6, 0.35);
+    g.lineWidth = 1.6; g.lineCap = "round";
+    const lines = portalMarks.map((b, i) => ({ a: HUB, b, t0: 16.15 + i * 0.1, rev: true }));
+    lines.push({ a: { x: 470, y: 560 }, b: HUB, t0: 18.6, rev: false });
+    for (const [i, ln] of lines.entries()) {
+      const p = spring(t - ln.t0, 0.9); if (p <= 0.002) continue;
+      g.strokeStyle = `rgba(167,172,181,${0.5 * fadeOut})`;
+      g.beginPath();
+      for (let k = 0; k <= 40; k++) { const q = bez(ln.a, ln.b, p * k / 40); k ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }
+      g.stroke();
+      // a pulse travels toward the assistant: portal to hub, hub to assistant, once a bar
+      const ph = ((t - ln.t0 - 0.9) / 2 + i * 0.137) % 1;
+      if (t > ln.t0 + 0.9 && ph >= 0) {
+        const q = bez(ln.a, ln.b, 1 - ph), a = Math.sin(ph * Math.PI) * fadeOut;
+        g.fillStyle = `rgba(242,241,238,${0.9 * a})`; g.beginPath(); g.arc(q.x, q.y, 3.4, 0, TAU); g.fill();
+      }
+    }
+  }
+
+  // scene 4: the places the tool returned, at their real coordinates
+  if (t > 28.9 && t < 34.3) {
+    const gone = out(t - 33.7, 0.4);
+    places.forEach((pl, i) => {
+      const p = spring(t - (29.0 + i * (1.5 / places.length)), 0.35); if (p <= 0.002) return;
+      const q = project(m, pl.lon, pl.lat), ring = clamp((t - (29.0 + i * (1.5 / places.length))) / 0.7);
+      g.strokeStyle = `rgba(242,241,238,${0.55 * (1 - ring) * gone})`; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(q.x, q.y, 6 + 16 * ring, 0, TAU); g.stroke();
+      g.fillStyle = `rgba(10,11,13,${gone})`; g.beginPath(); g.arc(q.x, q.y, 8.5 * p, 0, TAU); g.fill();
+      g.fillStyle = `rgba(242,241,238,${gone})`; g.beginPath(); g.arc(q.x, q.y, 5.5 * p, 0, TAU); g.fill();
+    });
+  }
+
+  // the red point, with one ring on each downbeat that matters; it is drawn above the interface
+  top2.clearRect(0, 0, 1920, 1080);
+  const life = out(t - 55.3, 0.6);
+  for (const t0 of [0.0, 16.0, 48.0]) {
+    const e = (t - t0) / 1.1; if (e <= 0 || e >= 1) continue;
+    top2.strokeStyle = `rgba(231,0,19,${0.55 * (1 - e) * (1 - e)})`; top2.lineWidth = 2;
+    top2.beginPath(); top2.arc(pt.x, pt.y, pt.r + 150 * (1 - (1 - e) * (1 - e)), 0, TAU); top2.stroke();
+  }
+  if (pt.r > 0.05) {
+    const halo = top2.createRadialGradient(pt.x, pt.y, pt.r * 0.6, pt.x, pt.y, pt.r * 4.2);
+    halo.addColorStop(0, `rgba(231,0,19,${0.26 * life})`); halo.addColorStop(1, "rgba(231,0,19,0)");
+    top2.fillStyle = halo; top2.beginPath(); top2.arc(pt.x, pt.y, pt.r * 4.2, 0, TAU); top2.fill();
+    top2.fillStyle = `rgba(231,0,19,${life})`; top2.beginPath(); top2.arc(pt.x, pt.y, pt.r, 0, TAU); top2.fill();
+  }
+}
+
+// ---------- the page elements ----------
+let anim = [], scenes = [], typed = [], carets = [], calls = [];
+const CHECK = '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#F2F1EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 13.5l5 5 10-11"/></svg>';
+const SPIN = '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#A7ACB5" stroke-width="2.6" stroke-linecap="round"><path d="M13 3.5a9.5 9.5 0 1 1-9.5 9.5"/></svg>';
+function collect() {
+  anim = [...document.querySelectorAll("[data-in]")].map((el) => ({
+    el, tin: +el.dataset.in, tout: el.dataset.out ? +el.dataset.out : 1e9, dy: el.dataset.dy !== undefined ? +el.dataset.dy : 18,
+    dx: +(el.dataset.dx || 0), ln: el.classList.contains("ln"), inner: el.firstElementChild }));
+  scenes = [...document.querySelectorAll(".scene")].map((el) => ({ el, from: +el.dataset.from, to: +el.dataset.to }));
+  typed = [...document.querySelectorAll(".typed")].map((el) => ({ el, t0: +el.dataset.t0, t1: +el.dataset.t1, text: el.dataset.text, shown: -1 }));
+  carets = [...document.querySelectorAll(".caret")].map((el) => ({ el, hide: +el.dataset.hide }));
+  calls = [...document.querySelectorAll(".call")].map((el) => {
+    const st = document.createElement("span"); st.className = "st"; st.style.cssText = "display:inline-flex;margin-left:14px"; el.append(st);
+    return { el, st, tin: +el.dataset.in, done: +el.dataset.done, got: el.querySelector(".got"), state: "" };
+  });
+}
+function renderAt(t) {
+  for (const sc of scenes) sc.el.style.display = t >= sc.from - 0.05 && t < sc.to + 0.5 ? "block" : "none";
+  for (const a of anim) {
+    const p = spring(t - a.tin), q = out(t - a.tout), o = p * q;
+    if (o < 0.002) { a.el.style.visibility = "hidden"; a.el.style.opacity = 0; continue; }
+    a.el.style.visibility = "visible";
+    if (a.ln) { a.inner.style.transform = `translateY(${((1 - p) * 105).toFixed(3)}%)`; a.inner.style.opacity = Math.min(1, p * 1.8); a.el.style.opacity = q; }
+    else { a.el.style.opacity = o; a.el.style.transform = `translate(${(a.dx * (1 - p)).toFixed(2)}px, ${(a.dy * (1 - p)).toFixed(2)}px)`; }
+  }
+  for (const ty of typed) {
+    const n = Math.round(ty.text.length * clamp((t - ty.t0) / (ty.t1 - ty.t0)));
+    if (n !== ty.shown) { ty.el.textContent = ty.text.slice(0, n); ty.shown = n; }
+  }
+  for (const c of carets) c.el.style.opacity = t < c.hide ? 1 : 0;
+  for (const c of calls) {
+    const state = t >= c.done ? "done" : "busy";
+    if (state !== c.state) { c.st.innerHTML = state === "done" ? CHECK : SPIN; c.state = state; }
+    if (c.got) c.got.style.opacity = spring(t - c.done, 0.3);
+    c.st.firstChild.style.transform = state === "busy" ? `rotate(${((t - c.tin) * 540) % 360}deg)` : "none";
+  }
+  drawField(t);
+  document.getElementById("fade").style.opacity = 1 - out(t - 55.25, 0.7);
+}
+
+// ---------- start: load the data, measure once, then wait to be asked for frames ----------
+async function start() {
+  const [tn, demo, widgetResult] = await Promise.all(["data/tunisia.json", "data/demo.json", "data/widget-result.json"].map((u) => fetch(u).then((r) => r.json())));
+  dots = buildDots(tn.rings);
+  places = demo.museums.places;
+  // what the table preview's host hands it: the captured reply, and the film's colours as host variables
+  window.__filmHost = { arguments: widgetResult.arguments, result: widgetResult.result, variables: {
+    "--color-background-primary": "#121418", "--color-background-secondary": "#1A1D23", "--color-text-primary": "#F2F1EE",
+    "--color-text-secondary": "#A7ACB5", "--color-border-secondary": "#2B303A", "--color-background-warning": "#1A1D23",
+    "--color-text-warning": "#A7ACB5", "--border-radius-md": "12px", "--font-sans": '"Geist", sans-serif', "--font-mono": '"Geist Mono", monospace' } };
+  document.getElementById("srv").textContent = `${demo.server} · ${demo.server_version}`;
+  document.getElementById("q1title").textContent = `${demo.museums.matched} places matched`;
+  document.getElementById("mnum").textContent = demo.museums.matched;
+  const list = document.getElementById("q1list");
+  places.slice(0, 4).forEach((p, i) => { const li = document.createElement("li"); li.textContent = p.name; li.dataset.in = (30.25 + i * 0.12).toFixed(2); li.dataset.dy = "8"; list.append(li); });
+  const more = document.createElement("li"); more.className = "more"; more.textContent = `and ${demo.museums.matched - 4} more`; more.dataset.in = "30.75"; more.dataset.dy = "8"; list.append(more);
+  document.getElementById("got1").textContent = `${demo.search.total_matched} datasets`;
+  document.getElementById("got3").textContent = `${demo.table.rows.length} rows`;
+  document.getElementById("q2title").textContent = demo.metadata.title;
+  document.getElementById("q2org").textContent = demo.metadata.organization;
+  await document.fonts.ready;
+  await Promise.all(["600 92px Geist", "400 40px Geist", "500 30px Geist", "500 24px 'Geist Mono'", "600 28px 'Geist Mono'"].map((f) => document.fonts.load(f)));
+
+  // measure with every scene laid out
+  const stage = document.getElementById("stage").getBoundingClientRect();
+  portalMarks = [...document.querySelectorAll(".portal .mk")].map((el) => { const b = el.getBoundingClientRect(); return { x: b.left - stage.left - 12, y: b.top - stage.top + b.height / 2 }; });
+  const sd = document.getElementById("srvdot").getBoundingClientRect();
+  P4 = { x: sd.left - stage.left + 7, y: sd.top - stage.top + 7 };
+  const wm = document.getElementById("wordmark").getBoundingClientRect();
+  P6 = { x: wm.left - stage.left + 24, y: wm.top - stage.top + wm.height * 0.53 };
+  // labels for a few of the returned places, at their real positions on the scene 4 map
+  const m4 = MAP_KEYS[3], box = document.getElementById("mlabels");
+  const LABELS = [["Musee Chimtou", "l"], ["Musee du Kef (ATP)", "l"], ["Musee de Gafsa", "l"], ["Musee Kerkouene", "r"], ["Musee de Sousse", "r"], ["Musee archeologique", "r"]];
+  LABELS.forEach(([name, side], i) => {
+    const pl = places.find((p) => p.name === name); if (!pl) return;
+    const q = project(m4, pl.lon, pl.lat), el = document.createElement("span");
+    el.className = "mlabel " + side; el.textContent = pl.name; el.dataset.in = (29.9 + i * 0.14).toFixed(2); el.dataset.out = "33.7"; el.dataset.dy = "0"; el.dataset.dx = side === "l" ? "8" : "-8";
+    el.style.top = (q.y - 11) + "px";
+    if (side === "l") el.style.right = (1920 - q.x + 18) + "px"; else el.style.left = (q.x + 18) + "px";
+    box.append(el);
+  });
+  // the table preview: wait for the page to draw the reply, then size it to its content
+  const frame = document.getElementById("widget");
+  frame.src = "widget/table.html";
+  for (let i = 0; i < 200 && !(frame.contentWindow && frame.contentWindow.__shown); i++) await new Promise((r) => setTimeout(r, 50));
+  await frame.contentDocument.fonts.ready;
+  await new Promise((r) => setTimeout(r, 100));
+  const h = frame.contentDocument.documentElement.scrollHeight;
+  frame.style.height = h + "px";
+  frame.style.transform = `scale(${Math.min(900 / 600, 752 / h).toFixed(4)})`;
+  collect();
+  renderAt(0);
+  window.__filmInfo = { dots: dots.length, places: places.length, widgetHeight: h, wordmarkLeft: wm.left, ready: true };
+}
+window.renderAt = renderAt;
+window.__ready = start();
+</script>
+</body>
+</html>

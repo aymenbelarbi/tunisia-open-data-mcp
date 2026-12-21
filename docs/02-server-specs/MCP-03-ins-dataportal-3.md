@@ -7,8 +7,9 @@ tells a reviewer or contributor what the portal serves, what each tool does with
 claims of the original spec the live portal contradicted. The latest check, on 2026-12-21,
 did not reach the portal: every INS operation was refused from the development network, the
 home page answered 403 and the API page `/en/Api` answered 404
-([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2). No weekly run has
-executed since 2026-12-07, so whether INS changed its API is still open.
+([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2). A run started by
+hand on GitHub's runners that evening got the same refusal (§ 10 of that record), so INS
+changed its API or which networks it answers. What it now expects is not known.
 
 | | |
 |---|---|

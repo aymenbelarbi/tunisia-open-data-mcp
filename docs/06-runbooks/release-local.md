@@ -22,7 +22,7 @@ verifies it is in [`RELEASE.md`](../04-ops-reference/RELEASE.md).
 - [Withdrawing a release](#withdrawing-a-release)
 - [How to read the run records](#how-to-read-the-run-records)
 - The dated runs, from [Dry runs on 2026-12-13](#dry-runs-on-2026-12-13) to
-  [The 0.17.0 run on 2026-12-21](#the-0170-run-on-2026-12-21-run-as-1100)
+  [The 1.0.0 run on 2026-12-21](#the-100-run-on-2026-12-21)
 
 ## What this route produces, and what it does not
 
@@ -489,3 +489,22 @@ What the run showed:
 - The run tagged and uploaded nothing, and its files were not handed over: the same day the
   project took its new name and this version became 0.17.0
   ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
+
+## The 1.0.0 run on 2026-12-21
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `bf4a9ff`, the
+commit that merged version 1.0.0.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.0.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (52,820,524 bytes) and ARM (48,387,817 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- `release-notes.md` is the whole changelog section of the version, 7,281 characters.
+- The manifest says `tool contract: compared with the previous release; every change has its
+  changelog entry`.
+- The archives carry the project's name: `tunisia-open-data-mcp-1.0.0-<target>.tar.gz`.
+- The ARM programs started under qemu. They were not run on ARM hardware.
+- The run tagged and uploaded nothing. Its files went to the owner with a `PUBLISH.md`, and
+  publishing them is item OA-01 of the [owner page](../01-program/OWNER-ACTIONS.md).

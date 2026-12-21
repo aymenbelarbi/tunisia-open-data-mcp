@@ -1,0 +1,25 @@
+Tunisia's open data.
+One point of access.
+Introducing Tunisia Open Data MCP.
+The first all-in-one MCP for Tunisia's open data.
+Seven public portals.
+Thousands of datasets.
+Your AI assistant could read them all.
+One interface for all seven.
+Your AI assistant, any MCP client.
+MCP, the Model Context Protocol, is the open standard that lets AI assistants use tools.
+7 portals, 8 servers, 35 tools.
+Where are Tunisia's museums?
+19 places matched.
+Source: openculture.gov.tn, read 2026-12-21.
+Caveat: this portal serves plain HTTP.
+Show olive oil exports by year.
+Source: data.gov.tn, read 2026-12-21.
+Licence: as the publisher states it.
+Built for developers building on public data.
+Assistants that name their sources.
+Researchers exploring Tunisia's data.
+Read-only. Open source, Apache-2.0. No account, no key.
+Now available: v1.0.0, 21 December 2026.
+Explore the project and get started.
+github.com/aymenbelarbi/tunisia-open-data-mcp

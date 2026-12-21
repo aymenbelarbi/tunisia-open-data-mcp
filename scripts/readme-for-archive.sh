@@ -58,7 +58,7 @@ TOOLS=$(grep -cvE '^[[:space:]]*(#|$)' "${ROOT}/tests/conformance/golden/tool-su
 [ "${SERVERS:-0}" -gt 0 ] || die "no server directories found — refusing to write a README claiming none"
 [ "${TOOLS:-0}" -gt 0 ] || die "no tools found in tool-surface.txt"
 
-for marker in release-status release-option-a; do
+for marker in release-status release-option-a launch-film; do
   grep -q "<!-- ${marker}:start -->" "$README" ||
     die "README.md has no '<!-- ${marker}:start -->' marker — the substitution would \
 silently do nothing and ship the repository text"
@@ -115,6 +115,9 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
   # v0.5.0" above a download table listing the archives of 0.4.0 — a self-contradicting
   # document, in the one file this script exists to get right. The version belongs to the
   # build, so the build supplies it.
+  # The launch film: the archive holds no film and no poster, so the block is dropped.
+  /<!-- launch-film:start -->/ { skipping = 1; next }
+  /<!-- launch-film:end -->/ { skipping = 0; next }
   !skipping {
     gsub(/tunisia-open-data-mcp-[0-9]+\.[0-9]+\.[0-9]+/, "tunisia-open-data-mcp-" version)
     print

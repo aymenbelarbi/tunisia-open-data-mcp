@@ -1,0 +1,327 @@
+{
+ "bpm": 120,
+ "bars": 28,
+ "seconds": 56.0,
+ "sample_rate": 48000,
+ "chords_by_bar": [
+  "Am",
+  "F",
+  "C",
+  "G",
+  "Am",
+  "F",
+  "C",
+  "G",
+  "Am",
+  "F",
+  "C",
+  "G",
+  "Em",
+  "Am",
+  "F",
+  "C",
+  "G",
+  "Am",
+  "F",
+  "C",
+  "G",
+  "F",
+  "G",
+  "Em",
+  "Am",
+  "F",
+  "C",
+  "C"
+ ],
+ "sections": [
+  {
+   "name": "S1 announcement",
+   "bars": [
+    1,
+    4
+   ],
+   "arrangement": "pad swell + very quiet sub drone on A; no drums; sparse bell notes from bar 3"
+  },
+  {
+   "name": "S2 opportunity",
+   "bars": [
+    5,
+    8
+   ],
+   "arrangement": "pad + soft plucked 8th-note arpeggio with a dotted-8th echo; quiet closed hat from bar 7; riser through bar 8"
+  },
+  {
+   "name": "S3 solution",
+   "bars": [
+    9,
+    13
+   ],
+   "arrangement": "soft round kick on every beat, sine bass on chord roots, arpeggio, hat; pad ducks about 2 dB on each kick; small riser in bar 13"
+  },
+  {
+   "name": "S4 demo",
+   "bars": [
+    14,
+    21
+   ],
+   "arrangement": "same groove, arpeggio thinner and an octave lower, so the interface sounds have room"
+  },
+  {
+   "name": "S5 bigger picture",
+   "bars": [
+    22,
+    24
+   ],
+   "arrangement": "breakdown: no kick, no bass; pad + arpeggio; noise riser with rising pitch through bar 24"
+  },
+  {
+   "name": "S6 launch",
+   "bars": [
+    25,
+    28
+   ],
+   "arrangement": "full, widest moment on bar 25 and 26 (kick, bass, pad, arpeggio an octave up); bars 27-28 everything drops out except the last C chord, which rings and fades to silence by 55.9 s"
+  }
+ ],
+ "events": [
+  {
+   "t": 0.0,
+   "type": "ping",
+   "note": "A5"
+  },
+  {
+   "t": 0.5,
+   "type": "shimmer",
+   "dur": 1.5
+  },
+  {
+   "t": 1.0,
+   "type": "tick"
+  },
+  {
+   "t": 2.0,
+   "type": "tick"
+  },
+  {
+   "t": 4.0,
+   "type": "reveal_soft"
+  },
+  {
+   "t": 5.0,
+   "type": "tick"
+  },
+  {
+   "t": 7.0,
+   "type": "whoosh",
+   "dur": 1.0
+  },
+  {
+   "t": 8.5,
+   "type": "tick"
+  },
+  {
+   "t": 9.0,
+   "type": "pluck",
+   "note": "A4"
+  },
+  {
+   "t": 9.5,
+   "type": "pluck",
+   "note": "C5"
+  },
+  {
+   "t": 10.0,
+   "type": "pluck",
+   "note": "D5"
+  },
+  {
+   "t": 10.5,
+   "type": "pluck",
+   "note": "E5"
+  },
+  {
+   "t": 11.0,
+   "type": "pluck",
+   "note": "G5"
+  },
+  {
+   "t": 11.5,
+   "type": "pluck",
+   "note": "A5"
+  },
+  {
+   "t": 12.0,
+   "type": "pluck",
+   "note": "C6"
+  },
+  {
+   "t": 12.5,
+   "type": "tick"
+  },
+  {
+   "t": 15.0,
+   "type": "riser",
+   "dur": 1.0
+  },
+  {
+   "t": 16.0,
+   "type": "impact"
+  },
+  {
+   "t": 16.0,
+   "type": "ping",
+   "note": "A4"
+  },
+  {
+   "t": 16.5,
+   "type": "tick"
+  },
+  {
+   "t": 17.5,
+   "type": "tick"
+  },
+  {
+   "t": 18.5,
+   "type": "blip"
+  },
+  {
+   "t": 20.0,
+   "type": "tick"
+  },
+  {
+   "t": 23.0,
+   "type": "pluck",
+   "note": "C5"
+  },
+  {
+   "t": 23.5,
+   "type": "pluck",
+   "note": "E5"
+  },
+  {
+   "t": 24.0,
+   "type": "pluck",
+   "note": "A5"
+  },
+  {
+   "t": 25.0,
+   "type": "whoosh",
+   "dur": 1.0
+  },
+  {
+   "t": 27.0,
+   "type": "typing",
+   "dur": 1.2
+  },
+  {
+   "t": 28.5,
+   "type": "blip"
+  },
+  {
+   "t": 29.0,
+   "type": "confirm"
+  },
+  {
+   "t": 29.0,
+   "type": "points",
+   "dur": 1.5,
+   "count": 19
+  },
+  {
+   "t": 30.0,
+   "type": "tick"
+  },
+  {
+   "t": 34.0,
+   "type": "whoosh_small",
+   "dur": 0.5
+  },
+  {
+   "t": 34.5,
+   "type": "typing",
+   "dur": 1.5
+  },
+  {
+   "t": 36.5,
+   "type": "blip"
+  },
+  {
+   "t": 37.0,
+   "type": "blip"
+  },
+  {
+   "t": 37.5,
+   "type": "blip"
+  },
+  {
+   "t": 38.0,
+   "type": "confirm"
+  },
+  {
+   "t": 41.0,
+   "type": "whoosh",
+   "dur": 1.0
+  },
+  {
+   "t": 42.5,
+   "type": "tick"
+  },
+  {
+   "t": 43.0,
+   "type": "pluck",
+   "note": "E5"
+  },
+  {
+   "t": 44.0,
+   "type": "pluck",
+   "note": "G5"
+  },
+  {
+   "t": 45.0,
+   "type": "pluck",
+   "note": "A5"
+  },
+  {
+   "t": 46.0,
+   "type": "tick"
+  },
+  {
+   "t": 46.25,
+   "type": "tick"
+  },
+  {
+   "t": 46.5,
+   "type": "tick"
+  },
+  {
+   "t": 47.0,
+   "type": "riser",
+   "dur": 1.0
+  },
+  {
+   "t": 48.0,
+   "type": "impact"
+  },
+  {
+   "t": 48.0,
+   "type": "ping",
+   "note": "A5"
+  },
+  {
+   "t": 48.5,
+   "type": "tick"
+  },
+  {
+   "t": 49.5,
+   "type": "tick"
+  },
+  {
+   "t": 51.0,
+   "type": "chime"
+  },
+  {
+   "t": 52.0,
+   "type": "tick"
+  }
+ ]
+}

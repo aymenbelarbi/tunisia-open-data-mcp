@@ -10,7 +10,15 @@ number each one carried before.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- The launch film of version 1.0.0: 56 seconds, with its poster, its README cover and the project that renders it, under `docs/assets/launch/`. [`LAUNCH-FILM.md`](docs/07-reference/LAUNCH-FILM.md) records what it shows, which replies in it are real and how to render it again (#489).
+
+### Changed
+
+- `README.md` opens with the positioning line and the film, ahead of the quick links and the summary. The archive README drops the film block, because an archive holds no film, and a test holds that (#489).
+- 2026-12-21: version 1.0.0 was built from commit `bf4a9ff` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run (#490).
+- 2026-12-21: the drift suites ran once on GitHub's runners. INS refused them as it refuses the development network, so the documents no longer call the cause open: INS changed its API or which networks it answers. `REVERIFY-2026-12-21.md` § 10 records the run, and finding out what INS now expects is item OA-45 of the owner page (#490).
 
 ## v1.0.0 — 2026-12-21
 
