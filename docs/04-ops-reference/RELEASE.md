@@ -16,7 +16,9 @@ Every version from 0.7.0 (2026-12-18) to 1.0.0 (2026-12-21) was cut and built th
 release workflow ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) and
 the tag workflow ([`.github/workflows/tag.yml`](../../.github/workflows/tag.yml)) stay in the
 repository for a day when runners are available. They have never run and nothing here depends
-on them; see [The workflow route](#the-workflow-route-never-run).
+on them; see [The workflow route](#the-workflow-route-never-run). The release workflow has been
+disabled in the repository's Actions settings since 2026-12-21, so that a pushed tag starts
+nothing; `gh workflow enable release.yml` turns it back on (not run here).
 
 ## Contents
 

@@ -225,10 +225,14 @@ check applies to every change.
 ### What `scripts/check-contract-change.sh` compares
 
 The script reads the last release from the `## vX.Y.Z` headings of `CHANGELOG.md`, not from
-git tags, which are the owner's step and may not exist. It finds that release's commit as the
-tag `vX.Y.Z` or else the newest commit whose subject starts `Cut version X.Y.Z` (on the
-development branch) or `Version X.Y.Z` (the squash merge that lands the release on `main`). It
-compares the golden contract record at that commit (`tests/conformance/golden/`: the tool
+git tags, which are the owner's step and may not exist. It finds that release's commit in
+three steps and takes the first that answers: the tag `vX.Y.Z`; the commit that
+`tests/conformance/golden/release-history.txt` lists for the version, when the clone holds it;
+the newest commit whose subject starts `Cut version X.Y.Z` (on the development branch) or
+`Version X.Y.Z` (the squash merge that lands the release on `main`). The list serves the
+versions renumbered on 2026-12-21, whose commit subjects still carry the numbers they were cut
+with ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
+It compares the golden contract record at that commit (`tests/conformance/golden/`: the tool
 objects of all eight binaries, and each `instructions` string) with the record now.
 
 It requires the entries above for each removed tool, removed or retyped argument or output

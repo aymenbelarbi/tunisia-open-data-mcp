@@ -1,7 +1,8 @@
 # Performance
 
-On loopback, with the portals answered from recorded files, every tool call answers in under
-60 ms at the median and a cached call in under 35 ms; the eight release programs start and answer
+On loopback, with the portals answered from recorded files, the slowest tool call answers in
+61 ms at the median and every other one in under 26 ms, and a cached call answers in under
+35 ms; the eight release programs start and answer
 `initialize` in under 25 ms at the median, list their tools in under 5 ms the first time and
 under 1 ms after it, hold under 16 MiB at rest and are each under 17.5 MB on disk. Beside a
 reference server on the official Python SDK, `tn-opendata-mcp` lists the same tools 3.8 times
@@ -45,6 +46,7 @@ release programs and the comparison with a reference server, which were measured
 | Load | shared on 2026-12-19: other builds were running on the same cores, so timings are noisy; minimum, median and maximum are given. Nothing else was running on 2026-12-21 |
 | Build | release profile (`lto = "thin"`, `codegen-units = 1`, `strip = true`) unless a row says debug |
 | Code | commit `468a586` plus the changes committed as `1ffc668` and `72135c2`; the release programs were built before `72135c2`, which does not touch start-up. The figures of 2026-12-21 are commit `cf71c32` |
+| Version | The figures of 2026-12-19 were measured on development code between versions 0.14.0 and 0.15.0, and those of 2026-12-21 on the code of version 0.17.0. Version 1.0.0 carries that code under a new name, version number and `User-Agent` ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)), and no figure was measured again on it |
 | Network | none: portals are sockets on `127.0.0.1` answering from files in the repository, and the release programs run in a network namespace of their own (`unshare -rn`) |
 | Runs | 21 per figure, unless a row says otherwise |
 
@@ -101,7 +103,9 @@ measures the protocol layer and the runtime under it. It does not measure a tool
 own (`unshare -rn`). Thirty cold starts are interleaved between the subjects. Each round trip is
 timed 500 times, after 50 calls that are not counted. Each HTTP cell is 10 s of stateless POST
 requests over 1, 8 or 32 keep-alive connections. The load generator's own ceiling is measured
-first, and the busiest cell used 25 percent of it.
+first, and the busiest cell used 25 percent of it. The script writes its tables and the processor
+time per request to a folder that is not kept in the repository; the figures of this section are
+transcribed from the runs of 2026-12-21.
 
 The machine is the one in [Machine and method](#machine-and-method), with nothing else running
 (load average 0.96 at the start). The programs are the release build for
@@ -175,7 +179,7 @@ Two others are explained by the allocator the static build links, which was meas
 - On 0.16.0 a glibc build of the same tree answered `tools/list` in 2.716 ms, where the static
   build took 4.496 ms.
 - `tn-opendata-mcp`, `tn-openculture-mcp` and `tn-datagovtn-mcp` start in 16.7 to 22.2 ms at
-  the median, with a minimum near 8 ms. With another allocator `tn-opendata-mcp` started in
+  the median in these runs, with a minimum near 8 ms. With another allocator `tn-opendata-mcp` started in
   8.96 ms at the median.
 
 ### The allocator of the static build, measured and kept
@@ -218,9 +222,10 @@ Command: `PERF_EDGE=1 PERF_ITERATIONS=21 PERF_OUT=/tmp/perf.json cargo test -p t
 Each case runs on a fresh server and portal ("cold"), then again on the same server
 ("repeat"). The time is the call as the client sees it, over an in-memory pipe carrying the stdio
 framing. Requests and bytes are counted by the local portal. The full document, both transports
-included, is `tests/conformance/perf/baseline-2026-12-19-release.json`.
+included, is `tests/conformance/perf/baseline-2026-12-19-release.json`, and the table below is
+transcribed from it.
 
-Two later changes replaced counts in that file and in the debug baseline. Every time, CPU and
+Three later changes replaced counts in that file and in the debug baseline. Every time, CPU and
 memory figure is still the 2026-12-19 measurement.
 
 - On 2026-12-20, for #257, whose script labels and caveat add bytes: the six handshake
@@ -237,33 +242,34 @@ memory figure is still the 2026-12-19 measurement.
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
-| `search_tunisian_open_data` | 0.46 / 0.53 / 4.92 | 0.38 / 0.50 / 5.69 | 1 / 1 | 5,242 | 4,918 |
-| `get_dataset_metadata` | 0.46 / 1.38 / 6.60 | 0.44 / 0.57 / 12.19 | 1 / 1 | 5,756 | 8,042 |
-| `list_themes` | 0.41 / 2.63 / 5.41 | 0.36 / 2.27 / 6.70 | 1 / 1 | 803 | 2,696 |
-| `list_portals` | 0.11 / 0.12 / 1.26 | 0.07 / 0.08 / 0.13 | 0 / 0 | 0 | 2,338 |
-| `list_ins_cubes` | 1.39 / 4.44 / 8.46 | 0.55 / 0.61 / 6.41 | 1 / 0 | 67,236 | 31,036 |
-| `describe_ins_cube` | 1.11 / 3.84 / 19.02 | 0.13 / 0.16 / 2.98 | 1 / 0 | 67,236 | 2,832 |
-| `search_ins_indicators` | 5.33 / 9.51 / 17.30 | 1.38 / 1.50 / 6.12 | 2 / 0 | 303,203 | 3,764 |
-| `get_ins_observations` | 8.33 / 14.39 / 32.38 | 0.80 / 3.18 / 9.21 | 5 / 1 | 472,783 | 6,458 |
-| `list_environment_inventories` | 4.09 / 5.37 / 9.28 | 0.17 / 0.21 / 0.25 | 1 / 0 | 41,580 | 4,510 |
-| `read_environment_inventory` | 7.94 / 10.92 / 15.62 | 0.91 / 0.96 / 6.50 | 2 / 0 | 64,503 | 63,926 |
-| `search_interior_datasets` | 2.68 / 6.24 / 11.85 | 0.22 / 0.26 / 1.77 | 1 / 0 | 51,944 | 9,234 |
-| `get_interior_dataset` | 18.09 / 26.27 / 43.58 | 8.00 / 14.17 / 38.82 | 2 / 0 | 161,970 | 119,014 |
-| `get_administrative_divisions` | 40.62 / 48.03 / 71.90 | 22.28 / 33.10 / 43.23 | 4 / 0 | 391,879 | 27,876 |
+| `search_tunisian_open_data` | 0.45 / 0.54 / 8.14 | 0.36 / 0.51 / 9.77 | 1 / 1 | 5,242 | 5,962 |
+| `get_dataset_metadata` | 0.45 / 0.53 / 9.26 | 0.40 / 0.53 / 15.70 | 1 / 1 | 5,756 | 9,190 |
+| `list_themes` | 0.31 / 0.44 / 11.85 | 0.26 / 0.33 / 4.40 | 1 / 1 | 803 | 2,696 |
+| `list_portals` | 0.11 / 0.12 / 0.22 | 0.07 / 0.08 / 0.40 | 0 / 0 | 0 | 2,422 |
+| `list_ins_cubes` | 1.41 / 1.53 / 13.68 | 0.56 / 0.60 / 10.80 | 1 / 0 | 67,236 | 31,036 |
+| `describe_ins_cube` | 0.99 / 1.14 / 9.22 | 0.12 / 0.14 / 0.25 | 1 / 0 | 67,236 | 2,832 |
+| `search_ins_indicators` | 4.73 / 13.90 / 23.63 | 1.35 / 1.46 / 6.15 | 2 / 0 | 303,203 | 3,764 |
+| `get_ins_observations` | 7.89 / 16.54 / 26.88 | 0.71 / 3.12 / 11.46 | 5 / 1 | 472,783 | 6,768 |
+| `list_environment_inventories` | 1.05 / 1.27 / 8.21 | 0.14 / 0.15 / 1.07 | 1 / 0 | 41,580 | 4,510 |
+| `read_environment_inventory` | 3.51 / 10.91 / 30.24 | 0.91 / 0.93 / 6.31 | 2 / 0 | 64,503 | 64,062 |
+| `search_interior_datasets` | 2.68 / 7.76 / 21.49 | 0.21 / 0.25 / 9.62 | 1 / 0 | 51,944 | 8,738 |
+| `get_interior_dataset` | 17.46 / 25.36 / 36.86 | 7.57 / 12.78 / 19.94 | 2 / 0 | 161,970 | 119,050 |
+| `get_administrative_divisions` | 42.51 / 60.73 / 89.62 | 21.36 / 32.43 / 55.95 | 4 / 0 | 391,879 | 27,876 |
 
 The CKAN tools cache nothing, so a repeat makes its request again; the statistics, environment
 and interior tools answer a repeat from the cache with no request, except `get_ins_observations`,
 which asks again for the observations.
 
-Over Streamable HTTP through the hosted edge a call costs up to about 7 ms more at the median on
-loopback.
+Over Streamable HTTP through the hosted edge, the cold median of a tool lies between 4.6 ms
+below the pipe's (`search_ins_indicators`) and 4.3 ms above it (`list_ins_cubes`) on loopback. The
+machine was shared, and the run shows no steady cost for the edge.
 
 Eight identical calls at once share one request for `describe_ins_cube` and two for
 `read_environment_inventory`; `search_tunisian_open_data` makes eight.
 
-Parsing dominates the slowest call: one cold `get_administrative_divisions` spent 73 ms in its
-parse stage (four HTML pages on several threads, summed) against 8 ms fetching them. Its repeat
-makes no request but still takes 33 ms, and `get_interior_dataset`'s 14 ms, because the cache
+Parsing dominates the slowest call: one cold `get_administrative_divisions` spent 66 ms in its
+parse stage (four HTML pages on several threads, summed) against 4 ms fetching them. Its repeat
+makes no request but still takes 32 ms, and `get_interior_dataset`'s 13 ms, because the cache
 holds the pages and each call parses them again.
 
 ## Parse throughput of the file readers
@@ -297,11 +303,11 @@ XLSX 10.9, PDF 10.6 from the medians above). The heaviest parse, the CSV at the 
 | What | Peak | Method |
 |---|---|---|
 | A release program at rest, after `initialize` and `tools/list` | 8,900 to 15,020 KiB at the median, 15,128 KiB at most | `VmHWM` of the process, table above |
-| One cold tool call, any tool | at most 17,124 KiB of growth | growth of the test process's `VmHWM` per case, harness report |
-| The heaviest legal call of a tool other than the file readers | at most 5,044 KiB of growth (`get_interior_dataset`) | each case in its own process, three runs |
-| CSV at the cell cap, 28.9 MB | 302,712 KiB of growth | as above |
-| XLSX at the row cap, 3.3 MB | 42,096 KiB of growth | as above |
-| PDF, 200 pages | 3,640 KiB of growth | as above |
+| One cold tool call, any tool | at most 18,672 KiB of growth | growth of the test process's `VmHWM` per case, harness report |
+| The heaviest legal call of a tool other than the file readers | at most 5,572 KiB of growth (`get_interior_dataset`) | each case in its own process, three runs |
+| CSV at the cell cap, 28.9 MB | 302,912 KiB of growth | as above |
+| XLSX at the row cap, 3.3 MB | 42,244 KiB of growth | as above |
+| PDF, 200 pages | 3,616 KiB of growth | as above |
 
 Memory is resident memory, not heap: the workspace forbids `unsafe`, so no counting allocator is
 installed. What a parse may hold is bounded by `IngestLimits` (cells, bytes, pages), not by the

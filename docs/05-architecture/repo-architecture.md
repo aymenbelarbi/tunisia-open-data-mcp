@@ -31,7 +31,7 @@ tunisia-open-data-mcp/
 ├── rust-toolchain.toml   pins 1.94
 ├── deny.toml             cargo-deny policy
 ├── .cargo/               registry and build configuration
-├── Dockerfile            static binaries in a distroless image
+├── Dockerfile            static binaries in a scratch image, with a CA bundle
 ├── README.md  LICENSE  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md
 ├── CODE_OF_CONDUCT.md  CODEOWNERS  CLAUDE.md
 ├── crates/               library crates; § 4.1 lists them

@@ -40,7 +40,11 @@ struct Version {
 impl Version {
     /// The number the tree called itself by at the version's commit.
     fn carried(&self) -> &str {
-        if self.formerly == NONE { &self.number } else { &self.formerly }
+        if self.formerly == NONE {
+            &self.number
+        } else {
+            &self.formerly
+        }
     }
 }
 
@@ -59,17 +63,23 @@ fn parts(number: &str) -> (u32, u32, u32) {
         it.next().expect("minor"),
         it.next().expect("patch"),
     );
-    assert!(it.next().is_none(), "`{number}` has more than three numbers");
+    assert!(
+        it.next().is_none(),
+        "`{number}` has more than three numbers"
+    );
     triple
 }
 
 fn is_date(text: &str) -> bool {
     let bytes = text.as_bytes();
     bytes.len() == 10
-        && bytes
-            .iter()
-            .enumerate()
-            .all(|(i, b)| if i == 4 || i == 7 { *b == b'-' } else { b.is_ascii_digit() })
+        && bytes.iter().enumerate().all(|(i, b)| {
+            if i == 4 || i == 7 {
+                *b == b'-'
+            } else {
+                b.is_ascii_digit()
+            }
+        })
 }
 
 fn is_commit(text: &str) -> bool {
@@ -85,7 +95,12 @@ fn history() -> Vec<Version> {
             assert_eq!(fields.len(), 4, "{HISTORY}: a line has four fields: {line}");
             Version {
                 number: fields[0].to_owned(),
-                formerly: if fields[1] == "=" { fields[0] } else { fields[1] }.to_owned(),
+                formerly: if fields[1] == "=" {
+                    fields[0]
+                } else {
+                    fields[1]
+                }
+                .to_owned(),
                 date: fields[2].to_owned(),
                 commit: fields[3].to_owned(),
             }
@@ -132,9 +147,9 @@ fn version_rows(text: &str) -> Vec<Vec<String>> {
                 .collect::<Vec<_>>()
         })
         .filter(|cells| {
-            cells
-                .first()
-                .is_some_and(|c| c.split('.').count() == 3 && c.bytes().all(|b| b == b'.' || b.is_ascii_digit()))
+            cells.first().is_some_and(|c| {
+                c.split('.').count() == 3 && c.bytes().all(|b| b == b'.' || b.is_ascii_digit())
+            })
         })
         .collect()
 }
@@ -161,9 +176,17 @@ fn the_list_is_in_order_and_names_each_version_once() {
     // new version, which is why that one is marked as having no former number.
     let old: Vec<_> = list.iter().filter(|v| v.formerly != NONE).collect();
     let former: BTreeSet<_> = old.iter().map(|v| v.formerly.as_str()).collect();
-    assert_eq!(former.len(), old.len(), "{HISTORY}: two versions carried the same number");
+    assert_eq!(
+        former.len(),
+        old.len(),
+        "{HISTORY}: two versions carried the same number"
+    );
     for (index, version) in list.iter().enumerate() {
-        assert!(is_date(&version.date), "{HISTORY}: {} has no date", version.number);
+        assert!(
+            is_date(&version.date),
+            "{HISTORY}: {} has no date",
+            version.number
+        );
         parts(version.carried());
         let last = index + 1 == list.len();
         assert!(
@@ -207,7 +230,10 @@ fn every_changelog_heading_is_a_listed_version_with_its_date() {
             .iter()
             .find(|v| &v.number == number)
             .unwrap_or_else(|| panic!("{CHANGELOG}: v{number} is not in {HISTORY}"));
-        assert_eq!(&listed.date, date, "v{number}: {CHANGELOG} and {HISTORY} disagree on the date");
+        assert_eq!(
+            &listed.date, date,
+            "v{number}: {CHANGELOG} and {HISTORY} disagree on the date"
+        );
     }
     // From the oldest heading up, every listed version has its section. The versions before
     // it are the ones the changelog's last section sums up. A version still `pending` may
@@ -248,7 +274,11 @@ fn the_changelog_table_and_the_decision_record_give_the_same_numbers() {
             .filter(|cells| cells.len() >= 3 && is_date(&cells[2]))
             .map(|cells| {
                 // A version that never carried another number: the table says `(new)`.
-                let formerly = if cells[1] == "(new)" { &cells[0] } else { &cells[1] };
+                let formerly = if cells[1] == "(new)" {
+                    &cells[0]
+                } else {
+                    &cells[1]
+                };
                 (cells[0].clone(), formerly.clone(), cells[2].clone())
             })
             .collect();
@@ -260,7 +290,10 @@ fn the_changelog_table_and_the_decision_record_give_the_same_numbers() {
             .filter(|(number, _, _)| number != &current)
             .collect();
         assert!(missing.is_empty(), "{path} lacks {missing:?} of {HISTORY}");
-        assert!(extra.is_empty(), "{path} lists {extra:?}, which {HISTORY} does not");
+        assert!(
+            extra.is_empty(),
+            "{path} lists {extra:?}, which {HISTORY} does not"
+        );
 
         // Where a row gives a commit, it is the list's commit for that version.
         for cells in &rows {

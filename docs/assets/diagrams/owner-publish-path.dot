@@ -1,15 +1,15 @@
 // title: Publishing a built version
-// alt: You start from the files handed over for the latest built version. If the release is meant for everyone, choose the repository's visibility first. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of PUBLISH.md in order: fetch main, create and push the tag on the commit it names, then create the release page with every file. Once the page exists you can list the servers in the MCP Registry, which also needs a public repository and your sign-in.
+// alt: You start from the files handed over for version 1.0.0. If the release is meant for everyone, choose the repository's visibility first. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of PUBLISH.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of version 1.0.0 with every file. Once the page exists you can list the servers in the MCP Registry, which also needs a public repository and your sign-in.
 digraph owner_publish_path {
   // @style
   rankdir=TB;
   nodesep="0.5";
 
-  files    [kind=doc label=<<B>The handed-over files</B><BR/><small>of the latest built version</small>>];
+  files    [kind=doc label=<<B>The handed-over files</B><BR/><small>of version 1.0.0</small>>];
   q_all    [kind=decision label=<Is the release meant<BR/>for everyone?>];
   public   [kind=step label=<<B>OA-02</B><BR/><small>choose the repository's<BR/>visibility first</small>>];
   check    [kind=step label=<<B>Check the files</B><BR/><small>against&#160;</small><code>SHA256SUMS</code>>];
-  publish  [kind=step label=<<B>Run the commands of&#160;</B><code>PUBLISH.md</code><BR/><small>fetch, tag the named commit,<BR/>push the tag, create the page</small>>];
+  publish  [kind=step label=<<B>Run the commands of&#160;</B><code>PUBLISH.md</code><BR/><small>fetch, tag the named commits,<BR/>push the tags, create the page</small>>];
   page     [kind=ok label=<<B>The release page exists</B>>];
   registry [kind=step label=<<B>OA-40, if you want it</B><BR/><small>list the servers in the MCP Registry;<BR/>needs a public repository and your sign-in</small>>];
 

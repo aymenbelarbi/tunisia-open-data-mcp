@@ -140,7 +140,7 @@ beside it is one. The full statement is in
 | Disk cache | A private directory is the control; no hash is stored |
 | Detection | No malware scan and no value-anomaly detection |
 | Review | One maintainer. `CODEOWNERS` lists the sensitive paths, and a commit that edits a golden file along with the tool it pins is not caught |
-| Arguments | Argument length limits are decided (#213) but not yet enforced; a limit bounds volume and does not stop a short secret. Remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` |
+| Arguments | Argument length limits are enforced (#213); a limit bounds volume and does not stop a short secret. Remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` |
 
 ## Supported versions
 

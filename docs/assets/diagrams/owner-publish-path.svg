@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg role="img" aria-labelledby="t d" data-source="sha256:8b1dfd3c6acc4249fb85040eac7378062fb072042f6eec72e2cb875dcce087f5" width="434pt" height="492pt"
+<svg role="img" aria-labelledby="t d" data-source="sha256:50ae7ce0e0bc47bbcb8e431949cacf638b6ddb9bce325a44c05d9baec3ef8f08" width="434pt" height="492pt"
  viewBox="0.00 0.00 434.00 492.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <title id="t">Publishing a built version</title>
-<desc id="d">You start from the files handed over for the latest built version. If the release is meant for everyone, choose the repository's visibility first. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of PUBLISH.md in order: fetch main, create and push the tag on the commit it names, then create the release page with every file. Once the page exists you can list the servers in the MCP Registry, which also needs a public repository and your sign-in.</desc>
+<desc id="d">You start from the files handed over for version 1.0.0. If the release is meant for everyone, choose the repository's visibility first. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of PUBLISH.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of version 1.0.0 with every file. Once the page exists you can list the servers in the MCP Registry, which also needs a public repository and your sign-in.</desc>
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 474)">
 <rect x="-17.50" y="-473.50" width="433.00" height="491.00" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
 <g id="node1" class="node">
@@ -10,7 +10,7 @@
 <polyline fill="none" stroke="#64748b" stroke-width="1.2" points="167,-456 167,-450 "/>
 <polyline fill="none" stroke="#64748b" stroke-width="1.2" points="173,-450 167,-450 "/>
 <text text-anchor="start" x="47" y="-440.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">The handed&#45;over files</text>
-<text text-anchor="start" x="54.5" y="-430.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">of the latest built version</text>
+<text text-anchor="start" x="72.5" y="-430.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">of version 1.0.0</text>
 </g>
 <g id="node2" class="node">
 <polygon fill="#fefce8" stroke="#ca8a04" stroke-width="1.2" points="104,-379 0,-353 104,-327 208,-353 104,-379"/>
@@ -51,8 +51,8 @@
 <path fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" d="M311,-200C311,-200 131,-200 131,-200 125,-200 119,-194 119,-188 119,-188 119,-171 119,-171 119,-165 125,-159 131,-159 131,-159 311,-159 311,-159 317,-159 323,-165 323,-171 323,-171 323,-188 323,-188 323,-194 317,-200 311,-200"/>
 <text text-anchor="start" x="131" y="-186.2" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="11.00" fill="#0f172a">Run the commands of </text>
 <text text-anchor="start" x="250" y="-186.2" font-family="Menlo,Consolas,Liberation Mono,monospace" font-size="10.00" fill="#0f172a">PUBLISH.md</text>
-<text text-anchor="start" x="162.5" y="-176.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">fetch, tag the named commit,</text>
-<text text-anchor="start" x="161.5" y="-167.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">push the tag, create the page</text>
+<text text-anchor="start" x="160.5" y="-176.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">fetch, tag the named commits,</text>
+<text text-anchor="start" x="159" y="-167.8" font-family="Helvetica,Arial,sans-serif" font-size="9.00" fill="#475569">push the tags, create the page</text>
 </g>
 <g id="edge5" class="edge">
 <path fill="none" stroke="#64748b" stroke-width="1.1" d="M221,-240.8C221,-230.92 221,-218.31 221,-207.17"/>

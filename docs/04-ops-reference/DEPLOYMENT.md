@@ -498,8 +498,9 @@ the measurements: [`parser-worker.md`](../05-architecture/parser-worker.md).
 
 ## Packaging notes
 
-- The native binary is the primary artifact. Every release so far ships one Linux x86_64
-  archive; other platforms build from source
+- The native binary is the primary artifact. A release ships a Linux x86_64 archive, and a
+  Linux ARM archive when `cargo-zigbuild` and a zig compiler were on the build machine; macOS and
+  Windows build from source
   ([RELEASE.md](RELEASE.md#what-a-release-produces)).
 - From 0.13.0 the four servers are also packed as MCP Bundles, one file an assistant installs
   directly, for Linux x86_64 only ([BUNDLES.md](BUNDLES.md)).

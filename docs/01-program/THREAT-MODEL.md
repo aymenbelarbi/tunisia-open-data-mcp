@@ -54,7 +54,7 @@ mode refuses the two plaintext portals unless the operator sets `TN_REFUSE_PLAIN
 
 | Actor | In scope | Control | Accepted residual risk |
 |---|---|---|---|
-| Hostile or compromised portal (text, files, redirects) | Yes, the main one | Allowlist on every hop, size and ratio caps, parser bounds, sanitising | Well-formed false data; visible injected text; parser isolation for legacy XLS and PDF is decided and not yet built ([ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md), [Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)) |
+| Hostile or compromised portal (text, files, redirects) | Yes, the main one | Allowlist on every hop, size and ratio caps, parser bounds, a worker process for legacy XLS and PDF, sanitising | Well-formed false data; visible injected text; the other parsers run in the server's own process ([parser-worker.md](../05-architecture/parser-worker.md), [ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md)) |
 | Network attacker on the path | Yes | TLS verification never bypassed; pinned intermediate for `*.data.gov.tn` | The two plaintext portals in stdio mode: declared per host, caveated on every result |
 | Unauthenticated remote caller | Yes | Bearer check before the protocol; refusals sampled and counted; unauthenticated floods do not use the quota | None known beyond volume at the proxy's layer |
 | Authenticated client or malicious token holder | Partly | Per-label rate bucket, removal by label within about 30 seconds | Authenticated clients are indistinguishable in what they may do: one gate over read-only tools. A holder can spend its bucket and read public data. Recorded for the Security Owner to accept or reject |
@@ -96,8 +96,8 @@ missing from the first table.
 | Prompts | **Not offered** | Server-supplied prompt text cannot reach a client |
 
 Every tool is annotated read-only and takes no URL: the server chooses the destination.
-Arguments reach the portal named by the tool. Their length limits are decided and not yet
-enforced ([Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)).
+Arguments reach the portal named by the tool. Their length limits are enforced at
+dispatch ([Argument size limits](SECURITY-MODEL.md#argument-size-limits-213)).
 
 | Tools | What an attacker tries | Control | Test |
 |---|---|---|---|
@@ -128,8 +128,6 @@ enforced ([Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)).
 - ADR-0007 decides the remote identity model: one class, the client application, with static
   bearer tokens that carry labels. Rows that depend on it change if OAuth validation is
   adopted on the condition written there.
-- Parser isolation for legacy XLS and PDF (ADR-0009 decision 2) and argument length limits
-  (#213) are decided and not in the code; the rows above say what stands in the meantime.
 - The Security Owner has yet to accept or reject the two recorded residual risks, prompt
   injection and the malicious token holder.
 

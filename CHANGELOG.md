@@ -31,10 +31,17 @@ What may need a change on your side, if you ran a build of 0.17.0 or earlier: th
 
 - `tests/conformance/golden/release-history.txt` lists every version with the number it carried before and its commit. A conformance test holds the changelog headings, the table in this file and ADR-0016 to it and checks that each commit's manifest carried the listed number, and `scripts/check-contract-change.sh` reads the list to find a renumbered version's commit (#483).
 
+### Fixed
+
+- The live survey of download hosts counts the three hosts taken off the allowlist in #209 and #384 as refused on purpose. It reported them as hosts nobody had classified, and failed (#484).
+
 ### Documentation
 
 - `docs/06-runbooks/release-local.md` heads each run record with the version's new number, keeps commands and output as they were on the day, and records the build of 0.17.0 (#483).
 - `docs/04-ops-reference/PERFORMANCE.md` records the allocator measurement of 2026-12-21: with mimalloc `tn-opendata-mcp` started and answered faster and held 2.4 to 2.7 times the memory, over the release budget, so the static programs keep musl's allocator (#480).
+- `docs/04-ops-reference/PERFORMANCE.md` takes its tool-call table and its peak-memory figures from the committed baseline `tests/conformance/perf/baseline-2026-12-19-release.json`, which the page's own table had drifted from, names the version each figure was measured on, and says that no figure was measured again on 1.0.0 (#485).
+- `docs/01-program/THREAT-MODEL.md` and `SECURITY.md` say that argument length limits and the worker process for legacy XLS and PDF are built; both pages still called them decided and not built (#485).
+- `docs/01-program/OWNER-ACTIONS.md` gives the steps to publish 1.0.0, to tag every version and to rename the repository, which the agent's session is refused, and `docs/06-runbooks/release-local.md` holds the commands. The release workflow is disabled in the repository's settings until the tags are pushed (#483, #485).
 
 ## v0.17.0 — 2026-12-21
 
@@ -391,7 +398,7 @@ answered instead of aborted, and every request leaves one structured security ev
 tool reference says which output fields the interface owns and what each tool does to the
 data, and a data-semantics reference states how numbers, nulls, dates and units behave.
 
-No tool was renamed or removed and no tool argument or result schema changed since 1.2.0.
+No tool was renamed or removed and no tool argument or result schema changed since 0.9.0.
 Every server gained three admission settings with working defaults, and a call can now be
 refused as busy where it used to wait, so this is a minor version under
 [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md). It is built and checked like the
@@ -425,7 +432,7 @@ The failure policy, the tool-contract conventions and a query-capability table a
 down and checked against the tool schemas; the README lists the licence value observed for
 each source.
 
-No tool was renamed or removed and no tool argument or result schema changed since 1.1.0.
+No tool was renamed or removed and no tool argument or result schema changed since 0.8.0.
 Remote mode gained settings and readiness fields, and a remote server whose configuration
 has a zero limit or a placeholder token no longer starts, so this is a minor version under
 [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md). It is built and checked like the
@@ -461,7 +468,7 @@ portal and retrieval time; a redirect loop is an error, not data. The README was
 for a first-time user and its reference material moved under `docs/`, and every living
 document was read against the code and corrected.
 
-No tool was renamed or removed and no input schema changed since 1.0.0. Results gained
+No tool was renamed or removed and no input schema changed since 0.7.0. Results gained
 fields that are always present (`source.terms`, and `portal`, `retrieved_at` and `terms` on
 search hits) and `list_portals` gained the reachability value `refused`: additions, so this
 is a minor version under [`COMPATIBILITY.md`](docs/01-program/COMPATIBILITY.md). It is built

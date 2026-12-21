@@ -151,9 +151,10 @@ Open `release-manifest.txt` in the output folder and read these lines.
    COMPARED (...)` means it could not be (the first release, or a clone that lacks the
    previous release's commit). Read the reason, and compare by hand with
    `./scripts/check-contract-change.sh --release <version>` where the commit exists. The
-   previous release's commit is the tag `v<previous>` when there is one, else the newest
-   commit whose subject starts `Cut version <previous>` (the development branch) or
-   `Version <previous>` (the squash merge on `main`). Message bodies are not read.
+   previous release's commit is the tag `v<previous>` when there is one, else the commit that
+   `tests/conformance/golden/release-history.txt` lists for it, else the newest commit whose
+   subject starts `Cut version <previous>` (the development branch) or `Version <previous>`
+   (the squash merge on `main`). Message bodies are not read.
 3. `releasable:` says `yes`. A real run that came out short exits 1 and says why.
 4. `built and smoke-tested:` lists the targets that will be attached, and `not built:` lists
    the rest with the reason. The README's platform table must match the first list.
@@ -170,17 +171,45 @@ Open `release-manifest.txt` in the output folder and read these lines.
 
 Publishing cannot be undone, so it is a separate step done by hand. Tags are never moved.
 
+Version 1.0.0 is the first version published. Each version before it gets an annotated tag and
+no release page, on the commit that
+[`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for it
+([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)). The
+loop below tags every version the list gives a commit for, oldest first and one second apart
+so that the tags sort in that order. The push and the release page follow it. The loop was run
+in a scratch clone on 2026-12-21. The push and the release page were not run here: the session
+that maintains this repository is refused both.
+
 ```sh
-git tag -a v1.0.0 -m "v1.0.0 — <date>"     # on the commit the manifest names
-git push origin v1.0.0
+grep -v '^#' tests/conformance/golden/release-history.txt |
+while read -r version formerly date commit; do
+  [ -z "$version" ] || [ "$commit" = pending ] && continue
+  note=""
+  case "$formerly" in
+    =|-) ;;
+    *) note=" (cut as $formerly; renumbered on 2026-12-21, ADR-0016)" ;;
+  esac
+  git tag -a "v$version" -m "v$version — $date$note" "$commit"
+  sleep 1
+done
+git push origin --tags
 gh release create v1.0.0 --title v1.0.0 --notes-file dist/release-1.0.0/release-notes.md \
   dist/release-1.0.0/archives/*.tar.gz dist/release-1.0.0/archives/*.sha256 \
+  dist/release-1.0.0/archives/*.mcpb \
   dist/release-1.0.0/archives/SHA256SUMS dist/release-1.0.0/sbom/*.cdx.json \
   dist/release-1.0.0/release-manifest.txt dist/release-1.0.0/release-notes-full.md
 ```
 
-From 0.13.0, add `dist/release-<version>/archives/*.mcpb` to the files: the bundles go up
-beside the archive, and their checksums are already in `SHA256SUMS`.
+A later version is tagged alone, on the commit its manifest names, and its release page is
+created the same way:
+
+```sh
+git tag -a v<version> -m "v<version> — <date>"
+git push origin v<version>
+```
+
+The bundles (`*.mcpb`) go up beside the archive from 0.13.0, and their checksums are already
+in `SHA256SUMS`.
 
 `--notes-file` takes `release-notes.md`, which the script keeps within the 125,000 characters a
 release page takes (`gh release create` refuses more). The 0.7.0 changelog section alone was
@@ -189,10 +218,12 @@ whole section in `release-notes-full.md`, which goes up as a file. Omit it from 
 when the folder has none. A conformance test fails if the page file is over the limit.
 
 Some development environments refuse a tag push with HTTP 403 (see
-`docs/04-ops-reference/RELEASE.md`); push the tag from a machine with ordinary git access. A
+`docs/04-ops-reference/RELEASE.md`); push the tags from a machine with ordinary git access. A
 tag pushed while `release.yml` can run starts that workflow as well, and it builds a second
-set of archives and attestations beside these. To avoid that, create the release first and the
-tag with it (`gh release create` can create the tag), or disable the workflow for the push.
+set of archives and attestations beside these. The workflow has been disabled in the
+repository's Actions settings since 2026-12-21, so a pushed tag starts nothing. Turn it back
+on with `gh workflow enable release.yml` (not run here) once the tags of the earlier versions
+are pushed and the release page of 1.0.0 exists.
 
 ## Withdrawing a release
 
@@ -242,7 +273,7 @@ Two things the run showed:
   0.7.0 a short notes file was written by hand for the page; the script now writes one itself
   (#394).
 - The run tagged and uploaded nothing. Publishing the tag and the page is the owner's step:
-  item OA-01 of [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-01-publish-the-latest-built-version).
+  item OA-01 of [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-01-publish-version-100-the-first-public-release).
 
 ## The 0.8.0 run on 2026-12-19, run as 1.1.0
 
