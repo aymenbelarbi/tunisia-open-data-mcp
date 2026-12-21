@@ -9,7 +9,7 @@
 | Decided | 2026-12-13 by the AI agent working on this repository, under the owner's delegation of the same day; the owner can reverse it |
 | Decision owner | Legal Counsel |
 | Questions | From the December 2026 architecture audit (removed; see Removed documents in `docs/00-index/DOCS-INDEX.md`), whose question, risk (R-), code-review (CR-) and debt (TD-) ids this record cites as text: Q147, Q148, Q149, Q150, Q151, Q152, Q153, Q248 |
-| Decision issue | [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients |
+| Decision issue | [#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146) Decide the personal-data handling posture for portal rows relayed to AI clients |
 
 ## Context and problem
 
@@ -69,10 +69,10 @@ The decision taken is in the next section. This section is the proposal the audi
 
 Recommended for Legal Counsel and the Data Steward to decide:
 
-1. Legal Counsel answers those interpretation questions, as they apply to each role (software author, hosted operator, user), and decides the personal-data handling posture: classification, filtering, retention and escalation ([#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146)). Information counsel needs: the list of exposed sources and generic readers, the fixture evidence of person-level columns, and whether a hosted endpoint is planned (item 19 of [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68)).
-2. In parallel, the Data Steward surveys portal datasets for person-level columns and records a classification register, because every option above needs that evidence ([#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230)).
-3. The Security Owner writes a data-handling statement of what the servers keep, log and cache, and what operators must decide ([#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226)).
-4. Only after the posture is decided, and only if it calls for one, the Technical Lead builds the central register-driven omit or redact hook ([#231](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/231)).
+1. Legal Counsel answers those interpretation questions, as they apply to each role (software author, hosted operator, user), and decides the personal-data handling posture: classification, filtering, retention and escalation ([#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146)). Information counsel needs: the list of exposed sources and generic readers, the fixture evidence of person-level columns, and whether a hosted endpoint is planned (item 19 of [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68)).
+2. In parallel, the Data Steward surveys portal datasets for person-level columns and records a classification register, because every option above needs that evidence ([#230](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/230)).
+3. The Security Owner writes a data-handling statement of what the servers keep, log and cache, and what operators must decide ([#226](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/226)).
+4. Only after the posture is decided, and only if it calls for one, the Technical Lead builds the central register-driven omit or redact hook ([#231](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/231)).
 
 Rationale: the survey and the data-handling statement are useful under every legal answer and can proceed at once; any filtering code waits for counsel, so that a wrong rule is not built in.
 
@@ -133,8 +133,8 @@ Status: ACCEPTED IN PART. The engineering posture (relay as published, no enrich
 
 ## Related work
 
-- Gaps: [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/146), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/230), [#226](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/226), [#231](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/231).
+- Gaps: [#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146), [#146](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/146), [#230](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/230), [#230](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/230), [#226](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/226), [#231](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/231).
 - Risks: R-22, R-03.
 - Code review and debt: TD-003.
-- Existing issues: [#68](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/68).
+- Existing issues: [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68).
 - Related records: [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md), [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md), [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md), [ADR-0010](ADR-0010-caching-persistence-and-history.md).

@@ -397,6 +397,52 @@ fn a_squash_merge_subject_is_the_baseline_when_there_is_no_tag() {
 }
 
 #[test]
+fn the_release_history_table_names_the_commit_of_a_renumbered_version() {
+    // The versions renumbered on 2026-12-21 keep their old number in their commit subject, so
+    // neither a tag nor a subject names them. The table of versions and commits does.
+    let repo = Repo::new();
+    repo.golden(&[OLD, NEW]);
+    repo.changelog(&log("", &["0.17.0"]));
+    repo.commit("Version 1.10.0: the last version before the renumbering (#9)");
+    let commit = repo.git(&["rev-parse", "HEAD"]);
+    let history = repo
+        .dir
+        .join("tests/conformance/golden/release-history.txt");
+    std::fs::write(
+        &history,
+        format!("# version formerly date commit\n0.17.0 1.10.0 2026-12-21 {commit}\n"),
+    )
+    .expect("write the history table");
+    repo.golden(&[NEW]);
+    let (code, out) = repo.run(&[]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("tool removed: `old_tool`"), "{out}");
+    assert!(
+        out.contains(&commit),
+        "the commit compared with is printed: {out}"
+    );
+
+    // A commit the clone does not hold is no baseline, and a version the table does not list
+    // falls through to the subjects: both end in a skip, never in a pass.
+    std::fs::write(
+        &history,
+        "0.17.0 1.10.0 2026-12-21 0123456789abcdef0123456789abcdef01234567\n",
+    )
+    .expect("write the history table");
+    let (code, out) = repo.run(&[]);
+    assert_eq!(code, 3, "{out}");
+    assert!(out.contains("SKIPPED"), "{out}");
+    std::fs::write(
+        &history,
+        "0.16.0 1.9.0 2026-12-21 0123456789abcdef0123456789abcdef01234567\n",
+    )
+    .expect("write the history table");
+    let (code, out) = repo.run(&[]);
+    assert_eq!(code, 3, "{out}");
+    assert!(out.contains("SKIPPED"), "{out}");
+}
+
+#[test]
 fn a_tag_is_the_baseline_when_one_exists() {
     let repo = Repo::new();
     repo.golden(&[OLD, NEW]);

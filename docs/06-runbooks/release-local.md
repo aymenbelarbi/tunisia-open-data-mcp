@@ -2,8 +2,8 @@
 
 This runbook is for the person who runs `scripts/release-local.sh`: it lists what to install,
 the command, what to read in the output, how to publish by hand and how to withdraw a release.
-Version 1.0.0 and every release since were built and checked on a maintainer's machine by that
-one script. The script publishes nothing. The tag, the GitHub release and the upload are a
+Every version from 0.7.0 to 1.0.0 is built and checked on a maintainer's machine by that one
+script. The script publishes nothing. The tag, the GitHub release and the upload are a
 separate step, taken by the owner ([Publishing](#publishing)).
 
 `release.yml` and `tag.yml` stay in the repository for a day when runners are available, but
@@ -20,8 +20,9 @@ verifies it is in [`RELEASE.md`](../04-ops-reference/RELEASE.md).
 - [What to check in the output](#what-to-check-in-the-output)
 - [Publishing](#publishing)
 - [Withdrawing a release](#withdrawing-a-release)
+- [How to read the run records](#how-to-read-the-run-records)
 - The dated runs, from [Dry runs on 2026-12-13](#dry-runs-on-2026-12-13) to
-  [The 1.8.0 run on 2026-12-20](#the-180-run-on-2026-12-20)
+  [The 0.17.0 run on 2026-12-21](#the-0170-run-on-2026-12-21-run-as-1100)
 
 ## What this route produces, and what it does not
 
@@ -29,7 +30,7 @@ verifies it is in [`RELEASE.md`](../04-ops-reference/RELEASE.md).
 | --- | --- |
 | One archive per target that was built and smoke-tested on the release machine | An archive for any target that was not both (the manifest lists each, with the reason) |
 | `SHA256SUMS` and one `.sha256` per archive and per bundle | Build-provenance attestations: they need Actions |
-| From 1.6.0: one MCP Bundle (`.mcpb`) per server, for each Linux target that passed the smoke test, where `npx` is installed ([BUNDLES.md](../04-ops-reference/BUNDLES.md)) | Bundles for macOS and Windows; signed bundles |
+| From 0.13.0: one MCP Bundle (`.mcpb`) per server, for each Linux target that passed the smoke test, where `npx` is installed ([BUNDLES.md](../04-ops-reference/BUNDLES.md)) | Bundles for macOS and Windows; signed bundles |
 | `sbom/workspace.cdx.json`, the merged software bill of materials of the commit, and one document per workspace member | A container image, unless it can be built, run and pushed from this machine; for 1.0.0 none is provided |
 | `release-notes.md`, the file for the release page (at most 125,000 characters), and, when the changelog section is longer than that, `release-notes-full.md` with the whole section | |
 | `release-manifest.txt`: commit, gate result, targets built and not built, and whether the run is releasable | |
@@ -134,7 +135,7 @@ What the route does:
 `scripts/package-release.sh` also copies `docs/assets/diagrams/*.svg` into each archive, beside
 the `README.md` that embeds them.
 
-The build with these tools was run on 2026-12-19 and produced the ARM programs. The 1.8.0 run
+The build with these tools was run on 2026-12-19 and produced the ARM programs. The 0.15.0 run
 of 2026-12-20 was the first whole release run to build the ARM archive and start its programs
 under qemu. The distribution compiler `gcc-aarch64-linux-gnu` does not work: it targets glibc,
 so the link fails on glibc-only symbols (`__memcpy_chk`, `__isoc23_strtol`,
@@ -150,9 +151,10 @@ Open `release-manifest.txt` in the output folder and read these lines.
    COMPARED (...)` means it could not be (the first release, or a clone that lacks the
    previous release's commit). Read the reason, and compare by hand with
    `./scripts/check-contract-change.sh --release <version>` where the commit exists. The
-   previous release's commit is the tag `v<previous>` when there is one, else the newest
-   commit whose subject starts `Cut version <previous>` (the development branch) or
-   `Version <previous>` (the squash merge on `main`). Message bodies are not read.
+   previous release's commit is the tag `v<previous>` when there is one, else the commit that
+   `tests/conformance/golden/release-history.txt` lists for it, else the newest commit whose
+   subject starts `Cut version <previous>` (the development branch) or `Version <previous>`
+   (the squash merge on `main`). Message bodies are not read.
 3. `releasable:` says `yes`. A real run that came out short exits 1 and says why.
 4. `built and smoke-tested:` lists the targets that will be attached, and `not built:` lists
    the rest with the reason. The README's platform table must match the first list.
@@ -169,29 +171,59 @@ Open `release-manifest.txt` in the output folder and read these lines.
 
 Publishing cannot be undone, so it is a separate step done by hand. Tags are never moved.
 
+Version 1.0.0 is the first version published. Each version before it gets an annotated tag and
+no release page, on the commit that
+[`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for it
+([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)). The
+loop below tags every version the list gives a commit for, oldest first and one second apart
+so that the tags sort in that order. The push and the release page follow it. The loop was run
+in a scratch clone on 2026-12-21. The push and the release page were not run here: the session
+that maintains this repository is refused both.
+
 ```sh
-git tag -a v1.0.0 -m "v1.0.0 — <date>"     # on the commit the manifest names
-git push origin v1.0.0
+grep -v '^#' tests/conformance/golden/release-history.txt |
+while read -r version formerly date commit; do
+  [ -z "$version" ] || [ "$commit" = pending ] && continue
+  note=""
+  case "$formerly" in
+    =|-) ;;
+    *) note=" (cut as $formerly; renumbered on 2026-12-21, ADR-0016)" ;;
+  esac
+  git tag -a "v$version" -m "v$version — $date$note" "$commit"
+  sleep 1
+done
+git push origin --tags
 gh release create v1.0.0 --title v1.0.0 --notes-file dist/release-1.0.0/release-notes.md \
   dist/release-1.0.0/archives/*.tar.gz dist/release-1.0.0/archives/*.sha256 \
+  dist/release-1.0.0/archives/*.mcpb \
   dist/release-1.0.0/archives/SHA256SUMS dist/release-1.0.0/sbom/*.cdx.json \
   dist/release-1.0.0/release-manifest.txt dist/release-1.0.0/release-notes-full.md
 ```
 
-From 1.6.0, add `dist/release-<version>/archives/*.mcpb` to the files: the bundles go up
-beside the archive, and their checksums are already in `SHA256SUMS`.
+A later version is tagged alone, on the commit its manifest names, and its release page is
+created the same way:
+
+```sh
+git tag -a v<version> -m "v<version> — <date>"
+git push origin v<version>
+```
+
+The bundles (`*.mcpb`) go up beside the archive from 0.13.0, and their checksums are already
+in `SHA256SUMS`.
 
 `--notes-file` takes `release-notes.md`, which the script keeps within the 125,000 characters a
-release page takes (`gh release create` refuses more). The 1.0.0 changelog section alone was
+release page takes (`gh release create` refuses more). The 0.7.0 changelog section alone was
 210,266 bytes, so for such a version the script writes a short `release-notes.md` and keeps the
 whole section in `release-notes-full.md`, which goes up as a file. Omit it from the command
 when the folder has none. A conformance test fails if the page file is over the limit.
 
 Some development environments refuse a tag push with HTTP 403 (see
-`docs/04-ops-reference/RELEASE.md`); push the tag from a machine with ordinary git access. A
+`docs/04-ops-reference/RELEASE.md`); push the tags from a machine with ordinary git access. A
 tag pushed while `release.yml` can run starts that workflow as well, and it builds a second
-set of archives and attestations beside these. To avoid that, create the release first and the
-tag with it (`gh release create` can create the tag), or disable the workflow for the push.
+set of archives and attestations beside these. The workflow has been disabled in the
+repository's Actions settings since 2026-12-21, so a pushed tag starts nothing. Turn it back
+on with `gh workflow enable release.yml` (not run here) once the tags of the earlier versions
+are pushed and the release page of 1.0.0 exists.
 
 ## Withdrawing a release
 
@@ -204,6 +236,13 @@ withdraw a bad release:
 3. Fix the cause and publish the next patch version through this same route.
 
 Do not re-upload different files under the same tag.
+
+## How to read the run records
+
+Each record below is headed by the number its version carries since the renumbering of
+2026-12-21 ([how the versions were renumbered](../../CHANGELOG.md#how-the-versions-were-renumbered)).
+Commands, file names and program output in a record are quoted as they were on the day, so
+they show the number the version carried then. The heading names both.
 
 ## Dry runs on 2026-12-13
 
@@ -219,7 +258,7 @@ So on that machine no pre-built archive could be produced for the targets the RE
 A release machine needs the compilers above. The Linux ARM binaries cannot be smoke-tested on
 an x86_64 host in any case, which is why that archive is optional.
 
-## The 1.0.0 run on 2026-12-18
+## The 0.7.0 run on 2026-12-18, run as 1.0.0
 
 Run on the development machine (Linux x86_64, with `musl-tools` installed and
 `CC_x86_64_unknown_linux_musl=musl-gcc` set), with no rehearsal flag, at commit `ac4f1d1`.
@@ -231,27 +270,27 @@ Run on the development machine (Linux x86_64, with `musl-tools` installed and
 Two things the run showed:
 
 - `release-notes.md` came to 210,266 bytes, which is over the limit of a release page. For
-  1.0.0 a short notes file was written by hand for the page; the script now writes one itself
+  0.7.0 a short notes file was written by hand for the page; the script now writes one itself
   (#394).
 - The run tagged and uploaded nothing. Publishing the tag and the page is the owner's step:
-  item OA-01 of [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-01-publish-the-latest-built-version).
+  item OA-01 of [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-01-publish-version-100-the-first-public-release).
 
-## The 1.1.0 run on 2026-12-19
+## The 0.8.0 run on 2026-12-19, run as 1.1.0
 
 Run on the same machine and in the same way, with no rehearsal flag, at commit `e935ed5`.
 
 | Run | Targets | Result |
 | --- | --- | --- |
-| `release-local.sh 1.1.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,554 tests passed, 0 failed. The x86_64 archive was built (50,316,559 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as in the 1.0.0 run (#395). The manifest says `releasable: yes`. |
+| `release-local.sh 1.1.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 21 of 21 steps, 1,554 tests passed, 0 failed. The x86_64 archive was built (50,316,559 bytes). All eight binaries started with no network, answered `initialize` and `tools/list` and exited. `SHA256SUMS` verified. The ARM archive was **not built**, for the same reason as in the 0.7.0 run (#395). The manifest says `releasable: yes`. |
 
 What the run showed:
 
-- `release-notes.md` is the whole 1.1.0 changelog section, 37,412 characters, so it goes on
+- `release-notes.md` is the whole 0.8.0 changelog section, 37,412 characters, so it goes on
   the release page as it is and no `release-notes-full.md` is written.
-- The run tagged and uploaded nothing. As of 2026-12-19 neither v1.0.0 nor v1.1.0 is on the
+- The run tagged and uploaded nothing. As of 2026-12-19 neither v0.7.0 nor v0.8.0 is on the
   Releases page; #55 carries the commit, the checksum and the commands for each.
 
-## The 1.2.0 run on 2026-12-19
+## The 0.9.0 run on 2026-12-19, run as 1.2.0
 
 Run on the same machine and in the same way, with no rehearsal flag, at commit `dbcc89e`.
 
@@ -269,7 +308,7 @@ What the run showed:
   #55 carries the commit, the checksum and the commands for each.
 
 
-## The 1.3.0 run on 2026-12-19
+## The 0.10.0 run on 2026-12-19, run as 1.3.0
 
 Run on the same machine and in the same way, with no rehearsal flag, at commit `83d650a`.
 
@@ -280,12 +319,12 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 What the run showed:
 
 - The release notes came out right without a hand edit: the preamble corrected after the
-  1.2.0 run is the one this commit carries.
+  0.9.0 run is the one this commit carries.
 - With a warm build cache the whole run, gate included, took about fifteen minutes.
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
 
-## The 1.4.0 run on 2026-12-19
+## The 0.11.0 run on 2026-12-19, run as 1.4.0
 
 Run on the same machine and in the same way, with no rehearsal flag, at commit `aa6b6b7`.
 
@@ -302,7 +341,7 @@ What the run showed:
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
 
-## The 1.5.0 run on 2026-12-19
+## The 0.12.0 run on 2026-12-19, run as 1.5.0
 
 Run on the same machine and in the same way, with no rehearsal flag, at commit `a2af6f6`.
 
@@ -312,17 +351,17 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 
 What the run showed:
 
-- The manifest says `tool contract: NOT COMPARED`. On `main` the 1.4.0 release is a squash
+- The manifest says `tool contract: NOT COMPARED`. On `main` the 0.11.0 release is a squash
   merge titled `Version 1.4.0: …`, and the check looked only for a tag or a `Cut version`
   subject (#427). The check was corrected after this build. Run by hand with the correction
-  on the same contract record, the comparison of 1.5.0 with 1.4.0 passes: one reworded
-  description, nothing owed. The 1.5.0 archive was not rebuilt for this.
+  on the same contract record, the comparison of 0.12.0 with 0.11.0 passes: one reworded
+  description, nothing owed. The 0.12.0 archive was not rebuilt for this.
 - This version tightens one behaviour (#228): the `governorate` filter no longer matches by
   partial text. The changelog section, and so the release notes, open with the migration note.
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
 
-## The 1.5.1 run on 2026-12-19
+## The 0.12.1 run on 2026-12-19, run as 1.5.1
 
 Run on the same machine and in the same way, with no rehearsal flag, at commit `cf834fa`.
 
@@ -334,14 +373,14 @@ What the run showed:
 
 - The manifest says `tool contract: compared with the previous release; every change has its
   changelog entry`. This is the first run on `main` in which the comparison was made: the
-  check found the 1.5.0 release by its squash-merge subject (#427).
+  check found the 0.12.0 release by its squash-merge subject (#427).
 - A patch version: no tool gained or lost an argument or a result field, so the release
-  notes carry no migration note. The notes of 1.4.0 and 1.5.0 still apply to anyone who ran
+  notes carry no migration note. The notes of 0.11.0 and 0.12.0 still apply to anyone who ran
   a build older than those.
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
 
-## The 1.6.0 run on 2026-12-19
+## The 0.13.0 run on 2026-12-19, run as 1.6.0
 
 Run on the same machine and in the same way, with no rehearsal flag, at commit `0ae38da`.
 
@@ -361,7 +400,7 @@ What the run showed:
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
 
-## The 1.7.0 run on 2026-12-19
+## The 0.14.0 run on 2026-12-19, run as 1.7.0
 
 Run on the same machine and in the same way, with no rehearsal flag, at commit `d977e2e`.
 
@@ -381,7 +420,7 @@ What the run showed:
 - The run tagged and uploaded nothing. As of 2026-12-19 no version is on the Releases page;
   #55 carries the commit, the checksum and the commands for each.
 
-## The 1.8.0 run on 2026-12-20
+## The 0.15.0 run on 2026-12-20, run as 1.8.0
 
 Run on the same machine and in the same way, with no rehearsal flag, at commit `8584764`.
 
@@ -408,7 +447,7 @@ What the run showed:
 - The run tagged and uploaded nothing. As of 2026-12-20 no version is on the Releases page;
   #55 carries the commit, the checksums and the commands for each.
 
-## The 1.9.0 run on 2026-12-21
+## The 0.16.0 run on 2026-12-21, run as 1.9.0
 
 Run on the same machine and in the same way, with no rehearsal flag, at commit `f099b61`.
 
@@ -419,8 +458,8 @@ Run on the same machine and in the same way, with no rehearsal flag, at commit `
 What the run showed:
 
 - Under `bundles not packed`, the manifest gives the reason for ARM in words: no bundle is
-  packed for that target. The 1.8.0 run showed a progress message there.
-- `release-notes.md` is the whole 1.9.0 changelog section, 3,978 characters. From this
+  packed for that target. The 0.15.0 run showed a progress message there.
+- `release-notes.md` is the whole 0.16.0 changelog section, 3,978 characters. From this
   version the changelog gives each change one line, so the section fits a release page.
 - The manifest says `tool contract: compared with the previous release; every change has its
   changelog entry`.
@@ -431,3 +470,22 @@ What the run showed:
   removed.
 - The run tagged and uploaded nothing. As of 2026-12-21 no version is on the Releases page;
   #55 carries the commit, the checksums and the commands for each.
+
+## The 0.17.0 run on 2026-12-21, run as 1.10.0
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `1fae5ae`.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.10.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (52,823,113 bytes) and ARM (48,395,873 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- `release-notes.md` is the whole changelog section of the version, 3,839 characters.
+- The manifest says `tool contract: compared with the previous release; every change has its
+  changelog entry`.
+- The archives carry the name the project had then: `tn-gov-data-mcp-1.10.0-<target>.tar.gz`.
+- The ARM programs started under qemu. They were not run on ARM hardware.
+- The run tagged and uploaded nothing, and its files were not handed over: the same day the
+  project took its new name and this version became 0.17.0
+  ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).

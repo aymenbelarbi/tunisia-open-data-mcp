@@ -14,7 +14,7 @@ tools return, and the dated measurements behind each design choice.
 | Server code | `tn-ckan-server`, shared with MCP-01, MCP-04 and MCP-05 and differing from them only by profile; client `tn-ckan-client`, shared with MCP-01 |
 | Tools | 16: MCP-01's eleven generic tools plus the five domain tools below ([`single-portal-surface.txt`](../../tests/conformance/golden/single-portal-surface.txt)) |
 | Endpoints verified | 2026-08-01, see [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) |
-| Scale | 1,164 datasets and 55 organizations (2026-12-11; 1,132 datasets and 43+ organizations on 2026-08-01) |
+| Scale | 1,167 datasets and 55 organizations (2026-12-21; 1,164 datasets on 2026-12-11; 1,132 datasets and 43+ organizations on 2026-08-01) |
 | DataStore coverage | 284 of 455 sampled resources are DataStore-active, 62% (2026-08) |
 
 ![Two paths. A climate question goes to get_climate_observations, which searches the datasets named station-climatique, reads the rows of one station with datastore_search and returns observations with caveats. A crop or water question goes to a finder tool, which searches the portal for datasets on the subject, reads the schema of each DataStore resource through a shared cache, keeps the tables that have a period and an area column and returns their names, columns and row counts. query_tabular_dataset then reads the table you pick.](../assets/diagrams/agridata-reads.svg)

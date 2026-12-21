@@ -128,7 +128,7 @@ credential are not v1 targets (ADR-0001, decision 8). They have no section and n
 ## Transcript of the Claude Code run, 2026-12-21
 
 The client connected to `tn-opendata-mcp` and `tn-ins-mcp` and listed every tool of each. It
-printed no warning of its own. A run the same day against the 1.9.0 programs had printed 18,
+printed no warning of its own. A run the same day against the 0.16.0 programs had printed 18,
 one for each Rust number format in an output schema; the formats were removed (#477).
 
 The call that must fail was `search_tunisian_open_data` with

@@ -1,7 +1,7 @@
 Third-party software in the table preview page
 ==============================================
 
-Five programs of tn-gov-data-mcp hold a page that an assistant supporting MCP Apps can
+Five programs of Tunisia Open Data MCP hold a page that an assistant supporting MCP Apps can
 show beside the result of the tool `read_tabular_resource`: tn-opendata-mcp,
 tn-agridata-mcp, tn-datagovtn-mcp, tn-openculture-mcp and tn-transport-mcp. The other
 programs do not hold it.

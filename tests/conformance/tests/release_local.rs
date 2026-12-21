@@ -162,7 +162,7 @@ fn the_runbook_exists_and_the_readme_does_not_promise_what_the_route_cannot_make
         assert!(
             !readme
                 .lines()
-                .any(|line| line.contains("tn-gov-data-mcp-") && line.contains(triple)),
+                .any(|line| line.contains("tunisia-open-data-mcp-") && line.contains(triple)),
             "the README names a pre-built {triple} archive that the local route does not build"
         );
     }
@@ -205,7 +205,8 @@ fn scratch(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn the_notes_for_the_release_page_fit_a_release_page() {
-    // The real changelog and the real version: the 1.0.0 section alone is over 200,000 bytes.
+    // The real changelog and the real version: one section alone was over 200,000 bytes when
+    // this test was written (the version now numbered 0.7.0).
     let out = scratch("real");
     write_notes(None, &workspace_version(), &out);
     let page = std::fs::read_to_string(out.join("release-notes.md")).expect("release-notes.md");

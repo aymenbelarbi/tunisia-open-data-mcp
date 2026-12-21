@@ -158,7 +158,7 @@ impl IndicatorMatch {
             key: clean.identifier(&m.key),
             name: clean.text(&m.name),
             path: clean.text(&m.path),
-            // Both fields are required by the output schema since 1.0.0, so a hit outside
+            // Both fields are required by the output schema since 0.7.0, so a hit outside
             // the indicator dimension states what is true of it instead of leaving them out.
             measurable: !indicator || m.measurable,
             attribution: if indicator {

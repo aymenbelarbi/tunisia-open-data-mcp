@@ -234,9 +234,10 @@ impl PortalProfile {
                 id,
                 title: "Tunisian national open data catalog",
                 base_url: "https://catalog.data.gov.tn",
-                // 2,897 on 2026-08-17; re-counted for REVERIFY-2026-12-11.
-                dataset_count: 2_946,
-                dataset_count_measured: "2026-12-11",
+                // 2,897 on 2026-08-17 and 2,946 on 2026-12-11; re-counted for
+                // REVERIFY-2026-12-21.
+                dataset_count: 2_953,
+                dataset_count_measured: "2026-12-21",
                 // **Not a sample.** Every resource on the portal was enumerated on
                 // 2026-08-17 — 26 requests at `rows=200` — and 192 of 5,157 are
                 // DataStore-active.
@@ -261,9 +262,10 @@ impl PortalProfile {
                 id,
                 title: "Agriculture, water resources and fisheries",
                 base_url: "https://catalog.agridata.tn",
-                // 1,132 on 2026-08-01; re-counted for REVERIFY-2026-12-11.
-                dataset_count: 1_164,
-                dataset_count_measured: "2026-12-11",
+                // 1,132 on 2026-08-01 and 1,164 on 2026-12-11; re-counted for
+                // REVERIFY-2026-12-21.
+                dataset_count: 1_167,
+                dataset_count_measured: "2026-12-21",
                 datastore_coverage: DatastoreCoverage::Measured {
                     active: 284,
                     sampled: 455,
@@ -288,9 +290,10 @@ impl PortalProfile {
                 id,
                 title: "Culture",
                 base_url: "http://www.openculture.gov.tn",
-                // Unchanged since 2026-08-01; re-counted for REVERIFY-2026-12-11.
+                // Unchanged since 2026-08-01; re-counted for REVERIFY-2026-12-11 and
+                // REVERIFY-2026-12-21.
                 dataset_count: 328,
-                dataset_count_measured: "2026-12-11",
+                dataset_count_measured: "2026-12-21",
                 datastore_coverage: DatastoreCoverage::Unsampled,
                 notes: "Serves no HTTPS at all — port 443 resets — so every request and \
                         response crosses the network unauthenticated. Results carry a \

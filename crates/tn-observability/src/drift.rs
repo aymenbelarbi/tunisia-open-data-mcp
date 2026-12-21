@@ -250,7 +250,7 @@ impl Baseline {
     #[must_use]
     pub fn resolve_path(get: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
         const FILE: &str = "drift-baseline.json";
-        const APP: &str = "tn-gov-data-mcp";
+        const APP: &str = "tunisia-open-data-mcp";
 
         if let Some(explicit) = get("TN_DRIFT_BASELINE").filter(|v| !v.is_empty()) {
             return Some(PathBuf::from(explicit));
@@ -802,7 +802,7 @@ mod tests {
             Baseline::resolve_path(|key| (key == "XDG_STATE_HOME").then(|| "/state".to_owned()))
                 .expect("xdg");
         assert!(
-            xdg.ends_with("tn-gov-data-mcp/drift-baseline.json"),
+            xdg.ends_with("tunisia-open-data-mcp/drift-baseline.json"),
             "{xdg:?}"
         );
 

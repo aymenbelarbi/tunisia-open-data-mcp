@@ -140,7 +140,7 @@ beside it is one. The full statement is in
 | Disk cache | A private directory is the control; no hash is stored |
 | Detection | No malware scan and no value-anomaly detection |
 | Review | One maintainer. `CODEOWNERS` lists the sensitive paths, and a commit that edits a golden file along with the tool it pins is not caught |
-| Arguments | Argument length limits are decided (#213) but not yet enforced; a limit bounds volume and does not stop a short secret. Remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` |
+| Arguments | Argument length limits are enforced (#213); a limit bounds volume and does not stop a short secret. Remote mode refuses plaintext portals unless `TN_REFUSE_PLAINTEXT=0` |
 
 ## Supported versions
 
@@ -148,4 +148,4 @@ Each release was cut and built locally. Its release page is published by the rep
 and may not be published yet; `docs/04-ops-reference/RELEASE.md` says how a release is made
 and what is published.
 
-Only the latest release receives security fixes. The first release is 1.0.0 (2026-12-18); the latest is 1.10.0 (2026-12-21).
+Only the latest release receives security fixes. The first release, and the latest, is 1.0.0 (2026-12-21). The versions numbered 0.1.0 to 0.17.0 were never published and receive none.

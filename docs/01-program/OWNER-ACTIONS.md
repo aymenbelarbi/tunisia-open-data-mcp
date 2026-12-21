@@ -31,8 +31,7 @@ come back. A finished item is removed; the last section says how.
 
 | Id | Item | Kind | From | What waits on it |
 |---|---|---|---|---|
-| OA-01 | Publish the latest built version | publish | #55, #68 | The first release page anyone can download from |
-| OA-02 | Choose the repository's visibility | account setting | #68 | Who can see the release; attestations and rulesets |
+| OA-01 | Publish version 1.0.0, the first public release | publish | #55, #68, #483, #485 | The first release page anyone can download from, and a tag for every version |
 | OA-03 | Turn on Dependabot alerts and check private vulnerability reporting | account setting | #68 | Security alerts reaching you; the reporting route in `SECURITY.md` |
 | OA-04 | Delete eight leftover branches | account setting | #68 | A clean branch list |
 | OA-05 | Ask publishers in writing for their reuse terms | letter to a publisher | #169 | Register entries that say "not established"; input to OA-07 |
@@ -74,24 +73,39 @@ come back. A finished item is removed; the last section says how.
 
 ## Publish the release
 
-![You start from the files handed over for the latest built version. If the release is meant for everyone, choose the repository's visibility first. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of PUBLISH.md in order: fetch main, create and push the tag on the commit it names, then create the release page with every file. Once the page exists you can list the servers in the MCP Registry, which also needs a public repository and your sign-in.](../assets/diagrams/owner-publish-path.svg)
+![You start from the files handed over for version 1.0.0. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of PUBLISH.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of version 1.0.0 with every file. Once the page exists you can list the servers in the MCP Registry, which also needs your sign-in.](../assets/diagrams/owner-publish-path.svg)
 
-### OA-01 Publish the latest built version
+### OA-01 Publish version 1.0.0, the first public release
 
-Push the tag of the latest built version and create its release page, because the agent's
-session is refused both. No tag and no release page exist for any version (checked
-2026-12-21). Each version contains the ones before it, so publishing the latest alone is
-enough.
+Push the tags and create the release page of version 1.0.0, because the agent's session is
+refused both. No tag and no release page exist on GitHub (checked 2026-12-21): the session's
+push of the eighteen tags of the earlier versions was refused that day with HTTP 403.
 
-The release status block near the top of the [README](../../README.md) names the latest
-version built. Each build was handed to you in the agent's session as a set of files with a
-`PUBLISH.md`, which holds the commands for that version with its commit and its file names.
-The files are not in the repository. If you no longer have them, the runbook
-[release-local.md](../06-runbooks/release-local.md) builds them again: its section for that
-version records the commit.
+Version 1.0.0 is built in the agent's session, from the commit that carries it on `main`, and
+handed to you as a set of files with a `PUBLISH.md`, which holds every command below with its
+commits and file names. The files are not in the repository. If you no longer have them, the
+runbook [release-local.md](../06-runbooks/release-local.md) builds them again from the commit
+that [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for
+1.0.0.
 
-If the release is meant for everyone, decide [OA-02](#oa-02-choose-the-repositorys-visibility)
-first: the repository is private (checked 2026-12-21).
+Two things you did on 2026-12-21, and one to leave as it is:
+
+- The repository carries its new name, `tunisia-open-data-mcp`, with a description. You
+  renamed it; the agent's own request to change a repository setting had been refused that
+  day. Every link in the documents points at the new address, and GitHub redirects the old
+  one for web links and for git. In an existing clone,
+  `git remote set-url origin https://github.com/aymenbelarbi/tunisia-open-data-mcp.git`
+  points it at the new address (not run here). The About box has no topics yet; `mcp`,
+  `model-context-protocol`, `mcp-server`, `open-data`, `tunisia`, `ckan` and `rust` would fit.
+- The repository is public. The agent read `private: false` from GitHub's API that day, and
+  then searched every commit reachable from any branch, 1,073 of them, for ten kinds of
+  credential pattern. It found none. That is a pattern search and not a full secret scan.
+- Leave the release workflow disabled until the tags are pushed and the page exists. The agent
+  disabled `.github/workflows/release.yml` in the repository's Actions settings on
+  2026-12-21, because it starts when a `v*` tag is pushed and the tags of the earlier
+  versions must not build a release.
+
+Then publish:
 
 1. In the folder that holds the handed-over files, check them. The command prints `OK` for
    each file:
@@ -102,8 +116,14 @@ first: the repository is private (checked 2026-12-21).
    ```
 
 2. From a clone with ordinary git access, run the commands of `PUBLISH.md` in order: fetch
-   `main`, create and push the tag on the commit it names, then create the release page with
-   every file.
+   `main`, create one annotated tag for each of the nineteen versions on the commit that
+   [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for it
+   (`v0.1.0` to `v0.17.0`, then `v1.0.0`), push the tags, then create the release page of
+   `v1.0.0` with every file.
+
+Only 1.0.0 gets a release page. The earlier versions were never published: each gets a tag,
+so that its source stays reachable under the number the changelog gives it
+([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
 
 A tag is permanent: never move it. The runbook's
 [Publishing](../06-runbooks/release-local.md#publishing) section explains why and gives the
@@ -114,58 +134,38 @@ runbook's section
 [What this route produces, and what it does not](../06-runbooks/release-local.md#what-this-route-produces-and-what-it-does-not).
 The local route produces no build-provenance attestation and no container image.
 
-If this is the first version you publish, read the migration notes at the top of the 1.4.0
-and 1.5.0 sections of [`CHANGELOG.md`](../../CHANGELOG.md) first: later sections do not
-repeat them.
+Version 1.0.0 is the first version you publish, so read the migration notes at the top of the
+0.11.0 and 0.12.0 sections of [`CHANGELOG.md`](../../CHANGELOG.md) first: later sections do
+not repeat them.
+
+A public repository with a published page also allows three install routes that are not
+written today: a `cargo install --locked --git` line in the README, `cargo binstall` metadata
+and a Homebrew tap (#451, item MCP-16).
 
 Once the page exists, the agent updates the release status block in the README and the
-runbook, and later versions are published the same way.
+runbook, and later versions are published the same way. To let a later tag build a release on
+GitHub, turn the workflow back on with `gh workflow enable release.yml` (not run here).
 
-From #55, and from #68 (item 7, the tag route, and the comment of 2026-12-19 asking to
-publish 1.6.0 and 1.7.0).
+From #55, from #68 (item 7, the tag route, and the comment of 2026-12-19 asking to publish the
+versions then numbered 1.6.0 and 1.7.0), and from #483 and #485.
 
 ### OA-40 List the servers in the MCP Registry
 
 List the bundled programs in the MCP Registry, if you want clients to find them there. From
-1.8.0, the release route writes one `server.json` for each bundled program
+0.15.0, the release route writes one `server.json` for each bundled program
 and checks it offline against a copy of the registry's schema
 ([BUNDLES.md](../04-ops-reference/BUNDLES.md#the-mcp-registry-entry)). Nothing has been sent
 to the registry, and whether it accepts these files has not been tried.
 
-Listing needs four things that only you have or decide: a public repository
-([OA-02](#oa-02-choose-the-repositorys-visibility)), a published release (OA-01), your
-sign-in to the registry, and the namespace. The files use `io.github.aymenbelarbi`, which the
+Listing needs three things that only you have or decide: a published release (OA-01), your
+sign-in to the registry, and the namespace. The repository is public since 2026-12-21, which
+the registry also needs. The files use `io.github.aymenbelarbi`, which the
 registry verifies by your GitHub sign-in. The steps are in
 [RELEASE.md](../04-ops-reference/RELEASE.md#the-mcp-registry).
 
 From #189.
 
 ## Change repository settings
-
-### OA-02 Choose the repository's visibility
-
-Decide whether the repository stays private or becomes public. It is private (checked
-2026-12-20).
-
-#68 recorded what private costs on the account's current plan: artifact attestations are
-limited to public repositories, rulesets and required checks are unavailable, and standard
-runners are not free. Without a ruleset, code-owner review cannot be required, although
-[`CODEOWNERS`](../../CODEOWNERS) names you since 2026-12-11.
-
-| Option | What it costs | What it unlocks |
-|---|---|---|
-| Stay private | Only people you add can see the code and the release page | Nothing changes |
-| Go public | Scan the whole git history for secrets first | Anyone can read and download; attestations and rulesets become available on this plan |
-
-#68 recommended going public before the first release, after the history scan.
-
-Going public would also allow three install routes that are not written today, because each
-points at a public repository or a published release file: a `cargo install --locked --git`
-line in the README, `cargo binstall` metadata and a Homebrew tap (#451, item MCP-16).
-
-Once you decide, the agent records the date in this item.
-
-From #68, item 1.
 
 ### OA-03 Turn on Dependabot alerts and check private vulnerability reporting
 
@@ -278,7 +278,7 @@ Report the broken certificate chain to the national portal's operator and record
 [`KNOWN-LIMITATIONS.md`](../04-ops-reference/KNOWN-LIMITATIONS.md) name the address.
 
 The server presents the wrong intermediate certificate, so the chain cannot build. On
-2026-12-11 it was still broken for `catalog.data.gov.tn`, `registre.data.gov.tn` and
+2026-12-11 and again on 2026-12-21 it was still broken for `catalog.data.gov.tn`, `registre.data.gov.tn` and
 `opendata.interieur.gov.tn`. The servers work around it by pinning the correct intermediate
 as an extra trust anchor; certificate verification is never turned off.
 
@@ -393,7 +393,7 @@ sufficient. The page embeds `app-with-deps.js` of `@modelcontextprotocol/ext-app
 which also holds code from other packages.
 [`THIRD-PARTY-NOTICES.txt`](../../crates/tn-ckan-server/widget/THIRD-PARTY-NOTICES.txt) lists
 those packages and the licences they declare, and ships in the release archive and in each
-bundle since 1.7.0.
+bundle since 0.14.0.
 
 Once reviewed, the agent records the outcome and date beside the notices, or changes them as
 the reviewer asks.
@@ -616,7 +616,7 @@ verification on.
 
 Find out whether `catalogue-data.transport.tn` is down or refuses foreign addresses. It last
 answered on 2026-10-05. On 2026-12-11 port 443 reset every TLS handshake whatever server
-name was sent, and port 80 did not connect; on 2026-12-18 it still did not answer. From
+name was sent, and port 80 did not connect; on 2026-12-18 and on 2026-12-21 it still did not answer. From
 outside Tunisia the two causes look the same
 ([KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#mcp-04-transport--unreachable-since-2026-10-12)).
 
@@ -633,7 +633,7 @@ the pinned transport resources and figures stay unverified since 2026-10-05. The
 count kept in #66, seeded by hand on 2026-12-11, stood at 10 failed runs in a row.
 
 Once you have an answer, the agent records it in the dated evidence
-([REVERIFY-2026-12-11.md](../07-reference/REVERIFY-2026-12-11.md) or a successor) and either
+([REVERIFY-2026-12-21.md](../07-reference/REVERIFY-2026-12-21.md) or a successor) and either
 re-verifies the transport tools or documents the portal as unreachable from abroad.
 
 From #66, and item 24 of #68.
@@ -754,7 +754,7 @@ From #68 (comment of 2026-12-19, from #276).
 Record answers for the tools that have no recorded fixture, so the offline harness can
 measure them: the `find_*` tools, the climate tools, `list_organizations`,
 `get_resource_schema`, `query_tabular_dataset` and the file readers at tool level.
-[PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md#what-is-not-measured) lists each
+[PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md#tools-the-harness-cannot-drive) lists each
 unmeasured tool and why.
 
 From #68 (comment of 2026-12-19, from #147 and #241).
@@ -942,8 +942,9 @@ appear above:
 
 | #68 item | Where it was settled |
 |---|---|
+| 1, the repository's visibility | Public since 2026-12-21, by your change (this was OA-02). What it unlocks on the account's plan, by #68: artifact attestations, rulesets and required checks, and free standard runners |
 | 5, CODEOWNERS | `CODEOWNERS` names you since 2026-12-11 |
-| 8, the version number | The first release was cut as 1.0.0; the 0.x headings say they were never published (#317, #451) |
+| 8, the version number | The first public release is 1.0.0, dated 2026-12-21. The versions cut before it carry the numbers 0.1.0 to 0.17.0 and were never published ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md), #317, #451, #483) |
 | 13 and 14, parser isolation and legacy formats | [ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md): a worker process for legacy XLS and PDF (#369); both formats stay on |
 | 15, the per-call deadline | [ADR-0012](../05-architecture/decisions/ADR-0012-performance-objectives-and-benchmarking.md): 600 seconds; the size half is OA-12 |
 | 16, public mode | [ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md): not accepted for any deployment |

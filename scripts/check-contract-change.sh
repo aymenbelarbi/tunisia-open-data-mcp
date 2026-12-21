@@ -4,7 +4,7 @@
 # explain (#202).
 #
 #   ./scripts/check-contract-change.sh                    # against the newest release in CHANGELOG.md
-#   ./scripts/check-contract-change.sh --release 1.4.0    # a release being cut: against the one before it
+#   ./scripts/check-contract-change.sh --release 1.0.0    # a release being cut: against the one before it
 #   ./scripts/check-contract-change.sh --skip-ok          # a skipped comparison exits 0 (the gate), still says SKIPPED
 #
 # It compares the golden contract record (`tests/conformance/golden/`: every tool object of the
@@ -17,10 +17,13 @@
 #
 # "The last release" is read from the changelog's `## vX.Y.Z` headings, not from git tags: this
 # repository's tags are the owner's step and none may exist. The commit of that release is the
-# tag `vX.Y.Z` when there is one, else the newest commit whose subject starts `Cut version
-# X.Y.Z` (the branch's commit) or `Version X.Y.Z` (the squash merge that lands it on `main`,
-# where the first subject does not exist). Only subjects are read, never message bodies. When
-# none exists the comparison cannot be made, and the script says so:
+# tag `vX.Y.Z` when there is one; else the commit that
+# `tests/conformance/golden/release-history.txt` lists for the version, when this clone holds
+# it (the versions renumbered on 2026-12-21 carry their old number in their commit subject);
+# else the newest commit whose subject starts `Cut version X.Y.Z` (the branch's commit) or
+# `Version X.Y.Z` (the squash merge that lands it on `main`, where the first subject does not
+# exist). Only subjects are read, never message bodies. When none exists the comparison cannot
+# be made, and the script says so:
 #
 #   exit 0  compared, nothing is owed
 #   exit 1  compared, a change has no entry (the reasons are printed)
@@ -74,15 +77,26 @@ else
   BASELINE="$(printf '%s\n' "$VERSIONS" | head -n 1)"
 fi
 
+HISTORY="$ROOT/tests/conformance/golden/release-history.txt"
 COMMIT=""
 if git rev-parse -q --verify "refs/tags/v$BASELINE^{commit}" >/dev/null 2>&1; then
   COMMIT="$(git rev-parse "refs/tags/v$BASELINE^{commit}")"
-else
+fi
+if [ -z "$COMMIT" ] && [ -f "$HISTORY" ]; then
+  # A version renumbered on 2026-12-21 has a commit whose subject names its old number, so the
+  # table of versions and commits is asked before the subjects are. A commit this clone does
+  # not hold (a shallow clone) is no baseline: the subject search, then the skip, follow.
+  LISTED="$(awk -v v="$BASELINE" '!/^#/ && $1 == v { print $4; exit }' "$HISTORY")"
+  if [ -n "$LISTED" ] && git cat-file -e "$LISTED^{commit}" 2>/dev/null; then
+    COMMIT="$LISTED"
+  fi
+fi
+if [ -z "$COMMIT" ]; then
   BASELINE_RE="$(printf '%s' "$BASELINE" | sed 's/\./\\./g')"
   COMMIT="$(git log --format='%H %s' 2>/dev/null |
     grep -E -m 1 "^[0-9a-f]+ (Cut version|Version) $BASELINE_RE([ :]|\$)" | cut -d ' ' -f 1 || true)"
 fi
-[ -n "$COMMIT" ] || skipped "no tag v$BASELINE and no commit whose subject starts 'Cut version $BASELINE' or 'Version $BASELINE' in this clone"
+[ -n "$COMMIT" ] || skipped "no tag v$BASELINE, no commit listed for it in release-history.txt that this clone holds, and no commit whose subject starts 'Cut version $BASELINE' or 'Version $BASELINE'"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/contract-change.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT

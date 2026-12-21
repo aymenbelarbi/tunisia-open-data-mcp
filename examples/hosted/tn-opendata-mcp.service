@@ -5,7 +5,7 @@
 # The program path assumes `sudo install -m 755 .../tn-opendata-mcp /usr/local/bin/`.
 [Unit]
 Description=tn-opendata-mcp, read-only MCP server for Tunisian public data (hosted mode)
-Documentation=https://github.com/aymenbelarbi/tn-gov-data-mcp/blob/main/docs/04-ops-reference/DEPLOYMENT.md
+Documentation=https://github.com/aymenbelarbi/tunisia-open-data-mcp/blob/main/docs/04-ops-reference/DEPLOYMENT.md
 After=network-online.target
 Wants=network-online.target
 

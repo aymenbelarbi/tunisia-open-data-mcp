@@ -12,11 +12,13 @@ holds the prerequisites, the command, what to check in its output, the publishin
 how to withdraw a release. Where this guide and the runbook disagree, the runbook decides
 ([precedence rule](../../CLAUDE.md#precedence-when-documents-disagree)).
 
-The first release, 1.0.0, was cut on 2026-12-18 this way, and so was every release since. The
+Every version from 0.7.0 (2026-12-18) to 1.0.0 (2026-12-21) is cut and built this way. The
 release workflow ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) and
 the tag workflow ([`.github/workflows/tag.yml`](../../.github/workflows/tag.yml)) stay in the
 repository for a day when runners are available. They have never run and nothing here depends
-on them; see [The workflow route](#the-workflow-route-never-run).
+on them; see [The workflow route](#the-workflow-route-never-run). The release workflow has been
+disabled in the repository's Actions settings since 2026-12-21, so that a pushed tag starts
+nothing; `gh workflow enable release.yml` turns it back on (not run here).
 
 ## Contents
 
@@ -65,23 +67,23 @@ In short, the route produces:
 - a merged CycloneDX software bill of materials (`sbom/workspace.cdx.json`);
 - the release notes and `release-manifest.txt`.
 
-Releases up to 1.7.0 have one archive, Linux x86_64 (musl). 1.8.0 is the first with a Linux
+Versions up to 0.14.0 have one archive, Linux x86_64 (musl). 0.15.0 is the first with a Linux
 ARM archive as well. The route builds the Linux ARM archive when `cargo-zigbuild` and a zig
 are installed, and runs the programs under `qemu-user-static`. Without them it says on the
 terminal and in the manifest that no ARM archive was built, and the run stays releasable
 ([how to get the tools](../06-runbooks/release-local.md#the-linux-arm-archive)). macOS and
 Windows build from source. There are no build-provenance attestations and no container image.
-From 1.6.0 the local route also packs the four servers as MCP Bundles, one `.mcpb` file each,
+From 0.13.0 the local route also packs the four servers as MCP Bundles, one `.mcpb` file each,
 from the programs it has just smoke-tested ([BUNDLES.md](BUNDLES.md)).
 
 | Artifact | Name | Route |
 |---|---|---|
-| Archive | `tn-gov-data-mcp-<version>-<target>.tar.gz` (`.zip` for Windows) | local (Linux musl targets); workflow (all targets below) |
-| MCP Bundle | `<server>-<version>-<platform>-<processor>.mcpb`, one per server, not signed | local only, Linux x86_64, from 1.6.0 |
+| Archive | `tunisia-open-data-mcp-<version>-<target>.tar.gz` (`.zip` for Windows) | local (Linux musl targets); workflow (all targets below) |
+| MCP Bundle | `<server>-<version>-<platform>-<processor>.mcpb`, one per server, not signed | local only, Linux x86_64, from 0.13.0 |
 | MCP Registry `server.json` | `server-json/<program>/server.json`, one per bundled program, validated offline, not submitted | local only |
 | Checksums | `<archive>.sha256`, `<bundle>.sha256` and `SHA256SUMS` | both; bundle checksums local only |
 | Software bill of materials | `*.cdx.json` (CycloneDX) | both |
-| Container image | `ghcr.io/aymenbelarbi/tn-gov-data-mcp`, remote mode only | workflow only; none so far |
+| Container image | `ghcr.io/aymenbelarbi/tunisia-open-data-mcp`, remote mode only | workflow only; none so far |
 | Attestations | build provenance, signed through the workflow's OIDC identity | workflow only; none so far |
 
 The workflow builds `x86_64` and `aarch64` for Linux (musl) and macOS, and `x86_64` for
@@ -134,7 +136,7 @@ release built by the workflow route also has build-provenance attestations, whic
 workflow, from which commit, built an archive:
 
 ```sh
-gh attestation verify <archive> --repo aymenbelarbi/tn-gov-data-mcp
+gh attestation verify <archive> --repo aymenbelarbi/tunisia-open-data-mcp
 ```
 
 A release from the local route has no attestation, so that command fails on it;
@@ -227,9 +229,9 @@ input is breaking. The full table, including the case of adding an enum variant,
 Breaking changes need a migration note in `CHANGELOG.md` giving the old name, the new name
 and the argument mapping, and at least one minor release in which both work.
 
-Versions 0.1.0 to 0.6.0 were prepared and never published. `CHANGELOG.md` names them in its
-last section, `## Earlier versions`, and their notes stay readable in git history; the first
-published release is 1.0.0.
+No version below 1.0.0 was published. `CHANGELOG.md` has a section for each of 0.7.0 to
+0.17.0 and names 0.1.0 to 0.6.0 in its last section, `## Earlier versions`; their notes stay
+readable in git history. The first published release is 1.0.0.
 
 ## Distribution order
 
@@ -253,8 +255,8 @@ The release route writes a `server.json` for each bundled program and does not s
 ([BUNDLES.md](BUNDLES.md#the-mcp-registry-entry)). Listing is an owner action, after the
 release is public:
 
-1. Make the repository public and publish the release with the bundles attached, so that the
-   addresses in each `server.json` exist.
+1. Publish the release with the bundles attached, so that the addresses in each
+   `server.json` exist. The repository is public since 2026-12-21.
 2. Confirm the namespace `io.github.aymenbelarbi/` (it must be the owner's GitHub account).
 3. Sign in to the registry with the registry's publisher tool using that GitHub account, and
    publish each `server.json`. Follow the registry's current documentation for the command.

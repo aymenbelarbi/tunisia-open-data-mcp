@@ -55,7 +55,7 @@ impl CkanClientConfig {
         })
     }
 
-    /// `catalog.data.gov.tn` — CKAN 2.9.7, 2,946 datasets on 2026-12-11. Needs the pinned
+    /// `catalog.data.gov.tn` — CKAN 2.9.7, 2,953 datasets on 2026-12-21. Needs the pinned
     /// intermediate.
     ///
     /// # Errors
@@ -64,7 +64,7 @@ impl CkanClientConfig {
         Self::new("https://catalog.data.gov.tn")
     }
 
-    /// `catalog.agridata.tn` — CKAN 2.10.4, 1,164 datasets on 2026-12-11, 62%
+    /// `catalog.agridata.tn` — CKAN 2.10.4, 1,167 datasets on 2026-12-21, 62%
     /// DataStore-active in 2026-08.
     ///
     /// # Errors
@@ -733,7 +733,7 @@ impl CkanClient {
     /// serves [`Self::DCAT_PAGE_SIZE`] datasets per page, so the national catalog's 2,897
     /// datasets took ~29 requests, exactly as `package_search` does. Measured on
     /// 2026-08-17: `?page=1` and `?page=2` each returned 100 distinct datasets and
-    /// `?page=30` an empty array. At 2,946 (2026-12-11) that is 30 pages.
+    /// `?page=30` an empty array. At 2,953 (2026-12-21) that is 30 pages.
     ///
     /// Its value is therefore the *representation* — standards-compliant DCAT metadata
     /// suitable for federation — not a reduction in request count. Choose it for

@@ -51,7 +51,7 @@ pub fn info_text(
             }
             text.push_str(
                 "\nSee the Configuration section of the README \
-                 (https://github.com/aymenbelarbi/tn-gov-data-mcp#configuration) and \
+                 (https://github.com/aymenbelarbi/tunisia-open-data-mcp#configuration) and \
                  docs/04-ops-reference/DEPLOYMENT.md for every variable and its default.\n",
             );
             Some(text)

@@ -17,7 +17,7 @@ condition that reopens the decision.
 | Dependency model | `html-crawl`: scraping is the only access path |
 | Endpoints verified | 2026-08-01, see `docs/07-reference/RECON-2026-08.md` |
 | Scale | 6 entries, 3 of them test records, 0 open |
-| Status | No server built, tracked in issue #34. The host answers about one request in five (re-measured 2026-08-17: flaky, not absent; HTTP 502 again in the weekly run of 2026-12-11), as `RECON-2026-08.md` § 6.2 and `REVERIFY-2026-08-17.md` § 1.5 record. Even reachable, three usable records would not justify a binary |
+| Status | No server built, tracked in issue #34. The host answers about one request in five (re-measured 2026-08-17: flaky, not absent; HTTP 502 again in the weekly run of 2026-12-11 and on 2026-12-21), as `RECON-2026-08.md` § 6.2 and `REVERIFY-2026-08-17.md` § 1.5 record. Even reachable, three usable records would not justify a binary |
 | Client | The host is in the compiled allowlist (`crates/tn-http/src/allowlist.rs`) and its client retries eight times (`RetryPolicy::for_host` in `crates/tn-http/src/retry.rs`), because the 502 pages come in bursts |
 
 ## Contents

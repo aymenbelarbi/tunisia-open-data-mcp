@@ -9,7 +9,7 @@ nothing runs them unless you do; see [Running the live suites](#running-the-live
 
 Full evidence and the re-verification script are in `docs/07-reference/RECON-2026-08.md`. The
 expected values below are as of the last re-verification,
-[`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md). Counts drift upward between
+[`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md). Counts drift upward between
 re-verifications, so a figure a little above the one expected is not a finding.
 
 ![Run the live checks after a deployment, after a portal incident or on a schedule you keep. First install the TLS bundle for the data.gov.tn hosts. Then ask each portal and compare with what it should answer, run the negative checks that must keep failing, run the live test suites, and test each program through MCP. When a check fails, run it again before filing it, because a portal that is down or flaky is a finding about the portal and not a regression.](../assets/diagrams/smoke-test-order.svg)
@@ -49,19 +49,20 @@ Run these in the shell where you set `$BUNDLE`. The comment above each command s
 it should print and, where known, the date it was measured.
 
 ```sh
-# MCP-01: expect ckan_version 2.9.7 and count ~2946 (2026-12-11)
+# MCP-01: expect ckan_version 2.9.7 and count ~2953 (2026-12-21)
 curl -sS --cacert "$BUNDLE" \
   "https://catalog.data.gov.tn/api/3/action/status_show" | jq -r '.result.ckan_version'
 curl -sS --cacert "$BUNDLE" \
   "https://catalog.data.gov.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
 
-# MCP-02: expect ~1164 (2026-12-11)
+# MCP-02: expect ~1167 (2026-12-21)
 curl -sS "https://catalog.agridata.tn/api/3/action/package_search?rows=0" | jq -r '.result.count'
 
-# MCP-03: expect "Method not allowed" on all four (no POST needed). On 2026-12-11 INS
-# answered `IncorrectRequest` to every operation from the development network and 403 on
-# its home page, while GitHub's runners had data on 2026-12-07: run these from more than
-# one network before calling INS down (REVERIFY-2026-12-11 § 2).
+# MCP-03: expect "Method not allowed" on all four (no POST needed). On 2026-12-11 and
+# again on 2026-12-21 INS answered `IncorrectRequest` to every request made from the
+# development network and 403 on its home page, while GitHub's runners had data on
+# 2026-12-07: run these from more than one network before calling INS down
+# (REVERIFY-2026-12-21 § 2).
 for op in GetData GetStructure GetDataBorders GetDimensionElements; do
   printf '%s: ' "$op"
   curl -sS "http://dataportal.ins.tn/WebApi/$op" | grep -o 'Method not allowed\|Endpoint not found'

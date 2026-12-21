@@ -5,7 +5,7 @@ This file is the repository-aligned source of truth for how the MCP family docs 
 
 
 ## Repository contract
-The repository is a monorepo rooted at `tn-gov-data-mcp/` with top-level code, docs, fixtures, and release assets separated cleanly.
+The repository is a monorepo rooted at `tunisia-open-data-mcp/` with top-level code, docs, fixtures, and release assets separated cleanly.
 The doc tree is `docs/00-index/`, `docs/01-program/`, `docs/02-server-specs/`, `docs/04-ops-reference/`, `docs/05-architecture/`, `docs/06-runbooks/`, and `docs/07-reference/`. There is no build-playbook folder and no archive folder: a superseded document is removed, and git history keeps it.
 The server specs live only in `docs/02-server-specs/`, and the per-MCP markdown files must stay there rather than in portal code folders or ad hoc locations.
 
@@ -98,7 +98,8 @@ Always include links to any portal docs pages, API info pages, or public dataset
 ## Evidence rule
 An endpoint may be labelled "Confirmed" or "Verified" only if it is backed by a live probe
 recorded in `docs/07-reference/RECON-2026-08.md` or in a re-verification that followed it
-(`docs/07-reference/REVERIFY-2026-08-17.md`, `docs/07-reference/REVERIFY-2026-12-11.md`).
+(`docs/07-reference/REVERIFY-2026-08-17.md`, `docs/07-reference/REVERIFY-2026-12-11.md`,
+`docs/07-reference/REVERIFY-2026-12-21.md`).
 Where they disagree, the latest re-verification wins over RECON and over any earlier one
 (item 2 of the precedence rule below); `docs/04-ops-reference/ENDPOINT-REFERENCE.md` is the
 derived summary, and the per-MCP specs derive from them.

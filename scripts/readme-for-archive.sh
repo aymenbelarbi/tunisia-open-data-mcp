@@ -9,7 +9,7 @@
 # `package-release.sh` copies the repository README into every archive, and the
 # repository README describes a repository where **no release has been
 # published**. That is true where it is written and false everywhere it is read:
-# a reader who downloaded `tn-gov-data-mcp-0.4.0-…tar.gz`, unpacked it and opened
+# a reader who downloaded the archive of version 0.4.0, unpacked it and opened
 # the README was told that the version was still awaiting its tag, that the
 # Releases page was empty, and that building from source was the way in.
 #
@@ -70,7 +70,7 @@ done
 # (`&`, `/`, backslashes) that sed would interpret in the replacement text.
 awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
   /<!-- release-status:start -->/ {
-    print "> **This is release v" version " of the Tunisia government open-data MCP servers.**"
+    print "> **This is release v" version " of Tunisia Open Data MCP.**"
     print "> " servers " server programs, **" tools " tools**. You are reading the copy"
     print "> bundled with the archive, which names the release you are holding; the"
     print "> repository copy cannot know whether a release is published, and gives both"
@@ -84,7 +84,7 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
     print "> `DEPLOYMENT.md` beside this file"
     print "> (this file links the last as `docs/04-ops-reference/DEPLOYMENT.md`). Every other"
     print "> link, into `docs/`, to `CHANGELOG.md` and to the Releases and issue pages, leads"
-    print "> to the repository: <https://github.com/aymenbelarbi/tn-gov-data-mcp>. For"
+    print "> to the repository: <https://github.com/aymenbelarbi/tunisia-open-data-mcp>. For"
     print "> measured, dated evidence about every portal this talks to, see"
     print "> `docs/07-reference/RECON-2026-08.md` there."
     skipping = 1
@@ -96,7 +96,7 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
     print ""
     print "You are holding the archive for one kind of machine. The archives for the others,"
     print "and `SHA256SUMS`, the file the check below reads, are on the"
-    print "[**Releases page**](https://github.com/aymenbelarbi/tn-gov-data-mcp/releases)."
+    print "[**Releases page**](https://github.com/aymenbelarbi/tunisia-open-data-mcp/releases)."
     # The repository copy says the opposite -- that nothing is published and this path is
     # shut -- which is why the sentence lives here rather than being passed through. It was
     # passed through, three lines below a paragraph telling the reader to skip the section.
@@ -112,11 +112,11 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
   #
   # Passed-through prose used to keep whatever version the repository copy happened to have
   # written down, so `readme-for-archive.sh 0.5.0` produced a banner saying "This is release
-  # v0.5.0" above a download table listing `tn-gov-data-mcp-0.4.0-*` — a self-contradicting
+  # v0.5.0" above a download table listing the archives of 0.4.0 — a self-contradicting
   # document, in the one file this script exists to get right. The version belongs to the
   # build, so the build supplies it.
   !skipping {
-    gsub(/tn-gov-data-mcp-[0-9]+\.[0-9]+\.[0-9]+/, "tn-gov-data-mcp-" version)
+    gsub(/tunisia-open-data-mcp-[0-9]+\.[0-9]+\.[0-9]+/, "tunisia-open-data-mcp-" version)
     print
   }
 ' "$README"

@@ -31,7 +31,7 @@ certificate verification**: the `Safety guards` step of the local gate
 (`./scripts/ci-local.sh`) enforces this. Report the defect upstream to
 `opendata@tunisia.gov.tn`; if it is fixed, the pin can be dropped.
 
-The chain was still broken on 2026-12-11, for `catalog.data.gov.tn`, `registre.data.gov.tn`
+The chain was still broken on 2026-12-11 and again on 2026-12-21, for `catalog.data.gov.tn`, `registre.data.gov.tn`
 and `opendata.interieur.gov.tn`: an ordinary client (`curl`) fails to build the chain on all
 three (exit 60). Two checks watch it:
 
@@ -47,10 +47,10 @@ three (exit 60). Two checks watch it:
   TunTrust Root CA), identified by its SHA-256 and not by the download's say-so. It must not
   be on that root's CRL. And it must not expire within 180 days. The local gate runs it
   (`./scripts/ci-local.sh`, which needs a network to fetch the two lists); the workflow that
-  files an issue on failure does not run. On 2026-12-11 neither anchor was revoked:
+  files an issue on failure does not run. On 2026-12-21 neither anchor was revoked:
   Sectigo's serial `397A66CC2756362E0DAA87CA6EABE3B1`, which expires 2036-03-21, against a CRL
   of one other serial; TunTrust's `601A7C2F6093B7A673DA5F8C9C885F37A75897C0`, which expires
-  2039-04-26, against a CRL of two (SEC-29).
+  2039-04-26, against a CRL of four, where it held two on 2026-12-11 (SEC-29).
 
 ### `datastore_search_sql` is not used — and no longer returns HTTP 500
 
@@ -485,7 +485,8 @@ capabilities at runtime instead of reading a version number.
 Openculture changed version without notice. It ran CKAN 2.5.3, from 2016, which lacks much
 of the modern Action API surface. On 2026-12-11 it reported **2.11.7**, behind Caddy, still
 serving no HTTPS. Its 9 pinned resources validated, and `culture_live` passed 5 of 5. That
-is because capabilities are detected at runtime rather than assumed from the version. A
+is because capabilities are detected at runtime rather than assumed from the version. On
+2026-12-21 its 9 pinned resources were intact again, and `culture_live` passed 5 of 5. A
 running server re-probes a portal when its list may be out of date (an hour after the last
 probe, or five minutes after a refusal for a missing capability;
 [`OBSERVABILITY.md`](OBSERVABILITY.md)), so a portal upgrade is learned without a restart.
@@ -512,6 +513,11 @@ this project's development network on **2026-12-11**
 On **2026-12-18** `list_portals`, run from the same network, still reported the portal
 unavailable: *transport failure contacting catalogue-data.transport.tn after 5 attempt(s):
 … client error (Connect): operation timed out*.
+On **2026-12-21** the portal still gave no answer: each of five curl requests to
+`https://catalogue-data.transport.tn` ended in `Connection reset by peer` after about 18
+seconds, the programs' own requests timed out connecting after five attempts, `http://data.transport.tn` on port 80 did not connect (the answer was the proxy's own
+503, its connection attempt having timed out), and `https://www.transport.tn/` answered 200
+([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2).
 
 From outside Tunisia, a dead TLS service and a filter on foreign addresses look the same.
 Telling them apart needs a probe from a Tunisian network or a word with the portal's
@@ -546,6 +552,13 @@ networks differently; the record does not settle which, and the client was not c
 Until a later run decides it, `get_ins_observations` may answer `upstream_rejected`
 ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 2).
 
+On 2026-12-21 every request made still answered `IncorrectRequest` (two operations were
+asked, `GetStructure` and `GetDimensionElements`), the home page answered 403
+and the API page `/en/Api` answered 404. No weekly run from GitHub's runners has executed
+since 2026-12-07 (the runs scheduled on 2026-12-15 and 2026-12-21 did not start), so the
+question of whether INS changed its API is still open
+([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2).
+
 ### MCP-08 industrie — dead
 
 The portal answers **HTTP 503 on every path**, with a 798-byte generic maintenance page: no
@@ -561,7 +574,7 @@ The cause is no longer observable from outside. See
 
 ### MCP-10 openbaladiati — the domain no longer publishes municipal data
 
-The domain serves the stock `wp/v2` REST API with 129 routes (137 on 2026-12-11), and it is
+The domain serves the stock `wp/v2` REST API with 129 routes (137 on 2026-12-11 and again on 2026-12-21), and it is
 now a sixteen-post affiliate blog on cosmetics, footwear and real estate. It has zero pages,
 zero municipal content, a media library of sixteen images and no CSV, XLSX or PDF.
 `app.openbaladiati.tn` is **NXDOMAIN from its own authoritative nameservers**.
@@ -652,8 +665,8 @@ Each entry below is either still open or closed with the date it was settled.
   built (M5, #33). A dataset's page is `https://opendata.interieur.gov.tn/fr/catalog/<slug>`,
   or `/ar/catalog/<slug>` for the datasets whose French page is a placeholder.
   `get_interior_dataset` reads it and returns it as `source_page`, and `interieur_live.rs`
-  (11 tests) reads real pages when it is run. The last recorded run, on 2026-12-11, passed
-  all 11 (ISS-11).
+  (12 tests) reads real pages when it is run. The last recorded run, on 2026-12-21, passed
+  all 12 (ISS-11).
 - **Whether transport's Keycloak protects any non-public action: probed 2026-08-06.** The
   question as first asked cannot be settled without credentials, so it was replaced with the
   one that matters: *does it withhold anything from the tools this project ships?* No.

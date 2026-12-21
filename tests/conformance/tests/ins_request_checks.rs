@@ -430,7 +430,7 @@ async fn more_indicator_keys_than_the_cap_are_refused_and_the_cap_is_in_the_sche
 /// #262: `measurable` and the attribution line are indicator concepts. A region hit is
 /// selectable although it has children, and the region dimension has no `SOURCES` to state,
 /// so it says `measurable: true` and that an attribution does not apply. Both fields stay in
-/// the answer: the output schema has required them since 1.0.0.
+/// the answer: the output schema has required them since 0.7.0.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_region_hit_is_selectable_and_claims_no_missing_source() {
     let (base, _) = upstream(recorded).await;

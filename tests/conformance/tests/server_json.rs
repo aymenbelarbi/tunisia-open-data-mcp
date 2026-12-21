@@ -57,11 +57,11 @@ fn bundles_for(program: &str, version: &str, dir: &std::path::Path) -> String {
 fn every_program_gets_a_valid_server_json_naming_its_bundle_and_checksum() {
     for program in PROGRAMS {
         let dir = scratch(program);
-        let digest = bundles_for(program, "1.8.0", &dir);
+        let digest = bundles_for(program, "1.0.0", &dir);
         let out_file = dir.join("out").join("server.json");
         let result = script(&[
             program.as_ref(),
-            "1.8.0".as_ref(),
+            "1.0.0".as_ref(),
             dir.as_os_str(),
             out_file.as_os_str(),
         ]);
@@ -77,7 +77,7 @@ fn every_program_gets_a_valid_server_json_naming_its_bundle_and_checksum() {
             document["name"],
             format!("io.github.aymenbelarbi/{program}")
         );
-        assert_eq!(document["version"], "1.8.0");
+        assert_eq!(document["version"], "1.0.0");
         let package = &document["packages"][0];
         assert_eq!(package["registryType"], "mcpb");
         assert_eq!(package["fileSha256"], digest);
@@ -85,8 +85,8 @@ fn every_program_gets_a_valid_server_json_naming_its_bundle_and_checksum() {
         let url = package["identifier"].as_str().expect("identifier");
         assert!(
             url.starts_with(
-                "https://github.com/aymenbelarbi/tn-gov-data-mcp/releases/download/v1.8.0/"
-            ) && url.ends_with(&format!("{program}-1.8.0-linux-x86_64.mcpb")),
+                "https://github.com/aymenbelarbi/tunisia-open-data-mcp/releases/download/v1.0.0/"
+            ) && url.ends_with(&format!("{program}-1.0.0-linux-x86_64.mcpb")),
             "{url}"
         );
         // The text is the bundle manifest's, not a second copy.
@@ -105,12 +105,12 @@ fn every_program_gets_a_valid_server_json_naming_its_bundle_and_checksum() {
 #[test]
 fn a_server_json_missing_a_required_field_is_refused() {
     let dir = scratch("refuse");
-    bundles_for("tn-ins-mcp", "1.8.0", &dir);
+    bundles_for("tn-ins-mcp", "1.0.0", &dir);
     let out_file = dir.join("server.json");
     assert!(
         script(&[
             "tn-ins-mcp".as_ref(),
-            "1.8.0".as_ref(),
+            "1.0.0".as_ref(),
             dir.as_os_str(),
             out_file.as_os_str()
         ])

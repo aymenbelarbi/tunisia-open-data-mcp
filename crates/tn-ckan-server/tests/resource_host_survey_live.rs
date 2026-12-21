@@ -262,7 +262,18 @@ const KNOWN_OUTSIDE: &[(&str, Outside, &str)] = &[
 
 /// Hosts excluded by `tn_http::allowlist` itself, so seeing them is
 /// confirmation rather than a finding.
-const DENIED_ON_PURPOSE: &[&str] = &["www.agridata.tn", "agridata.tn"];
+///
+/// The two `openbaladiati` names came off the allowlist in #209 and `www.cmam.tn` in #384;
+/// `tn_http::allowlist` records why. The catalogue still links to them (900, 294 and 2
+/// resources on 2026-12-21), so the survey names them here instead of reporting hosts
+/// nobody has classified.
+const DENIED_ON_PURPOSE: &[&str] = &[
+    "www.agridata.tn",
+    "agridata.tn",
+    "openbaladiati.tn",
+    "app.openbaladiati.tn",
+    "www.cmam.tn",
+];
 
 #[tokio::test]
 #[ignore = "live: pages the resource metadata of four portals"]

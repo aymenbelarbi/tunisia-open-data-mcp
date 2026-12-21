@@ -92,6 +92,7 @@ the current facts.
 | [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) | What each portal answered when first probed live in August 2026, with commands. |
 | [`REVERIFY-2026-08-17.md`](../07-reference/REVERIFY-2026-08-17.md) | Which dead, empty or no-API claims of the reconnaissance held when re-tested on 2026-08-17. |
 | [`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) | The portal facts re-measured on 2026-12-11, and the weekly drift runs tabulated. |
+| [`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) | What every portal answered on 2026-12-21, the date of version 1.0.0: counts, publisher update dates, licence tallies, and the two portals that did not answer. |
 | [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
 | [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
 | [`HOSTED-CLIENT-CREDENTIALS.md`](../07-reference/HOSTED-CLIENT-CREDENTIALS.md) | Which hosted MCP clients accept a static header credential, and what the server needs. |
@@ -130,6 +131,7 @@ the current facts.
 | [`ADR-0013`](../05-architecture/decisions/ADR-0013-personal-data-in-relayed-portal-rows.md) | How personal data in relayed portal rows is treated. |
 | [`ADR-0014`](../05-architecture/decisions/ADR-0014-table-preview-page-for-mcp-apps.md) | Why a table preview page is served to clients that support MCP Apps. |
 | [`ADR-0015`](../05-architecture/decisions/ADR-0015-multi-identifier-operations-and-per-call-caps.md) | Which operations take several identifiers, and the per-call caps. |
+| [`ADR-0016`](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md) | The project's name, and the number each version carries since 2026-12-21. |
 
 ## Change the code
 
@@ -171,7 +173,7 @@ longer exists. Each stays readable in git history with the command shown.
 | `docs/07-reference/endpoint-catalog.md` | A pointer to `ENDPOINT-REFERENCE.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/endpoint-catalog.md` |
 | `docs/07-reference/portal-matrix.md` | A pointer to `PORTAL-MATRIX.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/portal-matrix.md` |
 | `docs/07-reference/limitation-log.md` | A duplicate log; every dated entry is in `KNOWN-LIMITATIONS.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/07-reference/limitation-log.md` |
-| `docs/01-program/ROADMAP-TO-1.0.md` | The plan to version 1.0.0, which shipped on 2026-12-18. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/01-program/ROADMAP-TO-1.0.md` |
+| `docs/01-program/ROADMAP-TO-1.0.md` | The plan to the version then numbered 1.0.0, now 0.7.0, which was cut on 2026-12-18. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/01-program/ROADMAP-TO-1.0.md` |
 | `docs/03-build-playbook/RUST-SHARED-CRATES.md` | Its crate table duplicated `repo-architecture.md`; the rest is in `crate-boundaries.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/03-build-playbook/RUST-SHARED-CRATES.md` |
 | `docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md` | Moved, unchanged, to `docs/06-runbooks/resource-map.md`. | `git show dc93a5e7f23179e9263382849c72d782f0180015:docs/03-build-playbook/RESOURCE-MAP-WORKFLOW.md` |
 | `CHANGELOG.md`, sections v0.6.0 to v0.1.0 | Versions prepared and never published. | `git show dc93a5e7f23179e9263382849c72d782f0180015:CHANGELOG.md` |

@@ -3,5 +3,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
-    url: https://github.com/aymenbelarbi/tn-gov-data-mcp/security/advisories/new
+    url: https://github.com/aymenbelarbi/tunisia-open-data-mcp/security/advisories/new
     about: Privately, as SECURITY.md asks — not in a public issue.

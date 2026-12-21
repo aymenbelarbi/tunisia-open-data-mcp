@@ -221,7 +221,7 @@ statement in an advisory or a message, and do not state that none is required.
 
 ## Tabletop record: a leaked token, 2026-12-19
 
-A desk exercise run by an agent on the documents and the code of release 1.4.0, not an exercise
+A desk exercise run by an agent on the documents and the code of release 0.11.0, not an exercise
 with people. Scenario: the token labelled `ci-bot` is posted in a public issue. The steps are
 those of [Token compromise](#token-compromise).
 

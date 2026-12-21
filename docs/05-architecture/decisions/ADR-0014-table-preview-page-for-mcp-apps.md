@@ -7,7 +7,7 @@
 | Decided | 2026-12-19 by the AI agent working on this repository, on the owner's request of the same day for an MCP App; the owner can reverse it |
 | Decision owner | Technical Lead |
 | Questions | None from the audit of 2026-12-12. The nearest point is the one [ADR-0011](ADR-0011-contract-versioning-capability-surface-and-mcp-features.md) left open: whether any client benefits from resources |
-| Decision issue | [#445](https://github.com/aymenbelarbi/tn-gov-data-mcp/issues/445) Show the rows of `read_tabular_resource` as a table in assistants that support MCP Apps |
+| Decision issue | [#445](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/445) Show the rows of `read_tabular_resource` as a table in assistants that support MCP Apps |
 
 ## Context and problem
 

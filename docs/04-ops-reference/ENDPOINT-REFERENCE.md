@@ -24,10 +24,10 @@ The rule: no spec may state a base URL that is not listed as verified here.
 
 | Portal | Base URL | CKAN version | Datasets |
 |---|---|---|---|
-| data.gov.tn | `https://catalog.data.gov.tn/api/3/action/` | 2.9.7 | 2,946 (2026-12-11) |
-| agridata | `https://catalog.agridata.tn/api/3/action/` | 2.10.4 | 1,164 (2026-12-11) |
-| transport | `https://catalogue-data.transport.tn/api/3/action/` | 2.x (unreported) | 136 |
-| openculture | `http://www.openculture.gov.tn/api/3/action/` | 2.11.7 (2.5.3 until 2026) | 328 |
+| data.gov.tn | `https://catalog.data.gov.tn/api/3/action/` | 2.9.7 | 2,953 (2026-12-21) |
+| agridata | `https://catalog.agridata.tn/api/3/action/` | 2.10.4 | 1,167 (2026-12-21) |
+| transport | `https://catalogue-data.transport.tn/api/3/action/` | 2.x (unreported) | 136 (2026-08-01; not answering since 2026-10-12) |
+| openculture | `http://www.openculture.gov.tn/api/3/action/` | 2.11.7 (2.5.3 until 2026) | 328 (2026-12-21) |
 
 Locale prefixes (`/fr/api/3/action/`) work on all four and are unnecessary. `/en/` returns
 404 on data.gov.tn and agridata, because only the `fr` and `ar` locales exist.

@@ -226,7 +226,12 @@ fn recorded() -> BTreeMap<&'static str, Verdict> {
         .map(|(host, _, _)| (*host, Verdict::Serves))
         .collect();
     for (host, _) in tn_ckan_server::ORPHANED_HOSTS {
-        all.insert(host, Verdict::Dead);
+        let verdict = if WITHHELD_BUT_ANSWERING.contains(host) {
+            Verdict::Serves
+        } else {
+            Verdict::Dead
+        };
+        all.insert(host, verdict);
     }
     all
 }
@@ -253,12 +258,21 @@ const LEFT_THIS_CATALOGUE: &[(&str, &str)] = &[
          could not be checked",
     ),
     // Kept out of the download list for want of a recorded owner (#384), not because it is
-    // dead: no URL on it is on record in this catalogue, and a header request answered 200.
+    // dead. The catalogue listed no URL on it on 2026-12-13 and one on 2026-12-21, so it may
+    // be absent again; `WITHHELD_BUT_ANSWERING` records what it does when it is listed.
     (
         "www.cmam.tn",
-        "withheld for ownership, not liveness; no catalogue URL on record (#384)",
+        "withheld for ownership, not liveness; absent on 2026-12-13, one URL on 2026-12-21 (#384)",
     ),
 ];
+
+/// Hosts in `ORPHANED_HOSTS` that are withheld for a reason other than liveness.
+///
+/// For these, a probe that answers is the recorded state and not a change. `www.cmam.tn` is
+/// kept off the download list because nothing on record says who owns it (#384). On
+/// 2026-12-21 the national catalogue listed one resource on it and that URL answered, which
+/// this test reported as a host that had come back. It had never been recorded as down.
+const WITHHELD_BUT_ANSWERING: &[&str] = &["www.cmam.tn"];
 
 #[allow(
     dead_code,

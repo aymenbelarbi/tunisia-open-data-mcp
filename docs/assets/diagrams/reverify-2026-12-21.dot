@@ -1,0 +1,22 @@
+// title: What the portals answered on 2026-12-21
+// alt: On 2026-12-21 eighteen live suites and curl probes asked every portal. Five answered: the national catalogue with 2,953 datasets, agridata with 1,167, openculture with 328, the environment site with 7 workbooks and the interior portal with 210 pages. Two did not: the transport catalogue accepted no connection and INS answered IncorrectRequest. The three parked portals are unchanged. The figures went into this record, and from it into the portal list the programs return and the documents that repeat it.
+digraph reverify_2026_12_21 {
+  // @style
+  rankdir=TB;
+  nodesep="0.35";
+
+  run      [kind=step label=<<B>18 live suites and curl probes</B><BR/><small>2026-12-21, 16:33 to 17:16 UTC,<BR/>from the development network</small>>];
+  answered [kind=ok label=<<B>Answered</B><BR/><small>national catalogue: 2,953 datasets<BR/>agridata: 1,167<BR/>openculture: 328<BR/>environment: 7 workbooks<BR/>interior: 210 pages</small>>];
+  silent   [kind=stop label=<<B>Did not answer</B><BR/><small>transport catalogue:<BR/>no connection<BR/>INS: IncorrectRequest</small>>];
+  parked   [kind=step label=<<B>Parked, unchanged</B><BR/><small>industrie: 503<BR/>registry: 502<BR/>openbaladiati:<BR/>no dataset interface</small>>];
+  record   [kind=doc label=<<B>This record</B>>];
+  derived  [kind=doc label=<<B>The portal list the programs return</B><BR/><small>and the README, the portal matrix,<BR/>the endpoint reference and the specs</small>>];
+
+  run -> answered;
+  run -> silent;
+  run -> parked;
+  answered -> record;
+  silent -> record;
+  parked -> record;
+  record -> derived;
+}

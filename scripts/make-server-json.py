@@ -140,7 +140,7 @@ def main(argv):
         die("usage: make-server-json.py <program> <version> <bundle-dir> <out-file> | --check <file>")
     program, version, bundle_dir, out = argv[1:5]
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?", version):
-        die(f"{version} is not a version such as 1.8.0")
+        die(f"{version} is not a version such as 1.0.0")
     document = build(program, version, bundle_dir)
     how, problems = validate(document)
     if problems:

@@ -57,4 +57,5 @@ The top-level README says [which program to install](../README.md#which-program-
 [what to do when something goes wrong](../README.md#when-something-goes-wrong).
 
 The [client verification log](../docs/07-reference/CLIENT-VERIFICATION.md) records which
-client products these files were seen to work with: today, no run is recorded.
+client products these files were seen to work with: one run is recorded, Claude Code on
+2026-12-21, and no other client product has been run.

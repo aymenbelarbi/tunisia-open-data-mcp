@@ -3,7 +3,7 @@
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS      # Linux
 shasum -a 256 -c --ignore-missing SHA256SUMS  # macOS
-gh attestation verify <archive> --repo aymenbelarbi/tn-gov-data-mcp
+gh attestation verify <archive> --repo aymenbelarbi/tunisia-open-data-mcp
 ```
 
 Provenance proves which workflow and which commit produced the artifact; the

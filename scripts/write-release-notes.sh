@@ -5,7 +5,7 @@
 #   ./scripts/write-release-notes.sh <version> <outdir> [commit]
 #
 # A GitHub release page takes at most 125,000 characters; `gh release create --notes-file`
-# refuses more (#394: the 1.0.0 changelog section alone was 210,266 bytes). So:
+# refuses more (#394: the 0.7.0 changelog section alone was 210,266 bytes). So:
 #
 #   release-notes.md       the file for the release page. The changelog section and the
 #                          preamble for a local release when together they fit; otherwise a
@@ -46,7 +46,7 @@ if [ "$(chars "$PAGE")" -gt "$LIMIT" ]; then
   FULL_CHARS="$(chars "$PAGE")"
   mv "$PAGE" "$FULL"
   {
-    echo "Release v$VERSION of tn-gov-data-mcp: read-only MCP servers over Tunisian public-data portals."
+    echo "Release v$VERSION of Tunisia Open Data MCP: read-only MCP servers over Tunisian public-data portals."
     echo
     echo "The full list of changes of this version is too long for a release page"
     echo "(${FULL_CHARS} characters; a page takes ${LIMIT}). It is attached as"
@@ -55,7 +55,7 @@ if [ "$(chars "$PAGE")" -gt "$LIMIT" ]; then
     echo
     echo "## The files"
     echo
-    echo "- \`tn-gov-data-mcp-$VERSION-<target>.tar.gz\`: the eight servers for one platform, one archive"
+    echo "- \`tunisia-open-data-mcp-$VERSION-<target>.tar.gz\`: the eight servers for one platform, one archive"
     echo "  per target built and smoke-tested on the release machine (see \`release-manifest.txt\`)."
     echo "- \`SHA256SUMS\` and one \`.sha256\` per archive."
     echo "- \`workspace.cdx.json\` and the per-crate \`*.cdx.json\`: the software bill of materials."
