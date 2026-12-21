@@ -3,7 +3,7 @@
 digraph question_to_answer {
   // @style
   rankdir=LR;
-  ranksep="0.3";
+  ranksep="0.2";
 
   you       [kind=actor label=<<B>You</B>>];
   assistant [kind=actor label=<<B>Your assistant</B><BR/><small>Claude, Cursor or<BR/>another MCP client</small>>];

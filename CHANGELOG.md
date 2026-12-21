@@ -16,6 +16,7 @@ number each one carried before.
 
 ### Changed
 
+- The documentation's 44 diagrams are redrawn in the launch film's style: its dark ground, inks, red and typefaces, with text drawn as outlines. The renderer measures text as it is drawn, keeps a label clear of lines and boxes, and refuses a label that does not fit its shape. [`CONTRIBUTING.md`](CONTRIBUTING.md#diagrams) has the style and what rendering needs (#500).
 - `README.md` opens with the positioning line and the film, ahead of the quick links and the summary. Selecting the cover plays the film from a CDN copy of the committed file, because GitHub offers the file itself as a download. The archive README drops the film block, because an archive holds no film, and a test holds that (#489).
 - 2026-12-21: version 1.0.0 was built from commit `bf4a9ff` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run (#490).
 - The publishing command in the release runbook carries `--verify-tag`, so a release page cannot create its tag on another commit when the tag was not pushed first (#490).
@@ -25,6 +26,7 @@ number each one carried before.
 
 ### Fixed
 
+- The diagram of the server implementations draws its group of shared crates, which no earlier image of it showed, and the diagram of the test layers spaces its tests evenly (#500).
 - Six live tests no longer fail when a portal does not answer. Each prints its suite's skip line and returns, so the drift issue records the host, and a real difference still fails. The INS suite also skips when `GetStructure` answers `IncorrectRequest`, which the drift report does not count as an outage. The rule is one small function per suite, held to real error values by tests that need no network (#491).
 
 ### Documentation
