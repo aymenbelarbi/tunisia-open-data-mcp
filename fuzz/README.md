@@ -1,10 +1,11 @@
 # Fuzzing the parsers that read portal bytes
 
-Every file and page this family reads comes from a government portal it does not control,
-and the portals are classified as untrusted in `docs/01-program/SECURITY-MODEL.md`. The
+This page tells a contributor what the fuzz targets cover, how to run them and what counts as
+a finding. Every file and page this family reads comes from a government portal it does not
+control, and `docs/01-program/SECURITY-MODEL.md` classifies the portals as untrusted. The
 audit of 2026-11-27 found two inputs that aborted the server by hand: a 1.5 KB XLSX and a
 1 MB PDF. A fuzzer running under a memory limit would have found both (SEC-20, CODE-12).
-These targets look for the next ones.
+The targets below look for the next such inputs.
 
 | Target | What it runs | Seeded from |
 |---|---|---|
@@ -47,7 +48,7 @@ ASAN_OPTIONS=quarantine_size_mb=32 \
   cargo +nightly-2026-12-07 fuzz run pdf_text corpus/pdf_text -- -max_total_time=600 -rss_limit_mb=512 -timeout=60
 ```
 
-Two settings matter, and both were learned by tripping the memory limit on nothing:
+Two settings keep the memory limit from tripping on nothing:
 
 - `ASAN_OPTIONS=quarantine_size_mb=32`: cargo-fuzz builds with AddressSanitizer, which keeps
   freed memory in a 256 MB quarantine. Resident memory then climbs across inputs whatever the
@@ -83,20 +84,20 @@ limit, and no artifact was written.
 | `tabular_xls` | 37,659 | 3,129 |
 | `tabular_xlsx` | 414,243 | 4,828 |
 
-Read the table for what it is. Two minutes a target is a fifth of the weekly job's ten, the
-machine was building and testing other work at the same time, and `interieur_html` reached
-only 714 runs. A run this short can find a shallow crash and says little about a deep one.
+Two minutes a target is a fifth of the weekly job's ten minutes, the machine was building and
+testing other work at the same time, and `interieur_html` reached only 714 runs. A run this
+short can find a shallow crash and says little about a deep one.
 
 The weekly job in `.github/workflows/fuzz.yml` has not yet produced a result. Record its
 first result here, with an issue number for each crash or timeout it finds. Every gate also
 replays the INS seeds on stable (`crates/tn-ins-client/tests/seed_replay.rs`), which runs
 every seed and every cut of it through the four parsers without a panic. That replay is not
-fuzzing and finds nothing a new input would.
+fuzzing, and it finds nothing a new input would.
 
 ## The seeds
 
-The files in `fuzz/seeds/` are the audit's reproductions, so every run starts from the inputs
-known to have aborted the server before. The PDFs were written by the builders in
+The files in `fuzz/seeds/` are the audit's reproductions, so every run starts from inputs
+known to have aborted the server. The PDFs were written by the builders in
 `crates/tn-tabular/tests/common/mod.rs`, the same ones `pdf_hostile.rs` uses. The two XLSX
 files are the A1-plus-one-far-cell workbook from `crates/tn-tabular/tests/ingest.rs`: one with
 the far cell at `XFD1048576`, one at `SR100000`. Everything else comes from the recorded

@@ -15,8 +15,8 @@ labels: ["portal-drift", "area:ckan", "type:bug", "blocked:upstream"]
 
 ## Evidence
 
-Paste the exact command and the response. Status code and the first ~100 bytes of the body
-are usually enough.
+Paste the exact command and the response. The status code and the first ~100 bytes of the
+body are usually enough.
 
 ```sh
 curl -sS -o /dev/null -w '%{http_code}\n' "https://..."
@@ -38,8 +38,8 @@ curl -sS -o /dev/null -w '%{http_code}\n' "https://..."
 
 ---
 
-Drift is routine in this project, not exceptional. Five of nine documented endpoints had
-already moved or died before the first line of code was written.
+Drift is routine in this project: five of nine documented endpoints had already moved or
+died before the first line of code was written.
 
 Fix order: update `docs/07-reference/RECON-2026-08.md` first with the evidence, then
 `ENDPOINT-REFERENCE.md`, then the per-MCP spec, then the code plus a regression test.

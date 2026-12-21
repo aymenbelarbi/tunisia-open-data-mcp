@@ -1,7 +1,7 @@
 # Claude Code
 
-Claude Code takes a command, not a file. Run one line to add the server, then check that
-Claude Code lists it. This page gives the line, the scopes it can be added in, and how to check
+You connect Claude Code to the server with one command. Run it, then check that Claude Code
+lists the server. This page gives the line, the scopes it can be added in, and how to check
 and remove it.
 
 ## Add the server
@@ -13,8 +13,9 @@ then run:
 claude mcp add --transport stdio --scope user tn-opendata -- /usr/local/bin/tn-opendata-mcp
 ```
 
-Everything after `--` is the program and its arguments; it needs none. On Windows give the full
-path to the `.exe`. The server needs no credential, port or environment variable.
+Everything after `--` is the program and its arguments, and the program takes none. On
+Windows give the full path to the `.exe`. The server needs no credential, port or environment
+variable.
 
 ## Choose a scope
 
