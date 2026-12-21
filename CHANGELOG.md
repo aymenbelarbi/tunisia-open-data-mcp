@@ -16,8 +16,9 @@ number each one carried before.
 
 ### Changed
 
-- `README.md` opens with the positioning line and the film, ahead of the quick links and the summary. The archive README drops the film block, because an archive holds no film, and a test holds that (#489).
+- `README.md` opens with the positioning line and the film, ahead of the quick links and the summary. Selecting the cover plays the film from a CDN copy of the committed file, because GitHub offers the file itself as a download. The archive README drops the film block, because an archive holds no film, and a test holds that (#489).
 - 2026-12-21: version 1.0.0 was built from commit `bf4a9ff` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run (#490).
+- The publishing command in the release runbook carries `--verify-tag`, so a release page cannot create its tag on another commit when the tag was not pushed first (#490).
 - 2026-12-21: the drift suites ran once on GitHub's runners. INS refused them as it refuses the development network, so the documents no longer call the cause open: INS changed its API or which networks it answers. `REVERIFY-2026-12-21.md` § 10 records the run, and finding out what INS now expects is item OA-45 of the owner page (#490).
 
 ## v1.0.0 — 2026-12-21

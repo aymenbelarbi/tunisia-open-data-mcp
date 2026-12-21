@@ -5,7 +5,7 @@
 **The first all-in-one MCP for Tunisia's open data.**
 
 <!-- launch-film:start -->
-[![Cover of the launch film: the name Tunisia Open Data MCP beside a dot map of Tunisia, with a play button. Select it to watch the 56-second film.](docs/assets/launch/tunisia-open-data-mcp-launch-poster-play.jpg)](docs/assets/launch/tunisia-open-data-mcp-launch.mp4)
+[![Cover of the launch film: the name Tunisia Open Data MCP beside a dot map of Tunisia, with a play button. Select it to watch the 56-second film.](docs/assets/launch/tunisia-open-data-mcp-launch-poster-play.jpg)](https://cdn.jsdelivr.net/gh/aymenbelarbi/tunisia-open-data-mcp@5e47778cbbeefe0c8e0a2f842ab7cd36f2a4303a/docs/assets/launch/tunisia-open-data-mcp-launch.mp4)
 <!-- launch-film:end -->
 
 [Start](#start-in-four-steps) · [Which program](#which-program-to-install) · [Portals](#the-portals) · [Tools](#the-tools-you-will-use-most) · [Safety](#safety) · [Documentation](#documentation)
