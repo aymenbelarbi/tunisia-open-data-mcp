@@ -200,7 +200,7 @@ where
             Some(sockets.restore),
         ),
         crate::stdio::Streams::Library => (server.serve(stdio_pipes()).await, None),
-        crate::stdio::Streams::Blocking => (server.serve(stdio()).await, None),
+        crate::stdio::Streams::Blocking(_) => (server.serve(stdio()).await, None),
     };
     let service = service.map_err(Box::new)?;
     let reason = service.waiting().await?;

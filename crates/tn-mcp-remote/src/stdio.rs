@@ -9,11 +9,12 @@
 //!
 //! | The two streams are | Read and written |
 //! |---|---|
-//! | pipes, on Linux | on the reactor, by rmcp's `stdio_pipes()` |
-//! | Unix stream sockets, on Linux | on the reactor, as two `tokio::net::UnixStream` |
-//! | anything else: another system, a terminal, a file | with the plain handles |
+//! | anonymous pipes, on Linux | on the reactor, by rmcp's `stdio_pipes()` |
+//! | connected Unix stream sockets, on Linux | on the reactor, as two `tokio::net::UnixStream` |
+//! | anything else: another system, a terminal, a file, a named pipe | with the plain handles |
 //!
-//! A shell and most launchers hand a program pipes. A client built on Node hands it sockets.
+//! A shell and most launchers hand a program anonymous pipes. A client built on Node hands
+//! it sockets.
 //!
 //! # What is changed on a stream, and what is not
 //!
@@ -21,7 +22,7 @@
 //! was. A socket cannot be opened a second time. To read one on the reactor it is marked
 //! non-blocking, and the mark is on the stream itself: a wrapper that holds the same stream
 //! and uses it after this program would find it changed. So the mark is taken off again when
-//! serving ends, a stream found already marked is left marked, and a stream that standard
+//! serving ends, a stream found already marked is left marked, and a socket that standard
 //! error also writes to is not touched at all, because the log is written with calls that
 //! expect to wait.
 //!
@@ -29,12 +30,20 @@
 //! so that includes `SIGTERM` and `SIGINT`. A client that hands a program its own socket,
 //! as Node does, never sees the mark: the client holds the other end.
 //!
+//! # Why a named pipe keeps the plain handles
+//!
+//! rmcp's second opening of a pipe does not wait. Linux tells such an opening of a named
+//! pipe that the writer has gone only if a writer was there after it was opened. Input
+//! written and closed before the program started was read, and then the program waited for
+//! ever, where the plain handles see the end of input at once. An anonymous pipe is always
+//! told. `pipes::any_named` tells the two apart.
+//!
 //! # What ends with the input
 //!
 //! When input ends, rmcp gives the answers still being written five seconds and then
-//! stops. On the reactor paths an answer the client has not read by then is cut where it
-//! stands. The plain handles wait for the reader instead. `KNOWN-LIMITATIONS.md` has the
-//! entry.
+//! stops. On the reactor paths an answer the client has not finished reading by then is cut
+//! where it stands, however steadily the client reads. The plain handles wait for the
+//! reader instead. `KNOWN-LIMITATIONS.md` has the entry.
 //!
 //! # The way back
 //!
@@ -96,9 +105,18 @@ pub(crate) enum Streams {
     /// Left to rmcp: pipes on the reactor when it can open them a second time, the plain
     /// handles for anything else. It does not say which it chose, except in its own log.
     Library,
-    /// The plain handles, because `TN_MCP_STDIO` says so.
-    Blocking,
+    /// The plain handles. The text is the reason, as the start-up log gives it.
+    Blocking(&'static str),
 }
+
+/// What the start-up log says when `TN_MCP_STDIO` selects the plain handles.
+const BY_SETTING: &str = "the blocking handles (TN_MCP_STDIO=blocking)";
+/// What it says when one of the streams is a named pipe.
+#[cfg(target_os = "linux")]
+const NAMED_PIPE: &str = "the blocking handles (a named pipe)";
+/// What it says when the streams could not be looked at.
+#[cfg(target_os = "linux")]
+const NOT_EXAMINED: &str = "the blocking handles (the streams could not be examined)";
 
 impl Streams {
     /// What the start-up log says is in use.
@@ -107,7 +125,7 @@ impl Streams {
             #[cfg(target_os = "linux")]
             Self::Sockets(_) => "sockets on the reactor",
             Self::Library => "pipes on the reactor, or the blocking handles",
-            Self::Blocking => "the blocking handles (TN_MCP_STDIO=blocking)",
+            Self::Blocking(reason) => reason,
         }
     }
 }
@@ -124,7 +142,7 @@ pub(crate) type Restore = std::convert::Infallible;
 /// sockets are registered with.
 pub(crate) fn choose(mode: Mode) -> Streams {
     if mode == Mode::Blocking {
-        return Streams::Blocking;
+        return Streams::Blocking(BY_SETTING);
     }
     #[cfg(target_os = "linux")]
     {
@@ -139,8 +157,64 @@ pub(crate) fn choose(mode: Mode) -> Streams {
                 tracing::debug!(%error, "standard streams not taken as sockets");
             }
         }
+        // A named pipe is not handed to rmcp: opened a second time, it is never told that
+        // a writer which had already gone is gone. `pipes::any_named` has the reason.
+        match pipes::any_named(&[input.as_fd(), output.as_fd()]) {
+            Ok(false) => {}
+            Ok(true) => return Streams::Blocking(NAMED_PIPE),
+            Err(error) => {
+                tracing::debug!(%error, "standard streams not examined");
+                return Streams::Blocking(NOT_EXAMINED);
+            }
+        }
     }
     Streams::Library
+}
+
+/// Standard streams that are pipes: telling a named one from an anonymous one.
+#[cfg(target_os = "linux")]
+pub(crate) mod pipes {
+    use std::io;
+    use std::os::fd::{BorrowedFd, OwnedFd};
+    use std::os::unix::fs::{FileTypeExt as _, MetadataExt as _};
+
+    /// Whether any of `streams` is a named pipe: a FIFO with a name in a file system, as
+    /// `mkfifo` makes.
+    ///
+    /// # Why it matters
+    ///
+    /// rmcp reads a pipe on the reactor through a second opening of it that does not wait.
+    /// Linux tells such an opening of a named pipe that the writer has gone only if a
+    /// writer was there after it was opened. A program whose input was written and closed
+    /// before it started was never told, and waited for ever, where the plain handles see
+    /// the end of input at once. An anonymous pipe is always told.
+    ///
+    /// # How the two are told apart
+    ///
+    /// Every anonymous pipe lives on the kernel's own pipe device. A FIFO on any other
+    /// device has a name.
+    pub(crate) fn any_named(streams: &[BorrowedFd<'_>]) -> io::Result<bool> {
+        let mut pipe_device = None;
+        for stream in streams {
+            let metadata = std::fs::File::from(stream.try_clone_to_owned()?).metadata()?;
+            if !metadata.file_type().is_fifo() {
+                continue;
+            }
+            let anonymous = match pipe_device {
+                Some(device) => device,
+                None => {
+                    let (reader, _writer) = io::pipe()?;
+                    let device = std::fs::File::from(OwnedFd::from(reader)).metadata()?.dev();
+                    pipe_device = Some(device);
+                    device
+                }
+            };
+            if metadata.dev() != anonymous {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
 }
 
 /// Standard streams that are sockets: what a client built on Node hands its child.
@@ -275,9 +349,50 @@ mod tests {
     #[tokio::test]
     async fn the_setting_is_obeyed_and_named_in_the_log() {
         let chosen = choose(Mode::Blocking);
-        assert!(matches!(chosen, Streams::Blocking));
+        assert!(matches!(chosen, Streams::Blocking(_)));
         assert!(chosen.label().contains("TN_MCP_STDIO=blocking"));
         assert_ne!(Streams::Library.label(), chosen.label());
+    }
+
+    /// Telling a named pipe from an anonymous one.
+    #[cfg(target_os = "linux")]
+    mod pipes {
+        use std::os::fd::AsFd as _;
+
+        use crate::stdio::pipes::any_named;
+
+        #[test]
+        fn an_anonymous_pipe_is_not_named() {
+            let (reader, writer) = std::io::pipe().unwrap();
+            assert!(!any_named(&[reader.as_fd(), writer.as_fd()]).unwrap());
+        }
+
+        #[test]
+        fn a_fifo_with_a_name_is_named_and_no_other_kind_of_stream_is() {
+            let directory = std::env::temp_dir()
+                .join(format!("tn-mcp-remote-named-pipe-{}", std::process::id()));
+            std::fs::create_dir_all(&directory).unwrap();
+            let path = directory.join("fifo");
+            let _ = std::fs::remove_file(&path);
+            let made = std::process::Command::new("mkfifo").arg(&path).status();
+            // Opened for both directions, which does not wait for another end.
+            let fifo = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(&path);
+            let _ = std::fs::remove_dir_all(&directory);
+            assert!(made.unwrap().success(), "mkfifo failed");
+            let fifo = fifo.unwrap();
+
+            assert!(any_named(&[fifo.as_fd()]).unwrap());
+            // One named pipe among the two streams is enough.
+            let (reader, _writer) = std::io::pipe().unwrap();
+            assert!(any_named(&[reader.as_fd(), fifo.as_fd()]).unwrap());
+
+            let file = std::fs::File::open("/dev/null").unwrap();
+            let (socket, _peer) = std::os::unix::net::UnixStream::pair().unwrap();
+            assert!(!any_named(&[file.as_fd(), socket.as_fd()]).unwrap());
+        }
     }
 
     /// The socket path, over socket pairs made here.

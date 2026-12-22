@@ -675,6 +675,112 @@ async fn a_forwarded_or_cross_site_request_is_left_to_the_allowlist() {
     );
 }
 
+/// Send one HTTP/1.1 `initialize` over a plain socket, with `headers` written exactly as
+/// given and in that order, and return the status of the answer. reqwest joins or drops a
+/// header it is given twice, so a request that repeats one is written by hand.
+async fn status_of_raw_request(url: &str, headers: &[(&str, &str)]) -> u16 {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let body = initialize().to_string();
+    let mut request = String::from("POST /mcp HTTP/1.1\r\n");
+    for (name, value) in headers {
+        request.push_str(&format!("{name}: {value}\r\n"));
+    }
+    request.push_str(&format!(
+        "Content-Type: application/json\r\nAccept: application/json, text/event-stream\r\n\
+         Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    ));
+    let mut socket = tokio::net::TcpStream::connect(address(url))
+        .await
+        .expect("connect");
+    socket.write_all(request.as_bytes()).await.expect("write");
+    let mut answer = Vec::new();
+    let mut chunk = [0_u8; 512];
+    // "HTTP/1.1 200" is twelve bytes.
+    while answer.len() < 12 {
+        let read = tokio::time::timeout(std::time::Duration::from_secs(5), socket.read(&mut chunk))
+            .await
+            .expect("an answer in time")
+            .expect("read");
+        if read == 0 {
+            break;
+        }
+        answer.extend_from_slice(chunk.get(..read).unwrap_or_default());
+    }
+    std::str::from_utf8(answer.get(9..12).unwrap_or_default())
+        .ok()
+        .and_then(|status| status.parse().ok())
+        .unwrap_or_else(|| panic!("no status line in {:?}", String::from_utf8_lossy(&answer)))
+}
+
+/// rmcp judges the first `Host` and the first `Origin` and reads no other. A listed origin
+/// followed by another one was served, and so was a loopback `Host` followed by another
+/// name. A browser sends one of each, and RFC 9112 section 3.2 asks for 400 to a request
+/// with more than one `Host`, so the edge answers a repeated header itself.
+#[tokio::test]
+async fn a_host_or_an_origin_sent_twice_is_refused() {
+    let (url, _) = start(config(&[(
+        "TN_MCP_ALLOWED_ORIGINS",
+        "https://app.example.com:443",
+    )]))
+    .await;
+    let host = address(&url);
+    let token = format!("Bearer {TOKEN}");
+    let listed = "https://app.example.com";
+
+    // The control: one of each, written by the same hand.
+    assert_eq!(
+        status_of_raw_request(
+            &url,
+            &[
+                ("Host", &host),
+                ("Authorization", &token),
+                ("Origin", listed)
+            ]
+        )
+        .await,
+        200
+    );
+    // A listed origin and another one, in either order.
+    for (first, second) in [
+        (listed, "https://evil.example"),
+        ("https://evil.example", listed),
+    ] {
+        assert_eq!(
+            status_of_raw_request(
+                &url,
+                &[
+                    ("Host", &host),
+                    ("Authorization", &token),
+                    ("Origin", first),
+                    ("Origin", second)
+                ]
+            )
+            .await,
+            403,
+            "served with `Origin: {first}` then `Origin: {second}`"
+        );
+    }
+    // The server's own address and another name.
+    assert_eq!(
+        status_of_raw_request(
+            &url,
+            &[
+                ("Host", &host),
+                ("Host", "evil.example"),
+                ("Authorization", &token)
+            ]
+        )
+        .await,
+        400
+    );
+    // A stranger is told nothing new: without a token the answer is 401 as before.
+    assert_eq!(
+        status_of_raw_request(&url, &[("Host", &host), ("Host", "evil.example")]).await,
+        401
+    );
+}
+
 /// A server told to answer for a public name alone refuses every loopback `Host`, so the
 /// rule has nothing to serve and is off. With an empty list rmcp checks no `Host` at all,
 /// and the rule is off as well: every origin is refused.

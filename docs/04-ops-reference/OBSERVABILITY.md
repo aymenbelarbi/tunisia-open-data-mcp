@@ -74,8 +74,8 @@ the token. It is absent on `auth_refused`, where nobody has been identified.
 
 `peer` is the address the connection came from as the server sees it: behind a reverse proxy,
 the proxy's. A `request` event's `status` is whatever the answer was, so a request refused by
-the Host or Origin check shows as `request` with `status=403`, and a `413` shows an oversize
-body.
+the Host or Origin check shows as `request` with `status=403`, a request that sends `Host`
+twice shows `status=400`, and a `413` shows an oversize body.
 
 Refusals are sampled as described in [`DEPLOYMENT.md`](DEPLOYMENT.md): the counters count
 every one, and the lines are the first ten per peer and kind each minute and then one in a

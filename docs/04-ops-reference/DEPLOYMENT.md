@@ -88,22 +88,28 @@ a value that is neither `http` nor `stdio` logs a warning naming `TN_MCP_TRANSPO
 #### Standard streams
 
 Over stdio, on Linux, a program reads and writes on its event loop when both streams are
-pipes or both are connected Unix stream sockets. A message then costs no hand-off to another
-thread ([measured](PERFORMANCE.md#the-standard-stream-change-in-120)). A shell and most
-launchers hand a program pipes; a client built on Node hands it sockets. Everything else uses
-the plain blocking handles, as before: macOS, Windows, a terminal, a file, a socket that
-listens or was never connected.
+anonymous pipes or both are connected Unix stream sockets. A message then costs no hand-off
+to another thread ([measured](PERFORMANCE.md#the-standard-stream-change-in-120)). A shell and
+most launchers hand a program anonymous pipes; a client built on Node hands it sockets.
+Everything else uses the plain blocking handles, as before: macOS, Windows, a terminal, a
+file, a named pipe, a socket that listens or was never connected.
 
 A pipe is opened a second time, so nothing a wrapper script shares is changed. Pipes the
 program cannot open again use the plain handles: pipes that belong to another user, or a
 system without `/proc`. A socket cannot be opened twice. It is marked non-blocking while the
 program serves, and the mark is taken off when the program stops because its input ended. A
-program stopped by a signal leaves the mark, `SIGTERM` and `SIGINT` included. A stream that
+program stopped by a signal leaves the mark, `SIGTERM` and `SIGINT` included. A socket that
 standard error also writes to, as under `2>&1`, is never marked and is read with the plain
 handles.
 
+A named pipe, the kind `mkfifo` makes, keeps the plain handles. Opened a second time, it
+tells the program that its writer has gone only if a writer was there after that opening. A
+program whose input was written and closed before it started answered what it had been sent
+and then waited for ever. With the plain handles it sees the end of input and stops.
+
 When input ends, answers still being written get five seconds. On the event-loop paths an
-answer the client has not read by then is cut; the plain handles wait for the reader
+answer the client has not finished reading by then is cut, however steadily the client reads;
+the plain handles wait for the reader
 ([KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#after-input-ends-an-answer-not-read-within-five-seconds-is-cut)).
 
 `TN_MCP_STDIO=blocking` selects the plain handles whatever the streams are. Set it if a
@@ -111,9 +117,10 @@ client stops getting answers after an upgrade to 1.2.0; nothing else changes. A 
 neither `auto` nor `blocking` logs a warning naming the variable and means `auto`.
 
 With `RUST_LOG=debug` the line `standard streams` says what was chosen: sockets on the event
-loop, the setting, or that the choice was left to the MCP library. The library reports its own
-choice between pipes on the event loop and the plain handles on a line that starts
-`stdio_pipes:`, which is shown only with `TN_LOG_UNTRUSTED=1`.
+loop, the plain handles and why (the setting, a named pipe), or that the choice was left to
+the MCP library. The library reports its own choice between pipes on the event loop and the
+plain handles on a line that starts `stdio_pipes:`, which is shown only with
+`TN_LOG_UNTRUSTED=1`.
 
 Every program answers `--version` (its name and version on one line) and `--help` (what it
 is, the variables it reads most, a pointer to the README's Configuration section) on
@@ -190,7 +197,7 @@ directory's access control is the operator's to set.
 
 Each request to `/mcp` passes these checks, in this order, before a tool runs. The sections below describe each one.
 
-![A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host or an Origin that is not on its lists. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.](../assets/diagrams/remote-request-path.svg)
+![A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host or an Origin that is not allowed. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.](../assets/diagrams/remote-request-path.svg)
 
 ### Required
 
@@ -249,7 +256,14 @@ is `http` with the same host and the same port as that `Host`. A port that is no
 another site. A `Host` that names anything else keeps the old rule: its origin is listed or
 refused, whether or not the two match. `Host` is still checked against `TN_MCP_ALLOWED_HOSTS`,
 so a DNS-rebinding request, which names the attacker's host in both headers, is refused as
-before. The rule is off when `TN_MCP_ALLOWED_HOSTS` names no loopback address.
+before. The rule is off when `TN_MCP_ALLOWED_HOSTS` names no loopback address. An entry
+counts when it is a name or an address, with or without a port: `localhost`,
+`127.0.0.1:8080`, `[::1]`. An entry written any other way, such as `[127.0.0.1]` or
+`localhost:080`, leaves the rule off.
+
+A header sent twice is not chosen between. A request with more than one `Origin` is refused
+with `403`, and a request with more than one `Host` is answered `400`, whatever the values
+are. A browser sends one of each.
 
 The server judges the `Host` it receives, which is not always the address a browser used.
 Three things turn the rule off for a request, because each says so:

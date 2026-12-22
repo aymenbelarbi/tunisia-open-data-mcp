@@ -67,8 +67,9 @@ keeps failing against a server on `localhost`.
 Option A.
 
 1. **The rule.** A request is served without its origin being listed when all of these hold:
-   - it carries exactly one `Origin` and exactly one `Host` (or, over HTTP/2, an authority).
-     A request that carries a `Host` and a target of its own must name one address with them;
+   - it carries exactly one `Origin`, and exactly one `Host` or, with no `Host`, the
+     authority of its request target, as over HTTP/2. A request that carries a `Host` and a
+     target of its own must name one address with them;
    - the address in its `Host` is a loopback name: `localhost`, an address in `127.0.0.0/8`,
      or `[::1]`;
    - the `Origin` is `http`, with the same host and the same port, and nothing more: no path,
@@ -91,7 +92,9 @@ Option A.
    its start-up line does not claim one. The library checks no `Host` against an empty list,
    and the rule is off then as well. `TN_MCP_ALLOWED_HOSTS` cannot be emptied from the
    environment; a program that builds its configuration in code with an empty list gets the
-   old rule, every origin refused.
+   old rule, every origin refused. An entry counts when it is a name or an address, with or
+   without a port. An entry written any other way, such as `[127.0.0.1]` or `localhost:080`,
+   leaves the rule off.
 6. **The edge judges the `Host` it receives.** A reverse proxy that rewrites `Host` to its
    upstream address hands the program a loopback `Host` for a request a browser sent to a
    public name. A page on the visitor's own loopback address, at the same port, would then
@@ -108,7 +111,13 @@ Option A.
    has the proxy pass `Host` through and the allowlist hold the public name alone, which turns
    the rule off (item 5).
 7. **Everything else is refused as before:** another site, another port, another loopback
-   name, `https`, `null`, two `Origin` headers, a value that does not parse.
+   name, `https`, `null`, a value that does not parse.
+8. **A header sent twice is refused at the edge.** The library judges the first `Host` and
+   the first `Origin` and reads no other. A listed origin followed by a second `Origin` was
+   therefore served, and a loopback `Host` followed by another name passed the allowlist, in
+   every version with remote mode. A request with more than one `Origin` now gets `403` and
+   one with more than one `Host` gets `400` (RFC 9112, section 3.2), before the library sees
+   it. A browser sends one of each, so no page is affected.
 
 ## Consequences and trade-offs
 
@@ -127,6 +136,9 @@ Option A.
   readings of a host and of a port, a request that names two addresses, and a start-up line
   that claimed the rule on a server that refuses every loopback `Host`. Items 1, 5 and 6 are
   as corrected after it, and each correction has a test.
+- A second review the same day found the rule itself sound and reported the repeated headers
+  of item 8, which are older than this decision. Item 8 is the correction, with a test. It
+  also asked for the wording of items 1 and 5 to say what the code does, and they now do.
 
 ## Review this decision when
 

@@ -1427,9 +1427,9 @@ commit `a2a7bc5`:
 
 Both compile checks were repeated on 2026-12-22 on the 1.2.0 tree. Version 1.2.0 changes how
 a program reads its standard streams on Linux and leaves the other systems on the earlier
-path, so the code now differs by system at that point. The Windows compile passed, and the
-macOS type-check passed in 57 seconds. Nothing was linked or started for either system that
-day.
+path, so the code now differs by system at that point. The Windows compile passed and so did
+the macOS type-check, both run again after the last change to that code. Nothing was linked
+or started for either system that day.
 
 Whether Windows becomes a supported platform is the owner's decision
 ([OA-15](OWNER-ACTIONS.md#oa-15-decide-whether-windows-is-a-supported-platform)). The parser

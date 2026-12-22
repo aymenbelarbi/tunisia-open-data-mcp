@@ -206,13 +206,16 @@ fn is_loopback(host: &str) -> bool {
     }
 }
 
-/// Whether a Host allowlist names the loopback interface, in any of the ways an entry is
-/// written: a name or an address, with or without a port, an IPv6 address with or without
-/// its brackets.
+/// Whether a Host allowlist names the loopback interface in a well-formed entry: a name or
+/// an address, with or without a port, an IPv6 address with or without its brackets.
 ///
 /// The rule is on only then. A server whose allowlist holds public names alone refuses
 /// every loopback `Host`, so it has no loopback address of its own to serve, and an empty
 /// list means the library checks no `Host` at all.
+///
+/// An entry written any other way is not counted, whatever the library makes of it:
+/// `[127.0.0.1]`, `localhost:` and `localhost:080` are three. Such an entry leaves the rule
+/// off, so the origin of a loopback address is listed or refused, as before the rule.
 pub(crate) fn allowlist_names_loopback(entries: &[String]) -> bool {
     entries.iter().any(|entry| {
         let entry = entry.trim().to_ascii_lowercase();
@@ -228,6 +231,32 @@ pub(crate) fn allowlist_names_loopback(entries: &[String]) -> bool {
                 .parse::<SocketAddr>()
                 .is_ok_and(|address| address.ip().is_loopback())
     })
+}
+
+/// A header the edge takes once at most, sent more than once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Repeated {
+    /// More than one `Host`.
+    Host,
+    /// More than one `Origin`.
+    Origin,
+}
+
+/// Whether the request carries `Host` or `Origin` more than once.
+///
+/// rmcp judges the first value of each and reads no other. A listed origin followed by
+/// another one was served, and a loopback `Host` followed by another name passed the
+/// allowlist. RFC 9112 section 3.2 asks for `400` to a request with more than one `Host`,
+/// and a browser sends one `Origin` at most (RFC 6454 section 7), so the edge answers
+/// such a request itself.
+pub(crate) fn repeated(headers: &HeaderMap) -> Option<Repeated> {
+    if headers.get_all(HOST).iter().nth(1).is_some() {
+        return Some(Repeated::Host);
+    }
+    if headers.get_all(ORIGIN).iter().nth(1).is_some() {
+        return Some(Repeated::Origin);
+    }
+    None
 }
 
 /// The header's value when the request carries it exactly once. Two values are two claims,
@@ -448,6 +477,25 @@ mod tests {
     }
 
     #[test]
+    fn a_host_or_an_origin_sent_twice_is_reported() {
+        let mut once = HeaderMap::new();
+        once.append(HOST, HeaderValue::from_static("localhost:8080"));
+        once.append(ORIGIN, HeaderValue::from_static("http://localhost:8080"));
+        assert_eq!(repeated(&once), None);
+        assert_eq!(repeated(&HeaderMap::new()), None);
+
+        let mut two_origins = once.clone();
+        two_origins.append(ORIGIN, HeaderValue::from_static("https://evil.example"));
+        assert_eq!(repeated(&two_origins), Some(Repeated::Origin));
+
+        // `Host` is reported first: a request with two of them is malformed whatever else
+        // it carries.
+        let mut two_of_each = two_origins;
+        two_of_each.append(HOST, HeaderValue::from_static("evil.example"));
+        assert_eq!(repeated(&two_of_each), Some(Repeated::Host));
+    }
+
+    #[test]
     fn the_rule_is_on_only_when_the_host_allowlist_names_loopback() {
         let list = |entries: &[&str]| entries.iter().map(|e| (*e).to_owned()).collect::<Vec<_>>();
         for entries in [
@@ -470,7 +518,13 @@ mod tests {
             &["localhost.evil.example"],
             &["0.0.0.0"],
             &["*"],
+            // Written in a way this function does not read: the rule stays off.
             &["[127.0.0.1]"],
+            &["[localhost]"],
+            &["localhost:"],
+            &["localhost:080"],
+            &["localhost:99999"],
+            &["a@localhost"],
         ] {
             assert!(!allowlist_names_loopback(&list(entries)), "{entries:?}");
         }

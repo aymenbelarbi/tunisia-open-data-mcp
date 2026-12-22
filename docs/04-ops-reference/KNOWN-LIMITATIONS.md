@@ -863,8 +863,8 @@ was run, and what failed, is in
 
 ### On macOS and Windows the standard streams are read as before
 
-From 1.2.0 a program on Linux reads and writes pipes and Unix stream sockets on its event
-loop, which more than halves a `ping` round trip
+From 1.2.0 a program on Linux reads and writes anonymous pipes and connected Unix stream
+sockets on its event loop, which more than halves a `ping` round trip
 ([PERFORMANCE.md](PERFORMANCE.md#the-standard-stream-change-in-120)). On macOS and Windows it
 uses the blocking handles, as every earlier version did, and a round trip costs what it did in
 1.1.0. The faster paths are not enabled there because no program has been started on either
@@ -882,19 +882,28 @@ never sets the mark ([DEPLOYMENT.md](DEPLOYMENT.md#standard-streams)).
 ### After input ends, an answer not read within five seconds is cut
 
 When a client ends a program's input, the MCP library gives the answers still being written
-five seconds and then stops. From 1.2.0, on Linux, pipes and sockets are written on the event
-loop, and an answer the client has not finished reading by then is cut in the middle of its
-line. The program exits 0.
+five seconds and then stops. From 1.2.0, on Linux, anonymous pipes and sockets are written on
+the event loop, and an answer the client has not finished reading by then is cut in the
+middle of its line. The program exits 0.
 
-Measured on 2026-12-22 with one answer of 616,004 bytes and a reader that started 7 seconds
-after ending the input: 63,044 bytes arrived over pipes and 220,830 over sockets. With the
-plain handles the whole answer arrived, as it did in every version before 1.2.0. A reader
-that started 2 seconds late lost nothing on either path.
+Measured on 2026-12-22 with one answer of 616,004 bytes, by what the reader did after ending
+the input:
 
-A client that reads its answers as they come is not affected. A consumer that stops reading
-for more than five seconds after the input ended needs `TN_MCP_STDIO=blocking`
-([DEPLOYMENT.md](DEPLOYMENT.md#standard-streams)). A pager at the end of a pipeline is the
-likely case, and none was run.
+| The reader | Over pipes | Over sockets | Plain handles, over pipes |
+|---|---|---|---|
+| Waited 7 seconds, then read | 63,044 bytes | 220,830 bytes | the whole answer |
+| Waited 2 seconds, then read | the whole answer | the whole answer | not run |
+| Read at once, 4,096 bytes every 68 ms | 394,782 bytes | 403,550 bytes | the whole answer, in 10.4 s |
+
+The five seconds cover the whole of the reading, not the wait before it: the third reader
+never paused and was cut all the same. The plain handles wait for the reader, as every
+version before 1.2.0 did.
+
+A client that has its answers before it ends the input is not affected, and that is how an
+MCP client works. A consumer that ends the input first and then needs more than five seconds
+to read what is left needs `TN_MCP_STDIO=blocking`
+([DEPLOYMENT.md](DEPLOYMENT.md#standard-streams)). A pager at the end of a pipeline and a
+slow link are the likely cases, and neither was run.
 
 ### A proxy that rewrites `Host` hides the address a browser used
 

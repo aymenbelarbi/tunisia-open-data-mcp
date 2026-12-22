@@ -116,7 +116,7 @@ rate limit.
 
 The same command, against the release build of the 1.2.0 tree: 1,368 checks passed, none
 failed and 160 were skipped, with the same count in every row of the table above. Exit status
-0 after 35 s.
+0 after 37 s.
 
 One check was corrected first. Since 1.1.0 the statistics server answers a search from the
 catalogue it ships when INS does not serve its own, and says so: the answer carries a
@@ -126,7 +126,7 @@ an answer that is not an error only when a source is marked failed.
 
 This run used the programs `cargo build --release` writes to `target/release`, which link
 glibc. The release archive holds static musl programs, so the timings of the two runs are not
-comparable: the 64 timed `search` calls took between 0.9 ms and 3.1 s here, 3.0 ms at the
+comparable: the 64 timed `search` calls took between 0.9 ms and 2.9 s here, 3.0 ms at the
 median.
 
 ## The earlier TypeScript SDK, one program

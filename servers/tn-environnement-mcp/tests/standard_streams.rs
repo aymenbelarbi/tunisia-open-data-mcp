@@ -7,6 +7,8 @@
 //!
 //! - pipes, which a shell and most launchers hand over;
 //! - sockets, which a client built on Node hands over, and one socket for both directions;
+//! - a socket that listens, and a named pipe whose writer has gone: both keep the plain
+//!   handles, because on the reactor the program would wait for ever;
 //! - a file for output, as under a redirect;
 //! - pipes with `TN_MCP_STDIO=blocking`, the way back to the handles used before 1.2.0.
 //!
@@ -55,12 +57,21 @@ fn program() -> Command {
 }
 
 /// Send the three requests and return the three answers, by request id.
-fn ask(mut to_program: impl Write, from_program: impl Read) -> [String; 3] {
+fn ask(to_program: impl Write, from_program: impl Read) -> [String; 3] {
+    send(to_program);
+    answers_from(from_program)
+}
+
+/// Send the handshake and the two requests.
+fn send(mut to_program: impl Write) {
     for line in [INITIALIZE, INITIALIZED, PING, LIST] {
         writeln!(to_program, "{line}").expect("write a request");
     }
     to_program.flush().expect("flush");
+}
 
+/// Read answers until the three asked for are there, by request id.
+fn answers_from(from_program: impl Read) -> [String; 3] {
     let mut answers = [String::new(), String::new(), String::new()];
     let mut lines = BufReader::new(from_program).lines();
     while answers.iter().any(String::is_empty) {
@@ -142,7 +153,17 @@ fn over_pipes(settings: &[(&str, &str)], how: &str) -> String {
     let log = log_of(&mut child);
     let input = child.stdin.take().expect("stdin");
     let output = child.stdout.take().expect("stdout");
-    let answers = ask(&input, output);
+    send(&input);
+    // Read on a thread: a program that stops answering over pipes then fails the test
+    // after `PATIENCE`, where a plain read would hang the whole run.
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(answers_from(output));
+    });
+    let Ok(answers) = receiver.recv_timeout(PATIENCE) else {
+        let _ = child.kill();
+        panic!("{how}: the program did not answer over pipes");
+    };
     assert_served(&answers, how);
     // The end of input is how a client tells a stdio server to stop.
     drop(input);
@@ -171,10 +192,109 @@ fn pipes_are_served_and_the_log_says_which_handles_are_in_use() {
 
 #[test]
 fn the_blocking_setting_brings_the_plain_handles_back() {
-    let log = over_pipes(&[("TN_MCP_STDIO", "blocking")], "TN_MCP_STDIO=blocking");
+    // With the library's own log shown, a run that went through its pipe transport says so.
+    let log = over_pipes(
+        &[("TN_MCP_STDIO", "blocking"), ("TN_LOG_UNTRUSTED", "1")],
+        "TN_MCP_STDIO=blocking",
+    );
     assert!(
         log.contains("the blocking handles (TN_MCP_STDIO=blocking)"),
         "the setting did not select the plain handles:\n{log}"
+    );
+    // The label is the choice. This is what was done with it: the pipe transport was not
+    // asked, so the plain handles are in use.
+    assert!(
+        !log.contains("stdio_pipes:"),
+        "the setting still went through the library's pipe transport:\n{log}"
+    );
+}
+
+/// Start the program with a named pipe for input that `written` went into before the
+/// program started, and whose writer has gone. Returns the exit code, the output and the
+/// log.
+#[cfg(target_os = "linux")]
+fn after_a_named_pipe(name: &str, written: &'static str) -> (Option<i32>, String, String) {
+    let directory = std::env::temp_dir().join(format!(
+        "tn-environnement-mcp-named-pipe-{}-{name}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&directory).expect("a directory for the pipe");
+    let path = directory.join("input");
+    let _ = std::fs::remove_file(&path);
+    let made = Command::new("mkfifo")
+        .arg(&path)
+        .status()
+        .expect("run mkfifo");
+    assert!(made.success(), "mkfifo failed");
+    // Each opening waits for the other end, so the writer has its own thread. Once it is
+    // joined the pipe holds what was written and no writer is left.
+    let writer = std::thread::spawn({
+        let path = path.clone();
+        move || {
+            let mut pipe = std::fs::OpenOptions::new()
+                .write(true)
+                .open(path)
+                .expect("open the pipe to write");
+            pipe.write_all(written.as_bytes())
+                .expect("write to the pipe");
+        }
+    });
+    let input = std::fs::File::open(&path).expect("open the pipe to read");
+    writer.join().expect("the writer");
+
+    let mut child = program()
+        .stdin(Stdio::from(input))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program starts");
+    let log = log_of(&mut child);
+    let mut output = child.stdout.take().expect("stdout");
+    // `stopped` fails the test if the program is still running after `PATIENCE`.
+    let (code, log) = stopped(child, log, name);
+    let _ = std::fs::remove_dir_all(&directory);
+    let mut answered = String::new();
+    output
+        .read_to_string(&mut answered)
+        .expect("read the output");
+    (code, answered, log)
+}
+
+/// A named pipe written and closed before the program starts, as `program < fifo` after
+/// `printf ... > fifo`. Read on the reactor, the program never learnt that the writer had
+/// gone and ran for ever. A named pipe keeps the plain handles, which see the end of input.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_named_pipe_whose_writer_has_gone_ends_the_program() {
+    // Nothing written: the program has no handshake to answer and stops with an error.
+    let (code, answered, log) = after_a_named_pipe("empty", "");
+    assert!(
+        log.contains("the blocking handles (a named pipe)"),
+        "a named pipe was not left to the plain handles:\n{log}"
+    );
+    assert!(
+        code.is_some_and(|code| code != 0),
+        "an empty input ended with {code:?}"
+    );
+    assert!(
+        answered.is_empty(),
+        "an empty input was answered: {answered}"
+    );
+
+    // The handshake written first: it is answered, and the end of input ends the program.
+    // The two requests after it are not asserted on. Input ends at once, and what is still
+    // being handled then has five seconds, which a loaded machine can use up.
+    let requests: &'static str =
+        Box::leak(format!("{INITIALIZE}\n{INITIALIZED}\n{PING}\n{LIST}\n").into_boxed_str());
+    let (code, answered, log) = after_a_named_pipe("requests", requests);
+    assert!(
+        log.contains("the blocking handles (a named pipe)"),
+        "a named pipe was not left to the plain handles:\n{log}"
+    );
+    assert_eq!(code, Some(0), "requests then the end of input: {log}");
+    assert!(
+        answered.contains("\"protocolVersion\":\"2025-11-25\""),
+        "the handshake was not answered: {answered}"
     );
 }
 

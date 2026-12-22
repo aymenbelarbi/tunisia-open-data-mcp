@@ -552,17 +552,32 @@ where
     // off this one request before rmcp reads it. `Host` stays, and rmcp still checks it
     // against the allowlist: a rebinding request is refused there as before.
     let mut request = request;
-    if edge.own_origin_served
-        && crate::origin::is_own_loopback_origin(request.uri(), request.headers())
-    {
-        request.headers_mut().remove(http::header::ORIGIN);
-        tracing::debug!(%peer, "request from this server's own loopback address");
-    }
-    let response = edge
-        .mcp
-        .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)))
-        .await
-        .unwrap_or_else(|never| match never {});
+    let response = if let Some(repeated) = crate::origin::repeated(request.headers()) {
+        // rmcp reads the first `Host` and the first `Origin` and no other, so a second
+        // one would pass unread. Such a request is answered here and never reaches it.
+        tracing::debug!(%peer, ?repeated, "request with a header sent more than once");
+        match repeated {
+            crate::origin::Repeated::Host => json(
+                StatusCode::BAD_REQUEST,
+                r#"{"error":"bad_request","reason":"more than one Host header"}"#,
+            ),
+            crate::origin::Repeated::Origin => json(
+                StatusCode::FORBIDDEN,
+                r#"{"error":"forbidden","reason":"more than one Origin header"}"#,
+            ),
+        }
+    } else {
+        if edge.own_origin_served
+            && crate::origin::is_own_loopback_origin(request.uri(), request.headers())
+        {
+            request.headers_mut().remove(http::header::ORIGIN);
+            tracing::debug!(%peer, "request from this server's own loopback address");
+        }
+        edge.mcp
+            .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)))
+            .await
+            .unwrap_or_else(|never| match never {})
+    };
     // The one event for a request that got past authentication and the rate limit: who,
     // from where, and how it was answered. Never the tool, its arguments or a target:
     // the tool-call line says which tool, and nothing here can be linked to a portal

@@ -74,7 +74,7 @@ every baseline entry, and the fixture's answers.
 
 ## Recorded run, version 1.2.0
 
-Run on 2026-12-22 from 13:25:05 to 13:25:49 UTC, on Linux, against the release
+Run on 2026-12-22 from 14:00:00 to 14:00:45 UTC, on Linux, against the release
 build of the 1.2.0 tree. Node 22.23.5. Result: pass.
 
 ### Suite at `--spec-version 2025-11-25`
