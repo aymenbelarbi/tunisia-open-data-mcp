@@ -129,7 +129,11 @@ check_anchor() {
     || fail "serial $SERIAL is not signed by the root with SHA-256 $ROOT"
 
   # 3. The CRL: signed by that root, current, and without our serial.
-  only_root openssl crl -inform DER -in "$work/crl" -CAfile "$root" -noout 2>&1 | grep -q 'verify OK' \
+  # Captured, then searched: a `grep -q` on the pipe could leave before openssl has finished
+  # writing, and under pipefail that reads as "not found" (#506).
+  local signed
+  signed=$(only_root openssl crl -inform DER -in "$work/crl" -CAfile "$root" -noout 2>&1 || true)
+  grep -q 'verify OK' <<<"$signed" \
     || fail "the CRL is not signed by the root with SHA-256 $ROOT"
   local next next_epoch now
   next=$(openssl crl -inform DER -in "$work/crl" -noout -nextupdate | crlf | cut -d= -f2)
@@ -147,7 +151,7 @@ check_anchor() {
   local revoked entries
   revoked=$(openssl crl -inform DER -in "$work/crl" -noout -text | crlf \
     | { grep -oE 'Serial Number: [0-9A-Fa-f]+' || true; } | awk '{ print toupper($3) }')
-  if printf '%s\n' "$revoked" | grep -qx "$SERIAL"; then
+  if grep -qx "$SERIAL" <<<"$revoked"; then
     fail "serial $SERIAL is REVOKED by its root's CRL; remove the pin from tn-http now"
   fi
   entries=$(printf '%s\n' "$revoked" | grep -c . || true)

@@ -20,3 +20,16 @@ honest about shapes the recordings do not contain, and it does not prove the por
 Replace a hand-built fixture with a recording when a maintainer can reach the portal. The steps
 are in `CONTRIBUTING.md`, "Recording fixtures (opt-in)". The recorder writes to a scratch
 directory unless `TN_RECORD_OVERWRITE_FIXTURES=1` is set.
+
+## The catalogue shipped with the program
+
+`get_structure.xml` is also compiled into the program, from
+`crates/tn-ins-client/recorded/get_structure.xml`. A test,
+`crates/tn-ins-client/tests/recorded_catalogue.rs`, keeps the two files the same. The server
+answers from that copy when the portal will not serve its catalogue
+([ADR-0017](../../docs/05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
+
+After a fresh recording of `get_structure.xml`:
+
+1. Copy it over `crates/tn-ins-client/recorded/get_structure.xml`.
+2. Set `RECORDED_ON` and `RECORDED_AT_UNIX` in `crates/tn-ins-client/src/recorded.rs`.

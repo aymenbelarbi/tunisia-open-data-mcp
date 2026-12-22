@@ -46,10 +46,10 @@ checked=0
 for commit in $commits; do
   checked=$((checked + 1))
   message=$(git log -1 --format=%B "$commit")
-  if printf '%s' "$message" | grep -Eq '#[0-9]+'; then
+  if grep -Eq '#[0-9]+' <<<"$message"; then
     continue
   fi
-  if printf '%s' "$message" | grep -Eq '\[no-issue\][[:space:]]*[^[:space:]]'; then
+  if grep -Eq '\[no-issue\][[:space:]]*[^[:space:]]' <<<"$message"; then
     continue
   fi
   missing=$((missing + 1))

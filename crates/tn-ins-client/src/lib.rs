@@ -59,6 +59,17 @@
 //! See `observations` for the response shape, how the two kinds of "nothing"
 //! are told apart, and the unknown-dimension footgun that returns 29 MB.
 //!
+//! # When the portal refuses everything
+//!
+//! Everything above is what the portal did in August 2026. On 2026-12-11 and 2026-12-21 it
+//! answered `IncorrectRequest` to every request this project sent, well-formed or not, and on
+//! 2026-12-21 its web pages answered 403 or 404
+//! (`docs/07-reference/REVERIFY-2026-12-21.md`, section 11). The server then answers what
+//! it can from [`recorded`]: the catalogue as the portal sent it on a day it answered,
+//! shipped inside the program (ADR-0017). With no catalogue cached, the portal gets 20
+//! seconds to serve one, and a failure is remembered for a minute. Element lists and
+//! observations are never shipped.
+//!
 //! The catalogue holds 78 cubes: `C_NSO` plus 77 `OBJ*`.
 //!
 //! # Invariants
@@ -83,6 +94,7 @@ mod client;
 mod elements;
 mod error;
 mod observations;
+pub mod recorded;
 mod server;
 mod xml;
 

@@ -69,7 +69,7 @@ VERSIONS="$(sed -n 's/^## v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\([^0-9.].*\
 [ -n "$VERSIONS" ] || skipped "CHANGELOG.md has no '## vX.Y.Z' heading, so there is no earlier release"
 
 if [ -n "$RELEASE" ]; then
-  printf '%s\n' "$VERSIONS" | grep -qx "$RELEASE" \
+  grep -qx "$RELEASE" <<<"$VERSIONS" \
     || die "CHANGELOG.md has no '## v$RELEASE' heading: write the release's section first"
   BASELINE="$(printf '%s\n' "$VERSIONS" | awk -v v="$RELEASE" 'found { print; exit } $0 == v { found = 1 }')"
   [ -n "$BASELINE" ] || skipped "v$RELEASE is the first release in CHANGELOG.md; there is nothing before it"

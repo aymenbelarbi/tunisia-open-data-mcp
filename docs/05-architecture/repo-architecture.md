@@ -11,7 +11,7 @@ Regenerate the lists with `./scripts/regenerate-inventories.sh`, which reads
 
 <!-- derived-stamp:start -->
 Derived from the tree: 11 crates, 8 binaries, 35 tools,
-24 scripts, 8 workflows, 89 conformance suites.
+24 scripts, 8 workflows, 90 conformance suites.
 
 Regenerate with `./scripts/regenerate-inventories.sh`.
 `cargo test -p tn-conformance --test derived_docs` fails when this file is stale.
@@ -179,7 +179,7 @@ calls. State is kept where the cost of fetching again is real:
 
 | Cache | Where | Policy |
 |---|---|---|
-| INS catalogue and indicator dictionary | `tn-ins-client` | Catalogue: disk when `TN_INS_CACHE_DIR` is set, memory otherwise. Indicator dictionary: memory only. 67 KB + 2.3 MB from a slow portal. |
+| INS catalogue and indicator dictionary | `tn-ins-client` | Catalogue: disk when `TN_INS_CACHE_DIR` is set, memory otherwise. Indicator dictionary: memory only. 67 KB + 2.3 MB from a slow portal. A catalogue recorded on 2026-08-02 is also compiled in (`crates/tn-ins-client/recorded/`), used when the portal refuses or does not answer and no cached copy is left ([ADR-0017](decisions/ADR-0017-recorded-ins-catalogue.md)). |
 | Parsed spreadsheets | `tn-ckan-server`, `tn-html-crawl` | Memory, TTL from `tn_cache::policy::presets` |
 | Culture and transport resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml` | Committed, not cached; a live test revalidates them |
 
@@ -267,6 +267,7 @@ tests/
         ├── sanitisation_behaviour_others.rs
         ├── sbom.rs
         ├── script_labels.rs
+        ├── script_pipes.rs
         ├── search_fetch_consistency.rs
         ├── security_floors.rs
         ├── security_positions.rs

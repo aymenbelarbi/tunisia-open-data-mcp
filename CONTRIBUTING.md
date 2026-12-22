@@ -423,6 +423,14 @@ TN_RECORD_OVERWRITE_FIXTURES=1 cargo test -p tn-ins-client --features live-tests
     --test record_fixtures -- --ignored --nocapture
 ```
 
+`tn-ins-mcp` also ships a copy of the recorded catalogue, which it answers from when INS
+refuses ([ADR-0017](docs/05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
+After recording a new `fixtures/ins/get_structure.xml`, copy it over
+`crates/tn-ins-client/recorded/get_structure.xml`, and set the two date constants,
+`RECORDED_ON` and `RECORDED_AT_UNIX`, in `crates/tn-ins-client/src/recorded.rs`. The
+suggestion text in the same file also names the date.
+`crates/tn-ins-client/tests/recorded_catalogue.rs` fails until the two files are the same.
+
 The CKAN portals have no recorder. A recording is one `curl` of `status_show` or a
 `package_search` with `rows=1`, with the body kept unchanged and dated in the fixture's
 provenance note (`fixtures/offline/README.md`, `fixtures/ins/README.md`). A fixture written

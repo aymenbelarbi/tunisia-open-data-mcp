@@ -176,21 +176,25 @@ render_workflows() {
     [ -n "$name" ] || die "$(basename "$file") has no 'name:' — § 12 prints it"
     block="$(awk '/^on:/{p=1;next} p&&/^[a-z]/{p=0} p{print}' "$file")"
     triggers=""
-    printf '%s' "$block" | grep -qE '^  push:' && {
-      if printf '%s' "$block" | grep -qE '^    tags:'; then
+    # Here-strings, not `printf | grep -q`: grep -q leaves at its first match, the shell's
+    # printf writes a line at a time, and under pipefail a printf killed mid-block makes a
+    # trigger that is there read as absent. It dropped a schedule from this table once (#506).
+    grep -qE '^  push:' <<<"$block" && {
+      if grep -qE '^    tags:' <<<"$block"; then
         triggers="tag \`v*\`"
       else
         triggers="push to \`main\`"
       fi
     }
-    printf '%s' "$block" | grep -qE '^  pull_request:' &&
+    grep -qE '^  pull_request:' <<<"$block" &&
       triggers="${triggers:+${triggers}, }pull request"
-    if printf '%s' "$block" | grep -qE '^  schedule:'; then
+    if grep -qE '^  schedule:' <<<"$block"; then
       local cron
-      cron="$(printf '%s' "$block" | sed -n 's/^.*cron:[[:space:]]*"\(.*\)".*$/\1/p' | head -1)"
+      cron="$(sed -n 's/^.*cron:[[:space:]]*"\(.*\)".*$/\1/p' <<<"$block")"
+      cron="${cron%%$'\n'*}"
       triggers="${triggers:+${triggers}, }schedule \`${cron}\`"
     fi
-    printf '%s' "$block" | grep -qE '^  workflow_dispatch:' &&
+    grep -qE '^  workflow_dispatch:' <<<"$block" &&
       triggers="${triggers:+${triggers}, }manual"
     [ -n "$triggers" ] || die "$(basename "$file") declares no recognised trigger"
     echo "| \`$(basename "$file")\` | ${name} | ${triggers} |"

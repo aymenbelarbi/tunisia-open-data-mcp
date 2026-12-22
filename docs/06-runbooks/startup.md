@@ -52,7 +52,9 @@ name in that tool's answer and is not skipped.
 discover lazily, because a ministry website should not be asked for something a client may
 never use:
 
-- `tn-ins-mcp` fetches its catalogue (and the 2.3 MB indicator dictionary) on first use.
+- `tn-ins-mcp` fetches its catalogue (and the 2.3 MB indicator dictionary) on first use. If
+  the portal refuses or does not answer for the catalogue then, the server uses the one
+  recorded on 2026-08-02 that ships inside it, and marks the answer as recorded.
 - `tn-environnement-mcp` scrapes its open-data page on first use.
 - `tn-interieur-mcp` crawls its index (21 pages per language) on first use.
 

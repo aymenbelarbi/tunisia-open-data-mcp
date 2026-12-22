@@ -115,7 +115,9 @@ cached Interior index reports when the index was fetched, in the field the other
   written, because the disk stores that time. It is dated from it, not from the restart.
 
 The INS observation tools fetch their series on every call, so a fresh catalogue or
-dimension read does not date them; a stale one still does, with its caveat.
+dimension read does not date them; a stale one still does, with its caveat. The recorded INS
+catalogue (section 4) does not date them either: the answer keeps the time its values were
+read and names the recording in a caveat.
 `tests/conformance/tests/cache_freshness.rs` ages an entry with a controlled clock on the
 interior, environment, INS and CKAN file read paths and checks the reported time.
 
@@ -138,6 +140,16 @@ Two durations have different meanings:
 
 Past `ttl + max_stale` the cache misses and the upstream error reaches the caller. The type
 cannot express "serve stale forever".
+
+The INS catalogue has one fallback outside the cache. `tn-ins-mcp` ships the catalogue it
+recorded from the portal on 2026-08-02: 78 cubes with their dimensions and declared periods,
+and no observation
+([ADR-0017](decisions/ADR-0017-recorded-ins-catalogue.md)). With no catalogue in the
+cache, the portal is asked first and given 20 seconds. The recording is used when that
+request ends as `upstream_rejected` or `portal_unavailable`. The failure is remembered for 60
+seconds, so the calls that follow answer at once. The answer says it is stale, how old it is
+and that it comes from the recording. The recording is not a cache entry and is never
+written to disk.
 
 The table lives in `tn_cache::policy::presets` and mirrors the runbook. Every row has a
 caller; a preset with none is deleted rather than kept for later (CODE-17):

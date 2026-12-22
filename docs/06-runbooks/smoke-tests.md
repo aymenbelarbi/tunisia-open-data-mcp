@@ -61,14 +61,16 @@ curl -sS "https://catalog.agridata.tn/api/3/action/package_search?rows=0" | jq -
 # MCP-03: expect "Method not allowed" on all four (no POST needed). On 2026-12-11 and
 # again on 2026-12-21 INS answered `IncorrectRequest` to every request made from the
 # development network and 403 on its home page, while GitHub's runners had data on
-# 2026-12-07: run these from more than one network before calling INS down
-# (REVERIFY-2026-12-21 § 2).
+# 2026-12-07. Later on 2026-12-21 GitHub's runners and requests of any shape were refused
+# too; no network in Tunisia was tried (REVERIFY-2026-12-21 § 2, § 10 and § 11).
 for op in GetData GetStructure GetDataBorders GetDimensionElements; do
   printf '%s: ' "$op"
   curl -sS "http://dataportal.ins.tn/WebApi/$op" | grep -o 'Method not allowed\|Endpoint not found'
 done
 
-# MCP-03: expect 78 cubes (2026-08-01)
+# MCP-03: expect 78 cubes (2026-08-01). EXPECTED TO PRINT 0 while INS refuses, as it did on
+# 2026-12-21. `list_ins_cubes` still answering is not a sign the portal is back: it then
+# uses the catalogue recorded on 2026-08-02 and says so.
 curl -sS -X POST "http://dataportal.ins.tn/WebApi/GetStructure" \
   -H 'Content-Type: text/xml; charset=UTF-8' --data '<QueryMessage></QueryMessage>' \
 | grep -c '<Source '

@@ -21,3 +21,5 @@ crates/*/fixtures/** -text
 *.mp4 binary
 *.jpg binary
 *.woff2 binary
+# The catalogue shipped inside tn-ins-mcp: a byte copy of the fixture (ADR-0017).
+crates/tn-ins-client/recorded/** -text

@@ -4,12 +4,18 @@
 statistical cubes for GDP, employment, population, CPI, trade, SDGs and related time series,
 on a proprietary Prognoz BI platform, and `tn-ins-mcp` reads it through its WebApi. This page
 tells a reviewer or contributor what the portal serves, what each tool does with it, and which
-claims of the original spec the live portal contradicted. The latest check, on 2026-12-21,
-did not reach the portal: every INS operation was refused from the development network, the
-home page answered 403 and the API page `/en/Api` answered 404
-([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) § 2). A run started by
-hand on GitHub's runners that evening got the same refusal (§ 10 of that record), so INS
-changed its API or which networks it answers. What it now expects is not known.
+claims of the original spec the live portal contradicted.
+
+The portal has refused since some day between 2026-12-07 and 2026-12-11. On 2026-12-21, from
+23:06 to 23:15 UTC, every POST to `/WebApi/` answered `IncorrectRequest`: all four operations,
+this project's request shapes, variations of them, a body that is not XML
+and an empty body. The web pages `/`, `/en`, `/fr`, `/en/Api` and `/fr/DataAnalysis` answered
+403 or 404 where they had answered 200 in August. `GET /WebApi/GetStructure` still answered
+"Method not allowed". So the cause is at the portal and not in the request. No network in
+Tunisia was tried
+([`REVERIFY-2026-12-21.md` § 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)).
+While the portal refuses, the server lists and describes the cubes from a
+[recorded catalogue](#the-recorded-catalogue).
 
 | | |
 |---|---|
@@ -34,11 +40,15 @@ changed its API or which networks it answers. What it now expects is not known.
 
 ## 0.1 Tools: what the spec asked for and what ships
 
-Status of 2026-08-03, corrected through 2026-12-18. The program is built and merged. It has six
+Status of 2026-08-03, corrected through 2026-12-21. The program is built and merged. It has six
 tools: four over all four WebApi operations, and the generic `search` and `fetch` for clients
 that can call only those two. `search` matches cube names. `fetch` returns what a cube
 measures and its dimensions, with no `url` because INS has no per-cube page this server could
 verify.
+
+Since issue [#502](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/502) the program
+also ships a [recorded catalogue](#the-recorded-catalogue). No tool name, argument or result
+field changed with it.
 
 | Spec name | Implemented as | Notes |
 |---|---|---|
@@ -153,6 +163,23 @@ The WebApi has four operation families: list sources and cubes, list the dimensi
 cube, resolve dimension elements, and fetch observations. Four claims the spec made about the
 wire are contradicted by the live portal and listed under 0.1.
 
+On 2026-12-21 none of the four operations could be read: each POST answered `IncorrectRequest`,
+and the web pages tried answered 403 or 404.
+
+### Reconnaissance: two request shapes this project has not verified
+
+Two request shapes are candidates to probe. This project has not seen either of them answer
+`Success`.
+
+- `GetDimensionElements` addressed as
+  `<QueryMessage><DataWhere><DimensionId WithData="true">ID</DimensionId></DataWhere></QueryMessage>`.
+- One frequency code per request (`Y`, `Q` or `M`), where this project sends the mask `Y|M`.
+
+Neither could be tried out on 2026-12-21, because the portal refused everything. The
+`GetDimensionElements` shape was sent that day and was refused like every other request
+([`REVERIFY-2026-12-21.md` § 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)).
+Both need a live probe by this project once the portal answers.
+
 ## Data model and attribution
 
 The core types are `StatisticalCube`, `DimensionElement`, `Observation`, `Coverage`,
@@ -181,6 +208,44 @@ Catalogue metadata and observations are cached differently:
   `TN_INS_CACHE_DIR` is set and in memory otherwise.
 - Observations are never cached and there is no deduplication window, so portal downtime
   fails clearly (see [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) § 4).
+- The [recorded catalogue](#the-recorded-catalogue) is not a cache entry. It is never written
+  to the cache, and it writes nothing new to disk.
+
+### The recorded catalogue
+
+The program ships the `GetStructure` answer recorded from the portal on 2026-08-02: 78 cubes
+with their dimensions and declared periods, no observation, 67 KB. The file is
+`crates/tn-ins-client/recorded/get_structure.xml`, which is `fixtures/ins/get_structure.xml`
+byte for byte. The decision and its trade-offs are
+[ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md).
+
+With no catalogue in the cache, the portal is asked for one and given 20 seconds, plus a
+quarter of a second so that a cached catalogue past its age is served first. The recording is
+used when that request ends as `upstream_rejected` or `portal_unavailable`. An
+HTTP 404 on an operation counts as a refusal. The failure is remembered for 60 seconds: a
+call inside that window answers from the recording at once, and the first call after it asks
+the portal again. A refusal this family makes itself, such as plaintext switched off, stays a
+failure.
+
+What the tools answer from the recording:
+
+| Tool | Answer |
+|---|---|
+| `list_ins_cubes`, `describe_ins_cube`, `fetch` | `retrieved_at` 2026-08-02T12:50:11Z, the `stale` caveat with its age, and a `partial_coverage` caveat that names the recording and its date |
+| `describe_ins_cube` | also reports the cube as not readable right now |
+| `search` | each hit carries the same date, and the `source_status` and `caveats` keys say that the recording was used |
+
+A refusal decided from the recording says so. `no cube matching …` and `… is not a dimension
+of cube …` carry a suggestion that names the recording and its date, because a cube or
+dimension added since then is not in it. The recording's declared period turns no window of
+years away: the portal is asked.
+
+No element list and no observation ships. `search_ins_indicators` needs an element list and
+`get_ins_observations` needs `GetData`, so both still need the portal. A refusal ends as
+`upstream_rejected`. A portal that stays silent is given 20 seconds and ends as
+`portal_unavailable`. Either failure carries a suggestion saying INS is not serving its
+catalogue either, so the arguments are not the cause. An element list read in the last 36
+hours is still cached and can answer a search.
 
 ## Limits, security and errors
 
@@ -199,8 +264,14 @@ Errors:
 
 - An empty cube and a no-data cube are distinguished.
 - A dimension match without confidence returns suggestions, not guesses.
-- Malformed XML returns a structured upstream error.
-- Portal downtime fails clearly and does not serve stale observation data silently.
+- Malformed XML returns a structured upstream error. For the catalogue request, the
+  [recorded catalogue](#the-recorded-catalogue) answers in place of an `upstream_rejected` or
+  `portal_unavailable` failure when the cache has nothing to serve.
+- Portal downtime fails clearly for observations and does not serve stale observation data
+  silently. The tools that only list and describe cubes answer from the recorded catalogue and
+  say so.
+- A portal call that fails as `upstream_rejected` or `portal_unavailable` after the catalogue
+  came from the recording suggests that the portal's state is the cause, not the arguments.
 
 ## Configuration, tests and deployment
 
@@ -234,4 +305,5 @@ Without it the catalogue is fetched on each start: 67 KB, plus 2.3 MB for the in
 dictionary on first use. The first run creates the directory and its lockfile. A second
 process against the same directory gets `CacheError::AlreadyOwned` rather than corrupting it,
 and falls back to memory. The lock is the operating system's, so a crashed server leaves
-nothing to clear.
+nothing to clear. The program also carries the 67 KB
+[recorded catalogue](#the-recorded-catalogue), which needs no directory and no setting.

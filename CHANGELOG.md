@@ -12,25 +12,32 @@ number each one carried before.
 
 ### Added
 
+- The statistics server ships the catalogue it recorded from INS on 2026-08-02. When the portal refuses or does not answer, `list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` answer from it, dated and marked as recorded: at once when the portal refuses, after 20 seconds when it stays silent, and at once for the minute that follows. Indicator search and observations still need the portal. [ADR-0017](docs/05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md) has the decision (#502).
 - The launch film of version 1.0.0: 56 seconds, with its poster, its README cover and the project that renders it, under `docs/assets/launch/`. [`LAUNCH-FILM.md`](docs/07-reference/LAUNCH-FILM.md) records what it shows, which replies in it are real and how to render it again (#489).
 
 ### Changed
 
+- Four frames of the launch film open the README sections they illustrate: the portals, connecting an assistant, a first question and reading an answer. The README's remote-mode section now points to `DEPLOYMENT.md` for the two variables that start it, and its developer section is one paragraph, so the page stays within its length limit. The archive README drops the stills (#503).
+- A failed `search_ins_indicators` or `get_ins_observations` says when INS is not serving its catalogue either, so the caller knows the arguments are not the cause. A refusal decided from the recorded catalogue names it. An HTTP 404 from an INS operation is reported as the portal's refusal, not as something the caller named that does not exist (#502).
+- 2026-12-21: INS was asked again from the development network, with varied request shapes. It refused every request, well-formed or not, and its web pages answered 403 or 404, so the cause is at the portal and not in the request. OA-45 carries one command to run from a network in Tunisia (#502).
 - The documentation's 44 diagrams are redrawn in the launch film's style: its dark ground, inks, red and typefaces, with text drawn as outlines. The renderer measures text as it is drawn, keeps a label clear of lines and boxes, and refuses a label that does not fit its shape. [`CONTRIBUTING.md`](CONTRIBUTING.md#diagrams) has the style and what rendering needs (#500).
 - `README.md` opens with the positioning line and the film, ahead of the quick links and the summary. Selecting the cover plays the film from a CDN copy of the committed file, because GitHub offers the file itself as a download. The archive README drops the film block, because an archive holds no film, and a test holds that (#489).
 - 2026-12-21: version 1.0.0 was built from commit `bf4a9ff` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run (#490).
 - The publishing command in the release runbook carries `--verify-tag`, so a release page cannot create its tag on another commit when the tag was not pushed first (#490).
-- 2026-12-21: the drift suites ran once on GitHub's runners. INS refused them as it refuses the development network, so the documents no longer call the cause open: INS changed its API or which networks it answers. `REVERIFY-2026-12-21.md` § 10 records the run, and finding out what INS now expects is item OA-45 of the owner page (#490).
+- 2026-12-21: the drift suites ran once on GitHub's runners. INS refused them as it refuses the development network, so the cause is not the network this project is developed on. `REVERIFY-2026-12-21.md` § 10 records the run, and finding out what INS now expects is item OA-45 of the owner page (#490).
 - 2026-12-21: the servers and the living documents quote the national catalog's DataStore share from one constant, measured on 2026-12-21: 215 of 5,241 resources (4.1%). The interior total stays 210 and now carries the date 2026-12-21. The server instructions and the description of `query_tabular_dataset` carry the new share and its date; no tool, argument or type changed. The August resource total is refused outside the records that keep that count as evidence, and a test holds the living documents to the constant (#486).
 - The fuzz workspace's lockfile takes `zip` 9.10.0, the version the shipped lockfile already holds. Dependabot is told to hold `sha2` on the line `lopdf` 0.42 brings, so the tree keeps one copy of the digest crates, and the guard on held crates covers it (#496).
 
 ### Fixed
 
+- A script's check could read a line that is there as absent when the machine was busy: ten scripts piped into `grep -q` under `pipefail`, and one conformance run lost the schedule of `portal-drift.yml` from a derived table that way. They now search a here-string, and a conformance test refuses the pipe (#506).
+- The `fetch` text of the statistics server ends its availability sentence with one full stop, not two (#502).
 - The diagram of the server implementations draws its group of shared crates, which no earlier image of it showed, and the diagram of the test layers spaces its tests evenly (#500).
 - Six live tests no longer fail when a portal does not answer. Each prints its suite's skip line and returns, so the drift issue records the host, and a real difference still fails. The INS suite also skips when `GetStructure` answers `IncorrectRequest`, which the drift report does not count as an outage. The rule is one small function per suite, held to real error values by tests that need no network (#491).
 
 ### Documentation
 
+- Energy figures: the user guide shows how to reach the energy ministry's series and balances in the national catalogue, `REVERIFY-2026-12-21.md` § 12 records what the catalogue and the ministry's own site held on 2026-12-21, and ADR-0018 records that the ministry's site is not read. Whether it should be is owner item OA-46 (#505).
 - Nine documents no longer say whether GitHub starts jobs for this repository. They state the rule: the local gate is the verdict, and a run on GitHub is an additional signal. `after-pushing.md` records what happened by date, up to the jobs that started again on 2026-12-21, and owner item OA-21 says its steps now wait on the owner. The guard against stating runner availability covers the runbooks and the phrases removed (#497).
 
 ## v1.0.0 — 2026-12-21

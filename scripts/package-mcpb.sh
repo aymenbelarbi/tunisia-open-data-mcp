@@ -41,7 +41,7 @@ ICON="$ROOT/scripts/mcpb/icon.png"
 [ -f "$TEMPLATE" ] || die "no manifest for $PROGRAM (expected $TEMPLATE)"
 [ -f "$BINARY" ] || die "$BINARY does not exist; build it first"
 [ -x "$BINARY" ] || die "$BINARY is not executable"
-printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' || die "$VERSION is not a version such as 1.0.0"
+grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' <<<"$VERSION" || die "$VERSION is not a version such as 1.0.0"
 command -v python3 >/dev/null 2>&1 || die "python3 is needed"
 if [ -n "${MCPB_CLI:-}" ]; then
   read -r -a MCPB <<< "$MCPB_CLI"

@@ -144,7 +144,9 @@ the answer was read from a cache inside its freshness window, after a failed ref
 a refresh that was still running at 20 seconds.
 
 The INS observation tools fetch their series on every call, so only a stale catalogue or
-dimension read moves their time back. The `find_*` listings are held for five minutes and
+dimension read moves their time back. An INS answer built on the
+[recorded catalogue](#when-ins-refuses-or-does-not-answer) is dated 2026-08-02T12:50:11Z,
+except an observation answer, which keeps the time its values were read. The `find_*` listings are held for five minutes and
 carry the time that read was made.
 
 ### What `field_classes` lists
@@ -160,7 +162,7 @@ and one per line in `tests/conformance/golden/derived-fields.txt`, which
 
 | Caveat | Extra fields | Means |
 |---|---|---|
-| `stale` | `age_seconds` | Served from cache: the portal was asked for a refresh and did not answer, or had not answered after 20 seconds (the refresh goes on and fills the cache for the next call). |
+| `stale` | `age_seconds` | Served from cache: the portal was asked for a refresh and did not answer, or had not answered after 20 seconds (the refresh goes on and fills the cache for the next call). On INS it can also mean that the catalogue recorded on 2026-08-02 was used. |
 | `truncated` | `returned`, `limit` | More rows exist upstream than were returned. |
 | `uncertain_header` | `detail` | The spreadsheet's header row could not be identified with confidence, so the column names are a best guess. |
 | `partial_coverage` | `detail` | Something is missing, and `detail` says what: a portal is down, a filter excluded most of the catalog, a resource has no schema, a limit was reduced, characters were removed from portal text. It also says when a national-catalog dataset is a copy harvested from another portal, and names the original. |
@@ -1091,6 +1093,28 @@ DataStore status, or downloads that no longer answer.
 | `get_ins_observations` | The numbers, for one or more indicators, as series: one per indicator and coordinate, with its source, name and unit stated once and the values as period and number. An empty result says either that data exists in other years, naming them, or that the selection has no data. [Reading the answer](#get_ins_observations-reading-the-answer). | **`indicators`** (array of 1 to 20 keys; more is refused, so split the list over calls), `cube`, `region`, `filters` (any other dimension, as dimension id to element key), `from_year`, `to_year` (`yyyy`), `limit` (values, 1–1000, default 500), `offset` |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
+
+### When INS refuses or does not answer
+
+With no catalogue in its cache, the server asks the portal for one and waits up to 20
+seconds. When that request ends as `upstream_rejected` or `portal_unavailable`, it uses the
+catalogue it recorded from the portal on 2026-08-02: 78 cubes with their dimensions and
+declared periods, and no observation
+([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)). It remembers
+the failure for 60 seconds and answers from the recording at once in that time. On 2026-12-21
+the portal refused every request
+([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)).
+
+| Tool | What it does then |
+|---|---|
+| `list_ins_cubes`, `describe_ins_cube`, `fetch` | Answers from the recording, with `retrieved_at` 2026-08-02T12:50:11Z, a `stale` caveat with its age and a `partial_coverage` caveat that names the recording and its date. `describe_ins_cube` reports the cube as not readable right now. |
+| The generic `search` | Answers from the recording. Each hit carries the same `retrieved_at`, and the `source_status` and `caveats` keys say the recording was used. |
+| `search_ins_indicators`, `get_ins_observations` | Needs the portal. Fails with `upstream_rejected` when the portal refuses, and with `portal_unavailable` after 20 seconds when it stays silent. The `suggestion` says INS is not serving its catalogue either, so the arguments are not the cause. |
+
+A cube INS added or changed since the recording is missing or out of date. So a refusal
+decided from the recording, such as `no cube matching …`, says in its `suggestion` that the
+recording of 2026-08-02 is what it was checked against. The recording's declared period turns
+no window of years away: the portal is asked.
 
 ### Keys, not names
 

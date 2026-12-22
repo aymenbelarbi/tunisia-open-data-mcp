@@ -97,7 +97,7 @@ if [ -f "$INDEX" ]; then
   indexed=$(grep -oE '[A-Za-z0-9._-]+\.md' "$INDEX" | sort -u)
   while IFS= read -r doc; do
     name=$(basename "$doc")
-    if ! printf '%s\n' "$indexed" | grep -qxF "$name"; then
+    if ! grep -qxF "$name" <<<"$indexed"; then
       err "$doc is not named in $INDEX — add it, or remove the file"
     fi
   done < <(find docs -name '*.md')

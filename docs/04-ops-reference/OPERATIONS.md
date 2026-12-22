@@ -40,6 +40,9 @@ tool call ([`smoke-tests.md`](../06-runbooks/smoke-tests.md)).
 
 - A portal is down: the server answers with a retryable `portal_unavailable` error that says
   so, and `list_portals` reports why. It never serves stale observations as current.
+  `tn-ins-mcp` still lists and describes the INS cubes then, from the catalogue recorded on
+  2026-08-02, and marks the answer as recorded
+  ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
 - A portal's schema changes: fail clearly, and update the evidence document and the relevant
   spec ([`incident-response.md`](../06-runbooks/incident-response.md#portal-drift)).
 - A resource in a committed map disappears: the tool that uses it names the resource. You

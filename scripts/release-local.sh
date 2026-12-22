@@ -228,7 +228,7 @@ miss() {
 for target in "${TARGETS[@]}"; do
   echo "==> $target"
   log="$WORK/build-$target.log"
-  if ! rustup target list --installed 2>/dev/null | grep -qx "$target"; then
+  if ! grep -qx "$target" <<<"$(rustup target list --installed 2>/dev/null)"; then
     miss "$target" "$target: the rustup target is not installed (rustup target add $target)"
     continue
   fi

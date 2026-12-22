@@ -821,7 +821,12 @@ arguments is in the [tool reference](../04-ops-reference/TOOL-REFERENCE.md).
    error: `portal_unavailable`, `retryable: true`, naming each source and why
    (`search_is_a_retryable_error_naming_every_portal_when_none_answered`). Where every source
    refused the same argument, that argument error is returned instead
-   (`the_same_refusal_from_every_portal_is_returned_as_it_is`).
+   (`the_same_refusal_from_every_portal_is_returned_as_it_is`). One case answers from data
+   shipped with the program instead. When INS refuses, or has not answered after 20 seconds,
+   and no cached catalogue is left, `tn-ins-mcp` answers `list_ins_cubes`,
+   `describe_ins_cube`, `search` and `fetch` from the catalogue recorded on 2026-08-02,
+   marked as recorded
+   ([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
 5. **No automatic fallback between portals.** No code path re-runs a call on another portal.
    A `portal_unavailable` error may suggest one: the national catalog, which harvests the
    sector portals and usually holds a copy of their datasets, or the other portals that are
@@ -846,7 +851,8 @@ arguments is in the [tool reference](../04-ops-reference/TOOL-REFERENCE.md).
 |---|---|---|---|
 | `search` (`tn-opendata-mcp`) | not applicable | the hits of the portals that answered, the others named in `source_status` (`failed`, `timed_out`) and a `partial_coverage` caveat; none answered is a retryable `portal_unavailable` | `search_names_the_portal_that_failed_beside_the_one_that_answered`, `search_names_the_portal_that_timed_out_beside_the_one_that_answered` |
 | `list_portals` | the portal is listed as unavailable with its reason | never fails | `list_portals_names_a_portal_that_did_not_answer_as_partial_coverage` |
-| `get_ins_observations` | `portal_unavailable` | an indicator with no series among several is named in `source_status` (`no_data`) and a caveat; all empty is an outcome of its own | `an_indicator_with_no_series_among_several_is_named` |
+| `list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` (`tn-ins-mcp`) | with no cached catalogue, an answer from the recorded one, marked as recorded | not applicable | `a_refusing_portal_still_lists_the_cubes_and_says_where_they_came_from`, `a_refusing_portal_still_describes_a_cube_and_says_it_cannot_be_read`, `a_silent_portal_gets_the_same_catalogue_with_its_own_words`, `the_search_tool_finds_cubes_in_the_recorded_catalogue`, `the_fetch_tool_reads_a_cube_from_the_recorded_catalogue`, `a_portal_that_accepts_and_never_replies_costs_the_wait_and_no_more` |
+| `get_ins_observations` | `portal_unavailable` or `upstream_rejected`, with a suggestion when INS is not serving its catalogue either (`what_needs_the_portal_still_fails_and_says_the_portal_is_the_cause`); figures are still read from a portal that refuses only its catalogue (`figures_come_from_the_portal_even_when_it_refuses_its_catalogue`) | an indicator with no series among several is named in `source_status` (`no_data`) and a caveat; all empty is an outcome of its own | `an_indicator_with_no_series_among_several_is_named` |
 | `get_administrative_divisions` | the join needs the governorate list: a source missing governorates is refused | answers from the datasets that respond; a dataset that did not answer, or whose page changed shape, is named with the reason and its total is absent, never zero (#279) | `a_dataset_that_did_not_answer_is_named_and_the_other_three_still_join`, `a_source_whose_shape_changed_is_left_out_like_one_that_did_not_answer`, `a_source_that_joins_to_nothing_is_absent_rather_than_zero` |
 | `list_climate_stations` | `portal_unavailable` | a station whose vocabulary query failed is still listed and counted with the kind of failure | `a_station_that_failed_is_named_with_the_kind_of_failure` |
 | `get_climate_observations` | `portal_unavailable` | a later page that fails ends the paging; the rows already read are kept and the failure named | `a_failed_older_page_keeps_the_rows_read_and_names_the_failure` |
