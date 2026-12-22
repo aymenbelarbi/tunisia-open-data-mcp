@@ -10,6 +10,15 @@ number each one carried before.
 
 ## Unreleased
 
+### Changed
+
+- 2026-12-22: version 1.2.0 was built from commit `21d1048` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run (#515).
+
+### Documentation
+
+- The conformance record and the SDK client record carry the runs of 2026-12-22 against the static programs of the 1.2.0 release archive: the same results as against the build of the tree (#515).
+- `KNOWN-LIMITATIONS.md` records that, with no name server in reach, each call of a static Linux program waits ten seconds while the first portal check runs, with the measurements of 2026-12-22. No code changed (#518).
+
 ## v1.2.0 — 2026-12-22
 
 Version 1.2.0 changes no tool, argument or result. It is the first version checked by the protocol's official conformance suite, which now runs with one command, and it fixes what the suite and the MCP Inspector found: in remote mode a server on a loopback name serves a request from its own address, a resource-not-found error names the address asked for, and the schema of a table says what a cell is. On Linux a program reads and writes its standard streams on its event loop, which halves a `ping` round trip. It is a minor version because it adds one setting, `TN_MCP_STDIO`.

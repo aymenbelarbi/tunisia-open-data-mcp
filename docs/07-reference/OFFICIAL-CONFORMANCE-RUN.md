@@ -77,6 +77,11 @@ every baseline entry, and the fixture's answers.
 Run on 2026-12-22 from 14:00:00 to 14:00:45 UTC, on Linux, against the release
 build of the 1.2.0 tree. Node 22.23.5. Result: pass.
 
+The run was repeated that day, from 14:37:22 to 14:38:10 UTC, against the eight static
+programs of the 1.2.0 release archive (x86_64) and the fixture built from the same commit.
+Result: pass, with the same counts in every row of the two suite tables below, and no schema
+error from the Inspector.
+
 ### Suite at `--spec-version 2025-11-25`
 
 | Subject | Checks | Passed | Failed, baselined | Warnings, baselined | Info | Outside the baseline |

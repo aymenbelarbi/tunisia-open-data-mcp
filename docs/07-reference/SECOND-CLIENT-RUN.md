@@ -106,6 +106,8 @@ Two behaviours are worth knowing and are not defects:
 - With no portal reachable, the first `search` waits for the portal check before it answers
   `portal_unavailable`. Over the 64 calls that were timed in the recorded run, it took between
   1.7 ms and 13.5 s, 9.1 s at the median.
+  [KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#with-no-name-server-in-reach-a-static-programs-calls-wait-ten-seconds)
+  says why a static program takes that long.
 
 Not exercised: prompts, completions, logging and tasks, which no program declares; progress
 and cancellation; any call that needs a portal to succeed; tools other than `list_portals`
@@ -125,9 +127,12 @@ error from every program, so it failed four times, for `tn-ins-mcp` over stdio. 
 an answer that is not an error only when a source is marked failed.
 
 This run used the programs `cargo build --release` writes to `target/release`, which link
-glibc. The release archive holds static musl programs, so the timings of the two runs are not
-comparable: the 64 timed `search` calls took between 0.9 ms and 2.9 s here, 3.0 ms at the
-median.
+glibc. Its 64 timed `search` calls took between 0.9 ms and 2.9 s, 3.0 ms at the median.
+
+After the release was built, the run was repeated against the static programs of its
+archive: 1,368 checks passed, none failed and 160 were skipped, in 177 s. The 64 timed
+`search` calls took between 1.7 ms and 13.1 s, 9.1 s at the median, as in the recorded run at
+the top of this page (#518).
 
 ## The earlier TypeScript SDK, one program
 
