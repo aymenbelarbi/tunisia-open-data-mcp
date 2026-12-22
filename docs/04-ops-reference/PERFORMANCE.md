@@ -636,9 +636,12 @@ timeout.
 
 ## Tools the harness cannot drive
 
-Tools with no recorded fixture cannot be driven offline. They are listed here and in the JSON
-(`unmeasured_tools`) so a gap does not look like a fast tool; `every_served_tool_is_measured_or_named_as_not`
-fails when a served tool is in neither list.
+The harness measures only what the recorded fixtures can answer. The other tools are listed here
+and in the JSON (`unmeasured_tools`) so a gap does not look like a fast tool;
+`every_served_tool_is_measured_or_named_as_not` fails when a served tool is in neither list.
+Their output schemas are checked all the same, against answers written for the test, by
+`tests/conformance/tests/perf_harness/output_schema_rest.rs` and, for the tools that download a
+file, by `crates/tn-ckan-server/src/server/output_schema.rs`; they are still not measured.
 
 | Tool | Why it is not measured |
 |---|---|

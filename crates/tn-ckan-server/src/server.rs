@@ -2255,6 +2255,9 @@ impl CkanMcpServer {
 }
 
 #[cfg(test)]
+mod output_schema;
+
+#[cfg(test)]
 mod request_ceilings;
 
 #[cfg(test)]
