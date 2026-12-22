@@ -57,7 +57,7 @@ ns = time.perf_counter_ns
 
 INIT = b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"bench","version":"1"}}}\n'
 INITIALIZED = b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n'
-PROTO = "2025-11-25"   # the handshake revision; HTTP requests use the same method bodies, no initialize (stateless)
+PROTO = "2025-11-25"   # the handshake revision; HTTP requests use the same method bodies, no initialize (stateless; see ours_env)
 
 
 def req_bytes(rid, method, params=None):
@@ -777,7 +777,8 @@ def http_inner(a):
     token = "3fa9c01d7be24856aa90c3d1e7f5b2084c6de91a07b35f28d4e6c0b9a1735e2f"
     host = "127.0.0.1"
     cap_http = os.path.join(work, "capture_http.json")      # written once the program's own HTTP answers are known
-    ours_env = {"TN_MCP_TRANSPORT": "http", "TN_MCP_TOKEN": token, "TN_MCP_RPS": str(a.rps), "TN_MCP_BURST": str(a.rps)}
+    # Sessions off: every request here stands alone, as in the reference server.
+    ours_env = {"TN_MCP_LEGACY_SESSIONS": "0", "TN_MCP_TRANSPORT": "http", "TN_MCP_TOKEN": token, "TN_MCP_RPS": str(a.rps), "TN_MCP_BURST": str(a.rps)}
     subjects = [
         ("%s (as shipped: bearer on every request, RUST_LOG unset = info)" % CAPTURE_PROGRAM, "ours_default",
          [os.path.join(a.programs, CAPTURE_PROGRAM)], dict(ours_env), True),

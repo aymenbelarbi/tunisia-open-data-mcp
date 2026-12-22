@@ -96,6 +96,8 @@ async fn start() -> String {
         // anything; it is tested in `edge.rs`.
         ("TN_MCP_RPS", "100000"),
         ("TN_MCP_BURST", "100000"),
+        // The calls here come without a handshake.
+        ("TN_MCP_LEGACY_SESSIONS", "0"),
     ];
     let config = RemoteConfig::resolve(|key| {
         pairs

@@ -20,9 +20,11 @@
 //! |---|---|
 //! | invalid JSON, truncated JSON, empty body, invalid UTF-8 | 400, JSON-RPC `-32700` "Parse error" with the position |
 //! | a JSON-RPC batch, `[]`, a bare number, wrong field types, no `method` | 400, `-32600` "unrecognized JSON-RPC message" |
-//! | an unknown method, or `tools/call` first on a server without tools | 200, JSON-RPC `-32601` naming the method |
+//! | an unknown method, or `tools/call` first, without a session | 400, `-32600` "Session ID is required"; with `TN_MCP_LEGACY_SESSIONS=0`, 200 and `-32601` naming the method |
 //! | `MCP-Protocol-Version` that disagrees with `initialize` | 400, `-32600`, naming both values |
-//! | `PUT`, `PATCH`, `DELETE`, `TRACE`, an invented method, `GET` | 405 |
+//! | `MCP-Protocol-Version` the server does not serve | 400, `-32022`, listing the served revisions |
+//! | `PUT`, `PATCH`, `TRACE`, an invented method | 405 |
+//! | `GET`, `DELETE` without a session | 400, `-32600` "Session ID is required" |
 //! | `Content-Type` other than JSON / `Accept` without both types | 415 / 406 |
 //! | a header block of 1 MiB, 2000 headers | 4xx or the connection closed |
 //!
@@ -42,7 +44,7 @@
 //!
 //! A request reaches rmcp's `StreamableHttpService` only after the edge has authenticated it
 //! and rate limited it. rmcp then checks, in this order: the `Host` and `Origin` allowlists
-//! (403), the HTTP method (POST only in stateless mode; other methods get 405), the `Accept`
+//! (403), the HTTP method (POST, GET and DELETE; other methods get 405), the `Accept`
 //! header (406), the `Content-Type` header (415), the body size while it streams (413), and
 //! finally parses the body as one JSON-RPC message. A body that is not a JSON-RPC message is
 //! a 4xx with a short fixed description; a JSON-RPC request the server does not implement is
@@ -91,7 +93,16 @@ struct Bare;
 impl ServerHandler for Bare {}
 
 async fn start() -> String {
-    let pairs = [("TN_MCP_TOKEN", TOKEN), ("TN_MCP_BIND", "127.0.0.1:0")];
+    start_with("1").await
+}
+
+/// A server that opens sessions (`"1"`) or keeps none (`"0"`).
+async fn start_with(sessions: &str) -> String {
+    let pairs = [
+        ("TN_MCP_TOKEN", TOKEN),
+        ("TN_MCP_BIND", "127.0.0.1:0"),
+        ("TN_MCP_LEGACY_SESSIONS", sessions),
+    ];
     let config = RemoteConfig::resolve(|key| {
         pairs
             .iter()
@@ -272,11 +283,15 @@ async fn a_json_rpc_batch_is_refused_without_detail() {
 
 #[tokio::test]
 async fn an_unknown_method_is_a_json_rpc_error_without_detail() {
-    let address = start().await;
-    let body = r#"{"jsonrpc":"2.0","id":7,"method":"no/such/method","params":{}}"#;
-    let answer = raw(&address, &post(&address, "", body)).await;
-    assert_refused("unknown method", &answer);
-    still_serves("unknown method", &address).await;
+    // Without a session the request stops at the missing header; a server that keeps none
+    // hands it to the method lookup.
+    for sessions in ["1", "0"] {
+        let address = start_with(sessions).await;
+        let body = r#"{"jsonrpc":"2.0","id":7,"method":"no/such/method","params":{}}"#;
+        let answer = raw(&address, &post(&address, "", body)).await;
+        assert_refused("unknown method", &answer);
+        still_serves("unknown method", &address).await;
+    }
 }
 
 #[tokio::test]
@@ -355,23 +370,24 @@ async fn an_oversize_header_block_is_refused_without_detail() {
 #[tokio::test]
 async fn a_call_before_initialisation_is_refused_without_detail() {
     // A fresh connection that opens with `tools/call` and never sent `initialize`.
-    let address = start().await;
-    let body =
-        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"x","arguments":{}}}"#;
-    let answer = raw(&address, &post(&address, "", body)).await;
-    assert_no_detail("tools/call first", &answer);
-    assert!(
-        answer.status < 500,
-        "tools/call first: server error {} {:?}",
-        answer.status,
-        answer.body
-    );
-    assert!(
-        !answer.body.contains("\"result\""),
-        "tools/call first produced a result: {:?}",
-        answer.body
-    );
-    still_serves("tools/call first", &address).await;
+    for sessions in ["1", "0"] {
+        let address = start_with(sessions).await;
+        let body = r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"x","arguments":{}}}"#;
+        let answer = raw(&address, &post(&address, "", body)).await;
+        assert_no_detail("tools/call first", &answer);
+        assert!(
+            answer.status < 500,
+            "tools/call first: server error {} {:?}",
+            answer.status,
+            answer.body
+        );
+        assert!(
+            !answer.body.contains("\"result\""),
+            "tools/call first produced a result: {:?}",
+            answer.body
+        );
+        still_serves("tools/call first", &address).await;
+    }
 }
 
 #[tokio::test]

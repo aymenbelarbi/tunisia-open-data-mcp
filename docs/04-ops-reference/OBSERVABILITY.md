@@ -38,7 +38,11 @@ second filter therefore sits beside `RUST_LOG`, and a line is written only when 
 it. The `rmcp` targets stop at `info` however `RUST_LOG` is spelled (`debug`, `rmcp=trace`,
 `rmcp::service=debug`, a span filter). This family's own targets follow `RUST_LOG`.
 
-`TN_LOG_UNTRUSTED=1` (exactly `1`) lifts the ceiling, for a protocol diagnosis that needs
+The part of the library that runs HTTP sessions
+(`rmcp::transport::streamable_http_server::session`) stops at `warn`, because its `info` line
+holds the id of the session. No line holds one.
+
+`TN_LOG_UNTRUSTED=1` (exactly `1`) lifts both ceilings, for a protocol diagnosis that needs
 rmcp's own detail; the server logs a warning at startup while it is set. Decide where those
 logs go before you set it, and unset it afterwards.
 
@@ -66,6 +70,7 @@ are stable within a minor series:
 | `request` | Each `/mcp` request that passed authentication and the rate limit, once it has been answered | `info` | `token` (the label), `peer`, `status`, `reason` (`authenticated`) |
 | `auth_refused` | A request with no valid token | `warn` | `status` (`401`), `reason` (`no_authorization_header`, `not_a_bearer_token` or `token_rejected`), `peer`, `refused_from_peer_this_minute`, `lines_left_out` |
 | `rate_limited` | A request refused with `429` | `warn` | `status` (`429`), `reason` (`over_limit`), `token`, `bucket`, `peer`, `retry_after_seconds`, `refused_to_peer_this_minute`, `lines_left_out` |
+| `session_refused` | A request that got no session: an `initialize` when every place is taken, or a session named with another token than the one that opened it | `warn` | `status` (`503` or `404`), `reason` (`every_slot_taken` or `another_credential`), `token`, `peer`, `refused_from_peer_this_minute`, `lines_left_out` |
 
 `boot` is the boot identifier: the time the process started, in seconds since the Unix epoch,
 the same on every line of one run and different after a restart.
@@ -174,6 +179,11 @@ The process-wide counters:
 | `auth_failures` | remote mode: requests refused for want of a valid bearer token (also the readiness report's `auth_failures`) | the remote edge |
 | `rate_limited` | remote mode: requests refused with `429` because a rate limit was spent (also the readiness report's `rate_limited`) | the remote edge |
 | `origin_refused` | remote mode: requests refused with `403` for their `Origin` (also the readiness report's `origin_refused`) | the remote edge |
+| `sessions_open` | remote mode: HTTP sessions open right now, for clients of revisions before `2026-07-28`: a gauge (in the readiness report, `sessions.open`; the next four are beside it) | the remote edge |
+| `sessions_opened` | remote mode: sessions opened by an `initialize` | the remote edge |
+| `sessions_refused_full` | remote mode: `initialize` requests refused with `503` because `TN_MCP_SESSION_MAX` sessions were open | the remote edge |
+| `sessions_ended_idle` | remote mode: sessions ended because they served nothing for `TN_MCP_SESSION_IDLE_SECS` | the remote edge |
+| `sessions_refused_credential` | remote mode: requests refused with `404` because another token opened the session they named | the remote edge |
 | `parse_slots_held` | parsing slots held right now, of the two each process has: gauges, not counts, so they fall | `tn_mcp_common::off_the_workers`; a process-wide value, carrying no file name |
 | `parses_abandoned` | of those, parses whose caller was answered at the 30 s deadline or went away (a cancelled request) and which still run; at two, new spreadsheet and PDF reads are refused at once until one ends ([`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md)) | the same |
 | `tool_calls_in_flight` | tool calls admitted and not yet answered: a gauge | `tn_mcp_common::admission`; process-wide |

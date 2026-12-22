@@ -269,6 +269,18 @@ pub struct MetricsSnapshot {
     /// Requests the remote edge refused with `403` for their `Origin`: not on the
     /// allowlist, not an origin, or sent more than once. Always 0 in stdio mode.
     pub origin_refused: u64,
+    /// HTTP sessions open right now, each holding one of `TN_MCP_SESSION_MAX` slots. The
+    /// session counters are always 0 in stdio mode, and with `TN_MCP_LEGACY_SESSIONS=0`.
+    pub sessions_open: u64,
+    /// HTTP sessions opened by an `initialize` since startup.
+    pub sessions_opened: u64,
+    /// `initialize` requests refused with `503` because every session slot was taken.
+    pub sessions_refused_full: u64,
+    /// HTTP sessions ended because they served nothing for `TN_MCP_SESSION_IDLE_SECS`.
+    pub sessions_ended_idle: u64,
+    /// Requests refused with `404` because the session they named was opened with another
+    /// credential.
+    pub sessions_refused_credential: u64,
     /// Parsing slots held right now, of the two this process has. See
     /// [`crate::parse_slots`].
     pub parse_slots_held: u64,
@@ -320,6 +332,11 @@ pub struct Metrics {
     auth_failures: AtomicU64,
     rate_limited: AtomicU64,
     origin_refused: AtomicU64,
+    sessions_open: AtomicU64,
+    sessions_opened: AtomicU64,
+    sessions_refused_full: AtomicU64,
+    sessions_ended_idle: AtomicU64,
+    sessions_refused_credential: AtomicU64,
 }
 
 impl Default for Metrics {
@@ -346,6 +363,11 @@ impl Metrics {
             auth_failures: AtomicU64::new(0),
             rate_limited: AtomicU64::new(0),
             origin_refused: AtomicU64::new(0),
+            sessions_open: AtomicU64::new(0),
+            sessions_opened: AtomicU64::new(0),
+            sessions_refused_full: AtomicU64::new(0),
+            sessions_ended_idle: AtomicU64::new(0),
+            sessions_refused_credential: AtomicU64::new(0),
         }
     }
 
@@ -467,6 +489,37 @@ impl Metrics {
         self.origin_refused.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// An HTTP session slot was taken. Called by `tn-mcp-remote`, as are the four below.
+    pub fn session_slot_taken(&self) {
+        self.sessions_open.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// An HTTP session slot was given back. Called once for each slot taken.
+    pub fn session_slot_freed(&self) {
+        self.sessions_open.fetch_sub(1, Ordering::Relaxed);
+    }
+
+    /// An HTTP session was opened.
+    pub fn record_session_opened(&self) {
+        self.sessions_opened.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// An `initialize` was refused because every session slot was taken.
+    pub fn record_session_refused_full(&self) {
+        self.sessions_refused_full.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// An HTTP session was ended after its idle time.
+    pub fn record_session_ended_idle(&self) {
+        self.sessions_ended_idle.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// A request named a session that another credential opened.
+    pub fn record_session_refused_credential(&self) {
+        self.sessions_refused_credential
+            .fetch_add(1, Ordering::Relaxed);
+    }
+
     /// Copy every counter.
     #[must_use]
     pub fn snapshot(&self) -> MetricsSnapshot {
@@ -489,6 +542,11 @@ impl Metrics {
             auth_failures: self.auth_failures.load(Ordering::Relaxed),
             rate_limited: self.rate_limited.load(Ordering::Relaxed),
             origin_refused: self.origin_refused.load(Ordering::Relaxed),
+            sessions_open: self.sessions_open.load(Ordering::Relaxed),
+            sessions_opened: self.sessions_opened.load(Ordering::Relaxed),
+            sessions_refused_full: self.sessions_refused_full.load(Ordering::Relaxed),
+            sessions_ended_idle: self.sessions_ended_idle.load(Ordering::Relaxed),
+            sessions_refused_credential: self.sessions_refused_credential.load(Ordering::Relaxed),
             parse_slots_held: crate::PROCESS_PARSE_SLOTS.held(),
             parses_abandoned: crate::PROCESS_PARSE_SLOTS.abandoned(),
             tool_calls_in_flight: crate::PROCESS_ADMISSION.in_flight(),

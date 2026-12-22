@@ -57,9 +57,11 @@ argument, a result row or a token.
 | `refused_from_peer_this_minute`, `lines_left_out` | `auth_refused`, `origin_refused` | Counts of refusals and of lines not written |
 | `peer`, `status`, `reason` | `origin_refused` | The peer address, `403` and why; never the `Origin` value |
 | `bucket`, `retry_after_seconds`, `refused_to_peer_this_minute` | `rate_limited` | Which limit was spent and counts |
+| `token`, `peer`, `status`, `reason`, `refused_from_peer_this_minute`, `lines_left_out` | `session_refused` | The token label, the peer address, the status and why; never the session's id |
 
 The MCP library's own lines (targets beginning `rmcp`) are held at `info`, where they name
-protocol methods and no argument or result. At `debug` they carry whole requests and results,
+protocol methods and no argument or result. One of them holds more: the line for a cancelled
+call has the reason the client gave. The id of an HTTP session is in no line. At `debug` they carry whole requests and results,
 which is why `TN_LOG_UNTRUSTED=1` is an operator decision ([`OBSERVABILITY.md`](OBSERVABILITY.md)).
 
 ## What the operator must provide

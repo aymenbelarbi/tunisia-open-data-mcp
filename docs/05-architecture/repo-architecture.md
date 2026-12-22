@@ -175,7 +175,8 @@ A portal-specific tool takes one of two shapes, and measurement decided which:
 ## 7. State and cache boundaries
 
 The programs are stateless by default: CKAN discovery and row queries hold nothing between
-calls. State is kept where the cost of fetching again is real:
+calls. Over HTTP a client of a revision before `2026-07-28` also has a session, which no tool
+reads ([ADR-0022](decisions/ADR-0022-sessions-for-earlier-revisions.md)). State is kept where the cost of fetching again is real:
 
 | Cache | Where | Policy |
 |---|---|---|

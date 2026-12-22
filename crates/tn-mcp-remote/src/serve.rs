@@ -17,7 +17,8 @@
 //!   `origin` and ADR-0019). The edge refuses the same values itself, ahead of the
 //!   token (see the guard order below); rmcp's check still runs behind it.
 //! - **Statelessness.** Per SEP-2567, `2026-07-28` requests are always served
-//!   without a session.
+//!   without a session. Clients of earlier revisions get one from `initialize`; rmcp runs
+//!   it, and `sessions` decides how many there are, whose each is and how long it lasts.
 //!
 //! What is added here is what rmcp cannot know: who is allowed to call, how
 //! fast anyone may call, and whether the process is alive. rmcp writes several of its
@@ -32,7 +33,9 @@
 //!    limit and says nothing a listed origin could not find out.
 //! 3. The bearer token: `401`. Then the rate limit: `429`.
 //! 4. More than one `Host`: `400`.
-//! 5. rmcp, which checks `Host` and `Origin` itself.
+//! 5. An `MCP-Protocol-Version` this server does not serve: `400`, after rmcp's own check
+//!    of `Host` (#543).
+//! 6. rmcp, which checks `Host` and `Origin` itself.
 //!
 //! Authentication comes before the rate limit, deliberately. The resource being protected is not this
 //! process — it is four fragile ministry websites downstream, and only an
@@ -51,14 +54,13 @@ use std::sync::Arc;
 use bytes::Bytes;
 use http::{Method, Request, Response, StatusCode};
 use http_body_util::combinators::BoxBody;
-use http_body_util::{BodyExt as _, Full};
+use http_body_util::{BodyExt as _, Empty, Full, Limited};
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto::Builder as ConnectionBuilder;
 use hyper_util::server::graceful::GracefulShutdown;
 use rmcp::ServerHandler;
 use rmcp::model::{ErrorData, ProtocolVersion};
-use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use tn_observability::Metrics;
 use tokio::net::TcpListener;
@@ -71,6 +73,7 @@ use crate::health::{HealthReport, PortalReporter};
 use crate::limits::Limits;
 use crate::origin::OriginRefusal;
 use crate::refusals::{Decision, Kind, RefusalLog};
+use crate::sessions::{Asking, Refused, Sessions, StreamBody};
 
 /// The body type rmcp's service returns, which everything here must match.
 type ServedBody = BoxBody<Bytes, Infallible>;
@@ -112,14 +115,20 @@ struct Edge<S> {
     refusals: Arc<RefusalLog>,
     metrics: Arc<Metrics>,
     portals: PortalReporter,
-    mcp: StreamableHttpService<S, LocalSessionManager>,
+    mcp: StreamableHttpService<S, Sessions>,
     /// How long a request body may go without a frame arriving.
     slow_client_timeout: std::time::Duration,
     /// How long a request body may take to arrive whole.
     body_timeout: std::time::Duration,
     /// The `Origin` allowlist, which rmcp holds too.
     allowed_origins: Arc<[String]>,
-    /// The revisions the server serves, asked when a refusal has to list them.
+    /// The most of a request body that is read.
+    max_body_bytes: usize,
+    /// How long a session may serve nothing, which is when a taken slot may come free.
+    session_idle: std::time::Duration,
+    /// Cancelled when the server begins to stop, before the drain.
+    stopping: CancellationToken,
+    /// The revisions the server serves.
     supported_versions: Arc<dyn Fn() -> Vec<ProtocolVersion> + Send + Sync>,
     /// Whether `/readyz` shows its full report to anyone. See `RemoteConfig::readyz_detail`.
     readyz_detail: bool,
@@ -144,6 +153,9 @@ impl<S> Clone for Edge<S> {
             slow_client_timeout: self.slow_client_timeout,
             body_timeout: self.body_timeout,
             allowed_origins: Arc::clone(&self.allowed_origins),
+            max_body_bytes: self.max_body_bytes,
+            session_idle: self.session_idle,
+            stopping: self.stopping.clone(),
             supported_versions: Arc::clone(&self.supported_versions),
             readyz_detail: self.readyz_detail,
             own_origin_served: self.own_origin_served,
@@ -248,10 +260,14 @@ where
     // attribute: a field added by a future rmcp keeps its own default here
     // instead of failing to compile or, worse, being silently zeroed.
     let mut http = StreamableHttpServerConfig::default();
-    // Sessions off. The 2026-07-28 core is stateless, and the legacy session
-    // mode exists only for older clients — enabling it would give this server
-    // per-connection state the specification says it should not have.
-    http.legacy_session_mode = false;
+    // Sessions for revisions before 2026-07-28, whose clients cancel a call with a
+    // notification and pick up an answer after a lost connection: both need the server to
+    // know which requests are one client's. The 2026-07-28 core is stateless, and rmcp
+    // serves its requests without a session whatever this says (ADR-0022).
+    http.legacy_session_mode = config.legacy_sessions;
+    // A comment line on a quiet stream, so that nothing between here and the client takes
+    // it for dead.
+    http.sse_keep_alive = Some(SSE_KEEP_ALIVE);
     // Simple request/response tools get `application/json` rather than an SSE
     // stream, falling back automatically when a tool emits a notification
     // before its result.
@@ -273,18 +289,30 @@ where
     // asked of a server built the same way rmcp builds one.
     let supported_versions: Arc<dyn Fn() -> Vec<ProtocolVersion> + Send + Sync> = {
         let factory = Arc::clone(&factory);
+        // Every request that names its revision is checked against the list, so it is
+        // asked for once.
+        let served = std::sync::OnceLock::new();
         Arc::new(move || {
+            if let Some(versions) = served.get() {
+                return Vec::clone(versions);
+            }
             factory().map_or_else(
                 |_| ProtocolVersion::KNOWN_VERSIONS.to_vec(),
-                |server| server.supported_protocol_versions().into_owned(),
+                |server| {
+                    served
+                        .get_or_init(|| server.supported_protocol_versions().into_owned())
+                        .clone()
+                },
             )
         })
     };
-    let mcp = StreamableHttpService::new(
-        move || factory(),
-        Arc::new(LocalSessionManager::default()),
-        http,
-    );
+    let sessions = Arc::new(Sessions::new(
+        config.session_max,
+        config.session_idle,
+        Arc::clone(&metrics),
+    ));
+    let mcp = StreamableHttpService::new(move || factory(), Arc::clone(&sessions), http);
+    let stopping = CancellationToken::new();
 
     let edge = Edge {
         server: name.to_owned(),
@@ -301,6 +329,9 @@ where
         slow_client_timeout: config.slow_client_timeout,
         body_timeout: config.body_timeout,
         allowed_origins: config.allowed_origins.clone().into(),
+        max_body_bytes: config.max_body_bytes,
+        session_idle: config.session_idle,
+        stopping: stopping.clone(),
         supported_versions,
         readyz_detail: config.readyz_detail,
         // On only when the Host allowlist names the loopback interface. A server that
@@ -445,8 +476,10 @@ where
     // Drain first, cancel after. The connections are told to finish (no new request is
     // taken on any of them) and are given the drain window. rmcp's cancellation token is
     // fired only when that wait ends: fired first, as this once did, it aborted a tool call
-    // already running — a 500 for the client — so the window drained nothing (#299). No
-    // stream stays open to keep the wait going: sessions are off and a `GET` is refused.
+    // already running — a 500 for the client — so the window drained nothing (#299). A
+    // session's own stream would keep the wait going for as long as its client listens, so
+    // those end first; the stream of a running call stays until the call is answered.
+    stopping.cancel();
     tokio::select! {
         () = graceful.shutdown() => tracing::info!("all connections closed"),
         () = tokio::time::sleep(config.drain_timeout) => {
@@ -457,6 +490,7 @@ where
         }
     }
     cancellation.cancel();
+    sessions.end_all().await;
 
     metrics.log_snapshot();
     Ok(())
@@ -609,16 +643,29 @@ where
             StatusCode::BAD_REQUEST,
             r#"{"error":"bad_request","reason":"more than one Host header"}"#,
         )
+    } else if let Some(requested) = unserved_version(&edge, request.headers()) {
+        refuse_version(&mut edge, request, own_origin, requested).await
     } else {
         if own_origin {
             request.headers_mut().remove(http::header::ORIGIN);
             tracing::debug!(%peer, "request from this server's own loopback address");
         }
-        let answer = edge
+        let asking = Asking::new(Arc::clone(&label));
+        let handling = edge
             .mcp
-            .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)))
+            .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)));
+        let answer = asking
+            .during(handling)
             .await
             .unwrap_or_else(|never| match never {});
+        let answer = if let Some(refused) = asking.refused() {
+            refuse_session(&edge, refused, &label, peer)
+        } else if let Some(stream) = asking.take_stream() {
+            let stopping = edge.stopping.clone();
+            answer.map(|body| StreamBody::new(body, stream, stopping).boxed())
+        } else {
+            answer
+        };
         crate::answers::as_json_rpc(answer, || (edge.supported_versions)()).await
     };
     // The one event for a request that got past authentication and the rate limit: who,
@@ -634,6 +681,138 @@ where
         reason = "authenticated",
         "security event"
     );
+    response
+}
+
+/// How often a quiet event stream carries a comment line.
+const SSE_KEEP_ALIVE: std::time::Duration = std::time::Duration::from_secs(15);
+/// The longest `Retry-After` for a session slot: a client may end its session at any time.
+const LONGEST_SESSION_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// The revision the request's one `MCP-Protocol-Version` header names, if this server does
+/// not serve it. A repeated header and one that is not text name no revision; rmcp refuses
+/// both.
+fn unserved_version<S>(edge: &Edge<S>, headers: &http::HeaderMap) -> Option<ProtocolVersion> {
+    let mut named = headers.get_all("mcp-protocol-version").iter();
+    let (Some(only), None) = (named.next(), named.next()) else {
+        return None;
+    };
+    let only = only.to_str().ok()?;
+    if (edge.supported_versions)()
+        .iter()
+        .any(|served| served.as_str() == only)
+    {
+        return None;
+    }
+    serde_json::from_value(only.into()).ok()
+}
+
+/// `400` for a request whose header names the revision `requested`, which this server does
+/// not serve, whatever its method and its body say (#543). rmcp negotiates an `initialize`
+/// without reading the header in some of its modes.
+async fn refuse_version<S>(
+    edge: &mut Edge<S>,
+    request: Request<Incoming>,
+    own_origin: bool,
+    requested: ProtocolVersion,
+) -> Response<ServedBody>
+where
+    S: ServerHandler + Send + 'static,
+{
+    let (parts, body) = request.into_parts();
+    // A `Host` that is not allowed is refused before anything is said about revisions.
+    // rmcp owns that check and makes it before it looks at the method, so it is asked with
+    // a method it never serves: `405` means the `Host` was allowed.
+    let mut probe = Request::new(Empty::<Bytes>::new());
+    *probe.method_mut() = Method::PUT;
+    *probe.uri_mut() = parts.uri;
+    *probe.headers_mut() = parts.headers;
+    if own_origin {
+        probe.headers_mut().remove(http::header::ORIGIN);
+    }
+    let verdict = edge
+        .mcp
+        .call(probe)
+        .await
+        .unwrap_or_else(|never| match never {});
+    if verdict.status() != StatusCode::METHOD_NOT_ALLOWED {
+        return crate::answers::as_json_rpc(verdict, || (edge.supported_versions)()).await;
+    }
+    // Only for its id: a client drops an error that names no request.
+    let body = crate::slow::TimedBody::new(body, edge.slow_client_timeout, edge.body_timeout);
+    let id = Limited::new(body, edge.max_body_bytes)
+        .collect()
+        .await
+        .ok()
+        .and_then(|body| crate::answers::id_in(&body.to_bytes()));
+    crate::answers::error_response_to(
+        id,
+        StatusCode::BAD_REQUEST,
+        ErrorData::unsupported_protocol_version(requested, &(edge.supported_versions)()),
+    )
+}
+
+/// The answer to a request that got no session: `503` when every slot is taken, `404` when
+/// the session is not one this caller can use. The `404` says the same for a session that
+/// never was, one that ended and one that is another caller's.
+fn refuse_session<S>(
+    edge: &Edge<S>,
+    refused: Refused,
+    label: &str,
+    peer: std::net::IpAddr,
+) -> Response<ServedBody> {
+    let (kind, status, reason) = match refused {
+        Refused::Full => (
+            Some(Kind::SessionsFull),
+            StatusCode::SERVICE_UNAVAILABLE,
+            "every_slot_taken",
+        ),
+        Refused::Foreign => {
+            edge.metrics.record_session_refused_credential();
+            (
+                Some(Kind::SessionCredential),
+                StatusCode::NOT_FOUND,
+                "another_credential",
+            )
+        }
+        Refused::Gone => (None, StatusCode::NOT_FOUND, "ended"),
+    };
+    if let Some(kind) = kind
+        && let Decision::Log {
+            in_window,
+            suppressed,
+        } = edge.refusals.observe(kind, peer, std::time::Instant::now())
+    {
+        tracing::warn!(
+            event = "session_refused",
+            boot = tn_observability::boot_id(),
+            status = status.as_u16(),
+            reason,
+            token = %label,
+            %peer,
+            refused_from_peer_this_minute = in_window,
+            lines_left_out = suppressed,
+            "session refused"
+        );
+    }
+    if refused != Refused::Full {
+        return crate::answers::error_response(
+            status,
+            ErrorData::invalid_request("Not Found: Session not found", None),
+        );
+    }
+    let mut response = crate::answers::error_response(
+        status,
+        ErrorData::internal_error(
+            "Every session slot is taken (TN_MCP_SESSION_MAX); try again later, or use \
+             revision 2026-07-28, which needs no session",
+            None,
+        ),
+    );
+    let wait = edge.session_idle.min(LONGEST_SESSION_WAIT).as_secs().max(1);
+    response
+        .headers_mut()
+        .insert(http::header::RETRY_AFTER, http::HeaderValue::from(wait));
     response
 }
 

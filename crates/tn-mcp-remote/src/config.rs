@@ -43,6 +43,18 @@ pub enum ConfigError {
         /// What was supplied.
         value: String,
     },
+    /// A numeric setting was outside the range it may have.
+    #[error("{variable} is {value}; it must be a whole number from {least} to {most}")]
+    OutOfRange {
+        /// Which variable.
+        variable: &'static str,
+        /// What was supplied.
+        value: String,
+        /// The smallest value accepted.
+        least: u32,
+        /// The largest value accepted.
+        most: u32,
+    },
     /// `TN_MCP_AUTH` was not `bearer`.
     #[error(
         "TN_MCP_AUTH is `{value}`; the only value is `bearer` (the default, and the only mode \
@@ -210,7 +222,23 @@ pub struct RemoteConfig {
     /// headers (#297). Server work after the body is in is not counted.
     /// [`DEFAULT_BODY_SECONDS`] seconds unless `TN_MCP_BODY_SECONDS` or a test changes it.
     pub body_timeout: Duration,
+    /// Whether `initialize` opens a session. On unless `TN_MCP_LEGACY_SESSIONS` is `0`. A
+    /// request of `2026-07-28` never has one, whatever this says.
+    pub legacy_sessions: bool,
+    /// How long a session may serve nothing before it is ended. [`DEFAULT_SESSION_IDLE_SECS`]
+    /// seconds unless `TN_MCP_SESSION_IDLE_SECS` or a test changes it.
+    pub session_idle: Duration,
+    /// How many sessions may be open at once. [`DEFAULT_SESSION_MAX`] unless
+    /// `TN_MCP_SESSION_MAX` changes it.
+    pub session_max: usize,
 }
+
+/// Default idle time of a session, in seconds: five minutes.
+pub const DEFAULT_SESSION_IDLE_SECS: u32 = 300;
+
+/// Default number of sessions open at once: half of [`MAX_CONNECTIONS`], since a client of an
+/// earlier revision may hold one connection for its stream and use another for its calls.
+pub const DEFAULT_SESSION_MAX: u32 = 256;
 
 /// How many connections remote mode keeps open at once.
 ///
@@ -261,6 +289,9 @@ impl std::fmt::Debug for RemoteConfig {
             .field("max_connections", &self.max_connections)
             .field("slow_client_timeout", &self.slow_client_timeout)
             .field("body_timeout", &self.body_timeout)
+            .field("legacy_sessions", &self.legacy_sessions)
+            .field("session_idle", &self.session_idle)
+            .field("session_max", &self.session_max)
             .finish()
     }
 }
@@ -301,6 +332,9 @@ impl RemoteConfig {
     /// | `TN_MCP_ALLOWED_ORIGINS` | none: a request carrying an `Origin` is refused, except one whose `Origin` is the loopback address it was sent to (ADR-0019) |
     /// | `TN_MCP_DRAIN_SECONDS` | `20` |
     /// | `TN_MCP_BODY_SECONDS` | `30`; how long a request body may take to arrive, zero refused |
+    /// | `TN_MCP_LEGACY_SESSIONS` | on; `0` serves clients of earlier revisions without sessions |
+    /// | `TN_MCP_SESSION_IDLE_SECS` | `300`, from 10 to 86400 |
+    /// | `TN_MCP_SESSION_MAX` | `256`, from 1 to 65536 |
     /// | `TN_REFUSE_PLAINTEXT` | read by `tn-http`: remote mode refuses plaintext portals unless it is `0` (#371); only noted here |
     ///
     /// # Errors
@@ -353,6 +387,14 @@ impl RemoteConfig {
         if let Some(notice) = plaintext_notice(get("TN_REFUSE_PLAINTEXT").as_deref()) {
             tracing::warn!("{notice}");
         }
+        let legacy_sessions = get("TN_MCP_LEGACY_SESSIONS").unwrap_or_default();
+        let legacy_sessions = legacy_sessions.trim();
+        if !matches!(legacy_sessions, "" | "0" | "1") {
+            tracing::warn!(
+                "TN_MCP_LEGACY_SESSIONS is `{legacy_sessions}`, which is not `0`: sessions for \
+                 clients of earlier revisions are on for every value but `0`"
+            );
+        }
 
         let entries = crate::tokens::parse(&text)?;
         let tokens = entries.iter().map(|e| e.token.clone()).collect();
@@ -394,6 +436,20 @@ impl RemoteConfig {
                 "TN_MCP_BODY_SECONDS",
                 DEFAULT_BODY_SECONDS,
             )?)),
+            legacy_sessions: legacy_sessions != "0",
+            session_idle: Duration::from_secs(u64::from(within(
+                &get,
+                "TN_MCP_SESSION_IDLE_SECS",
+                DEFAULT_SESSION_IDLE_SECS,
+                (10, 86_400),
+            )?)),
+            session_max: usize::try_from(within(
+                &get,
+                "TN_MCP_SESSION_MAX",
+                DEFAULT_SESSION_MAX,
+                (1, 65_536),
+            )?)
+            .unwrap_or(usize::MAX),
             readyz_detail: get("TN_MCP_READYZ_DETAIL")
                 .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
         })
@@ -571,6 +627,25 @@ where
     Ok(value)
 }
 
+/// [`number`], but a value outside `least..=most` is refused, naming the range.
+fn within(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+    default: u32,
+    (least, most): (u32, u32),
+) -> Result<u32, ConfigError> {
+    let value = number(get, variable, default)?;
+    if (least..=most).contains(&value) {
+        return Ok(value);
+    }
+    Err(ConfigError::OutOfRange {
+        variable,
+        value: value.to_string(),
+        least,
+        most,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
@@ -625,6 +700,44 @@ mod tests {
             ),
             "{zero}"
         );
+    }
+
+    /// #542: the three session settings: their defaults, their ranges, and `0` as the only
+    /// value that turns sessions off.
+    #[test]
+    fn the_session_settings_have_defaults_and_ranges() {
+        let token = ("TN_MCP_TOKEN", GOOD);
+        let config = RemoteConfig::resolve(env(&[token])).expect("defaults");
+        assert!(config.legacy_sessions);
+        assert_eq!(config.session_idle, Duration::from_secs(300));
+        assert_eq!(config.session_max, 256);
+        for (value, on) in [
+            ("0", false),
+            (" 0 ", false),
+            ("1", true),
+            ("", true),
+            ("no", true),
+        ] {
+            let config = RemoteConfig::resolve(env(&[token, ("TN_MCP_LEGACY_SESSIONS", value)]));
+            assert_eq!(config.expect("read").legacy_sessions, on, "{value:?}");
+        }
+        for (variable, good, bad) in [
+            ("TN_MCP_SESSION_IDLE_SECS", ["10", "86400"], ["9", "86401"]),
+            ("TN_MCP_SESSION_MAX", ["1", "65536"], ["0", "65537"]),
+        ] {
+            for value in good {
+                assert!(RemoteConfig::resolve(env(&[token, (variable, value)])).is_ok());
+            }
+            for value in bad {
+                let err = RemoteConfig::resolve(env(&[token, (variable, value)])).unwrap_err();
+                assert!(
+                    matches!(&err, ConfigError::OutOfRange { variable: v, .. } if *v == variable),
+                    "{variable}={value}: {err}"
+                );
+            }
+            let err = RemoteConfig::resolve(env(&[token, (variable, "many")])).unwrap_err();
+            assert!(matches!(err, ConfigError::BadNumber { .. }), "{err}");
+        }
     }
 
     const GOOD: &str = "0123456789abcdef0123456789abcdef";

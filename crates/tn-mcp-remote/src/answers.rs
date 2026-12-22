@@ -13,8 +13,8 @@ use http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use http::{HeaderValue, Response, StatusCode};
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt as _, Full};
-use rmcp::model::{ErrorCode, ErrorData, ProtocolVersion};
-use serde::Serialize;
+use rmcp::model::{ErrorCode, ErrorData, ProtocolVersion, RequestId};
+use serde::{Deserialize, Serialize};
 
 /// The most of a plain-text refusal that is read.
 const MAX_TEXT: usize = 4 * 1024;
@@ -23,31 +23,53 @@ const UNSUPPORTED: &str = "Bad Request: Unsupported MCP-Protocol-Version: ";
 /// rmcp's text for a version header that is not text.
 const MALFORMED: &str = "Bad Request: Invalid MCP-Protocol-Version header encoding";
 
-/// A JSON-RPC error with no id: these requests are refused before one is read.
+/// A JSON-RPC error. Its id is null when the request is refused before one is read.
 #[derive(Serialize)]
 struct Refusal {
     jsonrpc: &'static str,
-    id: Option<()>,
+    id: Option<RequestId>,
     error: ErrorData,
 }
 
-/// `error` as the bytes of a response body.
-fn body_of(error: ErrorData) -> Bytes {
+/// The id in a request's body, and nothing else of it.
+#[derive(Deserialize)]
+struct Named {
+    id: RequestId,
+}
+
+/// The id of the JSON-RPC request in `body`, if that is what it holds.
+pub(crate) fn id_in(body: &[u8]) -> Option<RequestId> {
+    serde_json::from_slice::<Named>(body)
+        .ok()
+        .map(|named| named.id)
+}
+
+/// `error`, for the request `id`, as the bytes of a response body.
+fn body_of(id: Option<RequestId>, error: ErrorData) -> Bytes {
     let refusal = Refusal {
         jsonrpc: "2.0",
-        id: None,
+        id,
         error,
     };
     // Serialising strings and a number does not fail.
     Bytes::from(serde_json::to_vec(&refusal).unwrap_or_default())
 }
 
-/// A response with `status` carrying `error`.
+/// A response with `status` carrying `error`, for a request whose id was not read.
 pub(crate) fn error_response(
     status: StatusCode,
     error: ErrorData,
 ) -> Response<BoxBody<Bytes, Infallible>> {
-    let mut response = Response::new(Full::new(body_of(error)).boxed());
+    error_response_to(None, status, error)
+}
+
+/// A response with `status` carrying `error`, for the request `id`.
+pub(crate) fn error_response_to(
+    id: Option<RequestId>,
+    status: StatusCode,
+    error: ErrorData,
+) -> Response<BoxBody<Bytes, Infallible>> {
+    let mut response = Response::new(Full::new(body_of(id, error)).boxed());
     *response.status_mut() = status;
     response
         .headers_mut()
@@ -122,7 +144,7 @@ pub(crate) async fn as_json_rpc(
         return response;
     }
     let (mut parts, body) = response.into_parts();
-    let body = body_of(error_for(status, text_of(body).await, supported));
+    let body = body_of(None, error_for(status, text_of(body).await, supported));
     parts
         .headers
         .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));

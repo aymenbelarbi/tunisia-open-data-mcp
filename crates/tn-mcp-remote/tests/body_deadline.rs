@@ -53,7 +53,12 @@ impl ServerHandler for SlowTool {
 
 /// A server whose idle limit is 300 ms and whose body deadline is 600 ms.
 async fn start() -> String {
-    let pairs = [("TN_MCP_TOKEN", TOKEN), ("TN_MCP_BIND", "127.0.0.1:0")];
+    let pairs = [
+        ("TN_MCP_TOKEN", TOKEN),
+        ("TN_MCP_BIND", "127.0.0.1:0"),
+        // The calls here come without a handshake; `sessions.rs` covers those in a session.
+        ("TN_MCP_LEGACY_SESSIONS", "0"),
+    ];
     let mut config = RemoteConfig::resolve(|key| {
         pairs
             .iter()

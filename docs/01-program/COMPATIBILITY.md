@@ -552,9 +552,9 @@ at `2026-07-28`, where they exist, and their absence at the four before it. It a
 
 ### What the `2026-07-28` revision shapes in the code
 
-- The core is stateless: no hidden per-connection business state. In remote mode
-  `legacy_session_mode` is off, so requests are served without a session, which is also what
-  SEP-2567 requires for this version.
+- The core is stateless: no hidden per-connection business state. In remote mode a
+  `2026-07-28` request is served without a session, as SEP-2567 requires for this version.
+  Clients of earlier revisions have [a session](#sessions-over-http).
 - Catalogs are deterministic. `tools/list` returns the same order every time, so client-side
   and prompt caches stay stable.
 
@@ -573,6 +573,8 @@ changing both. A method of a feature the server does not offer is answered JSON-
 |---|---|---|---|---|
 | `initialize` | server | supported | Answered at the client's own revision from `2024-11-05` to `2025-11-25`; an `initialize` naming `2026-07-28` is answered at `2025-11-25` | `every_server_negotiates_down_to_the_first_revision`, `every_revision_the_sdk_knows_is_simulated` |
 | `server/discover` | server | supported | The `2026-07-28` handshake, stateless: the revisions served, `tools`, and `ttlMs` and `cacheScope` hints | `a_modern_client_is_told_the_surface_is_cacheable`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
+| `sessions` | server | supported | Over HTTP, for revisions before `2026-07-28`: `initialize` opens a session, a request without one is refused with `400`, and one that names an unknown session with `404`. Details [below](#sessions-over-http) | `initialize_opens_a_session_whose_id_is_long_and_random`, `a_request_without_the_session_header_is_400`, `a_request_that_names_an_unknown_session_is_404`, `with_sessions_on_a_modern_request_gets_no_session_and_ignores_one_it_names` |
+| `resumable streams` | server | supported | In a session, every event stream starts with an event that has an id and empty data, and a `GET` with `Last-Event-ID` brings the rest of a stream that was cut | `an_event_stream_starts_with_an_event_id_and_empty_data`, `a_dropped_connection_does_not_cancel_the_call_and_the_answer_can_be_fetched` |
 | `ping` | both | supported | Answered with an empty result | `every_method_of_a_declined_feature_is_method_not_found` |
 | `tools` | server | supported | `tools/list` and `tools/call`; declared by every server, without `listChanged` | `only_the_tools_capability_is_declared`, `the_capability_register_matches_what_is_declared_and_called` |
 | `tools/list_changed` | server | not supported | No notification, and a subscription is acknowledged with nothing: the list can change across a deploy, and a client may act on a cached list for the five minutes `ttlMs` says | `only_the_tools_capability_is_declared`, `a_tool_list_is_complete_and_public_for_five_minutes` |
@@ -584,7 +586,7 @@ changing both. A method of a feature the server does not offer is answered JSON-
 | `tasks` | server | declined for v1 | `tasks/get`, `tasks/list`, `tasks/result` and `tasks/cancel` answer `-32601`; a call is answered when it finishes or is cut at the ten-minute deadline | `every_method_of_a_declined_feature_is_method_not_found` |
 | `logging` | server | deprecated, not supported | `logging/setLevel` answers `-32601`; logs go to the operator, never to the client | `every_method_of_a_declined_feature_is_method_not_found` |
 | `progress` | server | supported | `notifications/progress` every five seconds, only for a request that carries a progress token | `a_long_call_reports_progress_before_its_result` |
-| `cancellation` | server | supported | A cancelled call, or a closed connection, stops the call; over HTTP a `notifications/cancelled` is answered `202` and ignored | `a_call_the_client_cancels_is_dropped`, `closing_the_connection_cancels_a_call_that_has_not_answered` |
+| `cancellation` | server | supported | `notifications/cancelled` stops the call, over stdio and in an HTTP session. A closed connection stops it over stdio and at `2026-07-28` over HTTP; in an HTTP session it does not | `a_call_the_client_cancels_is_dropped`, `a_cancelled_notification_stops_the_call_and_sends_no_answer`, `cancelling_a_call_in_a_session_frees_its_in_flight_slot`, `closing_the_connection_cancels_a_call_that_has_not_answered`, `a_dropped_connection_does_not_cancel_the_call_and_the_answer_can_be_fetched` |
 | `experimental` | both | not supported | The server declares none; a client's experimental capabilities are ignored | `the_capability_register_matches_what_is_declared_and_called`, `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
 | `extensions` | both | not supported | The server declares none, the tasks extension included; a client's are ignored | `the_capability_register_matches_what_is_declared_and_called`, `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
 | `sampling` | client | deprecated, not supported | The server never sends `sampling/createMessage`, whatever the client declares | `a_client_declaring_every_capability_gets_the_same_results_and_no_request` |
@@ -997,13 +999,21 @@ be waiting on too. It runs to its end, bounded by the HTTP client's timeouts and
 fills the cache, so the next caller asking for the same file is answered from it. A closed
 connection does the same as the notification.
 
-In remote mode a call is stopped by closing the HTTP connection that carries it, whether it
-has answered nothing yet or is streaming progress. rmcp cancels it on disconnect either way:
+In remote mode it depends on the revision.
+
+At `2026-07-28` a call is stopped by closing the HTTP connection that carries it, whether it has
+answered nothing yet or is streaming progress. rmcp cancels it on disconnect either way:
 the request's cancellation token fires, which every tool's dispatch watches. This is checked
 over a raw socket by `closing_the_connection_cancels_a_call_that_has_not_answered` in
 `crates/tn-mcp-remote/tests/wire.rs`, which sees the call end within ten seconds of the close.
-A `notifications/cancelled` sent there arrives as a request of its own, which the stateless
-transport cannot tie to a call: it is answered `202` and otherwise ignored.
+A `notifications/cancelled` sent there arrives as a request of its own, which nothing ties to a
+call: it is answered `202` and otherwise ignored.
+
+At an earlier revision the call runs in a session. A `notifications/cancelled` in the same
+session stops it, frees its place among the calls in flight, sends no answer and logs the
+reason. Closing the connection does not stop it: it runs to its end or to the deadline below,
+and the client can fetch the answer. A server started with `TN_MCP_LEGACY_SESSIONS=0` has no
+sessions and treats every revision as `2026-07-28` is treated.
 
 #### Deadline
 
@@ -1013,6 +1023,17 @@ client asked, with the same exception for a cache refresh in flight.
 `tests/conformance/tests/instrumentation.rs` checks all three over a real client and server:
 a slow call reports progress with the phase it set, a quick one reports nothing, a cancelled
 one is dropped, and one past its deadline is answered.
+
+### Sessions over HTTP
+
+A client of a revision before `2026-07-28` sends `initialize`, reads the `Mcp-Session-Id` header
+of the answer and sends it on every later request. Without the header a request is refused with
+`400`; with a session that is unknown, has ended or belongs to another token, with `404`, and
+the client starts again. Answers in a session are event streams; without one they are plain
+JSON. `DELETE` ends a session, and so does its idle time.
+[`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#sessions-for-clients-of-earlier-revisions)
+has the settings, and
+[ADR-0022](../05-architecture/decisions/ADR-0022-sessions-for-earlier-revisions.md) the reasons.
 
 ### Wire behaviour pinned over raw HTTP
 
@@ -1030,18 +1051,20 @@ update the value.
 | `MCP-Protocol-Version` header that disagrees with the version in the request's `_meta` | `400`, `-32020` | `a_version_header_that_contradicts_the_body_is_32020_with_status_400` |
 | `_meta` without its required fields | `400`, `-32602` | `a_request_missing_its_required_meta_fields_is_32602_with_status_400` |
 | a revision the SDK does not know, in header and body | `400`, `-32022` with `data.requested` and `data.supported` | `an_unsupported_version_is_32022_with_the_supported_list_and_status_400` |
-| an unknown revision in the header alone | `400`, `-32022` with the same data (the edge rewrites the SDK's plain text) | `an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_names_it` |
+| a revision the server does not serve in the header, on any request, `initialize` included, whatever the body says | `400`, `-32022` with the same data and the request's `id` (the edge answers) | `an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_names_it`, `an_initialize_with_an_unserved_version_header_is_400_whatever_its_body_says`, `an_initialize_with_a_header_only_the_sdk_knows_is_400_on_a_narrower_server` |
+| `initialize` without the header | `200`, negotiated as described [above](#initialize-and-serverdiscover) | `an_initialize_without_the_header_is_negotiated_and_a_served_header_passes` |
 | an `MCP-Protocol-Version` header that is not text | `400`, `-32020` | `a_version_header_that_is_not_text_is_32020_with_status_400` |
 | `Accept` without both media types, or a `Content-Type` other than JSON | `406` or `415`, `-32600` | `an_accept_header_without_the_event_stream_is_a_406_json_rpc_error`, `a_body_that_is_not_declared_json_is_a_415_json_rpc_error` |
 | a `Host` that is not allowed | `403`, `-32600` | `a_disallowed_host_is_a_403_json_rpc_error` |
-| an unknown method | `200` for a legacy request, `404` for a `2026-07-28` one, `-32601` naming the method | `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` |
-| `GET` or `DELETE` on `/mcp` | `405` with `Allow: POST` and `-32600` | `get_and_delete_on_the_endpoint_are_405`, `a_method_the_sdk_refuses_is_a_405_json_rpc_error_that_keeps_allow` |
-| any request | no `Mcp-Session-Id` header; one the client sends is ignored; the first request needs no earlier one | `no_answer_carries_a_session_id`, `a_session_id_the_client_supplies_is_ignored`, `a_call_is_served_without_any_earlier_request` |
+| an unknown method | `200` for a request of an earlier revision, `404` for a `2026-07-28` one, `-32601` naming the method | `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` |
+| `GET` or `DELETE` on `/mcp`, with sessions off | `405` with `Allow: POST` and `-32600` | `get_and_delete_on_the_endpoint_are_405`, `a_method_the_sdk_refuses_is_a_405_json_rpc_error_that_keeps_allow` |
+| any `2026-07-28` request, and with sessions off any request | no `Mcp-Session-Id` header; one the client sends is ignored; the first request needs no earlier one | `with_sessions_on_a_modern_request_gets_no_session_and_ignores_one_it_names`, `no_answer_carries_a_session_id`, `a_session_id_the_client_supplies_is_ignored`, `a_call_is_served_without_any_earlier_request` |
 | `tools/call`, `tools/list`, `server/discover` at `2026-07-28` | `resultType: complete`; `_meta["io.modelcontextprotocol/serverInfo"]` on `server/discover` only (the specification says SHOULD) | `a_modern_call_result_carries_result_type_complete`, `a_modern_list_result_carries_result_type_complete`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
-| a client that closes the connection during a call | the call's cancellation token fires and the call ends | `closing_the_connection_cancels_a_call_that_has_not_answered` |
+| a client that closes the connection during a `2026-07-28` call | the call's cancellation token fires and the call ends | `closing_the_connection_cancels_a_call_that_has_not_answered` |
 
-Turning the SDK's legacy session mode on in the edge's configuration makes the `405`,
-session-header and legacy-initialize tests fail (shown in a scratch run on 2026-12-19).
+The rows "with sessions off" are for a server started with `TN_MCP_LEGACY_SESSIONS=0`.
+`crates/tn-mcp-remote/tests/sessions.rs` pins what a client of an earlier revision gets
+otherwise.
 
 ### What is not supported: OAuth 2.1 and HTTP+SSE
 

@@ -241,10 +241,15 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 | `TN_MCP_STDIO_CALL_RPS` | `50` | stdio only: tool calls answered a second. A call over the rate is refused at once with a retryable `budget_exceeded` that names both settings and says how long to wait; nothing runs and no portal is contacted. Not read over HTTP, where `TN_MCP_RPS` applies. See [Admission limits](#admission-limits) |
 | `TN_MCP_STDIO_CALL_BURST` | `100` | stdio only: tool calls answered at once, before the rate applies |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
+| `TN_MCP_LEGACY_SESSIONS` | on | `0` keeps no session for any client. See [Sessions for clients of earlier revisions](#sessions-for-clients-of-earlier-revisions), as for the next two |
+| `TN_MCP_SESSION_IDLE_SECS` | `300` | How long a session may serve nothing before it is ended, from 10 to 86400 |
+| `TN_MCP_SESSION_MAX` | `256` | Sessions open at once, from 1 to 65536 |
 
 A request the protocol library refuses, such as a `Host` that is not allowed (`403`), a method
-other than `POST` (`405`), a wrong `Accept` or `Content-Type` (`406`, `415`) or an oversized body
-(`413`), is answered with a JSON-RPC error with no `id`.
+other than `POST`, `GET` and `DELETE` (`405`; other than `POST` with sessions off), a wrong `Accept` or `Content-Type` (`406`, `415`) or an oversized body
+(`413`), is answered with a JSON-RPC error with no `id`. A request whose `MCP-Protocol-Version` header
+names a revision the server does not serve gets `400` with JSON-RPC error `-32022`, which lists
+the revisions it does serve. `initialize` is no exception, whatever its body says.
 
 The bind is loopback by default because exposing the port to a network should be something
 someone typed. When you do expose it, the server logs a warning saying so.
@@ -363,6 +368,9 @@ The body carries the process-wide counters from
 - `cache`: `hits`, `misses`, `stale_served` and `incomplete_refreshes`.
 - `parsing`: `slots_held` and `abandoned`, the two parsing slots and those held by a parse
   whose caller was answered at the deadline.
+- `sessions`: `open` now, and since the start `opened`, `refused_full` (an `initialize` past
+  `TN_MCP_SESSION_MAX`), `ended_idle` and `refused_credential` (a session named with another
+  token than the one that opened it).
 
 `upstream.failures` counts requests a portal did not serve: unreachable, server errors or
 rate limiting past the retries, a refused certificate. It does not count a 404 for an id a
@@ -378,8 +386,8 @@ with `403` for their `Origin`. All three count from the start of the process and
 metrics snapshot too.
 
 Refused requests are logged with the peer address, as `peer=<ip>` on the `auth_refused` (a
-`401`), `rate_limited` (a `429`) and `origin_refused` (a `403`) events, and a `429` line also
-names the token label. To
+`401`), `rate_limited` (a `429`), `session_refused` (a `503` or a `404`) and `origin_refused` (a `403`)
+events. The `rate_limited` and `session_refused` lines also name the token label. To
 keep a flood from writing a line per request, the first ten refusals of one kind from one
 peer in a minute are logged (the events are listed in [`OBSERVABILITY.md`](OBSERVABILITY.md))
 and after that one in a hundred is, each line saying how many were left out
@@ -388,6 +396,51 @@ and after that one in a hundred is, each line saying how many were left out
 Nobody is blocked for failing authentication. Behind a reverse proxy the peer address is the
 proxy's, and refusing it would lock out every client behind it. Find a prober in the log,
 then block its address at the proxy or the firewall.
+
+### Sessions for clients of earlier revisions
+
+A client of `2025-11-25` or an earlier revision works in a session. Nothing has to be set for
+it: `initialize` opens one, its answer names it in `Mcp-Session-Id`, and the client sends that
+header on every later request. A `2026-07-28` client has no session, and nothing here applies to
+it. [ADR-0022](../05-architecture/decisions/ADR-0022-sessions-for-earlier-revisions.md) holds
+the reasons.
+
+| A request at an earlier revision | Answer |
+|---|---|
+| `initialize` | A session, or `503` with `Retry-After` when `TN_MCP_SESSION_MAX` are open |
+| any other, without `Mcp-Session-Id` | `400` |
+| any, naming a session that is unknown, has ended or was opened with another token | `404`; the client starts again with `initialize` |
+| `DELETE` | `202`, and the session is over |
+| `GET` | The session's event stream. With `Last-Event-ID`, the rest of a stream that was cut |
+
+What a session gives the client:
+
+- `notifications/cancelled` stops the call it names. The reason is in the log.
+- A lost connection does not stop a call. It runs to its end, or to the ten-minute deadline,
+  and the client can fetch the answer with a `GET` that carries `Last-Event-ID`, up to a minute
+  after the call has ended.
+
+A session ends when nothing has used it for `TN_MCP_SESSION_IDLE_SECS`. A call that is running
+and a client connected to the stream both count as use. Shutdown ends every session.
+
+**Behind a load balancer**, a session lives in the process that opened it. Route each client to
+one instance, for example by hashing the `Authorization` header, or set
+`TN_MCP_LEGACY_SESSIONS=0` on every instance. With sessions off, a client of an earlier revision
+is served as a `2026-07-28` client is: each request stands alone, a `notifications/cancelled` is
+accepted and ignored, and closing the connection stops the call.
+
+**A proxy must not buffer the answers.** In a session they are event streams. nginx needs
+`proxy_buffering off` for `/mcp`.
+
+**Memory.** `tn-opendata-mcp` held 15.7 MB with no session and 36.9 MB with 256 idle ones, about
+83 kB a session (resident memory of the static x86-64 release build, 2026-12-22, median of three
+runs, after the same 256 clients had connected). The answer of a call is kept for a minute after
+the call ends, so sessions in use hold more.
+
+A session belongs to the token that opened it, by the token's label. Give each token a label
+(see [Token rotation and compromise](#token-rotation-and-compromise)): a token without one is
+known by its place in the list. When the list changes, a token that moves loses its sessions,
+and the token that takes its place could use them if it knew their ids.
 
 ### The token file is checked
 
@@ -544,7 +597,8 @@ credential. If that answers and `/mcp` still does not, look at the `Host` allowl
 
 `SIGTERM` and `SIGINT` both start a graceful drain: the listener stops accepting and
 in-flight requests get `TN_MCP_DRAIN_SECONDS` to finish. A call that is running when the
-signal arrives is answered, not aborted. Whatever is still running when the time is up is cut
+signal arrives is answered, not aborted. A session's own event stream is closed at once, so it
+does not hold the drain, and every session is ended after it. Whatever is still running when the time is up is cut
 off, and the metrics snapshot is logged on the way out.
 
 ### Not supported yet

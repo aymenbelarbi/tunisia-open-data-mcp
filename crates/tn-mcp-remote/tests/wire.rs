@@ -1,12 +1,15 @@
 //! The MCP wire behaviour the SDK provides, pinned over raw HTTP (#172).
 //!
-//! The remote edge builds an `rmcp` `StreamableHttpService` with sessions off and plain-JSON
-//! answers (`serve.rs`), and everything else a client sees on the wire is the SDK's: the
-//! required-header checks, the unsupported-version error, the status of each refusal, the
-//! absence of a session, `resultType`, the `serverInfo` entry. No other test reads those.
-//! The one thing the edge changes: a refusal the SDK writes as plain text leaves as a
-//! JSON-RPC error (#528, `src/answers.rs`), recognised for the two version cases by the
-//! SDK's text, which these tests pin.
+//! The remote edge builds an `rmcp` `StreamableHttpService` (`serve.rs`), and nearly
+//! everything a client sees on the wire is the SDK's: the required-header checks, the status
+//! of each refusal, `resultType`, the `serverInfo` entry. No other test reads those. The edge
+//! changes two things: a refusal the SDK writes as plain text leaves as a JSON-RPC error
+//! (#528, `src/answers.rs`), recognised for the malformed version header by the SDK's text,
+//! which these tests pin; and a version header naming a revision the server does not serve
+//! is refused before the SDK reads the request (#543).
+//!
+//! A client of a revision before `2026-07-28` gets a session, which `sessions.rs` pins. The
+//! tests here that need a server without sessions start one with `TN_MCP_LEGACY_SESSIONS=0`.
 //!
 //! `protocol_abuse.rs` pins what malformed input must not leak; this file pins what a
 //! well-formed client is told. The client here is `reqwest` and `tokio`'s `TcpStream`, not
@@ -19,12 +22,6 @@
 //! SDK to be judged, and the expected value updated on purpose; it is not a flaky test.
 //! The answers observed are in `docs/01-program/COMPATIBILITY.md`, section "Wire behaviour
 //! pinned over raw HTTP".
-//!
-//! Switching `legacy_session_mode` on in `serve.rs` makes
-//! `get_and_delete_on_the_endpoint_are_405`, `no_answer_carries_a_session_id`,
-//! `a_session_id_the_client_supplies_is_ignored`, `a_legacy_initialize_is_answered_without_a_session`
-//! and `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` fail (checked in a
-//! scratch run, #172).
 
 #![allow(
     clippy::expect_used,
@@ -149,7 +146,20 @@ async fn start() -> Running {
 }
 
 async fn start_narrowed(narrowed: bool) -> Running {
-    let pairs = [("TN_MCP_TOKEN", TOKEN), ("TN_MCP_BIND", "127.0.0.1:0")];
+    start_with(narrowed, "1").await
+}
+
+/// A server that keeps no session for any revision.
+async fn start_without_sessions() -> Running {
+    start_with(false, "0").await
+}
+
+async fn start_with(narrowed: bool, sessions: &str) -> Running {
+    let pairs = [
+        ("TN_MCP_TOKEN", TOKEN),
+        ("TN_MCP_BIND", "127.0.0.1:0"),
+        ("TN_MCP_LEGACY_SESSIONS", sessions),
+    ];
     let config = RemoteConfig::resolve(|key| {
         pairs
             .iter()
@@ -397,6 +407,11 @@ fn legacy_call() -> Value {
 
 /// The answer is a refusal the edge rewrote from the SDK's plain text.
 fn assert_rewritten(answer: &Answer, status: u16, code: i64, message: &str) {
+    assert_refusal(answer, &Value::Null, status, code, message);
+}
+
+/// The answer is a refusal the edge wrote, for the request `id`.
+fn assert_refusal(answer: &Answer, id: &Value, status: u16, code: i64, message: &str) {
     assert_eq!(answer.status, status, "{}", answer.text);
     assert_eq!(
         answer
@@ -416,16 +431,16 @@ fn assert_rewritten(answer: &Answer, status: u16, code: i64, message: &str) {
     );
     let body = answer.json();
     assert_eq!(body["jsonrpc"], "2.0", "{}", answer.text);
-    assert_eq!(body.get("id"), Some(&Value::Null), "{}", answer.text);
+    assert_eq!(body.get("id"), Some(id), "{}", answer.text);
     assert_eq!(body["error"]["code"], code, "{}", answer.text);
     assert_eq!(body["error"]["message"], message, "{}", answer.text);
 }
 
 #[tokio::test]
 async fn an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_names_it() {
-    // The SDK answers this one as plain text; the edge gives it the code and the data the
-    // SDK itself sends when the body's `_meta` names the revision (#528). A server that
-    // serves fewer revisions lists its own.
+    // The edge refuses this one, with the code, the data and the request id the SDK itself
+    // sends when the body's `_meta` names the revision (#528, #543). A server that serves
+    // fewer revisions lists its own.
     for narrowed in [false, true] {
         let server = start_narrowed(narrowed).await;
         let header_alone = send(
@@ -434,7 +449,13 @@ async fn an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_na
                 .json(&legacy_call()),
         )
         .await;
-        assert_rewritten(&header_alone, 400, -32022, "Unsupported protocol version");
+        assert_refusal(
+            &header_alone,
+            &json!(2),
+            400,
+            -32022,
+            "Unsupported protocol version",
+        );
         let in_meta = send(modern(&server.url(), "tools/list", None, "2099-01-01")).await;
         assert_eq!(in_meta.error_code(), -32022, "{}", in_meta.text);
         assert_eq!(
@@ -509,7 +530,7 @@ async fn a_body_that_is_not_declared_json_is_a_415_json_rpc_error() {
 
 #[tokio::test]
 async fn a_method_the_sdk_refuses_is_a_405_json_rpc_error_that_keeps_allow() {
-    let server = start().await;
+    let server = start_without_sessions().await;
     for method in [reqwest::Method::GET, reqwest::Method::PUT] {
         let answer = send(
             client()
@@ -585,7 +606,7 @@ async fn sdk_alone(
 
 #[tokio::test]
 async fn an_answer_and_a_json_rpc_error_of_the_sdk_pass_through_byte_for_byte() {
-    let server = start().await;
+    let server = start_without_sessions().await;
     let modern_headers = [
         ("Host", "localhost"),
         ("Content-Type", "application/json"),
@@ -627,7 +648,7 @@ async fn an_answer_and_a_json_rpc_error_of_the_sdk_pass_through_byte_for_byte() 
 async fn an_unknown_method_is_32601_naming_the_method_and_status_200_or_404() {
     // 200 for a legacy request, 404 for a modern one: the SDK maps "method not found"
     // to the status of the revision's convention.
-    let server = start().await;
+    let server = start_without_sessions().await;
     let legacy =
         send(post(&server.url()).json(&json!({"jsonrpc": "2.0", "id": 3, "method": "nope/x"})))
             .await;
@@ -642,7 +663,7 @@ async fn an_unknown_method_is_32601_naming_the_method_and_status_200_or_404() {
 
 #[tokio::test]
 async fn a_legacy_initialize_is_answered_without_a_session() {
-    let server = start().await;
+    let server = start_without_sessions().await;
     let answer = send(post(&server.url()).json(&initialize())).await;
     assert_eq!(answer.status, 200, "{}", answer.text);
     assert_eq!(answer.result()["protocolVersion"], "2025-11-25");
@@ -650,7 +671,7 @@ async fn a_legacy_initialize_is_answered_without_a_session() {
 
 #[tokio::test]
 async fn no_answer_carries_a_session_id() {
-    let server = start().await;
+    let server = start_without_sessions().await;
     let url = server.url();
     let requests = [
         post(&url).json(&initialize()),
@@ -674,7 +695,7 @@ async fn no_answer_carries_a_session_id() {
 
 #[tokio::test]
 async fn a_session_id_the_client_supplies_is_ignored() {
-    let server = start().await;
+    let server = start_without_sessions().await;
     let url = server.url();
     let plain = send(modern(&url, "tools/list", None, "2026-07-28")).await;
     let with_id = send(
@@ -715,7 +736,7 @@ async fn a_call_is_served_without_any_earlier_request() {
 
 #[tokio::test]
 async fn get_and_delete_on_the_endpoint_are_405() {
-    let server = start().await;
+    let server = start_without_sessions().await;
     let url = server.url();
     let get = send(
         client()
@@ -763,6 +784,115 @@ async fn answers_are_plain_json_not_an_event_stream() {
         content_type.starts_with("application/json"),
         "{content_type}"
     );
+}
+
+/// The revisions whose `initialize` is refused for the header, with the body beside it.
+#[tokio::test]
+async fn an_initialize_with_an_unserved_version_header_is_400_whatever_its_body_says() {
+    for sessions in ["1", "0"] {
+        let server = start_with(false, sessions).await;
+        for body_version in ["2099-01-01", "2025-11-25"] {
+            let mut body = initialize();
+            body["params"]["protocolVersion"] = json!(body_version);
+            let answer = send(
+                post(&server.url())
+                    .header("MCP-Protocol-Version", "2099-01-01")
+                    .json(&body),
+            )
+            .await;
+            assert_eq!(answer.status, 400, "{body_version}: {}", answer.text);
+            assert_eq!(answer.error_code(), -32022, "{}", answer.text);
+            let error = &answer.json()["error"];
+            assert_eq!(error["data"]["requested"], "2099-01-01");
+            assert_eq!(error["data"]["supported"], json!(SUPPORTED));
+            assert_eq!(answer.json()["id"], 1, "the request's own id");
+            assert!(answer.headers.get("mcp-session-id").is_none());
+        }
+    }
+}
+
+#[tokio::test]
+async fn an_initialize_with_a_header_only_the_sdk_knows_is_400_on_a_narrower_server() {
+    let server = start_narrowed(true).await;
+    let mut body = initialize();
+    body["params"]["protocolVersion"] = json!("2025-03-26");
+    let answer = send(
+        post(&server.url())
+            .header("MCP-Protocol-Version", "2025-03-26")
+            .json(&body),
+    )
+    .await;
+    assert_eq!(answer.status, 400, "{}", answer.text);
+    assert_eq!(answer.error_code(), -32022, "{}", answer.text);
+}
+
+#[tokio::test]
+async fn an_initialize_without_the_header_is_negotiated_and_a_served_header_passes() {
+    let server = start().await;
+    let mut unknown = initialize();
+    unknown["params"]["protocolVersion"] = json!("2099-01-01");
+    let negotiated = send(post(&server.url()).json(&unknown)).await;
+    assert_eq!(negotiated.status, 200, "{}", negotiated.text);
+    assert!(
+        negotiated
+            .text
+            .contains("\"protocolVersion\":\"2025-11-25\""),
+        "{}",
+        negotiated.text
+    );
+    for version in ["2025-06-18", "2025-11-25"] {
+        let mut body = initialize();
+        body["params"]["protocolVersion"] = json!(version);
+        let answer = send(
+            post(&server.url())
+                .header("MCP-Protocol-Version", version)
+                .json(&body),
+        )
+        .await;
+        assert_eq!(answer.status, 200, "{version}: {}", answer.text);
+        let named = format!("\"protocolVersion\":\"{version}\"");
+        assert!(answer.text.contains(&named), "{}", answer.text);
+    }
+}
+
+#[tokio::test]
+async fn an_unserved_version_header_is_checked_after_the_token_and_the_host() {
+    let server = start().await;
+    let unserved = |token: &str| {
+        client()
+            .post(server.url())
+            .header("Authorization", format!("Bearer {token}"))
+            .header("MCP-Protocol-Version", "2099-01-01")
+            .json(&initialize())
+    };
+    assert_eq!(send(unserved("wrong")).await.status, 401);
+    let host = send(unserved(TOKEN).header("Host", "evil.example")).await;
+    assert_eq!(host.status, 403, "{}", host.text);
+    let get = send(
+        client()
+            .get(server.url())
+            .header("Authorization", format!("Bearer {TOKEN}"))
+            .header("MCP-Protocol-Version", "2099-01-01"),
+    )
+    .await;
+    assert_eq!(get.status, 400, "{}", get.text);
+    assert_eq!(get.error_code(), -32022, "{}", get.text);
+}
+
+#[tokio::test]
+async fn with_sessions_on_a_modern_request_gets_no_session_and_ignores_one_it_names() {
+    let server = start().await;
+    let url = server.url();
+    for request in [
+        modern(&url, "tools/call", Some("echo"), "2026-07-28"),
+        modern(&url, "server/discover", None, "2026-07-28"),
+        modern(&url, "tools/list", None, "2026-07-28").header("Mcp-Session-Id", "no-such"),
+    ] {
+        let answer = send(request).await;
+        assert_eq!(answer.status, 200, "{}", answer.text);
+        assert!(answer.headers.get("mcp-session-id").is_none());
+        assert!(answer.json().get("result").is_some(), "{}", answer.text);
+    }
 }
 
 /// Poll `flag` for up to `within`.

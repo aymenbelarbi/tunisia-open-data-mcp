@@ -46,7 +46,8 @@ that speaks only HTTP+SSE cannot connect.
 ## What remote mode is responsible for
 
 `rmcp`'s `StreamableHttpService` already handles the protocol itself, payload caps,
-DNS-rebinding protection and statelessness. This family adds what it cannot know: a
+DNS-rebinding protection, statelessness at `2026-07-28` and the running of a session for a
+client of an earlier revision. This family adds what it cannot know: a
 caching, retrying front end to four fragile ministry websites should not be open to the
 internet. The edge adds the following.
 
@@ -64,10 +65,14 @@ internet. The edge adds the following.
   through a proxy.
 - A global rate limit, tuned to what the portals can absorb rather than to what this process
   could serve.
+- For sessions: a limit on their number, an idle time, and the rule that only the token that
+  opened one may use it
+  ([ADR-0022](../05-architecture/decisions/ADR-0022-sessions-for-earlier-revisions.md)).
 - A request body cap and a graceful drain window on shutdown.
 - A JSON-RPC error body for each refusal the library writes as plain text, with the status and
-  the other headers kept. An unknown `MCP-Protocol-Version` header is `-32022` with the
-  supported revisions, and one that is not text is `-32020`.
+  the other headers kept. An `MCP-Protocol-Version` header that is not text is `-32020`.
+- A refusal of every request whose `MCP-Protocol-Version` header names a revision the server
+  does not serve, `initialize` included: `400` and `-32022` with the supported revisions.
 
 The defaults make the unconfigured outcome the safe one: loopback, and a refusal to start
 with no token.
@@ -95,8 +100,8 @@ result envelope, where a caller can act on it. It is not a deployment signal.
 
 - Local use needs no credential, no port and no configuration.
 - Remote use is routable and authenticated, and the unconfigured outcome is a refusal.
-- No state is bound to a transport: a server value is built per session, and nothing a tool
-  returns depends on which transport carried the request.
+- A tool's answer depends on its arguments alone: a server value is built per session or per
+  request, and nothing a tool returns depends on which transport or session carried the call.
 - A client does not need to know the differences between portals to connect.
 
 ## Related documents

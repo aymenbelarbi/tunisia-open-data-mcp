@@ -1,0 +1,647 @@
+//! HTTP sessions for clients of revisions before `2026-07-28` (#542, ADR-0022).
+//!
+//! `initialize` opens a session and the answer names it in `Mcp-Session-Id`; every later
+//! request of an earlier revision carries that header. Each point of ADR-0022 has a test
+//! here, over a real socket. What a request of `2026-07-28` gets, and what the server does
+//! with `TN_MCP_LEGACY_SESSIONS=0`, is pinned in `wire.rs`.
+
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+use rmcp::model::{
+    CallToolRequestParams, CallToolResponse, CallToolResult, ServerCapabilities, ServerConfig, Tool,
+};
+use rmcp::service::RequestContext;
+use rmcp::{ErrorData, RoleServer, ServerHandler};
+use serde_json::{Value, json};
+use tn_mcp_remote::{PortalReporter, RemoteConfig, RemoteError, serve_until};
+use tn_observability::Metrics;
+use tokio::net::TcpListener;
+use tokio::sync::{Notify, oneshot};
+use tokio::task::JoinHandle;
+
+const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+const OTHER: &str = "fedcba9876543210fedcba9876543210";
+const SESSION: &str = "mcp-session-id";
+const PATIENCE: Duration = Duration::from_secs(5);
+
+/// A server with an `echo` tool, and a `wait` tool that runs until it is released or
+/// cancelled and records which.
+#[derive(Debug, Clone, Default)]
+struct Fixture {
+    started: Arc<AtomicBool>,
+    cancelled: Arc<AtomicBool>,
+    release: Arc<Notify>,
+}
+
+impl ServerHandler for Fixture {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+    }
+
+    fn get_tool(&self, name: &str) -> Option<Tool> {
+        let Value::Object(schema) = json!({"type": "object", "properties": {}}) else {
+            unreachable!("built as an object")
+        };
+        matches!(name, "echo" | "wait")
+            .then(|| Tool::new(name.to_owned(), "A fixture.", Arc::new(schema)))
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        if request.name == "wait" {
+            self.started.store(true, Ordering::SeqCst);
+            tokio::select! {
+                () = self.release.notified() => {}
+                () = context.ct.cancelled() => self.cancelled.store(true, Ordering::SeqCst),
+            }
+        }
+        Ok(CallToolResponse::Complete(CallToolResult::success(vec![])))
+    }
+}
+
+struct Running {
+    url: String,
+    fixture: Fixture,
+    metrics: Arc<Metrics>,
+    stop: oneshot::Sender<()>,
+    served: JoinHandle<Result<(), RemoteError>>,
+}
+
+/// A configuration for two callers, `alice` with [`TOKEN`] and `bob` with [`OTHER`].
+fn config(pairs: &[(&str, &str)]) -> RemoteConfig {
+    let tokens = format!("alice={TOKEN},bob={OTHER}");
+    let mut all = pairs.to_vec();
+    all.extend([
+        ("TN_MCP_TOKEN", tokens.as_str()),
+        ("TN_MCP_BIND", "127.0.0.1:0"),
+        ("TN_MCP_RPS", "1000"),
+        ("TN_MCP_BURST", "1000"),
+    ]);
+    RemoteConfig::resolve(|key| {
+        all.iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| (*v).to_owned())
+    })
+    .expect("valid configuration")
+}
+
+async fn start(config: RemoteConfig) -> Running {
+    let listener = TcpListener::bind(config.bind).await.expect("bind");
+    let address = listener.local_addr().expect("addr");
+    let fixture = Fixture::default();
+    let metrics = Arc::new(Metrics::new());
+    let (stop, stopped) = oneshot::channel::<()>();
+    let (served_by, counted) = (fixture.clone(), Arc::clone(&metrics));
+    let served = tokio::spawn(async move {
+        serve_until(
+            listener,
+            "tn-opendata-mcp",
+            &config,
+            counted,
+            PortalReporter::none(),
+            move || Ok(served_by.clone()),
+            async move {
+                let _ = stopped.await;
+            },
+        )
+        .await
+    });
+    Running {
+        url: format!("http://{address}/mcp"),
+        fixture,
+        metrics,
+        stop,
+        served,
+    }
+}
+
+fn request(method: reqwest::Method, url: &str, token: &str) -> reqwest::RequestBuilder {
+    reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .expect("client")
+        .request(method, url)
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Accept", "application/json, text/event-stream")
+}
+
+/// A POST of `body` in `session`, at revision `2025-11-25`.
+fn post(url: &str, token: &str, session: &str, body: &Value) -> reqwest::RequestBuilder {
+    request(reqwest::Method::POST, url, token)
+        .header("MCP-Protocol-Version", "2025-11-25")
+        .header(SESSION, session)
+        .json(body)
+}
+
+fn initialize(url: &str, token: &str) -> reqwest::RequestBuilder {
+    request(reqwest::Method::POST, url, token).json(&json!({
+        "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-11-25",
+            "capabilities": {},
+            "clientInfo": {"name": "session-test", "version": "0"}
+        }
+    }))
+}
+
+/// The handshake, as a client does it; the session's id.
+async fn open(url: &str, token: &str) -> String {
+    let response = initialize(url, token).send().await.expect("initialize");
+    assert_eq!(response.status(), 200);
+    let session = response
+        .headers()
+        .get(SESSION)
+        .and_then(|v| v.to_str().ok())
+        .expect("a session id")
+        .to_owned();
+    let text = response.text().await.expect("body");
+    assert!(
+        text.contains("\"protocolVersion\":\"2025-11-25\""),
+        "{text}"
+    );
+    let initialized = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
+    let status = status(post(url, token, &session, &initialized)).await;
+    assert_eq!(status, 202);
+    session
+}
+
+fn call(id: u32, tool: &str) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "method": "tools/call",
+           "params": {"name": tool, "arguments": {}}})
+}
+
+async fn status(request: reqwest::RequestBuilder) -> u16 {
+    request.send().await.expect("answered").status().as_u16()
+}
+
+/// The answer is a JSON-RPC error with `status`; its body.
+async fn refused(request: reqwest::RequestBuilder, status: u16) -> Value {
+    let response = request.send().await.expect("answered");
+    let got = response.status().as_u16();
+    let text = response.text().await.expect("body");
+    assert_eq!(got, status, "{text}");
+    let body: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
+    assert!(body["error"]["code"].is_i64(), "{text}");
+    body
+}
+
+/// Whether `true_now` becomes true within [`PATIENCE`].
+async fn eventually(true_now: impl Fn() -> bool) -> bool {
+    let began = Instant::now();
+    while began.elapsed() < PATIENCE {
+        if true_now() {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    false
+}
+
+/// Read `response` until it holds `wanted`, or fail.
+async fn read_until(response: &mut reqwest::Response, wanted: &str) -> String {
+    let mut text = String::new();
+    while !text.contains(wanted) {
+        let chunk = tokio::time::timeout(PATIENCE, response.chunk())
+            .await
+            .unwrap_or_else(|_| panic!("no `{wanted}` in time: {text:?}"))
+            .expect("readable")
+            .unwrap_or_else(|| panic!("the stream ended without `{wanted}`: {text:?}"));
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    text
+}
+
+/// The first event of a stream, as its lines.
+fn first_event(text: &str) -> Vec<&str> {
+    text.split("\n\n")
+        .next()
+        .unwrap_or_default()
+        .lines()
+        .collect()
+}
+
+/// The first event has an event id and empty data; the id.
+fn assert_primed(text: &str) -> String {
+    let event = first_event(text);
+    assert!(
+        event.iter().any(|line| line.trim_end() == "data:"),
+        "the first event carries data: {text:?}"
+    );
+    let id = event
+        .iter()
+        .find_map(|line| line.strip_prefix("id:"))
+        .unwrap_or_else(|| panic!("the first event has no id: {text:?}"))
+        .trim()
+        .to_owned();
+    assert!(!id.is_empty(), "{text:?}");
+    id
+}
+
+#[tokio::test]
+async fn initialize_opens_a_session_whose_id_is_long_and_random() {
+    let server = start(config(&[])).await;
+    let mut ids = std::collections::BTreeSet::new();
+    for _ in 0..20 {
+        let id = open(&server.url, TOKEN).await;
+        // A version 4 UUID: 122 bits from the operating system's generator.
+        assert_eq!(id.len(), 36, "{id}");
+        assert_eq!(id.as_bytes()[14], b'4', "not a random UUID: {id}");
+        assert!(id.bytes().all(|b| (0x21..=0x7e).contains(&b)), "{id}");
+        assert!(ids.insert(id), "an id was given twice");
+    }
+    let session = ids.first().expect("one");
+    let answer = post(&server.url, TOKEN, session, &call(2, "echo"))
+        .send()
+        .await
+        .expect("answered");
+    assert_eq!(answer.status(), 200);
+    assert!(answer.text().await.expect("body").contains("\"result\""));
+    let counted = server.metrics.snapshot();
+    assert_eq!((counted.sessions_opened, counted.sessions_open), (20, 20));
+}
+
+#[tokio::test]
+async fn a_request_without_the_session_header_is_400() {
+    let server = start(config(&[])).await;
+    for version in [None, Some("2025-06-18"), Some("2025-11-25")] {
+        let mut post = request(reqwest::Method::POST, &server.url, TOKEN).json(&call(2, "echo"));
+        if let Some(version) = version {
+            post = post.header("MCP-Protocol-Version", version);
+        }
+        refused(post, 400).await;
+    }
+    for method in [reqwest::Method::GET, reqwest::Method::DELETE] {
+        refused(request(method, &server.url, TOKEN), 400).await;
+    }
+}
+
+#[tokio::test]
+async fn a_request_that_names_an_unknown_session_is_404() {
+    let server = start(config(&[])).await;
+    refused(
+        post(&server.url, TOKEN, "no-such-session", &call(2, "echo")),
+        404,
+    )
+    .await;
+    refused(
+        initialize(&server.url, TOKEN).header(SESSION, "no-such-session"),
+        404,
+    )
+    .await;
+    for method in [reqwest::Method::GET, reqwest::Method::DELETE] {
+        let named = request(method, &server.url, TOKEN).header(SESSION, "no-such-session");
+        refused(named, 404).await;
+    }
+}
+
+#[tokio::test]
+async fn delete_ends_the_session() {
+    let server = start(config(&[])).await;
+    let session = open(&server.url, TOKEN).await;
+    let kept = open(&server.url, TOKEN).await;
+    let delete = || request(reqwest::Method::DELETE, &server.url, TOKEN).header(SESSION, &session);
+    assert_eq!(status(delete()).await, 202);
+    refused(post(&server.url, TOKEN, &session, &call(2, "echo")), 404).await;
+    refused(delete(), 404).await;
+    assert_eq!(
+        status(post(&server.url, TOKEN, &kept, &call(2, "echo"))).await,
+        200,
+        "another session was ended too"
+    );
+    let counted = server.metrics.snapshot();
+    assert_eq!((counted.sessions_open, counted.sessions_ended_idle), (1, 0));
+}
+
+#[tokio::test]
+async fn a_session_with_no_request_is_ended_when_its_idle_time_is_over() {
+    let mut config = config(&[("TN_MCP_SESSION_MAX", "1")]);
+    config.session_idle = Duration::from_millis(600);
+    let server = start(config).await;
+    let session = open(&server.url, TOKEN).await;
+    // Requests less than the idle time apart keep it, for longer than the idle time.
+    for id in 2..6 {
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        assert_eq!(
+            status(post(&server.url, TOKEN, &session, &call(id, "echo"))).await,
+            200
+        );
+    }
+    let quiet = Instant::now();
+    assert!(
+        eventually(|| server.metrics.snapshot().sessions_open == 0).await,
+        "the idle session is still open"
+    );
+    assert!(
+        quiet.elapsed() >= Duration::from_millis(500),
+        "ended after {:?}",
+        quiet.elapsed()
+    );
+    refused(post(&server.url, TOKEN, &session, &call(9, "echo")), 404).await;
+    assert_eq!(server.metrics.snapshot().sessions_ended_idle, 1);
+    // Its slot is free again.
+    open(&server.url, TOKEN).await;
+}
+
+#[tokio::test]
+async fn an_open_stream_keeps_an_idle_session() {
+    let mut config = config(&[]);
+    config.session_idle = Duration::from_millis(300);
+    let server = start(config).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut stream = request(reqwest::Method::GET, &server.url, TOKEN)
+        .header(SESSION, &session)
+        .send()
+        .await
+        .expect("a stream");
+    read_until(&mut stream, "\n\n").await;
+    tokio::time::sleep(Duration::from_millis(1000)).await;
+    assert_eq!(
+        server.metrics.snapshot().sessions_open,
+        1,
+        "a session with a client connected to its stream was ended"
+    );
+    drop(stream);
+    assert!(
+        eventually(|| server.metrics.snapshot().sessions_ended_idle == 1).await,
+        "the session outlived its last stream"
+    );
+}
+
+#[tokio::test]
+async fn an_initialize_past_the_cap_is_503_and_an_ended_session_frees_its_slot() {
+    let server = start(config(&[("TN_MCP_SESSION_MAX", "2")])).await;
+    let first = open(&server.url, TOKEN).await;
+    open(&server.url, OTHER).await;
+
+    let past = initialize(&server.url, TOKEN)
+        .send()
+        .await
+        .expect("answered");
+    assert_eq!(past.status(), 503);
+    let wait: u64 = past
+        .headers()
+        .get("retry-after")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse().ok())
+        .expect("Retry-After in seconds");
+    assert!(wait >= 1);
+    assert!(past.headers().get(SESSION).is_none());
+    let body: Value = serde_json::from_str(&past.text().await.expect("body")).expect("JSON");
+    assert_eq!(body["jsonrpc"], "2.0", "{body}");
+    assert_eq!(body["error"]["code"], -32603, "{body}");
+    assert!(
+        body["error"]["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("TN_MCP_SESSION_MAX")),
+        "{body}"
+    );
+
+    let delete = request(reqwest::Method::DELETE, &server.url, TOKEN).header(SESSION, &first);
+    assert_eq!(status(delete).await, 202);
+    open(&server.url, TOKEN).await;
+    let counted = server.metrics.snapshot();
+    assert_eq!(
+        (counted.sessions_refused_full, counted.sessions_open),
+        (1, 2)
+    );
+}
+
+#[tokio::test]
+async fn many_initialize_requests_at_once_do_not_pass_the_cap() {
+    let server = start(config(&[("TN_MCP_SESSION_MAX", "3")])).await;
+    let asked: Vec<_> = (0..20)
+        .map(|_| tokio::spawn(status(initialize(&server.url, TOKEN))))
+        .collect();
+    let mut statuses = Vec::new();
+    for one in asked {
+        statuses.push(one.await.expect("task"));
+    }
+    let count = |wanted| statuses.iter().filter(|s| **s == wanted).count();
+    assert_eq!((count(200), count(503)), (3, 17), "{statuses:?}");
+}
+
+#[tokio::test]
+async fn a_session_answers_only_the_credential_that_opened_it() {
+    let server = start(config(&[])).await;
+    let session = open(&server.url, TOKEN).await;
+    let theft = refused(post(&server.url, OTHER, &session, &call(2, "echo")), 404).await;
+    let unknown = refused(post(&server.url, OTHER, "unknown", &call(2, "echo")), 404).await;
+    assert_eq!(theft, unknown, "the answer says the session exists");
+    for method in [reqwest::Method::GET, reqwest::Method::DELETE] {
+        refused(
+            request(method, &server.url, OTHER).header(SESSION, &session),
+            404,
+        )
+        .await;
+    }
+    refused(
+        initialize(&server.url, OTHER).header(SESSION, &session),
+        404,
+    )
+    .await;
+    assert_eq!(
+        status(post(&server.url, TOKEN, &session, &call(3, "echo"))).await,
+        200,
+        "the owner lost its session"
+    );
+    let counted = server.metrics.snapshot();
+    assert_eq!(counted.sessions_refused_credential, 4);
+}
+
+/// A writer the test can read back.
+#[derive(Clone, Default)]
+struct Captured(Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Captured {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().expect("lock").extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn a_cancelled_notification_stops_the_call_and_sends_no_answer() {
+    let log = Captured::default();
+    let writer = log.clone();
+    let _ = tracing::subscriber::set_global_default(
+        tracing_subscriber::fmt()
+            .with_writer(move || writer.clone())
+            .with_max_level(tracing::Level::INFO)
+            .with_ansi(false)
+            .finish(),
+    );
+    let server = start(config(&[])).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut listening = request(reqwest::Method::GET, &server.url, TOKEN)
+        .header(SESSION, &session)
+        .send()
+        .await
+        .expect("a stream");
+    read_until(&mut listening, "\n\n").await;
+    let running = post(&server.url, TOKEN, &session, &call(7, "wait"))
+        .send()
+        .await
+        .expect("a stream");
+    assert!(eventually(|| server.fixture.started.load(Ordering::SeqCst)).await);
+
+    let cancel = json!({"jsonrpc": "2.0", "method": "notifications/cancelled",
+                        "params": {"requestId": 7, "reason": "the reader changed the question"}});
+    assert_eq!(
+        status(post(&server.url, TOKEN, &session, &cancel)).await,
+        202
+    );
+    assert!(
+        eventually(|| server.fixture.cancelled.load(Ordering::SeqCst)).await,
+        "the call is still running"
+    );
+    let answer = tokio::time::timeout(PATIENCE, running.text())
+        .await
+        .expect("the call's stream ends")
+        .expect("body");
+    assert!(!answer.contains("jsonrpc"), "it was answered: {answer}");
+    let elsewhere = tokio::time::timeout(Duration::from_millis(300), listening.chunk()).await;
+    assert!(
+        elsewhere.is_err(),
+        "something was sent for it on the other stream: {elsewhere:?}"
+    );
+    let text = String::from_utf8_lossy(&log.0.lock().expect("lock")).into_owned();
+    assert!(
+        text.lines()
+            .any(|line| line.contains("INFO") && line.contains("the reader changed the question")),
+        "the reason is not in the log: {text}"
+    );
+    // The session goes on.
+    assert_eq!(
+        status(post(&server.url, TOKEN, &session, &call(8, "echo"))).await,
+        200
+    );
+}
+
+#[tokio::test]
+async fn a_dropped_connection_does_not_cancel_the_call_and_the_answer_can_be_fetched() {
+    // The idle time is shorter than the call: a call that is running keeps its session.
+    let mut config = config(&[]);
+    config.session_idle = Duration::from_millis(300);
+    let server = start(config).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut running = post(&server.url, TOKEN, &session, &call(7, "wait"))
+        .send()
+        .await
+        .expect("a stream");
+    let last = assert_primed(&read_until(&mut running, "\n\n").await);
+    assert!(eventually(|| server.fixture.started.load(Ordering::SeqCst)).await);
+    drop(running);
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+    assert!(
+        !server.fixture.cancelled.load(Ordering::SeqCst),
+        "closing the connection cancelled the call"
+    );
+
+    let mut resumed = request(reqwest::Method::GET, &server.url, TOKEN)
+        .header(SESSION, &session)
+        .header("Last-Event-ID", last)
+        .send()
+        .await
+        .expect("a stream");
+    assert_eq!(resumed.status(), 200);
+    server.fixture.release.notify_one();
+    let text = read_until(&mut resumed, "\"result\"").await;
+    assert!(text.contains("\"id\":7"), "{text}");
+}
+
+#[tokio::test]
+async fn an_event_stream_starts_with_an_event_id_and_empty_data() {
+    let server = start(config(&[])).await;
+    let opened = initialize(&server.url, TOKEN)
+        .send()
+        .await
+        .expect("answered");
+    let session = opened.headers()[SESSION].to_str().expect("text").to_owned();
+    assert_primed(&opened.text().await.expect("body"));
+
+    let called = post(&server.url, TOKEN, &session, &call(2, "echo"));
+    assert_primed(
+        &called
+            .send()
+            .await
+            .expect("answered")
+            .text()
+            .await
+            .expect("body"),
+    );
+
+    let mut listening = request(reqwest::Method::GET, &server.url, TOKEN)
+        .header(SESSION, &session)
+        .send()
+        .await
+        .expect("a stream");
+    assert_eq!(listening.headers()["content-type"], "text/event-stream");
+    assert_primed(&read_until(&mut listening, "\n\n").await);
+}
+
+#[tokio::test]
+async fn a_request_in_a_session_meets_the_same_checks_as_any_other() {
+    let server = start(config(&[("TN_MCP_RPS", "1"), ("TN_MCP_BURST", "3")])).await;
+    // Two of the three.
+    let session = open(&server.url, TOKEN).await;
+    let echo = || post(&server.url, TOKEN, &session, &call(2, "echo"));
+    let foreign = post(&server.url, "wrong", &session, &call(2, "echo"));
+    assert_eq!(status(foreign).await, 401);
+    let page = post(&server.url, "wrong", &session, &call(2, "echo"));
+    let page = page.header("Origin", "https://elsewhere.example");
+    assert_eq!(status(page).await, 403, "Origin comes before the token");
+    let host = echo().header("Host", "elsewhere.example");
+    assert_eq!(status(host).await, 403);
+    let mut statuses = Vec::new();
+    for _ in 0..3 {
+        statuses.push(status(echo()).await);
+    }
+    assert!(statuses.contains(&429), "{statuses:?}");
+}
+
+#[tokio::test]
+async fn shutdown_answers_a_running_call_then_ends_every_session() {
+    let server = start(config(&[])).await;
+    let session = open(&server.url, TOKEN).await;
+    open(&server.url, OTHER).await;
+    let mut listening = request(reqwest::Method::GET, &server.url, TOKEN)
+        .header(SESSION, &session)
+        .send()
+        .await
+        .expect("a stream");
+    read_until(&mut listening, "\n\n").await;
+    let running = post(&server.url, TOKEN, &session, &call(7, "wait"))
+        .send()
+        .await
+        .expect("a stream");
+    assert!(eventually(|| server.fixture.started.load(Ordering::SeqCst)).await);
+
+    let began = Instant::now();
+    server.stop.send(()).expect("running");
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    server.fixture.release.notify_one();
+    let answer = running.text().await.expect("body");
+    assert!(answer.contains("\"result\""), "cut off: {answer}");
+    tokio::time::timeout(PATIENCE, server.served)
+        .await
+        .expect("an open stream held the shutdown for its whole drain window")
+        .expect("task")
+        .expect("served");
+    assert!(began.elapsed() < PATIENCE);
+    assert_eq!(server.metrics.snapshot().sessions_open, 0);
+}

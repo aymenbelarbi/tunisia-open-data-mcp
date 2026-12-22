@@ -110,7 +110,8 @@ curl -s localhost:8080/mcp \
 Over HTTP a `2026-07-28` request also names itself in headers: `MCP-Protocol-Version`,
 `Mcp-Method`, and for `tools/call`, `Mcp-Name` with the tool's name. A request missing
 one is refused with `400` and a message naming it. A `2025-11-25` client sends
-`initialize` as above, with no extra headers on that first request.
+`initialize` as above, with no extra headers on that first request, and sends the
+`Mcp-Session-Id` header of the answer on every later one.
 
 Without the `Authorization` header the same request returns `401`. No setting drops the
 token.

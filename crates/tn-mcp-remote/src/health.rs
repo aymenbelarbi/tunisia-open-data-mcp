@@ -131,8 +131,26 @@ pub struct HealthReport {
     pub rate_limited: u64,
     /// Requests refused with `403` since startup, because of their `Origin`.
     pub origin_refused: u64,
+    /// HTTP sessions of clients of revisions before `2026-07-28`.
+    pub sessions: SessionCounts,
     /// The parsing slots, right now.
     pub parsing: ParseCounts,
+}
+
+/// HTTP sessions (#542): one gauge, `open`, and four counts since startup. All zero with
+/// `TN_MCP_LEGACY_SESSIONS=0`.
+#[derive(Debug, Clone, Copy, Default, Serialize)]
+pub struct SessionCounts {
+    /// Open right now, of at most `TN_MCP_SESSION_MAX`.
+    pub open: u64,
+    /// Opened by an `initialize`.
+    pub opened: u64,
+    /// `initialize` requests refused with `503` because every slot was taken.
+    pub refused_full: u64,
+    /// Ended because they served nothing for `TN_MCP_SESSION_IDLE_SECS`.
+    pub ended_idle: u64,
+    /// Requests refused with `404` because another credential opened the session they named.
+    pub refused_credential: u64,
 }
 
 /// The process's parsing slots (#321): gauges, so they fall as parses end.
@@ -230,6 +248,13 @@ impl HealthReport {
             auth_failures: snapshot.auth_failures,
             rate_limited: snapshot.rate_limited,
             origin_refused: snapshot.origin_refused,
+            sessions: SessionCounts {
+                open: snapshot.sessions_open,
+                opened: snapshot.sessions_opened,
+                refused_full: snapshot.sessions_refused_full,
+                ended_idle: snapshot.sessions_ended_idle,
+                refused_credential: snapshot.sessions_refused_credential,
+            },
             parsing: ParseCounts {
                 slots_held: snapshot.parse_slots_held,
                 abandoned: snapshot.parses_abandoned,
@@ -287,6 +312,33 @@ mod tests {
                 "{pointer} in {json}"
             );
         }
+    }
+
+    #[test]
+    fn the_session_counters_are_in_the_report() {
+        let metrics = Metrics::new();
+        for _ in 0..3 {
+            metrics.session_slot_taken();
+            metrics.record_session_opened();
+        }
+        metrics.session_slot_freed();
+        metrics.record_session_ended_idle();
+        for _ in 0..4 {
+            metrics.record_session_refused_full();
+        }
+        for _ in 0..5 {
+            metrics.record_session_refused_credential();
+        }
+        let report = HealthReport::build("tn-opendata-mcp", "bearer", &metrics, Vec::new());
+        let json: serde_json::Value = serde_json::from_str(&report.to_json()).expect("JSON");
+        assert_eq!(
+            json.get("sessions"),
+            Some(&serde_json::json!({
+                "open": 2, "opened": 3, "refused_full": 4, "ended_idle": 1,
+                "refused_credential": 5
+            })),
+            "{json}"
+        );
     }
 
     fn portals() -> Vec<PortalHealth> {

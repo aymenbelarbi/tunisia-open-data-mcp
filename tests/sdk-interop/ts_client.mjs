@@ -441,8 +441,10 @@ async function runHttp(lib, prog, program, mode, work, expectVersion, a) {
     const provoked = httpLog.filter((e) => ['ping', 'resources/list'].includes(e.rpc) && e.status >= 400 && e.status < 500);
     const bad = httpLog.filter((e) => !(e.status >= 200 && e.status < 300) && !(e.method === 'GET' && e.status === 405) && !provoked.includes(e));
     R.add('http.responses', bad.length ? 'fail' : 'pass', `${httpLog.length} responses; (method,status) ${JSON.stringify([...new Set(httpLog.map((e) => `${e.method} ${e.status}`))])}; provoked (unserved methods sent on purpose): ${JSON.stringify(provoked.map((e) => [e.method, e.status]))}; disallowed: ${JSON.stringify(bad.map((e) => [e.method, e.status, e.rpc]))}`, { log: httpLog });
-    const sess = httpLog.filter((e) => e.session_id).map((e) => e.session_id);
-    R.add('http.stateless', sess.length ? 'fail' : 'pass', sess.length ? `server issued session id(s): ${sess.slice(0, 2)}` : 'no Mcp-Session-Id in any answer', { session_ids: sess.slice(0, 3) });
+    // `initialize` opens one session (revisions before 2026-07-28); without it there is none.
+    const sess = [...new Set(httpLog.filter((e) => e.session_id).map((e) => e.session_id))];
+    const expected = httpLog.some((e) => e.rpc === 'initialize' && e.status === 200) ? 1 : 0;
+    R.add('http.session', sess.length === expected ? 'pass' : 'fail', `${sess.length} distinct Mcp-Session-Id in the answers, expected ${expected}`, { session_ids: sess.slice(0, 3) });
   } finally {
     const t1 = performance.now();
     if (exited === null) {

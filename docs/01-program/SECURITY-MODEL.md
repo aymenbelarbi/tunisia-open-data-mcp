@@ -61,7 +61,7 @@ holds its detail.
 | **Tool poisoning** | The tool surface is pinned by `tests/conformance/golden/tool-surface.txt` and fails CI on any rename or addition. Descriptions are checked for length and shape. | A malicious *commit* that updates the golden file too. This catches drift and accident, not a hostile maintainer. Accepted, see [Accepted positions](#accepted-positions-adr-0009) (review of security-sensitive files). |
 | **Resource poisoning** | Every download goes through `tn_http::HostAllowlist::portal_family`, built for the URL's own host, and every redirect hop is checked against the same list. [Detail](#resource-poisoning). | Well-formed false content; behind an HTTP proxy the address check is the proxy's to make. [Detail](#what-resource-poisoning-handling-does-not-cover). |
 | **Local tampering with the disk cache and the token file** | The INS disk cache directory is private (`0700`) and its entries are checked on read; the token file named by `TN_MCP_TOKEN_FILE` is checked at start and at every reload. [Detail](#local-tampering-with-the-disk-cache-and-the-token-file). | A writer who is the server's own user, or root; no hash is stored. |
-| **Hidden state abuse** | No per-connection business state, which the 2026-07-28 stateless core requires. The portal registry is shared by every session; the only thing in it that changes is each portal's status, as the server re-checks the upstream, and no client can set it. Remote mode runs with `legacy_session_mode` off. | Nothing, at present: there is no session to abuse. SEP-2322 multi-round-trip would reintroduce this and its `requestState` must be treated as untrusted when it lands. |
+| **Hidden state abuse** | No per-connection business state, which the 2026-07-28 stateless core requires. The portal registry is shared by every session; the only thing in it that changes is each portal's status, as the server re-checks the upstream, and no client can set it. A client of an earlier revision has an HTTP session, which holds no business state and is bound to its token. [Detail](#session-abuse-over-http). | One token taking every session. SEP-2322 multi-round-trip would reintroduce this and its `requestState` must be treated as untrusted when it lands. |
 | **Log forging through text a client or a portal sent** | Text this process did not write never starts a log line: the human log format escapes control and hidden characters in every field. [Detail](#log-forging-through-text-a-client-or-a-portal-sent). | Misleading text without control characters; a log viewer that interprets escapes. |
 | **Path traversal** | Cache keys become filenames, so they are a `SafeKey` or they do not exist: `tn_mcp_security::validate::cache_key` rejects separators, `..`, absolute paths, NUL and control characters. Traversal is a type error, not a review comment. | Nothing known. The newtype is the boundary; a path built any other way would not compile against the cache API. |
 | **File-parser abuse** | Size caps, ratio caps and format sniffing before any parse, a memory model of a PDF before the parser sees it, a cell cap for sheets, and a worker process for legacy XLS and PDF. [Detail](#file-parser-abuse). | Parser bugs in the libraries themselves, and CPU time only in part. [Detail](#what-file-parser-handling-does-not-cover). |
@@ -275,6 +275,31 @@ Legacy XLS and PDF are therefore parsed in a worker process, the same executable
 with a hidden argument, killed at 28 s or past 512 MiB resident, which fails the call and frees
 the slot ([`parser-worker.md`](../05-architecture/parser-worker.md), #369). The other parsers
 stay in-process and can still be abandoned.
+
+### Session abuse over HTTP
+
+A client of a revision before `2026-07-28` works in a session, named by the `Mcp-Session-Id`
+header ([ADR-0022](../05-architecture/decisions/ADR-0022-sessions-for-earlier-revisions.md)).
+`crates/tn-mcp-remote/src/sessions.rs` holds the rules, and
+`crates/tn-mcp-remote/tests/sessions.rs` tests each over a socket.
+
+- **An id is not a credential.** Every request is authenticated, in a session or not.
+- **An id cannot be guessed.** It is a version 4 UUID: 122 bits from the operating system's
+  generator.
+- **An id cannot be used by someone else.** A session belongs to the token that opened it. A
+  request that names it with another token gets the `404` an unknown session gets, so the answer
+  does not say that the session exists. The attempt is counted (`sessions_refused_credential`)
+  and logged as `session_refused`.
+- **An id is not in the log**, unless the operator sets `TN_LOG_UNTRUSTED=1`.
+- **Sessions cannot pile up.** At most `TN_MCP_SESSION_MAX` are open (256), and one that serves
+  nothing for `TN_MCP_SESSION_IDLE_SECS` (300) is ended. A place is taken before the session is
+  created and comes back when it has ended, also when the client left in the middle.
+- **A session is no way round a limit.** `Origin`, the token, the rate limit, the `Host` check
+  and the limit on calls in flight apply to a request in a session as to any other.
+
+What this does not cover: the places are shared by every token, so one valid token can take them
+all, as fast as its rate limit allows. The counters and the log lines show it, and removing the
+token from the file stops it. Two people who share a token share its sessions.
 
 ### Repeated-call DoS
 
