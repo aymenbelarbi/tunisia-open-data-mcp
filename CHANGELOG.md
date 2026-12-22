@@ -10,14 +10,31 @@ number each one carried before.
 
 ## Unreleased
 
+## v1.3.0 — 2026-12-22
+
+Version 1.3.0 closes what the comparison with the specification's text left open on the servers' side. Every tool, argument and result is as in 1.2.1. What changes is how requests outside the tool surface are answered: a paging cursor, an `Origin` that is not allowed, the refusals that were plain text, `subscriptions/listen`, and a burst of tool calls over stdio.
+
+### Added
+
+- `subscriptions/listen` is answered at revision `2026-07-28`: the request is acknowledged with an empty filter and closed at once with a final result, because the servers have nothing to announce. It was "method not found", and still is at an earlier revision, which has no such method (#532, ADR-0020).
+- Tool calls over stdio have a rate limit: 100 at once, then 50 a second, set by `TN_MCP_STDIO_CALL_BURST` and `TN_MCP_STDIO_CALL_RPS`. A call past it is refused before the tool runs with the retryable `budget_exceeded` error, and the message names both settings. HTTP mode keeps its limit per caller (#530, ADR-0020).
+- The edge counts the requests it refuses for their `Origin` in `origin_refused`, beside its counters for a refused token and a caller over its rate (#527).
+
 ### Changed
 
+- Over HTTP, a repeated `Origin`, or one the allowlist does not hold, is refused with 403 before the bearer token is read. Without a valid token such a request used to get 401. A request from the server's own loopback address is served as before (#527).
+- Over HTTP, a refusal that the SDK writes as plain text is answered as a JSON-RPC error with `Content-Type: application/json`: `-32022` with the supported revisions for an `MCP-Protocol-Version` the server does not speak, `-32020` for one that is not text, and `-32600` for 405, 406, 415 and a disallowed `Host`. The status codes are unchanged (#528).
+- `tools/list`, `resources/list` and `resources/templates/list` refuse a paging cursor with `-32602`. Every list is one page and no cursor is ever issued; a cursor used to be ignored (#529).
+- Every served tool has a structured result that the gate checks against the tool's output schema, through the real handler. A guard fails when a served tool has no such check. No result failed its schema (#532).
+- The workspace asks for version 3.16 of the Rust SDK, the version the lockfile holds and every check ran against (#532).
 - 2026-12-22: version 1.2.1 was built from commit `3adf3fd` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run, and `STANDARDS.md` and `PERFORMANCE.md` carry the results measured on the archive (#522).
 
 ### Documentation
 
+- ADR-0020 records four decisions: a subscription carries nothing, the servers send no ping, the server's name is not repeated in every result, and tool calls over stdio have a rate limit (#532, #530).
+- `docs/07-reference/SPECIFICATION-COMPARISON.md` describes version 1.3.0: of 319 statements that bind a server, 165 are met, 130 do not apply, 14 are met in part and 10 are not met. Of the 24 not fully met, 19 follow from a decision and 5 from the behaviour of the SDK. `STANDARDS.md`, `COMPATIBILITY.md` and `KNOWN-LIMITATIONS.md` follow (#531).
 - The conformance record carries the run of 2026-12-22 against the programs of the 1.2.1 release archive, and the SDK client record adds its run against them. The conformance runs against 1.2.0 are in the file's history: `git show 3adf3fd:docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md` (#521).
-- The servers are read against the normative text of the MCP specification, statement by statement, in `docs/07-reference/SPECIFICATION-COMPARISON.md`: of 319 statements that bind a server, 148 are met, 137 do not apply, 24 are met in part and 10 are not met. `STANDARDS.md` says which lines of its bar rest on a measure someone else set, `COMPATIBILITY.md` states the schema dialect, and `KNOWN-LIMITATIONS.md` records how a program ends under the specification's shutdown sequence (#525)
+- The servers were read against the normative text of the MCP specification, statement by statement, in `docs/07-reference/SPECIFICATION-COMPARISON.md`. For version 1.2.1, of 319 statements that bind a server, 148 were met, 137 did not apply, 24 were met in part and 10 were not met. `STANDARDS.md` says which lines of its bar rest on a measure someone else set, `COMPATIBILITY.md` states the schema dialect, and `KNOWN-LIMITATIONS.md` records how a program ends under the specification's shutdown sequence (#525)
 
 ## v1.2.1 — 2026-12-22
 
@@ -793,9 +810,12 @@ Until 2026-12-21 the number 1.1.0 named the version now numbered 0.8.0.
 Version 1.2.0 was cut the same day and never carried another number either.
 Until 2026-12-21 the number 1.2.0 named the version now numbered 0.9.0.
 Version 1.2.1 was cut the same day. No earlier version carried that number.
+Version 1.3.0 was cut the same day and never carried another number.
+Until 2026-12-21 the number 1.3.0 named the version now numbered 0.10.0.
 
 | Version | Numbered until 2026-12-21 | Date |
 |---|---|---|
+| 1.3.0 | (new) | 2026-12-22 |
 | 1.2.1 | (new) | 2026-12-22 |
 | 1.2.0 | (new) | 2026-12-22 |
 | 1.1.0 | (new) | 2026-12-22 |

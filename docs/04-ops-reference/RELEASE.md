@@ -12,7 +12,7 @@ holds the prerequisites, the command, what to check in its output, the publishin
 how to withdraw a release. Where this guide and the runbook disagree, the runbook decides
 ([precedence rule](../../CLAUDE.md#precedence-when-documents-disagree)).
 
-Every version from 0.7.0 (2026-12-18) to 1.2.1 (2026-12-22) is cut and built this way. The
+Every version from 0.7.0 (2026-12-18) to 1.3.0 (2026-12-22) is cut and built this way. The
 release workflow ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) and
 the tag workflow ([`.github/workflows/tag.yml`](../../.github/workflows/tag.yml)) stay in the
 repository for the day the owner moves releases to GitHub. They have never run and nothing

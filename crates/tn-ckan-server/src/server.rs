@@ -2206,6 +2206,25 @@ impl ServerHandler for CkanMcpServer {
         ))
     }
 
+    /// `subscriptions/listen` is acknowledged with the empty filter, whatever was asked for:
+    /// these servers announce no change, since no list changes while one runs and no
+    /// resource can be subscribed to (ADR-0020).
+    fn accepted_subscription_filter(
+        &self,
+        _requested: &rmcp::model::SubscriptionFilter,
+    ) -> Option<rmcp::model::SubscriptionFilter> {
+        Some(rmcp::model::SubscriptionFilter::default())
+    }
+
+    /// Nothing will ever be sent, so the subscription is closed at once. Returning makes
+    /// the SDK send the final result, which tells the client not to reconnect (ADR-0020).
+    async fn listen(
+        &self,
+        _context: rmcp::service::SubscriptionContext,
+    ) -> Result<(), rmcp::ErrorData> {
+        Ok(())
+    }
+
     fn get_info(&self) -> ServerConfig {
         ServerIdentity::new(self.name.clone(), env!("CARGO_PKG_VERSION"))
             .with_title("Tunisia open data")

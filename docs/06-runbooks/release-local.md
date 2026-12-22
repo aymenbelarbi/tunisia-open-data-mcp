@@ -2,7 +2,7 @@
 
 This runbook is for the person who runs `scripts/release-local.sh`: it lists what to install,
 the command, what to read in the output, how to publish by hand and how to withdraw a release.
-Every version from 0.7.0 to 1.2.1 is built and checked on a maintainer's machine by that one
+Every version from 0.7.0 to 1.3.0 is built and checked on a maintainer's machine by that one
 script. The script publishes nothing. The tag, the GitHub release and the upload are a
 separate step, taken by the owner ([Publishing](#publishing)).
 
@@ -198,7 +198,7 @@ Version 1.0.0 is the first version published. Each version before it gets an ann
 no release page, on the commit that
 [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for it
 ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
-Versions 1.1.0, 1.2.0 and 1.2.1 (all 2026-12-22) are published after it, in that order and the same
+Versions 1.1.0, 1.2.0, 1.2.1 and 1.3.0 (all 2026-12-22) are published after it, in that order and the same
 way: the loop tags each once the list gives its commit, and each release page is created by
 the same `gh release create` command with its number in place of 1.0.0, from its own folder
 of files. The
@@ -253,7 +253,7 @@ tag pushed while `release.yml` can run starts that workflow as well, and it buil
 set of archives and attestations beside these. The workflow has been disabled in the
 repository's Actions settings since 2026-12-21, so a pushed tag starts nothing. Turn it back
 on with `gh workflow enable release.yml` (not run here) once the tags of the earlier versions
-are pushed and the release pages of 1.0.0, 1.1.0, 1.2.0 and 1.2.1 exist.
+are pushed and the release pages of 1.0.0, 1.1.0, 1.2.0, 1.2.1 and 1.3.0 exist.
 
 ## Withdrawing a release
 

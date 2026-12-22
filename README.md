@@ -36,7 +36,7 @@ Questions you can ask:
 - "What does this PDF report on the agriculture portal say?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.2.1, dated 2026-12-22, is the latest release; 1.0.0, dated
+**Release status.** Version 1.3.0, dated 2026-12-22, is the latest release; 1.0.0, dated
 2026-12-21, was the first made for the public, and 0.1.0 to 0.17.0 were never published.
 Its release page may not be published yet: publishing the page is a step the repository
 owner performs. [Install](#1-install) says what to do in both cases.
@@ -71,7 +71,7 @@ are under [Which program to install](#which-program-to-install). New to MCP?
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.2.1, download the archive for
+Look at the [Releases page](../../releases). If it lists v1.3.0, download the archive for
 your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
 been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
@@ -87,7 +87,7 @@ In the folder holding both downloaded files, check the archive, unpack it and in
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tunisia-open-data-mcp-1.2.1-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
+A=tunisia-open-data-mcp-1.3.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
@@ -435,7 +435,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Compatibility](docs/01-program/COMPATIBILITY.md) | The public interface and what a change to it costs |
 | | [Crate boundaries](docs/05-architecture/crate-boundaries.md), [dependency matrix](docs/05-architecture/dependency-matrix.md), [repository layout](docs/05-architecture/repo-architecture.md) | Who may depend on whom, and the tree as derived from the code |
 | | [State and cache policy](docs/05-architecture/state-and-cache-policy.md), [parser worker](docs/05-architecture/parser-worker.md), [INS request checks](docs/05-architecture/ins-request-checks.md) | Where state may live, how an untrusted file is parsed, what is checked on a statistics request |
-| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0019: what was decided, and why |
+| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0020: what was decided, and why |
 | **Change the code** | [Contributing](CONTRIBUTING.md) | The rules, and what the build enforces |
 | | [Testing strategy](docs/01-program/TESTING-STRATEGY.md) | Which kinds of test exist and what each proves |
 | | [Local gate](docs/06-runbooks/local-gate.md), [after pushing](docs/06-runbooks/after-pushing.md) | The check a change must pass, and what its verdict means |

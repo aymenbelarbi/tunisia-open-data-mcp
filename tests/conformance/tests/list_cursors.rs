@@ -11,40 +11,12 @@
 
 mod common;
 
-use std::sync::Arc;
-
-use common::{BINARIES, Client, connect, single_portal_server};
+use common::{Client, every_program};
 use rmcp::ServiceError;
 use rmcp::model::{ErrorCode, PaginatedRequestParams, ProtocolVersion};
 
 const REVISIONS: [ProtocolVersion; 2] =
     [ProtocolVersion::V_2025_11_25, ProtocolVersion::V_2026_07_28];
-
-/// The eight programs, each connected at `version`.
-async fn programs(version: &ProtocolVersion) -> Vec<(&'static str, Client)> {
-    let mut all = Vec::new();
-    let bundle = tn_ckan_server::CkanMcpServer::new(
-        "tn-opendata-mcp",
-        Arc::new(tn_ckan_server::PortalRegistry::connect(&[]).await),
-    );
-    all.push(("tn-opendata-mcp", connect(bundle, version.clone()).await));
-    for (name, portal) in BINARIES {
-        let server = single_portal_server(name, portal);
-        all.push((name, connect(server, version.clone()).await));
-    }
-    let ins = tn_ins_client::InsMcpServer::new().expect("INS server");
-    all.push(("tn-ins-mcp", connect(ins, version.clone()).await));
-    let environment =
-        tn_html_crawl::EnvironnementMcpServer::new().expect("environment server builds");
-    all.push((
-        "tn-environnement-mcp",
-        connect(environment, version.clone()).await,
-    ));
-    let interior = tn_html_crawl::InterieurMcpServer::new().expect("interior server builds");
-    all.push(("tn-interieur-mcp", connect(interior, version.clone()).await));
-    assert_eq!(all.len(), 8);
-    all
-}
 
 fn cursor() -> Option<PaginatedRequestParams> {
     Some(PaginatedRequestParams::default().with_cursor(Some("never-issued".to_owned())))
@@ -71,7 +43,7 @@ fn declares_resources(client: &Client) -> bool {
 #[tokio::test]
 async fn tools_list_refuses_a_cursor_on_every_program() {
     for version in &REVISIONS {
-        for (name, client) in programs(version).await {
+        for (name, client) in every_program(version).await {
             let what = format!("{name} at {version}: tools/list with a cursor");
             refused(client.list_tools(cursor()).await, &what);
             let listed = client.list_tools(None).await.expect("tools/list");
@@ -85,7 +57,7 @@ async fn tools_list_refuses_a_cursor_on_every_program() {
 async fn resources_list_refuses_a_cursor_where_resources_are_declared() {
     for version in &REVISIONS {
         let mut with_resources = 0;
-        for (name, client) in programs(version).await {
+        for (name, client) in every_program(version).await {
             if !declares_resources(&client) {
                 continue;
             }
@@ -104,7 +76,7 @@ async fn resources_list_refuses_a_cursor_where_resources_are_declared() {
 async fn resources_templates_list_refuses_a_cursor_where_resources_are_declared() {
     for version in &REVISIONS {
         let mut with_resources = 0;
-        for (name, client) in programs(version).await {
+        for (name, client) in every_program(version).await {
             if !declares_resources(&client) {
                 continue;
             }

@@ -391,6 +391,7 @@ const SPECIFICATION_FEATURES: &[&str] = &[
     "logging",
     "tasks",
     "pagination",
+    "subscriptions",
     "progress",
     "cancellation",
     "sampling",

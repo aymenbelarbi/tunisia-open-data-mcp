@@ -1,32 +1,41 @@
 # The servers against the specification's text
 
-On 2026-12-22 the eight programs of version 1.2.1 were compared with the normative text of the
-MCP specification, statement by statement. This record is for a reviewer who wants to know
-where the servers follow the specification, where they do not, and why.
+On 2026-12-22 the eight programs were compared with the normative text of the MCP
+specification, statement by statement. This record is for a reviewer who wants to know where
+the servers follow the specification, where they do not, and why.
 
-**The result.** 319 statements bind a server. 148 are met, 137 do not apply to these
-servers, 24 are met in part and 10 are not met.
+The comparison was made on version 1.2.1 and left 34 statements not fully met. Version 1.3.0
+closed eleven of them the same day. It also began to take subscriptions, which made one more
+statement apply that is not met (B-82). This record describes version 1.3.0.
 
-Of the 34 that are not fully met:
+**The result.** 319 statements bind a server. 165 are met, 130 do not apply to these
+servers, 14 are met in part and 10 are not met.
 
-- **17 follow from a decision**: no OAuth (9), no HTTP sessions (5), and 3 stated
+Of the 24 that are not fully met:
+
+- **19 follow from a decision**: no OAuth (9), no HTTP sessions (5), and 5 stated
   behaviours.
-- **9 are the behaviour of the SDK** the servers are built on, for malformed input and for
-  some HTTP refusals.
-- **8 are not done.** 4 of them are at MUST level, each met in part.
+- **5 are the behaviour of the SDK** the servers are built on: malformed input over stdio,
+  one case of the `initialize` handshake, and the signal that ends a subscription.
+
+None is a gap left open: the eight that the first comparison listed as not done are closed or
+decided in version 1.3.0.
 
 Every MUST that is not met at all is on the authorization page, which the specification makes
-optional and the servers do not offer. [What is not met, or met in part](#what-is-not-met-or-met-in-part)
-has every row, with what would close it.
+optional and the servers do not offer, with one exception. B-82 asks for
+`notifications/cancelled` when a server ends a subscription, where the subscriptions page asks
+for a final result; the SDK sends the final result.
+[What is not met, or met in part](#what-is-not-met-or-met-in-part) has every row, with what
+would close it.
 
 | Level | Met | In part | Not met | Does not apply | Total |
 |---|---|---|---|---|---|
-| MUST | 71 | 18 | 3 | 50 | 142 |
-| MUST NOT | 24 | 0 | 0 | 14 | 38 |
-| SHOULD | 33 | 6 | 6 | 59 | 104 |
+| MUST | 82 | 9 | 4 | 47 | 142 |
+| MUST NOT | 25 | 0 | 0 | 13 | 38 |
+| SHOULD | 37 | 5 | 5 | 57 | 104 |
 | SHOULD NOT | 10 | 0 | 1 | 1 | 12 |
-| MAY | 10 | 0 | 0 | 13 | 23 |
-| **All** | **148** | **24** | **10** | **137** | **319** |
+| MAY | 11 | 0 | 0 | 12 | 23 |
+| **All** | **165** | **14** | **10** | **130** | **319** |
 
 ## Contents
 
@@ -38,9 +47,9 @@ has every row, with what would close it.
 
 ## What is not met, or met in part
 
-34 rows in five groups. "In part" means the statement holds on one transport or for most
+24 rows in four groups. "In part" means the statement holds on one transport or for most
 cases and fails for the case the row names. "Probed" means the behaviour was seen on the
-`tn-opendata-mcp` program of the 1.2.1 release archive on 2026-12-22.
+`tn-opendata-mcp` program of version 1.3.0 on 2026-12-22.
 
 ### No OAuth, by decision
 
@@ -70,46 +79,29 @@ Over HTTP each request stands alone: no session id, no stream to resume ([featur
 | T-30 | SHOULD | 2025-11-25 | The server SHOULD immediately send an SSE event consisting of an event ID and an empty `data` field in order to prime the client to reconnect (using that event ID as … | not met | No stream can be resumed, so no priming event and no event id is sent. | Sessions and resumable streams, which the servers do not keep |
 | T-37 | SHOULD NOT | 2025-11-25 | Disconnection SHOULD NOT be interpreted as the client cancelling its request. | not met | A closed connection cancels the call at every revision. The `2026-07-28` text requires that; the `2025-11-25` text advises against it. | Sessions and resumable streams, which the servers do not keep |
 
-### Three stated behaviours
+### Five stated behaviours
 
-Each is deliberate and has a test or a published contract behind it.
+Each is deliberate and has a test, a published contract or a decision record behind it.
 
 | # | Level | Revision | The specification says | Verdict | What the servers do | What would close it |
 |---|---|---|---|---|---|---|
 | B-32 | MUST | both | Clients and servers MUST validate schemas according to their declared or default dialect. | in part | Types, required fields, enumerations and sizes are enforced. A count above its schema maximum is not refused: it is lowered to the maximum and the answer says so. | A decision to refuse the call instead |
 | B-42 | SHOULD | both | Implementations SHOULD use reverse DNS notation (e.g., `com.example/` rather than `example.com/`). | not met | The error key is `tn-gov-data/error`, part of the published contract. `ui/` is the MCP Apps extension's own prefix. | A rename, which breaks every client that reads the key |
+| B-49 | SHOULD | 2026-07-28 | Servers SHOULD include the following `io.modelcontextprotocol/*` field in every result's `_meta`, unless specifically configured not to do so, to identify themselves … | in part | The server's name and version are in the answer to `server/discover` and in the final result of a subscription, and in no other result. The statement lets a server be configured not to send them, and these are, so that no answer grows ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). | Add it to every result |
+| B-132 | SHOULD | 2025-11-25 | Implementations SHOULD periodically issue pings to detect connection health | not met | The servers send no ping and answer one. Over stdio the end of the input and a closed output tell a program that its client is gone, and over HTTP each request stands alone ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). | A periodic ping over stdio |
 | T-16 | SHOULD | 2026-07-28 | Servers SHOULD exit promptly when their standard input is closed or reads return end-of-file. | in part | With nothing owed a program stops at once: 0.00 s measured. With requests read and not yet answered it writes their answers first. | Nothing planned. A client that will not wait ends the program with the specification's shutdown sequence: 0.00 s after `SIGTERM`, measured |
 
 ### The behaviour of the SDK
 
-The servers are built on the official Rust SDK, version 3.16.0. It answers malformed input and some HTTP refusals before any code of the servers runs.
+The servers are built on the official Rust SDK, version 3.16.0. It reads each line of standard input, negotiates the `initialize` handshake and ends a subscription before or after any code of the servers runs. The HTTP refusals it writes as plain text are rewritten at the edge since version 1.3.0.
 
 | # | Level | Revision | The specification says | Verdict | What the servers do | What would close it |
 |---|---|---|---|---|---|---|
-| B-03 | MUST | both | All messages between MCP clients and servers MUST follow the JSON-RPC 2.0 specification. | in part | Over stdio a line that is not JSON gets no answer, where JSON-RPC asks for a parse error, and the error for a message with no method carries a null id. Probed. | A change in the SDK, or a wrapper at the edge that rewrites the answer |
-| B-11 | MUST | both | Error responses MUST include the same ID as the request they correspond to (except in error cases where the ID could not be read due to a malformed request). | in part | Over stdio a message that is valid JSON and not a valid request is answered `-32600` with a null id, though its id was readable. Over HTTP the id is returned. Probed over stdio. | A change in the SDK, or a wrapper at the edge that rewrites the answer |
-| B-53 | MUST | 2026-07-28 | If the server does not implement the requested version … it MUST respond with an `UnsupportedProtocolVersionError` listing the versions it does support: | in part | `-32022` with the supported list when the request's `_meta` names the version. An unknown version in the HTTP header alone gets a 400 with a plain-text body. | A change in the SDK, or a wrapper at the edge that rewrites the answer |
-| B-74 | SHOULD | 2026-07-28 | Protocol errors (malformed JSON, invalid schema, internal server errors) SHOULD return a JSON-RPC error response with an appropriate error code and message. | in part | True over HTTP and for most faults over stdio. A line that is not JSON gets no answer over stdio. Probed. | A change in the SDK, or a wrapper at the edge that rewrites the answer |
-| T-26 | MUST | 2026-07-28 | If the body is a JSON-RPC *request*, the server MUST return either `Content-Type: application/json` (a single JSON object) or `Content-Type: text/event-stream` (an SSE … | in part | A request that is served is answered as JSON or as an event stream. Three refusals are plain text: an unknown version header, 406 and 415. | A change in the SDK, or a wrapper at the edge that rewrites the answer |
-| T-29 | MUST | 2025-11-25 | If the input is a JSON-RPC *request*, the server MUST either return `Content-Type: text/event-stream`, to initiate an SSE stream, or `Content-Type: application/json`, to … | in part | The same statement in the earlier revision: three refusals are plain text. | A change in the SDK, or a wrapper at the edge that rewrites the answer |
-| T-48 | MUST | 2026-07-28 | If the server does not implement the requested protocol version, it MUST respond with `400 Bad Request` and an `UnsupportedProtocolVersionError` listing its supported … | in part | The same statement on the transport page: `-32022` with the list from `_meta`, a plain-text 400 from the header alone. | A change in the SDK, or a wrapper at the edge that rewrites the answer |
-| T-69 | MUST | 2026-07-28 | When rejecting a request due to header validation failure, servers MUST return HTTP status `400 Bad Request` and MUST include a JSON-RPC error response using the … | in part | A missing or contradicting header gets `-32020`. A bad `MCP-Protocol-Version` value gets a plain-text 400. | A change in the SDK, or a wrapper at the edge that rewrites the answer |
-| T-94 | MUST | 2025-11-25 | If the server receives a request with an invalid or unsupported `MCP-Protocol-Version`, it MUST respond with `400 Bad Request`. | in part | Refused with 400, except an `initialize` whose header repeats the unknown version of its body: that one is negotiated down. Read from the SDK's code, not run. | A change in the SDK, or a wrapper at the edge that rewrites the answer |
-
-### Not done
-
-These are gaps of the servers themselves. None lets a request through that should be refused.
-
-| # | Level | Revision | The specification says | Verdict | What the servers do | What would close it |
-|---|---|---|---|---|---|---|
-| B-01 | MUST | 2026-07-28 | All implementations MUST support the base protocol, versioning, and the message patterns. | in part | Requests, responses and notifications work. `subscriptions/listen` is answered `-32601`: the servers have nothing to notify and do not use the SDK's hook for accepting a filter. Probed. | Answer `subscriptions/listen` as the subscriptions page describes |
-| B-49 | SHOULD | 2026-07-28 | Servers SHOULD include the following `io.modelcontextprotocol/*` field in every result's `_meta`, unless specifically configured not to do so, to identify themselves … | in part | The server's identity is in `_meta` on `server/discover` only. | Add it to every result |
-| B-132 | SHOULD | 2025-11-25 | Implementations SHOULD periodically issue pings to detect connection health | not met | The servers send no ping. Over stdio the end of the input and a closed output are what tell a program its client is gone. | A periodic ping over stdio |
-| T-21 | MUST | both | If the `Origin` header is present and invalid, servers MUST respond with HTTP 403 Forbidden. | in part | A request with a valid token and an `Origin` that is not allowed gets 403, or 429 once the token is past its rate limit. The token is checked first, so with no token or a wrong one the same request gets 401. It is refused in every case. | Check `Origin` before the token |
-| F-23 | MUST | both | Servers MUST provide structured results that conform to this schema. | in part | Checked for every tool the harness can drive with no network. The others have no recorded answer to check; no violation was seen. | A recorded answer for each of those tools |
-| F-26 | MUST | both | Servers MUST: … Rate limit tool invocations | in part | Over HTTP each caller has its own rate limit. Over stdio there is a cap on calls in flight and a pace per portal, and no limit on calls answered from the cache. | A rate limit on calls over stdio |
-| F-46 | SHOULD | both | Servers SHOULD: … Handle invalid cursors gracefully | in part | A cursor the server never issued is ignored and the whole list is returned: nothing fails, and the client is not told. Probed on `tools/list` and `resources/list`. | Refuse the cursor in the three list handlers |
-| F-47 | SHOULD | both | Invalid cursors SHOULD result in an error with code -32602 (Invalid params). | not met | No error is sent. `tools/list`, `resources/list` and `resources/templates/list` each return one page and ignore any cursor. | Refuse the cursor in the three list handlers |
+| B-03 | MUST | both | All messages between MCP clients and servers MUST follow the JSON-RPC 2.0 specification. | in part | Over stdio a line that is not JSON gets no answer, where JSON-RPC asks for a parse error, and the error for a message with no method carries no id. Probed. | A change in the SDK, or a reader in front of its stdio transport that answers such a line itself |
+| B-11 | MUST | both | Error responses MUST include the same ID as the request they correspond to (except in error cases where the ID could not be read due to a malformed request). | in part | Over stdio a message that is valid JSON and not a valid request is answered `-32600` with no id, though its id was readable. Over HTTP the id is returned. Probed over stdio. | A change in the SDK, or a reader in front of its stdio transport that answers such a line itself |
+| B-74 | SHOULD | 2026-07-28 | Protocol errors (malformed JSON, invalid schema, internal server errors) SHOULD return a JSON-RPC error response with an appropriate error code and message. | in part | True over HTTP and for most faults over stdio. A line that is not JSON gets no answer over stdio. Probed. | A change in the SDK, or a reader in front of its stdio transport that answers such a line itself |
+| B-82 | MUST | 2026-07-28 | A server MUST send `notifications/cancelled` referencing a `subscriptions/listen` request ID when it tears down that subscription stream | not met | The servers end a subscription with the final result that the subscriptions page asks for (B-80, B-81), which the SDK sends, and they send no `notifications/cancelled`. The two pages of the specification name different signals for the same event. | One signal in the specification, then the same in the SDK |
+| T-94 | MUST | 2025-11-25 | If the server receives a request with an invalid or unsupported `MCP-Protocol-Version`, it MUST respond with `400 Bad Request`. | in part | Refused with 400, except an `initialize` whose header repeats the unknown version of its body: that one is negotiated down. Read from the SDK's code, not run. | A change in the SDK. A refusal at the edge would turn away a newer client that the handshake can serve at an older revision |
 
 ## How the comparison was made
 
@@ -127,6 +119,12 @@ These are gaps of the servers themselves. None lets a request through that shoul
    request with no method, `tools/list` and `resources/list` with a cursor the server never
    issued, `subscriptions/listen`, and `ping`. Every test a row cites was checked to be
    defined in the file the row names.
+5. **Version 1.3.0.** Eleven of the 34 rows were closed by code with tests, and two were decided
+   in [ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md).
+   The servers now take `subscriptions/listen`, so the seven rows about a subscription were
+   judged again: five are met, one still does not apply, and one (B-82) is not met. One MAY row
+   (T-M03) changed because the servers now use the option. The six inputs were sent again to
+   the 1.3.0 program.
 
 The two readings were automated. No person outside this project has reviewed the table.
 
@@ -137,8 +135,8 @@ the gate.
 
 - **A statement both readings missed.** One statement can carry several keywords, so the
   keyword count (652) does not prove that every statement has a row.
-- **A test behind every row.** Of the 182 rows that are met or not fully met, 92 cite a test or the
-  official conformance suite, 82 rest on reading code and 8 on a document. Code moves: line
+- **A test behind every row.** Of the 189 rows that are met or not fully met, 105 cite a test or the
+  official conformance suite, 76 rest on reading code and 8 on a document. Code moves: line
   numbers are left out for that reason.
 - **Pages that were not read.** The schema reference, the pages for prompts and completions,
   the client features, the pages under authorization after its first, the extensions and the
@@ -148,12 +146,12 @@ the gate.
 
 ## When a statement does not apply
 
-A statement does not apply when it binds something these servers do not do. Each of the 137 rows
+A statement does not apply when it binds something these servers do not do. Each of the 130 rows
 gives its reason, and the reasons come down to three:
 
 - **The servers send no request to a client.** Rules for the side that sends a request, sends a
   ping, asks the user for input or keeps request state bind the other side here.
-- **The feature is not offered.** No subscription stream, no session, no event id and no replay,
+- **The feature is not offered.** No change to announce on a subscription, no session, no event id and no replay,
   no custom transport, no scopes, no tool parameter mirrored into an HTTP header, no extension
   of the servers' own, no logging capability.
 - **The rule is for another kind of server.** A server that speaks one revision only, an
@@ -171,9 +169,9 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 
 | # | Revision | Level | The specification says | Verdict | Reason and proof |
 |---|---|---|---|---|---|
-| B-01 | 2026-07-28 | MUST | All implementations MUST support the base protocol, versioning, and the message patterns. | in part | Requests, responses and notifications work. `subscriptions/listen` is answered `-32601`: the servers have nothing to notify and do not use the SDK's hook for accepting a filter. Probed. Proof: the Rust SDK, handler/server.rs (accepted_subscription_filter defaults to None; no override in crates/) |
+| B-01 | 2026-07-28 | MUST | All implementations MUST support the base protocol, versioning, and the message patterns. | met | Requests, responses and notifications work, and no tool ever needs input from the client. `subscriptions/listen` is acknowledged with an empty filter and closed at once with a final result, because the servers have nothing to announce (ADR-0020). Proof: `a_subscription_is_acknowledged_with_nothing_and_ends_at_once` in `tests/conformance/tests/subscriptions.rs`; `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` in `servers/tn-opendata-mcp/tests/subscriptions_http.rs` |
 | B-02 | 2025-11-25 | MUST | All implementations MUST support the base protocol and lifecycle management components. | met | initialize is answered at every earlier revision. Proof: `every_server_negotiates_down_to_the_first_revision` in `tests/conformance/tests/client_simulation.rs` |
-| B-03 | both | MUST | All messages between MCP clients and servers MUST follow the JSON-RPC 2.0 specification. | in part | Over stdio a line that is not JSON gets no answer, where JSON-RPC asks for a parse error, and the error for a message with no method carries a null id. Probed. Proof: the Rust SDK, transport/async_rw.rs |
+| B-03 | both | MUST | All messages between MCP clients and servers MUST follow the JSON-RPC 2.0 specification. | in part | Over stdio a line that is not JSON gets no answer, where JSON-RPC asks for a parse error, and the error for a message with no method carries no id. Probed. Proof: the Rust SDK, transport/async_rw.rs |
 | B-04 | 2025-11-25 | MUST | Requests MUST include a string or integer ID. | n/a | Binds the sender; these servers send no requests to clients. |
 | B-05 | 2025-11-25 | MUST NOT | Unlike base JSON-RPC, the ID MUST NOT be `null`. | n/a | Binds the sender; these servers send no requests. |
 | B-06 | 2025-11-25 | MUST NOT | The request ID MUST NOT have been previously used by the requestor within the same session. | n/a | Servers are never the requestor. |
@@ -181,7 +179,7 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 | B-08 | both | MUST | Result responses MUST include a `result` field. | met | Raw answers are read through their result member. Proof: `a_modern_call_result_carries_result_type_complete` in `crates/tn-mcp-remote/tests/wire.rs` |
 | B-09 | 2026-07-28 | MUST | The `result` MUST include a `resultType` field to indicate the type of the result. | met | resultType is filled for 2026-07-28 peers (tools/call, tools/list, discover pinned). Proof: `a_modern_list_result_carries_result_type_complete` in `crates/tn-mcp-remote/tests/wire.rs` |
 | B-10 | 2026-07-28 | MUST | The set of supported `ResultType` values MUST be created from the set defined in the core protocol and include any additional values of supported … | met | No extensions are declared; only core values are produced (complete). Proof: `crates/tn-mcp-common/src/identity.rs` into_server_info; the Rust SDK, handler/server.rs |
-| B-11 | both | MUST | Error responses MUST include the same ID as the request they correspond to (except in error cases where the ID could not be read due to a malformed … | in part | Over stdio a message that is valid JSON and not a valid request is answered `-32600` with a null id, though its id was readable. Over HTTP the id is returned. Probed over stdio. Proof: the Rust SDK, transport/async_rw.rs (PendingErrorResponse::Queue(None)) |
+| B-11 | both | MUST | Error responses MUST include the same ID as the request they correspond to (except in error cases where the ID could not be read due to a malformed … | in part | Over stdio a message that is valid JSON and not a valid request is answered `-32600` with no id, though its id was readable. Over HTTP the id is returned. Probed over stdio. Proof: the Rust SDK, transport/async_rw.rs (PendingErrorResponse::Queue(None)) |
 | B-12 | both | MUST | Error responses MUST include an `error` field with a `code` and `message`. | met | Errors are built from ErrorData, which has both. Proof: `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` in `crates/tn-mcp-remote/tests/wire.rs` |
 | B-13 | both | MUST | Error codes MUST be integers. | met | ErrorCode is an i32. Proof: the Rust SDK, model.rs |
 | B-14 | 2026-07-28 | MUST NOT | New codes MUST NOT be allocated in this sub-range, and new implementations SHOULD NOT use codes from this sub-range at all. | met | No new code is allocated; the only one in -32000..-32019 is -32002, sent to 2025-11-25 and earlier peers as those revisions define it. Proof: `crates/tn-ckan-server/src/widget.rs` not_found; the Rust SDK, handler/server.rs |
@@ -219,9 +217,9 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 | B-46 | 2026-07-28 | MUST NOT | A server MUST NOT rely on capabilities the client has not declared. | met | Results are identical whatever the client declares, and no request is sent to it. Proof: `a_client_declaring_every_capability_gets_the_same_results_and_no_request` in `tests/conformance/tests/client_capabilities.rs` |
 | B-47 | 2026-07-28 | MUST | If processing a request requires a capability the client did not include in `io.modelcontextprotocol/clientCapabilities`, the server MUST return a … | n/a | No request needs a client capability. |
 | B-48 | 2026-07-28 | MUST | On HTTP, the response status MUST be `400 Bad Request`. (for MissingRequiredClientCapabilityError) | n/a | That error is never needed. |
-| B-49 | 2026-07-28 | SHOULD | Servers SHOULD include the following `io.modelcontextprotocol/*` field in every result's `_meta`, unless specifically configured not to do so, to … | in part | The server's identity is in `_meta` on `server/discover` only. Proof: [COMPATIBILITY.md](../01-program/COMPATIBILITY.md), Wire behaviour pinned over raw HTTP; `discover_names_the_server_in_result_meta_and_lists_the_revisions` in `crates/tn-mcp-remote/tests/wire.rs` |
+| B-49 | 2026-07-28 | SHOULD | Servers SHOULD include the following `io.modelcontextprotocol/*` field in every result's `_meta`, unless specifically configured not to do so, to … | in part | The server's name and version are in the answer to `server/discover` and in the final result of a subscription, and in no other result. The statement lets a server be configured not to send them, and these are, so that no answer grows ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). Proof: [COMPATIBILITY.md](../01-program/COMPATIBILITY.md), Wire behaviour pinned over raw HTTP; `discover_names_the_server_in_result_meta_and_lists_the_revisions` in `crates/tn-mcp-remote/tests/wire.rs` |
 | B-50 | 2026-07-28 | SHOULD NOT | Implementations SHOULD NOT use them to change the behavior of the client or server, and SHOULD NOT rely on them for security decisions. | met | No server code reads clientInfo or peer info. Proof: grep for client_info\|peer_info in crates/*/src returns nothing |
-| B-51 | 2026-07-28 | MUST | On notifications delivered via a `subscriptions/listen` stream, the server MUST include `io.modelcontextprotocol/subscriptionId` in `_meta` … | n/a | No subscription stream is ever opened. |
+| B-51 | 2026-07-28 | MUST | On notifications delivered via a `subscriptions/listen` stream, the server MUST include `io.modelcontextprotocol/subscriptionId` in `_meta` … | met | The only notification a subscription carries is its acknowledgment, and it has the subscription id in `_meta`. So does the final result. Proof: `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` in `servers/tn-opendata-mcp/tests/subscriptions_http.rs` |
 | B-52 | 2026-07-28 | MUST | When present, their values MUST follow W3C Trace Context and W3C Baggage formats respectively. | n/a | Servers set and propagate no traceparent, tracestate or baggage. |
 
 ### `basic/versioning`
@@ -230,7 +228,7 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 
 | # | Revision | Level | The specification says | Verdict | Reason and proof |
 |---|---|---|---|---|---|
-| B-53 | 2026-07-28 | MUST | If the server does not implement the requested version … it MUST respond with an `UnsupportedProtocolVersionError` listing the versions it does … | in part | `-32022` with the supported list when the request's `_meta` names the version. An unknown version in the HTTP header alone gets a 400 with a plain-text body. Proof: `an_unsupported_version_is_32022_with_the_supported_list_and_status_400` in `crates/tn-mcp-remote/tests/wire.rs`; `an_unsupported_version_in_the_header_alone_is_a_400_without_a_json_rpc_body` in `crates/tn-mcp-remote/tests/wire.rs` |
+| B-53 | 2026-07-28 | MUST | If the server does not implement the requested version … it MUST respond with an `UnsupportedProtocolVersionError` listing the versions it does … | met | `-32022` with the supported list, whether the version is named in the request's `_meta` or in the HTTP header alone. Proof: `an_unsupported_version_is_32022_with_the_supported_list_and_status_400` in `crates/tn-mcp-remote/tests/wire.rs`; `an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_names_it` in `crates/tn-mcp-remote/tests/wire.rs` |
 | B-54 | 2026-07-28 | MUST | Servers MUST implement `server/discover`. | met | Implemented by all programs. Proof: `a_modern_client_is_told_the_surface_is_cacheable` in `tests/conformance/tests/client_simulation.rs` |
 | B-55 | 2026-07-28 | MUST | Extension identifiers MUST follow the `_meta` key naming rules, with a mandatory prefix. | n/a | No extensions are declared. |
 | B-56 | 2026-07-28 | MUST | If one party supports an extension but the other does not, the supporting party MUST either revert to core protocol behavior or reject the request … | met | The servers do support one extension, MCP Apps (table preview). A client without it gets the same text and JSON and can ignore the page, so behaviour reverts to core. Proof: `a_client_declaring_every_capability_gets_the_same_results_and_no_request` in `tests/conformance/tests/client_capabilities.rs` |
@@ -276,10 +274,10 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 
 | # | Revision | Level | The specification says | Verdict | Reason and proof |
 |---|---|---|---|---|---|
-| B-78 | 2026-07-28 | MUST NOT | The server MUST NOT send notification types the client has not explicitly requested. | n/a | subscriptions/listen is not offered; no change notification is ever sent. |
-| B-79 | 2026-07-28 | MUST | The server MUST send `notifications/subscriptions/acknowledged` as the first message carrying the subscription's ID in `_meta` … and MUST NOT send … | n/a | No subscription is ever opened. |
-| B-80 | 2026-07-28 | SHOULD | The server tears it down (e.g., during shutdown) — it SHOULD send a successful `subscriptions/listen` response to signal a graceful end … | n/a | No subscription is ever opened. |
-| B-81 | 2026-07-28 | SHOULD | When the server ends a subscription on its own initiative (for example, during shutdown), it SHOULD respond to the original `subscriptions/listen` … | n/a | No subscription is ever opened. |
+| B-78 | 2026-07-28 | MUST NOT | The server MUST NOT send notification types the client has not explicitly requested. | met | The acknowledged filter is empty whatever was asked for, and nothing follows the acknowledgment but the end of the subscription. Proof: `a_subscription_is_acknowledged_with_nothing_and_ends_at_once` in `tests/conformance/tests/subscriptions.rs` |
+| B-79 | 2026-07-28 | MUST | The server MUST send `notifications/subscriptions/acknowledged` as the first message carrying the subscription's ID in `_meta` … and MUST NOT send … | met | The acknowledgment is the first message on the stream and carries the subscription id. The SDK sends it before any code of the servers runs. Proof: `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` in `servers/tn-opendata-mcp/tests/subscriptions_http.rs` |
+| B-80 | 2026-07-28 | SHOULD | The server tears it down (e.g., during shutdown) — it SHOULD send a successful `subscriptions/listen` response to signal a graceful end … | met | The server ends every subscription itself, at once, with a successful response, and the stream then closes. Proof: `a_subscription_is_acknowledged_with_nothing_and_ends_at_once` in `tests/conformance/tests/subscriptions.rs`; `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` in `servers/tn-opendata-mcp/tests/subscriptions_http.rs` |
+| B-81 | 2026-07-28 | SHOULD | When the server ends a subscription on its own initiative (for example, during shutdown), it SHOULD respond to the original `subscriptions/listen` … | met | The final result has `resultType` `complete` and the subscription id, and it comes before the stream closes. Proof: `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` in `servers/tn-opendata-mcp/tests/subscriptions_http.rs` |
 
 ### `basic/patterns/cancellation`
 
@@ -287,7 +285,7 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 
 | # | Revision | Level | The specification says | Verdict | Reason and proof |
 |---|---|---|---|---|---|
-| B-82 | 2026-07-28 | MUST | A server MUST send `notifications/cancelled` referencing a `subscriptions/listen` request ID when it tears down that subscription stream | n/a | No subscription stream exists. |
+| B-82 | 2026-07-28 | MUST | A server MUST send `notifications/cancelled` referencing a `subscriptions/listen` request ID when it tears down that subscription stream | not met | The servers end a subscription with the final result that the subscriptions page asks for (B-80, B-81), which the SDK sends, and they send no `notifications/cancelled`. The two pages of the specification name different signals for the same event. Proof: `a_subscription_is_acknowledged_with_nothing_and_ends_at_once` in `tests/conformance/tests/subscriptions.rs` |
 | B-83 | 2026-07-28 | MUST NOT | Servers MUST NOT send `notifications/cancelled` for any other purpose. | met | No server code sends it; the SDK sends it only for requests of its own, and there are none. Proof: grep for notify_cancelled in crates/*/src returns nothing; the Rust SDK, service.rs |
 | B-84 | 2026-07-28 | MUST | The server MUST treat a client disconnect as cancellation of that request. | met | Closing the connection drops the running call. Proof: `closing_the_connection_cancels_a_call_that_has_not_answered` in `crates/tn-mcp-remote/tests/wire.rs` |
 | B-85 | both | SHOULD | Implementations SHOULD establish timeouts for all sent requests, to prevent hung connections and resource exhaustion. | n/a | Servers send no MCP requests. |
@@ -393,7 +391,7 @@ Specification page: [2025-11-25](https://modelcontextprotocol.io/specification/2
 | # | Revision | Level | The specification says | Verdict | Reason and proof |
 |---|---|---|---|---|---|
 | B-131 | 2025-11-25 | MUST | The receiver MUST respond promptly with an empty response: | met | ping is answered with {}. Proof: `every_method_of_a_declined_feature_is_method_not_found` in `tests/conformance/tests/client_capabilities.rs` |
-| B-132 | 2025-11-25 | SHOULD | Implementations SHOULD periodically issue pings to detect connection health | not met | The servers send no ping. Over stdio the end of the input and a closed output are what tell a program its client is gone. Proof: no ping call in crates/*/src or servers/*/src |
+| B-132 | 2025-11-25 | SHOULD | Implementations SHOULD periodically issue pings to detect connection health | not met | The servers send no ping and answer one. Over stdio the end of the input and a closed output tell a program that its client is gone, and over HTTP each request stands alone ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). Proof: no ping call in crates/*/src or servers/*/src |
 | B-133 | 2025-11-25 | SHOULD | The frequency of pings SHOULD be configurable | n/a | No pings are sent. |
 | B-134 | 2025-11-25 | SHOULD | Timeouts SHOULD be appropriate for the network environment | n/a | No pings are sent. |
 | B-135 | 2025-11-25 | SHOULD | Excessive pinging SHOULD be avoided to reduce network overhead | met | No pings are sent. Proof: no ping call in crates/*/src |
@@ -412,7 +410,7 @@ Specification page: [2025-11-25](https://modelcontextprotocol.io/specification/2
 | T-19 | 2025-11-25 | MUST | The server MUST provide a single HTTP endpoint path (hereafter referred to as the MCP endpoint) that supports both POST and GET methods. | met | /mcp takes POST; GET is answered 405, which the GET rules of the same page allow. Proof: `get_and_delete_on_the_endpoint_are_405` in `crates/tn-mcp-remote/tests/wire.rs` |
 | T-27 | 2025-11-25 | MUST | If the server accepts the input, the server MUST return HTTP status code 202 Accepted with no body. | met | Accepted notifications get 202. A posted response is never accepted (the server sends no requests); it is refused with 400. Proof: the Rust SDK, tower.rs |
 | T-28 | 2025-11-25 | MUST | If the server cannot accept the input, it MUST return an HTTP error status code (e.g., 400 Bad Request). | met | A posted JSON-RPC response gets 400; other refusals are 4xx. No repo test posts one. Proof: the Rust SDK, tower.rs invalid_request_jsonrpc_response (400), used at :2600 |
-| T-29 | 2025-11-25 | MUST | If the input is a JSON-RPC *request*, the server MUST either return Content-Type: text/event-stream, to initiate an SSE stream, or Content-Type … | in part | The same statement in the earlier revision: three refusals are plain text. Proof: `an_unsupported_version_in_the_header_alone_is_a_400_without_a_json_rpc_body` in `crates/tn-mcp-remote/tests/wire.rs` |
+| T-29 | 2025-11-25 | MUST | If the input is a JSON-RPC *request*, the server MUST either return Content-Type: text/event-stream, to initiate an SSE stream, or Content-Type … | met | The same statement in the earlier revision: a served request is answered as JSON or as an event stream, and no refusal is plain text. Proof: `an_accept_header_without_the_event_stream_is_a_406_json_rpc_error` in `crates/tn-mcp-remote/tests/wire.rs`; `a_body_that_is_not_declared_json_is_a_415_json_rpc_error` in `crates/tn-mcp-remote/tests/wire.rs` |
 | T-30 | 2025-11-25 | SHOULD | The server SHOULD immediately send an SSE event consisting of an event ID and an empty `data` field in order to prime the client to reconnect (using … | not met | No stream can be resumed, so no priming event and no event id is sent. Proof: the Rust SDK, tower.rs stateless_sse_response |
 | T-31 | 2025-11-25 | MAY | …the server MAY close the *connection* (without terminating the *SSE stream*) at any time in order to avoid holding a long-lived connection. | n/a | No event ids are sent, so the server does not close and resume. |
 | T-32 | 2025-11-25 | SHOULD | If the server does close the *connection* prior to terminating the *SSE stream*, it SHOULD send an SSE event with a standard `retry` field before … | n/a | The server never closes a connection before ending its stream. |
@@ -480,12 +478,12 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 |---|---|---|---|---|---|
 | T-18 | 2026-07-28 | MUST | The server MUST provide a single HTTP endpoint path (hereafter referred to as the MCP endpoint) that supports POST. | met | One /mcp endpoint; other paths are 404 except the two probes. Proof: `a_call_is_served_without_any_earlier_request` in `crates/tn-mcp-remote/tests/wire.rs` |
 | T-20 | both | MUST | Servers MUST validate the `Origin` header on all incoming connections to prevent DNS rebinding attacks | met | Checked on /mcp even with an empty list; own loopback origin allowed (ADR-0019). The /healthz and /readyz probes are not checked. Proof: `an_origin_nobody_listed_is_refused_with_403` in `crates/tn-mcp-remote/tests/edge.rs` |
-| T-21 | both | MUST | If the `Origin` header is present and invalid, servers MUST respond with HTTP 403 Forbidden. | in part | A request with a valid token and an `Origin` that is not allowed gets 403, or 429 once the token is past its rate limit. The token is checked first, so with no token or a wrong one the same request gets 401. It is refused in every case. Proof: `crates/tn-mcp-remote/src/serve.rs` route(): authenticator and limits run before edge.mcp.call |
+| T-21 | both | MUST | If the `Origin` header is present and invalid, servers MUST respond with HTTP 403 Forbidden. | met | A repeated `Origin`, or one the allowlist does not hold, is refused with 403 before the token is read, so the answer is the same with a valid token, a wrong one or none. A request from the server's own loopback address is the exception (ADR-0019). Proof: `a_disallowed_origin_is_403_whatever_the_token_and_charges_no_rate_limit` in `crates/tn-mcp-remote/tests/edge.rs`; `a_repeated_origin_is_403_without_a_token` in `crates/tn-mcp-remote/tests/edge.rs` |
 | T-22 | both | SHOULD | When running locally, servers SHOULD bind only to localhost (127.0.0.1) rather than all network interfaces (0.0.0.0). | met | Default bind is 127.0.0.1:8080; the Dockerfile sets 0.0.0.0 for container use. Proof: `the_default_bind_is_loopback` in `crates/tn-mcp-remote/src/config.rs` |
 | T-23 | both | SHOULD | Servers SHOULD implement proper authentication for all connections. | met | Bearer token required on /mcp; probes answer status only without one. Proof: `an_unauthenticated_request_never_reaches_the_tool_surface` in `crates/tn-mcp-remote/tests/edge.rs` |
 | T-24 | 2026-07-28 | MUST | If the server accepts it, the server MUST return HTTP status code `202 Accepted` with no body. | met | The stateless path answers an accepted notification with an empty 202. No repo test asserts it. Proof: the Rust SDK, tower.rs |
 | T-25 | 2026-07-28 | MUST | If the server cannot accept it, it MUST return an HTTP error status code (e.g., `400 Bad Request`). | met | Bad headers, type, token or body give 4xx. No test sends a refused notification. Proof: the Rust SDK, tower.rs (version header check for notifications); `crates/tn-mcp-remote/src/serve.rs` route() |
-| T-26 | 2026-07-28 | MUST | If the body is a JSON-RPC *request*, the server MUST return either Content-Type: application/json (a single JSON object) or Content-Type … | in part | A request that is served is answered as JSON or as an event stream. Three refusals are plain text: an unknown version header, 406 and 415. Proof: `an_unsupported_version_in_the_header_alone_is_a_400_without_a_json_rpc_body` in `crates/tn-mcp-remote/tests/wire.rs` |
+| T-26 | 2026-07-28 | MUST | If the body is a JSON-RPC *request*, the server MUST return either Content-Type: application/json (a single JSON object) or Content-Type … | met | A request that is served is answered as JSON or as an event stream. A refusal the SDK writes as plain text (an unknown version header, 405, 406, 415, a disallowed `Host`) leaves the edge as a JSON-RPC error with `Content-Type: application/json`. Proof: `an_accept_header_without_the_event_stream_is_a_406_json_rpc_error` in `crates/tn-mcp-remote/tests/wire.rs`; `a_body_that_is_not_declared_json_is_a_415_json_rpc_error` in `crates/tn-mcp-remote/tests/wire.rs`; `an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_names_it` in `crates/tn-mcp-remote/tests/wire.rs` |
 | T-39 | 2026-07-28 | MAY | The server MAY send JSON-RPC *notifications* — for example, `notifications/progress` or `notifications/message` — before the final response. | met | Used for progress only; no log messages. Proof: `a_long_call_reports_progress_before_its_result` in `tests/conformance/tests/instrumentation.rs` |
 | T-40 | 2026-07-28 | MUST | These notifications MUST relate to the originating client request. | met | Progress carries the request token and travels on that request's stream. Proof: `a_long_call_reports_progress_before_its_result` in `tests/conformance/tests/instrumentation.rs` |
 | T-41 | 2026-07-28 | MUST NOT | The server MUST NOT send independent JSON-RPC *requests* on this stream. | met | The servers send no server-to-client requests. Proof: `the_capability_register_matches_what_is_declared_and_called` in `tests/conformance/tests/protocol.rs` |
@@ -495,7 +493,7 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 | T-45 | 2026-07-28 | SHOULD | The server SHOULD stop work on the cancelled request as soon as practical and MUST NOT send any further messages for it. | met | SHOULD half: the running call is cancelled. Proof: `closing_the_connection_cancels_a_call_that_has_not_answered` in `crates/tn-mcp-remote/tests/wire.rs` |
 | T-46 | 2026-07-28 | MUST NOT | The server SHOULD stop work on the cancelled request as soon as practical and MUST NOT send any further messages for it. | met | MUST NOT half: the connection is closed and no other stream exists. Proof: the Rust SDK, tower.rs CancelOnDisconnect |
 | T-47 | 2026-07-28 | MUST | If the values do not match, the server MUST reject the request with `400 Bad Request` and a `HeaderMismatch` JSON-RPC error | met | 400 and -32020. Proof: `a_version_header_that_contradicts_the_body_is_32020_with_status_400` in `crates/tn-mcp-remote/tests/wire.rs` |
-| T-48 | 2026-07-28 | MUST | If the server does not implement the requested protocol version, it MUST respond with `400 Bad Request` and an `UnsupportedProtocolVersionError` … | in part | The same statement on the transport page: `-32022` with the list from `_meta`, a plain-text 400 from the header alone. Proof: `an_unsupported_version_is_32022_with_the_supported_list_and_status_400` in `crates/tn-mcp-remote/tests/wire.rs`; `an_unsupported_version_in_the_header_alone_is_a_400_without_a_json_rpc_body` in `crates/tn-mcp-remote/tests/wire.rs` |
+| T-48 | 2026-07-28 | MUST | If the server does not implement the requested protocol version, it MUST respond with `400 Bad Request` and an `UnsupportedProtocolVersionError` … | met | `-32022` with the supported list and status 400, whether the version is named in `_meta` or in the HTTP header alone. Proof: `an_unsupported_version_is_32022_with_the_supported_list_and_status_400` in `crates/tn-mcp-remote/tests/wire.rs`; `an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_names_it` in `crates/tn-mcp-remote/tests/wire.rs` |
 | T-49 | 2026-07-28 | MUST | If the server does not implement the requested RPC method, it MUST respond with 404 Not Found and a JSON-RPC error with code -32601 (Method not … | met | Modern requests get 404 with -32601; legacy ones keep 200 per their revision. Proof: `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` in `crates/tn-mcp-remote/tests/wire.rs` |
 | T-50 | 2026-07-28 | MAY | A server that supports clients implementing protocol versions earlier than `2025-06-18` MAY treat a request that omits the header as protocol version … | met | Used: older revisions are served and a missing header is read as 2025-03-26. Proof: the Rust SDK, tower.rs |
 | T-51 | 2026-07-28 | MUST | A server that does not support such clients MUST reject a request without the header per Server Validation. | n/a | The servers do support pre-2025-06-18 clients (2024-11-05, 2025-03-26). |
@@ -516,7 +514,7 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 | T-66 | 2026-07-28 | MUST | Clients and servers MUST use case-insensitive comparisons for header names. | met | Headers live in http::HeaderMap, which ignores case; values are compared case-sensitively. Proof: `crates/tn-mcp-remote/src/serve.rs` route(); the Rust SDK, mcp_headers.rs header_str |
 | T-67 | 2026-07-28 | MUST | Servers that process the request body MUST reject requests where the values specified in the headers do not match the corresponding values in the … | met | Enforced for 2026-07-28 requests. Older-revision requests are not checked for Mcp-Method outside initialize (not defined there). Proof: `a_method_header_that_contradicts_the_body_is_32020_with_status_400` in `crates/tn-mcp-remote/tests/wire.rs` |
 | T-68 | 2026-07-28 | SHOULD | When validating integer parameter values, servers SHOULD compare the header value and the body value numerically rather than as strings | n/a | No Mcp-Param integer parameters (the SDK would compare numerically). |
-| T-69 | 2026-07-28 | MUST | When rejecting a request due to header validation failure, servers MUST return HTTP status `400 Bad Request` and MUST include a JSON-RPC error … | in part | A missing or contradicting header gets `-32020`. A bad `MCP-Protocol-Version` value gets a plain-text 400. Proof: the Rust SDK, tower.rs validate_protocol_version_header |
+| T-69 | 2026-07-28 | MUST | When rejecting a request due to header validation failure, servers MUST return HTTP status `400 Bad Request` and MUST include a JSON-RPC error … | met | A missing or contradicting header gets `-32020` with status 400, and so does an `MCP-Protocol-Version` value that is not text. A version the server does not speak gets the more specific `-32022`, also with 400. Proof: `a_modern_request_without_the_method_header_is_32020_with_status_400` in `crates/tn-mcp-remote/tests/wire.rs`; `a_version_header_that_contradicts_the_body_is_32020_with_status_400` in `crates/tn-mcp-remote/tests/wire.rs`; `a_version_header_that_is_not_text_is_32020_with_status_400` in `crates/tn-mcp-remote/tests/wire.rs` |
 | T-70 | 2026-07-28 | MUST | For headers that permit the Base64 sentinel encoding (`Mcp-Name` and `Mcp-Param-{Name}`), servers MUST decode encoded values before comparing them to … | met | Same the SDK decode step; untested in the repo. Proof: the Rust SDK, transport/common/mcp_headers.rs validate_request_headers |
 | T-71 | 2026-07-28 | SHOULD | HTTP GET or DELETE to the MCP endpoint: respond with `405 Method Not Allowed`. | n/a | Binds servers supporting only this revision; these serve older ones too. Behaviour matches anyway: both are 405. Proof: `get_and_delete_on_the_endpoint_are_405` in `crates/tn-mcp-remote/tests/wire.rs` |
 | T-72 | 2026-07-28 | SHOULD | An `Mcp-Session-Id` header on a request: ignore it, and do not mint or echo session IDs. | n/a | Binds single-revision servers. Behaviour matches anyway: ignored, never minted. Proof: `a_session_id_the_client_supplies_is_ignored` in `crates/tn-mcp-remote/tests/wire.rs` |
@@ -525,7 +523,7 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 | T-75 | 2026-07-28 | SHOULD | existing implementations SHOULD migrate to Streamable HTTP | met | Streamable HTTP is the only HTTP transport. Proof: `crates/tn-mcp-remote/src/serve.rs` |
 | T-M01 | 2026-07-28 | MAY | MCP servers MAY designate specific tool parameters to be mirrored into HTTP headers using an `x-mcp-header` extension property in the parameter's … | n/a | Option not used: no tool schema carries x-mcp-header. Proof: `tests/conformance/golden` (no x-mcp-header in the recorded tool schemas, or anywhere under crates/ and servers/) |
 | T-M02 | 2026-07-28 | MUST | Intermediate servers that do not recognize an `Mcp-Param-{Name}` header MUST forward it and otherwise ignore it, as required by the HTTP Semantics … | n/a | Binds intermediaries; these programs are origin servers and forward no client headers to portals. |
-| T-M03 | both | MAY | The HTTP response body MAY comprise a JSON-RPC *error response* that has no `id`. | n/a | Option not used for the Origin 403: The SDK answers plain text, and the repeated-Origin 403 is a JSON object that is not JSON-RPC. Proof: the Rust SDK, transport/streamable_http_server/tower.rs forbidden_response; `crates/tn-mcp-remote/src/serve.rs` route() |
+| T-M03 | both | MAY | The HTTP response body MAY comprise a JSON-RPC *error response* that has no `id`. | met | Used. An `Origin` that the allowlist refuses gets a JSON-RPC error whose id is null. A repeated `Origin` keeps its own JSON body, which is not JSON-RPC. Proof: `a_disallowed_origin_is_403_whatever_the_token_and_charges_no_rate_limit` in `crates/tn-mcp-remote/tests/edge.rs` |
 
 ### `basic/authorization/index`
 
@@ -589,10 +587,10 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 | F-20 | 2026-07-28 | SHOULD NOT | Server developers SHOULD NOT mark sensitive parameters (passwords, API keys, tokens, PII) with `x-mcp-header`, as header values are visible to … | n/a | No parameter is marked with x-mcp-header. |
 | F-21 | both | SHOULD | Servers that use embedded resources SHOULD implement the `resources` capability: | n/a | No tool returns embedded resources. |
 | F-22 | both | SHOULD | For backwards compatibility, a tool that returns structured content SHOULD also return the serialized JSON in a TextContent block. | met | Every tool returns Json&lt;T>, which the SDK turns into structuredContent plus a text block holding the same JSON. Proof: the Rust SDK, model.rs CallToolResult::structured; the Rust SDK, handler/server/wrapper/json.rs; Result&lt;Json&lt;..>> handlers in the four server files |
-| F-23 | both | MUST | Servers MUST provide structured results that conform to this schema. | in part | Checked for every tool the harness can drive with no network. The others have no recorded answer to check; no violation was seen. Proof: `every_structured_result_validates_against_its_output_schema` in `tests/conformance/tests/perf_harness/output_schema.rs`; [PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md) 'Tools the harness cannot drive' |
+| F-23 | both | MUST | Servers MUST provide structured results that conform to this schema. | met | Every served tool has a structured result checked against the output schema that the same connection lists, through the real handler. A guard fails when a served tool has no such check. Proof: `every_structured_result_validates_against_its_output_schema` in `tests/conformance/tests/perf_harness/output_schema.rs`; `the_tools_without_a_recording_return_results_that_match_their_output_schema` in `tests/conformance/tests/perf_harness/output_schema_rest.rs`; `every_served_tool_has_a_structured_result_checked_against_its_schema` in `tests/conformance/tests/perf_harness/output_schema_rest.rs` |
 | F-24 | both | MUST | Servers MUST: Validate all tool inputs | met | Unknown arguments, sizes, ranges and types are refused or clamped before the tool runs. Proof: `an_argument_the_tool_does_not_take_is_refused_by_name` in `tests/conformance/tests/client_simulation.rs`; `only_a_count_is_clamped_and_every_other_bound_refuses` in `crates/tn-mcp-common/src/instrument.rs` |
 | F-25 | both | MUST | Servers MUST: … Implement proper access controls | met | HTTP needs a bearer token and passes Origin checks; tools only read public data; stdio is a local process. Proof: `a_wrong_token_is_refused_exactly_like_a_missing_one` in `crates/tn-mcp-remote/tests/edge.rs`; `no_code_in_this_family_can_write_to_a_portal` in `tests/conformance/tests/read_only.rs` |
-| F-26 | both | MUST | Servers MUST: … Rate limit tool invocations | in part | Over HTTP each caller has its own rate limit. Over stdio there is a cap on calls in flight and a pace per portal, and no limit on calls answered from the cache. Proof: `crates/tn-mcp-remote/src/limits.rs` a_caller_over_its_own_rate_is_refused_by_its_own_bucket_and_counted; `crates/tn-mcp-common/src/admission.rs`; `crates/tn-http/src/client.rs` |
+| F-26 | both | MUST | Servers MUST: … Rate limit tool invocations | met | Over HTTP each caller has its own rate limit. Over stdio tool calls pass a token bucket, 100 at once and then 50 a second unless set otherwise, and a call past it is refused before the tool runs (ADR-0020). Proof: `a_caller_over_its_own_rate_is_refused_by_its_own_bucket_and_counted` in `crates/tn-mcp-remote/src/limits.rs`; `the_burst_is_served_the_next_call_is_refused_and_tokens_come_back_at_the_rate` in `crates/tn-mcp-common/src/admission.rs`; `over_stdio_a_call_over_the_rate_is_refused_like_one_over_the_cap` in `servers/tn-opendata-mcp/tests/call_rate.rs` |
 | F-27 | both | MUST | Servers MUST: … Sanitize tool outputs | met | Portal text is cleaned in tools and errors, and dispatch scrubs hidden characters from every result. Proof: `every_tool_that_returns_portal_text_cleans_it` in `tests/conformance/tests/sanitisation.rs`; `every_string_and_key_is_scrubbed` in `crates/tn-mcp-common/src/backstop.rs` |
 
 ### `server/resources`
@@ -626,8 +624,8 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 | # | Revision | Level | The specification says | Verdict | Reason and proof |
 |---|---|---|---|---|---|
 | F-45 | both | SHOULD | Servers SHOULD: Provide stable cursors | n/a | Every list is one page and no cursor is ever issued. Proof: `a_tool_list_is_complete_and_public_for_five_minutes` in `crates/tn-mcp-common/src/surface.rs` |
-| F-46 | both | SHOULD | Servers SHOULD: … Handle invalid cursors gracefully | in part | A cursor the server never issued is ignored and the whole list is returned: nothing fails, and the client is not told. Probed on `tools/list` and `resources/list`. Proof: `crates/tn-ckan-server/src/server.rs` (_request unused), same in ins, interieur, environnement servers |
-| F-47 | both | SHOULD | Invalid cursors SHOULD result in an error with code -32602 (Invalid params). | not met | No error is sent. `tools/list`, `resources/list` and `resources/templates/list` each return one page and ignore any cursor. Proof: `crates/tn-ckan-server/src/server.rs`; `crates/tn-ins-client/src/server.rs`; the Rust SDK, handler/server/common.rs (used only by router.rs) |
+| F-46 | both | SHOULD | Servers SHOULD: … Handle invalid cursors gracefully | met | A cursor the server never issued is refused with `-32602`, and a request with no cursor is answered as before. Every list is one page and no cursor is ever issued. Proof: `tools_list_refuses_a_cursor_on_every_program` in `tests/conformance/tests/list_cursors.rs`; `resources_list_refuses_a_cursor_where_resources_are_declared` in `tests/conformance/tests/list_cursors.rs` |
+| F-47 | both | SHOULD | Invalid cursors SHOULD result in an error with code -32602 (Invalid params). | met | `tools/list`, `resources/list` and `resources/templates/list` answer `-32602` to any cursor, on every program that serves them and on both revisions tested. Proof: `tools_list_refuses_a_cursor_on_every_program` in `tests/conformance/tests/list_cursors.rs`; `resources_list_refuses_a_cursor_where_resources_are_declared` in `tests/conformance/tests/list_cursors.rs`; `resources_templates_list_refuses_a_cursor_where_resources_are_declared` in `tests/conformance/tests/list_cursors.rs` |
 
 ### `server/utilities/logging`
 
@@ -638,7 +636,7 @@ Specification page: [2026-07-28](https://modelcontextprotocol.io/specification/2
 | F-48 | 2026-07-28 | SHOULD NOT | New implementations SHOULD NOT adopt it; existing implementations SHOULD migrate to logging to `stderr` for stdio transports, or to OpenTelemetry for … | met | Logging capability is not adopted; logs go to stderr and only protocol goes to stdout. Proof: `nothing_but_the_protocol_writes_to_standard_output` in `tests/conformance/tests/stdio_hygiene.rs`; `every_method_of_a_declined_feature_is_method_not_found` in `tests/conformance/tests/client_capabilities.rs` |
 | F-49 | both | MUST | Servers that emit log message notifications MUST declare the `logging` capability: | n/a | No server emits notifications/message (no call in crates/ or servers/). Proof: grep notify_logging/LoggingMessageNotification in crates/*/src servers/*/src: no match |
 | F-50 | 2026-07-28 | MUST NOT | The server MUST NOT emit `notifications/message` for a request that does not include this field. | met | No shipped code sends notifications/message at all; the only server notification sent is progress. Proof: `crates/tn-mcp-common/src/progress.rs` (notify_progress is the only peer notification in crates/*/src); `tests/conformance/tests/official_conformance.rs` (fixture call of test_logging_tool) |
-| F-51 | 2026-07-28 | MUST NOT | `notifications/message` is request-scoped: the server MUST NOT deliver it on a `subscriptions/listen` stream or on any stream other than the one … | n/a | No log messages are emitted and no subscription stream is implemented. |
+| F-51 | 2026-07-28 | MUST NOT | `notifications/message` is request-scoped: the server MUST NOT deliver it on a `subscriptions/listen` stream or on any stream other than the one … | n/a | No log message is emitted, on any stream. |
 | F-52 | 2026-07-28 | SHOULD | If the `io.modelcontextprotocol/logLevel` value carried in a request's `_meta` is not a recognized log level, the server SHOULD reject that request … | n/a | Logging is not declared. Note: an unknown level is silently ignored by the SDK, not rejected with -32602. Proof: the Rust SDK, model/meta.rs log_level (decode failure gives None) |
 | F-53 | 2025-11-25 | SHOULD | Servers SHOULD return standard JSON-RPC errors for common failure cases: Invalid log level: `-32602` (Invalid params); Configuration errors: `-32603` … | n/a | Logging is not declared; logging/setLevel answers -32601. Proof: `every_method_of_a_declined_feature_is_method_not_found` in `tests/conformance/tests/client_capabilities.rs` |
 | F-54 | both | SHOULD | Servers SHOULD: Rate limit log messages; Include relevant context in data field; Use consistent logger names; Remove sensitive information | n/a | No MCP log messages are sent to clients. |

@@ -995,13 +995,26 @@ curated and static.
 
 What is not proven against the MCP specification (revision `2026-07-28`) is listed in
 [STANDARDS.md](STANDARDS.md#not-proven-or-not-done). In short: OAuth and the tasks extension
-are not offered, by decision; the official SDK clients and Claude Code were run on
-2026-12-21 and the protocol's own conformance suite on 2026-12-22, but no desktop assistant;
-and the structured results of tools with no recorded fixture are not validated against their
-output schemas.
+are not offered, by decision; and the official SDK clients and Claude Code were run on
+2026-12-21 and the protocol's own conformance suite on 2026-12-22, but no desktop assistant.
 
-The [comparison with the specification's text](../07-reference/SPECIFICATION-COMPARISON.md) of 2026-12-22 lists the 34 statements the
-servers meet in part or not at all, each with what would close it.
+The [comparison with the specification's text](../07-reference/SPECIFICATION-COMPARISON.md)
+of 2026-12-22 lists the 24 statements that version 1.3.0 meets in part or not at all, each with
+what would close it. 19 follow from a decision and 5 from the behaviour of the SDK.
+
+Three behaviours are decided in
+[ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md):
+
+- **A subscription carries nothing.** `subscriptions/listen` is acknowledged with an empty
+  filter and closed at once, because no tool list or resource changes while a server runs.
+- **The servers send no ping.** They answer one. A client that hangs without closing its end
+  is not detected.
+- **The server's name is not repeated in every result.** A client gets it when it connects.
+
+Tool calls over stdio are limited to 100 at once and then 50 a second, unless
+`TN_MCP_STDIO_CALL_BURST` and `TN_MCP_STDIO_CALL_RPS` say otherwise
+([DEPLOYMENT.md](DEPLOYMENT.md)). A call past the limit is refused with a retryable error that
+names both settings.
 
 Requests to the portals do not ask for compressed answers. A cold `search_ins_indicators`
 downloads 236 KB of uncompressed XML for the indicator dimension. Asking for gzip needs a new
