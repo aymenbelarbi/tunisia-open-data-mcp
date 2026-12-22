@@ -79,10 +79,41 @@ These variables apply in both modes. The remote-only variables are in
 | `TN_DRIFT_ACCEPT` | unset | Set to `1` for one start to record the capability changes it reports as the new baseline; until then a reported change is reported again at every start |
 | `TN_INS_CACHE_DIR` | unset | `tn-ins-mcp` only: persist the catalogue of INS cubes (78 on 2026-08-01) across restarts. The directory must belong to the user running the server and not be writable by others; see [The cache directory is checked](#the-cache-directory-is-checked) |
 | `TN_MCP_TRANSPORT` | `stdio` | `http` selects remote mode |
+| `TN_MCP_STDIO` | `auto` | stdio mode only. `blocking` reads and writes the standard streams with the plain blocking handles, as every version before 1.2.0 did. See [Standard streams](#standard-streams) |
 
 An unrecognised `TN_MCP_TRANSPORT` falls back to stdio, so that a typo costs a confusing
 startup and never an open port. Surrounding spaces are ignored (`"http "` selects HTTP), and
 a value that is neither `http` nor `stdio` logs a warning naming `TN_MCP_TRANSPORT`.
+
+#### Standard streams
+
+Over stdio, on Linux, a program reads and writes on its event loop when both streams are
+pipes or both are connected Unix stream sockets. A message then costs no hand-off to another
+thread ([measured](PERFORMANCE.md#the-standard-stream-change-in-120)). A shell and most
+launchers hand a program pipes; a client built on Node hands it sockets. Everything else uses
+the plain blocking handles, as before: macOS, Windows, a terminal, a file, a socket that
+listens or was never connected.
+
+A pipe is opened a second time, so nothing a wrapper script shares is changed. Pipes the
+program cannot open again use the plain handles: pipes that belong to another user, or a
+system without `/proc`. A socket cannot be opened twice. It is marked non-blocking while the
+program serves, and the mark is taken off when the program stops because its input ended. A
+program stopped by a signal leaves the mark, `SIGTERM` and `SIGINT` included. A stream that
+standard error also writes to, as under `2>&1`, is never marked and is read with the plain
+handles.
+
+When input ends, answers still being written get five seconds. On the event-loop paths an
+answer the client has not read by then is cut; the plain handles wait for the reader
+([KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#after-input-ends-an-answer-not-read-within-five-seconds-is-cut)).
+
+`TN_MCP_STDIO=blocking` selects the plain handles whatever the streams are. Set it if a
+client stops getting answers after an upgrade to 1.2.0; nothing else changes. A value that is
+neither `auto` nor `blocking` logs a warning naming the variable and means `auto`.
+
+With `RUST_LOG=debug` the line `standard streams` says what was chosen: sockets on the event
+loop, the setting, or that the choice was left to the MCP library. The library reports its own
+choice between pipes on the event loop and the plain handles on a line that starts
+`stdio_pipes:`, which is shown only with `TN_LOG_UNTRUSTED=1`.
 
 Every program answers `--version` (its name and version on one line) and `--help` (what it
 is, the variables it reads most, a pointer to the README's Configuration section) on
@@ -191,7 +222,7 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 | `TN_MCP_PUBLIC_ACK` | unset | Removed with public mode. Setting it refuses to start, with a message that says why |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` allowlist; DNS-rebinding protection |
-| `TN_MCP_ALLOWED_ORIGINS` | none | Browser origins accepted; with none set every browser page is refused. See [Browser origins](#browser-origins) |
+| `TN_MCP_ALLOWED_ORIGINS` | none | Browser origins accepted; with none set every page on another site is refused. See [Browser origins](#browser-origins) |
 | `TN_MCP_RPS` | `10` | Requests per second for each token, and (times the number of tokens) for the whole server. Zero is refused at start, as is zero for the next two. See [Rate limits](#rate-limits) |
 | `TN_MCP_BURST` | `20` | Requests allowed at once |
 | `TN_MCP_MAX_BODY_BYTES` | `4194304` | Oversized POSTs get `413` |
@@ -208,8 +239,28 @@ someone typed. When you do expose it, the server logs a warning saying so.
 
 A request to `/mcp` that carries an `Origin` not on `TN_MCP_ALLOWED_ORIGINS` is refused with
 `403`. The token check comes first: without a valid token the answer is `401`. With no origin
-listed, every browser page is refused. A request without an `Origin` header (every client
-that is not a browser page) is not affected, and the probes do not check it.
+listed, every page on another site is refused. A request without an `Origin` header (every
+client that is not a browser page) is not affected, and the probes do not check it.
+
+One origin is served without being listed: the server's own address, on loopback. A request
+whose `Host` is `localhost`, an address in `127.0.0.0/8` or `[::1]` is served when its `Origin`
+is `http` with the same host and the same port as that `Host`. A port that is not written is
+80, in both. Some clients send their target as `Origin`, and such a request does not come from
+another site. A `Host` that names anything else keeps the old rule: its origin is listed or
+refused, whether or not the two match. `Host` is still checked against `TN_MCP_ALLOWED_HOSTS`,
+so a DNS-rebinding request, which names the attacker's host in both headers, is refused as
+before. The rule is off when `TN_MCP_ALLOWED_HOSTS` names no loopback address.
+
+The server judges the `Host` it receives, which is not always the address a browser used.
+Three things turn the rule off for a request, because each says so:
+
+- a forwarding header: `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`,
+  `X-Forwarded-Proto` or `Via`;
+- a `Sec-Fetch-Site` header that is not `same-origin`. A browser sets it, and a page cannot;
+- a request made over another scheme than `http`.
+
+Behind a proxy, [pass `Host` through](#behind-a-proxy). The reasoning is in
+[ADR-0019](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md).
 
 Each entry must be `null`, or a scheme, host and port, or `:*` for any port (for example
 `https://app.example.org:443`). The server refuses to start on any other entry, because the
@@ -386,6 +437,15 @@ request appears to come from the proxy, and trusting `X-Forwarded-For` without k
 hop count is a spoofing vector. Limits per client address belong at the layer that knows who
 the client is.
 
+Have the proxy pass the client's `Host` through, and list only the public name in
+`TN_MCP_ALLOWED_HOSTS`. Some proxies rewrite `Host` to the upstream address unless told
+otherwise: nginx needs `proxy_set_header Host $host;` and Apache needs `ProxyPreserveHost On`.
+A server that receives a loopback `Host` for every request cannot tell a public request from a
+local one. The Host allowlist then checks the proxy's upstream address and nothing else, and
+the [own-address rule for origins](#browser-origins) compares against that address too. With
+`Host` passed through and only the public name listed, a loopback `Host` is refused and that
+rule is off.
+
 #### Rate limits
 
 The key is the token label (see [Token rotation and compromise](#token-rotation-and-compromise)).
@@ -429,7 +489,8 @@ Terminate TLS at a proxy in front, forward to `TN_MCP_BIND`, and give the client
 
 Set `TN_MCP_ALLOWED_HOSTS` first. It defaults to loopback because a default that accepted any
 `Host` would be a DNS-rebinding hole in every local install. A hosted deployment that does
-not set it refuses every request, and the refusal says nothing about hostnames: `/readyz`
+not set it refuses every request that arrives with the public name in `Host`, and the refusal
+says nothing about hostnames: `/readyz`
 still answers, the process looks healthy, the logs are quiet, and the failure reads like a
 routing problem.
 

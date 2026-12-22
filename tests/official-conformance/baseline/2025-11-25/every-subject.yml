@@ -1,0 +1,32 @@
+# Checks that do not apply at --spec-version 2025-11-25, for every subject: the eight
+# programs and the test fixture.
+#
+# One of the baseline files of tests/official-conformance. `run.sh` gives a run this file,
+# `programs.yml` when the subject is one of the eight programs, and `with-resources.yml` or
+# `without-resources.yml`, all from this directory. The format is the suite's own
+# `--expected-failures` format. Each entry is one check, `scenario:check-id`, and carries
+# the reason it does not apply:
+#   a: the check calls a diagnostic tool that only a test server has;
+#   b: the check uses a feature these servers do not declare;
+#   c: the check reads a fixture resource (`test://...`) these servers do not have.
+# A check that fails because of a defect in a program is in no baseline file.
+server:
+  - completion-complete:completion-complete # b: no `completions` capability; `completion/complete` is answered -32601
+  - elicitation-sep1034-defaults:elicitation-sep1034-general # a: calls `test_elicitation_sep1034_defaults`; these servers never elicit
+  - elicitation-sep1330-enums:elicitation-sep1330-general # a: calls `test_elicitation_sep1330_enums`; these servers never elicit
+  - logging-set-level:logging-set-level # b: no `logging` capability; `logging/setLevel` is answered -32601
+  - prompts-get-embedded-resource:prompts-get-embedded-resource # b: no `prompts` capability; `prompts/get` is answered -32601
+  - prompts-get-simple:prompts-get-simple # b: no `prompts` capability; `prompts/get` is answered -32601
+  - prompts-get-with-args:prompts-get-with-args # b: no `prompts` capability; `prompts/get` is answered -32601
+  - prompts-get-with-image:prompts-get-with-image # b: no `prompts` capability; `prompts/get` is answered -32601
+  - prompts-list:prompts-list # b: no `prompts` capability; `prompts/list` is answered -32601
+  - resources-subscribe:resources-subscribe # b: resource subscriptions are not declared; `resources/subscribe` is answered -32601
+  - resources-unsubscribe:resources-unsubscribe # b: resource subscriptions are not declared; the scenario subscribes first and that is answered -32601
+  - server-sse-multiple-streams:server-sse-multiple-streams-session # b: sessions are optional and not used: no `Mcp-Session-Id` is issued, so the suite warns and does not run the stream checks
+  - tools-call-audio:tools-call-audio # a: calls `test_audio_content`; these servers return no audio
+  - tools-call-elicitation:tools-call-elicitation # a: calls `test_elicitation`; these servers never elicit
+  - tools-call-embedded-resource:tools-call-embedded-resource # a: calls `test_embedded_resource`, a result that embeds a `test://` resource
+  - tools-call-image:tools-call-image # a: calls `test_image_content`; these servers return no image
+  - tools-call-mixed-content:tools-call-mixed-content # a: calls `test_multiple_content_types`, a result with text, an image and an embedded resource
+  - tools-call-sampling:tools-call-sampling # a: calls `test_sampling`; these servers never ask the client to sample
+  - tools-call-with-logging:tools-call-with-logging # b: no `logging` capability; the scenario sets a log level first (answered -32601), then calls `test_tool_with_logging`

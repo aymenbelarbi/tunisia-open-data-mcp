@@ -1,0 +1,18 @@
+# Checks that do not apply at the suite's default revision (2026-07-28) to a subject with no
+# `resources` capability: tn-ins-mcp, tn-interieur-mcp, tn-environnement-mcp and the test
+# fixture.
+#
+# One of the baseline files of tests/official-conformance; `every-subject.yml` in this
+# directory says how a run's baseline is put together and what the letters mean. A server
+# that does not declare `resources` answers every `resources/...` method with -32601. The
+# two `sep-2164` checks ask how a server that has resources reports one it does not
+# have; the scenario sends `resources/read` whatever the server declares.
+server:
+  - caching:sep-2549-resources-list-caching-hints # b: no `resources` capability; `resources/list` is answered -32601
+  - caching:sep-2549-resources-templates-list-caching-hints # b: no `resources` capability; `resources/templates/list` is answered -32601
+  - resources-list:resources-list # b: no `resources` capability; `resources/list` is answered -32601
+  - resources-read-binary:resources-read-binary # b: no `resources` capability; `resources/read` is answered -32601
+  - resources-read-text:resources-read-text # b: no `resources` capability; `resources/read` is answered -32601
+  - resources-templates-read:resources-templates-read # b: no `resources` capability; `resources/read` is answered -32601
+  - sep-2164-resource-not-found:sep-2164-data-uri # b: no `resources` capability; `resources/read` is answered -32601, an error that names no URI
+  - sep-2164-resource-not-found:sep-2164-error-code # b: no `resources` capability; `resources/read` is answered -32601, where the check looks for -32602

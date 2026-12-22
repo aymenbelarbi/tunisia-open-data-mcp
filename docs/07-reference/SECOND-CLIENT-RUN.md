@@ -2,7 +2,8 @@
 
 Clients built on other SDKs than the servers' are run against the built programs, with no
 network. On 2026-12-21 the official Python SDK client and the official TypeScript client made
-1,368 checks against all eight programs, over stdio and Streamable HTTP, and none failed.
+1,368 checks against all eight programs, over stdio and Streamable HTTP, and none failed. The
+run was repeated on 2026-12-22 against version 1.2.0, with the same result.
 Every client in the conformance suites is `rmcp`, the SDK the servers are built on, so a
 defect both halves share cannot show there. These runs are where it would show.
 
@@ -15,6 +16,7 @@ in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients), which needs a r
 - [The two official SDK clients, all eight programs](#the-two-official-sdk-clients-all-eight-programs)
 - [Recorded run, 2026-12-21](#recorded-run-2026-12-21)
 - [What the runs of 2026-12-21 found](#what-the-runs-of-2026-12-21-found)
+- [Run of 2026-12-22, version 1.2.0](#run-of-2026-12-22-version-120)
 - [The earlier TypeScript SDK, one program](#the-earlier-typescript-sdk-one-program)
 - [Recorded run, 2026-12-19](#recorded-run-2026-12-19)
 - [What the run of 2026-12-19 found](#what-the-run-of-2026-12-19-found)
@@ -26,7 +28,7 @@ Python SDK (`mcp` 2.3.0) and the official TypeScript client (`@modelcontextproto
 2.6.0, the version `scripts/widget-check/package-lock.json` resolves). Each client connects
 over stdio and over Streamable HTTP, in its two ways of connecting: `auto` asks for revision
 `2026-07-28` through `server/discover`, and `legacy` sends `initialize` at `2025-11-25`. That
-makes 128 sessions.
+makes 64 sessions.
 
 Each session checks:
 
@@ -37,7 +39,8 @@ Each session checks:
 - `list_portals`, where the program has it: a success whose `structuredContent` validates
   against the tool's output schema, with the same JSON in a text block;
 - `search` with no portal reachable: an error result the SDK parses, with the failure object
-  in `_meta`;
+  in `_meta`. Over stdio the statistics server answers from the catalogue it ships instead;
+  that passes only when the answer marks the source failed in `source_status`;
 - a tool that does not exist, and a real tool given an argument it does not take;
 - where `resources` is declared: the list, the page, and an address that is not listed;
 - over HTTP: `/readyz` without a token, a missing and a wrong bearer token, no session id in
@@ -81,7 +84,7 @@ longer exists (16).
 
 ## What the runs of 2026-12-21 found
 
-The handshake was clean in all 128 sessions. In `auto` each client asked for `2026-07-28` and
+The handshake was clean in all 64 sessions. In `auto` each client asked for `2026-07-28` and
 got it without falling back. In `legacy` each asked for `2025-11-25` and got it.
 
 A first run that day, against the 0.16.0 release programs, passed 1,365 checks and failed 3.
@@ -108,6 +111,23 @@ Not exercised: prompts, completions, logging and tasks, which no program declare
 and cancellation; any call that needs a portal to succeed; tools other than `list_portals`
 and `search`; a client pinned to a revision older than `2025-11-25`; OAuth; a burst over the
 rate limit.
+
+## Run of 2026-12-22, version 1.2.0
+
+The same command, against the release build of the 1.2.0 tree: 1,368 checks passed, none
+failed and 160 were skipped, with the same count in every row of the table above. Exit status
+0 after 35 s.
+
+One check was corrected first. Since 1.1.0 the statistics server answers a search from the
+catalogue it ships when INS does not serve its own, and says so: the answer carries a
+`source_failed` caveat and marks the source failed in `source_status`. The check expected an
+error from every program, so it failed four times, for `tn-ins-mcp` over stdio. It now accepts
+an answer that is not an error only when a source is marked failed.
+
+This run used the programs `cargo build --release` writes to `target/release`, which link
+glibc. The release archive holds static musl programs, so the timings of the two runs are not
+comparable: the 64 timed `search` calls took between 0.9 ms and 3.1 s here, 3.0 ms at the
+median.
 
 ## The earlier TypeScript SDK, one program
 

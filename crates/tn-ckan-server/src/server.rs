@@ -2172,12 +2172,7 @@ impl ServerHandler for CkanMcpServer {
     ) -> Result<rmcp::model::ReadResourceResponse, rmcp::ErrorData> {
         crate::widget::read(&request.uri)
             .map(Into::into)
-            .ok_or_else(|| {
-                rmcp::ErrorData::resource_not_found(
-                    "this server has one resource, the table preview page",
-                    None,
-                )
-            })
+            .ok_or_else(|| crate::widget::not_found(&request.uri))
     }
 
     /// `server/discover`, with the same cache hints as `tools/list`.

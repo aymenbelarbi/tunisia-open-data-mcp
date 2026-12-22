@@ -51,6 +51,11 @@ internet. The edge adds the following.
   correct, and it is also the single thing that most often looks like a routing failure: a
   server reached at a real hostname refuses every request until told its own name, while
   `/readyz` still answers and the log stays quiet.
+- One origin needs no listing: a request whose `Host` is a loopback name and whose `Origin` is
+  that same address is served
+  ([ADR-0019](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md)).
+  Every other origin is listed or refused, and so is this one when the request shows it came
+  through a proxy.
 - A global rate limit, tuned to what the portals can absorb rather than to what this process
   could serve.
 - A request body cap and a graceful drain window on shutdown.

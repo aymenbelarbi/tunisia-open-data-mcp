@@ -11,7 +11,10 @@
 //! - **DNS-rebinding protection.** `Host` must be on the allowlist, which
 //!   defaults to loopback.
 //! - **`Origin` validation**, always: a request carrying an `Origin` that is not
-//!   listed is refused with `403`, so with none listed every browser page is.
+//!   listed is refused with `403`, so with none listed every page on another site
+//!   is. The one `Origin` served without being listed is this server's own
+//!   loopback address, which the edge recognises before rmcp is asked (see
+//!   `origin` and ADR-0019).
 //! - **Statelessness.** Per SEP-2567, `2026-07-28` requests are always served
 //!   without a session.
 //!
@@ -103,6 +106,10 @@ struct Edge<S> {
     body_timeout: std::time::Duration,
     /// Whether `/readyz` shows its full report to anyone. See `RemoteConfig::readyz_detail`.
     readyz_detail: bool,
+    /// Whether a request from this server's own loopback address is served without its
+    /// origin being listed (ADR-0019). Off when no Host allowlist is in force: the rule
+    /// leans on rmcp refusing a `Host` that is not allowed.
+    own_origin_served: bool,
 }
 
 /// Derived `Clone` would demand `S: Clone`, which no server type needs to be —
@@ -120,6 +127,7 @@ impl<S> Clone for Edge<S> {
             slow_client_timeout: self.slow_client_timeout,
             body_timeout: self.body_timeout,
             readyz_detail: self.readyz_detail,
+            own_origin_served: self.own_origin_served,
         }
     }
 }
@@ -258,6 +266,10 @@ where
         slow_client_timeout: config.slow_client_timeout,
         body_timeout: config.body_timeout,
         readyz_detail: config.readyz_detail,
+        // On only when the Host allowlist names the loopback interface. A server that
+        // refuses every loopback `Host` has no loopback address of its own to serve, and
+        // against an empty list rmcp checks no `Host` at all.
+        own_origin_served: crate::origin::allowlist_names_loopback(&config.allowed_hosts),
     };
 
     // Tokens read from a file are read again when it changes; those from the environment
@@ -288,7 +300,7 @@ where
         endpoint = MCP_PATH,
         // The effective policy, so an operator who forgot the variable sees it here
         // rather than in a browser's console.
-        origins = %origin_policy(&config.allowed_origins),
+        origins = %origin_policy(&config.allowed_origins, edge.own_origin_served),
         "remote mode listening"
     );
     if config.is_publicly_bound() {
@@ -535,6 +547,17 @@ where
     // limit cannot hold its connection for the whole of a large body (#297).
     let limit = edge.slow_client_timeout;
     let total = edge.body_timeout;
+    // A request from this server's own loopback address is not a request from another
+    // site (ADR-0019). rmcp refuses every `Origin` that is not listed, so the header comes
+    // off this one request before rmcp reads it. `Host` stays, and rmcp still checks it
+    // against the allowlist: a rebinding request is refused there as before.
+    let mut request = request;
+    if edge.own_origin_served
+        && crate::origin::is_own_loopback_origin(request.uri(), request.headers())
+    {
+        request.headers_mut().remove(http::header::ORIGIN);
+        tracing::debug!(%peer, "request from this server's own loopback address");
+    }
     let response = edge
         .mcp
         .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)))
@@ -665,11 +688,19 @@ fn retry_after(seconds: u64) -> Response<ServedBody> {
 }
 
 /// The `Origin` policy in force, as the startup line prints it.
-fn origin_policy(allowed: &[String]) -> String {
-    if allowed.is_empty() {
-        "every browser Origin refused (none listed)".to_owned()
+///
+/// `own_served` says whether this server's own loopback address is served without being
+/// listed (ADR-0019); it is the one origin an operator never has to name.
+fn origin_policy(allowed: &[String], own_served: bool) -> String {
+    let listed = if allowed.is_empty() {
+        "no browser Origin listed".to_owned()
     } else {
-        format!("only {} served", allowed.join(", "))
+        format!("{} listed", allowed.join(", "))
+    };
+    if own_served {
+        format!("{listed}; this server's own loopback address served, every other Origin refused")
+    } else {
+        format!("{listed}; every other Origin refused")
     }
 }
 
@@ -769,15 +800,26 @@ mod tests {
     #[test]
     fn the_startup_line_says_which_origins_are_served() {
         assert_eq!(
-            origin_policy(&[]),
-            "every browser Origin refused (none listed)"
+            origin_policy(&[], true),
+            "no browser Origin listed; this server's own loopback address served, \
+             every other Origin refused"
         );
         assert_eq!(
-            origin_policy(&[
-                "https://a.example".to_owned(),
-                "https://b.example".to_owned()
-            ]),
-            "only https://a.example, https://b.example served"
+            origin_policy(
+                &[
+                    "https://a.example".to_owned(),
+                    "https://b.example".to_owned()
+                ],
+                true
+            ),
+            "https://a.example, https://b.example listed; this server's own loopback \
+             address served, every other Origin refused"
+        );
+        // With no Host allowlist in force the own-address rule is off, and the line says so
+        // by leaving it out.
+        assert_eq!(
+            origin_policy(&[], false),
+            "no browser Origin listed; every other Origin refused"
         );
     }
 

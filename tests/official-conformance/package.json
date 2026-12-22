@@ -1,0 +1,10 @@
+{
+  "name": "tn-official-conformance",
+  "private": true,
+  "description": "The official MCP conformance suite and the MCP Inspector command line, run against the eight programs and the test fixture (#511). Opt-in: not part of cargo test.",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/conformance": "0.2.0",
+    "@modelcontextprotocol/inspector": "2.20.0"
+  }
+}

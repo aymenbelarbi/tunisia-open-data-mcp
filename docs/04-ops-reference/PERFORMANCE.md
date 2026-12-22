@@ -7,7 +7,11 @@ On loopback, with the portals answered from recorded files, the slowest tool cal
 under 1 ms after it, hold under 16 MiB at rest and are each under 17.5 MB on disk. Beside a
 reference server on the official Python SDK, `tn-opendata-mcp` lists the same tools 3.8 times
 faster over stdio and serves 3.5 to 8 times the requests per second over HTTP
-([comparison](#compared-with-a-reference-server-on-the-official-python-sdk)). The heaviest parse allowed, a 29 MB CSV at the cell cap,
+([comparison](#compared-with-a-reference-server-on-the-official-python-sdk)). Beside four
+reference servers written by the protocol's maintainers, the 1.1.0 programs start at least 5 times
+faster and hold at least 4.8 times less memory, and their `ping` is slower than that of the three
+TypeScript servers
+([comparison](#beside-reference-servers-written-by-the-protocols-maintainers)). The heaviest parse allowed, a 29 MB CSV at the cell cap,
 takes about 1.5 s and 300 MiB. Each figure below has its date, machine, build profile, method and
 budget, and names the test that holds the budget.
 
@@ -21,6 +25,7 @@ measured, and which test enforces each budget. It leaves the byte size of each t
 - [Machine and method](#machine-and-method)
 - [The release programs: size, start-up, tool list, memory](#the-release-programs-size-start-up-tool-list-memory)
 - [Compared with a reference server on the official Python SDK](#compared-with-a-reference-server-on-the-official-python-sdk)
+- [Beside reference servers written by the protocol's maintainers](#beside-reference-servers-written-by-the-protocols-maintainers)
 - [A tool call, cold and from the cache](#a-tool-call-cold-and-from-the-cache)
 - [Parse throughput of the file readers](#parse-throughput-of-the-file-readers)
 - [Peak memory](#peak-memory)
@@ -36,18 +41,20 @@ measured, and which test enforces each budget. It leaves the byte size of each t
 
 ![A test harness drives a server over the in-memory pipe and over Streamable HTTP, calling each tool and representative workflows. The server reads loopback portals on 127.0.0.1 that answer from files in the repository, so no real portal is contacted. The harness reports counts of requests, bytes and rows, which are held exactly, and times and memory, which depend on the machine and are held as ratios or as limits about ten times the median.](../assets/diagrams/perf-harness.svg)
 
-Every figure on this page was measured on one machine. The date is 2026-12-19, except for the
-release programs and the comparison with a reference server, which were measured on 2026-12-21:
+The date of a figure is 2026-12-19, except for the release programs and the comparison with a
+reference server built here, measured on 2026-12-21, and the comparison with the reference
+servers of the protocol's maintainers, measured on 2026-12-22. The machine of the last reports
+the same processor name and core count as the one below:
 
 | | |
 |---|---|
 | CPU | Intel Xeon Processor (as `lscpu` names it), 4 cores, x86_64, Linux |
 | Memory | 15 GiB |
-| Load | shared on 2026-12-19: other builds were running on the same cores, so timings are noisy; minimum, median and maximum are given. Nothing else was running on 2026-12-21 |
+| Load | shared on 2026-12-19: other builds were running on the same cores, so timings are noisy; minimum, median and maximum are given. Nothing else was running on 2026-12-21. The machine was idle on 2026-12-22: load average 0.45 at the start of the first run and 1.22 at the end of the second |
 | Build | release profile (`lto = "thin"`, `codegen-units = 1`, `strip = true`) unless a row says debug |
-| Code | commit `468a586` plus the changes committed as `1ffc668` and `72135c2`; the release programs were built before `72135c2`, which does not touch start-up. The figures of 2026-12-21 are commit `cf71c32` |
-| Version | The figures of 2026-12-19 were measured on development code between versions 0.14.0 and 0.15.0, and those of 2026-12-21 on the code of version 0.17.0. Version 1.0.0 carries that code under a new name, version number and `User-Agent` ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)), and no figure was measured again on it. Version 1.1.0 changes the statistics server: the response sizes that changed with it are among the counts replaced later, below, and no timing was measured again on it |
-| Network | none: portals are sockets on `127.0.0.1` answering from files in the repository, and the release programs run in a network namespace of their own (`unshare -rn`) |
+| Code | commit `468a586` plus the changes committed as `1ffc668` and `72135c2`; the release programs were built before `72135c2`, which does not touch start-up. The figures of 2026-12-21 are commit `cf71c32`. Those of 2026-12-22 are the released 1.1.0 programs |
+| Version | The figures of 2026-12-19 were measured on development code between versions 0.14.0 and 0.15.0, and those of 2026-12-21 on the code of version 0.17.0. Version 1.0.0 carries that code under a new name, version number and `User-Agent` ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)), and no figure was measured again on it. Version 1.1.0 changes the statistics server: the response sizes that changed with it are among the counts replaced later, below. The only timings of 1.1.0 on this page are those of 2026-12-22 |
+| Network | none: portals are sockets on `127.0.0.1` answering from files in the repository, and the release programs, and on 2026-12-22 the other servers, run in a network namespace of their own (`unshare -rn`) |
 | Runs | 21 per figure, unless a row says otherwise |
 
 Counts (requests, bytes, rows) do not depend on the machine and are held exactly. Times and
@@ -149,8 +156,9 @@ between sessions, and the first `tools/list` of a process pays for it (table abo
 
 ### What the comparison does not show
 
-- The reference has stub tools and does no portal work. It serves this project's own tool list
-  ([OA-42](../01-program/OWNER-ACTIONS.md#oa-42-run-the-protocols-own-conformance-suite-or-allow-the-agent-to-install-it)).
+- The reference has stub tools and does no portal work. It serves this project's own tool list.
+  The reference servers that the protocol's maintainers publish are measured over stdio only,
+  in [the next comparison](#beside-reference-servers-written-by-the-protocols-maintainers).
 - It times no call that needs a portal. Both sides answer from memory. The sections below time
   tool calls on recorded portal answers, and a live portal adds its own latency.
 - The HTTP rates are capacity, measured with the program's rate limit lifted. As shipped,
@@ -166,7 +174,7 @@ between sessions, and the first `tools/list` of a process pays for it (table abo
 
 ### What is still open
 
-After the fix, nothing measured here is slower than the reference. One observation has no
+After the fix, nothing measured in this comparison is slower than the reference. One observation has no
 explanation yet:
 
 - Processor time per request rises between 1 and 8 connections: from 0.82 to 1.05 ms for
@@ -215,6 +223,149 @@ Reconsider if a hosted deployment serves many clients at once and its rate of ca
 limited by the server's processor, not by the portals. The experiment was a branch that was
 not merged; the figures are copied from the report of its run (#480).
 
+## Beside reference servers written by the protocol's maintainers
+
+On 2026-12-22 the eight 1.1.0 release programs started at least 5 times faster than four reference
+servers that the protocol's maintainers publish, and held at least 4.8 times less memory. Their
+`ping` was slower than that of the three TypeScript servers and faster than that of the Python one.
+The cheapest call of each TypeScript server was also faster than `list_portals`. Version 1.2.0
+halves the programs' `ping` time:
+[The standard-stream change in 1.2.0](#the-standard-stream-change-in-120) has the figures.
+
+The subjects are the programs from the release archive (static `x86_64-unknown-linux-musl`) and:
+
+- `@modelcontextprotocol/server-everything`, `server-memory` and `server-filesystem` 1.0.0, on the
+  TypeScript SDK 1.32.3 and Node 22.23.5;
+- `mcp-server-time` 2026.12.18, on the Python SDK `mcp` 2.4.0 and Python 3.13.18.
+
+`scripts/bench-compare/outside.py` takes the measures over stdio, one client, each subject in a
+network namespace of its own. It makes 30 cold starts per subject, interleaved, and times 500 calls
+of each kind after 50 that are not counted. All subjects negotiated revision `2025-11-25`. No
+`initialize` failed and no measured answer was an error. Each figure in the table is the range over
+two runs of 2026-12-22; a single value means both runs gave it. Times are medians in milliseconds
+unless the column says p99. Resident memory is `VmRSS` after the timed loops.
+
+| Subject | Cold start, ms | Resident memory, kB | `ping`, ms | `ping` p99, ms | `tools/list`, bytes | `tools/list`, ms | Cheapest call | Its answer, bytes | Its time, ms |
+|---|---|---|---|---|---|---|---|---|---|
+| `tn-agridata-mcp` | 9.13 to 9.84 | 15,016 to 15,072 | 0.093 to 0.100 | 0.155 to 0.173 | 75,592 | 0.757 to 0.759 | `list_portals` | 3,705 | 0.219 to 0.230 |
+| `tn-datagovtn-mcp` | 16.67 to 16.82 | 14,892 to 14,900 | 0.088 to 0.098 | 0.145 to 0.171 | 51,214 | 0.471 to 0.511 | `list_portals` | 3,855 | 0.181 to 0.207 |
+| `tn-environnement-mcp` | 9.03 to 9.39 | 9,332 | 0.084 to 0.097 | 0.139 to 0.160 | 12,275 | 0.177 to 0.192 | none offered |  |  |
+| `tn-ins-mcp` | 8.75 to 10.34 | 9,564 to 9,588 | 0.081 to 0.089 | 0.129 to 0.144 | 24,107 | 0.245 to 0.249 | none offered |  |  |
+| `tn-interieur-mcp` | 8.11 to 9.03 | 9,620 to 9,624 | 0.093 | 0.143 | 20,170 | 0.185 to 0.243 | none offered |  |  |
+| `tn-openculture-mcp` | 16.11 to 16.70 | 14,928 to 15,048 | 0.086 | 0.142 to 0.148 | 61,461 | 0.529 to 0.641 | `list_portals` | 3,369 | 0.169 to 0.214 |
+| `tn-opendata-mcp` | 22.02 to 22.45 | 15,708 to 15,716 | 0.087 to 0.095 | 0.151 to 0.161 | 96,095 | 0.903 to 0.943 | `list_portals` | 10,195 | 0.277 to 0.351 |
+| `tn-transport-mcp` | 9.39 to 9.99 | 14,880 to 14,944 | 0.090 to 0.091 | 0.141 to 0.147 | 61,470 | 0.561 to 0.598 | `list_portals` | 3,389 | 0.202 to 0.218 |
+| server-everything 1.0.0 (TypeScript) | 138.42 to 144.56 | 131,796 to 133,172 | 0.067 to 0.069 | 0.121 to 0.159 | 7,697 | 0.201 to 0.348 | `echo` | 84 | 0.061 to 0.065 |
+| server-memory 1.0.0 (TypeScript) | 126.40 to 134.87 | 128,404 to 129,020 | 0.058 to 0.064 | 0.114 to 0.172 | 11,109 | 0.315 to 0.483 | `read_graph` | 174 | 0.095 to 0.119 |
+| server-filesystem 1.0.0 (TypeScript) | 137.92 to 140.45 | 130,668 to 130,904 | 0.066 to 0.071 | 0.154 to 0.164 | 13,157 | 0.642 to 0.653 | `list_allowed_directories` | 264 | 0.051 to 0.070 |
+| mcp-server-time 2026.12.18 (Python) | 555.63 to 590.27 | 76,324 to 76,356 | 0.517 to 0.748 | 0.642 to 1.257 | 4,105 | 0.659 to 0.768 | `get_current_time` | 319 to 320 | 1.649 to 1.670 |
+
+A program's cheapest call is `list_portals`, which returns a report for each portal it serves.
+`tn-environnement-mcp`, `tn-ins-mcp` and
+`tn-interieur-mcp` do not offer it, and no other call was timed for them.
+
+### What it shows
+
+- Cold start: 8.11 to 22.45 ms for the programs, 126.40 to 144.56 ms for the TypeScript servers and
+  555.63 to 590.27 ms for the Python one.
+- Resident memory after the loops: 9,332 to 15,716 kB for the programs, 128,404 to 133,172 kB for
+  the TypeScript servers and 76,324 to 76,356 kB for the Python one. Before the loops, after
+  `initialize` and two `tools/list` calls, the figures were 9,120 to 15,324 kB, 66,300 to 67,608 kB
+  and 76,196 to 76,240 kB.
+- `ping` is the one like-for-like figure, because every subject does the same work for it. The
+  median was 0.081 to 0.100 ms for the programs, 0.058 to 0.071 ms for the TypeScript servers and
+  0.517 to 0.748 ms for the Python one. Back to back, that is 8,457 to 10,144 calls per second,
+  17,541 to 18,920 and 1,467 to 1,732. The p99 ranges of the programs and the TypeScript servers
+  overlap.
+- The cause of the slower `ping` is known. In 1.1.0, standard input and output go through the
+  runtime's blocking thread pool, one hand-off per message. Version 1.2.0 removes the hand-off
+  on Linux (#514).
+- `tools/list` round-trip times are similar, 0.177 to 0.943 ms for the programs and 0.201 to
+  0.768 ms for the reference servers, while the programs' answers are 12,275 to 96,095 bytes and
+  theirs 4,105 to 13,157.
+- The largest program answer, 96,095 bytes from `tn-opendata-mcp`, took 0.903 to 0.943 ms. That is
+  longer than every reference server's answer, the smallest one included (4,105 bytes, 0.659 to
+  0.768 ms). Back to back, the programs served 1,055 to 5,715 `tools/list` answers per second and
+  the reference servers 1,244 to 3,198.
+- The TypeScript servers' cheapest calls (an echo of one string, a read of the memory graph and a
+  list of allowed directories) took 0.051 to 0.119 ms for answers of 84 to 264 bytes.
+  `list_portals` took 0.169 to 0.351 ms for 3,369 to 10,195 bytes. The Python server's call, the
+  current time, took 1.649 to 1.670 ms. Back to back, these are 8,662 to 16,341, 2,698 to 4,976 and
+  565 to 590 calls per second.
+
+### What it does not show
+
+- Equal work. Each server has its own tools, so a `tools/list` answer and a cheapest call differ
+  from one subject to the next. Only `ping` is the same work.
+- The time of a call that reads data. No portal is reached, and the programs' portal reports are
+  made with no network.
+- HTTP throughput beside these servers. They keep a session per client and answer as an event
+  stream, which the load generator does not drive. The
+  [HTTP comparison with the reference server built here](#compared-with-a-reference-server-on-the-official-python-sdk)
+  stands.
+- Servers in general. These are four reference servers, on two SDKs, at the versions named above.
+- Another machine or system. Both runs were made back to back on one Linux machine. Two earlier
+  runs without the `ping` measure are not used here.
+
+### The standard-stream change in 1.2.0
+
+From 1.2.0 a program on Linux reads and writes its standard streams on the event loop, with no
+hand-off to the blocking thread pool (#514). Its `ping` over stdio took 0.033 to 0.047 ms where
+1.1.0 took 0.081 to 0.100 ms, and it answered 19,759 to 23,599 back-to-back calls per second where
+1.1.0 answered 8,457 to 10,144.
+
+The same harness took the measures, on the same machine and day (2026-12-22), with the same counts.
+"New" is a static build of the 1.2.0 tree made before the version was cut. It was given pipes in
+two runs and the two ends of a socket pair in two more, because the program takes a different path
+for each (`outside.py --streams pipes|sockets`). The 1.1.0 figures are the two runs of the table
+above. Each cell is the range over its two runs. Times are medians in milliseconds.
+
+| Subject | `ping`, 1.1.0, pipes | `ping`, new, pipes | `ping`, new, sockets | Calls per second, 1.1.0, pipes | Calls per second, new, pipes | Calls per second, new, sockets |
+|---|---|---|---|---|---|---|
+| `tn-agridata-mcp` | 0.093 to 0.100 | 0.043 to 0.044 | 0.037 to 0.038 | 8,880 to 9,028 | 21,002 to 21,278 | 20,308 to 21,125 |
+| `tn-datagovtn-mcp` | 0.088 to 0.098 | 0.039 to 0.045 | 0.037 to 0.041 | 8,537 to 9,133 | 20,487 to 21,808 | 20,106 to 22,144 |
+| `tn-environnement-mcp` | 0.084 to 0.097 | 0.037 to 0.040 | 0.037 to 0.040 | 9,080 to 9,736 | 21,387 to 22,640 | 21,214 to 21,426 |
+| `tn-ins-mcp` | 0.081 to 0.089 | 0.037 to 0.044 | 0.038 to 0.043 | 9,680 to 10,144 | 22,719 to 22,812 | 20,131 to 21,305 |
+| `tn-interieur-mcp` | 0.093 | 0.037 to 0.044 | 0.036 to 0.044 | 9,225 to 9,938 | 21,057 to 22,513 | 20,473 to 20,592 |
+| `tn-openculture-mcp` | 0.086 | 0.041 to 0.042 | 0.038 | 9,396 to 10,124 | 20,940 to 21,252 | 20,938 to 21,108 |
+| `tn-opendata-mcp` | 0.087 to 0.095 | 0.039 to 0.047 | 0.033 to 0.039 | 8,828 to 9,374 | 20,395 to 22,918 | 21,339 to 21,706 |
+| `tn-transport-mcp` | 0.090 to 0.091 | 0.037 to 0.045 | 0.038 to 0.039 | 8,457 to 9,565 | 19,877 to 23,599 | 19,759 to 21,640 |
+| server-everything 1.0.0 (TypeScript) | 0.067 to 0.069 | 0.053 to 0.054 | 0.060 to 0.067 | 18,208 to 18,657 | 19,440 to 21,625 | 17,319 to 17,769 |
+| server-memory 1.0.0 (TypeScript) | 0.058 to 0.064 | 0.057 to 0.063 | 0.061 to 0.079 | 18,168 to 18,920 | 18,142 to 20,551 | 17,696 to 18,179 |
+| server-filesystem 1.0.0 (TypeScript) | 0.066 to 0.071 | 0.053 to 0.058 | 0.057 to 0.063 | 17,541 to 18,897 | 18,971 to 21,345 | 17,443 to 19,124 |
+| mcp-server-time 2026.12.18 (Python) | 0.517 to 0.748 | 0.512 to 0.561 | 0.515 to 0.617 | 1,467 to 1,732 | 1,638 to 1,732 | 1,413 to 1,826 |
+
+A reference server is the same program in every column, so its rows show how far two pairs of runs
+differ: 0.053 to 0.079 ms and 17,000 to 21,625 calls per second for the TypeScript servers across
+all the runs.
+
+- **Pipes and sockets both gain.** Given a socket pair, 1.1.0 itself took 0.074 to 0.111 ms and
+  answered 8,904 to 11,378 calls per second, so the gain comes from the program and not from the
+  kind of stream.
+- **Calls that do work gain less.** `tools/list` took 0.092 to 0.731 ms over pipes where 1.1.0 took
+  0.177 to 0.943 ms, and `list_portals` 0.101 to 0.188 ms where 1.1.0 took 0.169 to 0.351 ms.
+- **Start-up and memory did not move.** Cold start was 7.81 to 22.65 ms, and resident memory after
+  the loops 9,520 to 16,220 kB.
+- **Beside the TypeScript servers the programs are now level or ahead in this harness.** The gap is
+  a few hundredths of a millisecond, and another client can order the two differently. It is not a
+  ranking.
+
+What these figures do not cover:
+
+- **macOS and Windows.** The change is for Linux. Elsewhere the programs read their streams as in
+  1.1.0, and nothing was measured there.
+- **`TN_MCP_STDIO=blocking`.** The setting selects the path of 1.1.0. It was not timed again with
+  this harness.
+- **A quiet machine.** The six later runs started at a load average of 1.0 to 1.9, because a build
+  ran beside them; the two runs of 1.1.0 over pipes started at 0.5 to 1.1.
+- **The released files.** The figures are of a build of the tree, not of the 1.2.0 release archive.
+- **The last change before the cut.** After these runs the choice of streams gained one check at
+  start-up: a socket must have a peer. It runs once per process, changes nothing per message, and
+  was not timed again.
+
+To repeat it, run `scripts/bench-compare/outside.sh` as [Running the harness](#running-the-harness)
+describes, once with `--streams pipes` and once with `--streams sockets`.
+
 ## A tool call, cold and from the cache
 
 Command: `PERF_EDGE=1 PERF_ITERATIONS=21 PERF_OUT=/tmp/perf.json cargo test -p tn-conformance --release --test perf_harness -- --ignored report --nocapture`.
@@ -224,7 +375,7 @@ framing. Requests and bytes are counted by the local portal. The full document, 
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`, and the table below is
 transcribed from it.
 
-Four later changes replaced counts in that file and in the debug baseline. Every time, CPU and
+Five later changes replaced counts in that file and in the debug baseline. Every time, CPU and
 memory figure is still the 2026-12-19 measurement.
 
 - On 2026-12-20, for #257, whose script labels and caveat add bytes: the six handshake
@@ -241,6 +392,8 @@ memory figure is still the 2026-12-19 measurement.
 - On 2026-12-22, for #504: the `response_bytes` of `list_ins_cubes` rose by 9,360 and of
   `describe_ins_cube` by 120 (`declared_period`), and of `get_ins_observations` by 54
   (`frequencies`), in both transports and in the workflow built from them.
+- On 2026-12-22, for #516: the six handshake `tools_list_bytes` rose by 41 (a row-window cell
+  is declared as text, a number, a boolean or `null`).
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
@@ -478,3 +631,22 @@ a debug build is ten to thirty times slower on the parsers. The harness is Linux
 a baseline after a deliberate change, run the command and copy the output over the file; the count
 test then holds the new counts. `baseline-2026-12-19-debug.json` is a debug-build run of 15
 iterations at commit `68cebcc`, kept for its debug CPU and memory figures.
+
+The [comparison with the maintainers' reference servers](#beside-reference-servers-written-by-the-protocols-maintainers)
+is repeated with one command, on Linux, from the repository root, with the release programs built
+or unpacked:
+
+```
+scripts/bench-compare/outside.sh [PROGRAMS_DIR] [OUT_DIR] [--streams pipes|sockets]
+```
+
+`--streams sockets` gives each subject the two ends of a socket pair as its standard streams.
+Pipes are the default. The results name the kind that was used.
+
+The script installs the four reference servers at the versions above into `OUT_DIR`, which needs
+`npm`, `python3` and access to the two package registries. The measurement itself runs with no
+network. The subjects file is the JSON list of the other servers: for each one its name, command
+line, environment, package version and cheapest call. The script writes it to
+`OUT_DIR/subjects.json` from `scripts/bench-compare/outside-subjects.example.json`, and leaves the
+results in `OUT_DIR/results.json` and `OUT_DIR/report.md`. The interpreters are the ones on `PATH`,
+so another Node or Python version gives a different comparison.

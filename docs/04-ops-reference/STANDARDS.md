@@ -54,7 +54,7 @@ table does not name, and when the table names one that no program declares.
 | Read-only at the HTTP client | No code can send a write to a portal | `no_code_in_this_family_can_write_to_a_portal` in `tests/conformance/tests/read_only.rs` | |
 | TLS | Certificate checks are never turned off; a redirect to plain HTTP from a TLS host is refused; a refused certificate is not retried | `no_code_in_this_family_bypasses_tls_verification` in `tests/conformance/tests/read_only.rs`; `a_redirect_into_plaintext_is_a_downgrade_for_every_tls_host` in `crates/tn-http/src/tls.rs`; `a_refused_certificate_is_never_retried` in `crates/tn-http/src/error.rs` | The live portals' certificates, which only a live run sees |
 | Stdio hygiene | While a program serves, nothing but the protocol is written to standard output, and logs go to standard error. `--version` and `--help` print their text and exit without serving | `nothing_but_the_protocol_writes_to_standard_output` in `tests/conformance/tests/stdio_hygiene.rs`; the running release programs, one stdout line per request: `release_programs_stay_within_their_budgets` in `tests/conformance/tests/release_programs.rs` (needs the release build; `scripts/ci-local.sh` runs it) | |
-| Streamable HTTP: origin check | A request from an origin nobody listed is refused with 403 | `an_origin_nobody_listed_is_refused_with_403` in `crates/tn-mcp-remote/tests/edge.rs` | |
+| Streamable HTTP: origin check | A request from an origin nobody listed is refused with 403. On loopback, a request whose origin is the address it was sent to is served ([ADR-0019](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md)); a rebinding request is refused though its origin matches its `Host` | `an_origin_nobody_listed_is_refused_with_403`, `a_request_from_the_servers_own_loopback_address_is_served` and `a_rebinding_request_is_refused_though_its_origin_matches_its_host` in `crates/tn-mcp-remote/tests/edge.rs` | |
 | Streamable HTTP: bearer token | A wrong token is refused exactly like a missing one; logs name the token's label, never the token | `a_wrong_token_is_refused_exactly_like_a_missing_one` in `crates/tn-mcp-remote/tests/edge.rs`; `log_lines_name_the_token_label_and_never_the_token` in `crates/tn-mcp-remote/tests/edge.rs` | |
 | Streamable HTTP: rate limit | A caller over its rate is refused by its own bucket and counted | `a_caller_over_its_own_rate_is_refused_by_its_own_bucket_and_counted` in `crates/tn-mcp-remote/src/limits.rs` | |
 | Streamable HTTP: sessions | Stateless: no answer carries a session id, and one the client sends is ignored | `no_answer_carries_a_session_id` in `crates/tn-mcp-remote/tests/wire.rs`; `a_session_id_the_client_supplies_is_ignored` in `crates/tn-mcp-remote/tests/wire.rs` | |
@@ -69,14 +69,17 @@ table does not name, and when the table names one that no program declares.
 
 ## Run with outside clients
 
-The tests above use the servers' own SDK. Three dated runs used software this project did not
-write. One script repeats each, and none needs a network.
+The tests above use the servers' own SDK. Five dated runs used software this project did not
+write. One script repeats each. None needs a network while it runs; the two of 2026-12-22
+first download the packages they use.
 
 | What was run | Date | Result | Record |
 |---|---|---|---|
-| The official Python SDK client (`mcp` 2.3.0) and the official TypeScript client (2.6.0), against all eight programs, over stdio and Streamable HTTP, with both handshakes | 2026-12-21 | 1,368 checks passed, none failed, 160 did not apply | [SECOND-CLIENT-RUN.md](../07-reference/SECOND-CLIENT-RUN.md#recorded-run-2026-12-21) |
+| The official Python SDK client (`mcp` 2.3.0) and the official TypeScript client (2.6.0), against all eight programs, over stdio and Streamable HTTP, with both handshakes | 2026-12-21, and 2026-12-22 against 1.2.0 | 1,368 checks passed, none failed, 160 did not apply, both times | [SECOND-CLIENT-RUN.md](../07-reference/SECOND-CLIENT-RUN.md#recorded-run-2026-12-21) |
 | Claude Code 2.1.353, with `tn-opendata-mcp` and `tn-ins-mcp` installed together | 2026-12-21 | Connected to both, listed every tool, kept each server's `search` and `fetch` apart, read a designed failure, printed no warning | [CLIENT-VERIFICATION.md](../07-reference/CLIENT-VERIFICATION.md#claude-code) |
 | A reference server written with the official Python SDK, serving the same tool list, measured beside the programs | 2026-12-21 | `tools/list` in 0.72 ms over stdio against 2.76 ms, and 1,338 to 2,953 requests per second over HTTP against 371 to 410. The program also started faster and held less memory | [PERFORMANCE.md](PERFORMANCE.md#compared-with-a-reference-server-on-the-official-python-sdk) |
+| The official conformance suite (`@modelcontextprotocol/conformance` 0.2.0), against all eight programs and a test fixture, at revisions `2025-11-25` and `2026-07-28`; then the MCP Inspector command line (`@modelcontextprotocol/inspector` 2.20.0), against each program over stdio | 2026-12-22 | 1,575 checks: 960 passed, 539 are baselined as not applying, 76 are information only. None failed or warned outside the baseline. The Inspector listed every tool and reported no schema error | [OFFICIAL-CONFORMANCE-RUN.md](../07-reference/OFFICIAL-CONFORMANCE-RUN.md#recorded-run-version-120) |
+| Four reference servers that the protocol's maintainers publish (three on the TypeScript SDK, one on the Python SDK), measured beside the programs over stdio | 2026-12-22 | The programs started at least 5 times faster and held at least 4.8 times less memory. `ping` took 0.033 to 0.047 ms with the standard streams of 1.2.0, against 0.081 to 0.100 ms in 1.1.0 and 0.053 to 0.079 ms for the TypeScript servers | [PERFORMANCE.md](PERFORMANCE.md#beside-reference-servers-written-by-the-protocols-maintainers) |
 
 ## Not proven or not done
 
@@ -86,6 +89,5 @@ write. One script repeats each, and none needs a network.
 | Tasks extension | Not done, by decision: a call is answered when it finishes or at the 600-second deadline | A decision to support long-running calls without holding the request |
 | Output schema of tools with no recorded fixture | Their structured results are not validated against their schemas: the harness cannot drive them offline | A recorded answer for each, which adds them to `every_structured_result_validates_against_its_output_schema` |
 | Interoperability with named desktop clients | Claude Code was run on 2026-12-21 ([Run with outside clients](#run-with-outside-clients)). No desktop assistant and no hosted connector has been run | A recorded session per client, repeated at each release |
-| The official conformance suite and the MCP Inspector | Not run. Neither was on the build machine, and the agent's session was not allowed to install them on 2026-12-21 | A run of `@modelcontextprotocol/conformance` against one program ([OA-42](../01-program/OWNER-ACTIONS.md#oa-42-run-the-protocols-own-conformance-suite-or-allow-the-agent-to-install-it)) |
 
 These are also in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#protocol-limitations).

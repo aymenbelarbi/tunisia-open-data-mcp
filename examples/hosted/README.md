@@ -32,7 +32,8 @@ The server also refuses any token containing a known placeholder text such as `r
 or `change-me`, with an error that does not print the token.
 
 Then point the proxy at `TN_MCP_BIND` and give the client `https://<your-host>/mcp` and the
-token.
+token. Have the proxy pass the client's `Host` header through: nginx needs
+`proxy_set_header Host $host;` and Apache needs `ProxyPreserveHost On`.
 
 Check the deployment before you hand it over. Both of these commands should work from
 wherever the proxy runs:

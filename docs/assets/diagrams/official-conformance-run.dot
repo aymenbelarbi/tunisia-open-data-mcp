@@ -1,0 +1,28 @@
+// title: How the official conformance run is made
+// alt: Inside a network namespace with loopback only, the official conformance suite sends its requests to a pass-through proxy, which adds the bearer token and passes them to a program or to the test fixture in remote mode. The suite is given a baseline of the checks that do not apply. The MCP Inspector command line starts each program over stdio and lists its tools, which are compared with the golden tool lists. A summary and a report are written from the results, and the run fails on a check outside the baseline or on a baseline entry that is stale.
+digraph official_conformance_run {
+  // @style
+  rankdir=TB;
+  nodesep="0.45";
+
+  baseline [kind=doc label=<<B>The baseline</B><BR/><small>the checks that do not apply,<BR/>each with its reason</small>>];
+  golden   [kind=doc label=<<B>The golden tool lists</B><BR/><small>the tool names<BR/>each program publishes</small>>];
+
+  subgraph cluster_namespace {
+    kind=group; label="A network namespace with loopback only";
+    suite     [kind=step label=<<B>The official conformance suite</B><BR/><small>server checks over Streamable HTTP,<BR/>once for each protocol revision</small>>];
+    proxy     [kind=step label=<<B>A pass-through proxy</B><BR/><small>adds the bearer token</small>>];
+    subject   [kind=program label=<<B>A program, or the test fixture</B><BR/><small>in remote mode on&#160;</small><code>127.0.0.1</code>>];
+    inspector [kind=step label=<<B>The MCP Inspector command line</B><BR/><small>lists the tools</small>>];
+    local     [kind=program label=<<B>A program</B><BR/><small>over stdio</small>>];
+  }
+
+  report [kind=doc label=<<B>A summary and a report</B><BR/><small>the run fails on a check outside the baseline,<BR/>or on a baseline entry that is stale</small>>];
+
+  baseline -> suite;
+  suite -> proxy -> subject;
+  inspector -> local;
+  golden -> inspector [label="compared with"];
+  subject -> report [kind=back label="results"];
+  local -> report [kind=back label="tool names"];
+}

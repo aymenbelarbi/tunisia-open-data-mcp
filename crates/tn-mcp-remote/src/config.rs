@@ -187,10 +187,11 @@ pub struct RemoteConfig {
     /// serve, not an open relay.
     pub allowed_hosts: Vec<String>,
     /// Browser origins accepted. A request to `/mcp` carrying an `Origin` not listed here
-    /// is refused with `403`; empty refuses every one, which is right for a server no
-    /// browser page talks to directly. A request without an `Origin` — any client that
-    /// is not a browser page — is not affected. Each entry has been checked to be one the
-    /// edge can match (see `origins`).
+    /// is refused with `403`; empty refuses every page on another site, which is right for
+    /// a server no browser page talks to directly. Two requests are not affected: one
+    /// without an `Origin` — any client that is not a browser page — and one whose `Origin`
+    /// is the loopback address it was sent to, which is this server itself (ADR-0019).
+    /// Each entry has been checked to be one the edge can match (see `origins`).
     pub allowed_origins: Vec<String>,
     /// How long to let in-flight requests finish after a shutdown signal.
     pub drain_timeout: Duration,
@@ -297,7 +298,7 @@ impl RemoteConfig {
     /// | `TN_MCP_BURST` | `20` |
     /// | `TN_MCP_MAX_BODY_BYTES` | `4194304` |
     /// | `TN_MCP_ALLOWED_HOSTS` | loopback only |
-    /// | `TN_MCP_ALLOWED_ORIGINS` | none: every request carrying an `Origin` is refused |
+    /// | `TN_MCP_ALLOWED_ORIGINS` | none: a request carrying an `Origin` is refused, except one whose `Origin` is the loopback address it was sent to (ADR-0019) |
     /// | `TN_MCP_DRAIN_SECONDS` | `20` |
     /// | `TN_MCP_BODY_SECONDS` | `30`; how long a request body may take to arrive, zero refused |
     /// | `TN_REFUSE_PLAINTEXT` | read by `tn-http`: remote mode refuses plaintext portals unless it is `0` (#371); only noted here |

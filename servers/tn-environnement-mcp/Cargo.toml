@@ -15,5 +15,13 @@ tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-std"] }
 tn-mcp-remote.workspace = true
 tn-observability.workspace = true
 
+[dev-dependencies]
+# `tests/standard_streams.rs` reads the answers the program writes.
+serde_json.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# The same test reads a socket's non-blocking flag. Already in the tree.
+socket2.workspace = true
+
 [lints]
 workspace = true

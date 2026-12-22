@@ -20,6 +20,24 @@ tn-ins-client.workspace = true
 # `drift`, and the `drift-state` binary the weekly portal-drift run calls, read and write
 # the state they keep in an issue body as JSON.
 serde_json.workspace = true
+# `tn-conformance-fixture` starts and serves through the crates the eight programs use:
+# the shared dispatch, the start-up path and the logging. A binary cannot use
+# dev-dependencies, so they are named here as well. All three were already in the tree;
+# no new crate enters `Cargo.lock`.
+tn-mcp-common.workspace = true
+tn-mcp-remote.workspace = true
+tn-observability.workspace = true
+# `time` for the wait in the fixture's `test_tool_with_progress`.
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
+
+# The test fixture for the official conformance suite (#511): the suite's diagnostic tools
+# on the family's shared code. Named here so that the manifest says it exists and what it
+# is. It is not a program of the family: it is not under `servers/`, so the release
+# packaging, the tool surface and the program count never see it. `contract-diff` and
+# `drift-state` in `src/bin/` are still found without being named.
+[[bin]]
+name = "tn-conformance-fixture"
+path = "src/bin/tn-conformance-fixture.rs"
 
 [features]
 # The two gates every live test in this workspace carries. `live_gating.rs`

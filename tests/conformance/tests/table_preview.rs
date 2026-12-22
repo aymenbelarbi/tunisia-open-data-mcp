@@ -153,11 +153,19 @@ async fn a_client_is_served_the_one_page_and_nothing_else() {
                 .await
             {
                 // `-32002` before the 2026-07-28 revision, `-32602` from it (SEP-2164).
-                Err(ServiceError::McpError(error)) => assert!(
-                    error.code == ErrorCode::RESOURCE_NOT_FOUND
-                        || error.code == ErrorCode::INVALID_PARAMS,
-                    "{other} at {at}: {error:?}"
-                ),
+                Err(ServiceError::McpError(error)) => {
+                    assert!(
+                        error.code == ErrorCode::RESOURCE_NOT_FOUND
+                            || error.code == ErrorCode::INVALID_PARAMS,
+                        "{other} at {at}: {error:?}"
+                    );
+                    // The error names the address that was asked for (#513).
+                    assert_eq!(
+                        error.data.as_ref().and_then(|data| data.get("uri")),
+                        Some(&serde_json::Value::from(other)),
+                        "{other} at {at}: {error:?}"
+                    );
+                }
                 answer => panic!("{other} at {at} was answered: {answer:?}"),
             }
         }

@@ -1,0 +1,39 @@
+# Checks that do not apply at the suite's default revision (2026-07-28), for every subject:
+# the eight programs and the test fixture.
+#
+# One of the baseline files of tests/official-conformance. `run.sh` gives a run this file,
+# `programs.yml` when the subject is one of the eight programs, and `with-resources.yml` or
+# `without-resources.yml`, all from this directory. The format is the suite's own
+# `--expected-failures` format. Each entry is one check, `scenario:check-id`, and carries
+# the reason it does not apply:
+#   a: the check calls a diagnostic tool that only a test server has;
+#   b: the check uses a feature these servers do not declare;
+#   c: the check reads a fixture resource (`test://...`) these servers do not have.
+# A check that fails because of a defect in a program is in no baseline file.
+server:
+  - caching:sep-2549-prompts-list-caching-hints # b: no `prompts` capability; `prompts/list` is answered -32601
+  - completion-complete:completion-complete # b: no `completions` capability; `completion/complete` is answered -32601
+  - input-required-result-basic-elicitation:sep-2322-elicitation-incomplete # a: calls `test_input_required_result_elicitation`; these servers never answer with an input-required result
+  - input-required-result-basic-list-roots:sep-2322-list-roots-incomplete # a: calls `test_input_required_result_list_roots`; these servers never answer with an input-required result
+  - input-required-result-basic-sampling:sep-2322-sampling-incomplete # a: calls `test_input_required_result_sampling`; these servers never answer with an input-required result
+  - input-required-result-capability-check:sep-2322-respect-client-capabilities # a: calls `test_input_required_result_capabilities`; these servers never answer with an input-required result
+  - input-required-result-ignore-extra-params:sep-2322-ignore-unexpected-params # a: calls `test_input_required_result_elicitation`; the suite reports the refusal of the missing tool as a warning
+  - input-required-result-missing-input-response:sep-2322-missing-response-rerequests # a: calls `test_input_required_result_elicitation`; the suite reports the refusal of the missing tool as a warning
+  - input-required-result-multi-round:sep-2322-multi-round-r1 # a: calls `test_input_required_result_multi_round`; these servers never answer with an input-required result
+  - input-required-result-multiple-input-requests:sep-2322-multiple-inputs-incomplete # a: calls `test_input_required_result_multiple_inputs`; these servers never answer with an input-required result
+  - input-required-result-non-tool-request:sep-2322-non-tool-incomplete # b: no `prompts` capability; the check gets the prompt `test_input_required_result_prompt`
+  - input-required-result-request-state:sep-2322-request-state-incomplete # a: calls `test_input_required_result_request_state`; these servers never answer with an input-required result
+  - input-required-result-result-type:sep-2322-result-type-included # a: calls `test_input_required_result_elicitation`; these servers never answer with an input-required result
+  - input-required-result-tampered-state:sep-2322-reject-tampered-state # a: calls `test_input_required_result_tampered_state`; these servers never answer with an input-required result
+  - prompts-get-embedded-resource:prompts-get-embedded-resource # b: no `prompts` capability; `prompts/get` is answered -32601
+  - prompts-get-simple:prompts-get-simple # b: no `prompts` capability; `prompts/get` is answered -32601
+  - prompts-get-with-args:prompts-get-with-args # b: no `prompts` capability; `prompts/get` is answered -32601
+  - prompts-get-with-image:prompts-get-with-image # b: no `prompts` capability; `prompts/get` is answered -32601
+  - prompts-list:prompts-list # b: no `prompts` capability; `prompts/list` is answered -32601
+  - server-stateless:sep-2575-http-server-no-independent-requests-on-stream # a: calls `test_streaming_elicitation`; these servers never elicit
+  - server-stateless:sep-2575-missing-capability-http-400 # a: calls `test_missing_capability`; no tool here needs a client capability
+  - server-stateless:sep-2575-server-rejects-undeclared-capability # a: calls `test_missing_capability`; no tool here needs a client capability
+  - tools-call-audio:tools-call-audio # a: calls `test_audio_content`; these servers return no audio
+  - tools-call-embedded-resource:tools-call-embedded-resource # a: calls `test_embedded_resource`, a result that embeds a `test://` resource
+  - tools-call-image:tools-call-image # a: calls `test_image_content`; these servers return no image
+  - tools-call-mixed-content:tools-call-mixed-content # a: calls `test_multiple_content_types`, a result with text, an image and an embedded resource

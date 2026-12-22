@@ -1,0 +1,414 @@
+//! The program answers over whatever its standard streams are (#514).
+//!
+//! From 1.2.0, on Linux, a program reads and writes pipes and sockets on the reactor and
+//! uses the plain blocking handles for everything else. Each case here starts the real
+//! program and asks it the same three things, so that a client is served whichever path its
+//! streams select:
+//!
+//! - pipes, which a shell and most launchers hand over;
+//! - sockets, which a client built on Node hands over, and one socket for both directions;
+//! - a file for output, as under a redirect;
+//! - pipes with `TN_MCP_STDIO=blocking`, the way back to the handles used before 1.2.0.
+//!
+//! The real program and not the library: which path is taken depends on what the process
+//! was handed, and only a process is handed anything.
+
+#![cfg(unix)]
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+use std::io::{BufRead as _, BufReader, Read, Write};
+use std::os::fd::OwnedFd;
+use std::os::unix::net::UnixStream;
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+const EXE: &str = env!("CARGO_BIN_EXE_tn-environnement-mcp");
+
+/// How long the program may take to answer or to stop. Generous: the gate runs this next
+/// to compilers.
+const PATIENCE: Duration = Duration::from_secs(30);
+
+const INITIALIZE: &str = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"standard-streams-test","version":"0"}}}"#;
+const INITIALIZED: &str = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
+const PING: &str = r#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#;
+const LIST: &str = r#"{"jsonrpc":"2.0","id":3,"method":"tools/list"}"#;
+
+/// The program, told to reach no portal and to say which streams it chose.
+fn program() -> Command {
+    let mut command = Command::new(EXE);
+    command
+        .env("TN_MCP_TRANSPORT", "stdio")
+        .env_remove("TN_MCP_STDIO")
+        // A proxy nothing listens on: no request leaves this machine.
+        .env("HTTPS_PROXY", "http://127.0.0.1:9")
+        .env("HTTP_PROXY", "http://127.0.0.1:9")
+        .env("ALL_PROXY", "http://127.0.0.1:9")
+        .env_remove("NO_PROXY")
+        .env_remove("no_proxy")
+        .env(
+            "TN_DRIFT_BASELINE",
+            "/nonexistent-directory-for-the-test/baseline.json",
+        )
+        .env("RUST_LOG", "debug")
+        .env_remove("TN_LOG_FORMAT");
+    command
+}
+
+/// Send the three requests and return the three answers, by request id.
+fn ask(mut to_program: impl Write, from_program: impl Read) -> [String; 3] {
+    for line in [INITIALIZE, INITIALIZED, PING, LIST] {
+        writeln!(to_program, "{line}").expect("write a request");
+    }
+    to_program.flush().expect("flush");
+
+    let mut answers = [String::new(), String::new(), String::new()];
+    let mut lines = BufReader::new(from_program).lines();
+    while answers.iter().any(String::is_empty) {
+        let line = lines
+            .next()
+            .expect("the program closed its output before answering")
+            .expect("read an answer");
+        let message: serde_json::Value = serde_json::from_str(&line).expect("one JSON per line");
+        if let Some(slot) = message
+            .get("id")
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|id| usize::try_from(id).ok())
+            .and_then(|id| id.checked_sub(1))
+            .and_then(|at| answers.get_mut(at))
+        {
+            *slot = line;
+        }
+    }
+    answers
+}
+
+/// What every case must see: the handshake answered, an empty result for `ping`, and the
+/// program's own tools.
+fn assert_served(answers: &[String; 3], how: &str) {
+    let [initialized, ping, list] = answers;
+    assert!(
+        initialized.contains("\"protocolVersion\":\"2025-11-25\""),
+        "{how}: {initialized}"
+    );
+    assert!(ping.contains("\"result\":{}"), "{how}: {ping}");
+    assert!(
+        list.contains("\"list_environment_inventories\""),
+        "{how}: the program's own tool is not in an answer of {} bytes",
+        list.len()
+    );
+}
+
+/// Read the program's log as it is written, so that a full pipe never stalls the program.
+fn log_of(child: &mut Child) -> std::thread::JoinHandle<String> {
+    let mut stderr = child.stderr.take().expect("stderr");
+    std::thread::spawn(move || {
+        let mut log = String::new();
+        let _ = stderr.read_to_string(&mut log);
+        log
+    })
+}
+
+/// Wait for the program to stop by itself and return its exit code and what it logged.
+fn stopped(
+    mut child: Child,
+    log: std::thread::JoinHandle<String>,
+    how: &str,
+) -> (Option<i32>, String) {
+    let deadline = Instant::now() + PATIENCE;
+    loop {
+        if let Some(status) = child.try_wait().expect("wait") {
+            return (status.code(), log.join().unwrap_or_default());
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            panic!("{how}: the program did not stop when its input ended");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// Start the program on pipes with `settings`, ask, end its input, and return its log.
+fn over_pipes(settings: &[(&str, &str)], how: &str) -> String {
+    let mut command = program();
+    for (name, value) in settings {
+        command.env(name, value);
+    }
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program starts");
+    let log = log_of(&mut child);
+    let input = child.stdin.take().expect("stdin");
+    let output = child.stdout.take().expect("stdout");
+    let answers = ask(&input, output);
+    assert_served(&answers, how);
+    // The end of input is how a client tells a stdio server to stop.
+    drop(input);
+    let (code, log) = stopped(child, log, how);
+    assert_eq!(code, Some(0), "{how}: {log}");
+    log
+}
+
+#[test]
+fn pipes_are_served_and_the_log_says_which_handles_are_in_use() {
+    // The library says in its own log whether it opened the pipes a second time or fell
+    // back to the plain handles. Its log is held at `info` unless this is set.
+    let log = over_pipes(&[("TN_LOG_UNTRUSTED", "1")], "pipes");
+    assert!(
+        log.contains("pipes on the reactor, or the blocking handles"),
+        "the choice of streams is not in the debug log:\n{log}"
+    );
+    // The label above is printed for either outcome, so it does not show that the pipes
+    // are on the reactor. This line does: without it the fast path was silently not taken.
+    #[cfg(target_os = "linux")]
+    assert!(
+        log.contains("stdio_pipes: using the non-blocking Linux pipe transport"),
+        "the pipes were not read on the reactor:\n{log}"
+    );
+}
+
+#[test]
+fn the_blocking_setting_brings_the_plain_handles_back() {
+    let log = over_pipes(&[("TN_MCP_STDIO", "blocking")], "TN_MCP_STDIO=blocking");
+    assert!(
+        log.contains("the blocking handles (TN_MCP_STDIO=blocking)"),
+        "the setting did not select the plain handles:\n{log}"
+    );
+}
+
+#[test]
+fn a_setting_that_is_neither_value_is_warned_about_and_the_program_still_serves() {
+    let log = over_pipes(&[("TN_MCP_STDIO", "blokcing")], "a misspelt setting");
+    assert!(
+        log.contains("TN_MCP_STDIO is `blokcing`"),
+        "the misspelt value was not named:\n{log}"
+    );
+}
+
+/// Whether a stream carries the non-blocking mark.
+#[cfg(target_os = "linux")]
+fn marked(stream: &UnixStream) -> bool {
+    socket2::SockRef::from(stream)
+        .nonblocking()
+        .expect("read the stream's flags")
+}
+
+/// What a client built on Node hands its child: a socket for each stream. On Linux the
+/// program reads them on the reactor, which marks them non-blocking, and takes the mark off
+/// again when it stops.
+#[test]
+fn sockets_are_served_and_left_as_they_were_found() {
+    let (client_out, program_in) = UnixStream::pair().expect("pair");
+    let (program_out, client_in) = UnixStream::pair().expect("pair");
+    // The same two streams the program is handed, kept to look at their flags.
+    let (kept_in, kept_out) = (
+        program_in.try_clone().expect("duplicate"),
+        program_out.try_clone().expect("duplicate"),
+    );
+    let mut command = program();
+    command
+        .stdin(Stdio::from(OwnedFd::from(program_in)))
+        .stdout(Stdio::from(OwnedFd::from(program_out)))
+        .stderr(Stdio::piped());
+    let mut child = command.spawn().expect("the program starts");
+    // The command holds this process's copies of the program's ends.
+    drop(command);
+    let log = log_of(&mut child);
+
+    client_in
+        .set_read_timeout(Some(PATIENCE))
+        .expect("read timeout");
+    let answers = ask(&client_out, &client_in);
+    assert_served(&answers, "sockets");
+    #[cfg(target_os = "linux")]
+    assert!(
+        marked(&kept_in) && marked(&kept_out),
+        "the sockets were not read on the reactor"
+    );
+
+    client_out
+        .shutdown(std::net::Shutdown::Write)
+        .expect("end of input");
+    let (code, log) = stopped(child, log, "sockets");
+    assert_eq!(code, Some(0), "sockets: {log}");
+    #[cfg(target_os = "linux")]
+    {
+        assert!(
+            log.contains("sockets on the reactor"),
+            "the choice of streams is not in the debug log:\n{log}"
+        );
+        assert!(
+            !marked(&kept_in) && !marked(&kept_out),
+            "a socket was left non-blocking after the program stopped"
+        );
+    }
+    drop((kept_in, kept_out));
+}
+
+/// One socket for both directions, as a launcher in the style of inetd hands over. It is
+/// one stream, so it is marked once and put back once.
+#[test]
+fn one_socket_for_both_directions_is_served() {
+    let (client, program_end) = UnixStream::pair().expect("pair");
+    // The same stream the program is handed, kept to look at its flags.
+    let kept = program_end.try_clone().expect("duplicate");
+    let mut command = program();
+    command
+        .stdin(Stdio::from(OwnedFd::from(
+            program_end.try_clone().expect("duplicate"),
+        )))
+        .stdout(Stdio::from(OwnedFd::from(program_end)))
+        .stderr(Stdio::piped());
+    let mut child = command.spawn().expect("the program starts");
+    drop(command);
+    let log = log_of(&mut child);
+
+    client
+        .set_read_timeout(Some(PATIENCE))
+        .expect("read timeout");
+    let answers = ask(&client, &client);
+    assert_served(&answers, "one socket");
+    #[cfg(target_os = "linux")]
+    assert!(marked(&kept), "the socket was not read on the reactor");
+    client
+        .shutdown(std::net::Shutdown::Write)
+        .expect("end of input");
+    let (code, log) = stopped(child, log, "one socket");
+    assert_eq!(code, Some(0), "one socket: {log}");
+    #[cfg(target_os = "linux")]
+    {
+        assert!(
+            log.contains("sockets on the reactor"),
+            "the choice of streams is not in the debug log:\n{log}"
+        );
+        assert!(
+            !marked(&kept),
+            "the socket was left non-blocking after the program stopped"
+        );
+    }
+    drop(kept);
+}
+
+/// A socket that listens is not a connection. On the reactor a read of it would wait for
+/// ever; the plain handles fail at once, as they did before 1.2.0, so it is left to them.
+#[test]
+fn a_listening_socket_is_refused_at_once_and_left_unmarked() {
+    let directory = std::env::temp_dir().join(format!(
+        "tn-environnement-mcp-listening-socket-{}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&directory).expect("a directory for the socket");
+    let path = directory.join("socket");
+    let _ = std::fs::remove_file(&path);
+    let listener = std::os::unix::net::UnixListener::bind(&path).expect("bind");
+    let kept = listener.try_clone().expect("duplicate");
+    let mut command = program();
+    command
+        .stdin(Stdio::from(OwnedFd::from(
+            listener.try_clone().expect("duplicate"),
+        )))
+        .stdout(Stdio::from(OwnedFd::from(listener)))
+        .stderr(Stdio::piped());
+    let mut child = command.spawn().expect("the program starts");
+    drop(command);
+    let log = log_of(&mut child);
+    let (code, log) = stopped(child, log, "a listening socket");
+    let _ = std::fs::remove_dir_all(&directory);
+    assert_ne!(code, Some(0), "a listening socket was served: {log}");
+    assert!(
+        !log.contains("sockets on the reactor"),
+        "a listening socket was put on the reactor:\n{log}"
+    );
+    #[cfg(target_os = "linux")]
+    assert!(
+        !socket2::SockRef::from(&kept)
+            .nonblocking()
+            .expect("read the socket's flags"),
+        "a listening socket was marked non-blocking"
+    );
+    drop(kept);
+}
+
+/// The setting also brings the plain handles back for sockets.
+#[test]
+fn the_blocking_setting_leaves_sockets_unmarked() {
+    let (client_out, program_in) = UnixStream::pair().expect("pair");
+    let (program_out, client_in) = UnixStream::pair().expect("pair");
+    #[cfg(target_os = "linux")]
+    let kept = program_in.try_clone().expect("duplicate");
+    let mut command = program();
+    command
+        .env("TN_MCP_STDIO", "blocking")
+        .stdin(Stdio::from(OwnedFd::from(program_in)))
+        .stdout(Stdio::from(OwnedFd::from(program_out)))
+        .stderr(Stdio::piped());
+    let mut child = command.spawn().expect("the program starts");
+    drop(command);
+    let log = log_of(&mut child);
+
+    client_in
+        .set_read_timeout(Some(PATIENCE))
+        .expect("read timeout");
+    let answers = ask(&client_out, &client_in);
+    assert_served(&answers, "sockets, blocking");
+    #[cfg(target_os = "linux")]
+    assert!(
+        !marked(&kept),
+        "the setting did not keep the socket blocking"
+    );
+    client_out
+        .shutdown(std::net::Shutdown::Write)
+        .expect("end of input");
+    let (code, log) = stopped(child, log, "sockets, blocking");
+    assert_eq!(code, Some(0), "sockets, blocking: {log}");
+}
+
+/// Output redirected to a file: not a pipe, so the plain handle writes it.
+#[test]
+fn output_to_a_file_is_served() {
+    let path = std::env::temp_dir().join(format!(
+        "tn-environnement-mcp-standard-streams-{}.jsonl",
+        std::process::id()
+    ));
+    let file = std::fs::File::create(&path).expect("create the output file");
+    let mut child = program()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::from(file))
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program starts");
+    let log = log_of(&mut child);
+    let mut input = child.stdin.take().expect("stdin");
+    for line in [INITIALIZE, INITIALIZED, PING, LIST] {
+        writeln!(input, "{line}").expect("write a request");
+    }
+    input.flush().expect("flush");
+
+    // Answers are written as they are ready, not in the order asked, so the file is
+    // complete only once it holds all three. Only then is input ended, so that no request
+    // is cut off by the end of the stream.
+    let deadline = Instant::now() + PATIENCE;
+    let written = loop {
+        let written = std::fs::read_to_string(&path).unwrap_or_default();
+        let all_three = [1, 2, 3]
+            .iter()
+            .all(|id| written.contains(&format!("\"id\":{id}")));
+        if all_three && written.ends_with('\n') {
+            break written;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the answers never reached the file: {written}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    drop(input);
+    let (code, log) = stopped(child, log, "a file for output");
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(code, Some(0), "a file for output: {log}");
+
+    let answers = ask(std::io::sink(), written.as_bytes());
+    assert_served(&answers, "a file for output");
+}

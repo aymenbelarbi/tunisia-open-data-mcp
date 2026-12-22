@@ -31,7 +31,7 @@ come back. A finished item is removed; the last section says how.
 
 | Id | Item | Kind | From | What waits on it |
 |---|---|---|---|---|
-| OA-01 | Publish versions 1.0.0 and 1.1.0, the first public releases | publish | #55, #68, #483, #485, #508 | The first release pages anyone can download from, and a tag for every version |
+| OA-01 | Publish versions 1.0.0, 1.1.0 and 1.2.0, the first public releases | publish | #55, #68, #483, #485, #508, #515 | The first release pages anyone can download from, and a tag for every version |
 | OA-03 | Turn on Dependabot alerts and check private vulnerability reporting | account setting | #68 | Security alerts reaching you; the reporting route in `SECURITY.md` |
 | OA-04 | Delete eight leftover branches | account setting | #68 | A clean branch list |
 | OA-05 | Ask publishers in writing for their reuse terms | letter to a publisher | #169 | Register entries that say "not established"; input to OA-07 |
@@ -69,30 +69,30 @@ come back. A finished item is removed; the last section says how.
 | OA-39 | Choose models and a budget for the model evaluation | money or credentials | #176 | Any measurement of how models use the tools |
 | OA-40 | List the servers in the MCP Registry | publish | #189 | Clients that find servers through the registry |
 | OA-41 | Optional: supply icons for the servers and their tools | person with a skill | #451 | Icons in clients that show them |
-| OA-42 | Run the protocol's own conformance suite, or allow the agent to install it | person with a skill | #475 | A verdict from a test suite this project did not write |
 | OA-44 | Upload the launch film to GitHub so the README plays it | publish | #489 | A player in the README in place of the linked cover |
 | OA-45 | Ask INS about its portal, or test it from a network in Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
 | OA-46 | Decide whether the family reads the energy ministry's own publications | decision | #505 | The monthly energy reports, and the balances the national catalogue lacks |
 
 ## Publish the release
 
-![You start from the files handed over for versions 1.0.0 and 1.1.0. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of PUBLISH.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of each of the two versions with its files. Once the pages exist you can list the servers in the MCP Registry, which also needs your sign-in.](../assets/diagrams/owner-publish-path.svg)
+![You start from the files handed over for versions 1.0.0, 1.1.0 and 1.2.0. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of RELEASE-GUIDE.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of each of the three versions with its files. Once the pages exist you can list the servers in the MCP Registry, which also needs your sign-in.](../assets/diagrams/owner-publish-path.svg)
 
-### OA-01 Publish versions 1.0.0 and 1.1.0, the first public releases
+### OA-01 Publish versions 1.0.0, 1.1.0 and 1.2.0, the first public releases
 
-Push the tags and create the release pages of versions 1.0.0 and 1.1.0, because the agent's
-session is refused both. No tag and no release page exist on GitHub (checked 2026-12-22): the
+Push the tags and create the release pages of versions 1.0.0, 1.1.0 and 1.2.0, because the
+agent's session is refused both. No tag and no release page exist on GitHub (checked 2026-12-22): the
 session's push of the eighteen tags of the earlier versions was refused on 2026-12-21 with
 HTTP 403.
 
 Version 1.0.0 (2026-12-21) is the first release made for the public. Version 1.1.0
-(2026-12-22) is the latest: it is 1.0.0 with a statistics server that answers from a recorded
-catalogue while INS refuses requests, and with the additions its changelog section lists.
-Publish both, 1.0.0 first, so that every released number has its page and 1.1.0 is the one
-GitHub shows as latest.
+(2026-12-22) adds a statistics server that answers from a recorded catalogue while INS refuses
+requests. Version 1.2.0 (2026-12-22) is the latest: it passes the two checks of the protocol's
+official conformance suite that 1.1.0 failed, and on Linux it reads its standard streams
+faster. Publish all three, oldest first, so that every released number has its page and 1.2.0
+is the one GitHub shows as latest.
 
 Each version is built in the agent's session, from the commit that carries it on `main`, and
-handed to you as a folder of files. One `PUBLISH.md` holds every command below with its
+handed to you as a folder of files. One `RELEASE-GUIDE.md` holds every command below with its
 commits and file names. The files are not in the repository. If you no longer have them, the
 runbook [release-local.md](../06-runbooks/release-local.md) builds them again from the commit
 that [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for
@@ -117,7 +117,7 @@ Two things you did on 2026-12-21, and one to leave as it is:
 
 Then publish:
 
-1. In each of the two folders of handed-over files, check them. The command prints `OK` for
+1. In each of the three folders of handed-over files, check them. The command prints `OK` for
    each file:
 
    ```sh
@@ -125,14 +125,13 @@ Then publish:
    shasum -a 256 -c --ignore-missing SHA256SUMS  # macOS
    ```
 
-2. From a clone with ordinary git access, run the commands of `PUBLISH.md` in order: fetch
-   `main`, create one annotated tag for each of the twenty versions on the commit that
+2. From a clone with ordinary git access, run the commands of `RELEASE-GUIDE.md` in order: fetch
+   `main`, create one annotated tag for each of the twenty-one versions on the commit that
    [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for it
-   (`v0.1.0` to `v0.17.0`, then `v1.0.0` and `v1.1.0`), push the tags, then create the
-   release page of `v1.0.0` and the release page of `v1.1.0`, each with the files of its
-   folder.
+   (`v0.1.0` to `v0.17.0`, then `v1.0.0`, `v1.1.0` and `v1.2.0`), push the tags, then create
+   the release pages of `v1.0.0`, `v1.1.0` and `v1.2.0`, each with the files of its folder.
 
-Only 1.0.0 and 1.1.0 get a release page. The earlier versions were never published: each gets a tag,
+Only 1.0.0, 1.1.0 and 1.2.0 get a release page. The earlier versions were never published: each gets a tag,
 so that its source stays reachable under the number the changelog gives it
 ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
 
@@ -158,7 +157,7 @@ runbook, and later versions are published the same way. To let a later tag build
 GitHub, turn the workflow back on with `gh workflow enable release.yml` (not run here).
 
 From #55, from #68 (item 7, the tag route, and the comment of 2026-12-19 asking to publish the
-versions then numbered 1.6.0 and 1.7.0), and from #483, #485 and #508.
+versions then numbered 1.6.0 and 1.7.0), and from #483, #485, #508 and #515.
 
 ### OA-40 List the servers in the MCP Registry
 
@@ -971,31 +970,6 @@ no icon for themselves or for a tool, so a client that shows icons shows its own
 Nothing else waits on this.
 
 From #451, item 93-7.
-
-### OA-42 Run the protocol's own conformance suite, or allow the agent to install it
-
-Run the official MCP conformance suite against one built program and record the result in
-[STANDARDS.md](../04-ops-reference/STANDARDS.md#not-proven-or-not-done). It has not been run.
-The suite is the npm package `@modelcontextprotocol/conformance`. It was not on the build
-machine, and on 2026-12-21 the agent's session was not allowed to install new packages from
-the npm registry. The checks made that day used what was already installed: the official
-Python and TypeScript SDK clients
-([SECOND-CLIENT-RUN.md](../07-reference/SECOND-CLIENT-RUN.md)), Claude Code
-([CLIENT-VERIFICATION.md](../07-reference/CLIENT-VERIFICATION.md#claude-code)) and a reference
-server written with the official Python SDK
-([PERFORMANCE.md](../04-ops-reference/PERFORMANCE.md#compared-with-a-reference-server-on-the-official-python-sdk)).
-
-1. Run the suite's server checks against one program, as the package's README describes. No
-   command is quoted here because none was run.
-2. Do the same with the MCP Inspector (`@modelcontextprotocol/inspector`): connect, list the
-   tools and call `list_portals`.
-3. Or tell the agent it may install the two packages on the build machine. It then runs
-   them with the servers kept off the network and records what they report.
-
-The comparison in PERFORMANCE.md is with a reference server that serves this project's own
-tool list.
-
-From #475.
 
 ## Pay for a model evaluation
 

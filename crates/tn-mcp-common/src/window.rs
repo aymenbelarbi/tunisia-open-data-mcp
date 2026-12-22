@@ -267,6 +267,23 @@ pub fn slice_page<T>(items: &[T], offset: usize, limit: usize) -> Result<&[T], P
     Ok(rest.get(..limit).unwrap_or(rest))
 }
 
+/// A schema transform for a row window: every cell is text, a number, a boolean or `null`.
+///
+/// For `#[schemars(transform = tn_mcp_common::cell_rows)]` on a
+/// `Vec<Vec<serde_json::Value>>` whose cells `tn_tabular::mcp::cell_to_json` wrote: that
+/// function writes nothing else. Left to the derive, the cell schema is a bare `true`,
+/// which says "any value", and a client that maps tool schemas onto a stricter dialect
+/// expects a schema object there (#516). A type list, not a union, as everywhere else in
+/// these schemas.
+pub fn cell_rows(schema: &mut schemars::Schema) {
+    if let Some(serde_json::Value::Object(row)) = schema.get_mut("items") {
+        row.insert(
+            "items".to_owned(),
+            serde_json::json!({ "type": ["string", "number", "boolean", "null"] }),
+        );
+    }
+}
+
 /// What a tool tells the model about one of its arguments.
 ///
 /// The title and description schemars derived from the doc comment on
@@ -422,6 +439,34 @@ mod tests {
         assert!(text.contains("1–200"), "lost the first paragraph: {text}");
         assert!(text.contains("second paragraph"), "lost the rest: {text}");
         assert!(W.is_stated_by(&text));
+    }
+
+    #[derive(schemars::JsonSchema)]
+    #[allow(dead_code)]
+    struct Table {
+        #[schemars(transform = cell_rows)]
+        rows: Vec<Vec<serde_json::Value>>,
+        untouched: Vec<Vec<serde_json::Value>>,
+    }
+
+    #[test]
+    fn a_row_window_says_what_a_cell_is() {
+        let schema = serde_json::to_value(schemars::schema_for!(Table)).expect("serialises");
+        assert_eq!(
+            schema.pointer("/properties/rows"),
+            Some(&serde_json::json!({
+                "type": "array",
+                "items": {
+                    "type": "array",
+                    "items": { "type": ["string", "number", "boolean", "null"] }
+                }
+            })),
+        );
+        // What the derive writes without the transform, and the reason the transform exists.
+        assert_eq!(
+            schema.pointer("/properties/untouched/items/items"),
+            Some(&serde_json::Value::Bool(true)),
+        );
     }
 
     #[test]

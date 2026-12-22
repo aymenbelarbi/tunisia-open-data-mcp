@@ -96,6 +96,7 @@ the current facts.
 | [`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md) | What every portal answered on 2026-12-21, the date of version 1.0.0: counts, publisher update dates, licence tallies, and the two portals that did not answer. |
 | [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
 | [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
+| [`OFFICIAL-CONFORMANCE-RUN.md`](../07-reference/OFFICIAL-CONFORMANCE-RUN.md) | The protocol's official conformance suite and the MCP Inspector run against the built programs: the counts, the baseline, what was found and fixed, and how to repeat it. |
 | [`HOSTED-CLIENT-CREDENTIALS.md`](../07-reference/HOSTED-CLIENT-CREDENTIALS.md) | Which hosted MCP clients accept a static header credential, and what the server needs. |
 
 ## Understand how it is built
@@ -135,6 +136,7 @@ the current facts.
 | [`ADR-0016`](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md) | The project's name, and the number each version carries since 2026-12-21. |
 | [`ADR-0017`](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md) | The recorded INS catalogue that answers when the portal will not. |
 | [`ADR-0018`](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md) | Energy figures come from the national catalogue; the energy ministry's own site is not read. |
+| [`ADR-0019`](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md) | On loopback, a request whose origin is the server's own address is served; every other origin is listed or refused. |
 
 ## Change the code
 

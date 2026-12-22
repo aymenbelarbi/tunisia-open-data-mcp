@@ -112,7 +112,9 @@ pub use text::{
     lacks_arabic_letters, no_arabic_letters_caveat, no_match_caveat, no_match_hint, script_label,
     text_caveats,
 };
-pub use window::{PastTheEnd, Window, check_offset, documented, next_offset, slice_page};
+pub use window::{
+    PastTheEnd, Window, cell_rows, check_offset, documented, next_offset, slice_page,
+};
 
 /// Shorthand for a tool body that may fail.
 pub type ToolResult<T> = Result<T, ToolFailure>;

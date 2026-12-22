@@ -190,6 +190,7 @@ pub struct TabularResult {
     /// Columns with types inferred from the data, not from any declaration.
     pub columns: Vec<TabularColumn>,
     /// The row window requested.
+    #[schemars(transform = tn_mcp_common::cell_rows)]
     pub rows: Vec<Vec<serde_json::Value>>,
     /// Rows in this window.
     pub returned: usize,

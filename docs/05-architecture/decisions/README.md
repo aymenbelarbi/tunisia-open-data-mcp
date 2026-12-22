@@ -27,6 +27,8 @@ ADR-0017 was written and decided the same day, on the owner's request that the s
 server work again while INS refuses every request.
 ADR-0018 was written and decided on 2026-12-22, on the owner's request of the day before that
 the family cover the energy ministry's published figures.
+ADR-0019 was written and decided the same day, after the protocol's official conformance suite
+reported that every program refused a request from its own `localhost` address.
 
 Each record keeps the audit's proposal as it was written and adds a `## Decision` section that
 states what was taken, option by option. Two statuses are in use:
@@ -71,6 +73,7 @@ overlaps, so that a decision is taken once and recorded in both places.
 | [ADR-0016](ADR-0016-project-name-and-release-numbering.md) | Project name and release numbering for the public launch | ACCEPTED | Product Owner | None from the audit | [#482](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/482), [#483](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/483) |
 | [ADR-0017](ADR-0017-recorded-ins-catalogue.md) | A recorded catalogue answers when INS will not | ACCEPTED | Technical Lead | None from the audit | [#502](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/502) |
 | [ADR-0018](ADR-0018-energy-figures-from-the-national-catalogue.md) | Energy figures are read from the national catalogue | ACCEPTED | Technical Lead | None from the audit | [#505](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/505) |
+| [ADR-0019](ADR-0019-a-server-is-its-own-origin-on-loopback.md) | On loopback, a server serves a request from its own address | ACCEPTED | Technical Lead | None from the audit | [#512](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/512) |
 
 Every record opens with a table that states its `Status`, its `Date` (`YYYY-MM-DD`, or
 `unknown` when it cannot be established) and its `Decision owner` role.
@@ -90,7 +93,7 @@ decided.
 
 ## Dependencies between records
 
-![ADR-0001, on what the product is, frames ADR-0002, ADR-0005 and ADR-0011. ADR-0003, on reference data, comes before the geography part of ADR-0002. The legal review in ADR-0004 and the posture in ADR-0013 come before any commercial model in ADR-0008 and any snapshot store in ADR-0010. ADR-0007, on caller identity, comes before entitlements or metering in ADR-0008. The deadline in ADR-0012 is an input to the failure semantics in ADR-0006. ADR-0010 left one case open, a portal that stays unreachable, and ADR-0017 settles it for the INS catalogue. ADR-0004 also comes before ADR-0018: a publisher's terms are read before its site is, which is why the energy ministry's own site is not read.](../../assets/diagrams/decision-dependencies.svg)
+![ADR-0001, on what the product is, frames ADR-0002, ADR-0005 and ADR-0011. ADR-0003, on reference data, comes before the geography part of ADR-0002. The legal review in ADR-0004 and the posture in ADR-0013 come before any commercial model in ADR-0008 and any snapshot store in ADR-0010. ADR-0007, on caller identity, comes before entitlements or metering in ADR-0008. The deadline in ADR-0012 is an input to the failure semantics in ADR-0006. ADR-0010 left one case open, a portal that stays unreachable, and ADR-0017 settles it for the INS catalogue. ADR-0004 also comes before ADR-0018: a publisher's terms are read before its site is, which is why the energy ministry's own site is not read. ADR-0007 stands behind ADR-0019: a page that has a server's own loopback origin is served that origin check, and is still refused without a token.](../../assets/diagrams/decision-dependencies.svg)
 
 Some decisions come before others:
 
@@ -99,6 +102,7 @@ Some decisions come before others:
 - Legal Counsel's review in [ADR-0004](ADR-0004-provenance-quality-freshness-and-usage-rights-metadata.md) and the posture in [ADR-0013](ADR-0013-personal-data-in-relayed-portal-rows.md) come before any commercial model in [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md) and any snapshot store in [ADR-0010](ADR-0010-caching-persistence-and-history.md).
 - [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) (caller identity) comes before entitlements or metering in [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md).
 - The deadline in [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md) is an input to the failure semantics in [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md).
+- The token in [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) stands behind [ADR-0019](ADR-0019-a-server-is-its-own-origin-on-loopback.md): a page that has a server's own loopback origin passes the origin check and is still refused without a token.
 
 ## Where else the repository records decisions
 

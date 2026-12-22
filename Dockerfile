@@ -8,7 +8,7 @@
 #
 # That workflow is not the route of record: owner decision of 2026-12-13 (#345)
 # made `scripts/release-local.sh` the route, and it publishes no image and no
-# attestation. Every version up to 1.1.0 was built that way, so no image of any exists.
+# attestation. Every version up to 1.2.0 was built that way, so no image of any exists.
 # This file describes the image the workflow builds if it is ever dispatched.
 
 # Trust anchors. The HTTP client verifies portal certificates with the platform
