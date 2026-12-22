@@ -23,7 +23,7 @@ verifies it is in [`RELEASE.md`](../04-ops-reference/RELEASE.md).
 - [Withdrawing a release](#withdrawing-a-release)
 - [How to read the run records](#how-to-read-the-run-records)
 - The dated runs, from [Dry runs on 2026-12-13](#dry-runs-on-2026-12-13) to
-  [The 1.1.0 run on 2026-12-22](#the-110-run-on-2026-12-22)
+  [The 1.2.0 run on 2026-12-22](#the-120-run-on-2026-12-22)
 
 ## What this route produces, and what it does not
 
@@ -549,4 +549,35 @@ What the run showed:
 - The ARM programs started under qemu. They were not run on ARM hardware.
 - The run tagged and uploaded nothing. Its files went to the owner with a `PUBLISH.md` that
   covers versions 1.0.0 and 1.1.0, and publishing them is item OA-01 of the
+  [owner page](../01-program/OWNER-ACTIONS.md).
+
+## The 1.2.0 run on 2026-12-22
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `21d1048`, the
+commit that merged version 1.2.0.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.2.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (54,079,632 bytes) and ARM (49,622,859 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- `release-notes.md` is the whole changelog section of the version, 5,710 bytes.
+- The manifest says `tool contract: compared with the previous release; every change has its
+  changelog entry`. The release compared with is 1.1.0.
+- After the build, the official conformance suite and the MCP Inspector ran against the eight
+  x86_64 programs of the archive, with the test fixture built from the same commit: 1,575
+  checks, none failed or warned outside the baseline, and no schema error
+  ([record](../07-reference/OFFICIAL-CONFORMANCE-RUN.md)).
+- The official Python and TypeScript SDK clients ran against the same programs: 1,368 checks
+  passed, none failed and 160 did not apply
+  ([record](../07-reference/SECOND-CLIENT-RUN.md)).
+- That run showed how long a static program takes to say it has no network: ten seconds a
+  call while the first portal check runs
+  ([KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#with-no-name-server-in-reach-a-static-programs-calls-wait-ten-seconds),
+  #518).
+- The ARM programs started under qemu. They were not run on ARM hardware.
+- The run tagged and uploaded nothing. Its files went to the owner with a `RELEASE-GUIDE.md`
+  that covers versions 1.0.0, 1.1.0 and 1.2.0 and replaces the `PUBLISH.md` of the two earlier
+  hand-overs. Publishing them is item OA-01 of the
   [owner page](../01-program/OWNER-ACTIONS.md).

@@ -702,6 +702,32 @@ a second attempt on INS matters.
 
 **Live portal tests must not run in the local gate**: they would produce false failures.
 
+### With no name server in reach, a static program's calls wait ten seconds
+
+A call waits up to ten seconds for a portal's first check and then answers
+`portal_unavailable`, which is retryable. The check ends when its requests have failed. The
+static Linux programs of a release link musl, whose resolver waits for each attempt as the
+machine's resolver file tells it. With no name server in reach the check outlasts the ten
+seconds, and each call made during it waits them out.
+
+Measured on 2026-12-22 with `tn-opendata-mcp`, in a network namespace with no route and no
+proxy variable, one run each:
+
+| Program | Resolver file | First `search` | Second `search` |
+|---|---|---|---|
+| Static, from the 1.2.0 archive | The machine's own: two name servers, `timeout:2 attempts:3` | 10.00 s | 2.51 s |
+| Static, from the 1.2.0 archive | One name server, default options | 10.00 s | 10.00 s |
+| Static, from the 1.2.0 archive | One name server, `timeout:1 attempts:1` | 8.19 s | 0.00 s |
+| glibc build of the same commit | Each of the three | 2.08 to 2.98 s | 0.00 s |
+
+Every call was answered `portal_unavailable`; none hung. With a network, names resolve and
+none of this applies. A program built from source on a glibc system behaves as the last row.
+The static programs of 1.0.0 and 1.1.0 gave 10.00 s and about 2.5 s on the first row that
+day, so the wait is not new.
+
+No code changed in 1.2.0. A deadline on the name lookup would change how a slow network is
+treated, and it has not been designed or measured (#518).
+
 ## Open unknowns
 
 Each entry below is either still open or closed with the date it was settled.
