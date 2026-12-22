@@ -134,6 +134,7 @@ the current facts.
 | [`ADR-0015`](../05-architecture/decisions/ADR-0015-multi-identifier-operations-and-per-call-caps.md) | Which operations take several identifiers, and the per-call caps. |
 | [`ADR-0016`](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md) | The project's name, and the number each version carries since 2026-12-21. |
 | [`ADR-0017`](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md) | The recorded INS catalogue that answers when the portal will not. |
+| [`ADR-0018`](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md) | Energy figures come from the national catalogue; the energy ministry's own site is not read. |
 
 ## Change the code
 

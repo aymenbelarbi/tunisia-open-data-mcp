@@ -30,12 +30,14 @@ number each one carried before.
 
 ### Fixed
 
+- A script's check could read a line that is there as absent when the machine was busy: ten scripts piped into `grep -q` under `pipefail`, and one conformance run lost the schedule of `portal-drift.yml` from a derived table that way. They now search a here-string, and a conformance test refuses the pipe (#506).
 - The `fetch` text of the statistics server ends its availability sentence with one full stop, not two (#502).
 - The diagram of the server implementations draws its group of shared crates, which no earlier image of it showed, and the diagram of the test layers spaces its tests evenly (#500).
 - Six live tests no longer fail when a portal does not answer. Each prints its suite's skip line and returns, so the drift issue records the host, and a real difference still fails. The INS suite also skips when `GetStructure` answers `IncorrectRequest`, which the drift report does not count as an outage. The rule is one small function per suite, held to real error values by tests that need no network (#491).
 
 ### Documentation
 
+- Energy figures: the user guide shows how to reach the energy ministry's series and balances in the national catalogue, `REVERIFY-2026-12-21.md` § 12 records what the catalogue and the ministry's own site held on 2026-12-21, and ADR-0018 records that the ministry's site is not read. Whether it should be is owner item OA-46 (#505).
 - Nine documents no longer say whether GitHub starts jobs for this repository. They state the rule: the local gate is the verdict, and a run on GitHub is an additional signal. `after-pushing.md` records what happened by date, up to the jobs that started again on 2026-12-21, and owner item OA-21 says its steps now wait on the owner. The guard against stating runner availability covers the runbooks and the phrases removed (#497).
 
 ## v1.0.0 — 2026-12-21

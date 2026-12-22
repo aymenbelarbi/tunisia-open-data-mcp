@@ -435,7 +435,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Compatibility](docs/01-program/COMPATIBILITY.md) | The public interface and what a change to it costs |
 | | [Crate boundaries](docs/05-architecture/crate-boundaries.md), [dependency matrix](docs/05-architecture/dependency-matrix.md), [repository layout](docs/05-architecture/repo-architecture.md) | Who may depend on whom, and the tree as derived from the code |
 | | [State and cache policy](docs/05-architecture/state-and-cache-policy.md), [parser worker](docs/05-architecture/parser-worker.md), [INS request checks](docs/05-architecture/ins-request-checks.md) | Where state may live, how an untrusted file is parsed, what is checked on a statistics request |
-| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0017: what was decided, and why |
+| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0018: what was decided, and why |
 | **Change the code** | [Contributing](CONTRIBUTING.md) | The rules, and what the build enforces |
 | | [Testing strategy](docs/01-program/TESTING-STRATEGY.md) | Which kinds of test exist and what each proves |
 | | [Local gate](docs/06-runbooks/local-gate.md), [after pushing](docs/06-runbooks/after-pushing.md) | The check a change must pass, and what its verdict means |

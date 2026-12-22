@@ -259,7 +259,7 @@ fi
 if [ $wants_test -eq 1 ]; then
   win_target=x86_64-pc-windows-gnu
   missing=""
-  rustup target list --installed 2>/dev/null | grep -qx "$win_target" || missing="the $win_target target (rustup target add $win_target)"
+  grep -qx "$win_target" <<<"$(rustup target list --installed 2>/dev/null)" || missing="the $win_target target (rustup target add $win_target)"
   command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 || missing="${missing:+$missing and }a MinGW C compiler (apt-get install gcc-mingw-w64-x86-64)"
   if [ -z "$missing" ]; then
     label="test / compile every target for Windows"

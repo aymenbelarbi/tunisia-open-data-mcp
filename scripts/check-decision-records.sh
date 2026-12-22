@@ -43,7 +43,7 @@ for record in "$dir"/ADR-*.md; do
   if [ -z "$date" ]; then
     echo "$name: no date (a '| Date | YYYY-MM-DD |' row, or 'unknown')" >&2
     fail=1
-  elif ! printf '%s\n' "$date" | grep -qxE '[0-9]{4}-[0-9]{2}-[0-9]{2}|unknown'; then
+  elif ! grep -qxE '[0-9]{4}-[0-9]{2}-[0-9]{2}|unknown' <<<"$date"; then
     echo "$name: the date '$date' is neither YYYY-MM-DD nor 'unknown'" >&2
     fail=1
   fi

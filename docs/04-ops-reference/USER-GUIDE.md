@@ -11,6 +11,7 @@ and for what every answer carries, see [`TOOL-REFERENCE.md`](TOOL-REFERENCE.md).
 - [What MCP is](#what-mcp-is)
 - [Why these servers read files](#why-these-servers-read-files)
 - [A worked example](#a-worked-example)
+- [Energy figures](#energy-figures)
 - [Citing what you found](#citing-what-you-found)
 
 ## What MCP is
@@ -277,6 +278,25 @@ in the README, under [How to read an answer](../../README.md#how-to-read-an-answ
 To run the session yourself, use the prompts in
 [`examples/prompts/flagship-path.md`](../../examples/prompts/flagship-path.md) or the
 command-line requests in [`examples/cli/`](../../examples/cli/).
+
+## Energy figures
+
+The energy ministry files its series in the national catalogue, so `tn-opendata-mcp` reads
+them like any other dataset. Ask in French:
+
+> Find the monthly electricity production by producer in Tunisia and show the first rows.
+
+The assistant calls `search_tunisian_open_data`, then `get_dataset_metadata`, then
+`read_tabular_resource` on the dataset's CSV. On 2026-12-21 that file started in January 2005.
+The same route reaches natural gas consumption, crude oil production by field, the oil price,
+and primary energy demand and resources. The national energy balances for 2010 to 2013, 2015
+and 2016 are PDF files there, which `read_pdf_resource` reads.
+
+The monthly report of the Observatoire National de l'Energie et des Mines, "Conjoncture
+énergétique", is not in the catalogue. It is on the ministry's own
+[publications page](https://www.energiemines.gov.tn/fr/tc/publications/), which no server
+here reads
+([why](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md)).
 
 ## Citing what you found
 

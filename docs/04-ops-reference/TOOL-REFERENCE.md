@@ -1108,7 +1108,7 @@ the portal refused every request
 | Tool | What it does then |
 |---|---|
 | `list_ins_cubes`, `describe_ins_cube`, `fetch` | Answers from the recording, with `retrieved_at` 2026-08-02T12:50:11Z, a `stale` caveat with its age and a `partial_coverage` caveat that names the recording and its date. `describe_ins_cube` reports the cube as not readable right now. |
-| `search` | Answers from the recording. Each hit carries the same `retrieved_at`, and the `source_status` and `caveats` keys say the recording was used. |
+| The generic `search` | Answers from the recording. Each hit carries the same `retrieved_at`, and the `source_status` and `caveats` keys say the recording was used. |
 | `search_ins_indicators`, `get_ins_observations` | Needs the portal. Fails with `upstream_rejected` when the portal refuses, and with `portal_unavailable` after 20 seconds when it stays silent. The `suggestion` says INS is not serving its catalogue either, so the arguments are not the cause. |
 
 A cube INS added or changed since the recording is missing or out of date. So a refusal

@@ -72,6 +72,7 @@ come back. A finished item is removed; the last section says how.
 | OA-42 | Run the protocol's own conformance suite, or allow the agent to install it | person with a skill | #475 | A verdict from a test suite this project did not write |
 | OA-44 | Upload the launch film to GitHub so the README plays it | publish | #489 | A player in the README in place of the linked cover |
 | OA-45 | Ask INS about its portal, or test it from a network in Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
+| OA-46 | Decide whether the family reads the energy ministry's own publications | decision | #505 | The monthly energy reports, and the balances the national catalogue lacks |
 
 ## Publish the release
 
@@ -629,6 +630,28 @@ run is also their first test. A dry run with `publish` left off exercises the bu
 minting a release.
 
 From #55, items 2, 3, 9 and 11 of #68, and the #68 comment of 2026-12-19 from #438.
+
+### OA-46 Decide whether the family reads the energy ministry's own publications
+
+The family reads the energy series and balances that the ministry files in the national
+catalogue. It does not read `www.energiemines.gov.tn`, where the Observatoire National de
+l'Energie et des Mines publishes its monthly report (86 PDF files on 2026-12-21, the latest
+to the end of October 2026) and a balance for every year from 2010 to 2025
+([evidence](../07-reference/REVERIFY-2026-12-21.md#12-energy-figures-the-national-catalogue-and-the-ministrys-own-site)).
+[ADR-0018](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md)
+leaves that site unread until you decide.
+
+Two steps:
+
+1. Read the site's reuse terms. None were found on its publications page, and no other page
+   was read for them. If the terms are missing or unclear, ask the ministry, as for the other
+   publishers under [Write to the publishers](#write-to-the-publishers).
+2. Decide between three courses: leave the site unread; list its PDF files and read them on
+   request, as `read_pdf_resource` reads a catalogue PDF today; or build a ninth program for
+   it. The second gives a person the report's text and tables as the PDF holds them. It does
+   not give a clean monthly series: the figures sit in tables inside the reports.
+
+From #505.
 
 ## Run or allow live portal checks
 

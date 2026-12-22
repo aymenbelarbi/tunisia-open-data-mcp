@@ -57,7 +57,7 @@ esac
 
 # Anything that is not `major.minor.patch` with optional pre-release. Archive
 # names, the container tag and the release title all derive from this string.
-if ! printf '%s' "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+if ! grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' <<<"$VERSION"; then
   die "'${VERSION}' is not a semantic version"
 fi
 

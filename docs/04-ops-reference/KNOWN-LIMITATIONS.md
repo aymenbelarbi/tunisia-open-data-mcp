@@ -596,6 +596,12 @@ The portal answers **HTTP 503 on every path**, with a 798-byte generic maintenan
 program is **parked**. The datasets are served through the national catalog:
 `text:industrie` matches 280, and the organisation `ministere-industrie` holds **221**.
 
+The ministry's energy series are among them: electricity, gas, oil, primary energy, and the
+national energy balances for 2010 to 2013, 2015 and 2016. The energy observatory's monthly
+reports and its later balances are on `www.energiemines.gov.tn` only, which no program reads
+([ADR-0018](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md),
+measured 2026-12-21).
+
 Corrected 2026-08-17: `/robots.txt` and `/sitemap.xml` return the same 503 as every other
 path, so nothing supports a claim that the web server is up and only the database is down.
 The cause is no longer observable from outside. See
