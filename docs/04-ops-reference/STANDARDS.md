@@ -25,6 +25,10 @@ when every line below passes on the programs it ships.
 
 The results are of the programs in the 1.2.1 release archive, measured on 2026-12-22.
 
+Lines 1 and 2 rest on a measure someone else set: the protocol's own conformance suite,
+Inspector and SDK clients. Lines 3 to 5 are this page's own comparison, and lines 6 to 8 are
+this project's own pass lines.
+
 The reference servers are the four that the protocol's maintainers publish;
 [PERFORMANCE.md](PERFORMANCE.md#beside-reference-servers-written-by-the-protocols-maintainers)
 names them and has every figure. What the bar does not show:
@@ -33,6 +37,9 @@ names them and has every figure. What the bar does not show:
   Linux machine. No line was run on macOS or Windows.
 - **A wide margin on `ping`.** Line 5 passed by 0.005 ms, and the p99 ranges overlap.
 - **A call that reads data.** No portal is reached in any of these runs.
+- **Every statement of the specification.** The suite checks what it has scenarios for. The
+  [comparison with the specification's text](../07-reference/SPECIFICATION-COMPARISON.md) reads 319 statements against the servers, and
+  34 of them are met in part or not met.
 
 The release script enforces line 6, and the gate enforces lines 7 and 8. Lines 1 to 5 are run
 by hand after each release build.
@@ -43,7 +50,9 @@ The specification revision is `2026-07-28`, the newest revision that
 [COMPATIBILITY.md](../01-program/COMPATIBILITY.md#protocol-feature-support) records. The
 specification's own versioning page named `2026-07-28` as the current protocol version when it
 was read on 2026-12-20. A draft exists beyond it, and the servers do not implement the draft.
-This page was not compared with the specification's text line by line.
+The servers were compared with the specification's text on 2026-12-22, statement by statement.
+Of 319 statements that bind a server, 148 are met, 137 do not apply, 24 are met in part and 10
+are not met ([comparison](../07-reference/SPECIFICATION-COMPARISON.md)).
 
 The servers answer `initialize` at revisions `2024-11-05` to `2025-11-25`, and they answer the
 stateless `server/discover` handshake of `2026-07-28`. The full feature table is in
@@ -119,5 +128,6 @@ first download the packages they use.
 | Tasks extension | Not done, by decision: a call is answered when it finishes or at the 600-second deadline | A decision to support long-running calls without holding the request |
 | Output schema of tools with no recorded fixture | Their structured results are not validated against their schemas: the harness cannot drive them offline | A recorded answer for each, which adds them to `every_structured_result_validates_against_its_output_schema` |
 | Interoperability with named desktop clients | Claude Code was run on 2026-12-21 ([Run with outside clients](#run-with-outside-clients)). No desktop assistant and no hosted connector has been run | A recorded session per client, repeated at each release |
+| Statements of the specification met in part or not met | 34 of 319 in the [comparison of 2026-12-22](../07-reference/SPECIFICATION-COMPARISON.md#what-is-not-met-or-met-in-part): 17 by decision, 9 from the behaviour of the SDK, 8 not done | Each row of the comparison says what would close it |
 
 These are also in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#protocol-limitations).

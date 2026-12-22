@@ -97,6 +97,7 @@ the current facts.
 | [`CLIENT-VERIFICATION.md`](../07-reference/CLIENT-VERIFICATION.md) | Which named client products were run against the servers, on which day, with what result. |
 | [`SECOND-CLIENT-RUN.md`](../07-reference/SECOND-CLIENT-RUN.md) | The official Python and TypeScript SDK clients run against the built programs, and what the runs found. |
 | [`OFFICIAL-CONFORMANCE-RUN.md`](../07-reference/OFFICIAL-CONFORMANCE-RUN.md) | The protocol's official conformance suite and the MCP Inspector run against the built programs: the counts, the baseline, what was found and fixed, and how to repeat it. |
+| [`SPECIFICATION-COMPARISON.md`](../07-reference/SPECIFICATION-COMPARISON.md) | The servers read against the normative text of the MCP specification on 2026-12-22, statement by statement: what is met, what does not apply, and the 34 statements met in part or not met, each with what would close it. |
 | [`HOSTED-CLIENT-CREDENTIALS.md`](../07-reference/HOSTED-CLIENT-CREDENTIALS.md) | Which hosted MCP clients accept a static header credential, and what the server needs. |
 
 ## Understand how it is built

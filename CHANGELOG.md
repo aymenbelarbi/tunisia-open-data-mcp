@@ -17,6 +17,7 @@ number each one carried before.
 ### Documentation
 
 - The conformance record carries the run of 2026-12-22 against the programs of the 1.2.1 release archive, and the SDK client record adds its run against them. The conformance runs against 1.2.0 are in the file's history: `git show 3adf3fd:docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md` (#521).
+- The servers are read against the normative text of the MCP specification, statement by statement, in `docs/07-reference/SPECIFICATION-COMPARISON.md`: of 319 statements that bind a server, 148 are met, 137 do not apply, 24 are met in part and 10 are not met. `STANDARDS.md` says which lines of its bar rest on a measure someone else set, `COMPATIBILITY.md` states the schema dialect, and `KNOWN-LIMITATIONS.md` records how a program ends under the specification's shutdown sequence (#525)
 
 ## v1.2.1 — 2026-12-22
 
