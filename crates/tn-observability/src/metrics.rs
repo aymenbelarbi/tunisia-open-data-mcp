@@ -266,6 +266,9 @@ pub struct MetricsSnapshot {
     /// Requests the remote edge refused with `429` because a rate limit was spent.
     /// Always 0 in stdio mode.
     pub rate_limited: u64,
+    /// Requests the remote edge refused with `403` for their `Origin`: not on the
+    /// allowlist, not an origin, or sent more than once. Always 0 in stdio mode.
+    pub origin_refused: u64,
     /// Parsing slots held right now, of the two this process has. See
     /// [`crate::parse_slots`].
     pub parse_slots_held: u64,
@@ -316,6 +319,7 @@ pub struct Metrics {
     results_scrubbed: AtomicU64,
     auth_failures: AtomicU64,
     rate_limited: AtomicU64,
+    origin_refused: AtomicU64,
 }
 
 impl Default for Metrics {
@@ -341,6 +345,7 @@ impl Metrics {
             results_scrubbed: AtomicU64::new(0),
             auth_failures: AtomicU64::new(0),
             rate_limited: AtomicU64::new(0),
+            origin_refused: AtomicU64::new(0),
         }
     }
 
@@ -456,6 +461,12 @@ impl Metrics {
         self.rate_limited.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// The remote edge refused a request with `403` for its `Origin`. Called by
+    /// `tn-mcp-remote`.
+    pub fn record_origin_refused(&self) {
+        self.origin_refused.fetch_add(1, Ordering::Relaxed);
+    }
+
     /// Copy every counter.
     #[must_use]
     pub fn snapshot(&self) -> MetricsSnapshot {
@@ -477,6 +488,7 @@ impl Metrics {
             results_scrubbed: self.results_scrubbed.load(Ordering::Relaxed),
             auth_failures: self.auth_failures.load(Ordering::Relaxed),
             rate_limited: self.rate_limited.load(Ordering::Relaxed),
+            origin_refused: self.origin_refused.load(Ordering::Relaxed),
             parse_slots_held: crate::PROCESS_PARSE_SLOTS.held(),
             parses_abandoned: crate::PROCESS_PARSE_SLOTS.abandoned(),
             tool_calls_in_flight: crate::PROCESS_ADMISSION.in_flight(),
@@ -737,8 +749,12 @@ mod tests {
         metrics.record_auth_failure();
         metrics.record_auth_failure();
         metrics.record_rate_limited();
+        for _ in 0..3 {
+            metrics.record_origin_refused();
+        }
         let snapshot = metrics.snapshot();
         assert_eq!(snapshot.auth_failures, 2);
         assert_eq!(snapshot.rate_limited, 1);
+        assert_eq!(snapshot.origin_refused, 3);
     }
 }

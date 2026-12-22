@@ -74,7 +74,8 @@ async function session(label, client) {
 async function overStdio(proxy) {
   const transport = new StdioClientTransport({
     command: binary,
-    env: environment(proxy, { TN_MCP_TRANSPORT: "stdio" }),
+    // Many calls must be served: the stdio call rate is set out of the way (#530).
+    env: environment(proxy, { TN_MCP_TRANSPORT: "stdio", TN_MCP_STDIO_CALL_RPS: "1000000", TN_MCP_STDIO_CALL_BURST: "1000000" }),
     stderr: "ignore",
   });
   const client = new Client({ name: "second-client", version: "0" });

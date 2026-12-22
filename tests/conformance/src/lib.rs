@@ -41,6 +41,7 @@
 
 pub mod contract;
 pub mod drift;
+pub mod json_schema;
 pub mod requests;
 
 use std::path::{Path, PathBuf};

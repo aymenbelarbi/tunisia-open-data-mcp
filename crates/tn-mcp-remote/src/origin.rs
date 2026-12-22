@@ -1,3 +1,12 @@
+//! What the edge decides about `Origin` and `Host` itself.
+//!
+//! [`refusal`] answers a disallowed `Origin` with `403` before the token is read (#527). It
+//! decides what rmcp decides for the same header, so the edge refuses nothing the library
+//! would have served; rmcp's functions are private, so they are mirrored here and pinned
+//! against the library by a table test.
+//!
+//! # The server's own origin
+//!
 //! The one `Origin` the edge serves without being told to: this server's own address on
 //! the loopback interface (ADR-0019).
 //!
@@ -79,8 +88,8 @@ struct HostPort {
 /// `false` for anything that is not exactly that: no `Origin`, more than one, `null`,
 /// another scheme, another host or port, a `Host` that is not a loopback name, a value
 /// that does not parse, or a request that shows it came through something else (see
-/// [`came_through_something_else`]). A `false` leaves the request for rmcp to judge, as
-/// before.
+/// [`came_through_something_else`]). A `false` leaves the request to the allowlist
+/// ([`refusal`], and rmcp behind it).
 pub(crate) fn is_own_loopback_origin(uri: &Uri, headers: &HeaderMap) -> bool {
     if came_through_something_else(uri, headers) {
         return false;
@@ -257,6 +266,163 @@ pub(crate) fn repeated(headers: &HeaderMap) -> Option<Repeated> {
         return Some(Repeated::Origin);
     }
     None
+}
+
+/// Why the edge refuses a request for its `Origin`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OriginRefusal {
+    /// More than one `Origin`.
+    Repeated,
+    /// A value that is not text or does not read as an origin.
+    Malformed,
+    /// An origin that is not on the allowlist.
+    NotAllowed,
+}
+
+impl OriginRefusal {
+    /// The `reason` field of the log line. Never the header's value.
+    pub(crate) const fn as_str(self) -> &'static str {
+        match self {
+            Self::Repeated => "origin_repeated",
+            Self::Malformed => "origin_malformed",
+            Self::NotAllowed => "origin_not_allowed",
+        }
+    }
+}
+
+/// Whether the request's `Origin` header is refused, and why.
+///
+/// `own_origin` is [`is_own_loopback_origin`]'s answer, when that rule is on: such a
+/// request is served without its origin being listed (ADR-0019). A repeated header is
+/// refused whatever it says.
+pub(crate) fn refusal(
+    headers: &HeaderMap,
+    allowed_origins: &[String],
+    own_origin: bool,
+) -> Option<OriginRefusal> {
+    if headers.get_all(ORIGIN).iter().nth(1).is_some() {
+        return Some(OriginRefusal::Repeated);
+    }
+    if own_origin {
+        return None;
+    }
+    refused_by_allowlist(headers, allowed_origins)
+}
+
+/// What rmcp 3.16.0 decides about the `Origin` header with `enforce_origin_validation()`
+/// on: `validate_origin_header`. No header is allowed; a value that is not text or does
+/// not parse is refused; any other is allowed only when an entry matches, so an empty
+/// list refuses every `Origin`.
+fn refused_by_allowlist(headers: &HeaderMap, allowed_origins: &[String]) -> Option<OriginRefusal> {
+    let value = headers.get(ORIGIN)?;
+    let Some(origin) = text(value).and_then(parse_origin) else {
+        return Some(OriginRefusal::Malformed);
+    };
+    let listed = allowed_origins
+        .iter()
+        .filter_map(|entry| parse_entry(entry))
+        .any(|entry| entry.matches(&origin));
+    (!listed).then_some(OriginRefusal::NotAllowed)
+}
+
+/// An `Origin` value or an allowlist entry, normalised.
+#[derive(Debug, PartialEq, Eq)]
+enum Origin {
+    /// The word `null`.
+    Null,
+    /// A scheme and an authority. The port is `None` when none is written.
+    Tuple {
+        scheme: String,
+        host: String,
+        port: Option<u16>,
+    },
+}
+
+/// rmcp's `parse_origin_value` with `normalize_host`: surrounding space is dropped, `null`
+/// is read without regard to case, anything else must be a URI with a scheme and an
+/// authority. Scheme and host are lower case and the host has no brackets. A path or
+/// credentials are ignored, as the library ignores them.
+fn parse_origin(value: &str) -> Option<Origin> {
+    let value = value.trim();
+    if value.is_empty() {
+        return None;
+    }
+    if value.eq_ignore_ascii_case("null") {
+        return Some(Origin::Null);
+    }
+    let uri = Uri::try_from(value).ok()?;
+    let scheme = uri.scheme_str()?.to_ascii_lowercase();
+    let authority = uri.authority()?;
+    Some(Origin::Tuple {
+        scheme,
+        host: authority
+            .host()
+            .trim_matches('[')
+            .trim_matches(']')
+            .to_ascii_lowercase(),
+        port: authority.port_u16(),
+    })
+}
+
+/// One entry of the allowlist.
+#[derive(Debug)]
+struct Entry {
+    origin: Origin,
+    /// The entry ended in `:*`.
+    any_port: bool,
+}
+
+/// rmcp's `parse_allowed_origin`: `:*` after an origin with no port means any port. An
+/// entry that does not parse is left out of the list.
+fn parse_entry(entry: &str) -> Option<Entry> {
+    let entry = entry.trim();
+    if let Some(base) = entry.strip_suffix(":*") {
+        let origin = parse_origin(base)?;
+        return matches!(origin, Origin::Tuple { port: None, .. }).then_some(Entry {
+            origin,
+            any_port: true,
+        });
+    }
+    Some(Entry {
+        origin: parse_origin(entry)?,
+        any_port: false,
+    })
+}
+
+impl Entry {
+    /// rmcp's `origin_is_allowed` and `AllowedPort::matches`: same scheme and host; an
+    /// entry with `:*` or with no port matches any port, and one with a port matches that
+    /// port, or the scheme's default when the origin writes none.
+    fn matches(&self, origin: &Origin) -> bool {
+        match (&self.origin, origin) {
+            (Origin::Null, Origin::Null) => true,
+            (
+                Origin::Tuple { scheme, host, port },
+                Origin::Tuple {
+                    scheme: their_scheme,
+                    host: their_host,
+                    port: their_port,
+                },
+            ) => {
+                scheme == their_scheme
+                    && host == their_host
+                    && (self.any_port
+                        || port.is_none_or(|port| {
+                            their_port.or_else(|| default_port(their_scheme)) == Some(port)
+                        }))
+            }
+            _ => false,
+        }
+    }
+}
+
+/// rmcp's `default_port`: the port a scheme implies when an origin writes none.
+fn default_port(scheme: &str) -> Option<u16> {
+    match scheme {
+        "http" => Some(DEFAULT_PORT),
+        "https" => Some(443),
+        _ => None,
+    }
 }
 
 /// The header's value when the request carries it exactly once. Two values are two claims,
@@ -576,5 +742,168 @@ mod tests {
             HeaderValue::from_bytes(b"http://127.0.0.1:8080\xff").expect("opaque bytes"),
         );
         assert!(!is_own_loopback_origin(&Uri::from_static("/mcp"), &headers));
+    }
+
+    /// What the library itself answers with the edge's settings: `true` for its `403`.
+    /// A `GET` is used because nothing but the header checks runs before its `405`.
+    async fn sdk_refuses(allowed: &[String], origin: Option<&[u8]>) -> bool {
+        use std::sync::Arc;
+
+        use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
+        use rmcp::transport::streamable_http_server::{
+            StreamableHttpServerConfig, StreamableHttpService,
+        };
+
+        #[derive(Clone)]
+        struct Bare;
+        impl rmcp::ServerHandler for Bare {}
+
+        let mut config = StreamableHttpServerConfig::default();
+        config.legacy_session_mode = false;
+        config.allowed_origins = allowed.to_vec();
+        let config = config.enforce_origin_validation();
+        let service = StreamableHttpService::new(
+            || Ok(Bare),
+            Arc::new(LocalSessionManager::default()),
+            config,
+        );
+        let mut request = http::Request::get("/mcp").header(HOST, "localhost");
+        if let Some(origin) = origin {
+            request = request.header(
+                ORIGIN,
+                HeaderValue::from_bytes(origin).expect("header bytes"),
+            );
+        }
+        let response = service
+            .handle(
+                request
+                    .body(http_body_util::Full::new(bytes::Bytes::new()))
+                    .expect("request"),
+            )
+            .await;
+        match response.status().as_u16() {
+            403 => true,
+            405 => false,
+            other => panic!("the library answered {other}"),
+        }
+    }
+
+    /// An allowlist, a header value, and whether the pair is refused.
+    type Row = (&'static [&'static str], Option<&'static [u8]>, bool);
+
+    /// The pin against the library: for every row, rmcp answers `403` exactly when
+    /// [`refused_by_allowlist`] refuses. A row that disagrees after an upgrade is a change
+    /// in the library, and the function is what changes.
+    #[tokio::test]
+    async fn the_allowlist_is_read_as_the_library_reads_it() {
+        const APP: &str = "https://app.example.com";
+        const APP_443: &str = "https://app.example.com:443";
+        const APP_8443: &str = "https://app.example.com:8443";
+        const APP_ANY: &str = "https://app.example.com:*";
+        let rows: &[Row] = &[
+            (&[APP], None, false),
+            (&[APP], Some(b"https://app.example.com"), false),
+            (&[APP], Some(b"http://app.example.com"), true),
+            (&[APP], Some(b"https://other.example.com"), true),
+            (&[APP], Some(b"https://app.example.com:8443"), false),
+            (&[APP_8443], Some(b"https://app.example.com:9443"), true),
+            (&[APP_8443], Some(b"https://app.example.com"), true),
+            (&[APP_443], Some(b"https://app.example.com"), false),
+            (&[APP_443], Some(b"https://app.example.com:443"), false),
+            (&[APP], Some(b"https://app.example.com:443"), false),
+            (&["http://a.example:80"], Some(b"http://a.example"), false),
+            (&["ftp://a.example:21"], Some(b"ftp://a.example"), true),
+            (&[APP_ANY], Some(b"https://app.example.com:1"), false),
+            (&[APP_ANY], Some(b"https://app.example.com"), false),
+            (
+                &["https://app.example.com:443:*"],
+                Some(b"https://app.example.com"),
+                true,
+            ),
+            (&[APP], Some(b"HTTPS://APP.Example.COM"), false),
+            (
+                &["HTTPS://APP.EXAMPLE.COM"],
+                Some(b"https://app.example.com"),
+                false,
+            ),
+            (&["http://[::1]:8080"], Some(b"http://[::1]:8080"), false),
+            (&["http://[::1]:8080"], Some(b"http://[::2]:8080"), true),
+            (&["null"], Some(b"null"), false),
+            (&["null"], Some(b"NULL"), false),
+            (&[APP], Some(b"null"), true),
+            (&["null"], Some(b"https://app.example.com"), true),
+            (&["null:*"], Some(b"null"), true),
+            (&[APP], Some(b""), true),
+            (&[APP], Some(b"https://app.example.com/"), false),
+            (&[APP], Some(b"https://app.example.com/path?q=1"), false),
+            (&[APP], Some(b"https://user:secret@app.example.com"), false),
+            (&[APP], Some(b"  https://app.example.com  "), false),
+            (
+                &[" https://app.example.com "],
+                Some(b"https://app.example.com"),
+                false,
+            ),
+            (&[APP], Some(b"https://app.example.com:99999"), false),
+            // A port that is not a number is read as no port.
+            (&[APP], Some(b"https://app.example.com:port"), false),
+            (&[APP], Some(b"not an origin"), true),
+            (&[APP], Some(b"app.example.com"), true),
+            (&[APP], Some(b"file://"), true),
+            (&[APP], Some(b"https://app.example.com\xff"), true),
+            (
+                &[APP],
+                Some(b"https://app.example.com https://b.example"),
+                true,
+            ),
+            (&[], Some(b"https://app.example.com"), true),
+            (&[], Some(b"null"), true),
+            (&[], None, false),
+            (&["garbage", APP], Some(b"https://app.example.com"), false),
+        ];
+        assert!(rows.len() >= 25);
+        for (entries, origin, refused) in rows {
+            let allowed: Vec<String> = entries.iter().map(|e| (*e).to_owned()).collect();
+            let mut headers = HeaderMap::new();
+            if let Some(origin) = origin {
+                headers.insert(
+                    ORIGIN,
+                    HeaderValue::from_bytes(origin).expect("header bytes"),
+                );
+            }
+            let ours = refused_by_allowlist(&headers, &allowed).is_some();
+            let theirs = sdk_refuses(&allowed, *origin).await;
+            let row = format!("{entries:?} and {:?}", origin.map(String::from_utf8_lossy));
+            assert_eq!(
+                ours, theirs,
+                "{row}: the edge says refused = {ours}, the library {theirs}"
+            );
+            // The expectation written beside the row, so a change in the library shows.
+            assert_eq!(theirs, *refused, "{row}");
+        }
+    }
+
+    #[test]
+    fn a_refusal_says_why_and_a_repeated_origin_is_refused_even_from_here() {
+        let listed = ["https://app.example.com".to_owned()];
+        let with = |origins: &[&str]| request("localhost:8080", origins);
+        let why = |origins: &[&str], own| refusal(&with(origins), &listed, own);
+        assert_eq!(why(&[], false), None);
+        assert_eq!(why(&["https://app.example.com"], false), None);
+        assert_eq!(why(&["https://evil.example"], true), None);
+        assert_eq!(
+            why(&["https://evil.example"], false),
+            Some(OriginRefusal::NotAllowed)
+        );
+        assert_eq!(
+            why(&["nonsense here"], false),
+            Some(OriginRefusal::Malformed)
+        );
+        assert_eq!(
+            why(
+                &["https://app.example.com", "https://app.example.com"],
+                true
+            ),
+            Some(OriginRefusal::Repeated)
+        );
     }
 }

@@ -76,7 +76,16 @@ needed, and only the second is a test.
 ## Required test categories
 
 - JSON-RPC envelope tests.
-- Schema validation tests.
+- Schema validation tests. Every tool a server serves has a structured result checked against
+  the `outputSchema` the same connection lists (#457, #532). The tools the recorded fixtures can
+  answer are checked in `tests/conformance/tests/perf_harness/output_schema.rs`; the rest in
+  `output_schema_rest.rs` beside it, against portal answers written for the test, which are not
+  recordings. `read_tabular_resource`, `read_pdf_resource` and `fetch` of a resource download
+  only from a portal's own host, so they are checked inside the server's crate
+  (`crates/tn-ckan-server/src/server/output_schema.rs`), where a test can supply the file. All
+  use one validator, `tests/conformance/src/json_schema.rs`.
+  `every_served_tool_has_a_structured_result_checked_against_its_schema` fails when a served
+  tool has no such check.
 - Retry/backoff tests.
 - Cache refresh tests.
 - Portal-specific smoke tests.

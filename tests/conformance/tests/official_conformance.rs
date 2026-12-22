@@ -309,6 +309,9 @@ impl Fixture {
         let mut child = Command::new(env!("CARGO_BIN_EXE_tn-conformance-fixture"))
             .env_clear()
             .env("TN_MCP_TRANSPORT", "stdio")
+            // Many calls must be served: the stdio call rate is set out of the way (#530).
+            .env("TN_MCP_STDIO_CALL_RPS", "1000000")
+            .env("TN_MCP_STDIO_CALL_BURST", "1000000")
             .env("RUST_LOG", "error")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

@@ -138,6 +138,7 @@ the current facts.
 | [`ADR-0017`](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md) | The recorded INS catalogue that answers when the portal will not. |
 | [`ADR-0018`](../05-architecture/decisions/ADR-0018-energy-figures-from-the-national-catalogue.md) | Energy figures come from the national catalogue; the energy ministry's own site is not read. |
 | [`ADR-0019`](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md) | On loopback, a request whose origin is the server's own address is served; every other origin is listed or refused. |
+| [`ADR-0020`](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) | A subscription is acknowledged with nothing and closed at once, the servers send no ping and do not repeat their name in every result, and tool calls over stdio have a rate limit. |
 
 ## Change the code
 

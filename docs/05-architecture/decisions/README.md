@@ -29,6 +29,8 @@ ADR-0018 was written and decided on 2026-12-22, on the owner's request of the da
 the family cover the energy ministry's published figures.
 ADR-0019 was written and decided the same day, after the protocol's official conformance suite
 reported that every program refused a request from its own `localhost` address.
+ADR-0020 was written and decided the same day, after the comparison of the servers with the
+specification's text left four statements where a server has a choice.
 
 Each record keeps the audit's proposal as it was written and adds a `## Decision` section that
 states what was taken, option by option. Two statuses are in use:
@@ -74,6 +76,7 @@ overlaps, so that a decision is taken once and recorded in both places.
 | [ADR-0017](ADR-0017-recorded-ins-catalogue.md) | A recorded catalogue answers when INS will not | ACCEPTED | Technical Lead | None from the audit | [#502](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/502) |
 | [ADR-0018](ADR-0018-energy-figures-from-the-national-catalogue.md) | Energy figures are read from the national catalogue | ACCEPTED | Technical Lead | None from the audit | [#505](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/505) |
 | [ADR-0019](ADR-0019-a-server-is-its-own-origin-on-loopback.md) | On loopback, a server serves a request from its own address | ACCEPTED | Technical Lead | None from the audit | [#512](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/512) |
+| [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) | Subscriptions, pings, the server's name in results, and the stdio call limit | ACCEPTED | Technical Lead | None from the audit | [#532](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/532) |
 
 Every record opens with a table that states its `Status`, its `Date` (`YYYY-MM-DD`, or
 `unknown` when it cannot be established) and its `Decision owner` role.
@@ -103,6 +106,7 @@ Some decisions come before others:
 - [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) (caller identity) comes before entitlements or metering in [ADR-0008](ADR-0008-tenancy-entitlements-and-metering.md).
 - The deadline in [ADR-0012](ADR-0012-performance-objectives-and-benchmarking.md) is an input to the failure semantics in [ADR-0006](ADR-0006-result-paging-completeness-and-failure-semantics.md).
 - The token in [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) stands behind [ADR-0019](ADR-0019-a-server-is-its-own-origin-on-loopback.md): a page that has a server's own loopback origin passes the origin check and is still refused without a token.
+- The rate limit over HTTP is [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md)'s; [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) adds the one over stdio and leaves the first as it is.
 
 ## Where else the repository records decisions
 

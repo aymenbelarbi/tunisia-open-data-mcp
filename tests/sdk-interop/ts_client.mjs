@@ -385,7 +385,9 @@ async function runStdio(lib, prog, program, mode, work, expectVersion) {
   const home = path.join(work, `home-${program}-stdio-${mode}`); fs.mkdirSync(home, { recursive: true });
   const mk = () => new lib.StdioClientTransport({
     command: 'sh', args: ['-c', 'tee -a "$2" | unshare -rn "$0" 2>>"$1"', prog, logfile, stdinLog],
-    env: { ...lib.getDefaultEnvironment(), HOME: home, XDG_CACHE_HOME: path.join(home, 'cache') }, stderr: 'ignore' });
+    // Many calls must be served: the stdio call rate is set out of the way (#530).
+    env: { ...lib.getDefaultEnvironment(), HOME: home, XDG_CACHE_HOME: path.join(home, 'cache'),
+      TN_MCP_STDIO_CALL_RPS: '1000000', TN_MCP_STDIO_CALL_BURST: '1000000' }, stderr: 'ignore' });
   const wire = [];
   await connectAndRun({ lib, R, wire, mkTransport: mk, mode, program, expectVersion, extra: { stdinLog },
     onDone: async () => { await R.run('env.isolation', async () => { const pids = pidsFromLog(logfile); const pid = pids.at(-1); if (!pid) return ['fail', "program's pid not found in its log", null]; const [ok, d] = isolated(pid); return [ok ? 'pass' : 'fail', `program pid ${pid}: ${d}; process starts for this connection: ${pids.length}`, { pid, starts: pids.length }]; }); } });

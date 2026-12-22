@@ -64,6 +64,7 @@
 //! for the whole server, because that is what protects the portals (`limits.rs`). Multi-tenancy is blocked by the single-owner cache
 //! rule rather than merely unimplemented.
 
+mod answers;
 pub mod auth;
 mod cli;
 pub mod config;

@@ -302,6 +302,28 @@ the old behaviour. That is the same ground on which the tightening of the schema
 accepted (see [Errors](#errors)). Once a version is published, a change like either of these
 takes a major version and a migration note, as the table says.
 
+### New refusals outside the tool surface in version 1.3.0 (#527 to #530, #532)
+
+Version 1.3.0 changes no tool, argument or result. It changes how five kinds of request
+outside the tool surface are answered. It is a minor version: each change adds a refusal or an
+answer that the specification asks for, and none removes or retypes what the table above
+protects.
+
+- A paging cursor on a list is refused with `-32602` where it was ignored. No cursor was ever
+  issued, so a client that follows the specification never sent one.
+- Over HTTP, an `Origin` that is not allowed gets 403 with or without a token, where it got 401
+  without one.
+- Over HTTP, the refusals that were plain text are JSON-RPC errors. The status codes are the
+  same.
+- `subscriptions/listen` is answered where it was "method not found" ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)).
+- Over stdio, a tool call past 100 at once and then 50 a second is refused with the retryable
+  `budget_exceeded` error that the cap on calls in flight already used. Two settings move the
+  limit ([DEPLOYMENT.md](../04-ops-reference/DEPLOYMENT.md)).
+
+Versions 1.0.0 to 1.2.1 had been built and none had been published when these merged on
+2026-12-22: the repository had no tag and no release page, so no published program carried the
+earlier answers.
+
 ### The untrusted-source notice on `fetch` text (#211)
 
 The `text` of every `fetch` document starts with one bracketed line saying that what follows
@@ -553,8 +575,9 @@ changing both. A method of a feature the server does not offer is answered JSON-
 | `server/discover` | server | supported | The `2026-07-28` handshake, stateless: the revisions served, `tools`, and `ttlMs` and `cacheScope` hints | `a_modern_client_is_told_the_surface_is_cacheable`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
 | `ping` | both | supported | Answered with an empty result | `every_method_of_a_declined_feature_is_method_not_found` |
 | `tools` | server | supported | `tools/list` and `tools/call`; declared by every server, without `listChanged` | `only_the_tools_capability_is_declared`, `the_capability_register_matches_what_is_declared_and_called` |
-| `tools/list_changed` | server | not supported | No notification and no subscription: the list can change across a deploy, and a client may act on a cached list for the five minutes `ttlMs` says | `only_the_tools_capability_is_declared`, `a_tool_list_is_complete_and_public_for_five_minutes` |
-| `pagination` | server | supported | A list is always complete in one page: no `nextCursor`, `resultType: complete` | `a_tool_list_is_complete_and_public_for_five_minutes` |
+| `tools/list_changed` | server | not supported | No notification, and a subscription is acknowledged with nothing: the list can change across a deploy, and a client may act on a cached list for the five minutes `ttlMs` says | `only_the_tools_capability_is_declared`, `a_tool_list_is_complete_and_public_for_five_minutes` |
+| `pagination` | server | supported | A list is always complete in one page: no `nextCursor`, `resultType: complete`. A `tools/list`, `resources/list` or `resources/templates/list` that carries a cursor is answered `-32602`, since none was issued | `a_tool_list_is_complete_and_public_for_five_minutes`, `tools_list_refuses_a_cursor_on_every_program`, `resources_list_refuses_a_cursor_where_resources_are_declared`, `resources_templates_list_refuses_a_cursor_where_resources_are_declared` |
+| `subscriptions` | server | supported | At `2026-07-28`, `subscriptions/listen` is acknowledged with an empty filter, whatever was asked for, and closed at once with a final result: the servers have nothing to announce ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). An earlier revision has no such method and gets `-32601` | `a_subscription_is_acknowledged_with_nothing_and_ends_at_once`, `an_earlier_revision_has_no_such_method`, `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` |
 | `resources` | server | supported | One static page, on the programs that list `read_tabular_resource` (five of the eight); the other three programs refuse every resource method. Details [below](#the-resources-page) | `resources_are_declared_bare_and_only_beside_the_previewed_tool`, `a_client_is_served_the_one_page_and_nothing_else`, `the_other_servers_refuse_resource_methods` |
 | `prompts` | server | declined for v1 | `prompts/list` and `prompts/get` answer `-32601` | `an_unadvertised_method_is_not_found`, `every_method_of_a_declined_feature_is_method_not_found` |
 | `completions` | server | declined for v1 | `completion/complete` answers `-32601` | `every_method_of_a_declined_feature_is_method_not_found` |
@@ -611,8 +634,9 @@ a client author meets them:
 - No request starts at the server. A server never sends sampling, elicitation or roots
   requests, nor a `ping`, whatever the client declares
   (`a_client_declaring_every_capability_gets_the_same_results_and_no_request`).
-- Nothing is subscribed. There is no `listChanged` and no subscription; a client that wants a
-  fresh tool list asks again after `ttlMs`.
+- Nothing is announced. There is no `listChanged`, and a subscription is acknowledged with an
+  empty filter and closed at once; a client that wants a fresh tool list asks again after
+  `ttlMs`.
 
 ## What a client is told besides the tools
 
@@ -992,7 +1016,9 @@ one is dropped, and one past its deadline is answered.
 
 ### Wire behaviour pinned over raw HTTP
 
-The edge's HTTP answers are mostly the SDK's. `crates/tn-mcp-remote/tests/wire.rs` pins them:
+The edge's HTTP answers are mostly the SDK's. A refusal the SDK writes as plain text leaves the
+edge as a JSON-RPC error with no `id`, with the same status and headers; answers that are JSON or
+an event stream already are not touched. `crates/tn-mcp-remote/tests/wire.rs` pins them:
 it talks to the real edge with a plain HTTP client and a raw socket, was written against
 `rmcp` 3.12.1 and was run again against 3.16.0 with no answer changed (both on 2026-12-19). An
 SDK upgrade that changes one of them fails a test; read that as a change to judge, then
@@ -1004,9 +1030,12 @@ update the value.
 | `MCP-Protocol-Version` header that disagrees with the version in the request's `_meta` | `400`, `-32020` | `a_version_header_that_contradicts_the_body_is_32020_with_status_400` |
 | `_meta` without its required fields | `400`, `-32602` | `a_request_missing_its_required_meta_fields_is_32602_with_status_400` |
 | a revision the SDK does not know, in header and body | `400`, `-32022` with `data.requested` and `data.supported` | `an_unsupported_version_is_32022_with_the_supported_list_and_status_400` |
-| an unknown revision in the header alone | `400`, plain text, not JSON-RPC | `an_unsupported_version_in_the_header_alone_is_a_400_without_a_json_rpc_body` |
+| an unknown revision in the header alone | `400`, `-32022` with the same data (the edge rewrites the SDK's plain text) | `an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_names_it` |
+| an `MCP-Protocol-Version` header that is not text | `400`, `-32020` | `a_version_header_that_is_not_text_is_32020_with_status_400` |
+| `Accept` without both media types, or a `Content-Type` other than JSON | `406` or `415`, `-32600` | `an_accept_header_without_the_event_stream_is_a_406_json_rpc_error`, `a_body_that_is_not_declared_json_is_a_415_json_rpc_error` |
+| a `Host` that is not allowed | `403`, `-32600` | `a_disallowed_host_is_a_403_json_rpc_error` |
 | an unknown method | `200` for a legacy request, `404` for a `2026-07-28` one, `-32601` naming the method | `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` |
-| `GET` or `DELETE` on `/mcp` | `405` with `Allow: POST` | `get_and_delete_on_the_endpoint_are_405` |
+| `GET` or `DELETE` on `/mcp` | `405` with `Allow: POST` and `-32600` | `get_and_delete_on_the_endpoint_are_405`, `a_method_the_sdk_refuses_is_a_405_json_rpc_error_that_keeps_allow` |
 | any request | no `Mcp-Session-Id` header; one the client sends is ignored; the first request needs no earlier one | `no_answer_carries_a_session_id`, `a_session_id_the_client_supplies_is_ignored`, `a_call_is_served_without_any_earlier_request` |
 | `tools/call`, `tools/list`, `server/discover` at `2026-07-28` | `resultType: complete`; `_meta["io.modelcontextprotocol/serverInfo"]` on `server/discover` only (the specification says SHOULD) | `a_modern_call_result_carries_result_type_complete`, `a_modern_list_result_carries_result_type_complete`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
 | a client that closes the connection during a call | the call's cancellation token fires and the call ends | `closing_the_connection_cancels_a_call_that_has_not_answered` |

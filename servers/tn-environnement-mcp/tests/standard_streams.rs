@@ -43,6 +43,9 @@ fn program() -> Command {
     let mut command = Command::new(EXE);
     command
         .env("TN_MCP_TRANSPORT", "stdio")
+        // Many calls must be served: the stdio call rate is set out of the way (#530).
+        .env("TN_MCP_STDIO_CALL_RPS", "1000000")
+        .env("TN_MCP_STDIO_CALL_BURST", "1000000")
         .env_remove("TN_MCP_STDIO")
         // A proxy nothing listens on: no request leaves this machine.
         .env("HTTPS_PROXY", "http://127.0.0.1:9")

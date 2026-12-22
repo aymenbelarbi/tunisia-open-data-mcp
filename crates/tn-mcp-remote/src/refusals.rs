@@ -1,6 +1,7 @@
 //! Bounding the log lines a refused request writes (#220, ADR-0007).
 //!
-//! Every refusal — a missing or wrong token, a spent rate limit — used to write one
+//! Every refusal — a missing or wrong token, a spent rate limit, an `Origin` that is not
+//! allowed — used to write one
 //! `WARN` line, so a client sending a thousand bad requests a second wrote a thousand
 //! lines a second. The first ten refusals of a kind from one peer in a minute are logged
 //! as they happen; after that the lines are sampled, one in a hundred, and each line that
@@ -34,6 +35,8 @@ pub enum Kind {
     AuthFailure,
     /// A rate limit was spent.
     RateLimited,
+    /// The request's `Origin` was refused.
+    OriginRefused,
 }
 
 /// What to do with the log line for one refusal.

@@ -2045,9 +2045,11 @@ impl ServerHandler for InterieurMcpServer {
     /// one surface while clients receive another.
     async fn list_tools(
         &self,
-        _request: Option<rmcp::model::PaginatedRequestParams>,
+        request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
+        // One page and no cursor issued, so any cursor is invalid (#529).
+        rmcp::handler::server::common::reject_cursor(request.as_ref())?;
         // The very list the conformance suite certifies, not a second
         // expression that happens to agree with it today.
         Ok(tn_mcp_common::tool_list(self.tool_router_surface()))
@@ -2075,6 +2077,25 @@ impl ServerHandler for InterieurMcpServer {
             self.supported_protocol_versions(),
             self.get_info(),
         ))
+    }
+
+    /// `subscriptions/listen` is acknowledged with the empty filter, whatever was asked for:
+    /// these servers announce no change, since no list changes while one runs and no
+    /// resource can be subscribed to (ADR-0020).
+    fn accepted_subscription_filter(
+        &self,
+        _requested: &rmcp::model::SubscriptionFilter,
+    ) -> Option<rmcp::model::SubscriptionFilter> {
+        Some(rmcp::model::SubscriptionFilter::default())
+    }
+
+    /// Nothing will ever be sent, so the subscription is closed at once. Returning makes
+    /// the SDK send the final result, which tells the client not to reconnect (ADR-0020).
+    async fn listen(
+        &self,
+        _context: rmcp::service::SubscriptionContext,
+    ) -> Result<(), rmcp::ErrorData> {
+        Ok(())
     }
 
     fn get_info(&self) -> ServerConfig {

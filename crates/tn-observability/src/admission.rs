@@ -5,15 +5,16 @@
 //! before a parsing slot; these are its counts. Process-wide like the limits, carrying no
 //! tool argument or file name, and read into every [`crate::MetricsSnapshot`].
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-/// The counts of one admission controller.
+/// The counts of one admission controller, and whether its process serves stdio.
 #[derive(Debug)]
 pub struct AdmissionGauges {
     in_flight: AtomicU64,
     refused_busy: AtomicU64,
     download_bytes: AtomicU64,
     download_bytes_peak: AtomicU64,
+    stdio: AtomicBool,
 }
 
 /// The process's own gauges, which every snapshot reports.
@@ -28,7 +29,22 @@ impl AdmissionGauges {
             refused_busy: AtomicU64::new(0),
             download_bytes: AtomicU64::new(0),
             download_bytes_peak: AtomicU64::new(0),
+            stdio: AtomicBool::new(false),
         }
+    }
+
+    /// The process serves stdio, so `tn_mcp_common::admission` limits its tool calls a
+    /// second (#530). The stdio start-up says so; over HTTP nothing does. It is here
+    /// because the crate that starts the transport and the crate that admits calls both
+    /// depend on this one.
+    pub fn serve_stdio(&self) {
+        self.stdio.store(true, Ordering::Relaxed);
+    }
+
+    /// Whether [`Self::serve_stdio`] was called.
+    #[must_use]
+    pub fn over_stdio(&self) -> bool {
+        self.stdio.load(Ordering::Relaxed)
     }
 
     /// Tool calls admitted and not yet answered.

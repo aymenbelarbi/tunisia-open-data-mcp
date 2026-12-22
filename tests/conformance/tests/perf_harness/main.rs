@@ -24,6 +24,7 @@ mod budgets;
 mod cases;
 mod measure;
 mod output_schema;
+mod output_schema_rest;
 mod portal;
 mod probe;
 mod report;

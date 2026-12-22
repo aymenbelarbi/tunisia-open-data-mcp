@@ -4,6 +4,10 @@
 //! answers (`serve.rs`), and everything else a client sees on the wire is the SDK's: the
 //! required-header checks, the unsupported-version error, the status of each refusal, the
 //! absence of a session, `resultType`, the `serverInfo` entry. No other test reads those.
+//! The one thing the edge changes: a refusal the SDK writes as plain text leaves as a
+//! JSON-RPC error (#528, `src/answers.rs`), recognised for the two version cases by the
+//! SDK's text, which these tests pin.
+//!
 //! `protocol_abuse.rs` pins what malformed input must not leak; this file pins what a
 //! well-formed client is told. The client here is `reqwest` and `tokio`'s `TcpStream`, not
 //! the SDK client, so a change that both halves of the SDK share still shows.
@@ -34,7 +38,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ServerCapabilities, ServerConfig, Tool,
+    CallToolRequestParams, CallToolResponse, CallToolResult, ProtocolVersion, ServerCapabilities,
+    ServerConfig, Tool,
 };
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
@@ -61,6 +66,18 @@ const SUPPORTED: [&str; 5] = [
 struct Fixture {
     started: Arc<AtomicBool>,
     dropped: Arc<AtomicBool>,
+    /// Whether this server serves fewer revisions than the SDK knows.
+    narrowed: bool,
+}
+
+impl Fixture {
+    fn new(narrowed: bool) -> Self {
+        Self {
+            started: Arc::new(AtomicBool::new(false)),
+            dropped: Arc::new(AtomicBool::new(false)),
+            narrowed,
+        }
+    }
 }
 
 /// Sets its flag when the future holding it is dropped.
@@ -79,6 +96,15 @@ fn schema() -> Arc<serde_json::Map<String, Value>> {
 }
 
 impl ServerHandler for Fixture {
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        let known = ProtocolVersion::KNOWN_VERSIONS;
+        std::borrow::Cow::Borrowed(if self.narrowed {
+            known.get(3..).unwrap_or(known)
+        } else {
+            known
+        })
+    }
+
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
     }
@@ -119,6 +145,10 @@ impl Running {
 }
 
 async fn start() -> Running {
+    start_narrowed(false).await
+}
+
+async fn start_narrowed(narrowed: bool) -> Running {
     let pairs = [("TN_MCP_TOKEN", TOKEN), ("TN_MCP_BIND", "127.0.0.1:0")];
     let config = RemoteConfig::resolve(|key| {
         pairs
@@ -129,10 +159,7 @@ async fn start() -> Running {
     .expect("valid configuration");
     let listener = TcpListener::bind(config.bind).await.expect("bind");
     let address = listener.local_addr().expect("addr").to_string();
-    let fixture = Fixture {
-        started: Arc::new(AtomicBool::new(false)),
-        dropped: Arc::new(AtomicBool::new(false)),
-    };
+    let fixture = Fixture::new(narrowed);
     let served = fixture.clone();
     tokio::spawn(async move {
         let _ = serve_on(
@@ -360,27 +387,240 @@ async fn an_unsupported_version_is_32022_with_the_supported_list_and_status_400(
     assert_eq!(data["supported"], json!(SUPPORTED), "{data}");
 }
 
-#[tokio::test]
-async fn an_unsupported_version_in_the_header_alone_is_a_400_without_a_json_rpc_body() {
-    // The one refusal the SDK answers as plain text: a header naming a revision it does
-    // not know, with a body that cannot be read as that revision.
-    let server = start().await;
-    let call = json!({
+/// A legacy `tools/call`, which names no revision in its body.
+fn legacy_call() -> Value {
+    json!({
         "jsonrpc": "2.0", "id": 2, "method": "tools/call",
         "params": { "name": "echo", "arguments": {} }
-    });
-    let answer = send(
-        post(&server.url())
-            .header("MCP-Protocol-Version", "2099-01-01")
-            .json(&call),
-    )
-    .await;
-    assert_eq!(answer.status, 400, "{}", answer.text);
-    assert!(
-        answer.text.contains("Unsupported MCP-Protocol-Version"),
+    })
+}
+
+/// The answer is a refusal the edge rewrote from the SDK's plain text.
+fn assert_rewritten(answer: &Answer, status: u16, code: i64, message: &str) {
+    assert_eq!(answer.status, status, "{}", answer.text);
+    assert_eq!(
+        answer
+            .headers
+            .get("content-type")
+            .and_then(|v| v.to_str().ok()),
+        Some("application/json"),
         "{}",
         answer.text
     );
+    assert_eq!(
+        answer
+            .headers
+            .get("content-length")
+            .and_then(|v| v.to_str().ok()),
+        Some(answer.text.len().to_string().as_str())
+    );
+    let body = answer.json();
+    assert_eq!(body["jsonrpc"], "2.0", "{}", answer.text);
+    assert_eq!(body.get("id"), Some(&Value::Null), "{}", answer.text);
+    assert_eq!(body["error"]["code"], code, "{}", answer.text);
+    assert_eq!(body["error"]["message"], message, "{}", answer.text);
+}
+
+#[tokio::test]
+async fn an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_names_it() {
+    // The SDK answers this one as plain text; the edge gives it the code and the data the
+    // SDK itself sends when the body's `_meta` names the revision (#528). A server that
+    // serves fewer revisions lists its own.
+    for narrowed in [false, true] {
+        let server = start_narrowed(narrowed).await;
+        let header_alone = send(
+            post(&server.url())
+                .header("MCP-Protocol-Version", "2099-01-01")
+                .json(&legacy_call()),
+        )
+        .await;
+        assert_rewritten(&header_alone, 400, -32022, "Unsupported protocol version");
+        let in_meta = send(modern(&server.url(), "tools/list", None, "2099-01-01")).await;
+        assert_eq!(in_meta.error_code(), -32022, "{}", in_meta.text);
+        assert_eq!(
+            header_alone.json()["error"],
+            in_meta.json()["error"],
+            "narrowed: {narrowed}"
+        );
+        assert_eq!(
+            header_alone.json()["error"]["data"]["requested"],
+            "2099-01-01"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_version_header_that_is_not_text_is_32020_with_status_400() {
+    let server = start().await;
+    let header = reqwest::header::HeaderValue::from_bytes(b"2025-11-25\xff").expect("bytes");
+    let answer = send(
+        post(&server.url())
+            .header("MCP-Protocol-Version", header)
+            .json(&legacy_call()),
+    )
+    .await;
+    assert_rewritten(
+        &answer,
+        400,
+        -32020,
+        "Bad Request: Invalid MCP-Protocol-Version header encoding",
+    );
+}
+
+#[tokio::test]
+async fn an_accept_header_without_the_event_stream_is_a_406_json_rpc_error() {
+    let server = start().await;
+    let answer = send(
+        client()
+            .post(server.url())
+            .header("Authorization", format!("Bearer {TOKEN}"))
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
+            .json(&initialize()),
+    )
+    .await;
+    assert_rewritten(
+        &answer,
+        406,
+        -32600,
+        "Not Acceptable: Client must accept both application/json and text/event-stream",
+    );
+}
+
+#[tokio::test]
+async fn a_body_that_is_not_declared_json_is_a_415_json_rpc_error() {
+    let server = start().await;
+    let answer = send(
+        client()
+            .post(server.url())
+            .header("Authorization", format!("Bearer {TOKEN}"))
+            .header("Content-Type", "text/plain")
+            .header("Accept", "application/json, text/event-stream")
+            .body(initialize().to_string()),
+    )
+    .await;
+    assert_rewritten(
+        &answer,
+        415,
+        -32600,
+        "Unsupported Media Type: Content-Type must be application/json",
+    );
+}
+
+#[tokio::test]
+async fn a_method_the_sdk_refuses_is_a_405_json_rpc_error_that_keeps_allow() {
+    let server = start().await;
+    for method in [reqwest::Method::GET, reqwest::Method::PUT] {
+        let answer = send(
+            client()
+                .request(method, server.url())
+                .header("Authorization", format!("Bearer {TOKEN}"))
+                .header("Accept", "text/event-stream"),
+        )
+        .await;
+        assert_rewritten(&answer, 405, -32600, "Method Not Allowed");
+        assert_eq!(
+            answer.headers.get("allow").and_then(|v| v.to_str().ok()),
+            Some("POST")
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_disallowed_host_is_a_403_json_rpc_error() {
+    let server = start().await;
+    let answer = send(
+        post(&server.url())
+            .header("Host", "evil.example")
+            .json(&initialize()),
+    )
+    .await;
+    assert_rewritten(
+        &answer,
+        403,
+        -32600,
+        "Forbidden: Host header is not allowed",
+    );
+}
+
+/// The SDK's service with the edge's settings, without the edge.
+async fn sdk_alone(
+    headers: &[(&str, &str)],
+    body: &Value,
+) -> (u16, Vec<(String, String)>, Vec<u8>) {
+    use http_body_util::BodyExt as _;
+    use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
+    use rmcp::transport::streamable_http_server::{
+        StreamableHttpServerConfig, StreamableHttpService,
+    };
+
+    let mut config = StreamableHttpServerConfig::default();
+    config.legacy_session_mode = false;
+    config.json_response = true;
+    let fixture = Fixture::new(false);
+    let service = StreamableHttpService::new(
+        move || Ok(fixture.clone()),
+        Arc::new(LocalSessionManager::default()),
+        config,
+    );
+    let mut request = http::Request::builder().method("POST").uri("/mcp");
+    for (name, value) in headers {
+        request = request.header(*name, *value);
+    }
+    let request = request
+        .body(http_body_util::Full::new(bytes::Bytes::from(
+            body.to_string(),
+        )))
+        .expect("request");
+    let response = service.handle(request).await;
+    let status = response.status().as_u16();
+    let headers = response
+        .headers()
+        .iter()
+        .map(|(n, v)| (n.to_string(), v.to_str().unwrap_or_default().to_owned()))
+        .collect();
+    let body = response.into_body().collect().await.expect("body");
+    (status, headers, body.to_bytes().to_vec())
+}
+
+#[tokio::test]
+async fn an_answer_and_a_json_rpc_error_of_the_sdk_pass_through_byte_for_byte() {
+    let server = start().await;
+    let modern_headers = [
+        ("Host", "localhost"),
+        ("Content-Type", "application/json"),
+        ("Accept", "application/json, text/event-stream"),
+        ("MCP-Protocol-Version", "2099-01-01"),
+        ("Mcp-Method", "tools/list"),
+    ];
+    let refused = json!({
+        "jsonrpc": "2.0", "id": 7, "method": "tools/list",
+        "params": { "_meta": meta("2099-01-01") }
+    });
+    for (headers, body, status) in [
+        (&modern_headers[..3], initialize(), 200),
+        (&modern_headers[..], refused, 400),
+    ] {
+        let (sdk_status, sdk_headers, sdk_body) = sdk_alone(headers, &body).await;
+        assert_eq!(sdk_status, status);
+        let mut request = client()
+            .post(server.url())
+            .header("Authorization", format!("Bearer {TOKEN}"))
+            .body(body.to_string());
+        for (name, value) in headers.iter().filter(|(name, _)| *name != "Host") {
+            request = request.header(*name, *value);
+        }
+        let through = send(request).await;
+        assert_eq!(through.status, status, "{}", through.text);
+        assert_eq!(through.text.as_bytes(), sdk_body, "{status}");
+        for (name, value) in sdk_headers {
+            assert_eq!(
+                through.headers.get(&name).and_then(|v| v.to_str().ok()),
+                Some(value.as_str()),
+                "{name}"
+            );
+        }
+    }
 }
 
 #[tokio::test]

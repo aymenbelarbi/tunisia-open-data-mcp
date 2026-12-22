@@ -95,6 +95,14 @@ portal, raise `TN_MCP_MAX_IN_FLIGHT`, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` or
 `TN_MCP_MAX_FILES_HELD` ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#admission-limits));
 each file held can be up to 32 MiB.
 
+## A call is refused at once: "this server is limiting tool calls"
+
+A tool call over stdio fails immediately with a retryable `budget_exceeded` error. The client
+made calls faster than the server's call rate: `TN_MCP_STDIO_CALL_BURST` (100) at once, then
+`TN_MCP_STDIO_CALL_RPS` (50) a second. Wait as long as the message says and call again. A
+client that runs many calls in a batch needs both settings raised
+([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#admission-limits)).
+
 ## An XLS or PDF read fails: "its worker process was stopped"
 
 A `read_tabular_resource` or `read_pdf_resource` call fails with `budget_exceeded`. The

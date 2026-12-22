@@ -1489,9 +1489,10 @@ async fn every_request_and_the_start_up_leave_one_security_event_with_boot_label
 }
 
 #[tokio::test]
-async fn a_request_refused_by_the_origin_check_is_a_request_event_with_status_403() {
-    // OBSERVABILITY.md says an Origin or Host refusal shows as a `request` event with the
-    // status the answer had; this is the check that the sentence is true.
+async fn a_request_refused_by_the_origin_check_is_an_origin_refused_event_and_no_request_event() {
+    // OBSERVABILITY.md: an Origin refusal is its own event, written before the token is
+    // read. With a valid token, no `request` event follows: the route returned before the
+    // library was called.
     let captured = captured_log();
     let (url, _metrics) = start(config(&[])).await;
     let peer = client_from("127.0.0.8");
@@ -1507,10 +1508,203 @@ async fn a_request_refused_by_the_origin_check_is_a_request_event_with_status_40
         .expect("request");
     assert_eq!(response.status(), 403);
     let log = captured.text();
-    let served = events(&log, "request", "peer=127.0.0.8");
+    assert!(
+        events(&log, "request", "peer=127.0.0.8").is_empty(),
+        "{log}"
+    );
+    let refused = events(&log, "origin_refused", "peer=127.0.0.8");
+    let refused = refused.first().expect("the refusal is an event");
+    for part in [
+        "status=403",
+        "reason=\"origin_not_allowed\"",
+        "refused_from_peer_this_minute=1",
+        "lines_left_out=0",
+        "boot=",
+    ] {
+        assert!(refused.contains(part), "{part} missing from {refused}");
+    }
+    // The header's value is the caller's text and stays out of the log.
+    assert!(!refused.contains("evil.example"), "{refused}");
+}
+
+#[tokio::test]
+async fn a_request_refused_by_the_host_check_is_a_request_event_with_status_403() {
+    let captured = captured_log();
+    let (url, _metrics) = start(config(&[])).await;
+    let peer = client_from("127.0.0.9");
+    let response = peer
+        .post(format!("{url}/mcp"))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json, text/event-stream")
+        .header("Host", "evil.example")
+        .header("Authorization", format!("Bearer {TOKEN}"))
+        .json(&initialize())
+        .send()
+        .await
+        .expect("request");
+    assert_eq!(response.status(), 403);
+    let log = captured.text();
+    let served = events(&log, "request", "peer=127.0.0.9");
     assert_eq!(served.len(), 1, "{log}");
     assert!(
         served.first().expect("one").contains("status=403"),
         "{served:?}"
+    );
+}
+
+// ------------------------------------------------------------------ Origin before the token (#527)
+
+/// The body of a refused `Origin`, byte for byte.
+const NOT_ALLOWED: &str = r#"{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Forbidden: Origin header is not allowed"}}"#;
+/// The body of an `Origin` that does not read as one.
+const MALFORMED: &str = r#"{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Forbidden: Invalid Origin header"}}"#;
+
+/// Status, content type and body of `initialize` with the given token and `Origin`.
+async fn from_origin(url: &str, token: Option<&str>, origin: &[u8]) -> (u16, String, String) {
+    let mut request = client()
+        .post(format!("{url}/mcp"))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json, text/event-stream")
+        .header(
+            "Origin",
+            reqwest::header::HeaderValue::from_bytes(origin).expect("header bytes"),
+        )
+        .json(&initialize());
+    if let Some(token) = token {
+        request = request.header("Authorization", format!("Bearer {token}"));
+    }
+    let response = request.send().await.expect("request");
+    let status = response.status().as_u16();
+    let content_type = response
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
+    (status, content_type, response.text().await.expect("body"))
+}
+
+#[tokio::test]
+async fn a_disallowed_origin_is_403_whatever_the_token_and_charges_no_rate_limit() {
+    let (url, _metrics) = start(config(&[("TN_MCP_RPS", "1"), ("TN_MCP_BURST", "1")])).await;
+    let expected = |body: &str| (403, "application/json".to_owned(), body.to_owned());
+    let evil = b"https://evil.example";
+
+    assert_eq!(from_origin(&url, None, evil).await, expected(NOT_ALLOWED));
+    assert_eq!(
+        from_origin(&url, Some(OTHER), evil).await,
+        expected(NOT_ALLOWED)
+    );
+    for _ in 0..3 {
+        assert_eq!(
+            from_origin(&url, Some(TOKEN), evil).await,
+            expected(NOT_ALLOWED)
+        );
+    }
+    // The bucket holds one request and none of the above took it.
+    assert_eq!(post(&url, Some(TOKEN)).await.status(), 200);
+    assert_eq!(post(&url, Some(TOKEN)).await.status(), 429);
+    // Past the rate limit the answer is still the Origin's.
+    assert_eq!(
+        from_origin(&url, Some(TOKEN), evil).await,
+        expected(NOT_ALLOWED)
+    );
+    for malformed in [&b"not an origin"[..], b"", b"https://app.example.com\xff"] {
+        assert_eq!(
+            from_origin(&url, None, malformed).await,
+            expected(MALFORMED),
+            "{malformed:?}"
+        );
+    }
+
+    let report = readiness(&url).await;
+    assert_eq!(count(&report, "origin_refused"), 9, "{report}");
+    assert_eq!(count(&report, "auth_failures"), 0, "{report}");
+    assert_eq!(count(&report, "rate_limited"), 1, "{report}");
+}
+
+#[tokio::test]
+async fn a_repeated_origin_is_403_without_a_token() {
+    // The first value is listed, so only the repetition can be what refuses it.
+    let (url, _metrics) = start(config(&[(
+        "TN_MCP_ALLOWED_ORIGINS",
+        "https://a.example:443",
+    )]))
+    .await;
+    let host = address(&url);
+    assert_eq!(
+        status_of_raw_request(
+            &url,
+            &[
+                ("Host", &host),
+                ("Origin", "https://a.example"),
+                ("Origin", "https://b.example")
+            ]
+        )
+        .await,
+        403
+    );
+    assert_eq!(count(&readiness(&url).await, "origin_refused"), 1);
+    assert_eq!(count(&readiness(&url).await, "auth_failures"), 0);
+}
+
+#[tokio::test]
+async fn an_origin_that_passes_still_needs_a_token() {
+    let (url, _metrics) = start(config(&[(
+        "TN_MCP_ALLOWED_ORIGINS",
+        "https://app.example.com:443",
+    )]))
+    .await;
+    for origin in ["https://app.example.com", url.as_str()] {
+        assert_eq!(
+            from_origin(&url, None, origin.as_bytes()).await.0,
+            401,
+            "{origin}"
+        );
+        assert_eq!(
+            from_origin(&url, Some(OTHER), origin.as_bytes()).await.0,
+            401,
+            "{origin}"
+        );
+        assert_eq!(
+            from_origin(&url, Some(TOKEN), origin.as_bytes()).await.0,
+            200,
+            "{origin}"
+        );
+    }
+    assert_eq!(post(&url, None).await.status(), 401);
+    assert_eq!(count(&readiness(&url).await, "origin_refused"), 0);
+}
+
+#[tokio::test]
+async fn origin_refusals_are_sampled_like_the_others() {
+    let captured = captured_log();
+    let (url, metrics) = start(config(&[])).await;
+    let flood = client_from("127.0.0.10");
+    for _ in 0..40 {
+        let response = flood
+            .post(format!("{url}/mcp"))
+            .header("Origin", "https://evil.example")
+            .send()
+            .await
+            .expect("request");
+        assert_eq!(response.status(), 403);
+    }
+    assert_eq!(metrics.snapshot().origin_refused, 40);
+    let lines = events(&captured.text(), "origin_refused", "peer=127.0.0.10").len();
+    assert_eq!(lines, 10, "40 refusals from one peer wrote {lines} lines");
+    // They are a kind of their own: the peer's first `401` is still its first.
+    let response = flood
+        .post(format!("{url}/mcp"))
+        .send()
+        .await
+        .expect("request");
+    assert_eq!(response.status(), 401);
+    let log = captured.text();
+    let auth = events(&log, "auth_refused", "peer=127.0.0.10");
+    assert!(
+        auth.first()
+            .is_some_and(|line| line.contains("refused_from_peer_this_minute=1 ")),
+        "{auth:?}"
     );
 }

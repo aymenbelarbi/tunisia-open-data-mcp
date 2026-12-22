@@ -315,3 +315,30 @@ where
             .expect("server/discover completes")
     }
 }
+
+/// The eight programs, built as their `main` functions build them, each connected at
+/// `version` over an in-memory pipe, with no portal reachable.
+pub(crate) async fn every_program(version: &ProtocolVersion) -> Vec<(&'static str, Client)> {
+    let mut all = Vec::new();
+    let bundle = tn_ckan_server::CkanMcpServer::new(
+        "tn-opendata-mcp",
+        std::sync::Arc::new(tn_ckan_server::PortalRegistry::connect(&[]).await),
+    );
+    all.push(("tn-opendata-mcp", connect(bundle, version.clone()).await));
+    for (name, portal) in BINARIES {
+        let server = single_portal_server(name, portal);
+        all.push((name, connect(server, version.clone()).await));
+    }
+    let ins = tn_ins_client::InsMcpServer::new().expect("INS server");
+    all.push(("tn-ins-mcp", connect(ins, version.clone()).await));
+    let environment =
+        tn_html_crawl::EnvironnementMcpServer::new().expect("environment server builds");
+    all.push((
+        "tn-environnement-mcp",
+        connect(environment, version.clone()).await,
+    ));
+    let interior = tn_html_crawl::InterieurMcpServer::new().expect("interior server builds");
+    all.push(("tn-interieur-mcp", connect(interior, version.clone()).await));
+    assert_eq!(all.len(), 8);
+    all
+}

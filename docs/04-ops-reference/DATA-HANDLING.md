@@ -54,7 +54,8 @@ argument, a result row or a token.
 | `stage`, `detail`, `duration_us` | `debug` stage lines | A step of the call, its host (never a path or argument) and its time |
 | `event`, `server`, `bind`, `auth`, `tokens`, `rps`, `endpoint`, `origins` | the `startup` event | Configuration the operator set |
 | `token`, `peer`, `status`, `reason` | the `request` event | The token label, the peer address as the server sees it (a proxy's, behind one), the response status |
-| `refused_from_peer_this_minute`, `lines_left_out` | `auth_refused` | Counts of refusals and of lines not written |
+| `refused_from_peer_this_minute`, `lines_left_out` | `auth_refused`, `origin_refused` | Counts of refusals and of lines not written |
+| `peer`, `status`, `reason` | `origin_refused` | The peer address, `403` and why; never the `Origin` value |
 | `bucket`, `retry_after_seconds`, `refused_to_peer_this_minute` | `rate_limited` | Which limit was spent and counts |
 
 The MCP library's own lines (targets beginning `rmcp`) are held at `info`, where they name

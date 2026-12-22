@@ -32,6 +32,11 @@ machinery exists, and none of it is reachable unless a binary is asked for remot
 things are on the stdio path: the choice itself, and the shared runtime that makes it. That
 is why `tn-mcp-remote` is a dependency of servers that will never serve HTTP.
 
+Over stdio, tool calls have a rate: 100 at once, then 50 a second, set by
+`TN_MCP_STDIO_CALL_BURST` and `TN_MCP_STDIO_CALL_RPS`
+([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#admission-limits)). Over HTTP the edge
+charges every request to its caller instead, and these two settings are not read.
+
 ## HTTP+SSE is not implemented
 
 The current specification deprecates HTTP+SSE. Streamable HTTP is the only remote transport
@@ -50,7 +55,8 @@ internet. The edge adds the following.
 - Host and Origin allowlists. The host allowlist defaults to loopback. That default is
   correct, and it is also the single thing that most often looks like a routing failure: a
   server reached at a real hostname refuses every request until told its own name, while
-  `/readyz` still answers and the log stays quiet.
+  `/readyz` still answers and the log stays quiet. An `Origin` that is not allowed is answered
+  `403` before the token is checked; a `Host` that is not allowed is refused after it.
 - One origin needs no listing: a request whose `Host` is a loopback name and whose `Origin` is
   that same address is served
   ([ADR-0019](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md)).
@@ -59,6 +65,9 @@ internet. The edge adds the following.
 - A global rate limit, tuned to what the portals can absorb rather than to what this process
   could serve.
 - A request body cap and a graceful drain window on shutdown.
+- A JSON-RPC error body for each refusal the library writes as plain text, with the status and
+  the other headers kept. An unknown `MCP-Protocol-Version` header is `-32022` with the
+  supported revisions, and one that is not text is `-32020`.
 
 The defaults make the unconfigured outcome the safe one: loopback, and a refusal to start
 with no token.

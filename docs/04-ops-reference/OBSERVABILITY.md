@@ -62,6 +62,7 @@ are stable within a minor series:
 | `event` | When | Level | Fields besides `event` and `boot` |
 |---|---|---|---|
 | `startup` | Once, as the server starts listening | `info` | `server`, `bind`, `auth`, `tokens`, `rps`, `endpoint`, `origins` |
+| `origin_refused` | A request refused with `403` for its `Origin`, before the token is read | `warn` | `status` (`403`), `reason` (`origin_repeated`, `origin_malformed` or `origin_not_allowed`), `peer`, `refused_from_peer_this_minute`, `lines_left_out`; never the header's value |
 | `request` | Each `/mcp` request that passed authentication and the rate limit, once it has been answered | `info` | `token` (the label), `peer`, `status`, `reason` (`authenticated`) |
 | `auth_refused` | A request with no valid token | `warn` | `status` (`401`), `reason` (`no_authorization_header`, `not_a_bearer_token` or `token_rejected`), `peer`, `refused_from_peer_this_minute`, `lines_left_out` |
 | `rate_limited` | A request refused with `429` | `warn` | `status` (`429`), `reason` (`over_limit`), `token`, `bucket`, `peer`, `retry_after_seconds`, `refused_to_peer_this_minute`, `lines_left_out` |
@@ -70,12 +71,14 @@ are stable within a minor series:
 the same on every line of one run and different after a restart.
 
 `token` is the label from the token file (`token-1`, `token-2`, ... for a plain list), never
-the token. It is absent on `auth_refused`, where nobody has been identified.
+the token. It is absent on `auth_refused` and `origin_refused`, where nobody has been
+identified.
 
 `peer` is the address the connection came from as the server sees it: behind a reverse proxy,
 the proxy's. A `request` event's `status` is whatever the answer was, so a request refused by
-the Host or Origin check shows as `request` with `status=403`, a request that sends `Host`
-twice shows `status=400`, and a `413` shows an oversize body.
+the Host check shows as `request` with `status=403`, a request that sends `Host` twice shows
+`status=400`, and a `413` shows an oversize body. A refused `Origin` is an `origin_refused`
+event and no `request` event.
 
 Refusals are sampled as described in [`DEPLOYMENT.md`](DEPLOYMENT.md): the counters count
 every one, and the lines are the first ten per peer and kind each minute and then one in a
@@ -170,10 +173,11 @@ The process-wide counters:
 | `drift_signals` | drift signals emitted (below) | the drift detectors |
 | `auth_failures` | remote mode: requests refused for want of a valid bearer token (also the readiness report's `auth_failures`) | the remote edge |
 | `rate_limited` | remote mode: requests refused with `429` because a rate limit was spent (also the readiness report's `rate_limited`) | the remote edge |
+| `origin_refused` | remote mode: requests refused with `403` for their `Origin` (also the readiness report's `origin_refused`) | the remote edge |
 | `parse_slots_held` | parsing slots held right now, of the two each process has: gauges, not counts, so they fall | `tn_mcp_common::off_the_workers`; a process-wide value, carrying no file name |
 | `parses_abandoned` | of those, parses whose caller was answered at the 30 s deadline or went away (a cancelled request) and which still run; at two, new spreadsheet and PDF reads are refused at once until one ends ([`KNOWN-LIMITATIONS.md`](KNOWN-LIMITATIONS.md)) | the same |
 | `tool_calls_in_flight` | tool calls admitted and not yet answered: a gauge | `tn_mcp_common::admission`; process-wide |
-| `tool_calls_refused_busy` | calls refused at once because `TN_MCP_MAX_IN_FLIGHT`, or one portal's share of it (`TN_MCP_MAX_IN_FLIGHT_PER_PORTAL`), was reached (#161); each is a retryable `budget_exceeded` that no portal saw | the same |
+| `tool_calls_refused_busy` | calls refused at once because `TN_MCP_MAX_IN_FLIGHT`, or one portal's share of it (`TN_MCP_MAX_IN_FLIGHT_PER_PORTAL`), was reached (#161); each is a retryable `budget_exceeded` that no portal saw. A call over the stdio call rate (`TN_MCP_STDIO_CALL_RPS`) is not in it | the same |
 | `download_bytes_held` | bytes of downloaded spreadsheets held in memory from the end of the download to the end of the parse: a gauge | the same |
 | `download_bytes_peak` | the most `download_bytes_held` has been since startup | the same |
 | `uptime_seconds` | seconds since the process started | the process clock |
