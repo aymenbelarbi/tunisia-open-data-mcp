@@ -207,7 +207,8 @@ export TN_MCP_TRANSPORT=http
 export TN_MCP_TOKEN="$(openssl rand -hex 32)"
 ```
 
-The server refuses to start without a token. The upstream portals are public and keyless, but
+The server refuses to start without a token, or without the settings of
+[OAuth mode](#oauth-mode), where an authorization server issues the tokens. The upstream portals are public and keyless, but
 the server is a caching, retrying, rate-limited front end to fragile ministry websites, and
 left open it amplifies traffic pointed at them. A token shorter than 32 characters is refused
 too, because a guessable token makes the deployment look solved, and nobody audits it again.
@@ -226,7 +227,11 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 | `TN_MCP_TOKEN` | *required* unless the next is set | Comma-separated; every listed token is accepted. Each is at least 32 characters and 8 different ones: `openssl rand -hex 32`. See [Required](#required) for the placeholder check |
 | `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated, read at start and again whenever it changes. Keeps them out of the environment, where `docker inspect` and `/proc/<pid>/environ` show them. Setting this and `TN_MCP_TOKEN` is refused. See [Token rotation](#token-rotation-and-compromise) and [The token file is checked](#the-token-file-is-checked) |
 | `TN_MCP_READYZ_DETAIL` | unset | `1`, `true` or `yes` shows the full `/readyz` report to callers without a token; any other value does not. See [Endpoints](#endpoints) |
-| `TN_MCP_AUTH` | `bearer` | The only value. `public` (removed) and anything else refuse to start |
+| `TN_MCP_OAUTH_ISSUER` | unset | Turns on [OAuth mode](#oauth-mode): the issuer identifier of the authorization server whose access tokens are accepted. Needs the next one. Refused beside `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` |
+| `TN_MCP_OAUTH_RESOURCE` | required in OAuth mode | This server's own canonical URI, such as `https://tn-mcp.example.org/mcp`: the audience a token must be issued for |
+| `TN_MCP_OAUTH_JWKS_URL` | found from the issuer's metadata | Where the issuer's public keys are |
+| `TN_MCP_OAUTH_SCOPES` | none | Scopes, separated by spaces, that every request to `/mcp` must hold |
+| `TN_MCP_AUTH` | `bearer` | The only value; static tokens and OAuth access tokens are both bearer tokens. `public` (removed) and anything else refuse to start |
 | `TN_MCP_PUBLIC_ACK` | unset | Removed with public mode. Setting it refuses to start, with a message that says why |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
 | `TN_MCP_ALLOWED_HOSTS` | loopback only | `Host` allowlist; DNS-rebinding protection |
@@ -338,6 +343,7 @@ client; this server cannot tell clients apart behind one.
 | Path | Auth | Purpose |
 |---|---|---|
 | `POST/GET/DELETE /mcp` | required | The MCP endpoint |
+| `GET /.well-known/oauth-protected-resource`, and the same followed by the path of `TN_MCP_OAUTH_RESOURCE` | none | [OAuth mode](#oauth-mode) only: which authorization server issues tokens for this server. An `Origin` or a `Host` that is not allowed is refused, as on `/mcp`. In the default mode it is `404` |
 | `GET /healthz` | none | Liveness |
 | `GET /readyz` | none for the status | Readiness. The full report (version, auth mode, portal, call, upstream-request and cache detail) goes only to a caller that may use `/mcp` (a valid token), or to anyone with `TN_MCP_READYZ_DETAIL=1`; everyone else gets `{"status": …}` alone, because the version says which advisories apply |
 
@@ -380,14 +386,17 @@ in a row that got no answer, and no answer between them, is marked unavailable f
 reason and checked again five minutes later. `upstream.retries` counts retries, not
 requests: one answered on its fourth attempt adds three.
 
-The body also carries `auth_failures`, the requests refused for want of a valid token, and
-`rate_limited`, the requests refused with `429`, and `origin_refused`, the requests refused
-with `403` for their `Origin`. All three count from the start of the process and are in the
-metrics snapshot too.
+The body also carries `auth_failures`, the requests refused for their credential,
+`auth_refusals`, the same requests by reason
+([the reasons](OBSERVABILITY.md#security-events-of-the-remote-edge)), and `rate_limited`, the requests refused with `429`, and `origin_refused`, the requests refused
+with `403` for their `Origin`. `oauth_key_refresh_failures` counts the fetches of the issuer's
+keys that failed, in OAuth mode. All of them count from the start of the process and are in the
+metrics snapshot too. `auth` is `bearer`, or `oauth` in OAuth mode.
 
 Refused requests are logged with the peer address, as `peer=<ip>` on the `auth_refused` (a
-`401`), `rate_limited` (a `429`), `session_refused` (a `503` or a `404`) and `origin_refused` (a `403`)
-events. The `rate_limited` and `session_refused` lines also name the token label. To
+`401`, `400` or `403`), `rate_limited` (a `429`), `session_refused` (a `503` or a `404`) and
+`origin_refused` (a `403`) events. The `rate_limited` and `session_refused` lines also name
+the token label. To
 keep a flood from writing a line per request, the first ten refusals of one kind from one
 peer in a minute are logged (the events are listed in [`OBSERVABILITY.md`](OBSERVABILITY.md))
 and after that one in a hundred is, each line saying how many were left out
@@ -504,6 +513,89 @@ it again.
 A removed token can still be used for the few seconds until the next look. Only the file is
 watched: with `TN_MCP_TOKEN` the same steps need a restart.
 
+### OAuth mode
+
+In OAuth mode the server accepts access tokens that an authorization server you choose issued
+for it, and no static token. Use it for clients whose only authenticated option is OAuth. The
+server is a resource server as OAuth 2.1 defines it: it checks tokens and issues none.
+[ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md) records why
+there are two modes.
+
+```sh
+export TN_MCP_TRANSPORT=http
+export TN_MCP_ALLOWED_HOSTS=tn-mcp.example.org
+export TN_MCP_OAUTH_ISSUER=https://login.example.org
+export TN_MCP_OAUTH_RESOURCE=https://tn-mcp.example.org/mcp
+```
+
+`TN_MCP_OAUTH_ISSUER` and `TN_MCP_OAUTH_RESOURCE` turn the mode on together. The server refuses
+to start, naming the settings, when:
+
+- one OAuth setting is present without another it needs;
+- a static token is configured too;
+- the issuer, the resource or the key address is not an `https` URL (`http` is allowed for a
+  loopback host only), holds a user name or a fragment, or, for the issuer, a query;
+- the issuer's keys cannot be fetched, or none of them can check a token.
+
+#### What the authorization server must issue
+
+- A signed JWT access token. The algorithms accepted are `RS256`, `RS384`, `RS512`, `PS256`,
+  `PS384`, `PS512`, `ES256`, `ES384` and `EdDSA` with Ed25519. An RSA key has at least 2048 bits.
+- `iss` equal to `TN_MCP_OAUTH_ISSUER`, character for character.
+- `aud` equal to `TN_MCP_OAUTH_RESOURCE`, or a list that holds it. A client asks for it with the
+  `resource` parameter of RFC 8707. Many authorization servers need the resource registered first.
+- `exp`, always. `nbf` and `iat` are checked when present. The clocks may differ by 60 seconds.
+- The scopes of `TN_MCP_OAUTH_SCOPES`, if set, in `scope` (separated by spaces) or `scp` (a list
+  or a string).
+- At most 8 KiB for the whole token.
+- Any `typ` header: it is not checked, because many authorization servers do not write
+  `at+jwt`. The audience is what keeps out a token made for another server.
+- Metadata at `/.well-known/oauth-authorization-server` (RFC 8414) or
+  `/.well-known/openid-configuration`, which names the same issuer and a `jwks_uri`. Set
+  `TN_MCP_OAUTH_JWKS_URL` for a server that publishes neither.
+
+Registering clients, signing people in and withdrawing a grant are the authorization server's
+work. A token it withdraws is accepted here until it expires, so give tokens a short life.
+
+Not supported: opaque tokens and token introspection, tokens bound to a client's key (DPoP or
+mutual TLS), and more than one issuer.
+
+#### How a request is answered
+
+A client sends `Authorization: Bearer <access token>`. A token in the query string is not read.
+Every refusal carries `WWW-Authenticate: Bearer` with `resource_metadata`, the address of the
+document that names the authorization server, and with `scope` when scopes are required.
+
+| The request | Status | `error` in the challenge |
+|---|---|---|
+| No `Authorization` header | `401` | none |
+| A header that is not `Bearer` and one token, or that is sent twice | `400` | `invalid_request` |
+| A token that is expired, not yet valid, from another issuer, for another audience, badly signed, signed with an unknown key, or malformed | `401` | `invalid_token`, with an `error_description` that names which |
+| A valid token without a required scope | `403` | `insufficient_scope` |
+
+The default mode answers the first three the same way, with `realm="mcp"` in place of
+`resource_metadata` and with no description.
+
+#### The issuer's keys
+
+The server fetches the issuer's public keys at start and every ten minutes. A token that names a
+key the server does not hold causes one more fetch, at most once a minute, so a key rotation needs
+no restart. When a fetch fails, the last good keys stay in force, an `oauth_keys_not_refreshed`
+warning is written and `oauth_key_refresh_failures` rises. A key the issuer removes is refused
+after the next successful fetch.
+
+Each fetch is a `GET` without a credential, limited to 10 seconds and 256 KiB. It goes to the host
+you configured, or to the one that host's metadata or an `https` redirect names, and uses the
+proxy variables of the environment ([Environment](#environment)). It is the only request the server makes to
+a host that is not a portal. No tool and no caller can direct it.
+
+#### Callers, logs and limits
+
+A caller is known by a label, `oauth-` and 24 hexadecimal characters: a hash of the token's `iss`,
+`sub` and `client_id` (or `azp`). The label is where a token label would be, in the `request` and
+`rate_limited` events. Each caller has its own rate bucket, and the ceiling for all callers
+together is sized for four. No log line holds a token or the value of a claim.
+
 ### Behind a proxy
 
 Terminate TLS at a reverse proxy or ingress. This server does not terminate TLS: deployments
@@ -535,7 +627,8 @@ The key is the token label (see [Token rotation and compromise](#token-rotation-
 - Behind the per-token buckets is one bucket for the whole server, the same rate and burst
   times the number of tokens, so it is the ceiling for every holder together. With one
   token the two are the same size.
-- At most 1024 tokens' buckets are kept; a label beyond that shares one. A reload that
+- At most 1024 callers' buckets are kept. At that number the ones quiet long enough to be full
+  again are dropped; if none is, a new caller shares one bucket with others. A reload that
   removes a token drops its bucket.
 - Every authenticated request is charged, `initialize` and `tools/list` included. Telling a
   tool call from the rest would mean reading the request body at the edge, which version 1
@@ -578,13 +671,13 @@ routing problem.
 | `TN_MCP_ALLOWED_HOSTS` | Every `/mcp` request refused; `/healthz` and `/readyz` fine; nothing in the log names the cause | Add the hostname clients send, with the port if they send one |
 | `TN_MCP_BIND` left at loopback | Proxy cannot connect at all: connection refused, not a status | Bind to the interface the proxy reaches |
 | `TN_MCP_TRANSPORT` | No port open; the process serves stdio and waits | Set it to `http`; an unrecognised value falls back to stdio, with a warning naming the variable (surrounding spaces are ignored) |
-| The token, client side | `401` with `WWW-Authenticate: Bearer` | Configure the credential in the client |
+| The token, client side | `401` with `WWW-Authenticate: Bearer`; `400` if the header holds no token after `Bearer` | Configure the credential in the client |
 | TLS | The client refuses a plaintext URL before it sends anything | Terminate at the proxy; this server does not |
 
 Two kinds of client cannot connect at all:
 
-- A client that requires OAuth. There is no OAuth here, and public mode was removed. If the
-  client's only other option is no authentication, it cannot reach this server.
+- A client that sends no credential. Public mode was removed. A client that requires OAuth
+  connects to a server in [OAuth mode](#oauth-mode), and to no other.
 - A client that speaks only HTTP+SSE. That transport is deprecated in the current
   specification and excluded on purpose. See
   [`COMPATIBILITY.md` § Clients](../01-program/COMPATIBILITY.md#clients).

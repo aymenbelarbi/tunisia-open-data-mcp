@@ -52,7 +52,9 @@ caching, retrying front end to four fragile ministry websites should not be open
 internet. The edge adds the following.
 
 - Bearer authentication, with tokens compared in constant time and with rotation. No mode
-  serves without a token, and a start that asks for a public, tokenless mode is refused.
+  serves without a token, and a start that asks for a public, tokenless mode is refused. The
+  tokens are the operator's own, or access tokens of an authorization server the operator names
+  ([OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode)).
 - Host and Origin allowlists. The host allowlist defaults to loopback. That default is
   correct, and it is also the single thing that most often looks like a routing failure: a
   server reached at a real hostname refuses every request until told its own name, while
@@ -93,7 +95,7 @@ result envelope, where a caller can act on it. It is not a deployment signal.
 |---|---|
 | TLS termination | A deployment of this shape sits behind a reverse proxy or ingress that already terminates TLS, renews certificates and knows the real client address. Terminating here would mean a second certificate story for no gain, and this project already has one pinned certificate to keep track of. |
 | Per-client rate limiting | Behind a proxy every request appears to come from the proxy, and trusting `X-Forwarded-For` without knowing the hop count is a spoofing vector. The edge limits per token (each token label has its own bucket, and one server-wide bucket sits behind them), because the token is the one identity it can trust; limits per client address belong at the layer that knows who the client is. |
-| OAuth 2.1 | Not implemented. A client that requires it cannot connect, and there is no mode without a bearer token. |
+| Issuing OAuth tokens | The operator's authorization server registers clients, signs people in and issues tokens. In OAuth mode this server checks them, and it has no token endpoint of its own. |
 | Multi-tenant isolation | Not attempted, and the cache design currently forbids it: [`state-and-cache-policy.md`](../05-architecture/state-and-cache-policy.md) requires one cache volume per server with a single owner, so two tenants cannot share a process. Shared hosting needs a design pass first. |
 
 ## Principles

@@ -35,7 +35,8 @@ for qualified review.
 
 | Asset | Why it matters | Control | Test |
 |---|---|---|---|
-| Bearer tokens (remote mode) | A token is the only credential; whoever holds one can spend the server's portal capacity | Constant-time compare, labels instead of tokens in logs, file mode and owner checks, re-read without restart | `crates/tn-mcp-remote/tests/edge.rs::a_token_removed_from_the_file_is_refused_without_a_restart`; `crates/tn-mcp-remote/src/tokens.rs::debug_never_prints_a_token` |
+| Static bearer tokens (remote mode, default) | A token is the only credential; whoever holds one can spend the server's portal capacity | Constant-time compare, labels instead of tokens in logs, file mode and owner checks, re-read without restart | `crates/tn-mcp-remote/tests/edge.rs::a_token_removed_from_the_file_is_refused_without_a_restart`; `crates/tn-mcp-remote/src/tokens.rs::debug_never_prints_a_token` |
+| OAuth access tokens (OAuth mode) | A token admits its holder until it expires | Signature, issuer, audience, time and scope checks; no token or claim in a log or an answer | `crates/tn-mcp-remote/tests/oauth.rs::each_wrong_token_is_refused_with_the_class_of_what_is_wrong`; `crates/tn-mcp-remote/tests/oauth.rs::no_log_line_holds_a_token_or_the_value_of_a_claim` |
 | Portals' capacity | Government portals are fragile; INS went down once from unthrottled requests | Per-portal rate limit, per-token and global buckets, a rate of tool calls over stdio, admission caps, authentication at the edge | `crates/tn-mcp-remote/tests/edge.rs::the_rate_limit_returns_429_with_retry_after`; `tests/conformance/tests/admission.rs::calls_beyond_the_in_flight_cap_are_refused_at_once_and_never_reach_the_portal` |
 | Integrity of model-facing text | Portal text reaches a model that may act on it | Scrub at the sanitiser, again at dispatch, envelope separation, `portal_sourced_text` caveat | `tests/conformance/tests/sanitisation_behaviour.rs::no_tool_returns_a_bidi_or_tag_character_from_a_hostile_portal` |
 | The tool surface | Clients wrote tool names and schemas into prompts and configs | Golden files | `tests/conformance/tests/protocol.rs::the_tool_surface_matches_the_golden_record` |
@@ -58,6 +59,7 @@ mode refuses the two plaintext portals unless the operator sets `TN_REFUSE_PLAIN
 | Network attacker on the path | Yes | TLS verification never bypassed; pinned intermediate for `*.data.gov.tn` | The two plaintext portals in stdio mode: declared per host, caveated on every result |
 | Unauthenticated remote caller | Yes | An `Origin` that is not allowed is refused with `403`, then the bearer check, both before the protocol; refusals sampled and counted; unauthenticated floods do not use the quota | None known beyond volume at the proxy's layer |
 | Authenticated client or malicious token holder | Partly | Per-label rate bucket, removal by label within about 30 seconds | Authenticated clients are indistinguishable in what they may do: one gate over read-only tools. A holder can spend its bucket and read public data. Recorded for the Security Owner to accept or reject |
+| Authorization server (OAuth mode) | Trusted for who gets a token | `https`, the issuer compared exactly, a time and size limit on what is fetched; the last good keys stay in force when it fails | Whoever controls it, or its signing key, can admit any caller to the read-only tools. A token it withdraws works until it expires |
 | Model steered by injected portal text (prompt injection) | Mitigated, not prevented | Labelling, scrub, separation of data, caveats and provenance | Injected text that is visible and well formed reaches the model. Recorded for the Security Owner to accept or reject |
 | Local user on the host | Partly | `0700` cache directory, token file checks | A user who is the server's own user, or root |
 | Malicious maintainer or dependency author | Partly | Locked dependencies, scans, golden files | A commit that edits a golden file with the tool it pins; one maintainer reviews everything ([Accepted positions](SECURITY-MODEL.md#accepted-positions-adr-0009)) |
@@ -69,7 +71,7 @@ The numbers below are the ones in the picture above.
 
 | Boundary | Enforced in | Test | External assumption |
 |---|---|---|---|
-| 1. Client to server | `crates/tn-mcp-remote/src/auth.rs`, `serve.rs` (remote); none over stdio, where the client launches the process | `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface` | TLS termination, per-address limits and storage of logs are the operator's layer in front |
+| 1. Client to server | `crates/tn-mcp-remote/src/auth.rs`, `oauth.rs`, `serve.rs` (remote); none over stdio, where the client launches the process | `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface` | TLS termination, per-address limits and storage of logs are the operator's layer in front |
 | 2. Server edge to tool dispatch | `crates/tn-mcp-common/src/instrument.rs` (admission, deadline, scrub, byte ceiling) | `tests/conformance/tests/admission.rs::calls_beyond_the_in_flight_cap_are_refused_at_once_and_never_reach_the_portal` | None |
 | 3. Server to portal | `crates/tn-http/src/allowlist.rs`, `tls.rs`; no tool takes a URL from the caller | `crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent` | The portal's own correctness; its certificate chain where pinned |
 | 4. Server to its disk cache | `crates/tn-cache/src/private.rs` | `crates/tn-cache/tests/private_dir.rs::a_directory_other_users_can_write_to_is_refused` | The directory belongs to the server user |
@@ -127,9 +129,10 @@ dispatch ([Argument size limits](SECURITY-MODEL.md#argument-size-limits-213)).
 
 ## Open items
 
-- ADR-0007 decides the remote identity model: one class, the client application, with static
-  bearer tokens that carry labels. Rows that depend on it change if OAuth validation is
-  adopted on the condition written there.
+- ADR-0007 decides the remote identity model for static bearer tokens: one class, the client
+  application, each with a label. ADR-0021 adds OAuth mode, where a caller is a hash of the
+  token's issuer, subject and client. Both are one gate, so the row on the malicious token
+  holder covers both.
 - The Security Owner has yet to accept or reject the two recorded residual risks, prompt
   injection and the malicious token holder.
 

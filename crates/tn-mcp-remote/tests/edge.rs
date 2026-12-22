@@ -142,18 +142,34 @@ async fn an_unauthenticated_request_never_reaches_the_tool_surface() {
 
 #[tokio::test]
 async fn a_wrong_token_is_refused_exactly_like_a_missing_one() {
-    // Distinguishing the two in the response would be a free oracle telling an
-    // attacker their guess had the right shape.
+    // Same status and same body. Only the challenge differs: RFC 6750 section 3.1 asks for
+    // `error="invalid_token"` on a token that was sent and is wrong, and for no error on a
+    // request that sent none (#544).
     let (url, _metrics) = start(config(&[])).await;
 
     let missing = post(&url, None).await;
     let wrong = post(&url, Some(OTHER)).await;
     assert_eq!(missing.status(), 401);
     assert_eq!(wrong.status(), missing.status());
+    let challenge = |response: &reqwest::Response| {
+        response
+            .headers()
+            .get("www-authenticate")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned)
+    };
+    assert_eq!(
+        challenge(&missing).as_deref(),
+        Some(r#"Bearer realm="mcp""#)
+    );
+    assert_eq!(
+        challenge(&wrong).as_deref(),
+        Some(r#"Bearer realm="mcp", error="invalid_token""#)
+    );
     assert_eq!(
         wrong.text().await.expect("body"),
         missing.text().await.expect("body"),
-        "the two refusals must be indistinguishable to the caller"
+        "the two bodies must say the same"
     );
 }
 
@@ -1335,15 +1351,11 @@ async fn post_with_header(url: &str, authorization: &str) -> reqwest::Response {
 }
 
 #[tokio::test]
-async fn a_malformed_authorization_header_is_refused_like_a_missing_one() {
-    // The unit tests in `auth.rs` prove the parser; this proves the route uses it, and
-    // that no shape of header is told apart from no header at all.
+async fn a_malformed_authorization_header_is_a_bad_request() {
+    // The unit tests in `auth.rs` prove the parser; this proves the route uses it. OAuth 2.1
+    // section 5.3 gives a header that is not one bearer credential `400` and
+    // `invalid_request` (#544).
     let (url, metrics) = start(config(&[])).await;
-    let missing = post(&url, None).await;
-    let challenge = missing.headers().get("www-authenticate").cloned();
-    let expected = missing.text().await.expect("body");
-
-    let wrong_length = format!("Bearer {}", "a".repeat(10_000));
     let cases = [
         ("no scheme", TOKEN.to_owned()),
         ("scheme only", "Bearer".to_owned()),
@@ -1351,20 +1363,48 @@ async fn a_malformed_authorization_header_is_refused_like_a_missing_one() {
         ("wrong scheme", format!("Basic {TOKEN}")),
         ("empty value", String::new()),
         ("two tokens", format!("Bearer {TOKEN} {TOKEN}")),
-        ("a long wrong token", wrong_length),
+        ("two credentials", format!("Bearer {TOKEN}, Bearer {TOKEN}")),
     ];
     for (case, header) in &cases {
         let response = post_with_header(&url, header).await;
-        assert_eq!(response.status(), 401, "{case}");
+        assert_eq!(response.status(), 400, "{case}");
         assert_eq!(
-            response.headers().get("www-authenticate").cloned(),
-            challenge,
-            "{case}: the challenge differs from the one a missing credential gets"
+            response
+                .headers()
+                .get("www-authenticate")
+                .and_then(|v| v.to_str().ok()),
+            Some(r#"Bearer realm="mcp", error="invalid_request""#),
+            "{case}"
         );
-        assert_eq!(response.text().await.expect("body"), expected, "{case}");
+        let body = response.text().await.expect("body");
+        assert!(
+            body.contains("invalid_request") && !body.contains(TOKEN),
+            "{case}: {body}"
+        );
     }
-    // The cases, and the missing credential the expected answer came from.
-    assert_eq!(metrics.snapshot().auth_failures, cases.len() as u64 + 1);
+    // The header twice, a good token in each.
+    let twice = client()
+        .post(format!("{url}/mcp"))
+        .header("Accept", "application/json, text/event-stream")
+        .header("Authorization", format!("Bearer {TOKEN}"))
+        .header("Authorization", format!("Bearer {TOKEN}"))
+        .json(&initialize())
+        .send()
+        .await
+        .expect("request");
+    assert_eq!(twice.status(), 400);
+    // Too long to be right, but one token: wrong, not malformed.
+    let long = post_with_header(&url, &format!("Bearer {}", "a".repeat(10_000))).await;
+    assert_eq!(long.status(), 401);
+
+    let snapshot = metrics.snapshot();
+    let malformed = cases.len() as u64 + 1;
+    assert_eq!(snapshot.auth_failures, malformed + 1);
+    assert_eq!(
+        snapshot.auth_refusals.get("not_a_bearer_token"),
+        Some(&malformed)
+    );
+    assert_eq!(snapshot.auth_refusals.get("token_rejected"), Some(&1));
 }
 
 #[tokio::test]

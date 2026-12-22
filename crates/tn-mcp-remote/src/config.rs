@@ -57,8 +57,9 @@ pub enum ConfigError {
     },
     /// `TN_MCP_AUTH` was not `bearer`.
     #[error(
-        "TN_MCP_AUTH is `{value}`; the only value is `bearer` (the default, and the only mode \
-         there is). Refused rather than ignored: a typo that quietly kept the previous mode is \
+        "TN_MCP_AUTH is `{value}`; the only value is `bearer` (the default: static tokens and \
+         OAuth access tokens are both bearer tokens). Refused rather than ignored: a typo that \
+         quietly kept the previous mode is \
          how a deployment ends up in one nobody chose."
     )]
     BadAuthMode {
@@ -134,6 +135,9 @@ pub enum ConfigError {
         /// The label that appears twice.
         label: String,
     },
+    /// The OAuth settings are incomplete, mixed with static tokens, or not usable.
+    #[error(transparent)]
+    Oauth(#[from] crate::oauth::OauthSettingsError),
 }
 
 /// Shortest token accepted.
@@ -174,8 +178,8 @@ pub struct RemoteConfig {
     /// in which no token works: add the new one, redeploy clients, drop the
     /// old one.
     ///
-    /// Never empty: [`Self::resolve`] refuses a start without one. There is no mode
-    /// that serves without a credential.
+    /// Empty only in OAuth mode: [`Self::resolve`] refuses any other start without one.
+    /// There is no mode that serves without a credential.
     pub tokens: Vec<String>,
     /// The label of each token, in the same order: what logs name instead of the token.
     /// See [`crate::tokens`] for how one is given.
@@ -231,6 +235,9 @@ pub struct RemoteConfig {
     /// How many sessions may be open at once. [`DEFAULT_SESSION_MAX`] unless
     /// `TN_MCP_SESSION_MAX` changes it.
     pub session_max: usize,
+    /// OAuth mode, when it is on: access tokens of this issuer are accepted, and no static
+    /// token is ([`crate::oauth`]).
+    pub oauth: Option<crate::oauth::OauthConfig>,
 }
 
 /// Default idle time of a session, in seconds: five minutes.
@@ -278,7 +285,14 @@ impl std::fmt::Debug for RemoteConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("RemoteConfig")
             .field("bind", &self.bind)
-            .field("auth", &"bearer")
+            .field(
+                "auth",
+                &if self.oauth.is_some() {
+                    "oauth"
+                } else {
+                    "bearer"
+                },
+            )
             .field("tokens", &format_args!("{} configured", self.tokens.len()))
             .field("requests_per_second", &self.requests_per_second)
             .field("burst", &self.burst)
@@ -335,6 +349,10 @@ impl RemoteConfig {
     /// | `TN_MCP_LEGACY_SESSIONS` | on; `0` serves clients of earlier revisions without sessions |
     /// | `TN_MCP_SESSION_IDLE_SECS` | `300`, from 10 to 86400 |
     /// | `TN_MCP_SESSION_MAX` | `256`, from 1 to 65536 |
+    /// | `TN_MCP_OAUTH_ISSUER` | unset; the authorization server whose access tokens are accepted, instead of static tokens |
+    /// | `TN_MCP_OAUTH_RESOURCE` | required with the issuer; this server's own URI |
+    /// | `TN_MCP_OAUTH_JWKS_URL` | found from the issuer's metadata |
+    /// | `TN_MCP_OAUTH_SCOPES` | none; the scopes every request must hold |
     /// | `TN_REFUSE_PLAINTEXT` | read by `tn-http`: remote mode refuses plaintext portals unless it is `0` (#371); only noted here |
     ///
     /// # Errors
@@ -371,6 +389,7 @@ impl RemoteConfig {
         get: impl Fn(&str) -> Option<String>,
         read_file: impl Fn(&str) -> Result<String, String>,
     ) -> Result<Self, ConfigError> {
+        let oauth = crate::oauth::OauthConfig::resolve(&get)?;
         let mut text = get("TN_MCP_TOKEN").unwrap_or_default();
         let mut token_file = None;
         if let Some(path) = get("TN_MCP_TOKEN_FILE").filter(|p| !p.trim().is_empty()) {
@@ -396,7 +415,11 @@ impl RemoteConfig {
             );
         }
 
-        let entries = crate::tokens::parse(&text)?;
+        let entries = if oauth.is_some() {
+            Vec::new()
+        } else {
+            crate::tokens::parse(&text)?
+        };
         let tokens = entries.iter().map(|e| e.token.clone()).collect();
         let token_labels = entries.into_iter().map(|e| e.label).collect();
 
@@ -414,6 +437,7 @@ impl RemoteConfig {
         }
 
         Ok(Self {
+            oauth,
             bind,
             tokens,
             token_labels,
@@ -963,6 +987,25 @@ mod tests {
     }
 
     // ------------------------------------------------ public mode was removed
+
+    /// #544: OAuth mode starts with no static token, and refuses one beside it.
+    #[test]
+    fn oauth_mode_replaces_the_static_tokens() {
+        let oauth = [
+            ("TN_MCP_OAUTH_ISSUER", "https://login.example.org"),
+            ("TN_MCP_OAUTH_RESOURCE", "https://mcp.example.org/mcp"),
+        ];
+        let config = RemoteConfig::resolve(env(&oauth)).expect("no token is needed");
+        assert!(config.tokens.is_empty() && config.oauth.is_some());
+        assert!(format!("{config:?}").contains("oauth"));
+        for variable in ["TN_MCP_TOKEN", "TN_MCP_TOKEN_FILE"] {
+            let mut pairs = oauth.to_vec();
+            pairs.push((variable, GOOD));
+            let error = RemoteConfig::resolve(env(&pairs)).unwrap_err();
+            assert!(matches!(error, ConfigError::Oauth(_)), "{error}");
+            assert!(error.to_string().contains(variable), "{error}");
+        }
+    }
 
     #[test]
     fn the_default_is_authenticated_and_nothing_serves_without_a_token() {

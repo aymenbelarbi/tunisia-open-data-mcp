@@ -93,7 +93,8 @@ break it.
 
 ## What this does not cover
 
-OAuth: there is none, so a client that requires it cannot connect.
+OAuth: this example uses a static token. A client that requires OAuth needs the server in
+[OAuth mode](../../docs/04-ops-reference/DEPLOYMENT.md#oauth-mode).
 [`COMPATIBILITY.md` § Clients](../../docs/01-program/COMPATIBILITY.md#clients) says what
 each client family needs and what it gets.
 
@@ -113,7 +114,7 @@ server:
 - one static credential sent as `Authorization: Bearer <token>`, with the token the operator
   issued for that client application.
 
-A client that offers only an OAuth sign-in cannot connect: it is not a v1 target.
+A client that offers only an OAuth sign-in cannot connect to a server set up this way.
 
 Which hosted clients let you set a static header at all was read from vendors' pages on
 2026-12-19 and 2026-12-20 (Claude and Mistral: yes; ChatGPT, Copilot Studio and Perplexity:

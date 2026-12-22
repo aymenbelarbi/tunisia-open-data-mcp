@@ -994,8 +994,10 @@ Dynamic tool registration is not reliable across clients, so the bundled tool su
 curated and static.
 
 What is not proven against the MCP specification (revision `2026-07-28`) is listed in
-[STANDARDS.md](STANDARDS.md#not-proven-or-not-done). In short: OAuth and the tasks extension
-are not offered, by decision; and the official SDK clients and Claude Code were run on
+[STANDARDS.md](STANDARDS.md#not-proven-or-not-done). In short: the tasks extension
+is not offered, by decision; OAuth is offered as a mode the operator turns on, tested with a
+stand-in authorization server and no commercial one, and it takes signed JWT access tokens only
+([DEPLOYMENT.md](DEPLOYMENT.md#oauth-mode)); and the official SDK clients and Claude Code were run on
 2026-12-21 and the protocol's own conformance suite on 2026-12-22, but no desktop assistant.
 
 The [comparison with the specification's text](../07-reference/SPECIFICATION-COMPARISON.md)

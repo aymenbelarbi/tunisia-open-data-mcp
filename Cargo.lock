@@ -2683,6 +2683,8 @@ dependencies = [
 name = "tn-mcp-remote"
 version = "1.3.0"
 dependencies = [
+ "aws-lc-rs",
+ "base64",
  "bytes",
  "governor",
  "http",

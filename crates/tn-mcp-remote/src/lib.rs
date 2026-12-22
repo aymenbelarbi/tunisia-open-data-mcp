@@ -25,6 +25,8 @@
 //! - [`Authenticator`] — bearer tokens compared in constant time, with rotation
 //!   support, because a caching retrying front end to four fragile ministry
 //!   websites should not be open to the internet.
+//! - [`oauth`] — the other way in: access tokens of an external authorization server,
+//!   checked here, when its settings are given.
 //! - [`RemoteConfig`] — configuration whose *unconfigured* outcome is the safe
 //!   one: loopback by default, and a refusal to start with no token.
 //! - Edge rate limiting, tuned to what the portals can absorb rather than to
@@ -57,7 +59,7 @@
 //!
 //! # Not in scope
 //!
-//! TLS termination, per-address rate limiting, OAuth 2.1 and multi-tenant
+//! TLS termination, per-address rate limiting, issuing OAuth tokens and multi-tenant
 //! isolation are all deliberately absent. Each is a decision with a reason, and
 //! the reasons are recorded once, in `docs/01-program/TRANSPORTS.md` — the same
 //! document this module cites above for the stdio default. In short: TLS and
@@ -72,6 +74,7 @@ mod cli;
 pub mod config;
 pub mod health;
 pub mod limits;
+pub mod oauth;
 mod origin;
 mod owed;
 pub mod refusals;

@@ -324,6 +324,20 @@ Versions 1.0.0 to 1.2.1 had been built and none had been published when these me
 2026-12-22: the repository had no tag and no release page, so no published program carried the
 earlier answers.
 
+### Changed answers to a credential after version 1.3.0 (#544)
+
+No tool, argument or result changes, and no setting an operator already has changes meaning.
+Over HTTP:
+
+- An `Authorization` header that is not `Bearer` and one token, or that is sent twice, gets
+  `400` with `error="invalid_request"`, where it got `401`. A client that sends a well-formed
+  token never sees it.
+- The `WWW-Authenticate` header of a `401` for a wrong token carries `error="invalid_token"`. A
+  missing token gets the challenge it always got.
+
+[OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) is off until an operator sets it. As
+with the changes of version 1.3.0, no published program carried the earlier answers.
+
 ### The untrusted-source notice on `fetch` text (#211)
 
 The `text` of every `fetch` document starts with one bracketed line saying that what follows
@@ -581,6 +595,9 @@ changing both. A method of a feature the server does not offer is answered JSON-
 | `pagination` | server | supported | A list is always complete in one page: no `nextCursor`, `resultType: complete`. A `tools/list`, `resources/list` or `resources/templates/list` that carries a cursor is answered `-32602`, since none was issued | `a_tool_list_is_complete_and_public_for_five_minutes`, `tools_list_refuses_a_cursor_on_every_program`, `resources_list_refuses_a_cursor_where_resources_are_declared`, `resources_templates_list_refuses_a_cursor_where_resources_are_declared` |
 | `subscriptions` | server | supported | At `2026-07-28`, `subscriptions/listen` is acknowledged with an empty filter, whatever was asked for, and closed at once with a final result: the servers have nothing to announce ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). An earlier revision has no such method and gets `-32601` | `a_subscription_is_acknowledged_with_nothing_and_ends_at_once`, `an_earlier_revision_has_no_such_method`, `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` |
 | `resources` | server | supported | One static page, on the programs that list `read_tabular_resource` (five of the eight); the other three programs refuse every resource method. Details [below](#the-resources-page) | `resources_are_declared_bare_and_only_beside_the_previewed_tool`, `a_client_is_served_the_one_page_and_nothing_else`, `the_other_servers_refuse_resource_methods` |
+| `authorization`, static bearer tokens | server | supported | Over HTTP, `/mcp` needs a token the operator issued: `401` without one or with a wrong one, `400` for a header that holds none. Over stdio there is no credential | `a_wrong_token_is_refused_exactly_like_a_missing_one`, `a_malformed_authorization_header_is_a_bad_request` |
+| `authorization`, OAuth 2.1 resource server | server | supported | Over HTTP, when the operator [turns it on](../04-ops-reference/DEPLOYMENT.md#oauth-mode): signed JWT access tokens issued for this server by the authorization server the operator named, the protected resource metadata document (RFC 9728), and a challenge that points to it ([ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md)) | `a_token_of_the_issuer_for_this_server_reaches_the_protocol`, `each_wrong_token_is_refused_with_the_class_of_what_is_wrong`, `the_metadata_document_is_at_both_paths_without_a_token`, `a_token_without_a_required_scope_is_forbidden` |
+| `authorization`, opaque or sender-constrained tokens | server | not supported | A token that is not a signed JWT is refused as malformed. The proof a client sends with a token bound to its key is not checked | `each_wrong_token_is_refused_with_the_class_of_what_is_wrong` |
 | `prompts` | server | declined for v1 | `prompts/list` and `prompts/get` answer `-32601` | `an_unadvertised_method_is_not_found`, `every_method_of_a_declined_feature_is_method_not_found` |
 | `completions` | server | declined for v1 | `completion/complete` answers `-32601` | `every_method_of_a_declined_feature_is_method_not_found` |
 | `tasks` | server | declined for v1 | `tasks/get`, `tasks/list`, `tasks/result` and `tasks/cancel` answer `-32601`; a call is answered when it finishes or is cut at the ten-minute deadline | `every_method_of_a_declined_feature_is_method_not_found` |
@@ -955,7 +972,7 @@ decision 8):
 | Any stdio client | stdio | none needed | **Expected to work.** [`examples/generic-stdio/`](../../examples/generic-stdio/); no credential, no port; the flagship path |
 | A hosted connector, token | Streamable HTTP | bearer | **Expected to work.** [`examples/hosted/`](../../examples/hosted/); exercised over real HTTP by `tn-mcp-remote`'s `edge.rs`; what the vendors' pages say is [below](#hosted-connectors-what-the-vendors-pages-say) |
 | A hosted connector, no auth | Streamable HTTP | none | **Cannot connect, not targeted.** Public mode was removed before the first release; the server answers `401` without a bearer token |
-| A client requiring OAuth 2.1 | Streamable HTTP | OAuth | **Not supported, not targeted.** See below |
+| A client requiring OAuth 2.1 | Streamable HTTP | OAuth | **Expected to work, no dated test recorded**, with a server in [OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) and an authorization server that issues JWT access tokens for it. Exercised over real HTTP, with a stand-in issuer, by `tn-mcp-remote`'s `oauth.rs`; not targeted for version 1 |
 | A deep-research client | either | either | **Expected to work.** [`examples/generic-stdio/`](../../examples/generic-stdio/), [`examples/hosted/`](../../examples/hosted/); every server offers `search` and `fetch` with the single string argument that contract fixes |
 | An HTTP+SSE-only client | HTTP+SSE | — | **Not supported, not targeted**, and will not be. See below |
 
@@ -1066,20 +1083,13 @@ The rows "with sessions off" are for a server started with `TN_MCP_LEGACY_SESSIO
 `crates/tn-mcp-remote/tests/sessions.rs` pins what a client of an earlier revision gets
 otherwise.
 
-### What is not supported: OAuth 2.1 and HTTP+SSE
+### What is not supported: issuing tokens, and HTTP+SSE
 
-**No OAuth 2.1.** [`auth.rs`](../../crates/tn-mcp-remote/src/auth.rs) gives the reason: the
-authorization framework in the current specification exists for servers needing delegated user
-identity, and there is none here, with no per-user data and no third party to delegate from. A
-token-issuing endpoint nobody needs adds attack surface. The cost is real and is the OAuth row
-of the table: a client whose only authenticated option is OAuth cannot connect, and there is
-no unauthenticated alternative (public mode was removed). Reconsider if this ever serves
-per-user data.
-
-[Issue #57](../../../../issues/57) records what OAuth would take and what it would enable, so
-the option not taken is read rather than rediscovered. The issue is closed; what would bring
-the question back is item OA-20 of
-[`OWNER-ACTIONS.md`](OWNER-ACTIONS.md#oa-20-reconsider-oauth-21-if-a-trigger-fires).
+**No token is issued here.** In OAuth mode a server checks access tokens that an authorization
+server of the operator's choice issued. It has no token endpoint, registers no client and signs
+nobody in: that would add an attack surface to a service that holds no data about its users
+([ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md)). An operator
+without an authorization server uses static bearer tokens, the default.
 
 **No HTTP+SSE.** [`TRANSPORTS.md`](TRANSPORTS.md) settled this (*"Do not build new HTTP+SSE
 servers"*), and this page does not reopen it. The transport is deprecated in the current

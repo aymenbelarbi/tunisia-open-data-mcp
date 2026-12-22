@@ -40,8 +40,9 @@ with the code that carries it:
 
 - Least privilege: every tool is read only, and a test and a run-time check hold it
   ([Read-only is verified at run time](#read-only-is-verified-at-run-time-212)).
-- Explicit allowlists: every request, and every redirect hop, is checked against the host
-  allowlist ([Transport confidentiality](#transport-confidentiality)).
+- Explicit allowlists: every request to a portal, and every redirect hop, is checked against
+  the host allowlist ([Transport confidentiality](#transport-confidentiality)). The one request
+  to another host is the [fetch of an issuer's keys](#what-oauth-mode-fetches), in OAuth mode.
 - Input validation at every trust boundary: every argument declares a size and dispatch
   refuses a call over it ([Argument size limits](#argument-size-limits-213)).
 - Output validation before returning structured data: portal text passes through the
@@ -378,6 +379,10 @@ write endpoint or an HTTP method, so two checks run code:
   (`tn_conformance::requests`). They fail on anything other than a GET or an INS query POST,
   and on a last path segment that looks like a write (`rating`, `create`, `update`,
   `delete`, `upsert` and similar). The lexical test stays as a tripwire.
+
+Outside the portal client, one file makes a request: `crates/tn-mcp-remote/src/oauth/keys.rs`,
+which gets an authorization server's public keys in OAuth mode. `read_only.rs` fails when another
+file builds an HTTP client, or when that one sends anything but a `GET`.
 
 A recording test sees only the requests the fixtures trigger, so a branch with no fixture is
 not covered; all four sweeps also run with every optional argument supplied to reach more.
@@ -753,6 +758,44 @@ There is no exception. A public mode that served every request without a credent
 an earlier design and was removed before the first release (ADR-0001, ADR-0007). A client that
 cannot carry a bearer token cannot reach this server, and a start that still sets
 `TN_MCP_AUTH=public` or `TN_MCP_PUBLIC_ACK` is refused with a message that says so.
+
+Two modes exist, never together. In the default one the operator issues static tokens, compared
+in constant time ([ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md)).
+In OAuth mode an authorization server the operator names issues access tokens, and this server
+checks them ([ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md)).
+Both are one gate in front of read-only tools, and no token is ever sent to a portal.
+
+### What OAuth mode checks
+
+A token is accepted only when all of these hold. The tests are in
+`crates/tn-mcp-remote/tests/oauth.rs` and beside the code.
+
+- It is a signed JWT of at most 8 KiB whose algorithm is on a fixed list. `none` and the
+  algorithms that share a secret are not on it, and the key must be of the kind the algorithm
+  needs, so a public key can never be used as a shared secret.
+- Its signature verifies with a key the issuer publishes. A token that names a key is checked with
+  that key only.
+- Its issuer is the configured one, and its audience holds this server's own URI. A token issued
+  for another service is refused, which keeps a client or another service from passing one on.
+- It has not expired and is not from the future, within 60 seconds.
+- It holds every scope the operator requires. Without that setting any token of the issuer for
+  this server is enough.
+
+A refusal names the class of what is wrong and never a value from the token. The keys in a token's
+own header (`jwk`, `jku`, `x5u`) are ignored.
+
+The authorization server is trusted for who gets a token. A stolen token works until it expires:
+nothing ties it to the client it was issued to, and this server does not ask whether it was
+withdrawn. A short life is the control, and it is set at the authorization server.
+
+### What OAuth mode fetches
+
+The issuer's public keys, and the metadata document that says where they are. Each fetch is a `GET`
+with no credential and no value a caller sent, to the host the operator configured or the `https`
+address that host names. Certificates are verified as for a portal. It has 10 seconds, reads at
+most 256 KiB and follows no redirect that leaves `https`. A caller can cause a fetch by naming an
+unknown key, at most once a minute. It does not pass through the portal allowlist, which names no
+such host, and nothing a tool does can reach it.
 
 ## Approval
 

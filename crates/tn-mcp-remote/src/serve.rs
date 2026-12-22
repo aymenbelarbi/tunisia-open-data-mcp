@@ -31,7 +31,8 @@
 //!    `403`. The transport specification requires this status for an invalid `Origin`,
 //!    so it is not left to the token check to answer first (#527). It costs no rate
 //!    limit and says nothing a listed origin could not find out.
-//! 3. The bearer token: `401`. Then the rate limit: `429`.
+//! 3. The bearer token: `401`, or `400` for a header that holds none and `403` for one
+//!    without a required scope. Then the rate limit: `429`.
 //! 4. More than one `Host`: `400`.
 //! 5. An `MCP-Protocol-Version` this server does not serve: `400`, after rmcp's own check
 //!    of `Host` (#543).
@@ -43,8 +44,11 @@
 //! unauthenticated flood consume the quota that legitimate clients need, which
 //! converts a nuisance into an outage.
 //!
-//! Authentication costs a few constant-time byte comparisons, so doing it first
-//! is affordable. A flood of unauthenticated requests still costs connections;
+//! In OAuth mode the protected resource metadata document is served without a token, after
+//! the same `Origin` and `Host` checks.
+//!
+//! Authentication costs a few constant-time byte comparisons, or one signature check in
+//! OAuth mode, so doing it first is affordable. A flood of unauthenticated requests still costs connections;
 //! that is a job for the firewall or reverse proxy in front, which is the layer
 //! that can actually drop packets.
 
@@ -67,10 +71,11 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 use tower_service::Service as _;
 
-use crate::auth::Authenticator;
+use crate::auth::{AuthFailure, Authenticator};
 use crate::config::RemoteConfig;
 use crate::health::{HealthReport, PortalReporter};
 use crate::limits::Limits;
+use crate::oauth::ResourceServer;
 use crate::origin::OriginRefusal;
 use crate::refusals::{Decision, Kind, RefusalLog};
 use crate::sessions::{Asking, Refused, Sessions, StreamBody};
@@ -90,6 +95,10 @@ pub enum RemoteError {
         #[source]
         source: std::io::Error,
     },
+    /// OAuth mode was asked for and the issuer's keys could not be had, so no token could be
+    /// checked.
+    #[error("OAuth mode could not start")]
+    Oauth(#[from] crate::oauth::KeyFetchError),
 }
 
 /// The MCP endpoint path.
@@ -103,6 +112,9 @@ pub const HEALTH_PATH: &str = "/healthz";
 /// Readiness probe path.
 pub const READY_PATH: &str = "/readyz";
 
+/// The challenge of the static-token mode.
+const STATIC_CHALLENGE: &str = r#"Bearer realm="mcp""#;
+
 /// Everything a request needs to be routed.
 ///
 /// Not generic over the factory: `StreamableHttpService` already holds it
@@ -111,6 +123,11 @@ pub const READY_PATH: &str = "/readyz";
 struct Edge<S> {
     server: String,
     authenticator: Authenticator,
+    /// OAuth mode, when it is on: it decides instead of `authenticator`, which then holds
+    /// no token.
+    oauth: Option<Arc<ResourceServer>>,
+    /// The `Host` allowlist, which rmcp holds too.
+    allowed_hosts: Arc<[String]>,
     limits: Arc<Limits>,
     refusals: Arc<RefusalLog>,
     metrics: Arc<Metrics>,
@@ -145,6 +162,8 @@ impl<S> Clone for Edge<S> {
         Self {
             server: self.server.clone(),
             authenticator: self.authenticator.clone(),
+            oauth: self.oauth.clone(),
+            allowed_hosts: Arc::clone(&self.allowed_hosts),
             limits: Arc::clone(&self.limits),
             refusals: Arc::clone(&self.refusals),
             metrics: Arc::clone(&self.metrics),
@@ -160,6 +179,38 @@ impl<S> Clone for Edge<S> {
             readyz_detail: self.readyz_detail,
             own_origin_served: self.own_origin_served,
         }
+    }
+}
+
+impl<S> Edge<S> {
+    /// The authentication mode, for a log field and the readiness body.
+    fn mode(&self) -> &'static str {
+        if self.oauth.is_some() {
+            "oauth"
+        } else {
+            self.authenticator.mode()
+        }
+    }
+
+    /// Check the request's credential, and name the caller it belongs to. The query string
+    /// is never read: a token there is no credential.
+    async fn authenticate(&self, headers: &http::HeaderMap) -> Result<Arc<str>, AuthFailure> {
+        let header = crate::auth::authorization(headers)?;
+        match &self.oauth {
+            Some(oauth) => oauth.check(crate::auth::bearer_token(header)?).await,
+            None => self.authenticator.check(Some(header)),
+        }
+    }
+
+    /// The `WWW-Authenticate` value for a refusal.
+    fn challenge(&self, failure: AuthFailure) -> String {
+        if let Some(oauth) = &self.oauth {
+            return oauth.challenge(failure);
+        }
+        failure.error_code().map_or_else(
+            || STATIC_CHALLENGE.to_owned(),
+            |error| format!("{STATIC_CHALLENGE}, error=\"{error}\""),
+        )
     }
 }
 
@@ -314,13 +365,27 @@ where
     let mcp = StreamableHttpService::new(move || factory(), Arc::clone(&sessions), http);
     let stopping = CancellationToken::new();
 
+    // Before any request is served: a server that could check no token does not start.
+    let oauth = match &config.oauth {
+        Some(settings) => Some(Arc::new(
+            ResourceServer::start(name, settings, Arc::clone(&metrics)).await?,
+        )),
+        None => None,
+    };
+
     let edge = Edge {
         server: name.to_owned(),
         limits: Arc::new(Limits::new(
             config.requests_per_second,
             config.burst,
-            config.tokens.len(),
+            if oauth.is_some() {
+                crate::oauth::CALLERS_SIZED_FOR
+            } else {
+                config.tokens.len()
+            },
         )),
+        oauth,
+        allowed_hosts: config.allowed_hosts.clone().into(),
         authenticator: Authenticator::with_labels(&config.token_entries()),
         refusals: Arc::new(RefusalLog::new()),
         metrics: Arc::clone(&metrics),
@@ -351,6 +416,10 @@ where
         ));
     }
 
+    if let Some(oauth) = &edge.oauth {
+        tokio::spawn(Arc::clone(oauth).keep_keys_fresh(cancellation.clone()));
+    }
+
     // The listener's own address, not the configured one: they differ whenever
     // port 0 was requested, and logging the configured value would print `:0`.
     let bound = listener.local_addr().unwrap_or(config.bind);
@@ -362,7 +431,7 @@ where
         boot = tn_observability::boot_id(),
         server = name,
         bind = %bound,
-        auth = edge.authenticator.mode(),
+        auth = edge.mode(),
         tokens = edge.authenticator.len(),
         rps = config.requests_per_second,
         endpoint = MCP_PATH,
@@ -521,17 +590,13 @@ where
             return json(StatusCode::OK, r#"{"status":"ok"}"#);
         }
         (&Method::GET, READY_PATH) => {
-            let presented = request
-                .headers()
-                .get(http::header::AUTHORIZATION)
-                .and_then(|value| value.to_str().ok());
-            let may_call = edge.authenticator.check(presented).is_ok();
+            let may_call = edge.authenticate(request.headers()).await.is_ok();
             // Built only for a caller who may see it: the counters and the portal list
             // cost a lock and a read each, and an anonymous probe does not get them.
             if edge.readyz_detail || may_call {
                 let report = HealthReport::build(
                     &edge.server,
-                    edge.authenticator.mode(),
+                    edge.mode(),
                     &edge.metrics,
                     edge.portals.read(),
                 );
@@ -542,7 +607,12 @@ where
         _ => {}
     }
 
-    if path != MCP_PATH {
+    let metadata = edge
+        .oauth
+        .as_ref()
+        .filter(|oauth| request.method() == Method::GET && oauth.serves_metadata_at(path))
+        .map(Arc::clone);
+    if path != MCP_PATH && metadata.is_none() {
         return json(
             StatusCode::NOT_FOUND,
             r#"{"error":"not_found","endpoint":"/mcp"}"#,
@@ -561,17 +631,29 @@ where
         return refuse_origin(&edge, refused, peer);
     }
 
-    let presented = request
-        .headers()
-        .get(http::header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok());
+    // How a client learns which authorization server to ask, so it needs no token.
+    if let Some(oauth) = metadata {
+        if let Some((status, reason)) =
+            crate::origin::host_refusal(request.uri(), request.headers(), &edge.allowed_hosts)
+        {
+            let error = if status == StatusCode::FORBIDDEN {
+                "forbidden"
+            } else {
+                "bad_request"
+            };
+            return json(
+                status,
+                &serde_json::json!({"error": error, "reason": reason}).to_string(),
+            );
+        }
+        return json(StatusCode::OK, oauth.metadata());
+    }
 
-    let label = match edge.authenticator.check(presented) {
+    let label = match edge.authenticate(request.headers()).await {
         Ok(label) => label,
         Err(failure) => {
-            // The reason is logged, not returned: distinguishing "missing" from
-            // "wrong" in the response would be a free oracle.
             edge.metrics.record_auth_failure();
+            edge.metrics.record_auth_refusal_reason(failure.as_str());
             if let Decision::Log {
                 in_window,
                 suppressed,
@@ -582,7 +664,7 @@ where
                 tracing::warn!(
                     event = "auth_refused",
                     boot = tn_observability::boot_id(),
-                    status = 401_u16,
+                    status = failure.status(),
                     reason = failure.as_str(),
                     %peer,
                     refused_from_peer_this_minute = in_window,
@@ -590,7 +672,7 @@ where
                     "request refused"
                 );
             }
-            return unauthorized();
+            return refuse_credential(failure, &edge.challenge(failure));
         }
     };
     // The label, never the token: it says which holder this was.
@@ -938,13 +1020,25 @@ fn json(status: StatusCode, body: &str) -> Response<ServedBody> {
         })
 }
 
-/// `401`, with the challenge the specification expects.
-fn unauthorized() -> Response<ServedBody> {
-    let mut response = json(
-        StatusCode::UNAUTHORIZED,
-        r#"{"error":"unauthorized","detail":"Bearer token required"}"#,
-    );
-    if let Ok(challenge) = http::HeaderValue::from_str(r#"Bearer realm="mcp""#) {
+/// The answer to a refused credential: its status, with the challenge the specification
+/// expects. A missing credential and a wrong one have the same body.
+fn refuse_credential(failure: AuthFailure, challenge: &str) -> Response<ServedBody> {
+    let (status, body) = match failure {
+        AuthFailure::Malformed => (
+            StatusCode::BAD_REQUEST,
+            r#"{"error":"invalid_request","detail":"The Authorization header must be sent once, as Bearer and one token"}"#,
+        ),
+        AuthFailure::InsufficientScope => (
+            StatusCode::FORBIDDEN,
+            r#"{"error":"insufficient_scope","detail":"The token does not hold a required scope"}"#,
+        ),
+        AuthFailure::Missing | AuthFailure::Rejected | AuthFailure::Token(_) => (
+            StatusCode::UNAUTHORIZED,
+            r#"{"error":"unauthorized","detail":"Bearer token required"}"#,
+        ),
+    };
+    let mut response = json(status, body);
+    if let Ok(challenge) = http::HeaderValue::from_str(challenge) {
         response
             .headers_mut()
             .insert(http::header::WWW_AUTHENTICATE, challenge);
@@ -1106,7 +1200,7 @@ mod tests {
     fn the_unauthorized_response_carries_a_challenge() {
         // Without `WWW-Authenticate` a client cannot tell that a credential is
         // what is wanted, and the specification asks for it.
-        let response = unauthorized();
+        let response = refuse_credential(AuthFailure::Missing, STATIC_CHALLENGE);
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
         assert_eq!(
             response
@@ -1133,7 +1227,7 @@ mod tests {
     #[test]
     fn every_response_this_module_builds_is_json() {
         for response in [
-            unauthorized(),
+            refuse_credential(AuthFailure::Missing, STATIC_CHALLENGE),
             retry_after(1),
             json(StatusCode::NOT_FOUND, "{}"),
         ] {

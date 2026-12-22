@@ -1,8 +1,10 @@
 # Hosted clients and a static header credential
 
 This page answers which hosted MCP clients accept a static header credential, that is
-`Authorization: Bearer <token>` with a token the operator issued, which is the only credential
-the remote mode of these servers understands. It is the open question of
+`Authorization: Bearer <token>` with a token the operator issued, which is the credential
+the remote mode of these servers takes by default. A server in
+[OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) takes access tokens of an authorization
+server instead, and this page does not cover it. It is the open question of
 [ADR-0007](../05-architecture/decisions/ADR-0007-remote-edge-identity-and-authorisation.md)
 ("What stays open"), and the answer comes from the vendors' own documentation, read on a
 stated date.
@@ -23,8 +25,8 @@ page wins as the latest dated observation
 - Streamable HTTP to `https://<host>/mcp` (HTTP+SSE-only clients are not targeted).
 - A request header `Authorization: Bearer <token>`, set once by the person configuring the
   connector, and sent on every request.
-- No OAuth: a client whose only authenticated option is the OAuth flow cannot connect
-  (ADR-0007, decision 1).
+- No OAuth sign-in: a client whose only authenticated option is the OAuth flow connects only to a
+  server in OAuth mode ([ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md)).
 
 A client "accepts a static header credential" for this purpose when its connector
 configuration lets the operator enter that header or a bearer token as a fixed value, without

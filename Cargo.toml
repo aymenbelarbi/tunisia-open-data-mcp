@@ -79,6 +79,11 @@ reqwest = { version = "0.13", default-features = false, features = [
 # `ring` was requested here as well until rustls 0.23.48 deprecated its provider
 # (no post-quantum key exchange); see crates/tn-http/src/tls.rs.
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+# Signature checks of OAuth access tokens in `tn-mcp-remote` (#544). The library rustls
+# already uses, with the feature rustls already asks for, so no crate enters the lock.
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
+# Base64url, for the parts of those tokens and keys. Already in the tree through reqwest.
+base64 = "0.23"
 # PEM parsing for the pinned Sectigo intermediate. Not `rustls-pemfile`: that
 # crate is unmaintained (RUSTSEC-2025-0134) and its functionality now lives in
 # rustls-pki-types.

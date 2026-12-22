@@ -138,7 +138,9 @@ needed, and only the second is a test.
   and slow clients. `body_deadline.rs` covers a body that trickles. `drain.rs` covers shutdown
   with a request in flight (through `serve_until`, the seam that takes the shutdown trigger as
   a future) and the drain timeout. Weakening the token comparison to accept any non-empty
-  bearer value fails ten of them.
+  bearer value fails ten of them. `oauth.rs` runs OAuth mode against a stand-in authorization
+  server on loopback, with keys made for the run: every class of wrong token, the metadata
+  document, scopes, key rotation and a failed refresh.
 - Offline means offline. A unit test that names a portal host asks the policy object (the
   allowlist, the rate profile, the retry budget) and never opens a socket. One test called
   `download()` to check an allowlist and fetched from three portals on every `cargo test` from

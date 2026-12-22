@@ -87,12 +87,9 @@ precedence rule of the repository is in
 
 ## Open questions
 
-A question listed here is open: no record decides it, and no document may present it as
-decided.
-
-| Question | Status | Where it stands | Issue |
-|---|---|---|---|
-| OAuth 2.1 for the remote edge (validating externally issued tokens) | OPEN | [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md) decision 4 keeps it conditional: it is adopted only when a named deployment is blocked by a client that requires OAuth. Until then the edge takes static bearer tokens. | [#57](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/57) |
+No question is open. One listed here would be a question no record decides, and no document may
+present it as decided. The last, OAuth 2.1 for the remote edge, is decided by
+[ADR-0021](ADR-0021-oauth-resource-server-mode.md).
 
 ## Dependencies between records
 
@@ -130,7 +127,7 @@ reflected back into the document that owns the subject.
   number behind it changes. The golden files under `tests/conformance/golden/` pin the tool
   surface that the compatibility policy governs.
 - Module documentation. Some decisions are argued where the code lives, for example why the
-  remote edge has no OAuth (`crates/tn-mcp-remote/src/auth.rs`, "What this is not") and why
+  remote edge has two modes and issues no token (`crates/tn-mcp-remote/src/auth.rs`, "Two modes") and why
   per-client limits and multi-tenancy are absent (`crates/tn-mcp-remote/src/lib.rs`, "Not in
   scope").
 - Owner decisions. [`OWNER-ACTIONS.md`](../../01-program/OWNER-ACTIONS.md) lists what only the
@@ -138,9 +135,8 @@ reflected back into the document that owns the subject.
   [#68](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/68) on 2026-12-20, and its last
   section names the record that settled each item of #68 no longer waiting. The roadmap was
   [#67](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/67).
-  [#57](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/57) is the standing record of an
-  option not taken (OAuth 2.1); it is closed, and the question it keeps is item OA-20 of that
-  page.
+  [#57](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/57) holds the costing of OAuth 2.1
+  that came before [ADR-0021](ADR-0021-oauth-resource-server-mode.md); it is closed.
 - The repository contract. `CLAUDE.md` sets file placement, evidence and conflict rules for the
   documentation itself.
 

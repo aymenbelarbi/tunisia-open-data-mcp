@@ -28,6 +28,7 @@
 //! is listening. Portal availability is reported in the body, where a dashboard
 //! can alert on it without a load balancer acting on it.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -97,10 +98,8 @@ pub struct HealthReport {
     pub server: String,
     /// Crate version.
     pub version: &'static str,
-    /// The authentication scheme the server asks for: always `"bearer"`.
-    ///
-    /// Kept in the body so that a monitor written before public mode was removed
-    /// keeps reading the field it read, and so a future second scheme would show here.
+    /// How the server authenticates: `"bearer"` for static tokens, `"oauth"` for access
+    /// tokens of an authorization server.
     ///
     /// Not a disclosure. This endpoint is unauthenticated, and a caller learns
     /// the same thing in one request to `/mcp`: either it answers or it returns
@@ -126,6 +125,11 @@ pub struct HealthReport {
     /// Requests refused for want of a valid bearer token since startup. A rising count
     /// is someone presenting a wrong or removed token; the log says from which peer.
     pub auth_failures: u64,
+    /// Of those, how many for each reason, by the name the log gives it.
+    pub auth_refusals: BTreeMap<&'static str, u64>,
+    /// Fetches of the authorization server's keys that failed since startup, in OAuth mode.
+    /// The last good set stays in force; a rising count means a key rotation would be missed.
+    pub oauth_key_refresh_failures: u64,
     /// Requests refused with `429` since startup, because a caller's or the whole
     /// server's rate limit was spent.
     pub rate_limited: u64,
@@ -246,6 +250,8 @@ impl HealthReport {
                 incomplete_refreshes: snapshot.cache_incomplete_refreshes,
             },
             auth_failures: snapshot.auth_failures,
+            auth_refusals: snapshot.auth_refusals,
+            oauth_key_refresh_failures: snapshot.oauth_key_refresh_failures,
             rate_limited: snapshot.rate_limited,
             origin_refused: snapshot.origin_refused,
             sessions: SessionCounts {

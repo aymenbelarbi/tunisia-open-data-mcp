@@ -263,6 +263,12 @@ pub struct MetricsSnapshot {
     /// Requests the remote edge refused for want of a valid bearer token. Always 0 in
     /// stdio mode, which has no edge.
     pub auth_failures: u64,
+    /// Of those, how many for each reason, by the name the log's `reason` field has. A reason
+    /// that never happened is absent.
+    pub auth_refusals: BTreeMap<&'static str, u64>,
+    /// Fetches of the authorization server's keys that failed after start-up, in the remote
+    /// edge's OAuth mode. The last good set stays in force. Always 0 in every other mode.
+    pub oauth_key_refresh_failures: u64,
     /// Requests the remote edge refused with `429` because a rate limit was spent.
     /// Always 0 in stdio mode.
     pub rate_limited: u64,
@@ -330,6 +336,8 @@ pub struct Metrics {
     drift_signals: AtomicU64,
     results_scrubbed: AtomicU64,
     auth_failures: AtomicU64,
+    auth_refusals: Mutex<BTreeMap<&'static str, u64>>,
+    oauth_key_refresh_failures: AtomicU64,
     rate_limited: AtomicU64,
     origin_refused: AtomicU64,
     sessions_open: AtomicU64,
@@ -361,6 +369,8 @@ impl Metrics {
             drift_signals: AtomicU64::new(0),
             results_scrubbed: AtomicU64::new(0),
             auth_failures: AtomicU64::new(0),
+            auth_refusals: Mutex::new(BTreeMap::new()),
+            oauth_key_refresh_failures: AtomicU64::new(0),
             rate_limited: AtomicU64::new(0),
             origin_refused: AtomicU64::new(0),
             sessions_open: AtomicU64::new(0),
@@ -478,6 +488,21 @@ impl Metrics {
         self.auth_failures.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// The reason of a refusal counted by [`Self::record_auth_failure`]. `reason` is one of
+    /// a fixed list, never a caller's text. Called by `tn-mcp-remote`.
+    pub fn record_auth_refusal_reason(&self, reason: &'static str) {
+        if let Ok(mut reasons) = self.auth_refusals.lock() {
+            *reasons.entry(reason).or_default() += 1;
+        }
+    }
+
+    /// The authorization server's keys could not be fetched again. Called by
+    /// `tn-mcp-remote`.
+    pub fn record_oauth_key_refresh_failure(&self) {
+        self.oauth_key_refresh_failures
+            .fetch_add(1, Ordering::Relaxed);
+    }
+
     /// The remote edge refused a request with `429`. Called by `tn-mcp-remote`.
     pub fn record_rate_limited(&self) {
         self.rate_limited.fetch_add(1, Ordering::Relaxed);
@@ -540,6 +565,12 @@ impl Metrics {
             drift_signals: self.drift_signals.load(Ordering::Relaxed),
             results_scrubbed: self.results_scrubbed.load(Ordering::Relaxed),
             auth_failures: self.auth_failures.load(Ordering::Relaxed),
+            auth_refusals: self
+                .auth_refusals
+                .lock()
+                .map(|guard| guard.clone())
+                .unwrap_or_default(),
+            oauth_key_refresh_failures: self.oauth_key_refresh_failures.load(Ordering::Relaxed),
             rate_limited: self.rate_limited.load(Ordering::Relaxed),
             origin_refused: self.origin_refused.load(Ordering::Relaxed),
             sessions_open: self.sessions_open.load(Ordering::Relaxed),
@@ -814,5 +845,18 @@ mod tests {
         assert_eq!(snapshot.auth_failures, 2);
         assert_eq!(snapshot.rate_limited, 1);
         assert_eq!(snapshot.origin_refused, 3);
+    }
+
+    #[test]
+    fn the_reasons_of_a_refusal_are_counted_apart() {
+        let metrics = Metrics::new();
+        metrics.record_auth_refusal_reason("token_expired");
+        metrics.record_auth_refusal_reason("token_expired");
+        metrics.record_auth_refusal_reason("token_malformed");
+        metrics.record_oauth_key_refresh_failure();
+        let snapshot = metrics.snapshot();
+        assert_eq!(snapshot.auth_refusals.get("token_expired"), Some(&2));
+        assert_eq!(snapshot.auth_refusals.get("token_malformed"), Some(&1));
+        assert_eq!(snapshot.oauth_key_refresh_failures, 1);
     }
 }

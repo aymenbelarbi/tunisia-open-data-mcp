@@ -24,6 +24,8 @@ does these steps in order:
    below; there is no configuration file. In remote mode (`TN_MCP_TRANSPORT=http`) the token,
    bind address and limits are checked first, before any network access, and a bad value stops
    the process with a message that names it ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md)).
+   In [OAuth mode](../04-ops-reference/DEPLOYMENT.md#oauth-mode) it then fetches the issuer's
+   keys before it serves, and stops with `OAuth mode could not start` when it cannot.
 2. It checks the pinned certificate. The vendored Sectigo intermediate that `*.data.gov.tn`
    needs is checked for expiry, and a near or past expiry is logged and counted as a drift
    signal.
@@ -150,7 +152,9 @@ What an operator sets:
 | `TN_REFUSE_PLAINTEXT` | unset | `1` refuses every plaintext request; the openculture and INS portals then cannot be reached. Remote mode refuses unless `0` |
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included. For a protocol diagnosis only |
 
-Remote mode adds `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` (one is required), `TN_MCP_READYZ_DETAIL`,
+Remote mode adds `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` (one is required, unless
+`TN_MCP_OAUTH_ISSUER` and `TN_MCP_OAUTH_RESOURCE` turn OAuth mode on; `TN_MCP_OAUTH_JWKS_URL` and
+`TN_MCP_OAUTH_SCOPES` go with those), `TN_MCP_READYZ_DETAIL`,
 `TN_MCP_BIND`, `TN_MCP_RPS`, `TN_MCP_BURST`, `TN_MCP_MAX_BODY_BYTES`, `TN_MCP_BODY_SECONDS`,
 `TN_MCP_ALLOWED_HOSTS`, `TN_MCP_ALLOWED_ORIGINS`, `TN_MCP_DRAIN_SECONDS`, `TN_MCP_LEGACY_SESSIONS`,
 `TN_MCP_SESSION_IDLE_SECS` and `TN_MCP_SESSION_MAX`. Defaults and effects
