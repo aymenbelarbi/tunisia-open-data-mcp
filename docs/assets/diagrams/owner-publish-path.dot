@@ -1,13 +1,13 @@
 // title: Publishing a built version
-// alt: You start from the files handed over for versions 1.0.0, 1.1.0 and 1.2.0. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of RELEASE-GUIDE.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of each of the three versions with its files. Once the pages exist you can list the servers in the MCP Registry, which also needs your sign-in.
+// alt: You start from the files handed over for versions 1.0.0, 1.1.0, 1.2.0 and 1.2.1. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of RELEASE-GUIDE.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of each of the four versions with its files. Once the pages exist you can list the servers in the MCP Registry, which also needs your sign-in.
 digraph owner_publish_path {
   // @style
   rankdir=TB;
   nodesep="0.5";
 
-  files    [kind=doc label=<<B>The handed-over files</B><BR/><small>of versions 1.0.0, 1.1.0 and 1.2.0</small>>];
+  files    [kind=doc label=<<B>The handed-over files</B><BR/><small>of versions 1.0.0 to 1.2.1</small>>];
   check    [kind=step label=<<B>Check the files</B><BR/><small>against&#160;</small><code>SHA256SUMS</code>>];
-  publish  [kind=step label=<<B>Run the commands of&#160;</B><code>RELEASE-GUIDE.md</code><BR/><small>fetch, tag the named commits,<BR/>push the tags, create the three pages</small>>];
+  publish  [kind=step label=<<B>Run the commands of&#160;</B><code>RELEASE-GUIDE.md</code><BR/><small>fetch, tag the named commits,<BR/>push the tags, create the four pages</small>>];
   page     [kind=ok label=<<B>The release pages exist</B>>];
   registry [kind=step label=<<B>OA-40, if you want it</B><BR/><small>list the servers in the MCP Registry;<BR/>needs your sign-in</small>>];
 

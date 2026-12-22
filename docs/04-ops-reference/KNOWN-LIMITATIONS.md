@@ -702,31 +702,38 @@ a second attempt on INS matters.
 
 **Live portal tests must not run in the local gate**: they would produce false failures.
 
-### With no name server in reach, a static program's calls wait ten seconds
+### A name server that never answers makes a call wait ten seconds
 
 A call waits up to ten seconds for a portal's first check and then answers
-`portal_unavailable`, which is retryable. The check ends when its requests have failed. The
-static Linux programs of a release link musl, whose resolver waits for each attempt as the
-machine's resolver file tells it. With no name server in reach the check outlasts the ten
-seconds, and each call made during it waits them out.
+`portal_unavailable`, which is retryable. The check ends when its requests have failed. How
+long that takes depends on how the machine fails to resolve a name.
 
-Measured on 2026-12-22 with `tn-opendata-mcp`, in a network namespace with no route and no
-proxy variable, one run each:
+Measured on 2026-12-22 with `tn-opendata-mcp` in a network namespace, with no proxy
+variable, one run each. "Static" is the static Linux program of 1.2.1, and "glibc" is the
+same code built from source.
 
-| Program | Resolver file | First `search` | Second `search` |
-|---|---|---|---|
-| Static, from the 1.2.0 archive | The machine's own: two name servers, `timeout:2 attempts:3` | 10.00 s | 2.51 s |
-| Static, from the 1.2.0 archive | One name server, default options | 10.00 s | 10.00 s |
-| Static, from the 1.2.0 archive | One name server, `timeout:1 attempts:1` | 8.19 s | 0.00 s |
-| glibc build of the same commit | Each of the three | 2.08 to 2.98 s | 0.00 s |
+| The machine | Resolver file | Program | First `search` | Second `search` |
+|---|---|---|---|---|
+| No route to any name server | The machine's own: two name servers, `timeout:2 attempts:3` | Static | 3.18 s | 0.00 s |
+| No route to any name server | One name server, default options | Static | 2.87 s | 0.00 s |
+| No route to any name server | One name server, `timeout:1 attempts:1` | Static | 3.03 s | 0.00 s |
+| No route to any name server | The machine's own | glibc | 2.99 s | 0.00 s |
+| A name server with a route that never answers | One name server, default options | Static | 10.00 s | 10.00 s |
+| A name server with a route that never answers | One name server, default options | glibc | 10.00 s | 10.00 s |
+| A name server with a route that never answers | One name server, `timeout:1 attempts:1` | Static | 7.90 s | 0.00 s |
+| A name server with a route that never answers | One name server, `timeout:1 attempts:1` | glibc | 7.54 s | 0.00 s |
 
 Every call was answered `portal_unavailable`; none hung. With a network, names resolve and
-none of this applies. A program built from source on a glibc system behaves as the last row.
-The static programs of 1.0.0 and 1.1.0 gave 10.00 s and about 2.5 s on the first row that
-day, so the wait is not new.
+none of this applies.
 
-No code changed in 1.2.0. A deadline on the name lookup would change how a slow network is
-treated, and it has not been designed or measured (#518).
+The silent name server is the case that remains. The resolver waits for it as the resolver
+file says, five seconds twice by default, and no deadline is put on that wait: a deadline
+would also cut off a slow network that does answer. The check outlasts the ten seconds, and
+each call made during it waits them out.
+
+With no route at all, the static programs of 1.0.0 to 1.2.0 waited too: 10.00 s for the
+first call and 2.93 to 10.00 s for the second, measured on the 1.2.0 archive the same day. From 1.2.1 a static program asks the operating system whether any name server has
+a route before it looks a name up, and refuses the lookup when none has (#518).
 
 ## Open unknowns
 
@@ -905,31 +912,40 @@ on Node does, never sees the mark: it holds the other end. A wrapper script that
 socket and goes on using it afterwards would find it non-blocking. `TN_MCP_STDIO=blocking`
 never sets the mark ([DEPLOYMENT.md](DEPLOYMENT.md#standard-streams)).
 
-### After input ends, an answer not read within five seconds is cut
+### After input ends, a reader that never reads keeps the program running
 
-When a client ends a program's input, the MCP library gives the answers still being written
-five seconds and then stops. From 1.2.0, on Linux, anonymous pipes and sockets are written on
-the event loop, and an answer the client has not finished reading by then is cut in the
-middle of its line. The program exits 0.
+When a client ends a program's input, the program finishes the requests it has read and
+writes their answers at the pace its reader takes them. It stops when everything is written,
+or when its reader closes the output. A reader that keeps the output open and reads nothing
+keeps the program running, as it would keep any filter in a pipeline: close the output, or
+stop the program.
 
-Measured on 2026-12-22 with one answer of 616,004 bytes, by what the reader did after ending
-the input:
+Measured on 2026-12-22 with the static `tn-opendata-mcp` of 1.2.1 and one answer of 616,004
+bytes, by what the reader did after ending the input:
 
 | The reader | Over pipes | Over sockets | Plain handles, over pipes |
 |---|---|---|---|
-| Waited 7 seconds, then read | 63,044 bytes | 220,830 bytes | the whole answer |
-| Waited 2 seconds, then read | the whole answer | the whole answer | not run |
-| Read at once, 4,096 bytes every 68 ms | 394,782 bytes | 403,550 bytes | the whole answer, in 10.4 s |
+| Waited 7 seconds, then read | the whole answer | the whole answer | the whole answer |
+| Waited 40 seconds, then read | the whole answer | the whole answer | not run |
+| Read at once, 4,096 bytes every 68 ms | the whole answer, in 10.4 s | the whole answer, in 10.4 s | the whole answer, in 10.4 s |
+| Never read, for 45 seconds | still running; stopped when the reader closed | the same | the same |
 
-The five seconds cover the whole of the reading, not the wait before it: the third reader
-never paused and was cut all the same. The plain handles wait for the reader, as every
-version before 1.2.0 did.
+Three cases remain:
 
-A client that has its answers before it ends the input is not affected, and that is how an
-MCP client works. A consumer that ends the input first and then needs more than five seconds
-to read what is left needs `TN_MCP_STDIO=blocking`
-([DEPLOYMENT.md](DEPLOYMENT.md#standard-streams)). A pager at the end of a pipeline and a
-slow link are the likely cases, and neither was run.
+- **A request that gets no answer.** The program stops eleven minutes after the input
+  ended, or after the last answer since then, with nothing being written. A tool call ends
+  within ten minutes, so only a fault reaches this.
+- **A reader that goes away while a call runs.** The program learns it from the operating
+  system and stops within about six seconds: 6.04 s measured, with a call that had ten
+  seconds left to run. On Windows the output is not watched, and the program learns it when
+  the call's answer fails to be written.
+- **A client that goes away before the handshake ends.** The program exits with status 1,
+  as 1.2.0 did.
+
+Before 1.2.1 a call still running five seconds after the input ended got no answer. On the
+Linux event-loop paths, 1.2.0 also cut an answer its reader had not finished taking by
+then (#520).
+Linux was measured; macOS runs the same code and was not run.
 
 ### A proxy that rewrites `Host` hides the address a browser used
 

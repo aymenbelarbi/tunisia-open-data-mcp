@@ -17,7 +17,8 @@
 #   3. ./scripts/ci-local.sh passes, every step, the security scan included;
 #   4. each supported target is built with `--locked` by package-release.sh;
 #   5. each built server binary is smoke-tested: it starts, answers `initialize` and
-#      `tools/list` over stdio, and exits when its input closes; the four servers are then
+#      `tools/list` over stdio, and exits when its input closes; `tn-opendata-mcp` is also
+#      asked one call with no network, which must be refused in seconds; the four servers are then
 #      packed as MCP Bundles from those same binaries (package-mcpb.sh), where npx is
 #      installed;
 #   6. SHA256SUMS is written over the archives and bundles that passed;
@@ -141,9 +142,11 @@ cargo cyclonedx --version >/dev/null 2>&1 \
 
 # How the smoke test is kept off the network.
 if unshare -rn true 2>/dev/null; then
+  NAMESPACE=1
   ISOLATION="a network namespace with no network (unshare -rn)"
   isolate() { unshare -rn "$@"; }
 else
+  NAMESPACE=0
   ISOLATION="a proxy address that refuses every connection (no network namespace here)"
   isolate() {
     HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 \
@@ -175,6 +178,31 @@ smoke_one() {
   grep -q '"id":1,"result":{.*"serverInfo"' "$out" || { echo "no initialize result" >&2; return 1; }
   grep -q '"id":2,"result":{"tools":\[{' "$out" || { echo "tools/list returned no tools" >&2; return 1; }
   return 0
+}
+
+# With no network a call must be refused in seconds. A static program once waited ten for
+# its resolver's timeouts (#518), and a program whose input ended once dropped a call that
+# took more than five (#520): the request here is followed at once by the end of input, so
+# an answer that arrives at all shows the second, and its time shows the first.
+#
+# Only a network namespace shows it. The program must look a portal's name up with no
+# route to a name server, so the proxy variables of this machine are taken away as well:
+# behind a proxy a program asks the proxy and looks nothing up. Prints the seconds taken.
+SEARCH='{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"search","arguments":{"query":"eau"}}}'
+OFFLINE_CALL_SECONDS=8
+OFFLINE_CALLS=()
+offline_call() {
+  local bin="$1" out="$WORK/offline.out" began took runner=()
+  [ -z "${2:-}" ] || runner=("$2")
+  began=$(date +%s)
+  printf '%s\n%s\n%s\n' "$INIT" "$INITIALIZED" "$SEARCH" \
+    | unshare -rn env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy \
+        timeout 60 ${runner[@]+"${runner[@]}"} "$bin" > "$out" 2>/dev/null || true
+  took=$(( $(date +%s) - began ))
+  grep -q '"id":3' "$out" || { echo "a call made with no network got no answer" >&2; return 1; }
+  [ "$took" -le "$OFFLINE_CALL_SECONDS" ] \
+    || { echo "a call made with no network took $took s, over $OFFLINE_CALL_SECONDS" >&2; return 1; }
+  echo "$took"
 }
 
 # Pack the servers of one smoke-tested target as MCP Bundles, beside its archive. A bundle
@@ -268,6 +296,20 @@ for target in "${TARGETS[@]}"; do
     fi
     if reason="$(smoke_one "$bin" "$runner" 2>&1 >/dev/null)"; then
       echo "    smoke ok: $(basename "$bin")"
+      if [ "$(basename "$bin")" = tn-opendata-mcp ]; then
+        if [ $NAMESPACE -eq 0 ]; then
+          # Said in plain words, here and in the manifest: never a silent skip.
+          echo "    call with no network NOT MADE: no network namespace here"
+          OFFLINE_CALLS+=("$target: not made, no network namespace here")
+        elif took="$(offline_call "$bin" "$runner" 2>"$WORK/offline.err")"; then
+          echo "    call with no network answered in $took s: $(basename "$bin")"
+          OFFLINE_CALLS+=("$target: answered in $took s")
+        else
+          OFFLINE_CALLS+=("$target: FAILED, $(cat "$WORK/offline.err")")
+          verdict=fail; detail="$(basename "$bin"): $(cat "$WORK/offline.err")"
+          break
+        fi
+      fi
     else
       status=$?
       verdict=fail; detail="$(basename "$bin"): $reason"
@@ -354,6 +396,8 @@ required_missed=$(( ${#NOT_BUILT[@]} - OPTIONAL_MISSED ))
   echo "gate: $GATE"
   echo "tool contract: $CONTRACT_LINE"
   echo "smoke test isolation: $ISOLATION"
+  echo "one call with no network (tn-opendata-mcp, at most $OFFLINE_CALL_SECONDS s): $(
+    [ ${#OFFLINE_CALLS[@]} -gt 0 ] && { IFS=';'; echo "${OFFLINE_CALLS[*]}" | sed 's/;/; /g'; } || echo "not reached: no target got as far as the call")"
   echo "release page notes: $NOTES_LINE"
   echo "releasable: $RELEASABLE${REASONS:+ ($(IFS=';'; echo "${REASONS[*]}" | sed 's/;/; /g'))}"
   echo "built and smoke-tested:"

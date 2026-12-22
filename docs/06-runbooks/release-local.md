@@ -2,7 +2,7 @@
 
 This runbook is for the person who runs `scripts/release-local.sh`: it lists what to install,
 the command, what to read in the output, how to publish by hand and how to withdraw a release.
-Every version from 0.7.0 to 1.2.0 is built and checked on a maintainer's machine by that one
+Every version from 0.7.0 to 1.2.1 is built and checked on a maintainer's machine by that one
 script. The script publishes nothing. The tag, the GitHub release and the upload are a
 separate step, taken by the owner ([Publishing](#publishing)).
 
@@ -60,7 +60,9 @@ route claims no archive that was not both built and smoke-tested.
   [The Linux ARM archive](#the-linux-arm-archive)). Without them the run goes on and says that
   no ARM archive was built.
 - `unshare` (util-linux) for the smoke test, which runs with no network. Without it the
-  script falls back to a proxy address that refuses every connection and says so.
+  script falls back to a proxy address that refuses every connection and says so. The call
+  with no network (item 4 of [What to check in the output](#what-to-check-in-the-output))
+  needs the namespace and is not made without it.
 - For the bundles: `python3`, and `npx`, which comes with Node.js. The first run downloads
   the packaging tool `@anthropic-ai/mcpb` from the npm registry at the version
   `scripts/package-mcpb.sh` pins. Without `npx` the run still succeeds and packs no bundle.
@@ -159,6 +161,11 @@ Open `release-manifest.txt` in the output folder and read these lines.
 3. `releasable:` says `yes`. A real run that came out short exits 1 and says why.
 4. `built and smoke-tested:` lists the targets that will be attached, and `not built:` lists
    the rest with the reason. The README's platform table must match the first list.
+   `one call with no network` says what happened for each target. `answered in N s` is the
+   time `tn-opendata-mcp` took to answer a `search` with no network and stop. `FAILED`
+   gives the reason: no answer, or more than eight seconds. That archive is dropped. `not
+   made` means the machine has no network namespace, so the check did not happen. `not
+   reached` means no target got as far as the call.
 5. `archives/` holds only the archives of the first list, the bundles listed under
    `bundles`, `SHA256SUMS`, and the checksums. `bundles not packed:` gives the reason for
    each bundle that is missing; a missing bundle does not make the run short.
@@ -191,7 +198,7 @@ Version 1.0.0 is the first version published. Each version before it gets an ann
 no release page, on the commit that
 [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for it
 ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
-Versions 1.1.0 and 1.2.0 (both 2026-12-22) are published after it, in that order and the same
+Versions 1.1.0, 1.2.0 and 1.2.1 (all 2026-12-22) are published after it, in that order and the same
 way: the loop tags each once the list gives its commit, and each release page is created by
 the same `gh release create` command with its number in place of 1.0.0, from its own folder
 of files. The
@@ -246,7 +253,7 @@ tag pushed while `release.yml` can run starts that workflow as well, and it buil
 set of archives and attestations beside these. The workflow has been disabled in the
 repository's Actions settings since 2026-12-21, so a pushed tag starts nothing. Turn it back
 on with `gh workflow enable release.yml` (not run here) once the tags of the earlier versions
-are pushed and the release pages of 1.0.0, 1.1.0 and 1.2.0 exist.
+are pushed and the release pages of 1.0.0, 1.1.0, 1.2.0 and 1.2.1 exist.
 
 ## Withdrawing a release
 
@@ -572,9 +579,9 @@ What the run showed:
 - The official Python and TypeScript SDK clients ran against the same programs: 1,368 checks
   passed, none failed and 160 did not apply
   ([record](../07-reference/SECOND-CLIENT-RUN.md)).
-- That run showed how long a static program takes to say it has no network: ten seconds a
-  call while the first portal check runs
-  ([KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#with-no-name-server-in-reach-a-static-programs-calls-wait-ten-seconds),
+- That run showed how long a static program took to say it has no network: ten seconds a
+  call while the first portal check ran. Version 1.2.1 changes it
+  ([KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#a-name-server-that-never-answers-makes-a-call-wait-ten-seconds),
   #518).
 - The ARM programs started under qemu. They were not run on ARM hardware.
 - The run tagged and uploaded nothing. Its files went to the owner with a `RELEASE-GUIDE.md`

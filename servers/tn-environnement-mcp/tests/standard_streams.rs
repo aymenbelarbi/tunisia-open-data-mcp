@@ -12,6 +12,9 @@
 //! - a file for output, as under a redirect;
 //! - pipes with `TN_MCP_STDIO=blocking`, the way back to the handles used before 1.2.0.
 //!
+//! And what happens once the client ends the input (#520): an answer it reads late arrives
+//! whole on every path, and a client that has gone is not waited for.
+//!
 //! The real program and not the library: which path is taken depends on what the process
 //! was handed, and only a process is handed anything.
 
@@ -531,4 +534,150 @@ fn output_to_a_file_is_served() {
 
     let answers = ask(std::io::sink(), written.as_bytes());
     assert_served(&answers, "a file for output");
+}
+
+/// The bytes of the id that [`a_session_with_one_large_answer`] sends and gets back.
+const LARGE: usize = 600 * 1024;
+
+/// A session whose last request carries an id of [`LARGE`] bytes. The answer repeats the
+/// id, so it is about ten times what a pipe holds and cannot be written in one go.
+fn a_session_with_one_large_answer() -> String {
+    let id = "x".repeat(LARGE);
+    format!(
+        "{INITIALIZE}\n{INITIALIZED}\n{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"method\":\"ping\"}}\n"
+    )
+}
+
+/// End the input, read nothing for seven seconds, then read to the end.
+///
+/// Returns what was read. The library gives the answers in flight five seconds from the
+/// end of input, so seven is past the point where 1.2.0 cut the answer (#520).
+fn read_late(mut from_program: impl Read + Send + 'static, how: &'static str) -> String {
+    std::thread::sleep(Duration::from_secs(7));
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut answers = String::new();
+        let _ = from_program.read_to_string(&mut answers);
+        let _ = sender.send(answers);
+    });
+    receiver
+        .recv_timeout(PATIENCE)
+        .unwrap_or_else(|_| panic!("{how}: the answers never ended"))
+}
+
+/// The answer to the large request is whole: one line, ended, holding the id.
+fn assert_the_large_answer_is_whole(answers: &str, how: &str) {
+    assert!(
+        answers.ends_with('\n'),
+        "{how}: cut after {} bytes, in the middle of a line",
+        answers.len()
+    );
+    let last = answers.lines().last().unwrap_or_default();
+    assert!(
+        last.len() > LARGE && last.contains("\"result\""),
+        "{how}: the last line holds {} bytes of {} read",
+        last.len(),
+        answers.len()
+    );
+}
+
+/// Over pipes with `settings`: send the session, end the input, read late.
+fn the_large_answer_read_late_over_pipes(settings: &[(&str, &str)], how: &'static str) {
+    let mut command = program();
+    for (name, value) in settings {
+        command.env(name, value);
+    }
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program starts");
+    let log = log_of(&mut child);
+    let mut input = child.stdin.take().expect("stdin");
+    let output = child.stdout.take().expect("stdout");
+    input
+        .write_all(a_session_with_one_large_answer().as_bytes())
+        .expect("the session is sent");
+    drop(input);
+
+    let answers = read_late(output, how);
+    assert_the_large_answer_is_whole(&answers, how);
+    let (code, log) = stopped(child, log, how);
+    assert_eq!(code, Some(0), "{how}: {log}");
+}
+
+/// The same over a pair of sockets.
+fn the_large_answer_read_late_over_sockets() {
+    let (mut client_out, program_in) = UnixStream::pair().expect("pair");
+    let (program_out, client_in) = UnixStream::pair().expect("pair");
+    let mut command = program();
+    command
+        .stdin(Stdio::from(OwnedFd::from(program_in)))
+        .stdout(Stdio::from(OwnedFd::from(program_out)))
+        .stderr(Stdio::piped());
+    let mut child = command.spawn().expect("the program starts");
+    drop(command);
+    let log = log_of(&mut child);
+    client_out
+        .write_all(a_session_with_one_large_answer().as_bytes())
+        .expect("the session is sent");
+    client_out
+        .shutdown(std::net::Shutdown::Write)
+        .expect("end of input");
+
+    let answers = read_late(client_in, "sockets");
+    assert_the_large_answer_is_whole(&answers, "sockets");
+    let (code, log) = stopped(child, log, "sockets");
+    assert_eq!(code, Some(0), "sockets: {log}");
+}
+
+/// A shell pipeline ends the input before it reads: `printf … | program | less`. Each kind
+/// of stream runs at the same time, so the three cost seven seconds and not twenty-one.
+#[test]
+fn an_answer_read_late_after_the_input_ended_arrives_whole() {
+    let cases: Vec<std::thread::JoinHandle<()>> = vec![
+        std::thread::spawn(|| the_large_answer_read_late_over_pipes(&[], "pipes")),
+        std::thread::spawn(|| {
+            the_large_answer_read_late_over_pipes(
+                &[("TN_MCP_STDIO", "blocking")],
+                "the plain handles",
+            );
+        }),
+        std::thread::spawn(the_large_answer_read_late_over_sockets),
+    ];
+    for case in cases {
+        if let Err(cause) = case.join() {
+            std::panic::resume_unwind(cause);
+        }
+    }
+}
+
+/// A client that ends the input and closes its end of the output will never read the
+/// answer. The program finds out when it writes, and stops then.
+#[test]
+fn a_client_that_has_gone_is_not_waited_for() {
+    let mut child = program()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program starts");
+    let log = log_of(&mut child);
+    let mut input = child.stdin.take().expect("stdin");
+    let output = child.stdout.take().expect("stdout");
+    input
+        .write_all(a_session_with_one_large_answer().as_bytes())
+        .expect("the session is sent");
+    drop(output);
+    drop(input);
+
+    let began = Instant::now();
+    let (code, log) = stopped(child, log, "a client that has gone");
+    assert!(
+        began.elapsed() < Duration::from_secs(10),
+        "the program took {:?} to stop: {log}",
+        began.elapsed()
+    );
+    assert_eq!(code, Some(0), "a client that has gone: {log}");
 }
