@@ -81,7 +81,7 @@ These variables apply in both modes. The remote-only variables are in
 | `TN_MCP_TRANSPORT` | `stdio` | `http` selects remote mode |
 | `TN_MCP_STDIO` | `auto` | stdio mode only. `blocking` reads and writes the standard streams with the plain blocking handles, as every version before 1.2.0 did. See [Standard streams](#standard-streams) |
 | `TN_MCP_STDIO_EOF_GRACE_SECS` | `10` | stdio mode only: how many seconds a program may go on after its input ends, to finish answers it owes. `0` to `660`; `0` stops at once. Any other value is refused at start. See [When the input ends](#when-the-input-ends) |
-| `TN_MCP_PING_INTERVAL_SECS` | `60` | stdio mode only: seconds between the pings sent to a client that used the `initialize` handshake. `0` to `86400`; `0` sends none. Any other value is refused at start. See [Pings](#pings) |
+| `TN_MCP_PING_INTERVAL_SECS` | `60` | In stdio mode: seconds between the pings sent to a client that used the `initialize` handshake. In HTTP mode the same setting paces the pings of a session ([Pings in a session](#pings-in-a-session)). `0` to `86400`; `0` sends none. Any other value is refused at start. See [Pings](#pings) |
 
 An unrecognised `TN_MCP_TRANSPORT` falls back to stdio, so that a typo costs a confusing
 startup and never an open port. Surrounding spaces are ignored (`"http "` selects HTTP), and
