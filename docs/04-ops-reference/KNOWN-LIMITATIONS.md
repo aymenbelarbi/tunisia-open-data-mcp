@@ -921,6 +921,12 @@ or when its reader closes the output. A reader that keeps the output open and re
 keeps the program running, as it would keep any filter in a pipeline: close the output, or
 stop the program.
 
+The specification's shutdown sequence for stdio covers that reader: the client closes the
+input, waits, sends `SIGTERM`, then `SIGKILL`. Measured on 2026-12-22 on `tn-opendata-mcp` and
+`tn-ins-mcp` from the 1.2.1 release archive: with nothing owed, a program stopped 0.00 s after
+its input closed. With a 600 KiB answer that nobody read, it was still running 3 seconds
+later and stopped 0.00 s after `SIGTERM`; the same after `SIGINT`.
+
 Measured on 2026-12-22 with a static build of the 1.2.1 code and one answer of 616,004
 bytes, by what the reader did after ending the input. The program of the release archive
 was then given the reader that waits 7 seconds, over pipes and over sockets, and delivered
@@ -993,6 +999,9 @@ are not offered, by decision; the official SDK clients and Claude Code were run 
 2026-12-21 and the protocol's own conformance suite on 2026-12-22, but no desktop assistant;
 and the structured results of tools with no recorded fixture are not validated against their
 output schemas.
+
+The [comparison with the specification's text](../07-reference/SPECIFICATION-COMPARISON.md) of 2026-12-22 lists the 34 statements the
+servers meet in part or not at all, each with what would close it.
 
 Requests to the portals do not ask for compressed answers. A cold `search_ins_indicators`
 downloads 236 KB of uncompressed XML for the indicator dimension. Asking for gzip needs a new

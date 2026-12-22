@@ -899,6 +899,11 @@ the client in the room:
   at every protocol revision the SDK knows, reading only `content` and never
   `structuredContent`, because that is what an old client can see.
 
+The schemas are JSON Schema 2020-12 and no other dialect. Every output schema and every input
+schema with properties declares it in `$schema`. The input schema of a tool that takes no
+argument declares none, and the specification reads a schema with no `$schema` as 2020-12.
+The golden files under `tests/conformance/golden/tool-schemas/` pin every schema.
+
 Other implementations are run by script, with no network. `tests/sdk-interop/run.sh` drives
 the official Python SDK client and the official TypeScript client against all eight programs
 over stdio and over HTTP, and `tests/second-client/run.mjs` drives the earlier TypeScript SDK
