@@ -14,6 +14,10 @@ number each one carried before.
 
 - 2026-12-22: version 1.2.1 was built from commit `3adf3fd` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run, and `STANDARDS.md` and `PERFORMANCE.md` carry the results measured on the archive (#522).
 
+### Documentation
+
+- The conformance record carries the run of 2026-12-22 against the programs of the 1.2.1 release archive, and the SDK client record adds its run against them. The conformance runs against 1.2.0 are in the file's history: `git show 3adf3fd:docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md` (#521).
+
 ## v1.2.1 — 2026-12-22
 
 Version 1.2.1 changes no tool, argument, result or setting. It fixes two things a released program did when it was used outside an MCP client: after its input ended it dropped the answers that took more than five seconds, and with no network it made a call wait ten seconds. [`STANDARDS.md`](docs/04-ops-reference/STANDARDS.md) now opens with the bar the servers are held to, each line with its measure.

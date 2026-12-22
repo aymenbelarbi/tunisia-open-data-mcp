@@ -8,10 +8,9 @@ under 1 ms after it, hold under 16 MiB at rest and are each under 17.5 MB on dis
 reference server on the official Python SDK, `tn-opendata-mcp` lists the same tools 3.8 times
 faster over stdio and serves 3.5 to 8 times the requests per second over HTTP
 ([comparison](#compared-with-a-reference-server-on-the-official-python-sdk)). Beside four
-reference servers written by the protocol's maintainers, the 1.1.0 programs start at least 5 times
-faster and hold at least 4.8 times less memory, and their `ping` is slower than that of the three
-TypeScript servers
-([comparison](#beside-reference-servers-written-by-the-protocols-maintainers)). The heaviest parse allowed, a 29 MB CSV at the cell cap,
+reference servers written by the protocol's maintainers, the 1.2.1 programs start at least 5 times
+faster, hold at least 4.4 times less memory and have a lower median `ping`
+([comparison](#the-same-measure-on-121)). The heaviest parse allowed, a 29 MB CSV at the cell cap,
 takes about 1.5 s and 300 MiB. Each figure below has its date, machine, build profile, method and
 budget, and names the test that holds the budget.
 

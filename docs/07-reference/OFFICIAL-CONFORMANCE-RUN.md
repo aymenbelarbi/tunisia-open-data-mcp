@@ -152,9 +152,9 @@ A test refuses a baseline that lists either of the two suite findings below.
 ## What the suite found, and what was fixed
 
 The first runs, against the 1.1.0 programs, reported two defects. A third came from the
-Inspector's schema check. All three are fixed in 1.2.1.
+Inspector's schema check. All three were fixed in 1.2.0.
 
-| Finding | Check | What 1.1.0 did | What 1.2.1 does | Issue |
+| Finding | Check | What 1.1.0 did | What 1.2.0 and later do | Issue |
 |---|---|---|---|---|
 | A request from the server's own `localhost` address was refused | `dns-rebinding-protection:localhost-host-valid-accepted` | Answered `403` to any request with an `Origin` header that was not listed | Serves a request whose `Origin` is the loopback address it was sent to; every other origin is refused as before ([ADR-0019](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md)) | #512 |
 | A resource-not-found error did not name the resource | `sep-2164-resource-not-found:sep-2164-data-uri` | Answered `-32002` with no `data.uri` | Answers `-32002` with the address asked for in `data.uri` | #513 |

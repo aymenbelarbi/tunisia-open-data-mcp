@@ -303,7 +303,7 @@ Two things the run showed:
   0.7.0 a short notes file was written by hand for the page; the script now writes one itself
   (#394).
 - The run tagged and uploaded nothing. Publishing the tag and the page is the owner's step:
-  item OA-01 of [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-01-publish-version-100-the-first-public-release).
+  item OA-01 of [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-01-publish-versions-100-110-120-and-121-the-first-public-releases).
 
 ## The 0.8.0 run on 2026-12-19, run as 1.1.0
 
@@ -574,8 +574,9 @@ What the run showed:
   changelog entry`. The release compared with is 1.1.0.
 - After the build, the official conformance suite and the MCP Inspector ran against the eight
   x86_64 programs of the archive, with the test fixture built from the same commit: 1,575
-  checks, none failed or warned outside the baseline, and no schema error
-  ([record](../07-reference/OFFICIAL-CONFORMANCE-RUN.md)).
+  checks, none failed or warned outside the baseline, and no schema error. The record page
+  now holds the run against 1.2.1; this run is in its history:
+  `git show 3adf3fd:docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md`.
 - The official Python and TypeScript SDK clients ran against the same programs: 1,368 checks
   passed, none failed and 160 did not apply
   ([record](../07-reference/SECOND-CLIENT-RUN.md)).
