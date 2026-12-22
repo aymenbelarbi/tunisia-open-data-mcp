@@ -56,7 +56,7 @@ mode refuses the two plaintext portals unless the operator sets `TN_REFUSE_PLAIN
 |---|---|---|---|
 | Hostile or compromised portal (text, files, redirects) | Yes, the main one | Allowlist on every hop, size and ratio caps, parser bounds, a worker process for legacy XLS and PDF, sanitising | Well-formed false data; visible injected text; the other parsers run in the server's own process ([parser-worker.md](../05-architecture/parser-worker.md), [ADR-0009](../05-architecture/decisions/ADR-0009-handling-untrusted-portal-content.md)) |
 | Network attacker on the path | Yes | TLS verification never bypassed; pinned intermediate for `*.data.gov.tn` | The two plaintext portals in stdio mode: declared per host, caveated on every result |
-| Unauthenticated remote caller | Yes | Bearer check before the protocol; refusals sampled and counted; unauthenticated floods do not use the quota | None known beyond volume at the proxy's layer |
+| Unauthenticated remote caller | Yes | An `Origin` that is not allowed is refused with `403`, then the bearer check, both before the protocol; refusals sampled and counted; unauthenticated floods do not use the quota | None known beyond volume at the proxy's layer |
 | Authenticated client or malicious token holder | Partly | Per-label rate bucket, removal by label within about 30 seconds | Authenticated clients are indistinguishable in what they may do: one gate over read-only tools. A holder can spend its bucket and read public data. Recorded for the Security Owner to accept or reject |
 | Model steered by injected portal text (prompt injection) | Mitigated, not prevented | Labelling, scrub, separation of data, caveats and provenance | Injected text that is visible and well formed reaches the model. Recorded for the Security Owner to accept or reject |
 | Local user on the host | Partly | `0700` cache directory, token file checks | A user who is the server's own user, or root |
@@ -115,6 +115,8 @@ dispatch ([Argument size limits](SECURITY-MODEL.md#argument-size-limits-213)).
 | TLS verification is never bypassed | `tests/conformance/tests/read_only.rs::no_code_in_this_family_bypasses_tls_verification` |
 | A redirect off the allowlist is refused before it is sent | `crates/tn-http/tests/redirect_allowlist.rs::a_redirect_off_the_allowlist_is_refused_before_the_request_is_sent` |
 | An unauthenticated request never reaches the tool surface | `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_request_never_reaches_the_tool_surface` |
+| An `Origin` that is not allowed is `403` whatever the token, and charges no rate limit | `crates/tn-mcp-remote/tests/edge.rs::a_disallowed_origin_is_403_whatever_the_token_and_charges_no_rate_limit` |
+| The edge refuses exactly the `Origin` values the library refuses | `crates/tn-mcp-remote/src/origin.rs::the_allowlist_is_read_as_the_library_reads_it` |
 | An unauthenticated flood does not consume the quota | `crates/tn-mcp-remote/tests/edge.rs::an_unauthenticated_flood_does_not_consume_the_quota` |
 | The removed public mode cannot be configured back | `crates/tn-mcp-remote/tests/edge.rs::the_removed_public_mode_cannot_be_configured_into_an_edge` |
 | The tool surface and schemas match the golden files | `tests/conformance/tests/protocol.rs::the_tool_schemas_match_the_golden_record` |

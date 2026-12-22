@@ -992,7 +992,9 @@ one is dropped, and one past its deadline is answered.
 
 ### Wire behaviour pinned over raw HTTP
 
-The edge's HTTP answers are mostly the SDK's. `crates/tn-mcp-remote/tests/wire.rs` pins them:
+The edge's HTTP answers are mostly the SDK's. A refusal the SDK writes as plain text leaves the
+edge as a JSON-RPC error with no `id`, with the same status and headers; answers that are JSON or
+an event stream already are not touched. `crates/tn-mcp-remote/tests/wire.rs` pins them:
 it talks to the real edge with a plain HTTP client and a raw socket, was written against
 `rmcp` 3.12.1 and was run again against 3.16.0 with no answer changed (both on 2026-12-19). An
 SDK upgrade that changes one of them fails a test; read that as a change to judge, then
@@ -1004,9 +1006,12 @@ update the value.
 | `MCP-Protocol-Version` header that disagrees with the version in the request's `_meta` | `400`, `-32020` | `a_version_header_that_contradicts_the_body_is_32020_with_status_400` |
 | `_meta` without its required fields | `400`, `-32602` | `a_request_missing_its_required_meta_fields_is_32602_with_status_400` |
 | a revision the SDK does not know, in header and body | `400`, `-32022` with `data.requested` and `data.supported` | `an_unsupported_version_is_32022_with_the_supported_list_and_status_400` |
-| an unknown revision in the header alone | `400`, plain text, not JSON-RPC | `an_unsupported_version_in_the_header_alone_is_a_400_without_a_json_rpc_body` |
+| an unknown revision in the header alone | `400`, `-32022` with the same data (the edge rewrites the SDK's plain text) | `an_unsupported_version_in_the_header_alone_is_32022_as_when_the_body_names_it` |
+| an `MCP-Protocol-Version` header that is not text | `400`, `-32020` | `a_version_header_that_is_not_text_is_32020_with_status_400` |
+| `Accept` without both media types, or a `Content-Type` other than JSON | `406` or `415`, `-32600` | `an_accept_header_without_the_event_stream_is_a_406_json_rpc_error`, `a_body_that_is_not_declared_json_is_a_415_json_rpc_error` |
+| a `Host` that is not allowed | `403`, `-32600` | `a_disallowed_host_is_a_403_json_rpc_error` |
 | an unknown method | `200` for a legacy request, `404` for a `2026-07-28` one, `-32601` naming the method | `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` |
-| `GET` or `DELETE` on `/mcp` | `405` with `Allow: POST` | `get_and_delete_on_the_endpoint_are_405` |
+| `GET` or `DELETE` on `/mcp` | `405` with `Allow: POST` and `-32600` | `get_and_delete_on_the_endpoint_are_405`, `a_method_the_sdk_refuses_is_a_405_json_rpc_error_that_keeps_allow` |
 | any request | no `Mcp-Session-Id` header; one the client sends is ignored; the first request needs no earlier one | `no_answer_carries_a_session_id`, `a_session_id_the_client_supplies_is_ignored`, `a_call_is_served_without_any_earlier_request` |
 | `tools/call`, `tools/list`, `server/discover` at `2026-07-28` | `resultType: complete`; `_meta["io.modelcontextprotocol/serverInfo"]` on `server/discover` only (the specification says SHOULD) | `a_modern_call_result_carries_result_type_complete`, `a_modern_list_result_carries_result_type_complete`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
 | a client that closes the connection during a call | the call's cancellation token fires and the call ends | `closing_the_connection_cancels_a_call_that_has_not_answered` |

@@ -198,7 +198,7 @@ directory's access control is the operator's to set.
 
 Each request to `/mcp` passes these checks, in this order, before a tool runs. The sections below describe each one.
 
-![A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host or an Origin that is not allowed. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.](../assets/diagrams/remote-request-path.svg)
+![A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 403 to an Origin that is not allowed, then 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host that is not allowed. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.](../assets/diagrams/remote-request-path.svg)
 
 ### Required
 
@@ -240,13 +240,20 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 | `TN_MCP_MAX_FILES_HELD` | `4` | Downloaded spreadsheets and PDFs held at once, from before the download to the end of the parse: at most that many times the 32 MiB body limit is resident while files wait for one of the two parsing slots. A caller waits 15 s for a place, then is refused, retryable |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
 
+A request the protocol library refuses, such as a `Host` that is not allowed (`403`), a method
+other than `POST` (`405`), a wrong `Accept` or `Content-Type` (`406`, `415`) or an oversized body
+(`413`), is answered with a JSON-RPC error with no `id`.
+
 The bind is loopback by default because exposing the port to a network should be something
 someone typed. When you do expose it, the server logs a warning saying so.
 
 #### Browser origins
 
 A request to `/mcp` that carries an `Origin` not on `TN_MCP_ALLOWED_ORIGINS` is refused with
-`403`. The token check comes first: without a valid token the answer is `401`. With no origin
+`403`, before the token is checked: with a valid token, a wrong one or none, the answer is the
+same, as the transport specification requires. Such a request costs no rate limit. The body is a
+JSON-RPC error with no `id` and code `-32600`: `Forbidden: Origin header is not allowed`, or
+`Forbidden: Invalid Origin header` for a value that does not read as an origin. With no origin
 listed, every page on another site is refused. A request without an `Origin` header (every
 client that is not a browser page) is not affected, and the probes do not check it.
 
@@ -263,8 +270,8 @@ counts when it is a name or an address, with or without a port: `localhost`,
 `localhost:080`, leaves the rule off.
 
 A header sent twice is not chosen between. A request with more than one `Origin` is refused
-with `403`, and a request with more than one `Host` is answered `400`, whatever the values
-are. A browser sends one of each.
+with `403` before the token is checked, and a request with more than one `Host` is answered
+`400` after it, whatever the values are. A browser sends one of each.
 
 The server judges the `Host` it receives, which is not always the address a browser used.
 Three things turn the rule off for a request, because each says so:
@@ -364,11 +371,13 @@ reason and checked again five minutes later. `upstream.retries` counts retries, 
 requests: one answered on its fourth attempt adds three.
 
 The body also carries `auth_failures`, the requests refused for want of a valid token, and
-`rate_limited`, the requests refused with `429`. Both count from the start of the process
-and are in the metrics snapshot too.
+`rate_limited`, the requests refused with `429`, and `origin_refused`, the requests refused
+with `403` for their `Origin`. All three count from the start of the process and are in the
+metrics snapshot too.
 
 Refused requests are logged with the peer address, as `peer=<ip>` on the `auth_refused` (a
-`401`) and `rate_limited` (a `429`) events, and a `429` line also names the token label. To
+`401`), `rate_limited` (a `429`) and `origin_refused` (a `403`) events, and a `429` line also
+names the token label. To
 keep a flood from writing a line per request, the first ten refusals of one kind from one
 peer in a minute are logged (the events are listed in [`OBSERVABILITY.md`](OBSERVABILITY.md))
 and after that one in a hundred is, each line saying how many were left out

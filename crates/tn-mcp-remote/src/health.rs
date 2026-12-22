@@ -129,6 +129,8 @@ pub struct HealthReport {
     /// Requests refused with `429` since startup, because a caller's or the whole
     /// server's rate limit was spent.
     pub rate_limited: u64,
+    /// Requests refused with `403` since startup, because of their `Origin`.
+    pub origin_refused: u64,
     /// The parsing slots, right now.
     pub parsing: ParseCounts,
 }
@@ -227,6 +229,7 @@ impl HealthReport {
             },
             auth_failures: snapshot.auth_failures,
             rate_limited: snapshot.rate_limited,
+            origin_refused: snapshot.origin_refused,
             parsing: ParseCounts {
                 slots_held: snapshot.parse_slots_held,
                 abandoned: snapshot.parses_abandoned,

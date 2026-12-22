@@ -14,16 +14,27 @@
 //!   listed is refused with `403`, so with none listed every page on another site
 //!   is. The one `Origin` served without being listed is this server's own
 //!   loopback address, which the edge recognises before rmcp is asked (see
-//!   `origin` and ADR-0019).
+//!   `origin` and ADR-0019). The edge refuses the same values itself, ahead of the
+//!   token (see the guard order below); rmcp's check still runs behind it.
 //! - **Statelessness.** Per SEP-2567, `2026-07-28` requests are always served
 //!   without a session.
 //!
 //! What is added here is what rmcp cannot know: who is allowed to call, how
-//! fast anyone may call, and whether the process is alive.
+//! fast anyone may call, and whether the process is alive. rmcp writes several of its
+//! refusals as plain text; they leave this edge as JSON-RPC errors (`answers`).
 //!
-//! # Guard order: authenticate, then rate limit
+//! # Guard order: `Origin`, then authenticate, then rate limit
 //!
-//! Deliberately this way round. The resource being protected is not this
+//! 1. More than one `Origin`: `403`.
+//! 2. An `Origin` that is not allowed, unless it is this server's own loopback address:
+//!    `403`. The transport specification requires this status for an invalid `Origin`,
+//!    so it is not left to the token check to answer first (#527). It costs no rate
+//!    limit and says nothing a listed origin could not find out.
+//! 3. The bearer token: `401`. Then the rate limit: `429`.
+//! 4. More than one `Host`: `400`.
+//! 5. rmcp, which checks `Host` and `Origin` itself.
+//!
+//! Authentication comes before the rate limit, deliberately. The resource being protected is not this
 //! process — it is four fragile ministry websites downstream, and only an
 //! authenticated request ever reaches them. Rate limiting first would let an
 //! unauthenticated flood consume the quota that legitimate clients need, which
@@ -46,6 +57,7 @@ use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto::Builder as ConnectionBuilder;
 use hyper_util::server::graceful::GracefulShutdown;
 use rmcp::ServerHandler;
+use rmcp::model::{ErrorData, ProtocolVersion};
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use tn_observability::Metrics;
@@ -57,6 +69,7 @@ use crate::auth::Authenticator;
 use crate::config::RemoteConfig;
 use crate::health::{HealthReport, PortalReporter};
 use crate::limits::Limits;
+use crate::origin::OriginRefusal;
 use crate::refusals::{Decision, Kind, RefusalLog};
 
 /// The body type rmcp's service returns, which everything here must match.
@@ -104,6 +117,10 @@ struct Edge<S> {
     slow_client_timeout: std::time::Duration,
     /// How long a request body may take to arrive whole.
     body_timeout: std::time::Duration,
+    /// The `Origin` allowlist, which rmcp holds too.
+    allowed_origins: Arc<[String]>,
+    /// The revisions the server serves, asked when a refusal has to list them.
+    supported_versions: Arc<dyn Fn() -> Vec<ProtocolVersion> + Send + Sync>,
     /// Whether `/readyz` shows its full report to anyone. See `RemoteConfig::readyz_detail`.
     readyz_detail: bool,
     /// Whether a request from this server's own loopback address is served without its
@@ -126,6 +143,8 @@ impl<S> Clone for Edge<S> {
             mcp: self.mcp.clone(),
             slow_client_timeout: self.slow_client_timeout,
             body_timeout: self.body_timeout,
+            allowed_origins: Arc::clone(&self.allowed_origins),
+            supported_versions: Arc::clone(&self.supported_versions),
             readyz_detail: self.readyz_detail,
             own_origin_served: self.own_origin_served,
         }
@@ -249,7 +268,23 @@ where
     let mut http = http.enforce_origin_validation();
     http.max_request_body_bytes = config.max_body_bytes;
 
-    let mcp = StreamableHttpService::new(factory, Arc::new(LocalSessionManager::default()), http);
+    let factory = Arc::new(factory);
+    // What rmcp lists for a revision it does not serve is the server's own list, so it is
+    // asked of a server built the same way rmcp builds one.
+    let supported_versions: Arc<dyn Fn() -> Vec<ProtocolVersion> + Send + Sync> = {
+        let factory = Arc::clone(&factory);
+        Arc::new(move || {
+            factory().map_or_else(
+                |_| ProtocolVersion::KNOWN_VERSIONS.to_vec(),
+                |server| server.supported_protocol_versions().into_owned(),
+            )
+        })
+    };
+    let mcp = StreamableHttpService::new(
+        move || factory(),
+        Arc::new(LocalSessionManager::default()),
+        http,
+    );
 
     let edge = Edge {
         server: name.to_owned(),
@@ -265,6 +300,8 @@ where
         mcp,
         slow_client_timeout: config.slow_client_timeout,
         body_timeout: config.body_timeout,
+        allowed_origins: config.allowed_origins.clone().into(),
+        supported_versions,
         readyz_detail: config.readyz_detail,
         // On only when the Host allowlist names the loopback interface. A server that
         // refuses every loopback `Host` has no loopback address of its own to serve, and
@@ -478,6 +515,18 @@ where
         );
     }
 
+    // A request from this server's own loopback address is not a request from another
+    // site (ADR-0019).
+    let own_origin = edge.own_origin_served
+        && crate::origin::is_own_loopback_origin(request.uri(), request.headers());
+    // Before the token: an invalid `Origin` is `403` whoever sends it (#527). Such a
+    // request costs no rate limit and never reaches rmcp.
+    if let Some(refused) =
+        crate::origin::refusal(request.headers(), &edge.allowed_origins, own_origin)
+    {
+        return refuse_origin(&edge, refused, peer);
+    }
+
     let presented = request
         .headers()
         .get(http::header::AUTHORIZATION)
@@ -547,36 +596,30 @@ where
     // limit cannot hold its connection for the whole of a large body (#297).
     let limit = edge.slow_client_timeout;
     let total = edge.body_timeout;
-    // A request from this server's own loopback address is not a request from another
-    // site (ADR-0019). rmcp refuses every `Origin` that is not listed, so the header comes
-    // off this one request before rmcp reads it. `Host` stays, and rmcp still checks it
-    // against the allowlist: a rebinding request is refused there as before.
+    // rmcp refuses every `Origin` that is not listed, so the header of the server's own
+    // loopback address comes off this one request before rmcp reads it. `Host` stays, and
+    // rmcp still checks it against the allowlist: a rebinding request is refused there.
     let mut request = request;
     let response = if let Some(repeated) = crate::origin::repeated(request.headers()) {
-        // rmcp reads the first `Host` and the first `Origin` and no other, so a second
-        // one would pass unread. Such a request is answered here and never reaches it.
+        // rmcp reads the first `Host` and no other, so a second one would pass unread.
+        // Such a request is answered here and never reaches it. A second `Origin` was
+        // refused above.
         tracing::debug!(%peer, ?repeated, "request with a header sent more than once");
-        match repeated {
-            crate::origin::Repeated::Host => json(
-                StatusCode::BAD_REQUEST,
-                r#"{"error":"bad_request","reason":"more than one Host header"}"#,
-            ),
-            crate::origin::Repeated::Origin => json(
-                StatusCode::FORBIDDEN,
-                r#"{"error":"forbidden","reason":"more than one Origin header"}"#,
-            ),
-        }
+        json(
+            StatusCode::BAD_REQUEST,
+            r#"{"error":"bad_request","reason":"more than one Host header"}"#,
+        )
     } else {
-        if edge.own_origin_served
-            && crate::origin::is_own_loopback_origin(request.uri(), request.headers())
-        {
+        if own_origin {
             request.headers_mut().remove(http::header::ORIGIN);
             tracing::debug!(%peer, "request from this server's own loopback address");
         }
-        edge.mcp
+        let answer = edge
+            .mcp
             .call(request.map(|body| crate::slow::TimedBody::new(body, limit, total)))
             .await
-            .unwrap_or_else(|never| match never {})
+            .unwrap_or_else(|never| match never {});
+        crate::answers::as_json_rpc(answer, || (edge.supported_versions)()).await
     };
     // The one event for a request that got past authentication and the rate limit: who,
     // from where, and how it was answered. Never the tool, its arguments or a target:
@@ -592,6 +635,48 @@ where
         "security event"
     );
     response
+}
+
+/// `403` for a request whose `Origin` is refused: counted, and logged as the other
+/// refusals are. The header's value is the caller's text and is not logged.
+fn refuse_origin<S>(
+    edge: &Edge<S>,
+    refused: OriginRefusal,
+    peer: std::net::IpAddr,
+) -> Response<ServedBody> {
+    edge.metrics.record_origin_refused();
+    if let Decision::Log {
+        in_window,
+        suppressed,
+    } = edge
+        .refusals
+        .observe(Kind::OriginRefused, peer, std::time::Instant::now())
+    {
+        tracing::warn!(
+            event = "origin_refused",
+            boot = tn_observability::boot_id(),
+            status = 403_u16,
+            reason = refused.as_str(),
+            %peer,
+            refused_from_peer_this_minute = in_window,
+            lines_left_out = suppressed,
+            "origin refused"
+        );
+    }
+    let message = match refused {
+        OriginRefusal::Repeated => {
+            return json(
+                StatusCode::FORBIDDEN,
+                r#"{"error":"forbidden","reason":"more than one Origin header"}"#,
+            );
+        }
+        OriginRefusal::Malformed => "Forbidden: Invalid Origin header",
+        OriginRefusal::NotAllowed => "Forbidden: Origin header is not allowed",
+    };
+    crate::answers::error_response(
+        StatusCode::FORBIDDEN,
+        ErrorData::invalid_request(message, None),
+    )
 }
 
 /// How long to wait after the first failed accept, doubling to [`ACCEPT_PAUSE_MAX`].

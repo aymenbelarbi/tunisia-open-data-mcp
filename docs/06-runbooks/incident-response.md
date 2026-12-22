@@ -155,7 +155,8 @@ A caller that holds a valid token and is too heavy shows as `rate_limited` event
 label. Remove or replace that label as above. The edge does not read request bodies and detects
 no extraction (ADR-0007 item 5), so a caller reading many pages inside its limit is not an
 incident the application can see. A request flood that never authenticates is counted in
-`auth_failures` and sampled in the log. The layer in front cuts it by address.
+`auth_failures` and sampled in the log; one sent with an `Origin` that is not allowed is counted
+in `origin_refused` instead. The layer in front cuts it by address.
 
 There is no public mode to close. A start that sets `TN_MCP_AUTH=public` or `TN_MCP_PUBLIC_ACK`
 is refused.

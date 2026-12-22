@@ -1,5 +1,5 @@
 // title: What a request to /mcp passes in remote mode
-// alt: A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host or an Origin that is not allowed. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.
+// alt: A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 403 to an Origin that is not allowed, then 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host that is not allowed. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.
 digraph remote_request_path {
   // @style
   rankdir=TB;
@@ -10,16 +10,19 @@ digraph remote_request_path {
 
   subgraph cluster_server {
     kind=group; label="The server in remote mode";
+    q_origin [kind=decision label=<Is the Origin<BR/>allowed?>];
     q_token [kind=decision label=<Is the token valid?>];
     q_rate  [kind=decision label=<Is there rate limit left<BR/>for this token?>];
-    q_host  [kind=decision label=<Are the Host and<BR/>the Origin allowed?>];
+    q_host  [kind=decision label=<Is the Host<BR/>allowed?>];
     q_room  [kind=decision label=<Is there room among<BR/>the calls in flight?>];
     tool    [kind=step label=<<B>The tool runs</B>>];
 
+    rorigin [kind=stop label=<<code>403</code><BR/><small>counted, and logged<BR/>with the peer address</small>>];
     r401   [kind=stop label=<<code>401</code><BR/><small>counted, and logged<BR/>with the peer address</small>>];
     r429   [kind=stop label=<<code>429</code><small>&#160;with&#160;</small><code>Retry-After</code>>];
-    r403   [kind=stop label=<<B>Refused</B><BR/><small>an Origin not allowed gets&#160;</small><code>403</code>>];
+    r403   [kind=stop label=<<code>403</code>>];
     rbusy  [kind=stop label=<<code>budget_exceeded</code><BR/><small>retryable; no portal saw the call</small>>];
+    { rank=same; q_origin; rorigin; }
     { rank=same; q_token; r401; }
     { rank=same; q_rate; r429; }
     { rank=same; q_host; r403; }
@@ -28,7 +31,9 @@ digraph remote_request_path {
 
   portal [kind=portal label=<<B>A portal</B>>];
 
-  client -> proxy -> q_token;
+  client -> proxy -> q_origin;
+  q_origin -> q_token [label="yes"];
+  q_origin -> rorigin [label="no" kind=no];
   q_token -> q_rate [label="yes"];
   q_token -> r401 [label="no" kind=no];
   q_rate -> q_host [label="yes"];

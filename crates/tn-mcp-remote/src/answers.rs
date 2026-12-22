@@ -1,0 +1,225 @@
+//! The refusals the edge answers as JSON-RPC errors (#527, #528).
+//!
+//! rmcp writes several refusals as plain text: a disallowed `Host`, `405`, `406`, `415`,
+//! `413` and an `MCP-Protocol-Version` header it does not accept. [`as_json_rpc`] gives
+//! each of them the body a client can read, keeping the status and the other headers.
+//! An answer that is JSON or an event stream already is passed on untouched.
+
+use std::borrow::Cow;
+use std::convert::Infallible;
+
+use bytes::Bytes;
+use http::header::{CONTENT_LENGTH, CONTENT_TYPE};
+use http::{HeaderValue, Response, StatusCode};
+use http_body_util::combinators::BoxBody;
+use http_body_util::{BodyExt as _, Full};
+use rmcp::model::{ErrorCode, ErrorData, ProtocolVersion};
+use serde::Serialize;
+
+/// The most of a plain-text refusal that is read.
+const MAX_TEXT: usize = 4 * 1024;
+/// The start of rmcp's text for a revision it does not know; the revision follows.
+const UNSUPPORTED: &str = "Bad Request: Unsupported MCP-Protocol-Version: ";
+/// rmcp's text for a version header that is not text.
+const MALFORMED: &str = "Bad Request: Invalid MCP-Protocol-Version header encoding";
+
+/// A JSON-RPC error with no id: these requests are refused before one is read.
+#[derive(Serialize)]
+struct Refusal {
+    jsonrpc: &'static str,
+    id: Option<()>,
+    error: ErrorData,
+}
+
+/// `error` as the bytes of a response body.
+fn body_of(error: ErrorData) -> Bytes {
+    let refusal = Refusal {
+        jsonrpc: "2.0",
+        id: None,
+        error,
+    };
+    // Serialising strings and a number does not fail.
+    Bytes::from(serde_json::to_vec(&refusal).unwrap_or_default())
+}
+
+/// A response with `status` carrying `error`.
+pub(crate) fn error_response(
+    status: StatusCode,
+    error: ErrorData,
+) -> Response<BoxBody<Bytes, Infallible>> {
+    let mut response = Response::new(Full::new(body_of(error)).boxed());
+    *response.status_mut() = status;
+    response
+        .headers_mut()
+        .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    response
+}
+
+/// Whether the answer is already something a client reads as JSON-RPC.
+fn is_readable(response: &Response<BoxBody<Bytes, Infallible>>) -> bool {
+    response
+        .headers()
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| {
+            let essence = value.split(';').next().unwrap_or(value).trim();
+            essence.eq_ignore_ascii_case("application/json")
+                || essence.eq_ignore_ascii_case("text/event-stream")
+        })
+}
+
+/// The first [`MAX_TEXT`] bytes of a body.
+async fn text_of(mut body: BoxBody<Bytes, Infallible>) -> String {
+    let mut read = Vec::new();
+    while read.len() < MAX_TEXT {
+        let Some(Ok(frame)) = body.frame().await else {
+            break;
+        };
+        if let Ok(data) = frame.into_data() {
+            let room = MAX_TEXT - read.len();
+            read.extend_from_slice(data.get(..room).unwrap_or(&data));
+        }
+    }
+    String::from_utf8_lossy(&read).into_owned()
+}
+
+/// The error for a refusal rmcp wrote as `text` with `status`.
+///
+/// `supported` is asked only for a revision the SDK does not know, so that the list is the
+/// one the SDK sends when the same revision is named in the request's `_meta`: the
+/// server's own `supported_protocol_versions`.
+fn error_for(
+    status: StatusCode,
+    text: String,
+    supported: impl FnOnce() -> Vec<ProtocolVersion>,
+) -> ErrorData {
+    if status == StatusCode::BAD_REQUEST {
+        if let Some(requested) = text
+            .strip_prefix(UNSUPPORTED)
+            .and_then(|requested| serde_json::from_value::<ProtocolVersion>(requested.into()).ok())
+        {
+            return ErrorData::unsupported_protocol_version(requested, &supported());
+        }
+        if text == MALFORMED {
+            return ErrorData::header_mismatch(text, None);
+        }
+    }
+    let code = if status.is_server_error() {
+        ErrorCode::INTERNAL_ERROR
+    } else {
+        ErrorCode::INVALID_REQUEST
+    };
+    ErrorData::new(code, Cow::Owned(text), None)
+}
+
+/// `response`, with a plain-text refusal turned into a JSON-RPC error.
+pub(crate) async fn as_json_rpc(
+    response: Response<BoxBody<Bytes, Infallible>>,
+    supported: impl FnOnce() -> Vec<ProtocolVersion>,
+) -> Response<BoxBody<Bytes, Infallible>> {
+    let status = response.status();
+    if !(status.is_client_error() || status.is_server_error()) || is_readable(&response) {
+        return response;
+    }
+    let (mut parts, body) = response.into_parts();
+    let body = body_of(error_for(status, text_of(body).await, supported));
+    parts
+        .headers
+        .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    parts
+        .headers
+        .insert(CONTENT_LENGTH, HeaderValue::from(body.len()));
+    Response::from_parts(parts, Full::new(body).boxed())
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+
+    use super::*;
+
+    fn answer(
+        status: u16,
+        content_type: Option<&str>,
+        body: &str,
+    ) -> Response<BoxBody<Bytes, Infallible>> {
+        let mut builder = Response::builder().status(status).header("allow", "POST");
+        if let Some(content_type) = content_type {
+            builder = builder.header(CONTENT_TYPE, content_type);
+        }
+        builder
+            .body(Full::new(Bytes::from(body.to_owned())).boxed())
+            .expect("response")
+    }
+
+    fn header<'p>(parts: &'p http::response::Parts, name: &str) -> &'p str {
+        parts
+            .headers
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+    }
+
+    async fn rewritten(
+        response: Response<BoxBody<Bytes, Infallible>>,
+    ) -> (http::response::Parts, Bytes) {
+        let response = as_json_rpc(response, || ProtocolVersion::KNOWN_VERSIONS.to_vec()).await;
+        let (parts, body) = response.into_parts();
+        (parts, body.collect().await.expect("body").to_bytes())
+    }
+
+    #[tokio::test]
+    async fn json_an_event_stream_and_a_success_are_passed_on_untouched() {
+        for (status, content_type) in [
+            (400, Some("application/json")),
+            (404, Some("application/json; charset=utf-8")),
+            (500, Some("text/event-stream")),
+            (200, Some("text/plain")),
+            (202, None),
+            (307, None),
+        ] {
+            let original = answer(status, content_type, "as written");
+            let headers = original.headers().clone();
+            let (parts, body) = rewritten(original).await;
+            assert_eq!(parts.status.as_u16(), status);
+            assert_eq!(parts.headers, headers, "{status}");
+            assert_eq!(body, "as written", "{status}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_plain_refusal_keeps_its_status_and_headers_and_gets_a_code_by_its_class() {
+        for (status, content_type, code) in [
+            (400, Some("text/plain; charset=utf-8"), -32600),
+            (405, None, -32600),
+            (499, None, -32600),
+            (500, None, -32603),
+            (503, Some("text/html"), -32603),
+        ] {
+            let (parts, body) = rewritten(answer(status, content_type, "why")).await;
+            assert_eq!(parts.status.as_u16(), status);
+            assert_eq!(header(&parts, "allow"), "POST");
+            assert_eq!(header(&parts, "content-type"), "application/json");
+            assert_eq!(header(&parts, "content-length"), body.len().to_string());
+            assert_eq!(
+                body,
+                format!(
+                    r#"{{"jsonrpc":"2.0","id":null,"error":{{"code":{code},"message":"why"}}}}"#
+                )
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn no_more_than_four_kibibytes_of_a_refusal_are_read() {
+        let (_, body) = rewritten(answer(400, None, &"x".repeat(3 * MAX_TEXT))).await;
+        let body: serde_json::Value = serde_json::from_slice(&body).expect("JSON");
+        assert_eq!(
+            body.pointer("/error/message")
+                .and_then(serde_json::Value::as_str)
+                .map(str::len),
+            // Written out: compared with the constant, any limit would pass.
+            Some(4096)
+        );
+    }
+}

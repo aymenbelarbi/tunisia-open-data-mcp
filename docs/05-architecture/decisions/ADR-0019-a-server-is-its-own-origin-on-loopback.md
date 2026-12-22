@@ -119,6 +119,14 @@ Option A.
    one with more than one `Host` gets `400` (RFC 9112, section 3.2), before the library sees
    it. A browser sends one of each, so no page is affected.
 
+   Note of 2026-12-22 ([#527](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/527)):
+   the `403` for a repeated `Origin`, and for any other `Origin` this rule does not serve, now
+   comes from the edge before the token is checked. The `400` for a repeated `Host` still comes
+   after it. What is served and what is refused is unchanged. To answer first, the edge now
+   judges each `Origin` against the allowlist itself, as the library does, and the library
+   checks it again behind the edge. So the statement under Consequences that the allowlists
+   stay in the library no longer holds for the origin list.
+
 ## Consequences and trade-offs
 
 - The conformance check passes, and a client that sends its target as `Origin` is served on
