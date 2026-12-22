@@ -129,6 +129,11 @@ tool would hand a model an operational lever over a portal that unthrottled requ
 taken down once, and refreshing is an operator's decision about staleness, not an answer to a
 user's question.
 
+When the portal refuses or does not answer and no cached catalogue is left, the server answers
+from the catalogue recorded on 2026-08-02 that ships inside the program
+([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)). It needs no
+setting and no cache directory. The answer is marked as recorded.
+
 #### The cache directory is checked
 
 A directory the server creates is made `0700`. One that already exists is checked when it is

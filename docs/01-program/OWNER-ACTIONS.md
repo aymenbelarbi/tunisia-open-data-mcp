@@ -71,7 +71,7 @@ come back. A finished item is removed; the last section says how.
 | OA-41 | Optional: supply icons for the servers and their tools | person with a skill | #451 | Icons in clients that show them |
 | OA-42 | Run the protocol's own conformance suite, or allow the agent to install it | person with a skill | #475 | A verdict from a test suite this project did not write |
 | OA-44 | Upload the launch film to GitHub so the README plays it | publish | #489 | A player in the README in place of the linked cover |
-| OA-45 | Find out what the INS API now expects | live portal access | #490 | A statistics server that reads the portal again |
+| OA-45 | Ask INS about its portal, or test it from a network in Tunisia | live portal access | #490, #502 | Indicator search and observations from INS again |
 
 ## Publish the release
 
@@ -796,16 +796,37 @@ resources (counted 2026-08-01); the recorded fixtures cannot say which have no o
 
 From #68 (comment of 2026-12-19, from #370).
 
-### OA-45 Find out what the INS API now expects
+### OA-45 Ask INS about its portal, or test it from a network in Tunisia
 
-Ask INS, or probe `dataportal.ins.tn` from a network in Tunisia, to learn why its API answers
-`IncorrectRequest`. On 2026-12-21 two networks got that answer: the development network, and
-GitHub's runners, which had read INS data on 2026-12-07. Until someone learns what the API
-now expects, the statistics server answers `upstream_rejected` wherever a call needs the
-portal. The evidence is in
-[`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md#10-the-drift-run-on-githubs-runners).
+On 2026-12-21 `dataportal.ins.tn` refused its catalogue request from two networks outside
+Tunisia: the development network, and GitHub's runners, which had read INS data on
+2026-12-07. From the development network it answered `IncorrectRequest` to everything else
+tried as well, well-formed or not, and its web pages answered 403 or 404. Another public
+server for the portal sends the same catalogue request, which got the same answer. The
+evidence is in
+[`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-another-projects-requests).
 
-From #490.
+Two things need a person:
+
+1. Run this from a network in Tunisia. It prints `Status="Success"` if the portal answers
+   there, and `Status="IncorrectRequest"` if it does not:
+
+   ```sh
+   curl -s -X POST -H 'Content-Type: text/xml; charset=UTF-8' \
+     --data '<QueryMessage></QueryMessage>' \
+     http://dataportal.ins.tn/WebApi/GetStructure | head -c 200
+   ```
+
+2. If it refuses there too, tell INS. The institute's own site still links to the portal and
+   to six of its pages.
+
+Until the portal answers, `list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` answer
+from the catalogue recorded on 2026-08-02 and say so
+([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)). Indicator
+search and observations fail. When the portal answers again, record the catalogue again as
+that record's point 5 describes.
+
+From #490 and #502.
 
 ## Ask a person with the right skill or machine
 

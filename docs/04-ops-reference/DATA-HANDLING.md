@@ -30,6 +30,12 @@ of them hold what, and does not copy them.
 | Metrics counters | Yes, counts and timings only | In memory; one snapshot is logged at shutdown; the full `/readyz` report shows process-wide counters in remote mode | The process | No caller identity, argument or result in any counter; unknown tool names fold into one bucket | Who may read the full `/readyz` report: only a holder of a valid token, unless the operator sets `TN_MCP_READYZ_DETAIL=1`, which shows it to anyone who can reach the port |
 | Bearer tokens | Held in memory from `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE`; the application writes no copy | The operator's environment or token file | Until removed from the file or the process stops | Constant-time comparison; never logged, only labels; `Debug` prints a count (`crates/tn-mcp-remote/src/tokens.rs::debug_never_prints_a_token`); the file is refused when group- or world-writable or over 64 KiB | Secret storage, file permissions, rotation, and key management for anything stored at rest |
 
+`tn-ins-mcp` also carries, inside the program, the catalogue it recorded from INS on
+2026-08-02: cubes, their dimensions and declared periods, and no observation
+([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)). It is public
+portal metadata. It holds nothing from a caller, it is not a cache entry and it is not written
+to disk.
+
 ## Fields the application logs
 
 This section lists every field a call or a remote-edge event writes. The test `log_content.rs`
@@ -44,6 +50,7 @@ argument, a result row or a token.
 | `outcome`, `duration_ms` | the call's closing line | The result class and how long it took |
 | `kind`, `reason` | the line `tool call failed` | The error tag and the message the model read, cut at 300 characters; may quote what a caller sent |
 | `host`, `attempt`, `delay_ms`, `error` | the line `retrying portal request` | The portal's host, the attempt number, the wait and the transport error, which names the host and status and, for a 4xx, a redacted excerpt of the portal's reply |
+| `kind`, `recorded_on` | the line `INS would not serve its catalogue; answering from the recorded one` | The kind of failure and the date of the recorded catalogue |
 | `stage`, `detail`, `duration_us` | `debug` stage lines | A step of the call, its host (never a path or argument) and its time |
 | `event`, `server`, `bind`, `auth`, `tokens`, `rps`, `endpoint`, `origins` | the `startup` event | Configuration the operator set |
 | `token`, `peer`, `status`, `reason` | the `request` event | The token label, the peer address as the server sees it (a proxy's, behind one), the response status |

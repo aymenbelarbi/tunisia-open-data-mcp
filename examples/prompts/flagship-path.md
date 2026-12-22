@@ -107,6 +107,10 @@ This portal is a Prognoz BI platform speaking plain XML over HTTP. It has no JSO
 and no HTTPS, because port 443 resets. It exposes the catalogue, the indicator dictionary
 and the observations themselves: `get_ins_observations` returns the numbers.
 
+On 2026-12-21 the portal refused every request. While it does, `list_ins_cubes` and
+`describe_ins_cube` answer from the catalogue recorded on 2026-08-02 and say so, and
+`search_ins_indicators` and `get_ins_observations` fail.
+
 Know one thing before you call it: a `<Dimension Id>` the portal does not recognise is
 **not rejected**. The portal silently drops the filter and returns the whole cube, with
 `State="Success"`: 251,141 observations and 29 MB on `C_NSO`, measured on 2026-08-03.

@@ -216,7 +216,20 @@ a fake one returns `Endpoint not found`, both with HTTP 200. That makes it a smo
 sends no POST.
 
 Reference material: `http://dataportal.ins.tn/en/API` (JS-rendered shell) and a 79-page
-user guide at `http://dataportal.ins.tn/en/UserGuide/Download` (PDF, 1.7 MB).
+user guide at `http://dataportal.ins.tn/en/UserGuide/Download` (PDF, 1.7 MB). Neither answered
+on 2026-12-21.
+
+State on 2026-12-21, from 23:06 to 23:15 UTC: every POST to `/WebApi/`, on all four operations,
+answered `IncorrectRequest`, including a body that is not XML and an empty body. The web pages
+`/`, `/en`, `/fr`, `/en/Api` and `/fr/DataAnalysis` answered 403 or 404.
+`GET /WebApi/GetStructure` still answered `Method not allowed`, so the `GET` check above passes
+while no data can be read. The cause is at the portal and not in the request. No network in
+Tunisia was tried
+([`REVERIFY-2026-12-21.md` § 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-another-projects-requests)).
+
+While the portal refuses and no cached catalogue is left, `tn-ins-mcp` answers the cube listing
+and description from the catalogue it recorded on 2026-08-02
+([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
 
 ### Environment files: `environnement.gov.tn`
 
@@ -255,7 +268,7 @@ Django, no API. No server is built for it. Same broken TLS chain as data.gov.tn.
 | catalog.agridata.tn, www.environnement.gov.tn | HTTPS, valid |
 | catalogue-data.transport.tn | HTTPS, valid when last reached (2026-10-05); **443 resets after the ClientHello and 80 times out since 2026-10-12** (`KNOWN-LIMITATIONS.md`) |
 | www.openculture.gov.tn | **HTTP only**: 443 resets |
-| dataportal.ins.tn | **HTTP only**: 443 resets |
+| dataportal.ins.tn | **HTTP only**: 443 resets (refusing every API request on 2026-12-21, see [INS statistics](#ins-statistics-dataportalinstn)) |
 | agridata.tn (apex) | Certificate covers `www.` only |
 
 ## Maintainer note

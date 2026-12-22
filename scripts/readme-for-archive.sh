@@ -118,6 +118,11 @@ awk -v version="$VERSION" -v servers="$SERVERS" -v tools="$TOOLS" '
   # The launch film: the archive holds no film and no poster, so the block is dropped.
   /<!-- launch-film:start -->/ { skipping = 1; next }
   /<!-- launch-film:end -->/ { skipping = 0; next }
+  # A still from the film, at the head of a section: the archive holds none either, so the
+  # line is dropped with the blank line that follows it.
+  !skipping && /\]\(docs\/assets\/launch\// { after_still = 1; next }
+  after_still && /^[[:space:]]*$/ { after_still = 0; next }
+  { after_still = 0 }
   !skipping {
     gsub(/tunisia-open-data-mcp-[0-9]+\.[0-9]+\.[0-9]+/, "tunisia-open-data-mcp-" version)
     print

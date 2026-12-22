@@ -550,7 +550,7 @@ On **2026-12-11** every INS operation answered `IncorrectRequest` from this proj
 development network, and the portal's home page answered 403, while the weekly run of
 2026-12-07 had read data from GitHub's runners. Either INS changed its API or it treats some
 networks differently; the record does not settle which, and the client was not changed.
-Until a later run decides it, `get_ins_observations` may answer `upstream_rejected`
+The record of that day says `get_ins_observations` may answer `upstream_rejected`
 ([`REVERIFY-2026-12-11.md`](../07-reference/REVERIFY-2026-12-11.md) § 2).
 
 On 2026-12-21 every request made still answered `IncorrectRequest` (two operations were
@@ -561,9 +561,32 @@ and the API page `/en/Api` answered 404. The weekly runs scheduled on 2026-12-15
 
 That evening the drift suites ran once on GitHub's runners, the network that had read INS
 data on 2026-12-07, and `GetStructure` answered `IncorrectRequest` there too (§ 10 of the same
-record). Two networks now get the refusal, so INS changed its API or changed which networks
-it answers. What the API now expects is not known, the client was not changed, and finding
-out is item OA-45 of the [owner page](../01-program/OWNER-ACTIONS.md).
+record).
+
+Later that day, from 23:06 to 23:15 UTC, every POST the development network sent to
+`/WebApi/` answered
+`IncorrectRequest`: all four operations, this project's request shapes, another public
+project's, a body that is not XML and an empty body. The web pages answered 403 or 404 where
+they answered 200 in August. `GET /WebApi/GetStructure` still answered "Method not allowed".
+So the cause is at the portal and not in the request
+([§ 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-another-projects-requests)
+of the same record). The portal has refused since some day between 2026-12-07 and
+2026-12-11. No network in Tunisia was tried. Testing from one, or telling INS, is item
+OA-45 of the [owner page](../01-program/OWNER-ACTIONS.md).
+
+**What you see.** With no catalogue in its cache, `tn-ins-mcp` asks the portal for one and
+waits up to 20 seconds. When that request ends as `upstream_rejected` or
+`portal_unavailable`, it uses the catalogue it recorded from the portal on 2026-08-02: 78
+cubes with their dimensions and declared periods, and no observation
+([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)). It remembers
+the failure for 60 seconds, so the calls that follow answer at once.
+`list_ins_cubes`, `describe_ins_cube` and `fetch` answer from it, with `retrieved_at` 2026-08-02T12:50:11Z, a `stale` caveat and a
+`partial_coverage` caveat that names the recording and its date. `search` dates each hit the
+same way and says so in its `source_status` and `caveats` keys. `describe_ins_cube` reports
+the cube as not readable right now. A cube added or changed since the recording is missing or
+out of date, and a refusal decided from the recording says so. `search_ins_indicators` and
+`get_ins_observations` still need the portal and fail; the failure says INS is not serving
+its catalogue either, so the arguments are not the cause.
 
 ### MCP-08 industrie — dead
 
@@ -662,7 +685,8 @@ a second attempt on INS matters.
 Each entry below is either still open or closed with the date it was settled.
 
 - **INS `GetData` response schema: resolved 2026-08-03.** The portal itself publishes the
-  request schema at `http://dataportal.ins.tn/en/Api`, pointed to by page 79 of the user
+  request schema at `http://dataportal.ins.tn/en/Api` (that page answered 404 on
+  2026-12-21), pointed to by page 79 of the user
   guide. Twelve guessed payloads had failed before that, and they failed *structurally*: the
   portal answers anything it does not understand with an identical 63-byte document, so
   there was no signal to iterate against. `GetStructure` (78 cubes) and `GetData` are both

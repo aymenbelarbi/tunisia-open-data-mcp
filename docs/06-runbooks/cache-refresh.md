@@ -97,6 +97,12 @@ The server refreshes the catalogue on its own when the 24-hour window ends. With
 server and delete that directory. There is deliberately no refresh tool; see
 [`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#refreshing-the-ins-catalogue).
 
+When the portal refuses or does not answer and no cached catalogue is left, the server answers
+from the catalogue recorded on 2026-08-02 that ships inside the program
+([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)). Restarting or
+deleting the directory does not change that copy. Updating it takes a new recording and a new
+build ([`CONTRIBUTING.md`](../../CONTRIBUTING.md#recording-fixtures-opt-in)).
+
 To compare the live catalogue with what a server holds, run:
 
 ```sh
@@ -104,7 +110,8 @@ curl -sS -X POST "http://dataportal.ins.tn/WebApi/GetStructure" \
   -H 'Content-Type: text/xml; charset=UTF-8' --data '<QueryMessage></QueryMessage>'
 ```
 
-Expect 78 `<Source>` elements (measured 2026-08-01). A materially different count means the
+On 2026-12-21 the portal answered this request with `Status="IncorrectRequest"`. When it
+answers, expect 78 `<Source>` elements (measured 2026-08-01). A materially different count means the
 catalogue changed: investigate before overwriting the cache.
 
 ### Environment files

@@ -127,6 +127,11 @@ Each retry of a portal request is `retrying portal request` at `info`, with `hos
 hosts), so this cannot flood, and it tells a portal answering on its fourth attempt from one
 answering on its first.
 
+When `tn-ins-mcp` answers from the catalogue recorded on 2026-08-02 because the portal refused
+or did not answer, it logs `INS would not serve its catalogue; answering from the recorded one`
+at `warn`, with `kind` and `recorded_on`: once for each failed request for the catalogue, so
+at most once a minute. The call itself can still end as a success.
+
 ### What is never logged
 
 Secrets, and full raw untrusted payloads. Portal text reaches the model through

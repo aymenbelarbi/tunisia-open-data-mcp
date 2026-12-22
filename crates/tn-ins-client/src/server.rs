@@ -526,6 +526,60 @@ fn cache_age(freshness: &tn_cache::Freshness) -> tn_mcp_common::CacheAge {
     tn_mcp_common::CacheAge::new(freshness.age(), freshness.is_stale())
 }
 
+/// The catalogue one call works from, and where it came from.
+struct CatalogueRead {
+    catalogue: Arc<Catalogue>,
+    /// How old it is. Stale when the portal would not refresh it.
+    age: tn_mcp_common::CacheAge,
+    /// Set when this is the catalogue shipped with the program, with why the portal's own
+    /// was not used.
+    recorded: Option<crate::recorded::Why>,
+}
+
+/// Say that the catalogue under an answer is the recorded one.
+fn note_recorded<T>(
+    envelope: ResultEnvelope<T>,
+    recorded: Option<crate::recorded::Why>,
+) -> ResultEnvelope<T> {
+    match recorded {
+        Some(why) => envelope.with_caveat(Caveat::PartialCoverage {
+            detail: why.caveat(),
+        }),
+        None => envelope,
+    }
+}
+
+/// Say that a refusal was decided from the recorded catalogue.
+///
+/// A cube or dimension the recording does not name may exist on the portal by now, so the
+/// refusal is not a verdict on the argument until the caller knows what it was checked against.
+fn checked_against(failure: ToolFailure, recorded: Option<crate::recorded::Why>) -> ToolFailure {
+    if recorded.is_none() {
+        return failure;
+    }
+    let suggestion = match failure.suggestion() {
+        Some(own) => format!("{own} {}", crate::recorded::CHECKED_AGAINST_RECORDING),
+        None => crate::recorded::CHECKED_AGAINST_RECORDING.to_owned(),
+    };
+    failure.suggesting(suggestion)
+}
+
+/// Explain a failed portal call made while the catalogue itself was the recorded one.
+///
+/// The portal answers a refused request with `IncorrectRequest`, which reads as a verdict on
+/// the arguments. When it has just refused the catalogue too, the cause is the portal.
+fn while_recorded(failure: ToolFailure, recorded: Option<crate::recorded::Why>) -> ToolFailure {
+    let from_the_portal = matches!(
+        failure.kind(),
+        ToolErrorKind::UpstreamRejected | ToolErrorKind::PortalUnavailable
+    );
+    if recorded.is_some() && from_the_portal {
+        failure.suggesting(crate::recorded::PORTAL_STATE)
+    } else {
+        failure
+    }
+}
+
 /// The INS MCP server.
 #[derive(Clone)]
 pub struct InsMcpServer {
@@ -536,6 +590,12 @@ pub struct InsMcpServer {
     tool_router: ToolRouter<Self>,
     /// The advertised tools, computed once and shared by every clone (#479).
     surface: tn_mcp_common::surface::AdvertisedTools,
+    /// When the portal last failed to serve its catalogue and the recorded one answered, and
+    /// why. Shared by every clone. Until [`crate::recorded::RECHECK_AFTER`] has passed, the
+    /// portal is not asked for its catalogue again.
+    recorded_since: Arc<std::sync::Mutex<Option<(tokio::time::Instant, crate::recorded::Why)>>>,
+    /// How long the portal is given to serve its catalogue before the recorded one answers.
+    patience: std::time::Duration,
 }
 
 impl std::fmt::Debug for InsMcpServer {
@@ -638,6 +698,17 @@ impl InsMcpServer {
         )
     }
 
+    /// Give the portal `patience` to serve its catalogue before the recorded one answers.
+    ///
+    /// For tests: a server gives it [`tn_cache::STALE_REFRESH_DEADLINE`], which no test should
+    /// wait out.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_catalogue_patience(mut self, patience: std::time::Duration) -> Self {
+        self.patience = patience;
+        self
+    }
+
     fn assemble(
         client: InsClient,
         catalogue: Cache<Catalogue>,
@@ -669,6 +740,8 @@ impl InsMcpServer {
             metrics,
             tool_router: Self::tool_router(),
             surface: tn_mcp_common::surface::AdvertisedTools::default(),
+            recorded_since: Arc::default(),
+            patience: crate::recorded::PATIENCE,
         }
     }
 
@@ -694,7 +767,11 @@ impl InsMcpServer {
             cube's dimensions and search_ins_indicators to find a specific indicator's key."
     )]
     pub async fn list_ins_cubes(&self) -> Result<Json<ResultEnvelope<CubeList>>, ToolFailure> {
-        let (catalogue, stale_age) = self.catalogue().await?;
+        let CatalogueRead {
+            catalogue,
+            age: stale_age,
+            recorded,
+        } = self.catalogue().await?;
 
         // Cube names and descriptions are free text from the portal's
         // `GetStructure` XML. Ids are arguments the caller passes back, so they lose
@@ -716,15 +793,18 @@ impl InsMcpServer {
             })
             .collect();
 
-        Ok(Json(note_cleaning(
-            self.envelope(
-                CubeList {
-                    count: cubes.len(),
-                    cubes,
-                },
-                stale_age,
+        Ok(Json(note_recorded(
+            note_cleaning(
+                self.envelope(
+                    CubeList {
+                        count: cubes.len(),
+                        cubes,
+                    },
+                    stale_age,
+                ),
+                &clean,
             ),
-            &clean,
+            recorded,
         )))
     }
 
@@ -747,8 +827,14 @@ impl InsMcpServer {
         &self,
         Parameters(args): Parameters<CubeArgs>,
     ) -> Result<Json<ResultEnvelope<CubeDetail>>, ToolFailure> {
-        let (catalogue, stale_age) = self.catalogue().await?;
-        let cube = catalogue.resolve_cube(&args.cube).map_err(to_failure)?;
+        let CatalogueRead {
+            catalogue,
+            age: stale_age,
+            recorded,
+        } = self.catalogue().await?;
+        let cube = catalogue
+            .resolve_cube(&args.cube)
+            .map_err(|error| checked_against(to_failure(error), recorded))?;
 
         let mut clean = Sanitiser::new(Budget::default());
         let detail = CubeDetail {
@@ -766,14 +852,19 @@ impl InsMcpServer {
                     last_updated: clean.optional(d.last_updated.as_deref()),
                 })
                 .collect(),
-            availability: "Fully queryable: search_ins_indicators for keys and attribution, \
-                         then get_ins_observations for the values."
-                .to_owned(),
+            availability: if recorded.is_some() {
+                "Not readable right now: INS is not serving its catalogue. These dimensions are \
+                 from the recorded catalogue. Indicator keys and values need the portal."
+            } else {
+                "Fully queryable: search_ins_indicators for keys and attribution, \
+                 then get_ins_observations for the values."
+            }
+            .to_owned(),
         };
 
-        Ok(Json(note_cleaning(
-            self.envelope(detail, stale_age),
-            &clean,
+        Ok(Json(note_recorded(
+            note_cleaning(self.envelope(detail, stale_age), &clean),
+            recorded,
         )))
     }
 
@@ -798,8 +889,14 @@ impl InsMcpServer {
         Parameters(args): Parameters<SearchArgs>,
     ) -> Result<Json<ResultEnvelope<IndicatorSearch>>, ToolFailure> {
         let cube_id = args.cube.as_deref().unwrap_or("C_NSO");
-        let (catalogue, stale_age) = self.catalogue().await?;
-        let cube = catalogue.resolve_cube(cube_id).map_err(to_failure)?;
+        let CatalogueRead {
+            catalogue,
+            age: stale_age,
+            recorded,
+        } = self.catalogue().await?;
+        let cube = catalogue
+            .resolve_cube(cube_id)
+            .map_err(|error| checked_against(to_failure(error), recorded))?;
 
         let dimension_id = match args.dimension.as_deref() {
             Some(id) => id.to_owned(),
@@ -825,23 +922,28 @@ impl InsMcpServer {
         // The portal answers an id the cube does not declare with an empty dimension and
         // a success status. Refused from the catalogue instead, before any request (#261).
         if !cube.dimensions.iter().any(|d| d.id == dimension_id) {
-            return Err(ToolFailure::new(
-                ToolErrorKind::InvalidArguments,
-                format!(
-                    "`{}` is not a dimension of cube `{}`; its dimensions are {}",
-                    Sanitiser::new(Budget::default()).identifier(&dimension_id),
-                    cube.id,
-                    cube.dimensions
-                        .iter()
-                        .map(|d| d.id.as_str())
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ),
-            )
-            .suggesting("Call `describe_ins_cube` for this cube's real dimension ids."));
+            return Err(checked_against(
+                ToolFailure::new(
+                    ToolErrorKind::InvalidArguments,
+                    format!(
+                        "`{}` is not a dimension of cube `{}`; its dimensions are {}",
+                        Sanitiser::new(Budget::default()).identifier(&dimension_id),
+                        cube.id,
+                        cube.dimensions
+                            .iter()
+                            .map(|d| d.id.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                )
+                .suggesting("Call `describe_ins_cube` for this cube's real dimension ids."),
+                recorded,
+            ));
         }
 
-        let (elements, elements_age) = self.dimension(&cube.id, &dimension_id).await?;
+        let (elements, elements_age) = self
+            .after_catalogue(recorded, self.dimension(&cube.id, &dimension_id))
+            .await?;
         let limit = SEARCH_HITS.resolve_usize(args.limit);
         // Indicator names, their paths through the tree and the attribution
         // line are all free text out of the portal's dimension XML.
@@ -863,18 +965,21 @@ impl InsMcpServer {
         // Oldest of the two, as in `get_ins_observations`: this answer rests on the
         // catalogue for the cube and on the dimension for every match in it.
         let stale_age = stale_age.older(elements_age);
-        let mut envelope = note_cleaning(
-            self.envelope(
-                IndicatorSearch {
-                    cube: clean.identifier(&cube.id),
-                    dimension: clean.identifier(&dimension_id),
-                    dimension_size: elements.len(),
-                    total_matched,
-                    matches,
-                },
-                stale_age,
+        let mut envelope = note_recorded(
+            note_cleaning(
+                self.envelope(
+                    IndicatorSearch {
+                        cube: clean.identifier(&cube.id),
+                        dimension: clean.identifier(&dimension_id),
+                        dimension_size: elements.len(),
+                        total_matched,
+                        matches,
+                    },
+                    stale_age,
+                ),
+                &clean,
             ),
-            &clean,
+            recorded,
         );
 
         if envelope.data.matches.is_empty() {
@@ -930,15 +1035,30 @@ impl InsMcpServer {
             year("from_year", args.from_year.as_deref())?,
             year("to_year", args.to_year.as_deref())?,
         );
-        let (catalogue, stale_age) = self.catalogue().await?;
+        let CatalogueRead {
+            catalogue,
+            age: catalogue_age,
+            recorded,
+        } = self.catalogue().await?;
+        // The recorded catalogue only names the cube and its dimensions here. The values, if
+        // the portal serves them, are fetched now, so its date must not become theirs: the
+        // caveat says which catalogue was used, and the answer keeps the time it was read.
+        let stale_age = if recorded.is_some() {
+            tn_mcp_common::CacheAge::NOW
+        } else {
+            catalogue_age
+        };
         let cube_id = args.cube.as_deref().unwrap_or("C_NSO");
         let cube = catalogue
             .cubes
             .iter()
             .find(|c| c.id == cube_id)
             .ok_or_else(|| {
-                ToolFailure::new(ToolErrorKind::NotFound, format!("no cube `{cube_id}`"))
-                    .suggesting("Call `list_ins_cubes` for the 78 real cube ids.")
+                checked_against(
+                    ToolFailure::new(ToolErrorKind::NotFound, format!("no cube `{cube_id}`"))
+                        .suggesting("Call `list_ins_cubes` for the 78 real cube ids."),
+                    recorded,
+                )
             })?;
 
         // The indicator dimension is resolved from the cube rather than taken
@@ -1022,7 +1142,9 @@ impl InsMcpServer {
         // caller's. The consequence of an unknown id is a 29 MB response, because the
         // portal drops the constraint, so every id is checked here before the request.
         let available: Vec<String> = cube.dimensions.iter().map(|d| d.id.clone()).collect();
-        selection.validate_against(&available).map_err(to_failure)?;
+        selection
+            .validate_against(&available)
+            .map_err(|error| checked_against(to_failure(error), recorded))?;
 
         // One bound alone is completed from the range INS *measures* for this selection —
         // one request — rather than from the cube's declared coverage, which is a claim and
@@ -1030,10 +1152,13 @@ impl InsMcpServer {
         let measured = if from_year.is_some() != to_year.is_some() {
             tn_mcp_common::progress::phase("asking INS which years the selection covers");
             let borders = self
-                .client
-                .data_borders(&selection)
-                .await
-                .map_err(to_failure)?;
+                .after_catalogue(recorded, async {
+                    self.client
+                        .data_borders(&selection)
+                        .await
+                        .map_err(to_failure)
+                })
+                .await?;
             (!borders.is_empty()).then_some((borders.start, borders.finish))
         } else {
             None
@@ -1055,7 +1180,11 @@ impl InsMcpServer {
         // Only for a window the caller gave whole. A completed one was completed from what
         // INS measured, which outranks what the catalogue claims, and a refusal naming a
         // window the caller never asked for would only confuse.
+        //
+        // Not from the recorded catalogue: its declared period is months old, and the years
+        // asked for may have been published since. The portal answers that one.
         if window_caveat.is_none()
+            && recorded.is_none()
             && let (Some(declared), Some((from, to))) = (cube.declared_period, period)
             && let (Ok(from), Ok(to)) = (from.parse::<i64>(), to.parse::<i64>())
             && !declared.could_overlap(from, to)
@@ -1076,10 +1205,13 @@ impl InsMcpServer {
         // the catalogue, which came from the cache a moment ago.
         tn_mcp_common::progress::phase("fetching the observations from INS");
         let series = self
-            .client
-            .data(&selection, period)
-            .await
-            .map_err(to_failure)?;
+            .after_catalogue(recorded, async {
+                self.client
+                    .data(&selection, period)
+                    .await
+                    .map_err(to_failure)
+            })
+            .await?;
 
         // # Whether the answer stayed inside the request (#261)
         //
@@ -1141,10 +1273,13 @@ impl InsMcpServer {
         let outcome = if series.is_empty() {
             tn_mcp_common::progress::phase("asking INS which years the indicator covers");
             let borders = self
-                .client
-                .data_borders(&selection)
-                .await
-                .map_err(to_failure)?;
+                .after_catalogue(recorded, async {
+                    self.client
+                        .data_borders(&selection)
+                        .await
+                        .map_err(to_failure)
+                })
+                .await?;
             series.interpret(&borders)
         } else {
             crate::observations::Outcome::Data
@@ -1153,7 +1288,9 @@ impl InsMcpServer {
         // Attribution, from the dimension elements rather than from the
         // observation response — `GetData` carries none. This is cached, and
         // the caller already fetched it to get the indicator keys.
-        let (elements, elements_age) = self.dimension(&cube.id, &indicator_dimension).await?;
+        let (elements, elements_age) = self
+            .after_catalogue(recorded, self.dimension(&cube.id, &indicator_dimension))
+            .await?;
         let mut attributions = std::collections::BTreeMap::new();
         for key in &args.indicators {
             let element = elements.by_key(key).ok_or_else(|| {
@@ -1345,11 +1482,14 @@ impl InsMcpServer {
             .fold(tn_mcp_common::CacheAge::NOW, tn_mcp_common::CacheAge::older);
         // The series are assembled from `GetData` cells and the dictionary's attribution:
         // a reshaping this product does, so the result says it is derived (#179).
-        let mut envelope = note_cleaning(
-            self.envelope(result, stale_age)
-                .derived()
-                .with_field_classes(OBSERVATION_FIELD_CLASSES),
-            &clean,
+        let mut envelope = note_recorded(
+            note_cleaning(
+                self.envelope(result, stale_age)
+                    .derived()
+                    .with_field_classes(OBSERVATION_FIELD_CLASSES),
+                &clean,
+            ),
+            recorded,
         );
         match &outcome {
             crate::observations::Outcome::Data => {}
@@ -1439,12 +1579,16 @@ impl InsMcpServer {
         Parameters(args): Parameters<DeepSearchArgs>,
     ) -> Result<Json<tn_mcp_common::SearchHits>, ToolFailure> {
         let needle = tn_mcp_common::fold(&args.query);
-        // `SearchHits` is `{ results }` and nothing else, by contract — a deep-research
-        // client reads that array by position and there is no place for a caveat. So this
-        // is the one INS path that cannot say its catalogue came from a cache the portal
-        // would not refresh. `fetch` can, and does. Named rather than dropped, so the gap
-        // is on the record.
-        let (catalogue, catalogue_age) = self.catalogue().await?;
+        // A deep-research client reads `results` by position, so a hit carries no caveat of
+        // its own: each one is dated by the catalogue it came from. A catalogue the cache
+        // served past its window is therefore visible only in that date here, and `fetch`
+        // says it in words. The recorded catalogue is said in words here too, in the two
+        // optional keys `SearchHits` has for an answer with something wrong with it.
+        let CatalogueRead {
+            catalogue,
+            age: catalogue_age,
+            recorded,
+        } = self.catalogue().await?;
         let (portal, retrieved_at) = tn_mcp_common::SearchHit::provenance(
             PORTAL,
             catalogue_age.fetched_at(SystemClock.now_unix()),
@@ -1480,9 +1624,23 @@ impl InsMcpServer {
             })
             .collect();
 
-        Ok(Json(
-            tn_mcp_common::SearchHits::of(results).hinting_for(&args.query),
-        ))
+        let mut hits = tn_mcp_common::SearchHits::of(results).hinting_for(&args.query);
+        if let Some(why) = recorded {
+            hits.source_status.push(tn_mcp_common::SourceStatus {
+                source: PORTAL.to_string(),
+                status: match why {
+                    crate::recorded::Why::Refused => tn_mcp_common::SourceState::Refused,
+                    crate::recorded::Why::NoAnswer => tn_mcp_common::SourceState::Failed,
+                },
+                reason: Some("source_failed".to_owned()),
+            });
+            hits.caveats.push(tn_mcp_common::SearchCaveat {
+                tag: "partial_coverage".to_owned(),
+                reason: "source_failed".to_owned(),
+                detail: why.caveat(),
+            });
+        }
+        Ok(Json(hits))
     }
 
     /// Read one cube named by a `search` id.
@@ -1533,7 +1691,11 @@ impl InsMcpServer {
             text.push_str("\n\n");
             text.push_str(description);
         }
-        text.push_str(&format!("\n\nAvailability: {}.", detail.data.availability));
+        // The availability sentence ends with its own full stop.
+        text.push_str(&format!(
+            "\n\nAvailability: {}.",
+            detail.data.availability.trim_end_matches('.')
+        ));
         if !detail.data.dimensions.is_empty() {
             text.push_str("\n\nIndexed by:");
             for dimension in &detail.data.dimensions {
@@ -1579,19 +1741,135 @@ impl InsMcpServer {
     /// every INS answer stamped itself with *now* and said nothing.
     ///
     /// Shared with the cache rather than copied out of it: 78 cubes, on every call.
-    async fn catalogue(&self) -> Result<(Arc<Catalogue>, tn_mcp_common::CacheAge), ToolFailure> {
+    ///
+    /// When the portal refuses or does not answer and no cached catalogue is left, the one
+    /// recorded on a day it answered is used, and the read says so (ADR-0017). With nothing
+    /// cached the portal is given [`crate::recorded::PATIENCE`] to answer, and a failure is
+    /// remembered for [`crate::recorded::RECHECK_AFTER`]: within it the recording answers at
+    /// once. After it the portal is asked again, so the day it answers is the day this stops.
+    async fn catalogue(&self) -> Result<CatalogueRead, ToolFailure> {
         let key = tn_mcp_common::cache_key("ins-catalogue")?;
+        // A failure is remembered only when the cache had nothing to serve, so nothing cached
+        // is passed over here; a catalogue the portal serves inside the window waits for it
+        // to end.
+        if let Some(why) = self.recently_recorded()
+            && let Some(read) = Self::recorded_read(why).await
+        {
+            return Ok(read);
+        }
         let client = Arc::clone(&self.client);
         tn_mcp_common::progress::phase("fetching the INS catalogue");
-        let hit = self
+        let refresh = self
             .catalogue
             // As a `ToolFailure`, which can be shared with every caller waiting on this
             // refresh: a failure is answered to all of them, not retried by each in turn.
             .get_or_refresh(&key, || async move {
                 client.structure().await.map_err(to_failure)
-            })
-            .await?;
-        Ok((hit.value, cache_age(&hit.freshness)))
+            });
+        // The cache answers at once from a fresh catalogue, and after its own deadline from
+        // one past its age. Only a cache with nothing to serve waits for the portal with no
+        // deadline, and this wait is for that case: a quarter of a second longer than the
+        // cache's, so that a cached catalogue always wins over the recording. The refresh is
+        // not stopped when the wait ends: the cache lets it run on for a while, and holds the
+        // catalogue for a later call if the portal answers.
+        let wait = self.patience + crate::recorded::CACHE_MARGIN;
+        let answered = match tokio::time::timeout(wait, refresh).await {
+            Ok(answered) => answered,
+            Err(_) => Err(ToolFailure::new(
+                ToolErrorKind::PortalUnavailable,
+                format!(
+                    "INS had not served its catalogue after {} seconds",
+                    self.patience.as_secs()
+                ),
+            )),
+        };
+        let failure = match answered {
+            Ok(hit) => {
+                self.forget_recorded();
+                return Ok(CatalogueRead {
+                    catalogue: hit.value,
+                    age: cache_age(&hit.freshness),
+                    recorded: None,
+                });
+            }
+            Err(failure) => failure,
+        };
+        // Only for a portal that refused or stayed silent. A refusal this family made itself
+        // (plaintext switched off, a host off the allowlist, a budget spent) is not the
+        // portal's state, and stays the failure it is.
+        let why = match failure.kind() {
+            ToolErrorKind::UpstreamRejected => crate::recorded::Why::Refused,
+            ToolErrorKind::PortalUnavailable => crate::recorded::Why::NoAnswer,
+            _ => return Err(failure),
+        };
+        let Some(read) = Self::recorded_read(why).await else {
+            return Err(failure);
+        };
+        tracing::warn!(
+            kind = ?failure.kind(),
+            recorded_on = crate::recorded::RECORDED_ON,
+            "INS would not serve its catalogue; answering from the recorded one"
+        );
+        self.remember_recorded(why);
+        Ok(read)
+    }
+
+    /// The recorded catalogue as one call's read of it.
+    async fn recorded_read(why: crate::recorded::Why) -> Option<CatalogueRead> {
+        let catalogue = crate::recorded::catalogue().await?;
+        Some(CatalogueRead {
+            catalogue,
+            age: crate::recorded::age(SystemClock.now_unix()),
+            recorded: Some(why),
+        })
+    }
+
+    /// Why the portal last failed to serve its catalogue, if that was less than
+    /// [`crate::recorded::RECHECK_AFTER`] ago.
+    fn recently_recorded(&self) -> Option<crate::recorded::Why> {
+        let since = self.recorded_since.lock().ok()?;
+        let (at, why) = (*since)?;
+        (at.elapsed() < crate::recorded::RECHECK_AFTER).then_some(why)
+    }
+
+    fn remember_recorded(&self, why: crate::recorded::Why) {
+        if let Ok(mut since) = self.recorded_since.lock() {
+            *since = Some((tokio::time::Instant::now(), why));
+        }
+    }
+
+    fn forget_recorded(&self) {
+        if let Ok(mut since) = self.recorded_since.lock() {
+            *since = None;
+        }
+    }
+
+    /// One portal request made after the catalogue was read.
+    ///
+    /// When the portal did not answer for its catalogue, the request gets the same short
+    /// wait: it would otherwise hang for its whole budget, minutes on this portal, and fail
+    /// after the caller has stopped listening. A failure is then explained as the portal's
+    /// state when the catalogue was the recorded one.
+    async fn after_catalogue<T>(
+        &self,
+        recorded: Option<crate::recorded::Why>,
+        request: impl Future<Output = Result<T, ToolFailure>>,
+    ) -> Result<T, ToolFailure> {
+        let answered = if recorded == Some(crate::recorded::Why::NoAnswer) {
+            match tokio::time::timeout(self.patience, request).await {
+                Ok(answered) => answered,
+                Err(_) => Err(ToolFailure::new(
+                    ToolErrorKind::PortalUnavailable,
+                    format!(
+                        "INS had not answered after {} seconds",
+                        self.patience.as_secs()
+                    ),
+                )),
+            }
+        } else {
+            request.await
+        };
+        answered.map_err(|failure| while_recorded(failure, recorded))
     }
 
     /// One dimension's elements, fetched once and cached.
@@ -1677,6 +1955,19 @@ fn to_failure(error: InsError) -> ToolFailure {
     // address, a redirect off the family — is this family's decision, and `tn-http` says
     // so and that a retry will not help. Until 2026-12-09 every one of them was told to
     // "wait and retry" and marked retryable (M10 review).
+    // Every request to this portal goes to one of four fixed operations, so a 404 never means
+    // that what the caller asked for does not exist: the service is not where it was. `tn-http`
+    // reads a 404 as not-found, which is right for a file on a catalogue and wrong here.
+    if let InsError::Http(tn_http::HttpError::UpstreamClientError { status: 404, .. }) = &error {
+        return ToolFailure::new(
+            ToolErrorKind::UpstreamRejected,
+            "the INS portal answered HTTP 404 to a request for one of its API operations",
+        )
+        .suggesting(
+            "The portal's API is not where it was. That is the portal's state, not a fault \
+             in the arguments.",
+        );
+    }
     let error = match error {
         InsError::Http(http) if !http.is_transient() => return ToolFailure::from(http),
         other => other,

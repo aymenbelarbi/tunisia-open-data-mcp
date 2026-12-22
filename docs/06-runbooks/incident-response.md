@@ -81,7 +81,10 @@ the portal changed certificates.
 ## Upstream outage
 
 Return a clear source-unavailable error. Do not serve stale observation data as current: the
-INS spec says so, and serving it is the SEV1 failure mode.
+INS spec says so, and serving it is the SEV1 failure mode. `tn-ins-mcp` does answer
+`list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` from the INS catalogue recorded on
+2026-08-02, dated and marked as recorded, with no observation in it
+([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)).
 
 The weekly drift run counts an outage, and it needs a runner. The open issue labelled
 `portal-unreachable` holds, for each host that did not answer, the date of its first

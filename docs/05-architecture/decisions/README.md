@@ -23,6 +23,8 @@ owner's request for an MCP App, ADR-0015 on the owner's instruction of 2026-12-1
 such questions.
 ADR-0016 was written and decided on 2026-12-21: the owner decided the project's name and that
 the current code is version 1.0.0, and the agent decided the number each earlier version takes.
+ADR-0017 was written and decided the same day, on the owner's request that the statistics
+server work again while INS refuses every request.
 
 Each record keeps the audit's proposal as it was written and adds a `## Decision` section that
 states what was taken, option by option. Two statuses are in use:
@@ -65,6 +67,7 @@ overlaps, so that a decision is taken once and recorded in both places.
 | [ADR-0014](ADR-0014-table-preview-page-for-mcp-apps.md) | A table preview page for assistants that support MCP Apps | ACCEPTED | Technical Lead | None from the audit | [#445](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/445) |
 | [ADR-0015](ADR-0015-multi-identifier-operations-and-per-call-caps.md) | Multi-identifier operations and per-call caps | ACCEPTED | Technical Lead | Q189 | [#113](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/113) |
 | [ADR-0016](ADR-0016-project-name-and-release-numbering.md) | Project name and release numbering for the public launch | ACCEPTED | Product Owner | None from the audit | [#482](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/482), [#483](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/483) |
+| [ADR-0017](ADR-0017-recorded-ins-catalogue.md) | A recorded catalogue answers when INS will not | ACCEPTED | Technical Lead | None from the audit | [#502](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/502) |
 
 Every record opens with a table that states its `Status`, its `Date` (`YYYY-MM-DD`, or
 `unknown` when it cannot be established) and its `Decision owner` role.
@@ -84,7 +87,7 @@ decided.
 
 ## Dependencies between records
 
-![ADR-0001, on what the product is, frames ADR-0002, ADR-0005 and ADR-0011. ADR-0003, on reference data, comes before the geography part of ADR-0002. The legal review in ADR-0004 and the posture in ADR-0013 come before any commercial model in ADR-0008 and any snapshot store in ADR-0010. ADR-0007, on caller identity, comes before entitlements or metering in ADR-0008. The deadline in ADR-0012 is an input to the failure semantics in ADR-0006.](../../assets/diagrams/decision-dependencies.svg)
+![ADR-0001, on what the product is, frames ADR-0002, ADR-0005 and ADR-0011. ADR-0003, on reference data, comes before the geography part of ADR-0002. The legal review in ADR-0004 and the posture in ADR-0013 come before any commercial model in ADR-0008 and any snapshot store in ADR-0010. ADR-0007, on caller identity, comes before entitlements or metering in ADR-0008. The deadline in ADR-0012 is an input to the failure semantics in ADR-0006. ADR-0010 left one case open, a portal that stays unreachable, and ADR-0017 settles it for the INS catalogue.](../../assets/diagrams/decision-dependencies.svg)
 
 Some decisions come before others:
 

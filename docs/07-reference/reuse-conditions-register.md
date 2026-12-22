@@ -60,7 +60,10 @@ conclusion in the legal decision record, not in code comments.
 
 The register is built from one sample record per portal and from page footers recorded in
 fixtures, so the spread of licences across datasets is not established. The INS terms page was
-not read. Transport has been unreachable since 2026-10-12, so its entry rests on a recorded
+not read. `tn-ins-mcp` ships the INS catalogue recorded on 2026-08-02 (cubes, dimensions and
+declared periods, no observation) inside the program
+([ADR-0017](../05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md)), and the
+register does not establish what INS states about redistributing it. Transport has been unreachable since 2026-10-12, so its entry rests on a recorded
 sample. No allowlisted host entry has terms read: the transport download hosts, the municipal
 and procurement hosts and `registre.data.gov.tn` all lack them.
 

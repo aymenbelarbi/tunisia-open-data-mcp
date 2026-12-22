@@ -179,7 +179,7 @@ calls. State is kept where the cost of fetching again is real:
 
 | Cache | Where | Policy |
 |---|---|---|
-| INS catalogue and indicator dictionary | `tn-ins-client` | Catalogue: disk when `TN_INS_CACHE_DIR` is set, memory otherwise. Indicator dictionary: memory only. 67 KB + 2.3 MB from a slow portal. |
+| INS catalogue and indicator dictionary | `tn-ins-client` | Catalogue: disk when `TN_INS_CACHE_DIR` is set, memory otherwise. Indicator dictionary: memory only. 67 KB + 2.3 MB from a slow portal. A catalogue recorded on 2026-08-02 is also compiled in (`crates/tn-ins-client/recorded/`), used when the portal refuses or does not answer and no cached copy is left ([ADR-0017](decisions/ADR-0017-recorded-ins-catalogue.md)). |
 | Parsed spreadsheets | `tn-ckan-server`, `tn-html-crawl` | Memory, TTL from `tn_cache::policy::presets` |
 | Culture and transport resource maps | `crates/tn-ckan-server/resources/{openculture,transport}.toml` | Committed, not cached; a live test revalidates them |
 

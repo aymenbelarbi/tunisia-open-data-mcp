@@ -26,6 +26,10 @@ Everything is under `docs/assets/launch/`.
 | [`tunisia-open-data-mcp-launch.mp4`](../assets/launch/tunisia-open-data-mcp-launch.mp4) | The film: H.264 High, 1920×1080, 30 frames a second, 1,680 frames, 56 seconds, with AAC stereo sound at 48 kHz. It is 6,551,269 bytes, and its index comes first, so it plays while it downloads. |
 | [`tunisia-open-data-mcp-launch-poster.jpg`](../assets/launch/tunisia-open-data-mcp-launch-poster.jpg) | The poster: the closing card, which is also the first frame of the file. |
 | [`tunisia-open-data-mcp-launch-poster-play.jpg`](../assets/launch/tunisia-open-data-mcp-launch-poster-play.jpg) | The cover the README shows: the announcement frame with a play control drawn on it. |
+| [`stills/seven-portals.jpg`](../assets/launch/stills/seven-portals.jpg) | The frame at 14.6 seconds. It opens "The portals" in the README. |
+| [`stills/one-interface.jpg`](../assets/launch/stills/one-interface.jpg) | The frame at 22.5 seconds. It opens "Connect it to your assistant". |
+| [`stills/read-an-answer.jpg`](../assets/launch/stills/read-an-answer.jpg) | The frame at 32.6 seconds. It opens "How to read an answer". |
+| [`stills/ask-a-question.jpg`](../assets/launch/stills/ask-a-question.jpg) | The frame at 40.2 seconds. It opens "Ask a first question". |
 | `docs/assets/launch/film/film.html` | The whole film as one page. Every frame is a function of time. |
 | `docs/assets/launch/film/render.cjs` | Takes the frames, 30 for each second. |
 | `docs/assets/launch/film/encode.sh` | Encodes the frames and the score into the file. |
@@ -140,6 +144,8 @@ node render.cjs --out /tmp/frames --workers 4            # all 1,680 frames
 ./encode.sh /tmp/frames /tmp/score.wav /tmp/film.mp4     # the file
 node render.cjs --stills 5.5,31.5,54 --out /tmp/stills   # single frames, by second
 node poster.cjs /tmp/frames/f_00165.png /tmp/cover.jpg   # the README cover
+node render.cjs --stills 14.6,22.5,32.6,40.2 --out /tmp/stills   # the four README stills
+ffmpeg -i /tmp/stills/s_00_14_6.png -q:v 2 -pix_fmt yuvj444p seven-portals.jpg   # one of them as JPEG
 ```
 
 On the machine that made the film, the frames took 48 seconds with four workers. The delivered
@@ -187,8 +193,15 @@ GitHub, which the session that made the film did not have. It is item OA-44 of t
 The CDN belongs to a third party. If it stops serving the file, the cover still shows and its
 link fails; the film stays in the repository under [The files](#the-files).
 
-The archive README carries no film. `scripts/readme-for-archive.sh` drops what stands between
-the markers, because an archive holds neither the film nor its cover, and the test
+Four frames of the film also open the README sections they illustrate: the portals, connecting
+an assistant, a first question and reading an answer. Each is a still under
+`docs/assets/launch/stills/`, rendered from the film project by the command above, and each
+has alt text that says what the frame shows. The 46.9-second frame, which names who the
+project is built for, was left out: the README has no section on that.
+
+The archive README carries no film and no still. `scripts/readme-for-archive.sh` drops what
+stands between the markers and every line that shows a picture from `docs/assets/launch/`,
+because an archive holds no picture but the diagrams, and the test
 `the_archive_readme_carries_no_launch_film` holds that.
 
 ## What was checked, and what was not

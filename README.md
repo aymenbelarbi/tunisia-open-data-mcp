@@ -25,7 +25,7 @@ Ask an AI assistant about Tunisian government open data, and get answers that na
 | **How much data** | When [counted in 2026](#the-portals) the portals held roughly **4,800 datasets** and **78 statistical cubes** (tables of official statistics). |
 | **What it needs** | One program and one entry in the assistant's configuration. No account, no key and no port. |
 | **What it never does** | Write to a portal. The programs only read: [Safety](#safety) says how that is held. |
-| **What to know first** | Titles on the portals are French and Arabic. Most resources are files, which the servers download and read. Two portals serve no HTTPS, the transport portal last answered on 2026-10-05, and the statistics portal refused every request made to it on 2026-12-11 and 2026-12-21. The pre-built archives are for Linux on Intel or AMD and, when the release has one, on ARM; on other systems you build from source. |
+| **What to know first** | Titles on the portals are French and Arabic. Most resources are files, which the servers download and read. Two portals serve no HTTPS, the transport portal last answered on 2026-10-05, and the statistics portal refused every request made to it on 2026-12-11 and 2026-12-21: until it answers, its server lists and describes the cubes from a catalogue recorded on 2026-08-02 and returns no figures. The pre-built archives are for Linux on Intel or AMD and, when the release has one, on ARM; on other systems you build from source. |
 
 Questions you can ask:
 
@@ -134,6 +134,8 @@ check one, what it can do on your computer and how to build one for another syst
 
 ## 2. Connect it to your assistant
 
+![A frame of the launch film: your AI assistant, any MCP client, joined through MCP to Tunisia Open Data MCP, which reaches the seven portals. MCP, the Model Context Protocol, is the open standard that lets AI assistants use tools.](docs/assets/launch/stills/one-interface.jpg)
+
 The assistant needs one entry that says "run this program": no credential and no port.
 
 ```json
@@ -190,6 +192,8 @@ More requests to send by hand: [`examples/cli/`](examples/cli/). Nothing listed?
 
 ## 4. Ask a first question
 
+![A frame of the launch film: the question Show olive oil exports by year, the three tools the server ran for it, the dataset found on data.gov.tn, and its table of exports from 2005 to 2014.](docs/assets/launch/stills/ask-a-question.jpg)
+
 > Which Tunisian open-data portals can you reach?
 
 The assistant calls `list_portals` and gets the national, agriculture, transport and
@@ -239,6 +243,8 @@ catalog's copy when a sector portal is down; a single-portal program cannot.
 
 ## The portals
 
+![A frame of the launch film: a dotted map of Tunisia beside the seven portals, each with its name and address, under the words Seven public portals, thousands of datasets.](docs/assets/launch/stills/seven-portals.jpg)
+
 Where the data comes from, and how much each portal held on the date it was counted.
 
 | Portal | Covers | Size | Counted | Connection |
@@ -247,7 +253,7 @@ Where the data comes from, and how much each portal held on the date it was coun
 | [catalog.agridata.tn](https://catalog.agridata.tn) | Agriculture, water, fisheries; hourly climate stations | 1,167 datasets | 2026-12-21 | HTTPS |
 | [catalogue-data.transport.tn](https://catalogue-data.transport.tn) | Stops, collective-taxi lines, timetables in GTFS format | 136 datasets | 2026-08-01 | HTTPS; **last answered 2026-10-05**, still silent on 2026-12-21 |
 | [www.openculture.gov.tn](http://www.openculture.gov.tn) | Museums, festivals, heritage, libraries | 328 datasets | 2026-12-21 | plain HTTP only |
-| [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, prices, employment | 78 cubes, 7,361 indicators | 2026-08-01 | plain HTTP only; **answered `IncorrectRequest` to every request from the development network on 2026-12-11 and 2026-12-21, and to GitHub's runners on 2026-12-21** ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-03-ins--refused-every-request-from-the-development-network-on-2026-12-11)) |
+| [dataportal.ins.tn](http://dataportal.ins.tn) | National accounts, census, prices, employment | 78 cubes, 7,361 indicators | 2026-08-01 | plain HTTP only; **answered `IncorrectRequest` to every request from the development network on 2026-12-11 and 2026-12-21, and to GitHub's runners on 2026-12-21**; `tn-ins-mcp` then lists and describes the cubes from a catalogue recorded on 2026-08-02 and returns no figures ([details](docs/04-ops-reference/KNOWN-LIMITATIONS.md#mcp-03-ins--refused-every-request-from-the-development-network-on-2026-12-11)) |
 | [environnement.gov.tn](https://www.environnement.gov.tn/open-data) | Agency data inventories | 7 workbooks | 2026-12-21 | HTTPS |
 | [opendata.interieur.gov.tn](https://opendata.interieur.gov.tn) | Road safety, administrative divisions, municipal figures | 210 datasets | 2026-12-21 | HTTPS |
 
@@ -294,6 +300,8 @@ names are part of the public interface: a test pins them, and
 
 ## How to read an answer
 
+![A frame of the launch film: the question Where are Tunisia's museums, the tool find_cultural_sites, 19 places matched, the source openculture.gov.tn with the date it was read, and the caveat that this portal serves plain HTTP.](docs/assets/launch/stills/read-an-answer.jpg)
+
 The assistant writes its reply from what a tool returns. Every tool except `search` and
 `fetch` returns the same parts. This is `get_dataset_metadata` for one national-catalog
 dataset on 2026-12-18, shortened where marked `…`:
@@ -321,7 +329,7 @@ dataset on 2026-12-18, shortened where marked `…`:
 
 | Caveat | Extra fields | Means |
 |---|---|---|
-| `stale` | `age_seconds` | Served from cache, because the portal did not answer a refresh or had not answered after 20 seconds |
+| `stale` | `age_seconds` | Served from cache, because the portal did not answer a refresh or had not answered after 20 seconds; on `tn-ins-mcp`, also the catalogue shipped with the program |
 | `truncated` | `returned`, `limit` | More rows exist upstream than were returned |
 | `uncertain_header` | `detail` | The spreadsheet's header row is a best guess |
 | `partial_coverage` | `detail` | Something is missing or was reduced; `detail` says what |
@@ -373,18 +381,12 @@ Every variable a server reads, with its default, is in [`DEPLOYMENT.md`](docs/04
 ### Remote mode
 
 Remote mode is one server shared by several people. It listens for HTTP requests (MCP's
-Streamable HTTP transport), every client sends a token, and no assistant starts it. Two
-variables start it, on `127.0.0.1:8080`:
-
-```sh
-TN_MCP_TRANSPORT=http TN_MCP_TOKEN="$(openssl rand -hex 32)" tn-opendata-mcp
-```
-
-It serves plain HTTP, so clients reach it through a proxy that adds HTTPS. The token is
-its only secret: there is no OAuth and no mode without a token. Before you share it, read
-[`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md#remote-mode), which has every
-setting, the limits and the endpoints, and copy the environment in
-[`examples/hosted/`](examples/hosted/), which has two commands that prove a deployment works.
+Streamable HTTP transport), every client sends a token, and no assistant starts it. It serves
+plain HTTP, so clients reach it through a proxy that adds HTTPS. The token is its only secret:
+there is no OAuth and no mode without a token.
+[`DEPLOYMENT.md`](docs/04-ops-reference/DEPLOYMENT.md#remote-mode) has the two variables that
+start it, every setting, the limits and the endpoints, and [`examples/hosted/`](examples/hosted/)
+has an environment to copy and two commands that prove a deployment works.
 
 ## Safety
 
@@ -433,7 +435,7 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Compatibility](docs/01-program/COMPATIBILITY.md) | The public interface and what a change to it costs |
 | | [Crate boundaries](docs/05-architecture/crate-boundaries.md), [dependency matrix](docs/05-architecture/dependency-matrix.md), [repository layout](docs/05-architecture/repo-architecture.md) | Who may depend on whom, and the tree as derived from the code |
 | | [State and cache policy](docs/05-architecture/state-and-cache-policy.md), [parser worker](docs/05-architecture/parser-worker.md), [INS request checks](docs/05-architecture/ins-request-checks.md) | Where state may live, how an untrusted file is parsed, what is checked on a statistics request |
-| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0016: what was decided, and why |
+| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0017: what was decided, and why |
 | **Change the code** | [Contributing](CONTRIBUTING.md) | The rules, and what the build enforces |
 | | [Testing strategy](docs/01-program/TESTING-STRATEGY.md) | Which kinds of test exist and what each proves |
 | | [Local gate](docs/06-runbooks/local-gate.md), [after pushing](docs/06-runbooks/after-pushing.md) | The check a change must pass, and what its verdict means |
@@ -452,15 +454,13 @@ cargo test --workspace --locked    # the tests; none contacts a portal (live sui
 ./scripts/ci-local.sh              # the gate: every step the CI workflows run
 ```
 
-The tests read recorded answers. When each portal was last probed live is recorded in
-[`PORTAL-MATRIX.md`](docs/04-ops-reference/PORTAL-MATRIX.md). A change merges only when the
-gate passes every step on the exact commit, and each commit names the issue it serves:
-[`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules and [`local-gate.md`](docs/06-runbooks/local-gate.md) the gate.
-
 The code is 11 library crates in `crates/`, 8 binaries in `servers/` and the conformance
-suite in `tests/conformance/`. What changed is in [`CHANGELOG.md`](CHANGELOG.md), and what
-waits on the repository owner is in [`OWNER-ACTIONS.md`](docs/01-program/OWNER-ACTIONS.md).
-Report a defect or ask for a change in the [issue tracker](../../issues).
+suite in `tests/conformance/`. The tests read recorded answers;
+[`PORTAL-MATRIX.md`](docs/04-ops-reference/PORTAL-MATRIX.md) records when each portal was last
+probed live. A change merges only when the gate passes every step on the exact commit, and
+each commit names the issue it serves: [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rules and
+[`local-gate.md`](docs/06-runbooks/local-gate.md) the gate. Report a defect or ask for a
+change in the [issue tracker](../../issues).
 
 ## Licence
 
