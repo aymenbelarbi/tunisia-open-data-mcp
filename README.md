@@ -36,7 +36,7 @@ Questions you can ask:
 - "What does this PDF report on the agriculture portal say?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.1.0, dated 2026-12-22, is the latest release; 1.0.0, dated
+**Release status.** Version 1.2.0, dated 2026-12-22, is the latest release; 1.0.0, dated
 2026-12-21, was the first made for the public, and 0.1.0 to 0.17.0 were never published.
 Its release page may not be published yet: publishing the page is a step the repository
 owner performs. [Install](#1-install) says what to do in both cases.
@@ -71,7 +71,7 @@ are under [Which program to install](#which-program-to-install). New to MCP?
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.1.0, download the archive for
+Look at the [Releases page](../../releases). If it lists v1.2.0, download the archive for
 your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
 been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
@@ -87,7 +87,7 @@ In the folder holding both downloaded files, check the archive, unpack it and in
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tunisia-open-data-mcp-1.1.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
+A=tunisia-open-data-mcp-1.2.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```
@@ -429,13 +429,13 @@ Every other document, grouped by what you want to do. Each document belongs to o
 | | [Data model](docs/04-ops-reference/DATA-MODEL-REFERENCE.md), [value conventions](docs/07-reference/value-conventions.md), [value states](docs/07-reference/value-states.md) | The shapes results use, and what is done with numbers, nulls and dates |
 | | [Glossary](docs/07-reference/glossary.md), [gazetteer](docs/07-reference/gazetteer.md), [crosswalk](docs/07-reference/crosswalk.md), [fold rules](docs/07-reference/fold-rules.md) | The words results use, the governorate codes, how two institutions' terms relate, how names are compared |
 | | Portal evidence: [RECON-2026-08](docs/07-reference/RECON-2026-08.md), [REVERIFY-2026-08-17](docs/07-reference/REVERIFY-2026-08-17.md), [REVERIFY-2026-12-11](docs/07-reference/REVERIFY-2026-12-11.md), [REVERIFY-2026-12-21](docs/07-reference/REVERIFY-2026-12-21.md) | The dated measurements behind every portal fact; the last is the newest |
-| | Client evidence: [client verification](docs/07-reference/CLIENT-VERIFICATION.md), [SDK client runs](docs/07-reference/SECOND-CLIENT-RUN.md), [hosted client credentials](docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md) | What MCP clients were seen to do with the servers, and on which day |
+| | Client evidence: [client verification](docs/07-reference/CLIENT-VERIFICATION.md), [SDK client runs](docs/07-reference/SECOND-CLIENT-RUN.md), [official conformance run](docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md), [hosted client credentials](docs/07-reference/HOSTED-CLIENT-CREDENTIALS.md) | What MCP clients were seen to do with the servers, and on which day |
 | **Understand how it is built** | [Architecture](docs/01-program/ARCHITECTURE.md) | What every server has in common and what varies by portal |
 | | [Transports](docs/01-program/TRANSPORTS.md) | How a server gets on a wire: stdio and HTTP |
 | | [Compatibility](docs/01-program/COMPATIBILITY.md) | The public interface and what a change to it costs |
 | | [Crate boundaries](docs/05-architecture/crate-boundaries.md), [dependency matrix](docs/05-architecture/dependency-matrix.md), [repository layout](docs/05-architecture/repo-architecture.md) | Who may depend on whom, and the tree as derived from the code |
 | | [State and cache policy](docs/05-architecture/state-and-cache-policy.md), [parser worker](docs/05-architecture/parser-worker.md), [INS request checks](docs/05-architecture/ins-request-checks.md) | Where state may live, how an untrusted file is parsed, what is checked on a statistics request |
-| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0018: what was decided, and why |
+| | [Decision records](docs/05-architecture/decisions/README.md) | ADR-0001 to ADR-0019: what was decided, and why |
 | **Change the code** | [Contributing](CONTRIBUTING.md) | The rules, and what the build enforces |
 | | [Testing strategy](docs/01-program/TESTING-STRATEGY.md) | Which kinds of test exist and what each proves |
 | | [Local gate](docs/06-runbooks/local-gate.md), [after pushing](docs/06-runbooks/after-pushing.md) | The check a change must pass, and what its verdict means |

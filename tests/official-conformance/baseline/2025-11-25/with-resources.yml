@@ -1,0 +1,11 @@
+# Checks that do not apply at --spec-version 2025-11-25 to a program that declares the
+# `resources` capability: tn-opendata-mcp, tn-agridata-mcp, tn-datagovtn-mcp,
+# tn-openculture-mcp and tn-transport-mcp.
+#
+# One of the baseline files of tests/official-conformance; `every-subject.yml` in this
+# directory says how a run's baseline is put together and what the letters mean. These
+# programs serve one resource, the table preview page, and answer `resources/list`.
+server:
+  - resources-read-binary:resources-read-binary # c: reads `test://static-binary`, a resource only the suite's test server has
+  - resources-read-text:resources-read-text # c: reads `test://static-text`, a resource only the suite's test server has
+  - resources-templates-read:resources-templates-read # c: reads `test://template/123/data`; no resource template is declared either

@@ -445,7 +445,14 @@ async def exercise(c: Client, R: Results, wire: list, program: str, expect_versi
         shape["shape"] = "result"
         if r.is_error:
             return "pass", f"result with isError=true, SDK parsed it without complaint; text={shape['text']!r}", shape
-        return "fail", f"result with isError=false although the namespace has no network; text={str(shape['text'])[:300]!r}", shape
+        # A program that ships a recorded catalogue may answer from it (the statistics server
+        # does). That passes only when the answer itself says the portal failed.
+        status = (r.structured_content or {}).get("source_status") or []
+        failed = [s.get("source") for s in status if isinstance(s, dict) and s.get("status") == "failed"]
+        if failed:
+            shape["failed_sources"] = failed
+            return "pass", f"result with isError=false that declares the failure: source_status marks {failed} failed; text={str(shape['text'])[:200]!r}", shape
+        return "fail", f"result with isError=false although the namespace has no network, and no source is marked failed; text={str(shape['text'])[:300]!r}", shape
 
     await R.run("portal_tool.search_offline", portal_call)
 

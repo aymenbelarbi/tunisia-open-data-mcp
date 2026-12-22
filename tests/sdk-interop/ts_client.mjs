@@ -284,8 +284,13 @@ async function exercise(c, R, wire, program, expectVersion, lib, extra = {}) {
     try {
       const r = await withTimeout(c.callTool({ name, arguments: args }, { timeout: CALL_TIMEOUT }), CALL_TIMEOUT, 'search');
       const s = { ...shapeOf(r), shape: 'result' };
-      return r.isError ? ['pass', `result with isError=true, SDK parsed it without complaint; text=${JSON.stringify(s.text)}`, s]
-        : ['fail', `result with isError=false although the namespace has no network; text=${JSON.stringify(String(s.text).slice(0, 300))}`, s];
+      if (r.isError) return ['pass', `result with isError=true, SDK parsed it without complaint; text=${JSON.stringify(s.text)}`, s];
+      // A program that ships a recorded catalogue may answer from it (the statistics server
+      // does). That passes only when the answer itself says the portal failed.
+      const status = Array.isArray(r.structuredContent?.source_status) ? r.structuredContent.source_status : [];
+      const failed = status.filter((x) => x && x.status === 'failed').map((x) => x.source);
+      if (failed.length) return ['pass', `result with isError=false that declares the failure: source_status marks ${JSON.stringify(failed)} failed; text=${JSON.stringify(String(s.text).slice(0, 200))}`, { ...s, failed_sources: failed }];
+      return ['fail', `result with isError=false although the namespace has no network, and no source is marked failed; text=${JSON.stringify(String(s.text).slice(0, 300))}`, s];
     } catch (e) {
       if (e instanceof ProtocolError) return ['pass', `protocol error, parsed by the SDK as ProtocolError: ${describeErr(e)}`, { shape: 'protocol_error', code: e.code, message: e.message }];
       throw e;

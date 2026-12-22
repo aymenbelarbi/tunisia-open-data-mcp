@@ -861,12 +861,81 @@ machine (2026-12-21). None has been started on either system, and no test has ru
 was run, and what failed, is in
 [COMPATIBILITY.md](../01-program/COMPATIBILITY.md#platforms).
 
-### The protocol's own conformance suite has not been run
+### On macOS and Windows the standard streams are read as before
 
-The official MCP conformance suite and the MCP Inspector were not on the build machine, and
-the agent's session was not allowed to install them on 2026-12-21. What was run that day is
-in [STANDARDS.md](STANDARDS.md#run-with-outside-clients). The run that would close this is
-[OA-42](../01-program/OWNER-ACTIONS.md#oa-42-run-the-protocols-own-conformance-suite-or-allow-the-agent-to-install-it).
+From 1.2.0 a program on Linux reads and writes anonymous pipes and connected Unix stream
+sockets on its event loop, which more than halves a `ping` round trip
+([PERFORMANCE.md](PERFORMANCE.md#the-standard-stream-change-in-120)). On macOS and Windows it
+uses the blocking handles, as every earlier version did, and a round trip costs what it did in
+1.1.0. The faster paths are not enabled there because no program has been started on either
+system. The round trip on those systems was not measured.
+
+### A program killed while it serves leaves a socket marked non-blocking
+
+When its standard streams are sockets, a program on Linux marks them non-blocking while it
+serves and takes the mark off when it stops because its input ended. A program stopped by a
+signal does not take it off. A client that hands a program its own socket, as a client built
+on Node does, never sees the mark: it holds the other end. A wrapper script that shares the
+socket and goes on using it afterwards would find it non-blocking. `TN_MCP_STDIO=blocking`
+never sets the mark ([DEPLOYMENT.md](DEPLOYMENT.md#standard-streams)).
+
+### After input ends, an answer not read within five seconds is cut
+
+When a client ends a program's input, the MCP library gives the answers still being written
+five seconds and then stops. From 1.2.0, on Linux, anonymous pipes and sockets are written on
+the event loop, and an answer the client has not finished reading by then is cut in the
+middle of its line. The program exits 0.
+
+Measured on 2026-12-22 with one answer of 616,004 bytes, by what the reader did after ending
+the input:
+
+| The reader | Over pipes | Over sockets | Plain handles, over pipes |
+|---|---|---|---|
+| Waited 7 seconds, then read | 63,044 bytes | 220,830 bytes | the whole answer |
+| Waited 2 seconds, then read | the whole answer | the whole answer | not run |
+| Read at once, 4,096 bytes every 68 ms | 394,782 bytes | 403,550 bytes | the whole answer, in 10.4 s |
+
+The five seconds cover the whole of the reading, not the wait before it: the third reader
+never paused and was cut all the same. The plain handles wait for the reader, as every
+version before 1.2.0 did.
+
+A client that has its answers before it ends the input is not affected, and that is how an
+MCP client works. A consumer that ends the input first and then needs more than five seconds
+to read what is left needs `TN_MCP_STDIO=blocking`
+([DEPLOYMENT.md](DEPLOYMENT.md#standard-streams)). A pager at the end of a pipeline and a
+slow link are the likely cases, and neither was run.
+
+### A proxy that rewrites `Host` hides the address a browser used
+
+In remote mode a program serves one origin without it being listed: its own loopback address
+([ADR-0019](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md)).
+It judges the `Host` header it receives. A reverse proxy that rewrites `Host` to its upstream
+address hands the program a loopback `Host` for every request, and the Host allowlist then
+checks the proxy's address and nothing else. The own-address rule turns itself off for a
+request that carries a forwarding header or a `Sec-Fetch-Site` that is not `same-origin`. A
+proxy that adds no forwarding header, in front of a browser that sends no `Sec-Fetch-Site`, is
+not seen. The token is still required there, and the edge answers no preflight.
+
+Have the proxy pass `Host` through and list only the public name in `TN_MCP_ALLOWED_HOSTS`
+([DEPLOYMENT.md](DEPLOYMENT.md#behind-a-proxy)). The rule is off then.
+
+### The Inspector warns about nullable fields written as a type list
+
+The MCP Inspector's schema check reports no error in the tool schemas and one warning for each
+field that may be absent. Such a field is declared with a type list, for example
+`["string", "null"]`. That is valid JSON Schema, and the Inspector warns that some model
+providers accept a narrower dialect. The schemas keep the spelling: `anyOf` says the same in
+more bytes, and dropping `null` would declare a field as always present when it is not. No
+client run so far has refused a schema
+([OFFICIAL-CONFORMANCE-RUN.md](../07-reference/OFFICIAL-CONFORMANCE-RUN.md#recorded-run-version-120)).
+
+### The official conformance run is a pre-release step
+
+The protocol's conformance suite and the MCP Inspector need Node and two packages from the npm
+registry, so `tests/official-conformance/run.sh` is not part of `cargo test` or of the merge
+gate. It is run before a release and its result is recorded with its date. Between runs, a
+change that breaks a check the suite makes is caught only if a test of this repository makes
+the same check.
 
 ## Protocol limitations
 
@@ -876,9 +945,9 @@ curated and static.
 What is not proven against the MCP specification (revision `2026-07-28`) is listed in
 [STANDARDS.md](STANDARDS.md#not-proven-or-not-done). In short: OAuth and the tasks extension
 are not offered, by decision; the official SDK clients and Claude Code were run on
-2026-12-21, but no desktop assistant, and not the protocol's own conformance suite; and the
-structured results of tools with no recorded fixture are not validated against their output
-schemas.
+2026-12-21 and the protocol's own conformance suite on 2026-12-22, but no desktop assistant;
+and the structured results of tools with no recorded fixture are not validated against their
+output schemas.
 
 Requests to the portals do not ask for compressed answers. A cold `search_ins_indicators`
 downloads 236 KB of uncompressed XML for the indicator dimension. Asking for gzip needs a new

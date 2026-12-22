@@ -59,7 +59,7 @@ use std::sync::Arc;
 use rmcp::ServerHandler;
 use rmcp::ServiceExt as _;
 use rmcp::service::ServerInitializeError;
-use rmcp::transport::stdio;
+use rmcp::transport::{stdio, stdio_pipes};
 use tn_observability::{DriftSignal, Metrics};
 
 use crate::config::{ConfigError, RemoteConfig, Transport};
@@ -187,7 +187,22 @@ where
         return Ok(());
     }
 
-    let service = server.serve(stdio()).await.map_err(Box::new)?;
+    // On the reactor where the streams are pipes or sockets, so a message costs no hand-off
+    // to the blocking pool (#514). `stdio` says what that covers and what it changes.
+    let streams = crate::stdio::choose(crate::stdio::Mode::from_env());
+    tracing::debug!(streams = streams.label(), server = name, "standard streams");
+    // `_restore` puts a socket back as it was found, once serving has ended. The type is
+    // written out because outside Linux no arm holds a value that would fix it.
+    let (service, _restore): (_, Option<crate::stdio::Restore>) = match streams {
+        #[cfg(target_os = "linux")]
+        crate::stdio::Streams::Sockets(sockets) => (
+            server.serve((sockets.reader, sockets.writer)).await,
+            Some(sockets.restore),
+        ),
+        crate::stdio::Streams::Library => (server.serve(stdio_pipes()).await, None),
+        crate::stdio::Streams::Blocking(_) => (server.serve(stdio()).await, None),
+    };
+    let service = service.map_err(Box::new)?;
     let reason = service.waiting().await?;
 
     // The export path for stdio mode: there is no port to scrape, so the

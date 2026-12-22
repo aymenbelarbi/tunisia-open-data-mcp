@@ -1,0 +1,14 @@
+# Checks that do not apply at the suite's default revision (2026-07-28) to a program that
+# declares the `resources` capability: tn-opendata-mcp, tn-agridata-mcp, tn-datagovtn-mcp,
+# tn-openculture-mcp and tn-transport-mcp.
+#
+# One of the baseline files of tests/official-conformance; `every-subject.yml` in this
+# directory says how a run's baseline is put together and what the letters mean. These
+# programs serve one resource, the table preview page, and answer `resources/list`.
+#
+# `sep-2164-resource-not-found:sep-2164-data-uri` is not here: for these programs it is a
+# finding about the programs (#513), and a finding is not baselined.
+server:
+  - resources-read-binary:resources-read-binary # c: reads `test://static-binary`, a resource only the suite's test server has
+  - resources-read-text:resources-read-text # c: reads `test://static-text`, a resource only the suite's test server has
+  - resources-templates-read:resources-templates-read # c: reads `test://template/123/data`; no resource template is declared either

@@ -10,9 +10,30 @@ number each one carried before.
 
 ## Unreleased
 
+## v1.2.0 — 2026-12-22
+
+Version 1.2.0 changes no tool, argument or result. It is the first version checked by the protocol's official conformance suite, which now runs with one command, and it fixes what the suite and the MCP Inspector found: in remote mode a server on a loopback name serves a request from its own address, a resource-not-found error names the address asked for, and the schema of a table says what a cell is. On Linux a program reads and writes its standard streams on its event loop, which halves a `ping` round trip. It is a minor version because it adds one setting, `TN_MCP_STDIO`.
+
+### Added
+
+- `tests/official-conformance/run.sh` runs the protocol's official conformance suite (`@modelcontextprotocol/conformance` 0.2.0) and the MCP Inspector command line (`@modelcontextprotocol/inspector` 2.20.0) against the eight programs, with no network, at revisions `2025-11-25` and `2026-07-28`. [`OFFICIAL-CONFORMANCE-RUN.md`](docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md) records the run of 2026-12-22: 1,575 checks, none failed or warned outside the baseline of checks that do not apply (#511).
+- `tn-conformance-fixture`, a test program built from the code the eight programs share, answers the diagnostic tools the suite calls, so those checks run against the shared code paths. It is never shipped and never counted as a program (#511).
+- `TN_MCP_STDIO=blocking` makes a program read and write its standard streams with the blocking handles, as every release before this one did. The default is `auto` (#514).
+- `scripts/bench-compare/outside.sh` and `outside.py` measure the programs over stdio beside four reference servers that the protocol's maintainers publish, and `--streams pipes|sockets` chooses what each subject is handed. The figures of 2026-12-22 are in [`PERFORMANCE.md`](docs/04-ops-reference/PERFORMANCE.md#beside-reference-servers-written-by-the-protocols-maintainers) (#514).
+
 ### Changed
 
+- On Linux a program reads and writes its standard streams on its event loop when they are anonymous pipes or connected Unix stream sockets. A `ping` over stdio took 0.033 to 0.047 ms where 1.1.0 took 0.081 to 0.100 ms, and back-to-back calls rose from 8,457 to 10,144 per second to 19,759 to 23,599. On other systems, and for a terminal, a file or a named pipe, nothing changes. After input ends, an answer the client has not finished reading within five seconds is cut on those paths, where the blocking handles wait for the reader; [`KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md#after-input-ends-an-answer-not-read-within-five-seconds-is-cut) has the entry (#514).
+- In remote mode a server reached at a loopback name serves a request whose `Origin` is the address it was sent to. Every other origin is still refused unless it is listed, and a request for another host is still refused whatever its origin. The rule is off for a request that carries a forwarding header or a `Sec-Fetch-Site` that is not `same-origin`, and when the Host allowlist names no loopback address. Behind a proxy, pass `Host` through. [ADR-0019](docs/05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md) records the rule (#512).
+- 2026-12-22: OA-42 is done. The protocol's conformance suite and the MCP Inspector were run against all eight programs, and the item is removed from the owner's page (#511).
 - 2026-12-22: version 1.1.0 was built from commit `7df3412` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run (#508).
+
+### Fixed
+
+- In remote mode a request that carried `Origin` or `Host` twice was judged on the first value alone, so a listed origin followed by another one was served. Such a request is now refused: `403` for a repeated `Origin`, `400` for a repeated `Host`. A browser sends one of each (#512).
+- A resource-not-found error names the address that was asked for in `data.uri`, as revision `2026-07-28` recommends. Before, the error carried no data, and the conformance suite warned (#513).
+- The output schema of a row window says what a cell is: text, a number, a boolean or `null`. Before, six programs declared a cell as any value, which the MCP Inspector's schema check reports as an error. No result changes (#516).
+- The SDK client run expected an error from every program whose portal is unreachable. Since 1.1.0 the statistics server answers such a search from the catalogue it ships, so the check failed four times. It now accepts that answer only when the answer marks the source failed. The run of 2026-12-22 against 1.2.0 made 1,368 checks and none failed. The record also counted its sessions twice: a run makes 64 (#515).
 
 ## v1.1.0 — 2026-12-22
 
@@ -740,9 +761,12 @@ notes above are unchanged apart from the version numbers.
 
 Version 1.1.0 was cut on 2026-12-22, after the renumbering, and never carried another number.
 Until 2026-12-21 the number 1.1.0 named the version now numbered 0.8.0.
+Version 1.2.0 was cut the same day and never carried another number either.
+Until 2026-12-21 the number 1.2.0 named the version now numbered 0.9.0.
 
 | Version | Numbered until 2026-12-21 | Date |
 |---|---|---|
+| 1.2.0 | (new) | 2026-12-22 |
 | 1.1.0 | (new) | 2026-12-22 |
 | 1.0.0 | (new) | 2026-12-21 |
 | 0.17.0 | 1.10.0 | 2026-12-21 |

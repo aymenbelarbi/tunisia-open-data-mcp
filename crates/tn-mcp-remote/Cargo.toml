@@ -49,6 +49,11 @@ tokio-util.workspace = true
 tower-service.workspace = true
 tracing.workspace = true
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Tells a Unix stream socket from every other descriptor, for the standard streams (#514).
+# Already in the tree: tokio's `net` feature depends on it.
+socket2.workspace = true
+
 [dev-dependencies]
 # A real HTTP client for the edge tests: unit tests cannot prove the auth check
 # is reached, only that it is correct.
@@ -57,7 +62,7 @@ reqwest.workspace = true
 tracing-subscriber.workspace = true
 # `test-util` for the paused clock the slow-client unit tests run on: ten-second limits
 # checked in no time, and exactly.
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util", "io-util"] }
 
 [lints]
 workspace = true

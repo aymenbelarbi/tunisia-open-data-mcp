@@ -1,0 +1,62 @@
+[
+ {
+  "name": "server-everything 1.0.0 (TypeScript)",
+  "package": "@modelcontextprotocol/server-everything 1.0.0, SDK 1.32.3, Node 22.23.5",
+  "argv": [
+   "/opt/node22/bin/node",
+   "NODE_MODULES/@modelcontextprotocol/server-everything/dist/index.js",
+   "stdio"
+  ],
+  "tool": {
+   "name": "echo",
+   "arguments": {
+    "message": "x"
+   }
+  }
+ },
+ {
+  "name": "server-memory 1.0.0 (TypeScript)",
+  "package": "@modelcontextprotocol/server-memory 1.0.0, SDK 1.32.3, Node 22.23.5",
+  "argv": [
+   "/opt/node22/bin/node",
+   "NODE_MODULES/@modelcontextprotocol/server-memory/dist/index.js"
+  ],
+  "env": {
+   "MEMORY_FILE_PATH": "OUT/memory.jsonl"
+  },
+  "tool": {
+   "name": "read_graph",
+   "arguments": {}
+  }
+ },
+ {
+  "name": "server-filesystem 1.0.0 (TypeScript)",
+  "package": "@modelcontextprotocol/server-filesystem 1.0.0, SDK 1.32.3, Node 22.23.5",
+  "argv": [
+   "/opt/node22/bin/node",
+   "NODE_MODULES/@modelcontextprotocol/server-filesystem/dist/index.js",
+   "EMPTY_DIR"
+  ],
+  "tool": {
+   "name": "list_allowed_directories",
+   "arguments": {}
+  }
+ },
+ {
+  "name": "mcp-server-time 2026.12.18 (Python)",
+  "package": "mcp-server-time 2026.12.18, mcp 2.4.0, Python 3.13.18",
+  "argv": [
+   "VENV/bin/python",
+   "-m",
+   "mcp_server_time",
+   "--local-timezone",
+   "UTC"
+  ],
+  "tool": {
+   "name": "get_current_time",
+   "arguments": {
+    "timezone": "UTC"
+   }
+  }
+ }
+]

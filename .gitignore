@@ -53,3 +53,6 @@ Thumbs.db
 
 # Second client
 tests/second-client/node_modules/
+
+# Official conformance suite and MCP Inspector
+tests/official-conformance/node_modules/

@@ -902,7 +902,10 @@ the client in the room:
 Other implementations are run by script, with no network. `tests/sdk-interop/run.sh` drives
 the official Python SDK client and the official TypeScript client against all eight programs
 over stdio and over HTTP, and `tests/second-client/run.mjs` drives the earlier TypeScript SDK
-against one of them ([record](../07-reference/SECOND-CLIENT-RUN.md)). They back no label below.
+against one of them ([record](../07-reference/SECOND-CLIENT-RUN.md)).
+`tests/official-conformance/run.sh` runs the protocol's official conformance suite and the MCP
+Inspector command line against all eight
+([record](../07-reference/OFFICIAL-CONFORMANCE-RUN.md)). They back no label below.
 
 Neither can check a specific product's behaviour, so the Status column records what
 evidence exists. "Tested." appears only beside a link to a dated row in the
@@ -1421,6 +1424,12 @@ commit `a2a7bc5`:
   with warnings denied and zig as the C compiler. It passed in 75 seconds.
 - The macOS link fails: the linker cannot find the `Security` and `CoreFoundation`
   frameworks. They come with Apple's SDK, which is on a Mac.
+
+Both compile checks were repeated on 2026-12-22 on the 1.2.0 tree. Version 1.2.0 changes how
+a program reads its standard streams on Linux and leaves the other systems on the earlier
+path, so the code now differs by system at that point. The Windows compile passed and so did
+the macOS type-check, both run again after the last change to that code. Nothing was linked
+or started for either system that day.
 
 Whether Windows becomes a supported platform is the owner's decision
 ([OA-15](OWNER-ACTIONS.md#oa-15-decide-whether-windows-is-a-supported-platform)). The parser

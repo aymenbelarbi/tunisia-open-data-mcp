@@ -84,6 +84,7 @@ pub struct InventoryTable {
     /// Types inferred from the data.
     pub column_types: Vec<String>,
     /// The row window.
+    #[schemars(transform = tn_mcp_common::cell_rows)]
     pub rows: Vec<Vec<serde_json::Value>>,
     /// Rows in this window.
     pub returned: usize,

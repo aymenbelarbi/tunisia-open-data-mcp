@@ -120,6 +120,25 @@ pub(crate) fn read(uri: &str) -> Option<ReadResourceResult> {
     })
 }
 
+/// The longest address a not-found error sends back. The page's own address is 35 bytes;
+/// anything far longer is the caller's text, and repeating it would only double the answer.
+const ECHOED_URI_LIMIT: usize = 2_048;
+
+/// The error for any address but the page's.
+///
+/// It names the address that was asked for in `data.uri`, as the protocol's 2026-07-28
+/// revision recommends (SEP-2164), so a client reading several resources can tell which
+/// read failed. The address is the caller's own and goes back to the caller alone; it is
+/// left out when it is longer than [`ECHOED_URI_LIMIT`].
+#[must_use]
+pub(crate) fn not_found(uri: &str) -> rmcp::ErrorData {
+    let data = (uri.len() <= ECHOED_URI_LIMIT).then(|| json!({ "uri": uri }));
+    rmcp::ErrorData::resource_not_found(
+        "this server has one resource, the table preview page",
+        data,
+    )
+}
+
 /// Name the page on the tool it previews, and say so in its description.
 ///
 /// Both spellings of the key are written: `ui.resourceUri` is the current one, and
@@ -298,6 +317,30 @@ mod tests {
         ] {
             assert!(read(other).is_none(), "{other} was served");
         }
+    }
+
+    #[test]
+    fn the_not_found_error_names_the_address_asked_for() {
+        // SEP-2164: `data.uri` lets a client tell which of several reads failed (#513).
+        let error = not_found("ui://tn-gov-data/other.html");
+        assert_eq!(error.code, rmcp::model::ErrorCode::RESOURCE_NOT_FOUND);
+        assert_eq!(
+            error.data,
+            Some(json!({ "uri": "ui://tn-gov-data/other.html" }))
+        );
+        // The message says what the server has and repeats nothing the caller sent.
+        assert!(!error.message.contains("other.html"));
+    }
+
+    #[test]
+    fn an_overlong_address_is_not_sent_back() {
+        let at_the_limit = "u".repeat(ECHOED_URI_LIMIT);
+        assert_eq!(
+            not_found(&at_the_limit).data,
+            Some(json!({ "uri": at_the_limit }))
+        );
+        let past_it = "u".repeat(ECHOED_URI_LIMIT + 1);
+        assert_eq!(not_found(&past_it).data, None);
     }
 
     #[test]

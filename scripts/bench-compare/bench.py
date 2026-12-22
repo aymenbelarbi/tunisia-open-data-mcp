@@ -162,10 +162,27 @@ class Subject:
         self.name, self.argv, self.env = name, argv, env or {}
 
 
+# What a subject is handed as standard input and output: "pipes" or "sockets".  A shell and
+# most launchers hand a program pipes; a client built on Node hands it Unix stream sockets.
+STREAMS = "pipes"
+
+
 def spawn_stdio(subject, home):
-    return subprocess.Popen(
-        ["unshare", "-rn"] + subject.argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL, env=clean_env(home, subject.env), bufsize=0)
+    argv, env = ["unshare", "-rn"] + subject.argv, clean_env(home, subject.env)
+    if STREAMS == "pipes":
+        return subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, env=env, bufsize=0)
+    ours_out, theirs_in = socket.socketpair()      # this side writes, the subject reads
+    theirs_out, ours_in = socket.socketpair()      # the subject writes, this side reads
+    try:
+        p = subprocess.Popen(argv, stdin=theirs_in.fileno(), stdout=theirs_out.fileno(),
+                             stderr=subprocess.DEVNULL, env=env)
+    finally:
+        theirs_in.close()
+        theirs_out.close()
+    p.stdin = os.fdopen(ours_out.detach(), "wb", buffering=0)
+    p.stdout = os.fdopen(ours_in.detach(), "rb", buffering=0)
+    return p
 
 
 def server_pid(p):
@@ -250,9 +267,7 @@ def stop(p):
 
 def cold_start_once(subject, home):
     t0 = ns()
-    p = subprocess.Popen(
-        ["unshare", "-rn"] + subject.argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL, env=clean_env(home, subject.env), bufsize=0)
+    p = spawn_stdio(subject, home)
     pipe = Pipe(p)
     os.write(pipe.w, INIT)
     line = pipe.read_line_buffered()

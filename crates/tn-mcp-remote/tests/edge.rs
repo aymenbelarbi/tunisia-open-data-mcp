@@ -526,6 +526,279 @@ async fn a_listed_origin_is_served_and_no_other() {
     );
 }
 
+/// `initialize` with a valid token, sent to `host` (the `Host` header) from `origin`.
+async fn post_to_from(url: &str, host: &str, origin: &str) -> reqwest::Response {
+    client()
+        .post(format!("{url}/mcp"))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json, text/event-stream")
+        .header("Authorization", format!("Bearer {TOKEN}"))
+        .header("Host", host)
+        .header("Origin", origin)
+        .json(&initialize())
+        .send()
+        .await
+        .expect("request")
+}
+
+/// The protocol's conformance suite sends a server on `localhost` its own address as the
+/// `Origin` and expects an answer; until 1.2.0 these servers refused it with 403 like any
+/// other unlisted origin (#512, ADR-0019). The address is this server's own, and this
+/// server serves no page, so no site is behind such a request.
+#[tokio::test]
+async fn a_request_from_the_servers_own_loopback_address_is_served() {
+    let (url, _) = start(config(&[])).await;
+    // `http://127.0.0.1:<port>`: the address the request goes to, as a browser would name
+    // the page it came from.
+    assert_eq!(
+        post_from(&url, &url).await.status(),
+        reqwest::StatusCode::OK,
+        "the server's own address was refused as an Origin"
+    );
+    // Reached under its other loopback name, the same holds for that name.
+    let port = address(&url).rsplit(':').next().expect("port").to_owned();
+    let localhost = format!("localhost:{port}");
+    assert_eq!(
+        post_to_from(&url, &localhost, &format!("http://{localhost}"))
+            .await
+            .status(),
+        reqwest::StatusCode::OK
+    );
+}
+
+/// What the rule above does not cover stays refused: every origin that is not exactly the
+/// address the request was sent to.
+#[tokio::test]
+async fn an_origin_that_is_not_the_address_asked_stays_refused() {
+    let (url, _) = start(config(&[])).await;
+    let authority = address(&url);
+    let port = authority.rsplit(':').next().expect("port").to_owned();
+    for origin in [
+        // Another name for the same machine is another origin to a browser.
+        format!("http://localhost:{port}"),
+        // Another port is another program.
+        "http://127.0.0.1:3000".to_owned(),
+        // TLS means something stands in front of this server; it lists its origin.
+        format!("https://{authority}"),
+        // More than an origin.
+        format!("http://{authority}/"),
+        format!("http://user@{authority}"),
+        "null".to_owned(),
+    ] {
+        assert_eq!(
+            post_from(&url, &origin).await.status(),
+            reqwest::StatusCode::FORBIDDEN,
+            "Origin `{origin}` was served by a server at `{authority}`"
+        );
+    }
+}
+
+/// The rebinding request names the attacker's host in both headers, so the two match. It
+/// is refused all the same: the rule covers loopback names only, and `Host` is still
+/// checked against the allowlist.
+#[tokio::test]
+async fn a_rebinding_request_is_refused_though_its_origin_matches_its_host() {
+    let (url, _) = start(config(&[])).await;
+    for host in ["evil.example.com", "evil.example.com:8080"] {
+        let response = post_to_from(&url, host, &format!("http://{host}")).await;
+        assert_eq!(
+            response.status(),
+            reqwest::StatusCode::FORBIDDEN,
+            "a request for `{host}` from its own origin was served"
+        );
+    }
+
+    // A loopback name the operator took off the allowlist is refused too: the header is
+    // removed, and the Host check then refuses the request.
+    let (url, _) = start(config(&[("TN_MCP_ALLOWED_HOSTS", "mcp.example.com")])).await;
+    assert_eq!(
+        post_from(&url, &url).await.status(),
+        reqwest::StatusCode::FORBIDDEN,
+        "a loopback Host was served though the allowlist does not have it"
+    );
+    // And a name served to the network keeps the rule it had: its origin is listed or
+    // refused, matching or not.
+    assert_eq!(
+        post_to_from(&url, "mcp.example.com", "http://mcp.example.com")
+            .await
+            .status(),
+        reqwest::StatusCode::FORBIDDEN
+    );
+}
+
+/// A reverse proxy that rewrites `Host` to its upstream address hands the server a
+/// loopback `Host` for a request a browser sent to a public name, with the visitor's own
+/// loopback page as `Origin`. A forwarding header, or the browser's own word that the page
+/// is on another site, turns the rule off for that request.
+#[tokio::test]
+async fn a_forwarded_or_cross_site_request_is_left_to_the_allowlist() {
+    let (url, _) = start(config(&[])).await;
+    let own = |name: &'static str, value: &'static str| {
+        let url = url.clone();
+        async move {
+            client()
+                .post(format!("{url}/mcp"))
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json, text/event-stream")
+                .header("Authorization", format!("Bearer {TOKEN}"))
+                .header("Origin", &url)
+                .header(name, value)
+                .json(&initialize())
+                .send()
+                .await
+                .expect("request")
+                .status()
+        }
+    };
+    for (name, value) in [
+        ("X-Forwarded-Host", "mcp.example.org"),
+        ("X-Forwarded-For", "203.0.113.9"),
+        ("X-Forwarded-Proto", "https"),
+        (
+            "Forwarded",
+            "for=203.0.113.9;host=mcp.example.org;proto=https",
+        ),
+        ("Via", "1.1 proxy"),
+        ("Sec-Fetch-Site", "cross-site"),
+        ("Sec-Fetch-Site", "same-site"),
+    ] {
+        assert_eq!(
+            own(name, value).await,
+            reqwest::StatusCode::FORBIDDEN,
+            "served with `{name}: {value}`"
+        );
+    }
+    // A browser page on this server's own address says so, and is served.
+    assert_eq!(
+        own("Sec-Fetch-Site", "same-origin").await,
+        reqwest::StatusCode::OK
+    );
+}
+
+/// Send one HTTP/1.1 `initialize` over a plain socket, with `headers` written exactly as
+/// given and in that order, and return the status of the answer. reqwest joins or drops a
+/// header it is given twice, so a request that repeats one is written by hand.
+async fn status_of_raw_request(url: &str, headers: &[(&str, &str)]) -> u16 {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let body = initialize().to_string();
+    let mut request = String::from("POST /mcp HTTP/1.1\r\n");
+    for (name, value) in headers {
+        request.push_str(&format!("{name}: {value}\r\n"));
+    }
+    request.push_str(&format!(
+        "Content-Type: application/json\r\nAccept: application/json, text/event-stream\r\n\
+         Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    ));
+    let mut socket = tokio::net::TcpStream::connect(address(url))
+        .await
+        .expect("connect");
+    socket.write_all(request.as_bytes()).await.expect("write");
+    let mut answer = Vec::new();
+    let mut chunk = [0_u8; 512];
+    // "HTTP/1.1 200" is twelve bytes.
+    while answer.len() < 12 {
+        let read = tokio::time::timeout(std::time::Duration::from_secs(5), socket.read(&mut chunk))
+            .await
+            .expect("an answer in time")
+            .expect("read");
+        if read == 0 {
+            break;
+        }
+        answer.extend_from_slice(chunk.get(..read).unwrap_or_default());
+    }
+    std::str::from_utf8(answer.get(9..12).unwrap_or_default())
+        .ok()
+        .and_then(|status| status.parse().ok())
+        .unwrap_or_else(|| panic!("no status line in {:?}", String::from_utf8_lossy(&answer)))
+}
+
+/// rmcp judges the first `Host` and the first `Origin` and reads no other. A listed origin
+/// followed by another one was served, and so was a loopback `Host` followed by another
+/// name. A browser sends one of each, and RFC 9112 section 3.2 asks for 400 to a request
+/// with more than one `Host`, so the edge answers a repeated header itself.
+#[tokio::test]
+async fn a_host_or_an_origin_sent_twice_is_refused() {
+    let (url, _) = start(config(&[(
+        "TN_MCP_ALLOWED_ORIGINS",
+        "https://app.example.com:443",
+    )]))
+    .await;
+    let host = address(&url);
+    let token = format!("Bearer {TOKEN}");
+    let listed = "https://app.example.com";
+
+    // The control: one of each, written by the same hand.
+    assert_eq!(
+        status_of_raw_request(
+            &url,
+            &[
+                ("Host", &host),
+                ("Authorization", &token),
+                ("Origin", listed)
+            ]
+        )
+        .await,
+        200
+    );
+    // A listed origin and another one, in either order.
+    for (first, second) in [
+        (listed, "https://evil.example"),
+        ("https://evil.example", listed),
+    ] {
+        assert_eq!(
+            status_of_raw_request(
+                &url,
+                &[
+                    ("Host", &host),
+                    ("Authorization", &token),
+                    ("Origin", first),
+                    ("Origin", second)
+                ]
+            )
+            .await,
+            403,
+            "served with `Origin: {first}` then `Origin: {second}`"
+        );
+    }
+    // The server's own address and another name.
+    assert_eq!(
+        status_of_raw_request(
+            &url,
+            &[
+                ("Host", &host),
+                ("Host", "evil.example"),
+                ("Authorization", &token)
+            ]
+        )
+        .await,
+        400
+    );
+    // A stranger is told nothing new: without a token the answer is 401 as before.
+    assert_eq!(
+        status_of_raw_request(&url, &[("Host", &host), ("Host", "evil.example")]).await,
+        401
+    );
+}
+
+/// A server told to answer for a public name alone refuses every loopback `Host`, so the
+/// rule has nothing to serve and is off. With an empty list rmcp checks no `Host` at all,
+/// and the rule is off as well: every origin is refused.
+#[tokio::test]
+async fn without_a_host_allowlist_no_origin_is_served_unlisted() {
+    let mut open = config(&[]);
+    open.allowed_hosts.clear();
+    let (url, _) = start(open).await;
+    assert_eq!(
+        post_from(&url, &url).await.status(),
+        reqwest::StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        post(&url, Some(TOKEN)).await.status(),
+        reqwest::StatusCode::OK
+    );
+}
+
 /// `config` with the slow-client timeout and connection limit set for a test.
 fn limited(timeout: std::time::Duration, connections: usize) -> RemoteConfig {
     let mut config = config(&[]);

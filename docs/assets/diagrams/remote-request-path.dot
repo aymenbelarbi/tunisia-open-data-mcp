@@ -1,5 +1,5 @@
 // title: What a request to /mcp passes in remote mode
-// alt: A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host or an Origin that is not on its lists. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.
+// alt: A client sends a request with a bearer token through your reverse proxy, which ends TLS. The server answers 401 without a valid token, then 429 when the token's rate limit is spent, then refuses a Host or an Origin that is not allowed. A tool call that finds no room among the calls in flight is refused with a retryable budget_exceeded error. Otherwise the tool runs and reads a portal.
 digraph remote_request_path {
   // @style
   rankdir=TB;
@@ -18,7 +18,7 @@ digraph remote_request_path {
 
     r401   [kind=stop label=<<code>401</code><BR/><small>counted, and logged<BR/>with the peer address</small>>];
     r429   [kind=stop label=<<code>429</code><small>&#160;with&#160;</small><code>Retry-After</code>>];
-    r403   [kind=stop label=<<B>Refused</B><BR/><small>an Origin not listed gets&#160;</small><code>403</code>>];
+    r403   [kind=stop label=<<B>Refused</B><BR/><small>an Origin not allowed gets&#160;</small><code>403</code>>];
     rbusy  [kind=stop label=<<code>budget_exceeded</code><BR/><small>retryable; no portal saw the call</small>>];
     { rank=same; q_token; r401; }
     { rank=same; q_rate; r429; }

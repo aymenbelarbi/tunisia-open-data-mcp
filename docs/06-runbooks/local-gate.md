@@ -73,6 +73,11 @@ run.
   ([Platforms](../01-program/COMPATIBILITY.md#platforms)).
 - A scheduled scan. A run is a point in time.
 - Anything that needs a runner's secrets.
+- The protocol's official conformance suite and the MCP Inspector. They need Node and two
+  packages from the npm registry, so they are a step before a release
+  ([release-local.md](release-local.md#the-official-conformance-run)). The gate holds the
+  parts that need no Node: the pinned versions, the baseline's form and the test fixture's
+  answers (`tests/conformance/tests/official_conformance.rs`).
 
 ## What the pull request records
 

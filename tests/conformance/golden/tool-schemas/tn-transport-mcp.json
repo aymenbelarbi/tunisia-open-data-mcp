@@ -3551,7 +3551,14 @@
             },
             "rows": {
               "items": {
-                "items": true,
+                "items": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "null"
+                  ]
+                },
                 "type": "array"
               },
               "type": "array"
