@@ -986,12 +986,11 @@ The [comparison with the specification's text](../07-reference/SPECIFICATION-COM
 of 2026-12-22 lists the 24 statements that version 1.3.0 meets in part or not at all, each with
 what would close it. 19 follow from a decision and 5 from the behaviour of the SDK.
 
-Two behaviours are decided in
-[ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md):
-
-- **A subscription carries nothing.** `subscriptions/listen` is acknowledged with an empty
-  filter, cancelled with the reason and closed at once, because no tool list or resource
-  changes while a server runs.
+A subscription carries nothing. `subscriptions/listen` is acknowledged with an empty filter,
+cancelled with the reason and closed at once, because no tool list or resource changes while a
+server runs
+([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md),
+[ADR-0023](../05-architecture/decisions/ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md)).
 
 Over stdio, a client that stops answering pings is logged and nothing more: the program runs
 until its input ends or it is stopped ([DEPLOYMENT.md](DEPLOYMENT.md#pings)). Over HTTP the

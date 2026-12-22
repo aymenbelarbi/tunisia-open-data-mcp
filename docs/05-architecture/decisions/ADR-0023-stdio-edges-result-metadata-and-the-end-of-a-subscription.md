@@ -1,0 +1,156 @@
+# ADR-0023: Stdio edges, result metadata and the end of a subscription
+
+| Field | Value |
+|---|---|
+| Status | ACCEPTED |
+| Date | 2026-12-22 |
+| Decided | 2026-12-22. After version 1.3.0 the comparison with the specification's text still listed statements the servers met in part or not at all. Seven of them concern a session over stdio and the content of a result. The AI agent working on this repository, as Technical Lead, decided them on the owner's standing instruction to decide such questions |
+| Decision owner | Technical Lead |
+| Questions | None from the audit of 2026-12-12 |
+| Decision issue | [#535](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/535), [#536](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/536), [#537](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/537), [#538](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/538), [#539](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/539), [#540](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/540) and [#541](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/541) |
+
+## Context and problem
+
+[The comparison with the specification](../../07-reference/SPECIFICATION-COMPARISON.md) of
+version 1.3.0 left 24 statements open. Nine need OAuth and five need HTTP sessions; those are
+decided in [ADR-0021](ADR-0021-oauth-resource-server-mode.md) and
+[ADR-0022](ADR-0022-sessions-for-earlier-revisions.md). This record decides the other ten
+statements, which fall under seven questions:
+
+- A line over stdio that is not a message. The SDK ignored a line that is not JSON, and
+  answered a line that is JSON but not a message without its `id`.
+- The time a program runs after its input ends. It could wait eleven minutes for a slow
+  call, and without limit for a reader that reads nothing.
+- Pings. [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) decided to
+  send none.
+- A count outside its range. The schema published `minimum` and `maximum`, and the server
+  accepted a value outside them and brought it into range with a note.
+- The two keys the servers write in a result's `_meta`. Their prefix was `tn-gov-data/`,
+  which is not a reverse DNS name.
+- The server's name in results. ADR-0020 decided to send it once, when a client connects.
+- The end of a subscription. The servers closed it with the final result and sent no
+  `notifications/cancelled`.
+
+## Decision drivers
+
+- A statement of the specification that a server can meet without harm to a client is met.
+  ADR-0020 weighed two of these questions as a choice; this record takes the
+  specification's side of each.
+- No call that worked may be refused, and no field a client reads may go missing, in a
+  minor version ([compatibility policy](../../01-program/COMPATIBILITY.md)).
+- A program over stdio must stop when its input ends, in a time its operator can state.
+- A check on a session must never end a healthy session.
+- Every answer is read into an assistant's limited context. A fixed cost per answer must be
+  small and measured.
+
+## Options considered
+
+### A line that is not a message
+
+- A (chosen): answer it in front of the SDK. A line that is not JSON gets `-32700` with no
+  `id`. A line that is JSON and not a message gets `-32600` with its `id` when one can be
+  read. The session goes on.
+- B: leave it to the SDK. The client that sent a faulty request waits for an answer that
+  never comes.
+
+### After the input ends
+
+- A (chosen): a bound, ten seconds by default, set by `TN_MCP_STDIO_EOF_GRACE_SECS`. The
+  program stops at once when it owes nothing, as soon as the last owed answer is written,
+  and when the bound is reached whatever is unfinished.
+- B: no bound, as before. An answer is never lost, and a program whose reader has stalled
+  never stops.
+- C: stop at once. A shell pipeline that closes its input after one request loses the
+  answer.
+
+### Pings
+
+- A (chosen): over stdio, ping a session that opened with `initialize`, every 60 seconds,
+  set by `TN_MCP_PING_INTERVAL_SECS`. A ping that goes unanswered is logged and counted. It
+  never ends the session.
+- B: send none, as ADR-0020 decided. It leaves a SHOULD of revision `2025-11-25` unmet.
+- C: end the session after missed pings. A client that waits for its user would be dropped.
+
+### A count outside its range
+
+- A (chosen): keep the behaviour, change the schema. The bound a handler does not enforce
+  leaves the schema, and the description states the range and what happens outside it.
+- B: refuse the value. It is what the schema said, and it breaks calls that worked.
+
+### The metadata keys
+
+- A (chosen): write `io.github.aymenbelarbi/notes` and `io.github.aymenbelarbi/error`
+  beside the old keys, with the same values. The old keys are deprecated since 1.4.0 and
+  leave in the next major version.
+- B: rename them at once. A client that reads the old key loses its notes in a minor
+  version.
+- C: keep the old keys. The specification asks for a reverse DNS prefix.
+
+### The server's name
+
+- A (chosen): put it in the `_meta` of every result of revision `2026-07-28`. The cost is
+  317 to 356 bytes a result, measured.
+- B: send it once, as ADR-0020 decided. It leaves a SHOULD of that revision unmet.
+
+### The end of a subscription
+
+- A (chosen): send `notifications/cancelled` with the request's id and a reason, then the
+  final result. The cancellation page requires the first; the subscriptions page asks for
+  the second.
+- B: the final result alone, as before. It leaves a MUST of the cancellation page unmet.
+
+## Decision
+
+1. **A faulty line over stdio is answered.** It gets `-32700` or `-32600` as above, exactly
+   one answer for each line, and the session goes on. A faulty line before the handshake
+   does not open a session.
+2. **A program stops within a stated time after its input ends.** Ten seconds by default,
+   `0` to `660` by setting. One line on standard error says how many answers were dropped.
+3. **The servers send pings over stdio.** This replaces decision 2 of ADR-0020. A session of
+   revision `2026-07-28` gets none, because that revision has no `ping`. Over HTTP the
+   event stream of a session carries a keep-alive (ADR-0022), and no ping is sent.
+4. **A count publishes no bound it does not enforce.** Every bound left in a schema is
+   refused when broken, and a test proves it for every tool of every program.
+5. **The metadata keys have a reverse DNS prefix.** Both pairs are written until the next
+   major version.
+6. **Every result of revision `2026-07-28` names the server.** This replaces decision 3 of
+   ADR-0020. Results of earlier revisions are unchanged.
+7. **The end of a subscription is announced.** This amends decision 1 of ADR-0020: the
+   stream still carries nothing and closes at once, and it now says so with
+   `notifications/cancelled` before the final result.
+
+## Consequences and trade-offs
+
+- A shell pipeline whose call takes longer than ten seconds after the input closes loses
+  that answer unless the setting is raised. An MCP client reads its answers before it ends
+  the input and is not affected.
+- A client that takes every message with an `id` for an answer would misread a ping. The
+  official SDK clients answer it. A harness that reads raw lines sets the interval to `0`.
+- A client written against the published bounds of a count sees them gone and reads the
+  range in the description. A call it made before still works.
+- Results of revision `2026-07-28` grow by the server's name. The size baselines were
+  measured again and the budgets raised by the measured bytes.
+- The official Rust client reports the end of a subscription as cancelled, where it
+  reported a clean close. The reason in the notification says why.
+- The comparison changes for ten rows: B-03, B-11, B-32, B-49, B-74, B-82, B-132 and T-16
+  become met. B-42 is met for the new keys, with the two old keys written until the next
+  major version.
+
+## Review this decision when
+
+Reconsider if:
+
+- a client is found that fails on a ping or on the cancellation of a subscription;
+- a deployment shows ten seconds cutting off answers in ordinary use, in which case the
+  default goes up;
+- the next major version is cut: the two old metadata keys leave then.
+
+## Related work
+
+- [`SPECIFICATION-COMPARISON.md`](../../07-reference/SPECIFICATION-COMPARISON.md): the ten
+  rows named above.
+- [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md): decisions 1 to 3,
+  which this record amends or replaces.
+- [`DEPLOYMENT.md`](../../04-ops-reference/DEPLOYMENT.md): the two settings.
+- [`COMPATIBILITY.md`](../../01-program/COMPATIBILITY.md): the deprecated keys and the
+  changed answers.

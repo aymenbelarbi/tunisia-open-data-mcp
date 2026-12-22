@@ -1756,9 +1756,9 @@ impl CkanMcpServer {
 ///
 /// Three seconds. The healthy portals answered their checks in 1.2 to 1.8 s on
 /// 2026-12-07, so a call made at launch reports them as they are. And it is
-/// shorter than the five seconds rmcp 3.12 gives a call still running when its
-/// client closes stdin, which is what the README's piped check does: with the
-/// ten seconds other calls wait, that check printed nothing at all.
+/// well inside the ten seconds a program has to finish its answers after its
+/// input ends (`TN_MCP_STDIO_EOF_GRACE_SECS`), which the README's piped check
+/// relies on.
 const FIRST_CHECKS_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// How long `search` waits for any one portal.

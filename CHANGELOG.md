@@ -10,9 +10,51 @@ number each one carried before.
 
 ## Unreleased
 
+### Added
+
+- OAuth mode for the remote edge: with `TN_MCP_OAUTH_ISSUER` and `TN_MCP_OAUTH_RESOURCE` set, `/mcp` accepts signed JWT access tokens that the named authorization server issued for this server, and no static token. `TN_MCP_OAUTH_JWKS_URL` and `TN_MCP_OAUTH_SCOPES` are optional. Static tokens stay the default, and a start with both configured is refused (#544, ADR-0021).
+- In OAuth mode the protected resource metadata document (RFC 9728) is served without a token at `/.well-known/oauth-protected-resource` and at the same path followed by the resource's own, and every challenge points to it (#544).
+- In OAuth mode each caller has its own rate bucket and its own label in the log, a hash of the token's issuer, subject and client (#544).
+- The readiness report and the metrics snapshot count refused credentials by reason in `auth_refusals`, and failed fetches of the issuer's keys in `oauth_key_refresh_failures` (#544).
+- Over HTTP, a client of a revision before `2026-07-28` works in a session. `initialize` opens it and names it in `Mcp-Session-Id`; `DELETE`, 300 seconds without use or shutdown ends it. A `notifications/cancelled` in the session stops the call, frees its place and logs the reason; a lost connection no longer stops it, and the answer can be fetched with `Last-Event-ID`. `TN_MCP_LEGACY_SESSIONS=0` turns sessions off, and `TN_MCP_SESSION_IDLE_SECS` and `TN_MCP_SESSION_MAX` set the idle time and the number. A `2026-07-28` request still has no session (#542, ADR-0022).
+- `/readyz` and the metrics snapshot count sessions: open, opened, refused because all 256 places were taken, ended by the idle time, and refused because another token opened them (#542).
+- Over stdio, a client that opened its session with `initialize` is sent a `ping` 60 seconds after `notifications/initialized` and every 60 seconds after that. The first ping that goes unanswered logs a warning, and the session goes on. `TN_MCP_PING_INTERVAL_SECS` sets the interval, and `0` sends none. A client of revision `2026-07-28` is sent no ping (#537).
+- `TN_MCP_STDIO_EOF_GRACE_SECS` sets how many seconds a program may go on after its input ends, to finish answers it owes: 10 by default, at most 660, and `0` stops at once (#536).
+- Every result at revision `2026-07-28` names the server in `_meta["io.modelcontextprotocol/serverInfo"]`, with the object `server/discover` gives: tool answers, tool errors, lists, resource reads and the end of a subscription. A JSON-RPC error and a result at an earlier revision do not carry it. It adds 317 to 356 bytes to a tool answer measured over HTTP on four of the programs (#540).
+- A subscription at `2026-07-28` is ended with `notifications/cancelled`, which carries the request's id and the reason "The server has no notifications to send on this subscription.", after the acknowledgment and before the final result, over stdio and HTTP (#541).
+- The gate calls every tool of every program just outside each bound its input schema publishes and requires the `invalid_arguments` refusal. A validation keyword that nothing proves fails the test (#538).
+
 ### Changed
 
+- Over HTTP, an `Authorization` header that is not `Bearer` and one token, or that is sent twice, is answered `400` with `error="invalid_request"` in the challenge. It used to get `401` (#544).
+- Over HTTP, the challenge of a `401` for a wrong token carries `error="invalid_token"`. The body is the same as for a missing token, and a missing token gets the challenge it always got (#544).
+- When 1,024 callers have a rate bucket, the buckets of quiet callers are dropped to make room before a new caller has to share one (#544).
+- Over HTTP, a request of a revision before `2026-07-28` that is not `initialize` needs the session header: `400` without it, `404` when the session is unknown, has ended or belongs to another token. Such a request used to be served by itself. Its answers are event streams, where they were plain JSON. `TN_MCP_LEGACY_SESSIONS=0` keeps the earlier behaviour (#542).
+- After its input ends, a program stops within ten seconds, whatever is unfinished, and with status 0. It used to go on for as long as a reader kept the output open, and up to eleven minutes for a request with no answer. It still stops as soon as the last answer is written. When answers are dropped, one line on standard error says how many and names the setting. A shell pipeline that waits for a longer call must raise it (#536).
+- A count (`limit`, `pages`) no longer publishes `minimum` and `maximum` in its input schema, because a value outside its range is answered and not refused. Its description ends with the range: "A value outside 1 to 100 is brought into range, and the result says so." What the server does with such a value is unchanged (#538).
+- The servers' own keys in a result's `_meta` are `io.github.aymenbelarbi/notes` and `io.github.aymenbelarbi/error` (#539).
 - 2026-12-22: version 1.3.0 was built from commit `76596ce` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run, and `STANDARDS.md` and `PERFORMANCE.md` carry the results measured on the archive (#531).
+
+### Deprecated
+
+- `tn-gov-data/notes` and `tn-gov-data/error` in a result's `_meta` are deprecated since 1.4.0 and leave in the next major version. Until then they carry the same values as `io.github.aymenbelarbi/notes` and `io.github.aymenbelarbi/error`; read the new keys (#539).
+
+### Fixed
+
+- Every HTTP request whose `MCP-Protocol-Version` header names a revision the server does not serve gets `400` with `-32022` and the served revisions, `initialize` included and whatever its body says. An `initialize` with such a header used to be negotiated. The error carries the request's id (#543).
+- Over stdio, a line that is not JSON is answered with the error `-32700`, where it got no answer. A line that is JSON and not a message is answered with `-32600` and the `id` the line carried, where the `id` was left out. Each such line gets one answer, and the session goes on (#535).
+- A whole number too large for a 64-bit integer, sent for a whole-number argument such as `table`, is refused as it was sent. It used to be replaced by 9223372036854775807 before it was judged (#538).
+
+### Security
+
+- A guard fails the build when any file outside the portal client makes an HTTP request, except the fetch of an authorization server's public keys, and when that one sends anything but a `GET` (#544).
+- An HTTP session answers only the token that opened it. Its id is not written to the log. Another token that names it gets the `404` of an unknown session, and the attempt is counted and logged as `session_refused`. Past the limit on open sessions, `initialize` gets `503` with `Retry-After` (#542).
+
+### Documentation
+
+- ADR-0021 records OAuth mode and amends decision 4 of ADR-0007. `DEPLOYMENT.md` gives the settings and what the authorization server must issue; `SECURITY-MODEL.md` says what is checked and what is fetched. OA-20 is removed from `OWNER-ACTIONS.md` as settled (#544).
+- ADR-0022 records the decision on sessions. `DEPLOYMENT.md` has the settings, what to do behind a load balancer and the memory a session takes; `SECURITY-MODEL.md`, `COMPATIBILITY.md`, `OBSERVABILITY.md` and the troubleshooting runbook follow (#542, #543).
+- `DEPLOYMENT.md` says what happens when the input ends, how a line that is not a message is answered, and when a ping is sent. `troubleshooting.md` has two new symptoms: a one-shot pipeline that loses its answer, and a script that reads a `ping` where it expected an answer (#535, #536, #537).
 
 ## v1.3.0 — 2026-12-22
 

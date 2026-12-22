@@ -113,6 +113,11 @@ first, and the busiest cell used 25 percent of it. The script writes its tables 
 time per request to a folder that is not kept in the repository; the figures of this section are
 transcribed from the runs of 2026-12-21.
 
+Since version 1.4.0 the harness starts each of the eight programs with pings off
+(`TN_MCP_PING_INTERVAL_SECS=0`) and, over HTTP, with sessions off (`TN_MCP_LEGACY_SESSIONS=0`), so
+that every run times the same exchange as the runs before it. What a session costs in memory is
+in [DEPLOYMENT.md](DEPLOYMENT.md#sessions-for-clients-of-earlier-revisions).
+
 The machine is the one in [Machine and method](#machine-and-method), with nothing else running
 (load average 0.96 at the start). The programs are the release build for
 `x86_64-unknown-linux-musl` of commit `cf71c32`, which holds the code of version 0.17.0, and the
