@@ -214,9 +214,7 @@
       "properties": {
         "limit": {
           "default": 10,
-          "description": "How many tables to describe, 1–25. Defaults to 10.",
-          "maximum": 25,
-          "minimum": 1,
+          "description": "How many tables to describe, 1–25. Defaults to 10. A value outside 1 to 25 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -568,9 +566,7 @@
       "properties": {
         "limit": {
           "default": 10,
-          "description": "How many tables to describe, 1–25. Defaults to 10.",
-          "maximum": 25,
-          "minimum": 1,
+          "description": "How many tables to describe, 1–25. Defaults to 10. A value outside 1 to 25 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -922,9 +918,7 @@
       "properties": {
         "limit": {
           "default": 50,
-          "description": "How many results to return, 1–200. Defaults to 50.",
-          "maximum": 200,
-          "minimum": 1,
+          "description": "How many results to return, 1–200. Defaults to 50. A value outside 1 to 200 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -1289,9 +1283,7 @@
       "properties": {
         "limit": {
           "default": 50,
-          "description": "How many results to return, 1–200. Defaults to 50.",
-          "maximum": 200,
-          "minimum": 1,
+          "description": "How many results to return, 1–200. Defaults to 50. A value outside 1 to 200 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -1664,9 +1656,7 @@
         },
         "limit": {
           "default": 50,
-          "description": "How many lines to return, 1–200. Defaults to 50.",
-          "maximum": 200,
-          "minimum": 1,
+          "description": "How many lines to return, 1–200. Defaults to 50. A value outside 1 to 200 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -1995,9 +1985,7 @@
       "properties": {
         "limit": {
           "default": 50,
-          "description": "How many results to return, 1–200. Defaults to 50.",
-          "maximum": 200,
-          "minimum": 1,
+          "description": "How many results to return, 1–200. Defaults to 50. A value outside 1 to 200 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -2362,9 +2350,7 @@
       "properties": {
         "limit": {
           "default": 10,
-          "description": "How many tables to describe, 1–25. Defaults to 10.",
-          "maximum": 25,
-          "minimum": 1,
+          "description": "How many tables to describe, 1–25. Defaults to 10. A value outside 1 to 25 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -2725,9 +2711,7 @@
         },
         "limit": {
           "default": 100,
-          "description": "How many observations to return, 1–500. Defaults to 100.",
-          "maximum": 500,
-          "minimum": 1,
+          "description": "How many observations to return, 1–500. Defaults to 100. A value outside 1 to 500 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -5142,9 +5126,7 @@
         },
         "limit": {
           "default": 50,
-          "description": "Rows to return, 1–500. Defaults to 50.",
-          "maximum": 500,
-          "minimum": 1,
+          "description": "Rows to return, 1–500. Defaults to 50. A value outside 1 to 500 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -5572,9 +5554,7 @@
         },
         "pages": {
           "default": 10,
-          "description": "Pages to return, 1–50. Defaults to 10.\n\nSmall by default because a page of a government report is far more text\nthan a row of a table, and the budget is the model's context.",
-          "maximum": 50,
-          "minimum": 1,
+          "description": "Pages to return, 1–50. Defaults to 10.\n\nSmall by default because a page of a government report is far more text\nthan a row of a table, and the budget is the model's context. A value outside 1 to 50 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -5889,9 +5869,7 @@
       "properties": {
         "limit": {
           "default": 50,
-          "description": "Rows to return, 1–500. Defaults to 50.",
-          "maximum": 500,
-          "minimum": 1,
+          "description": "Rows to return, 1–500. Defaults to 50. A value outside 1 to 500 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -6552,9 +6530,7 @@
         },
         "limit": {
           "default": 10,
-          "description": "Results per page, 1–50. Defaults to 10.",
-          "maximum": 50,
-          "minimum": 1,
+          "description": "Results per page, 1–50. Defaults to 10. A value outside 1 to 50 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"

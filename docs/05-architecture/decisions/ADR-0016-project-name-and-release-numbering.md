@@ -111,7 +111,7 @@ The compatibility rules of [`COMPATIBILITY.md`](../../01-program/COMPATIBILITY.m
 | Programs and crates | `tn-opendata-mcp`, `tn-ins-mcp`, `tn-ckan-client` and the others | A user's assistant configuration names the program. `tn` is Tunisia's country code and the prefix is a repository rule |
 | Environment variables | `TN_MCP_TRANSPORT`, `TN_MCP_TOKEN` and the others | A deployment sets them |
 | Tools, arguments and result fields | all of them | The tool contract |
-| Keys in a result's `_meta` | `tn-gov-data/error`, `tn-gov-data/notes` | A client reads the failure object by this key |
+| Keys in a result's `_meta` | `tn-gov-data/error`, `tn-gov-data/notes` | A client reads the failure object by this key. Deprecated since 1.4.0 (#539): `io.github.aymenbelarbi/error` and `io.github.aymenbelarbi/notes` carry the same values, and the old keys leave in the next major version |
 | Address of the table preview | `ui://tn-gov-data/table-preview.html` | A host fetches the page by this address, and the page names itself to the host |
 | Name the table preview gives its host | `tn-gov-data table preview` | It goes with the address above, so a host that logs the page sees one name for it |
 | Package name of the preview's browser check | `tn-gov-data-widget-check`, in `scripts/widget-check/` | A private development package that is never published; nothing reads its name |

@@ -302,6 +302,23 @@ the old behaviour. That is the same ground on which the tightening of the schema
 accepted (see [Errors](#errors)). Once a version is published, a change like either of these
 takes a major version and a migration note, as the table says.
 
+### Counts without bounds and named results in version 1.4.0 (#538 to #541)
+
+No call that worked is refused, and no tool, argument or result field is removed or retyped. It
+is a minor version.
+
+- A count (`limit`, `pages`) no longer publishes `minimum` and `maximum` in its schema, and its
+  description says that a value outside the range is brought into it (#538). What the server
+  does with such a value is the same: it answers, with a note.
+- The two keys the servers write in a result's `_meta` are `io.github.aymenbelarbi/notes` and
+  `io.github.aymenbelarbi/error` (#539). `tn-gov-data/notes` and `tn-gov-data/error` carry the
+  same values beside them. They are deprecated since 1.4.0 and leave in the next major version.
+  Migration: read the new key.
+- Every result at `2026-07-28` names the server in
+  `_meta["io.modelcontextprotocol/serverInfo"]` (#540). Results at earlier revisions do not.
+- A subscription at `2026-07-28` ends with `notifications/cancelled`, which gives the reason,
+  before its final result (#541).
+
 ### New refusals outside the tool surface in version 1.3.0 (#527 to #530, #532)
 
 Version 1.3.0 changes no tool, argument or result. It changes how five kinds of request
@@ -593,7 +610,7 @@ changing both. A method of a feature the server does not offer is answered JSON-
 | `tools` | server | supported | `tools/list` and `tools/call`; declared by every server, without `listChanged` | `only_the_tools_capability_is_declared`, `the_capability_register_matches_what_is_declared_and_called` |
 | `tools/list_changed` | server | not supported | No notification, and a subscription is acknowledged with nothing: the list can change across a deploy, and a client may act on a cached list for the five minutes `ttlMs` says | `only_the_tools_capability_is_declared`, `a_tool_list_is_complete_and_public_for_five_minutes` |
 | `pagination` | server | supported | A list is always complete in one page: no `nextCursor`, `resultType: complete`. A `tools/list`, `resources/list` or `resources/templates/list` that carries a cursor is answered `-32602`, since none was issued | `a_tool_list_is_complete_and_public_for_five_minutes`, `tools_list_refuses_a_cursor_on_every_program`, `resources_list_refuses_a_cursor_where_resources_are_declared`, `resources_templates_list_refuses_a_cursor_where_resources_are_declared` |
-| `subscriptions` | server | supported | At `2026-07-28`, `subscriptions/listen` is acknowledged with an empty filter, whatever was asked for, and closed at once with a final result: the servers have nothing to announce ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). An earlier revision has no such method and gets `-32601` | `a_subscription_is_acknowledged_with_nothing_and_ends_at_once`, `an_earlier_revision_has_no_such_method`, `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` |
+| `subscriptions` | server | supported | At `2026-07-28`, `subscriptions/listen` is acknowledged with an empty filter, whatever was asked for. The server then sends `notifications/cancelled` with the request's id and the reason "The server has no notifications to send on this subscription.", and answers with a final result: it has nothing to announce ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)). An earlier revision has no such method and gets `-32601` | `a_subscription_is_acknowledged_with_nothing_and_ends_at_once`, `the_server_acknowledges_then_cancels_then_answers`, `an_earlier_revision_has_no_such_method`, `over_http_a_subscription_is_acknowledged_with_nothing_and_the_stream_closes` |
 | `resources` | server | supported | One static page, on the programs that list `read_tabular_resource` (five of the eight); the other three programs refuse every resource method. Details [below](#the-resources-page) | `resources_are_declared_bare_and_only_beside_the_previewed_tool`, `a_client_is_served_the_one_page_and_nothing_else`, `the_other_servers_refuse_resource_methods` |
 | `authorization`, static bearer tokens | server | supported | Over HTTP, `/mcp` needs a token the operator issued: `401` without one or with a wrong one, `400` for a header that holds none. Over stdio there is no credential | `a_wrong_token_is_refused_exactly_like_a_missing_one`, `a_malformed_authorization_header_is_a_bad_request` |
 | `authorization`, OAuth 2.1 resource server | server | supported | Over HTTP, when the operator [turns it on](../04-ops-reference/DEPLOYMENT.md#oauth-mode): signed JWT access tokens issued for this server by the authorization server the operator named, the protected resource metadata document (RFC 9728), and a challenge that points to it ([ADR-0021](../05-architecture/decisions/ADR-0021-oauth-resource-server-mode.md)) | `a_token_of_the_issuer_for_this_server_reaches_the_protocol`, `each_wrong_token_is_refused_with_the_class_of_what_is_wrong`, `the_metadata_document_is_at_both_paths_without_a_token`, `a_token_without_a_required_scope_is_forbidden` |
@@ -655,8 +672,8 @@ a client author meets them:
   client declares
   (`a_client_declaring_every_capability_gets_the_same_results_and_no_request`).
 - Nothing is announced. There is no `listChanged`, and a subscription is acknowledged with an
-  empty filter and closed at once; a client that wants a fresh tool list asks again after
-  `ttlMs`.
+  empty filter, cancelled with the reason and closed at once; a client that wants a fresh tool
+  list asks again after `ttlMs`.
 
 ## What a client is told besides the tools
 
@@ -744,6 +761,11 @@ decision 4). Earlier raises, each with its measurement, are in the comment above
   shared schema definition) take `tn-opendata-mcp` to 96,173, `tn-agridata-mcp` to 75,674,
   `tn-datagovtn-mcp` to 51,199, `tn-transport-mcp` to 61,429 and `tn-openculture-mcp` to
   61,468 bytes; their budgets rose by 100 to 130 bytes above that.
+- 2026-12-22, #538: a count loses its two bounds and its description gains the sentence that
+  says what happens outside the range. That takes `tn-opendata-mcp` to 96,644, `tn-ins-mcp` to
+  24,155, `tn-agridata-mcp` to 75,957, `tn-datagovtn-mcp` to 51,395, `tn-transport-mcp` to
+  61,743 and `tn-openculture-mcp` to 61,734 bytes; their budgets rose by 93 to 116 bytes above
+  that.
 
 ## Paging
 
@@ -782,7 +804,8 @@ A failure the model can act on (a portal down, a dataset not found, a file that 
 read, an answer too large, an argument refused) is a tool result with `isError: true` and one
 text block holding `{"error", "message", "retryable", "suggestion"?, "alternative_portals"?,
 "retry_after_seconds"?}` as JSON. The same object is in the result's `_meta` under
-`tn-gov-data/error`. The `error` tags are part of the contract, like caveat tags: a new one is
+`io.github.aymenbelarbi/error`, and under `tn-gov-data/error`, which is deprecated since 1.4.0
+and leaves in the next major version. The `error` tags are part of the contract, like caveat tags: a new one is
 a minor bump.
 
 The last two fields are optional and additive:
@@ -837,13 +860,17 @@ of the question.
 
 Dispatch holds calls to the schemas:
 
-- Each count (`limit`, `pages`) advertises `minimum: 1`, its `maximum` and its `default`,
-  written from the `Window` constant the tool uses. A count outside that range is brought
-  inside it and the answer carries a `partial_coverage` caveat, so a call that worked still
-  works.
+- A bound a schema publishes is a bound the server enforces: a value outside it is refused as
+  `invalid_arguments` (`every_published_bound_is_enforced`).
+- Each count (`limit`, `pages`) advertises its `default` and no bound, because a count outside
+  its range is not refused. It is brought into the range and the answer carries a
+  `partial_coverage` caveat. The description ends with the range, written from the `Window`
+  constant the tool uses: "A value outside 1 to 100 is brought into range, and the result says
+  so." (`every_count_outside_its_range_is_answered_with_a_note`).
 - A result that is not an envelope has no caveats to add to. Its notes are put in the
-  result's `_meta` under `tn-gov-data/notes`, an array of sentences, and the answer is not
-  changed (#308). No tool returns such a result today.
+  result's `_meta` under `io.github.aymenbelarbi/notes`, an array of sentences, and the answer
+  is not changed (#308). `tn-gov-data/notes` carries the same array; it is deprecated since
+  1.4.0 and leaves in the next major version. No tool returns such a result today.
 - A result over the response limit is refused as `budget_exceeded`, and the message says it
   is "more than" the limit in bytes: counting stops at the first byte past the limit, so no
   larger figure is stated.
@@ -1077,7 +1104,8 @@ update the value.
 | an unknown method | `200` for a request of an earlier revision, `404` for a `2026-07-28` one, `-32601` naming the method | `an_unknown_method_is_32601_naming_the_method_and_status_200_or_404` |
 | `GET` or `DELETE` on `/mcp`, with sessions off | `405` with `Allow: POST` and `-32600` | `get_and_delete_on_the_endpoint_are_405`, `a_method_the_sdk_refuses_is_a_405_json_rpc_error_that_keeps_allow` |
 | any `2026-07-28` request, and with sessions off any request | no `Mcp-Session-Id` header; one the client sends is ignored; the first request needs no earlier one | `with_sessions_on_a_modern_request_gets_no_session_and_ignores_one_it_names`, `no_answer_carries_a_session_id`, `a_session_id_the_client_supplies_is_ignored`, `a_call_is_served_without_any_earlier_request` |
-| `tools/call`, `tools/list`, `server/discover` at `2026-07-28` | `resultType: complete`; `_meta["io.modelcontextprotocol/serverInfo"]` on `server/discover` only (the specification says SHOULD) | `a_modern_call_result_carries_result_type_complete`, `a_modern_list_result_carries_result_type_complete`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
+| `tools/call`, `tools/list`, `server/discover` at `2026-07-28` | `resultType: complete` | `a_modern_call_result_carries_result_type_complete`, `a_modern_list_result_carries_result_type_complete`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
+| any result at `2026-07-28`, a tool error included | `_meta["io.modelcontextprotocol/serverInfo"]` holds the object `server/discover` gives. A JSON-RPC error and a result at an earlier revision do not carry it | `a_tool_answer_and_a_tool_error_name_the_server`, `a_tool_list_names_the_server`, `a_resource_read_names_the_server`, `the_end_of_a_subscription_names_the_server`, `a_result_at_an_earlier_revision_does_not_name_the_server` |
 | a client that closes the connection during a `2026-07-28` call | the call's cancellation token fires and the call ends | `closing_the_connection_cancels_a_call_that_has_not_answered` |
 
 The rows "with sessions off" are for a server started with `TN_MCP_LEGACY_SESSIONS=0`.

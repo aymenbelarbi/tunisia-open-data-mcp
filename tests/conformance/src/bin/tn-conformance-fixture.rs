@@ -221,9 +221,13 @@ impl ServerHandler for ConformanceFixture {
     async fn list_tools(
         &self,
         _request: Option<rmcp::model::PaginatedRequestParams>,
-        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
-        Ok(tn_mcp_common::tool_list(self.advertised_tools().to_vec()))
+        Ok(tn_mcp_common::named(
+            tn_mcp_common::tool_list(self.advertised_tools().to_vec()),
+            context.protocol_version().as_ref(),
+            || self.get_info(),
+        ))
     }
 
     /// One advertised tool, for a client that fetches a tool instead of listing.
@@ -264,12 +268,18 @@ impl ServerHandler for ConformanceFixture {
         request: rmcp::model::CallToolRequestParams,
         context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
+        let revision = context.protocol_version();
         let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
         let pacing = Pacing {
             progress_every: PROGRESS_EVERY,
             ..Pacing::default()
         };
-        tn_mcp_common::dispatch_paced(NAME, &self.metrics, &self.tool_router, call, pacing).await
+        let answered =
+            tn_mcp_common::dispatch_paced(NAME, &self.metrics, &self.tool_router, call, pacing)
+                .await?;
+        Ok(tn_mcp_common::named(answered, revision.as_ref(), || {
+            self.get_info()
+        }))
     }
 }
 

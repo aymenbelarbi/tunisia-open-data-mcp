@@ -2046,13 +2046,17 @@ impl ServerHandler for InterieurMcpServer {
     async fn list_tools(
         &self,
         request: Option<rmcp::model::PaginatedRequestParams>,
-        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+        context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
         // One page and no cursor issued, so any cursor is invalid (#529).
         rmcp::handler::server::common::reject_cursor(request.as_ref())?;
         // The very list the conformance suite certifies, not a second
         // expression that happens to agree with it today.
-        Ok(tn_mcp_common::tool_list(self.tool_router_surface()))
+        Ok(tn_mcp_common::named(
+            tn_mcp_common::tool_list(self.tool_router_surface()),
+            context.protocol_version().as_ref(),
+            || self.get_info(),
+        ))
     }
 
     /// The same treatment for a single tool, which some clients fetch instead
@@ -2089,12 +2093,14 @@ impl ServerHandler for InterieurMcpServer {
         Some(rmcp::model::SubscriptionFilter::default())
     }
 
-    /// Nothing will ever be sent, so the subscription is closed at once. Returning makes
-    /// the SDK send the final result, which tells the client not to reconnect (ADR-0020).
+    /// Nothing will ever be sent, so the subscription is ended at once: the client is told
+    /// with `notifications/cancelled`, and returning makes the SDK send the final result,
+    /// which tells it not to reconnect (ADR-0020, #541).
     async fn listen(
         &self,
-        _context: rmcp::service::SubscriptionContext,
+        context: rmcp::service::SubscriptionContext,
     ) -> Result<(), rmcp::ErrorData> {
+        tn_mcp_common::announce_end(&context).await;
         Ok(())
     }
 
@@ -2129,8 +2135,14 @@ impl ServerHandler for InterieurMcpServer {
         request: rmcp::model::CallToolRequestParams,
         context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::CallToolResponse, rmcp::ErrorData> {
+        let revision = context.protocol_version();
         let call = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
-        tn_mcp_common::dispatch("tn-interieur-mcp", &self.metrics, &self.tool_router, call).await
+        let answered =
+            tn_mcp_common::dispatch("tn-interieur-mcp", &self.metrics, &self.tool_router, call)
+                .await?;
+        Ok(tn_mcp_common::named(answered, revision.as_ref(), || {
+            self.get_info()
+        }))
     }
 }
 

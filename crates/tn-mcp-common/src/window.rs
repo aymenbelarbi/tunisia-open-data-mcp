@@ -105,6 +105,10 @@ impl Window {
     /// client that validates, or a model that reads schemas rather than sentences,
     /// asked for a thousand rows and got five hundred without being told.
     ///
+    /// This is the schema the tool is declared with. The one a client is shown leaves
+    /// `minimum` and `maximum` out and states the range in the description, because a value
+    /// outside it is answered and not refused ([`crate::surface::advertised`], #538).
+    ///
     /// ```ignore
     /// /// Rows to return, 1–500. Defaults to 50.
     /// #[serde(default)]

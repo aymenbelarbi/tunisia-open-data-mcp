@@ -19,6 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
 use serde_json::Value;
+use tn_conformance::json_schema::range_in_words;
 use tn_conformance::root;
 
 const PAGE: &str = "docs/01-program/QUERY-CAPABILITIES.md";
@@ -43,7 +44,10 @@ fn schemas() -> BTreeMap<String, (BTreeSet<String>, String)> {
                 if property.is_object() {
                     cap = format!(
                         "`{key}` ≤ {} (default {})",
-                        property["maximum"], property["default"]
+                        range_in_words(property)
+                            .unwrap_or_else(|| panic!("{name} {key} states no range"))
+                            .1,
+                        property["default"]
                     );
                 }
             }

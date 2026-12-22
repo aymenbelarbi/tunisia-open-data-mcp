@@ -471,7 +471,8 @@ async fn no_advertised_schema_carries_a_format_outside_the_standard_list() {
     assert!(offenders.is_empty(), "{}", offenders.join("\n"));
 }
 
-/// The numbers in "`1–500`. Defaults to 50." as `(min, max, default)`, if all three.
+/// The numbers in "`1–500`. Defaults to 50. … A value outside 1 to 500 is brought into range"
+/// as `(min, max, default)`, when the two statements of the window agree.
 fn stated_window(text: &str) -> Option<(u64, u64, u64)> {
     let numbers = |s: &str| -> Vec<u64> {
         s.split(|c: char| !c.is_ascii_digit())
@@ -484,17 +485,18 @@ fn stated_window(text: &str) -> Option<(u64, u64, u64)> {
     let after = numbers(text.get(dash..)?);
     let default_at = text.find("Defaults to ")?;
     let default = numbers(text.get(default_at..)?);
-    Some((*before.last()?, *after.first()?, *default.first()?))
+    let (_, outside) = text.rsplit_once("A value outside ")?;
+    let (range, _) = outside.split_once(" is brought into range")?;
+    let window = (*before.last()?, *after.first()?);
+    (numbers(range) == [window.0, window.1]).then_some((window.0, window.1, *default.first()?))
 }
 
-/// Every count states its bounds and default in the schema, as the prose does (TOOL-11).
+/// Every count states its window once in the prose of its own and once in the sentence the
+/// server writes from the constant the code applies, and the two agree (TOOL-11, #538).
 ///
-/// The window was typed twice — in the doc comment the model reads and in the constant
-/// the code applies — and only the prose reached a schema: every count advertised
-/// `minimum: 0`, no maximum and `default: null`. `Window::schema` now writes the constant
-/// into the schema, and this checks every argument whose description states a window
-/// carries the same three numbers, and that no `limit` or `pages` argument lacks a
-/// maximum.
+/// The server brings a count into range rather than refusing it, so the schema publishes no
+/// `minimum` and no `maximum` for one: a client reads those as "anything else is invalid".
+/// The default is a keyword still. A `limit` or `pages` that states no window is refused here.
 #[tokio::test]
 async fn every_count_states_its_window_in_the_schema() {
     let mut offenders = Vec::new();
@@ -514,19 +516,22 @@ async fn every_count_states_its_window_in_the_schema() {
                     .join(" ");
                 if let Some((min, max, default)) = stated_window(&text) {
                     checked += 1;
-                    for (keyword, stated) in
-                        [("minimum", min), ("maximum", max), ("default", default)]
-                    {
-                        if property.get(keyword).and_then(Value::as_u64) != Some(stated) {
+                    for (keyword, stated) in [
+                        ("minimum", None),
+                        ("maximum", None),
+                        ("default", Some(default)),
+                    ] {
+                        if property.get(keyword).and_then(Value::as_u64) != stated {
                             offenders.push(format!(
                                 "{at}: says {min}–{max}, default {default}, but `{keyword}` is {:?}",
                                 property.get(keyword)
                             ));
                         }
                     }
-                } else if (name == "limit" || name == "pages") && property.get("maximum").is_none()
-                {
-                    offenders.push(format!("{at}: a count with no maximum"));
+                } else if name == "limit" || name == "pages" {
+                    offenders.push(format!(
+                        "{at}: a count that does not state its window twice"
+                    ));
                 }
             }
         }

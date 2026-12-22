@@ -778,6 +778,29 @@ async fn call(connection: &Connection, tool: &str, args: &Value) -> Value {
     serde_json::to_value(&result).expect("a result serialises")
 }
 
+/// The answer of the first case that calls `tool`, with `argument` set to `value`: for the
+/// checks of what an answer says about its arguments (`argument_bounds.rs`).
+pub(crate) async fn an_answered_case(tool: &str, argument: &str, value: Value) -> Value {
+    let recorded = cases::tool_cases()
+        .into_iter()
+        .map(|(family, step)| (step.tool, Source::Recorded(family), step.args));
+    let written = cases_of_this_file()
+        .into_iter()
+        .filter_map(|case| match case.args {
+            Args::Given(args) => Some((case.tool, case.source, args)),
+            Args::FetchFirstHit(_) => None,
+        });
+    let (_, source, mut args) = recorded
+        .chain(written)
+        .find(|(served, _, _)| *served == tool)
+        .unwrap_or_else(|| panic!("no case calls {tool}"));
+    args[argument] = value;
+    let connection = connect(source).await;
+    let result = call(&connection, tool, &args).await;
+    connection.close().await;
+    result
+}
+
 async fn check(case: &Case) -> Vec<String> {
     let connection = connect(case.source).await;
     let tools = connection

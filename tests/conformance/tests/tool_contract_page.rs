@@ -29,6 +29,7 @@ use std::fmt::Write as _;
 use std::fs;
 
 use serde_json::Value;
+use tn_conformance::json_schema::range_in_words;
 use tn_conformance::root;
 
 const PAGE: &str = "docs/04-ops-reference/TOOL-REFERENCE.md";
@@ -119,9 +120,11 @@ fn window(tool: &Tool) -> String {
     for name in ["limit", "pages"] {
         let p = &tool.input["properties"][name];
         if p.is_object() {
+            let (lowest, highest) =
+                range_in_words(p).unwrap_or_else(|| panic!("`{name}` states no range: {p}"));
             parts.push(format!(
-                "`{name}` {}–{}, default {}",
-                p["minimum"], p["maximum"], p["default"]
+                "`{name}` {lowest}–{highest}, default {}",
+                p["default"]
             ));
         }
     }
@@ -554,7 +557,13 @@ fn the_per_server_argument_columns_follow_the_golden_schemas() {
             }
             let property = &tool.input["properties"][&arg];
             let prose = item.split_once('(').map_or("", |(_, rest)| rest);
-            let stated = |key: &str| property[key].as_f64();
+            // A count's bounds are in its description, every other argument's are keywords.
+            let range = range_in_words(property);
+            let stated = |key: &str| match (key, range) {
+                ("minimum", Some((lowest, _))) => Some(lowest as f64),
+                ("maximum", Some((_, highest))) => Some(highest as f64),
+                _ => property[key].as_f64(),
+            };
             if let Some(dash) = prose.find('–') {
                 let (lo, hi) = (
                     digits_before(&prose[..dash]),

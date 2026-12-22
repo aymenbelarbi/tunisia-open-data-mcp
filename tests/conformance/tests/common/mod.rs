@@ -18,7 +18,12 @@
 // Each suite uses a subset, and each is its own compilation unit, so whatever
 // one file leaves alone is dead code from that file's point of view.
 #![allow(dead_code)]
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 use rmcp::model::{
     CallToolRequestParams, CallToolResult, ClientCapabilities, ClientConfig, Implementation,
@@ -339,6 +344,126 @@ pub(crate) async fn every_program(version: &ProtocolVersion) -> Vec<(&'static st
     ));
     let interior = tn_html_crawl::InterieurMcpServer::new().expect("interior server builds");
     all.push(("tn-interieur-mcp", connect(interior, version.clone()).await));
+    assert_eq!(all.len(), 8);
+    all
+}
+
+/// One program over an in-memory pipe that carries the stdio framing, read and written as
+/// JSON lines: for what a client library would hide, such as the order of messages.
+pub(crate) struct Wire {
+    lines: tokio::io::Lines<tokio::io::BufReader<tokio::io::ReadHalf<tokio::io::DuplexStream>>>,
+    writer: tokio::io::WriteHalf<tokio::io::DuplexStream>,
+    last_id: i64,
+}
+
+impl Wire {
+    fn to<S>(server: S) -> Self
+    where
+        S: ServerHandler + Send + 'static,
+    {
+        use tokio::io::AsyncBufReadExt as _;
+        let (server_io, client_io) = tokio::io::duplex(1024 * 1024);
+        tokio::spawn(async move {
+            if let Ok(running) = server.serve(server_io).await {
+                let _ = running.waiting().await;
+            }
+        });
+        let (reader, writer) = tokio::io::split(client_io);
+        Self {
+            lines: tokio::io::BufReader::new(reader).lines(),
+            writer,
+            last_id: 0,
+        }
+    }
+
+    /// Write one message.
+    pub(crate) async fn send(&mut self, message: &serde_json::Value) {
+        use tokio::io::AsyncWriteExt as _;
+        self.writer
+            .write_all(format!("{message}\n").as_bytes())
+            .await
+            .expect("the server reads");
+    }
+
+    /// The next message the server wrote.
+    pub(crate) async fn next(&mut self) -> serde_json::Value {
+        let line = tokio::time::timeout(std::time::Duration::from_secs(20), self.lines.next_line())
+            .await
+            .expect("a message within 20 seconds")
+            .expect("the pipe is readable")
+            .expect("the server is still there");
+        serde_json::from_str(&line).expect("a JSON message")
+    }
+
+    /// Send a request, with the metadata revision 2026-07-28 asks of each one when `version`
+    /// has no `initialize`, and return its id.
+    pub(crate) async fn request(
+        &mut self,
+        version: &ProtocolVersion,
+        method: &str,
+        mut params: serde_json::Value,
+    ) -> i64 {
+        self.last_id += 1;
+        if !version.has_initialize() {
+            params["_meta"] = serde_json::json!({
+                "io.modelcontextprotocol/protocolVersion": version.as_str(),
+                "io.modelcontextprotocol/clientCapabilities": {},
+                "io.modelcontextprotocol/clientInfo": {"name": "wire", "version": "0"},
+            });
+        }
+        let message = serde_json::json!({
+            "jsonrpc": "2.0", "id": self.last_id, "method": method, "params": params,
+        });
+        self.send(&message).await;
+        self.last_id
+    }
+
+    /// Send a request and return its answer, passing over notifications.
+    pub(crate) async fn ask(
+        &mut self,
+        version: &ProtocolVersion,
+        method: &str,
+        params: serde_json::Value,
+    ) -> serde_json::Value {
+        let id = self.request(version, method, params).await;
+        loop {
+            let message = self.next().await;
+            if message["id"] == id {
+                return message;
+            }
+        }
+    }
+
+    /// The handshake of a revision that has one.
+    pub(crate) async fn initialize(&mut self, version: &ProtocolVersion) -> serde_json::Value {
+        let hello = serde_json::json!({
+            "protocolVersion": version.as_str(), "capabilities": {},
+            "clientInfo": {"name": "wire", "version": "0"},
+        });
+        let answer = self.ask(version, "initialize", hello).await;
+        self.send(&serde_json::json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+            .await;
+        answer
+    }
+}
+
+/// The eight programs as [`every_program`] builds them, each on a [`Wire`].
+pub(crate) async fn every_program_on_the_wire() -> Vec<(&'static str, Wire)> {
+    let bundle = tn_ckan_server::CkanMcpServer::new(
+        "tn-opendata-mcp",
+        std::sync::Arc::new(tn_ckan_server::PortalRegistry::connect(&[]).await),
+    );
+    let mut all = vec![("tn-opendata-mcp", Wire::to(bundle))];
+    for (name, portal) in BINARIES {
+        all.push((name, Wire::to(single_portal_server(name, portal))));
+    }
+    let ins = tn_ins_client::InsMcpServer::new().expect("INS server");
+    all.push(("tn-ins-mcp", Wire::to(ins)));
+    let environment =
+        tn_html_crawl::EnvironnementMcpServer::new().expect("environment server builds");
+    all.push(("tn-environnement-mcp", Wire::to(environment)));
+    let interior = tn_html_crawl::InterieurMcpServer::new().expect("interior server builds");
+    all.push(("tn-interieur-mcp", Wire::to(interior)));
     assert_eq!(all.len(), 8);
     all
 }

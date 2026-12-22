@@ -202,6 +202,11 @@ fn is_not_a_measurement(tokens: &[String], i: usize, sentence: &str) -> bool {
     ) {
         return true;
     }
+    // The range of a count, the same limit in the server's words (#538): `A value outside 1
+    // to 100 is brought into range`.
+    if sentence.starts_with("A value outside ") && sentence.contains(" is brought into range") {
+        return true;
+    }
     // An HTTP status.
     if digits.len() == 3 && sentence.contains("HTTP") {
         return true;

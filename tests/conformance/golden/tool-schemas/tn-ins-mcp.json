@@ -582,9 +582,7 @@
         },
         "limit": {
           "default": 500,
-          "description": "Values to return, counted across every series, 1–1000. Defaults to 500.",
-          "maximum": 1000,
-          "minimum": 1,
+          "description": "Values to return, counted across every series, 1–1000. Defaults to 500. A value outside 1 to 1000 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"
@@ -1714,9 +1712,7 @@
         },
         "limit": {
           "default": 10,
-          "description": "How many hits to return, 1–50. Defaults to 10.",
-          "maximum": 50,
-          "minimum": 1,
+          "description": "How many hits to return, 1–50. Defaults to 10. A value outside 1 to 50 is brought into range, and the result says so.",
           "type": [
             "integer",
             "null"

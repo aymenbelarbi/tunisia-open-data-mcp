@@ -990,8 +990,8 @@ Two behaviours are decided in
 [ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md):
 
 - **A subscription carries nothing.** `subscriptions/listen` is acknowledged with an empty
-  filter and closed at once, because no tool list or resource changes while a server runs.
-- **The server's name is not repeated in every result.** A client gets it when it connects.
+  filter, cancelled with the reason and closed at once, because no tool list or resource
+  changes while a server runs.
 
 Over stdio, a client that stops answering pings is logged and nothing more: the program runs
 until its input ends or it is stopped ([DEPLOYMENT.md](DEPLOYMENT.md#pings)). Over HTTP the

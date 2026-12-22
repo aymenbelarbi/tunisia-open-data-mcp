@@ -263,3 +263,59 @@ async fn the_results_of_the_tools_that_download_match_their_output_schema() {
     );
     assert_eq!(checked, CHECKED_HERE.iter().copied().collect());
 }
+
+/// The counts of the tools this module checks. `tn-conformance` reads this list to know that
+/// they are proved here, and the test below proves exactly these.
+const BROUGHT_INTO_RANGE_HERE: &[(&str, &str)] = &[
+    ("read_pdf_resource", "pages"),
+    ("read_tabular_resource", "limit"),
+];
+
+/// #538: a count outside the range its description states is answered, with a note.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_count_outside_its_range_is_answered_with_a_note() {
+    for (tool, argument) in BROUGHT_INTO_RANGE_HERE {
+        let case = cases()
+            .into_iter()
+            .find(|case| case.tool == *tool)
+            .expect("a case for the tool");
+        let server = server_of(case.format, case.file).await;
+        let listed = server.tool_router_surface();
+        let schema = listed
+            .iter()
+            .find(|listed| listed.name == *tool)
+            .and_then(|listed| listed.input_schema.get("properties"))
+            .and_then(|properties| properties.get(*argument))
+            .expect("the tool is listed with the argument");
+        assert!(schema.get("maximum").is_none(), "{tool}: {schema}");
+        let (lowest, highest) =
+            json_schema::range_in_words(schema).expect("the description states the range");
+
+        let (server_io, client_io) = tokio::io::duplex(1024 * 1024);
+        tokio::spawn(async move {
+            if let Ok(running) = server.serve(server_io).await {
+                let _ = running.waiting().await;
+            }
+        });
+        let client = ().serve(client_io).await.expect("handshake");
+        for (sent, used) in [(highest + 1, highest), (lowest - 1, lowest)] {
+            let mut args = case.args.as_object().cloned().expect("an object");
+            args.insert((*argument).to_owned(), json!(sent));
+            let result = client
+                .call_tool(rmcp::model::CallToolRequestParams::new(*tool).with_arguments(args))
+                .await
+                .expect("answered");
+            assert_ne!(result.is_error, Some(true), "{tool}: {result:?}");
+            let warnings = result
+                .structured_content
+                .and_then(|answer| answer.get("warnings").map(Value::to_string))
+                .expect("an answer with warnings");
+            assert!(
+                warnings.contains(&format!("`{argument}` was {sent}"))
+                    && warnings.contains(&format!("so {used} was used")),
+                "{tool} {sent}: {warnings}"
+            );
+        }
+        client.cancel().await.ok();
+    }
+}

@@ -79,6 +79,8 @@ pub mod value_state;
 mod envelope;
 mod governorates;
 mod identity;
+mod server_name;
+mod subscription;
 mod text;
 mod window;
 
@@ -92,7 +94,8 @@ pub use envelope::{
     truncate, unsteady_listing,
 };
 pub use error::{
-    ERROR_META_KEY, ToolErrorKind, ToolFailure, cache_key, describe_with_causes, failure_payload,
+    DEPRECATED_ERROR_META_KEY, ERROR_META_KEY, ToolErrorKind, ToolFailure, cache_key,
+    describe_with_causes, failure_payload,
 };
 pub use governorates::{
     Governorate, MatchKind, NOT_ESTABLISHED, PlaceMatch, Resolution, gazetteer_edition,
@@ -102,10 +105,12 @@ pub use governorates::{
 pub use id::{DocumentId, DocumentKind};
 pub use identity::{PROJECT_URL, ServerIdentity};
 pub use instrument::{
-    NOTES_META_KEY, Pacing, TOOL_DEADLINE, dispatch, dispatch_admitted, dispatch_paced,
-    dispatch_within,
+    DEPRECATED_NOTES_META_KEY, NOTES_META_KEY, Pacing, TOOL_DEADLINE, dispatch, dispatch_admitted,
+    dispatch_paced, dispatch_within,
 };
 pub use portable::portable;
+pub use server_name::{HasMeta, SERVER_INFO_META_KEY, named};
+pub use subscription::{NOTHING_TO_SEND, announce_end};
 pub use surface::{SURFACE_TTL_MS, advertised, discovery, tool_list};
 pub use text::{
     CATALOGUE_SPELLINGS, accent_variants, catalogue_spellings, fold, has_arabic_letters,
