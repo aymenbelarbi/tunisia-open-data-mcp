@@ -10,6 +10,10 @@ number each one carried before.
 
 ## Unreleased
 
+### Changed
+
+- 2026-12-22: version 1.1.0 was built from commit `7df3412` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run (#508).
+
 ## v1.1.0 — 2026-12-22
 
 Version 1.1.0 is the first version after 1.0.0. Most of it is the statistics server, `tn-ins-mcp`: it answers catalogue questions from a recorded catalogue while INS refuses requests, and its tools take new optional arguments and return new fields, listed under Added. No tool, argument or result field was removed or renamed, so a client written for 1.0.0 needs no change.
