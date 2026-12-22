@@ -8,9 +8,9 @@ under 1 ms after it, hold under 16 MiB at rest and are each under 17.5 MB on dis
 reference server on the official Python SDK, `tn-opendata-mcp` lists the same tools 3.8 times
 faster over stdio and serves 3.5 to 8 times the requests per second over HTTP
 ([comparison](#compared-with-a-reference-server-on-the-official-python-sdk)). Beside four
-reference servers written by the protocol's maintainers, the 1.2.1 programs start at least 5 times
-faster, hold at least 4.4 times less memory and have a lower median `ping`
-([comparison](#the-same-measure-on-121)). The heaviest parse allowed, a 29 MB CSV at the cell cap,
+reference servers written by the protocol's maintainers, the 1.3.0 programs start at least 5 times
+faster, hold at least 4.5 times less memory and have a lower median `ping`
+([comparison](#the-same-measure-on-130)). The heaviest parse allowed, a 29 MB CSV at the cell cap,
 takes about 1.5 s and 300 MiB. Each figure below has its date, machine, build profile, method and
 budget, and names the test that holds the budget.
 
@@ -233,8 +233,8 @@ servers that the protocol's maintainers publish, and held at least 4.8 times les
 The cheapest call of each TypeScript server was also faster than `list_portals`. Version 1.2.0
 halves the programs' `ping` time:
 [The standard-stream change in 1.2.0](#the-standard-stream-change-in-120) has the figures.
-Version 1.2.1 was measured the same way, and every program was ahead of every reference server on
-start-up, memory and `ping`: [The same measure on 1.2.1](#the-same-measure-on-121).
+Version 1.3.0 was measured the same way, and every program was ahead of every reference server on
+start-up, memory and `ping`: [The same measure on 1.3.0](#the-same-measure-on-130).
 
 The subjects are the programs from the release archive (static `x86_64-unknown-linux-musl`) and:
 
@@ -370,54 +370,56 @@ What these figures do not cover:
 To repeat it, run `scripts/bench-compare/outside.sh` as [Running the harness](#running-the-harness)
 describes, once with `--streams pipes` and once with `--streams sockets`.
 
-### The same measure on 1.2.1
+### The same measure on 1.3.0
 
-On 2026-12-22 every program of 1.2.1 started faster than every reference server, held less
+On 2026-12-22 every program of 1.3.0 started faster than every reference server, held less
 memory and had a lower median `ping`. The harness, the counts and the reference servers are
-those of the table above. The programs are the eight programs of the 1.2.1 release archive (static `x86_64-unknown-linux-musl`). Each cell is the range over two runs made
-back to back, over pipes; a single value means both runs gave it.
+those of the table above. The programs are the eight programs of the 1.3.0 release archive
+(static `x86_64-unknown-linux-musl`). Each cell is the range over two runs made back to back,
+over pipes; a single value means both runs gave it.
 
 | Subject | Cold start, ms | Resident memory, kB | `ping`, ms | `ping` p99, ms | Pings per second | `tools/list`, bytes | `tools/list`, ms |
 |---|---|---|---|---|---|---|---|
-| `tn-agridata-mcp` | 8.83 to 9.69 | 15,824 to 15,852 | 0.043 to 0.045 | 0.077 to 0.091 | 20,840 to 23,484 | 75,633 | 0.455 to 0.459 |
-| `tn-datagovtn-mcp` | 16.25 to 16.35 | 15,532 to 15,596 | 0.041 | 0.080 to 0.094 | 21,848 to 22,402 | 51,255 | 0.273 to 0.292 |
-| `tn-environnement-mcp` | 8.71 to 9.09 | 9,808 to 9,876 | 0.037 to 0.038 | 0.076 to 0.082 | 21,943 to 22,040 | 12,316 | 0.092 to 0.093 |
-| `tn-ins-mcp` | 9.74 to 10.30 | 10,196 to 10,232 | 0.037 to 0.038 | 0.073 to 0.083 | 21,727 to 22,692 | 24,107 | 0.147 to 0.183 |
-| `tn-interieur-mcp` | 8.96 to 9.28 | 10,136 to 10,140 | 0.038 to 0.045 | 0.089 to 0.102 | 21,128 to 22,303 | 20,170 | 0.124 to 0.148 |
-| `tn-openculture-mcp` | 16.22 to 17.49 | 15,660 to 15,696 | 0.038 to 0.044 | 0.064 to 0.123 | 20,992 to 22,104 | 61,502 | 0.313 to 0.433 |
-| `tn-opendata-mcp` | 22.88 to 22.93 | 16,216 to 16,228 | 0.038 to 0.048 | 0.081 to 0.085 | 20,874 to 22,571 | 96,136 | 0.584 to 0.602 |
-| `tn-transport-mcp` | 9.48 to 10.13 | 15,668 to 15,732 | 0.038 to 0.045 | 0.083 to 0.100 | 21,462 to 22,126 | 61,511 | 0.398 to 0.400 |
-| server-everything 1.0.0 (TypeScript) | 129.25 to 130.99 | 128,888 to 131,596 | 0.053 | 0.113 to 0.157 | 20,852 to 21,582 | 7,697 | 0.195 to 0.260 |
-| server-memory 1.0.0 (TypeScript) | 115.14 to 120.53 | 128,696 to 130,788 | 0.055 to 0.066 | 0.149 to 0.179 | 19,667 to 21,882 | 11,109 | 0.320 to 0.358 |
-| server-filesystem 1.0.0 (TypeScript) | 123.91 to 129.10 | 131,344 to 131,912 | 0.056 to 0.074 | 0.186 to 0.221 | 20,647 to 21,782 | 13,157 | 0.370 to 0.376 |
-| mcp-server-time 2026.12.18 (Python) | 512.84 to 526.40 | 72,968 to 73,144 | 0.505 to 0.568 | 0.643 to 0.922 | 1,552 to 1,860 | 4,105 | 0.667 to 0.705 |
+| `tn-agridata-mcp` | 7.34 to 7.47 | 15,604 | 0.037 | 0.053 to 0.054 | 24,719 to 24,945 | 75,633 | 0.431 to 0.440 |
+| `tn-datagovtn-mcp` | 13.71 to 13.91 | 15,152 to 15,212 | 0.037 | 0.055 to 0.058 | 24,554 to 24,752 | 51,255 | 0.252 to 0.302 |
+| `tn-environnement-mcp` | 6.64 to 6.77 | 9,868 to 9,872 | 0.037 | 0.054 to 0.065 | 24,779 to 24,782 | 12,316 | 0.089 to 0.090 |
+| `tn-ins-mcp` | 7.15 to 7.22 | 9,936 to 9,976 | 0.037 to 0.038 | 0.062 to 0.063 | 24,788 to 24,856 | 24,107 | 0.137 to 0.138 |
+| `tn-interieur-mcp` | 6.97 to 7.08 | 10,304 | 0.037 | 0.057 to 0.060 | 24,692 to 24,939 | 20,170 | 0.119 to 0.120 |
+| `tn-openculture-mcp` | 13.45 to 13.67 | 15,396 to 15,408 | 0.037 to 0.038 | 0.054 to 0.060 | 24,452 to 24,736 | 61,502 | 0.286 to 0.303 |
+| `tn-opendata-mcp` | 17.80 to 17.92 | 15,984 to 15,988 | 0.038 to 0.039 | 0.058 to 0.065 | 24,291 to 24,451 | 96,136 | 0.555 to 0.563 |
+| `tn-transport-mcp` | 7.16 to 7.25 | 15,348 to 15,408 | 0.038 | 0.055 to 0.059 | 24,520 to 24,581 | 61,511 | 0.344 to 0.365 |
+| server-everything 1.0.0 (TypeScript) | 107.85 to 109.44 | 128,948 to 129,208 | 0.051 to 0.052 | 0.091 to 0.096 | 23,130 to 23,531 | 7,697 | 0.184 to 0.188 |
+| server-memory 1.0.0 (TypeScript) | 100.22 to 102.01 | 128,832 to 129,720 | 0.051 to 0.052 | 0.091 to 0.100 | 23,017 to 23,369 | 11,109 | 0.284 to 0.287 |
+| server-filesystem 1.0.0 (TypeScript) | 106.89 to 108.48 | 129,024 to 130,632 | 0.051 to 0.052 | 0.098 to 0.103 | 23,450 to 23,453 | 13,157 | 0.339 to 0.342 |
+| mcp-server-time 2026.12.18 (Python) | 452.37 to 458.40 | 73,104 | 0.471 to 0.482 | 0.558 to 0.568 | 2,058 to 2,078 | 4,105 | 0.576 to 0.582 |
 
-- **Cold start.** 8.71 to 22.93 ms for the programs, 115.14 to 130.99 ms for the TypeScript
-  servers and 512.84 to 526.40 ms for the Python one.
-- **Resident memory after the loops.** 9,808 to 16,228 kB, 128,696 to 131,912 kB and
-  72,968 to 73,144 kB.
-- **`ping`.** The median was 0.037 to 0.048 ms for the programs, 0.053 to 0.074 ms for the
-  TypeScript servers and 0.505 to 0.568 ms for the Python one. In each run the slowest program
-  was at least 0.005 ms ahead of the fastest reference server. The p99 ranges
-  overlap: 0.064 to 0.123 ms against 0.113 to 0.221 ms. Back to back, the programs answered
-  20,840 to 23,484 pings per second and the TypeScript servers 19,667 to 21,882.
-- **`tools/list`.** 0.092 to 0.602 ms for answers of 12,316 to 96,136 bytes. The reference
-  servers took 0.195 to 0.705 ms for 4,105 to 13,157 bytes.
-- **`ping` against 1.2.0.** One run of the 1.2.0 archive, made at 15:35 UTC the same day, gave
-  0.038 to 0.045 ms. The difference is inside the spread between sessions: a TypeScript
-  reference server, the same program each time, moved by up to 0.025 ms. Version 1.2.1
-  adds one set insertion and removal per request and one counter per message written, and
-  watches its reader only once the input has ended.
-- **Memory against 1.2.0.** `tn-opendata-mcp` held 16,216 to 16,228 kB where the 1.2.0
-  archive held 15,348 kB. Its anonymous memory did not grow (5,464 to 5,476
-  against 5,596 kB). The rise is in pages of the program file
-  (10,748 against 9,748 kB). Seventy seconds after start-up
-  with no tool call made, a static build of the 1.2.1 code held 15,448 kB and the 1.2.0
-  program 15,132 kB. The other seven programs
-  held 9,808 to 15,852 kB against 8,904 to 14,720 kB.
+- **Cold start.** 6.64 to 17.92 ms for the programs, 100.22 to 109.44 ms for the TypeScript
+  servers and 452.37 to 458.40 ms for the Python one.
+- **Resident memory after the loops.** 9,868 to 15,988 kB, 128,832 to 130,632 kB and
+  73,104 kB.
+- **`ping`.** The median was 0.037 to 0.039 ms for the programs, 0.051 to 0.052 ms for the
+  TypeScript servers and 0.471 to 0.482 ms for the Python one. In each run the slowest program
+  was at least 0.013 ms ahead of the fastest reference server. The p99 ranges
+  overlap: 0.053 to 0.065 ms against 0.091 to 0.103 ms. Back to back, the programs answered
+  24,291 to 24,945 pings per second and the TypeScript servers 23,017 to 23,531.
+- **`tools/list`.** 0.089 to 0.563 ms for answers of 12,316 to 96,136 bytes. The reference
+  servers took 0.184 to 0.582 ms for 4,105 to 13,157 bytes.
+- **Against 1.2.1.** Two runs of the 1.2.1 archive, made at 17:06 UTC on 2026-12-22, gave
+  8.71 to 22.93 ms for a cold start, 9,808 to 16,228 kB of resident memory and
+  0.037 to 0.048 ms for `ping`. Version 1.3.0 adds nothing to the path of a `ping`: the
+  stdio rate limit is charged on tool calls only, and the cursor check runs on list requests.
+  Between sessions a TypeScript reference server, the same program each time, moved by up to
+  0.022 ms on `ping`. The `tools/list` answers have the size they had in 1.2.1, byte for byte.
+- **The stdio rate limit.** The harness sets `TN_MCP_STDIO_CALL_RPS` and
+  `TN_MCP_STDIO_CALL_BURST` out of the way, so no timed call is refused. With the defaults a
+  program serves 100 calls at once and 50 a second after that
+  ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md)).
+
+The same measure on the 1.2.1 archive is in this page's history:
+`git show 76596ce:docs/04-ops-reference/PERFORMANCE.md`.
 
 What these figures do not cover: macOS and Windows; another client or machine; a call that
-reads data. The runs started at load averages of 1.2 and 1.2.
+reads data. The runs started at load averages of 0.6 and 1.4.
 
 ## A tool call, cold and from the cache
 

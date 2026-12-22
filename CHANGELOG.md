@@ -10,6 +10,10 @@ number each one carried before.
 
 ## Unreleased
 
+### Changed
+
+- 2026-12-22: version 1.3.0 was built from commit `76596ce` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run, and `STANDARDS.md` and `PERFORMANCE.md` carry the results measured on the archive (#531).
+
 ## v1.3.0 — 2026-12-22
 
 Version 1.3.0 closes what the comparison with the specification's text left open on the servers' side. Every tool, argument and result is as in 1.2.1. What changes is how requests outside the tool surface are answered: a paging cursor, an `Origin` that is not allowed, the refusals that were plain text, `subscriptions/listen`, and a burst of tool calls over stdio.

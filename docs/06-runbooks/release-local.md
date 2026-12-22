@@ -23,7 +23,7 @@ verifies it is in [`RELEASE.md`](../04-ops-reference/RELEASE.md).
 - [Withdrawing a release](#withdrawing-a-release)
 - [How to read the run records](#how-to-read-the-run-records)
 - The dated runs, from [Dry runs on 2026-12-13](#dry-runs-on-2026-12-13) to
-  [The 1.2.1 run on 2026-12-22](#the-121-run-on-2026-12-22)
+  [The 1.3.0 run on 2026-12-22](#the-130-run-on-2026-12-22)
 
 ## What this route produces, and what it does not
 
@@ -303,7 +303,7 @@ Two things the run showed:
   0.7.0 a short notes file was written by hand for the page; the script now writes one itself
   (#394).
 - The run tagged and uploaded nothing. Publishing the tag and the page is the owner's step:
-  item OA-01 of [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-01-publish-versions-100-110-120-and-121-the-first-public-releases).
+  item OA-01 of [`OWNER-ACTIONS.md`](../01-program/OWNER-ACTIONS.md#oa-01-publish-versions-100-to-130-the-first-public-releases).
 
 ## The 0.8.0 run on 2026-12-19, run as 1.1.0
 
@@ -575,7 +575,7 @@ What the run showed:
 - After the build, the official conformance suite and the MCP Inspector ran against the eight
   x86_64 programs of the archive, with the test fixture built from the same commit: 1,575
   checks, none failed or warned outside the baseline, and no schema error. The record page
-  now holds the run against 1.2.1; this run is in its history:
+  holds a later run; this run is in its history:
   `git show 3adf3fd:docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md`.
 - The official Python and TypeScript SDK clients ran against the same programs: 1,368 checks
   passed, none failed and 160 did not apply
@@ -609,15 +609,17 @@ What the run showed:
   This is the first release run of that check (#518).
 - After the build, the official conformance suite and the MCP Inspector ran against the eight
   x86_64 programs of the archive, with the test fixture built from the same commit: 1,575
-  checks, none failed or warned outside the baseline, and no schema error
-  ([record](../07-reference/OFFICIAL-CONFORMANCE-RUN.md)).
+  checks, none failed or warned outside the baseline, and no schema error. The record page
+  holds a later run; this run is in its history:
+  `git show 76596ce:docs/07-reference/OFFICIAL-CONFORMANCE-RUN.md`.
 - The official Python and TypeScript SDK clients ran against the same programs: 1,368 checks
   passed, none failed and 160 did not apply, in 34 s
   ([record](../07-reference/SECOND-CLIENT-RUN.md#run-of-2026-12-22-version-121)).
 - The same programs were measured twice beside the reference servers. Every program started
   faster than every reference server, held less memory and had a lower median `ping`
-  ([figures](../04-ops-reference/PERFORMANCE.md#the-same-measure-on-121)). These runs are
-  lines 1 to 5 of [the bar](../04-ops-reference/STANDARDS.md#the-bar).
+  (the figures are in that page's history:
+  `git show 76596ce:docs/04-ops-reference/PERFORMANCE.md`). These runs were lines 1 to 5 of
+  [the bar](../04-ops-reference/STANDARDS.md#the-bar).
 - With no route, the archive's `tn-opendata-mcp` answered a first `search` in 2.99 s and a
   second in 0.00 s. Given a reader that starts 7 seconds after the input ended, it delivered
   its whole answer over pipes and over sockets (#520).
@@ -625,4 +627,45 @@ What the run showed:
 - The run tagged and uploaded nothing. Its files went to the owner with a `RELEASE-GUIDE.md`
   that covers versions 1.0.0, 1.1.0, 1.2.0 and 1.2.1 and replaces the guides sent before it.
   Publishing them is item OA-01 of the
+  [owner page](../01-program/OWNER-ACTIONS.md).
+
+## The 1.3.0 run on 2026-12-22
+
+Run on the same machine and in the same way, with no rehearsal flag, at commit `76596ce`, the
+commit that merged version 1.3.0.
+
+| Run | Targets | Result |
+| --- | --- | --- |
+| `release-local.sh 1.3.0 <dir>` | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | The gate passed on the commit: 24 of 24 steps. Both archives were built: x86_64 (54,312,282 bytes) and ARM (49,861,197 bytes). All eight binaries of each archive started with no network, answered `initialize` and `tools/list` and exited; the ARM ones ran under `qemu-aarch64-static`. Four bundles for Linux x86_64 were packed and checked. `SHA256SUMS` verified. The manifest says `releasable: yes`. |
+
+What the run showed:
+
+- `release-notes.md` is the whole changelog section of the version, 5,004 bytes.
+- The manifest says `tool contract: compared with the previous release; every change has its
+  changelog entry`. The release compared with is 1.2.1.
+- The manifest reads `one call with no network (tn-opendata-mcp, at most 8 s):
+  x86_64-unknown-linux-musl: answered in 3 s; aarch64-unknown-linux-musl: answered in 3 s`.
+- After the build, the official conformance suite and the MCP Inspector ran against the eight
+  x86_64 programs of the archive, with the test fixture built from the same commit: 1,575
+  checks, none failed or warned outside the baseline, and no schema error
+  ([record](../07-reference/OFFICIAL-CONFORMANCE-RUN.md)). Each program passed three
+  subscription checks that the run against 1.2.1 skipped (#532).
+- The official Python and TypeScript SDK clients ran against the same programs: 1,368 checks
+  passed, none failed and 160 did not apply, in 31 s
+  ([record](../07-reference/SECOND-CLIENT-RUN.md#run-of-2026-12-22-version-130)).
+- The same programs were measured twice beside the reference servers. Every program started
+  faster than every reference server, held less memory and had a lower median `ping`
+  ([figures](../04-ops-reference/PERFORMANCE.md#the-same-measure-on-130)). These runs are
+  lines 1 to 5 of [the bar](../04-ops-reference/STANDARDS.md#the-bar).
+- The archive's `tn-opendata-mcp` was then asked for what 1.3.0 changes. Over stdio it refused
+  a paging cursor with `-32602`, and acknowledged `subscriptions/listen` with an empty filter
+  and closed it with a final result. With the default rate limit it served 102 of 300 calls
+  made one after another in 2.6 s, refused the rest with `budget_exceeded`, and served 51 of 80
+  after a rest of one second. Over HTTP it answered 403 to an `Origin` that is not allowed,
+  with a valid token and with none, and wrote the refusals for a wrong `Accept` and a wrong
+  `Content-Type` as JSON-RPC errors (#527 to #530, #532).
+- The ARM programs started under qemu. They were not run on ARM hardware.
+- The run tagged and uploaded nothing. Its files went to the owner with a `RELEASE-GUIDE.md`
+  that covers versions 1.0.0, 1.1.0, 1.2.0, 1.2.1 and 1.3.0 and replaces the guides sent
+  before it. Publishing them is item OA-01 of the
   [owner page](../01-program/OWNER-ACTIONS.md).

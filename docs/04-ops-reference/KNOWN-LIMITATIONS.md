@@ -978,7 +978,7 @@ field that may be absent. Such a field is declared with a type list, for example
 providers accept a narrower dialect. The schemas keep the spelling: `anyOf` says the same in
 more bytes, and dropping `null` would declare a field as always present when it is not. No
 client run so far has refused a schema
-([OFFICIAL-CONFORMANCE-RUN.md](../07-reference/OFFICIAL-CONFORMANCE-RUN.md#recorded-run-version-121)).
+([OFFICIAL-CONFORMANCE-RUN.md](../07-reference/OFFICIAL-CONFORMANCE-RUN.md#recorded-run-version-130)).
 
 ### The official conformance run is a pre-release step
 

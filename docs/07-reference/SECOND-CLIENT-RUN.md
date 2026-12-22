@@ -3,8 +3,8 @@
 Clients built on other SDKs than the servers' are run against the built programs, with no
 network. On 2026-12-21 the official Python SDK client and the official TypeScript client made
 1,368 checks against all eight programs, over stdio and Streamable HTTP, and none failed. The
-run was repeated on 2026-12-22 against versions 1.2.0 and 1.2.1, with the same result each
-time.
+run was repeated on 2026-12-22 against versions 1.2.0, 1.2.1 and 1.3.0, with the same result
+each time.
 Every client in the conformance suites is `rmcp`, the SDK the servers are built on, so a
 defect both halves share cannot show there. These runs are where it would show.
 
@@ -19,6 +19,7 @@ in [`COMPATIBILITY.md`](../01-program/COMPATIBILITY.md#clients), which needs a r
 - [What the runs of 2026-12-21 found](#what-the-runs-of-2026-12-21-found)
 - [Run of 2026-12-22, version 1.2.0](#run-of-2026-12-22-version-120)
 - [Run of 2026-12-22, version 1.2.1](#run-of-2026-12-22-version-121)
+- [Run of 2026-12-22, version 1.3.0](#run-of-2026-12-22-version-130)
 - [The earlier TypeScript SDK, one program](#the-earlier-typescript-sdk-one-program)
 - [Recorded run, 2026-12-19](#recorded-run-2026-12-19)
 - [What the run of 2026-12-19 found](#what-the-run-of-2026-12-19-found)
@@ -145,6 +146,16 @@ above. Exit status 0 after 34 s.
 The 64 timed `search` calls took between 0.9 ms and 3.0 s, 3.0 ms at the median.
 Against the static programs of 1.2.0 they took up to 13.1 s, 9.1 s at the median: from 1.2.1 a
 static program with no route to a name server refuses the lookup at once (#518).
+
+## Run of 2026-12-22, version 1.3.0
+
+The same command, against the static programs of the 1.3.0 release archive: 1,368 checks
+passed, none failed and 160 were skipped, with the same count in every row of the table
+above. Exit status 0 after 31 s.
+
+The 64 timed `search` calls took between 0.6 ms and 3.2 s, 1.9 ms at the median.
+The clients set the stdio call limit of 1.3.0 out of the way, so that none of their calls is
+refused for its rate (#530).
 
 ## The earlier TypeScript SDK, one program
 
