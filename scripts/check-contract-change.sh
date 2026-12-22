@@ -11,7 +11,8 @@
 # eight binaries and every `instructions` string) at the last release with the record now, and
 # requires a `### Breaking` or `### Deprecated` entry in the changelog for each removed tool,
 # removed or retyped argument or output field, newly required argument and newly deprecated
-# tool. The convention and the entry format are in docs/01-program/COMPATIBILITY.md
+# tool. An argument whose type only gains `null` is listed and needs no entry: every call that
+# was valid still is. The convention and the entry format are in docs/01-program/COMPATIBILITY.md
 # (§ Deprecation convention); the comparison is `contract-diff`
 # (tests/conformance/src/contract.rs), driven by tests/conformance/tests/contract_change.rs.
 #
@@ -62,6 +63,7 @@ skipped() {
 
 cd "$ROOT" || die "cannot enter $ROOT"
 CHANGELOG="$ROOT/CHANGELOG.md"
+HISTORY="$ROOT/tests/conformance/golden/release-history.txt"
 [ -f "$CHANGELOG" ] || die "no CHANGELOG.md in $ROOT"
 
 # The released versions, newest first, from the headings.
@@ -75,9 +77,16 @@ if [ -n "$RELEASE" ]; then
   [ -n "$BASELINE" ] || skipped "v$RELEASE is the first release in CHANGELOG.md; there is nothing before it"
 else
   BASELINE="$(printf '%s\n' "$VERSIONS" | head -n 1)"
+  # The newest heading can be a version that is cut and not built yet: the release history
+  # lists it as pending. Its contract is the working tree, so the comparison is with the
+  # release before it, as `--release` would make it.
+  if [ -f "$HISTORY" ] && [ -n "$(awk -v v="$BASELINE" '!/^#/ && $1 == v && $4 == "pending"' "$HISTORY")" ]; then
+    PENDING="$BASELINE"
+    BASELINE="$(printf '%s\n' "$VERSIONS" | sed -n 2p)"
+    [ -n "$BASELINE" ] || skipped "v$PENDING is not built yet and is the first release in CHANGELOG.md; there is nothing before it"
+  fi
 fi
 
-HISTORY="$ROOT/tests/conformance/golden/release-history.txt"
 COMMIT=""
 if git rev-parse -q --verify "refs/tags/v$BASELINE^{commit}" >/dev/null 2>&1; then
   COMMIT="$(git rev-parse "refs/tags/v$BASELINE^{commit}")"
@@ -93,8 +102,19 @@ if [ -z "$COMMIT" ] && [ -f "$HISTORY" ]; then
 fi
 if [ -z "$COMMIT" ]; then
   BASELINE_RE="$(printf '%s' "$BASELINE" | sed 's/\./\\./g')"
-  COMMIT="$(git log --format='%H %s' 2>/dev/null |
-    grep -E -m 1 "^[0-9a-f]+ (Cut version|Version) $BASELINE_RE([ :]|\$)" | cut -d ' ' -f 1 || true)"
+  # A commit the table lists under another version carried this number before the
+  # renumbering. Its subject matches, and it is not this release.
+  FORMERLY=""
+  if [ -f "$HISTORY" ]; then
+    FORMERLY="$(awk -v v="$BASELINE" '!/^#/ && $2 == v && $1 != v { print $4 }' "$HISTORY")"
+  fi
+  while read -r CANDIDATE _; do
+    [ -n "$CANDIDATE" ] || continue
+    if [ -n "$FORMERLY" ] && grep -qx "$CANDIDATE" <<<"$FORMERLY"; then continue; fi
+    COMMIT="$CANDIDATE"
+    break
+  done <<<"$(git log --format='%H %s' 2>/dev/null |
+    grep -E "^[0-9a-f]+ (Cut version|Version) $BASELINE_RE([ :]|\$)" || true)"
 fi
 [ -n "$COMMIT" ] || skipped "no tag v$BASELINE, no commit listed for it in release-history.txt that this clone holds, and no commit whose subject starts 'Cut version $BASELINE' or 'Version $BASELINE'"
 

@@ -28,7 +28,9 @@ The server checks each answer against the request and adds a caveat instead of f
 After `GetData`, every observation is compared with the selection that was sent. The
 coordinate of each constrained dimension (indicator, region, `filters`) must be one of the
 keys requested, and a period that reads as `yyyy` or `m.yyyy` must lie inside the requested
-years. A mismatch adds a `partial_coverage` caveat that names the dimension and the keys, or
+years. With `frequency: quarterly` no window is sent: the server applies the years itself,
+leaves out the quarters outside them or without a readable year, and reports no period
+mismatch. A mismatch adds a `partial_coverage` caveat that names the dimension and the keys, or
 the periods, and says how many observations are affected. The observations are returned as
 sent. A caveat is chosen over a refusal because the portal's behaviour on a known dimension
 is unmeasured: a cube that expands a dimension by design would otherwise be refused.

@@ -157,7 +157,8 @@ async fn the_catalogue_tools_make_the_requests_the_table_states() {
         .search_ins_indicators(Parameters(SearchArgs {
             cube: None,
             dimension: None,
-            query: "population".to_owned(),
+            query: Some("population".to_owned()),
+            parent: None,
             limit: None,
         }))
         .await
@@ -253,6 +254,8 @@ async fn an_observation_call_reads_each_dimension_of_the_widest_cube_once() {
             to_year: None,
             limit: None,
             offset: None,
+            frequency: None,
+            availability_only: None,
         }))
         .await;
     let asked = seen.lock().unwrap().clone();
@@ -292,6 +295,8 @@ async fn twenty_indicators_are_one_data_request_and_a_twenty_first_is_refused_be
         to_year: Some("2014".to_owned()),
         limit: None,
         offset: None,
+        frequency: None,
+        availability_only: None,
     };
     let refused = server
         .get_ins_observations(Parameters(many(MAX_INDICATORS + 1)))

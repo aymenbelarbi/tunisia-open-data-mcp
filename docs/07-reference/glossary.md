@@ -51,6 +51,7 @@ schema. The same word can appear under two fields: `refused` is a `reachability`
 | `timed_out` | `status` | A source ran out of time. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `refused` | `status` | A source refused the request. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `annual` | `frequency` | An INS series with one value per year. | `docs/07-reference/value-conventions.md` | this project | 2026-12-19 |
+| `quarterly` | `frequency` | An INS series with one value per quarter. The portal form it is read from was not observed by this project. | `docs/07-reference/value-conventions.md` | this project | 2026-12-22 |
 | `monthly` | `frequency` | An INS series with one value per month. | `docs/07-reference/value-conventions.md` | this project | 2026-12-19 |
 | `measured` | `kind` | A DataStore coverage figure that was counted, with its date. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |
 | `unsampled` | `kind` | A DataStore coverage figure that was never measured; no figure is guessed. | `docs/04-ops-reference/TOOL-REFERENCE.md` | this project | 2026-12-19 |

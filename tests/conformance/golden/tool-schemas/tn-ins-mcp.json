@@ -54,6 +54,24 @@
             "availability": {
               "type": "string"
             },
+            "declared_period": {
+              "properties": {
+                "finish_year": {
+                  "type": "integer"
+                },
+                "start_year": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "start_year",
+                "finish_year"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
             "description": {
               "type": [
                 "string",
@@ -494,11 +512,18 @@
       "readOnlyHint": true,
       "title": "Get INS observations"
     },
-    "description": "Fetch observation values for one or more INS indicators, optionally narrowed to a region and a range of years. Get the indicator key from search_ins_indicators first. An empty result is never ambiguous: it reports either that data exists outside the years requested — naming the years that do exist — or that the selection has no data at all. When several indicators are asked for and some return no series, each is named in `source_status` (`no_data`, `source_absent`) and in a caveat. Whole years only; a monthly cube returns every month of them. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Fetch values for one or more INS indicators, by region and years; get keys from search_ins_indicators first. An empty result names the other years with data, or says the selection has none. An indicator with no series is named in `source_status` (`no_data`, `source_absent`) and a caveat. Whole years only. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "availability_only": {
+          "description": "Return only `outcome` and `available_years` (`GetDataBorders`), no values;\n`frequency`, `limit` and `offset` are ignored.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "cube": {
           "description": "Cube id. Defaults to `C_NSO`, the main socio-economic cube.",
           "maxLength": 256,
@@ -516,10 +541,24 @@
               "boolean"
             ]
           },
-          "description": "Any other dimension of the cube, as `dimension id` to `element key`.\n\nCall `describe_ins_cube` for the ids and what each is for, then\n`search_ins_indicators` with that `dimension` for its element keys.\n\n**Omitting one does not mean \"the total\".** The portal answers with every\ncombination of the elements you did not constrain, so a cube stratified by sex and\nage band returns one figure per (sex, age) pair per period rather than one figure\nper period. Measured on `OBJ6943049`, *Projection de la population*, on 2026-08-20: one\nindicator, no other filters, **9,774 observations across 31 years — 54 per year**. The result\nsays so in a caveat when it happens, and this is how to stop it happening.",
+          "description": "Any other dimension of the cube, as `dimension id` to `element key`: ids from\n`describe_ins_cube`, keys from `search_ins_indicators` with that `dimension`.\n\nOmitting one does not mean \"the total\": the portal answers every combination of what\nyou did not constrain. On 2026-08-20 one indicator on `OBJ6943049` with no other\nfilter gave 9,774 observations across 31 years, 54 per year. A caveat says when this\nhappens.",
           "maxProperties": 16,
           "type": [
             "object",
+            "null"
+          ]
+        },
+        "frequency": {
+          "description": "Keep one grain; this server filters what INS returns. `quarterly` with years is sent\nwithout a period and the years are applied here.",
+          "enum": [
+            "annual",
+            "quarterly",
+            "monthly",
+            null
+          ],
+          "maxLength": 256,
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -561,7 +600,7 @@
           ]
         },
         "region": {
-          "description": "Region element key, from `search_ins_indicators` on the region dimension.\n\n**Omitting this does not reliably mean \"the national total\".** It sends no region\nconstraint, and what the portal does with that is per-cube. Measured 2026-08-20:\non `C_NSO` the answer comes back with `RDS_DICT_REGIONS_NSO: \"0\"` — Tunisie, the\nnational total, exactly as the old wording here promised. On `OBJ6943049` the same\nomission returned **all 31 regions** on 2026-08-20. This said \"Omit for the national total\"\nflatly, and for the second cube that was a wrong instruction, not an imprecise\none.\n\nWhen a region expands, it appears in `stratified_by` and the result carries a\ncaveat. Name a key here to be certain.",
+          "description": "Region element key, from `search_ins_indicators` on the region dimension.\n\nOmitting it does not always mean the national total: on 2026-08-20 `C_NSO` answered\nwith region \"0\" (Tunisie) and `OBJ6943049` with all 31 regions. An expanded region is\nnamed in `stratified_by` and a caveat. Name a key to be certain.",
           "maxLength": 256,
           "type": [
             "string",
@@ -611,6 +650,24 @@
         },
         "data": {
           "properties": {
+            "available_years": {
+              "properties": {
+                "first_year": {
+                  "type": "integer"
+                },
+                "last_year": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "first_year",
+                "last_year"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
             "count": {
               "minimum": 0,
               "type": "integer"
@@ -635,6 +692,12 @@
                 "object",
                 "null"
               ]
+            },
+            "frequencies": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "indicator_dimension": {
               "type": "string"
@@ -720,6 +783,10 @@
                       },
                       {
                         "const": "monthly",
+                        "type": "string"
+                      },
+                      {
+                        "const": "quarterly",
                         "type": "string"
                       },
                       {
@@ -1130,6 +1197,24 @@
             "cubes": {
               "items": {
                 "properties": {
+                  "declared_period": {
+                    "properties": {
+                      "finish_year": {
+                        "type": "integer"
+                      },
+                      "start_year": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "start_year",
+                      "finish_year"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
                   "description": {
                     "type": [
                       "string",
@@ -1356,7 +1441,7 @@
       "readOnlyHint": true,
       "title": "Search INS statistics"
     },
-    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `search_ins_indicators` to find a specific measure and `get_ins_observations` to read values. Searches Tunisia's national statistics cubes by name. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Use this one-argument search only if your client can call just `search` and `fetch`; otherwise use `search_ins_indicators` to find a specific measure and `get_ins_observations` to read values. Searches Tunisia's national statistics cubes by name, id and description. Returns documents with ids that `fetch` reads. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1606,7 +1691,7 @@
       "readOnlyHint": true,
       "title": "Search INS indicators"
     },
-    "description": "Search an INS cube's indicator dictionary by name, ignoring accents. Each hit has its numeric key and full path, which tells repeated names apart. `measurable: false` marks an indicator heading with no numbers; every key of another dimension, such as a region, is selectable. `unit` and attribution apply to indicators. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
+    "description": "Search an INS cube's indicator dictionary, ignoring accents, or list an element's children with `parent`. Each hit has its numeric key and full path. `measurable: false` marks a heading with no numbers. `unit` and attribution apply to indicators. Answers carry `terms`: producer, licence as the source publishes it (or `stated: false`), register id and `source_updated_at`. These state what the source says, not what is permitted.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -1637,15 +1722,23 @@
             "null"
           ]
         },
-        "query": {
-          "description": "What to look for, in French: indicator names are French, so translate an English\nquery first (`chômage`, not `unemployment`). Accents are ignored, so `irriguee`\nmatches `irriguée`.",
+        "parent": {
+          "description": "An element `key` or `root`: list its children, or with `query` search below it.",
           "maxLength": 256,
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "query": {
+          "description": "French words (`chômage`, not `unemployment`); accents are ignored. Give `query`,\n`parent` or both.",
+          "maxLength": 256,
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
-      "required": [
-        "query"
-      ],
       "type": "object"
     },
     "name": "search_ins_indicators",
@@ -1689,8 +1782,21 @@
             "matches": {
               "items": {
                 "properties": {
+                  "aggregate": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
                   "attribution": {
                     "type": "string"
+                  },
+                  "children": {
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
                   },
                   "ins_code": {
                     "type": [

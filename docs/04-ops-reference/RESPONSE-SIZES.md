@@ -56,12 +56,12 @@ diff to review.
 | ckan | `list_themes` | recorded answer | 2696 | 1256 | 1256 | 719 | 356 | 34 | 105 | 0 |
 | ckan | `search` | recorded answer | 3480 | 1655 | 1655 | 0 | 0 | 215 | 0 | 1400 |
 | ckan | `list_portals` | recorded answer | 2422 | 1130 | 1130 | 900 | 211 | 0 | 0 | 0 |
-| ins | `list_ins_cubes` | recorded answer | 31036 | 14737 | 14737 | 14030 | 338 | 94 | 233 | 0 |
-| ins | `describe_ins_cube` | recorded answer | 2832 | 1312 | 1312 | 605 | 338 | 94 | 233 | 0 |
+| ins | `list_ins_cubes` | recorded answer | 40396 | 19183 | 19183 | 18476 | 338 | 94 | 233 | 0 |
+| ins | `describe_ins_cube` | recorded answer | 2952 | 1369 | 1369 | 662 | 338 | 94 | 233 | 0 |
 | ins | `search_ins_indicators` | recorded answer | 3764 | 1794 | 1794 | 106 | 338 | 599 | 709 | 0 |
-| ins | `get_ins_observations` | limit 1 | 4312 | 2002 | 2002 | 679 | 337 | 140 | 297 | 490 |
-| ins | `get_ins_observations` | limit 5 | 5088 | 2362 | 2362 | 1039 | 337 | 140 | 297 | 490 |
-| ins | `get_ins_observations` | limit 15 | 6768 | 3138 | 3138 | 1925 | 337 | 94 | 233 | 490 |
+| ins | `get_ins_observations` | limit 1 | 4366 | 2027 | 2027 | 704 | 337 | 140 | 297 | 490 |
+| ins | `get_ins_observations` | limit 5 | 5142 | 2387 | 2387 | 1064 | 337 | 140 | 297 | 490 |
+| ins | `get_ins_observations` | limit 15 | 6822 | 3163 | 3163 | 1950 | 337 | 94 | 233 | 490 |
 | ins | `search` | recorded answer | 11478 | 5425 | 5425 | 0 | 0 | 0 | 0 | 5413 |
 | environment | `list_environment_inventories` | recorded answer | 4510 | 2125 | 2125 | 1518 | 426 | 34 | 105 | 0 |
 | environment | `read_environment_inventory` | limit 1 | 4006 | 1882 | 1882 | 1212 | 426 | 34 | 105 | 46 |

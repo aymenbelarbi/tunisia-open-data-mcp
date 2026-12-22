@@ -174,6 +174,8 @@ fn stratified_args(
     tn_ins_client::ObservationArgs {
         limit: None,
         offset: None,
+        frequency: None,
+        availability_only: None,
         cube: Some(STRATIFIED_CUBE.to_owned()),
         indicators: vec![STRATIFIED_INDICATOR.to_owned()],
         region: None,

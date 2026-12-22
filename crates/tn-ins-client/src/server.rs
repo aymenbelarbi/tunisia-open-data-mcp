@@ -48,7 +48,8 @@ branches. Always read the `path` on a match — a bare name does not identify an
 alongside any figure; some indicators state no source and say so explicitly.
 3. get_ins_observations returns the actual figures. An empty result is never ambiguous: \
 it says either that the selection has data outside the years you asked for — with the \
-years that do exist — or that the selection does not exist at all.
+years that do exist — or that the selection does not exist at all. With `frequency`, an empty result can instead be `data` with a \
+caveat; read it. `availability_only` returns no figures, only the first and last year with data.
 4. Indicator and cube names are in French, and search matches words, not meanings: \
 translate an English query before searching, `chômage` rather than `unemployment`, \
 `superficie irriguée` rather than `irrigated area`.
@@ -69,6 +70,10 @@ pub struct CubeSummary {
     pub description: Option<String>,
     /// Dimension ids.
     pub dimensions: Vec<String>,
+    /// The first and last year the cube declares. The cube's claim, not a measurement: it
+    /// may run past the data. Absent unless the catalogue has both years.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub declared_period: Option<crate::catalogue::DeclaredPeriod>,
 }
 
 /// The catalogue listing.
@@ -92,6 +97,10 @@ pub struct CubeDetail {
     pub description: Option<String>,
     /// Dimensions, with what each is for.
     pub dimensions: Vec<DimensionSummary>,
+    /// The first and last year the cube declares. The cube's claim, not a measurement: it
+    /// may run past the data. Absent unless the catalogue has both years.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub declared_period: Option<crate::catalogue::DeclaredPeriod>,
     /// What can and cannot be done with this cube today.
     pub availability: String,
 }
@@ -129,6 +138,16 @@ pub struct IndicatorMatch {
     /// Whether selecting this key can return numbers. In the indicator dimension a heading
     /// is `false`; in any other dimension every key is a valid selection, so it is `true`.
     pub measurable: bool,
+    /// How many direct children the element has, 0 for a leaf. Pass its `key` as `parent`
+    /// to list them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub children: Option<usize>,
+    /// `true` when the portal gives the element a formula (`ISCALCULATED`), so its values
+    /// are computed from others and should not be added to them. `false` when that field
+    /// is empty, which does not show the element is no total. Absent when the portal sends
+    /// no such field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aggregate: Option<bool>,
     /// Attribution, as one line. The portal states a source for indicators only; a hit in
     /// any other dimension carries [`NO_ATTRIBUTION_OUTSIDE_INDICATORS`].
     pub attribution: String,
@@ -161,6 +180,8 @@ impl IndicatorMatch {
             // Both fields are required by the output schema since 0.7.0, so a hit outside
             // the indicator dimension states what is true of it instead of leaving them out.
             measurable: !indicator || m.measurable,
+            children: Some(m.children),
+            aggregate: m.calculated,
             attribution: if indicator {
                 clean.text(&m.attribution.describe())
             } else {
@@ -186,7 +207,8 @@ pub struct IndicatorSearch {
     pub dimension: String,
     /// Nodes in that dimension.
     pub dimension_size: usize,
-    /// How many nodes matched the query, before `limit` was applied.
+    /// How many nodes matched the query, before `limit` was applied; without a query, how
+    /// many direct children `parent` has.
     ///
     /// Equal to `matches.len()` unless the search was truncated, in which case
     /// `Caveat::Truncated` says so too. Reported as a number rather than only as a
@@ -224,11 +246,15 @@ pub struct SearchArgs {
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub dimension: Option<String>,
-    /// What to look for, in French: indicator names are French, so translate an English
-    /// query first (`chômage`, not `unemployment`). Accents are ignored, so `irriguee`
-    /// matches `irriguée`.
+    /// French words (`chômage`, not `unemployment`); accents are ignored. Give `query`,
+    /// `parent` or both.
+    #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
-    pub query: String,
+    pub query: Option<String>,
+    /// An element `key` or `root`: list its children, or with `query` search below it.
+    #[serde(default)]
+    #[schemars(transform = tn_mcp_common::limits::text)]
+    pub parent: Option<String>,
     /// How many hits to return, 1–50. Defaults to 10.
     #[serde(default)]
     #[schemars(transform = SEARCH_HITS.schema())]
@@ -250,30 +276,19 @@ pub struct ObservationArgs {
     pub indicators: Vec<String>,
     /// Region element key, from `search_ins_indicators` on the region dimension.
     ///
-    /// **Omitting this does not reliably mean "the national total".** It sends no region
-    /// constraint, and what the portal does with that is per-cube. Measured 2026-08-20:
-    /// on `C_NSO` the answer comes back with `RDS_DICT_REGIONS_NSO: "0"` — Tunisie, the
-    /// national total, exactly as the old wording here promised. On `OBJ6943049` the same
-    /// omission returned **all 31 regions** on 2026-08-20. This said "Omit for the national total"
-    /// flatly, and for the second cube that was a wrong instruction, not an imprecise
-    /// one.
-    ///
-    /// When a region expands, it appears in `stratified_by` and the result carries a
-    /// caveat. Name a key here to be certain.
+    /// Omitting it does not always mean the national total: on 2026-08-20 `C_NSO` answered
+    /// with region "0" (Tunisie) and `OBJ6943049` with all 31 regions. An expanded region is
+    /// named in `stratified_by` and a caveat. Name a key to be certain.
     #[serde(default)]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub region: Option<String>,
-    /// Any other dimension of the cube, as `dimension id` to `element key`.
+    /// Any other dimension of the cube, as `dimension id` to `element key`: ids from
+    /// `describe_ins_cube`, keys from `search_ins_indicators` with that `dimension`.
     ///
-    /// Call `describe_ins_cube` for the ids and what each is for, then
-    /// `search_ins_indicators` with that `dimension` for its element keys.
-    ///
-    /// **Omitting one does not mean "the total".** The portal answers with every
-    /// combination of the elements you did not constrain, so a cube stratified by sex and
-    /// age band returns one figure per (sex, age) pair per period rather than one figure
-    /// per period. Measured on `OBJ6943049`, *Projection de la population*, on 2026-08-20: one
-    /// indicator, no other filters, **9,774 observations across 31 years — 54 per year**. The result
-    /// says so in a caveat when it happens, and this is how to stop it happening.
+    /// Omitting one does not mean "the total": the portal answers every combination of what
+    /// you did not constrain. On 2026-08-20 one indicator on `OBJ6943049` with no other
+    /// filter gave 9,774 observations across 31 years, 54 per year. A caveat says when this
+    /// happens.
     #[serde(default, deserialize_with = "tn_mcp_common::filters::scalar_map")]
     #[schemars(transform = tn_mcp_common::filters::scalar_values)]
     pub filters: Option<std::collections::BTreeMap<String, String>>,
@@ -289,6 +304,12 @@ pub struct ObservationArgs {
     #[schemars(pattern(r"^\d{4}$"))]
     #[schemars(transform = tn_mcp_common::limits::text)]
     pub to_year: Option<String>,
+    /// Keep one grain; this server filters what INS returns. `quarterly` with years is sent
+    /// without a period and the years are applied here.
+    #[serde(default)]
+    #[schemars(extend("enum" = ["annual", "quarterly", "monthly", null]))]
+    #[schemars(transform = tn_mcp_common::limits::text)]
+    pub frequency: Option<String>,
     /// Values to return, counted across every series, 1–1000. Defaults to 500.
     #[serde(default)]
     #[schemars(transform = POINTS.schema())]
@@ -296,6 +317,19 @@ pub struct ObservationArgs {
     /// Values to skip: the `next_offset` a result gave.
     #[serde(default)]
     pub offset: Option<u32>,
+    /// Return only `outcome` and `available_years` (`GetDataBorders`), no values;
+    /// `frequency`, `limit` and `offset` are ignored.
+    #[serde(default)]
+    pub availability_only: Option<bool>,
+}
+
+/// The first and last year INS reports data for a selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct AvailableYears {
+    /// First year with data.
+    pub first_year: i64,
+    /// Last year with data.
+    pub last_year: i64,
 }
 
 /// The value window for `get_ins_observations`: 500 unasked, 1,000 at most.
@@ -371,11 +405,19 @@ pub(crate) const OBSERVATION_FIELD_CLASSES: &[(&str, tn_mcp_common::FieldClass)]
     ),
 ];
 
+/// [`OBSERVATION_FIELD_CLASSES`] for an answer that holds a quarter, whose `period` is
+/// written here as `yyyy-Qn` from the portal's `n.yyyy` (#504).
+pub(crate) const QUARTERLY_FIELD_CLASS: (&str, tn_mcp_common::FieldClass) = (
+    "series[].points[].period",
+    tn_mcp_common::FieldClass::Transformed,
+);
+
 /// The derived fields the INS tool declares, for the conformance inventory.
 #[must_use]
 pub fn derived_field_inventory() -> Vec<(&'static str, &'static str, tn_mcp_common::FieldClass)> {
     OBSERVATION_FIELD_CLASSES
         .iter()
+        .chain(std::iter::once(&QUARTERLY_FIELD_CLASS))
         .map(|(path, class)| ("get_ins_observations", *path, *class))
         .collect()
 }
@@ -396,8 +438,17 @@ pub struct ObservationResult {
     /// 1970–2050 while the data behind one of its indicators runs 2000–2014.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub declared_period: Option<crate::catalogue::DeclaredPeriod>,
-    /// How many values the portal returned, before the window was applied.
+    /// With `availability_only`: the years INS reports data for this selection, absent when
+    /// it reports none. Not every year between them need have a value.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub available_years: Option<AvailableYears>,
+    /// How many values the answer holds over all its pages: what INS returned, less what
+    /// `frequency` left out and, with `quarterly`, the years asked for.
     pub count: usize,
+    /// The grains of those values, over all pages: `annual`, `quarterly`, `monthly`, or
+    /// the portal's own tag for another.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub frequencies: Vec<String>,
     /// Offset for the next page of values, absent at the end.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next_offset: Option<u32>,
@@ -436,6 +487,7 @@ fn indicator_coverage(
     series: &crate::observations::Series,
     indicator_dimension: &str,
     requested: &[String],
+    one_grain: bool,
 ) -> (Vec<tn_mcp_common::SourceStatus>, Option<Caveat>) {
     use tn_mcp_common::{SourceState, SourceStatus};
 
@@ -482,8 +534,9 @@ fn indicator_coverage(
         detail: format!(
             "no series in this selection for {named}, which {} requested; the series \
              returned are the other indicators'. The key may be a grouping node, or have no \
-             data for this region, filters or years. Ask for it alone to find out which.",
-            if absent.len() == 1 { "was" } else { "were" }
+             data for this region, filters{} years. Ask for it alone to find out which.",
+            if absent.len() == 1 { "was" } else { "were" },
+            if one_grain { ", frequency or" } else { " or" }
         ),
     };
     (status, Some(caveat))
@@ -790,6 +843,7 @@ impl InsMcpServer {
                     .iter()
                     .map(|d| clean.identifier(&d.id))
                     .collect(),
+                declared_period: declared_years(c.declared_period),
             })
             .collect();
 
@@ -841,6 +895,7 @@ impl InsMcpServer {
             id: clean.identifier(&cube.id),
             name: clean.text(&cube.name),
             description: clean.optional(cube.description.as_deref()),
+            declared_period: declared_years(cube.declared_period),
             dimensions: cube
                 .dimensions
                 .iter()
@@ -879,16 +934,34 @@ impl InsMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Search an INS cube's indicator dictionary by name, ignoring accents. Each hit has \
-            its numeric key and full path, which tells repeated names apart. `measurable: false` \
-            marks an indicator heading with no numbers; every key of another dimension, such as \
-            a region, is selectable. `unit` and attribution apply to indicators."
+        description = "Search an INS cube's indicator dictionary, ignoring accents, or list an \
+            element's children with `parent`. Each hit has its numeric key and full path. \
+            `measurable: false` marks a heading with no numbers. `unit` and attribution \
+            apply to indicators."
     )]
     pub async fn search_ins_indicators(
         &self,
         Parameters(args): Parameters<SearchArgs>,
     ) -> Result<Json<ResultEnvelope<IndicatorSearch>>, ToolFailure> {
         let cube_id = args.cube.as_deref().unwrap_or("C_NSO");
+        let parent = args
+            .parent
+            .as_deref()
+            .map(str::trim)
+            .filter(|p| !p.is_empty());
+        if parent.is_none() && args.query.is_none() {
+            return Err(
+                ToolFailure::invalid_arguments("give `query`, `parent` or both").suggesting(
+                    "`query` searches by name; `parent` set to `root` lists the top level of the \
+                 dimension.",
+                ),
+            );
+        }
+        // With `parent`, a blank query is no query: the children are listed.
+        let query = args
+            .query
+            .as_deref()
+            .filter(|q| parent.is_none() || !q.trim().is_empty());
         let CatalogueRead {
             catalogue,
             age: stale_age,
@@ -948,7 +1021,22 @@ impl InsMcpServer {
         // Indicator names, their paths through the tree and the attribution
         // line are all free text out of the portal's dimension XML.
         let mut clean = Sanitiser::new(Budget::default());
-        let hits = elements.search(&args.query, limit);
+        let under = parent.filter(|p| *p != "root");
+        let hits = match query {
+            Some(query) => elements.search_under(under, query, limit),
+            None => elements.children_of(under, limit),
+        }
+        .ok_or_else(|| {
+            ToolFailure::new(
+                ToolErrorKind::NotFound,
+                format!(
+                    "no element `{}` in `{}`",
+                    Sanitiser::new(Budget::default()).identifier(under.unwrap_or_default()),
+                    Sanitiser::new(Budget::default()).identifier(&dimension_id)
+                ),
+            )
+            .suggesting("Pass a `key` from a hit, or `root` to list the top level.")
+        })?;
         let dropped = hits.dropped();
         let total_matched = hits.total_matched;
         // `measurable` and the attribution line describe indicators only (#262).
@@ -984,14 +1072,24 @@ impl InsMcpServer {
 
         if envelope.data.matches.is_empty() {
             let size = envelope.data.dimension_size;
-            envelope = envelope.with_caveat(Caveat::PartialCoverage {
-                detail: format!(
-                    "nothing in the {size} nodes of this dimension matched `{}`; the search \
-                   is substring-based, so try a shorter or more common term",
-                    args.query
+            let named = |key: &str| Sanitiser::new(Budget::default()).identifier(key);
+            let detail = match (query, under) {
+                (Some(query), None) => format!(
+                    "nothing in the {size} nodes of this dimension matched `{query}`; the \
+                     search is substring-based, so try a shorter or more common term"
                 ),
-            });
-            if let Some(hint) = tn_mcp_common::no_match_caveat(&args.query) {
+                (Some(query), Some(key)) => format!(
+                    "nothing below element `{}` matched `{query}`; the search is \
+                     substring-based, so try a shorter term or leave `parent` out",
+                    named(key)
+                ),
+                (None, Some(key)) => {
+                    format!("element `{}` has no children", named(key))
+                }
+                (None, None) => "this dimension has no top-level elements".to_owned(),
+            };
+            envelope = envelope.with_caveat(Caveat::PartialCoverage { detail });
+            if let Some(hint) = query.and_then(tn_mcp_common::no_match_caveat) {
                 envelope = envelope.with_caveat(hint);
             }
         } else if dropped.is_some() {
@@ -1018,12 +1116,10 @@ impl InsMcpServer {
             idempotent_hint = true,
             open_world_hint = true
         ),
-        description = "Fetch observation values for one or more INS indicators, optionally narrowed \
-            to a region and a range of years. Get the indicator key from search_ins_indicators \
-            first. An empty result is never ambiguous: it reports either that data exists outside \
-            the years requested — naming the years that do exist — or that the selection has no data \
-            at all. When several indicators are asked for and some return no series, each is named \
-            in `source_status` (`no_data`, `source_absent`) and in a caveat. Whole years only; a monthly cube returns every month of them."
+        description = "Fetch values for one or more INS indicators, by region and years; get \
+            keys from search_ins_indicators first. An empty result names the other years with \
+            data, or says the selection has none. An indicator with no series is named in \
+            `source_status` (`no_data`, `source_absent`) and a caveat. Whole years only."
     )]
     pub async fn get_ins_observations(
         &self,
@@ -1035,6 +1131,13 @@ impl InsMcpServer {
             year("from_year", args.from_year.as_deref())?,
             year("to_year", args.to_year.as_deref())?,
         );
+        if let (Some(from), Some(to)) = (from_year, to_year)
+            && from > to
+        {
+            return Err(backwards(from, to));
+        }
+        let wanted = grain(args.frequency.as_deref())?;
+        let quarterly = wanted == Some(crate::observations::Frequency::Quarterly);
         let CatalogueRead {
             catalogue,
             age: catalogue_age,
@@ -1146,6 +1249,31 @@ impl InsMcpServer {
             .validate_against(&available)
             .map_err(|error| checked_against(to_failure(error), recorded))?;
 
+        if args.availability_only == Some(true) {
+            let available = self.availability(&selection, recorded).await?;
+            return Self::availability_answer(
+                self.envelope(
+                    ObservationResult {
+                        cube: Sanitiser::default().identifier(&cube.id),
+                        indicator_dimension: Sanitiser::default().identifier(&indicator_dimension),
+                        outcome: range_outcome(available, from_year, to_year),
+                        declared_period: cube.declared_period,
+                        available_years: available,
+                        count: 0,
+                        frequencies: Vec::new(),
+                        next_offset: None,
+                        stratified_by: Vec::new(),
+                        source_status: Vec::new(),
+                        series: crate::observations::AttributedSeries::none(),
+                    },
+                    stale_age,
+                ),
+                recorded,
+                wanted.is_some(),
+                args.region.is_some() || args.filters.is_some(),
+            );
+        }
+
         // One bound alone is completed from the range INS *measures* for this selection —
         // one request — rather than from the cube's declared coverage, which is a claim and
         // can lag the data; completing from a lagging claim would cut off the newest years.
@@ -1156,7 +1284,7 @@ impl InsMcpServer {
                     self.client
                         .data_borders(&selection)
                         .await
-                        .map_err(to_failure)
+                        .map_err(|error| data_failure(error, recorded))
                 })
                 .await?;
             (!borders.is_empty()).then_some((borders.start, borders.finish))
@@ -1170,6 +1298,12 @@ impl InsMcpServer {
         let period = period_text
             .as_ref()
             .map(|(from, to)| (from.as_str(), to.as_str()));
+        // The windowed request sends the mask `Y|M`, which names no quarter. So quarters are
+        // asked with no `Period`, as a call without years already is, and the years are
+        // applied to the answer here. No RECON or REVERIFY entry records an answer with data
+        // to a `GetData` request without a `Period`; the one recorded answer is the
+        // `IncorrectRequest` of 2026-12-21, when every request was refused.
+        let sent_period = if quarterly { None } else { period };
 
         // Reject a window the cube cannot possibly cover, before spending a
         // request on a portal that is slow and fragile. Declared coverage is a
@@ -1207,17 +1341,24 @@ impl InsMcpServer {
         let series = self
             .after_catalogue(recorded, async {
                 self.client
-                    .data(&selection, period)
+                    .data(&selection, sent_period)
                     .await
-                    .map_err(to_failure)
+                    .map_err(|error| data_failure(error, recorded))
             })
             .await?;
+
+        // What INS returned, then the grain asked for out of it (#504).
+        let returned = series.len();
+        let returned_grains = series.frequencies();
+        let local_window = if quarterly { period_years } else { None };
+        let (series, kept) = keep_grain(series, wanted.as_ref(), local_window);
 
         // # Whether the answer stayed inside the request (#261)
         //
         // The portal drops a constraint it does not understand. Compared here, on the raw
         // series, so the ids are the portal's; cleaned where the caveat is written.
-        let mismatch = series.compare_with_request(&selection, period_years);
+        let sent_window = if quarterly { None } else { period_years };
+        let mismatch = series.compare_with_request(&selection, sent_window);
         let series_is_monthly = series
             .observations
             .iter()
@@ -1264,23 +1405,49 @@ impl InsMcpServer {
 
         // Which requested indicators produced no series, while others did. Taken from
         // the raw series, before it is consumed. No extra request is spent on it.
-        let (source_status, absent_caveat) =
-            indicator_coverage(&series, &indicator_dimension, &args.indicators);
+        let (source_status, absent_caveat) = indicator_coverage(
+            &series,
+            &indicator_dimension,
+            &args.indicators,
+            wanted.is_some(),
+        );
 
         // One extra request, and only when there is nothing to report. It buys
         // the difference between "widen your window" and "that indicator does
         // not exist", which the model cannot infer from an empty result.
-        let outcome = if series.is_empty() {
+        // The range INS reports when a quarterly request got no value inside it.
+        let mut unexplained = None;
+        let outcome = if returned == 0 {
             tn_mcp_common::progress::phase("asking INS which years the indicator covers");
             let borders = self
                 .after_catalogue(recorded, async {
                     self.client
                         .data_borders(&selection)
                         .await
-                        .map_err(to_failure)
+                        .map_err(|error| data_failure(error, recorded))
                 })
                 .await?;
-            series.interpret(&borders)
+            match series.interpret(&borders) {
+                // With quarters no window was sent, so an empty answer is not evidence
+                // about the years: only the range itself can be outside them.
+                crate::observations::Outcome::OutsideRange {
+                    available_from,
+                    available_to,
+                } if quarterly
+                    && local_window
+                        .is_none_or(|(from, to)| from <= available_to && to >= available_from) =>
+                {
+                    unexplained = Some((available_from, available_to));
+                    crate::observations::Outcome::Data
+                }
+                outcome => outcome,
+            }
+        } else if let (true, Some((first, last))) = (series.is_empty(), kept.years) {
+            // Values of the grain exist, all outside the years asked for.
+            crate::observations::Outcome::OutsideRange {
+                available_from: first,
+                available_to: last,
+            }
         } else {
             crate::observations::Outcome::Data
         };
@@ -1351,7 +1518,12 @@ impl InsMcpServer {
             }
         }
 
+        let holds_a_quarter = series
+            .observations
+            .iter()
+            .any(|o| o.period.frequency == crate::observations::Frequency::Quarterly);
         let count = series.len();
+        let frequencies = series.frequencies();
         // Period labels, dimension coordinates, raw values and every
         // attribution line, cleaned at the one boundary they all cross.
         let mut clean = Sanitiser::new(Budget::default());
@@ -1363,6 +1535,20 @@ impl InsMcpServer {
             &mut clean,
         )
         .map_err(to_failure)?;
+
+        let frequencies: Vec<String> = frequencies
+            .iter()
+            .map(|frequency| clean.text(frequency.word()))
+            .collect();
+        let grain_caveats = grain_caveats(
+            wanted.as_ref(),
+            &frequencies,
+            (returned, &returned_grains),
+            count,
+            local_window,
+            &kept,
+            &mut clean,
+        );
 
         let limit = POINTS.resolve_usize(args.limit);
         let offset = args.offset.unwrap_or(0) as usize;
@@ -1460,7 +1646,9 @@ impl InsMcpServer {
             indicator_dimension: clean.identifier(&indicator_dimension),
             outcome: outcome.clone(),
             declared_period: cube.declared_period,
+            available_years: None,
             count,
+            frequencies,
             next_offset,
             stratified_by,
             source_status,
@@ -1482,11 +1670,15 @@ impl InsMcpServer {
             .fold(tn_mcp_common::CacheAge::NOW, tn_mcp_common::CacheAge::older);
         // The series are assembled from `GetData` cells and the dictionary's attribution:
         // a reshaping this product does, so the result says it is derived (#179).
+        let mut field_classes = OBSERVATION_FIELD_CLASSES.to_vec();
+        if holds_a_quarter {
+            field_classes.push(QUARTERLY_FIELD_CLASS);
+        }
         let mut envelope = note_recorded(
             note_cleaning(
                 self.envelope(result, stale_age)
                     .derived()
-                    .with_field_classes(OBSERVATION_FIELD_CLASSES),
+                    .with_field_classes(&field_classes),
                 &clean,
             ),
             recorded,
@@ -1497,12 +1689,25 @@ impl InsMcpServer {
                 available_from,
                 available_to,
             } => {
-                envelope = envelope.with_caveat(Caveat::PartialCoverage {
-                    detail: format!(
+                let detail = if returned > 0 {
+                    format!(
+                        "this selection has quarterly values from {available_from} to \
+                         {available_to}, and none in the years requested"
+                    )
+                } else if period_years.is_none() {
+                    // No years were asked for, so nothing can be outside them: say what
+                    // INS did, and leave the range it reports.
+                    format!(
+                        "INS returned no value for this request, although it reports data \
+                         for this selection from {available_from} to {available_to}"
+                    )
+                } else {
+                    format!(
                         "this selection has data from {available_from} to {available_to}, \
-                       which does not overlap the years requested"
-                    ),
-                });
+                         which does not overlap the years requested"
+                    )
+                };
+                envelope = envelope.with_caveat(Caveat::PartialCoverage { detail });
             }
             crate::observations::Outcome::NoSuchSelection => {
                 // Names the whole selection, not the indicator. The old wording blamed
@@ -1511,19 +1716,22 @@ impl InsMcpServer {
                 // above, and whose region or `filters` key was the empty one. Sending a
                 // model to re-check the one part that is known good is worse than saying
                 // nothing.
-                let named = if args.region.is_some() || args.filters.is_some() {
-                    "this combination of indicator, region and filters has no data at any \
-                     period. Any one of them can be the empty part: a key that is a \
-                     grouping node rather than a measurable leaf returns nothing, and so \
-                     does a real key with no data for the others. Vary one at a time."
-                } else {
-                    "this indicator has no data at any period; the key may be a grouping \
-                     node rather than a measurable leaf"
-                };
-                envelope = envelope.with_caveat(Caveat::PartialCoverage {
-                    detail: named.to_owned(),
-                });
+                envelope = envelope.with_caveat(no_data_caveat(
+                    args.region.is_some() || args.filters.is_some(),
+                ));
             }
+        }
+        if let Some((from, to)) = unexplained {
+            envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                detail: format!(
+                    "INS returned no value for this request, sent without a period, although \
+                     it reports data for this selection from {from} to {to}. This answer does \
+                     not show whether quarters exist."
+                ),
+            });
+        }
+        for detail in grain_caveats {
+            envelope = envelope.with_caveat(Caveat::PartialCoverage { detail });
         }
         if let Some(caveat) = absent_caveat {
             envelope = envelope.with_caveat(caveat);
@@ -1553,6 +1761,74 @@ impl InsMcpServer {
 
     // ----------------------------------------- the deep-research two-tool door
 
+    // ---------------------------------------------------------------- availability
+
+    /// The years INS reports data for `selection`, `None` when it reports none. One
+    /// `GetDataBorders` request and nothing else.
+    async fn availability(
+        &self,
+        selection: &crate::observations::Selection,
+        recorded: Option<crate::recorded::Why>,
+    ) -> Result<Option<AvailableYears>, ToolFailure> {
+        tn_mcp_common::progress::phase("asking INS which years the selection covers");
+        let borders = self
+            .after_catalogue(recorded, async {
+                self.client
+                    .data_borders(selection)
+                    .await
+                    .map_err(|error| data_failure(error, recorded))
+            })
+            .await?;
+        // This project's rule for "no range": start and finish both 0.
+        Ok((!borders.is_empty()).then_some(AvailableYears {
+            first_year: borders.start,
+            last_year: borders.finish,
+        }))
+    }
+
+    /// The caveats of an `availability_only` answer.
+    fn availability_answer(
+        envelope: ResultEnvelope<ObservationResult>,
+        recorded: Option<crate::recorded::Why>,
+        frequency_given: bool,
+        narrowed: bool,
+    ) -> Result<Json<ResultEnvelope<ObservationResult>>, ToolFailure> {
+        let mut envelope = note_recorded(envelope, recorded).with_caveat(Caveat::PartialCoverage {
+            detail: "no values were read: `availability_only` asks INS for the first and last \
+                     year it has data for this selection. It does not say which years between \
+                     them have a value, or at what frequency. The range is for all the requested \
+                     keys together, and the keys are not checked against the dictionary."
+                .to_owned(),
+        });
+        if frequency_given {
+            envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                detail: "`frequency` was not applied: the range INS reports is for the \
+                         selection, not for one grain."
+                    .to_owned(),
+            });
+        }
+        match envelope.data.outcome {
+            crate::observations::Outcome::Data => {}
+            crate::observations::Outcome::OutsideRange {
+                available_from,
+                available_to,
+            } => {
+                envelope = envelope.with_caveat(Caveat::PartialCoverage {
+                    detail: format!(
+                        "this selection has data from {available_from} to {available_to}, \
+                         which does not overlap the years requested"
+                    ),
+                });
+            }
+            crate::observations::Outcome::NoSuchSelection => {
+                envelope = envelope.with_caveat(no_data_caveat(narrowed));
+            }
+        }
+        Ok(Json(envelope))
+    }
+
+    // ----------------------------------------- the deep-research two-tool door (search)
+
     /// Search the statistical cubes.
     ///
     /// Cubes only, deliberately. Searching the indicator dictionary would mean
@@ -1571,8 +1847,8 @@ impl InsMcpServer {
         ),
         description = "Use this one-argument search only if your client can call just `search` and \
             `fetch`; otherwise use `search_ins_indicators` to find a specific measure and \
-            `get_ins_observations` to read values. Searches Tunisia's national statistics cubes by name. Returns documents with \
-            ids that `fetch` reads."
+            `get_ins_observations` to read values. Searches Tunisia's national statistics cubes by name, id and description. Returns \
+            documents with ids that `fetch` reads."
     )]
     pub async fn search(
         &self,
@@ -1595,14 +1871,31 @@ impl InsMcpServer {
         );
         let mut clean = Sanitiser::new(Budget::preview());
 
-        let results = catalogue
+        // A cube whose name or id matches comes before one only its description matches;
+        // within each, the portal's order.
+        let mut described = Vec::new();
+        let mut named: Vec<_> = catalogue
             .cubes
             .iter()
-            .filter(|cube| {
-                needle.is_empty()
+            .filter(|&cube| {
+                let by_name = needle.is_empty()
                     || tn_mcp_common::fold(&cube.name).contains(&needle)
-                    || tn_mcp_common::fold(&cube.id).contains(&needle)
+                    || tn_mcp_common::fold(&cube.id).contains(&needle);
+                if !by_name
+                    && cube
+                        .description
+                        .as_deref()
+                        .is_some_and(|text| tn_mcp_common::fold(text).contains(&needle))
+                {
+                    described.push(cube);
+                }
+                by_name
             })
+            .collect();
+        named.append(&mut described);
+
+        let results = named
+            .into_iter()
             .filter_map(|cube| {
                 let id = tn_mcp_common::DocumentId::new(
                     PORTAL,
@@ -1944,6 +2237,26 @@ fn note_cleaning<T>(envelope: ResultEnvelope<T>, clean: &Sanitiser) -> ResultEnv
     }
 }
 
+/// What a data request refused with a status suggests, when the catalogue came from the
+/// portal (#504). INS sends a status and no reason, so this names what the caller can check
+/// and claims no cause.
+const REFUSED_DATA: &str = "INS gives no reason for this status, so it does not show which \
+    argument is wrong, or that one is. Check the indicator keys with `search_ins_indicators`, \
+    the region key and any `filters` keys with the same tool and that `dimension`, and the \
+    cube id with `list_ins_cubes`.";
+
+/// [`to_failure`] for `GetData` and `GetDataBorders`. With the recorded catalogue in use
+/// the failure is left as it is, for [`while_recorded`] to explain.
+fn data_failure(error: InsError, recorded: Option<crate::recorded::Why>) -> ToolFailure {
+    let refused = matches!(error, InsError::PortalStatus { .. });
+    let failure = to_failure(error);
+    if refused && recorded.is_none() {
+        failure.suggesting(REFUSED_DATA)
+    } else {
+        failure
+    }
+}
+
 /// Map a client error onto the tool taxonomy.
 fn to_failure(error: InsError) -> ToolFailure {
     // Already the answer the model should read: no slot, too slow, or a parser panic.
@@ -2123,6 +2436,173 @@ fn year(name: &str, value: Option<&str>) -> Result<Option<i64>, ToolFailure> {
     }
 }
 
+/// What an answer says when INS reports no data for the selection at any period.
+fn no_data_caveat(narrowed: bool) -> Caveat {
+    // Names the whole selection, not the indicator, when the caller narrowed it: the empty
+    // part may be the region or a filter.
+    let detail = if narrowed {
+        "this combination of indicator, region and filters has no data at any period. Any one \
+         of them can be the empty part: a key that is a grouping node rather than a \
+         measurable leaf returns nothing, and so does a real key with no data for the others. \
+         Vary one at a time."
+    } else {
+        "this indicator has no data at any period; the key may be a grouping node rather than \
+         a measurable leaf"
+    };
+    Caveat::PartialCoverage {
+        detail: detail.to_owned(),
+    }
+}
+
+/// The outcome of an availability question: no range, a range the years asked for miss, or
+/// a range.
+fn range_outcome(
+    available: Option<AvailableYears>,
+    from: Option<i64>,
+    to: Option<i64>,
+) -> crate::observations::Outcome {
+    use crate::observations::Outcome;
+
+    let Some(years) = available else {
+        return Outcome::NoSuchSelection;
+    };
+    if from.is_some_and(|from| from > years.last_year) || to.is_some_and(|to| to < years.first_year)
+    {
+        Outcome::OutsideRange {
+            available_from: years.first_year,
+            available_to: years.last_year,
+        }
+    } else {
+        Outcome::Data
+    }
+}
+
+/// The declared years to show. A year of `0` or less is not a year anyone claimed.
+fn declared_years(
+    declared: Option<crate::catalogue::DeclaredPeriod>,
+) -> Option<crate::catalogue::DeclaredPeriod> {
+    declared.filter(|d| d.start_year > 0 && d.finish_year > 0)
+}
+
+/// The `frequency` argument, `None` when absent or blank.
+fn grain(value: Option<&str>) -> Result<Option<crate::observations::Frequency>, ToolFailure> {
+    use crate::observations::Frequency;
+
+    match value.map(str::trim).filter(|v| !v.is_empty()) {
+        None => Ok(None),
+        Some("annual") => Ok(Some(Frequency::Annual)),
+        Some("quarterly") => Ok(Some(Frequency::Quarterly)),
+        Some("monthly") => Ok(Some(Frequency::Monthly)),
+        Some(other) => Err(ToolFailure::invalid_arguments(format!(
+            "`frequency` is `{}`; it must be `annual`, `quarterly` or `monthly`",
+            Sanitiser::new(Budget::default()).identifier(other)
+        ))
+        .suggesting("Pass one of the three, or leave `frequency` out to read every grain.")),
+    }
+}
+
+/// What the grain filter left out of one answer.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Kept {
+    /// The first and last year of the values of the grain, when years were applied here.
+    years: Option<(i64, i64)>,
+    /// Values of the grain whose label gives no year, left out because years were asked for.
+    undated: usize,
+}
+
+/// The observations of the `wanted` grain, inside `window` when this server has to apply it.
+/// With no grain asked, the series as INS sent it.
+fn keep_grain(
+    mut series: crate::observations::Series,
+    wanted: Option<&crate::observations::Frequency>,
+    window: Option<(i64, i64)>,
+) -> (crate::observations::Series, Kept) {
+    let mut kept = Kept::default();
+    let Some(wanted) = wanted else {
+        return (series, kept);
+    };
+    series
+        .observations
+        .retain(|o| o.period.frequency == *wanted);
+    if let Some((from, to)) = window {
+        series.observations.retain(|observation| {
+            let Some(year) =
+                crate::observations::label_year(&observation.period.label).map(i64::from)
+            else {
+                kept.undated += 1;
+                return false;
+            };
+            let (first, last) = kept.years.unwrap_or((year, year));
+            kept.years = Some((first.min(year), last.max(year)));
+            (from..=to).contains(&year)
+        });
+    }
+    (series, kept)
+}
+
+/// What an answer says about grains: several at once, a grain that none of the values has,
+/// and years applied here rather than by INS.
+fn grain_caveats(
+    wanted: Option<&crate::observations::Frequency>,
+    present: &[String],
+    (returned, returned_grains): (usize, &[crate::observations::Frequency]),
+    count: usize,
+    local_window: Option<(i64, i64)>,
+    kept: &Kept,
+    clean: &mut Sanitiser,
+) -> Vec<String> {
+    let mut named = |grains: &[crate::observations::Frequency]| {
+        grains
+            .iter()
+            .map(|frequency| clean.text(frequency.word()))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let mut said = Vec::new();
+    if present.len() > 1 {
+        said.push(format!(
+            "these values are of more than one grain: {}. Each series states its \
+             `frequency`; do not add or compare values of different grains. Pass `frequency` \
+             (`annual`, `quarterly` or `monthly`) to read one.",
+            present.join(", ")
+        ));
+    }
+    if let Some(wanted) = wanted
+        && returned > 0
+        && count == 0
+        && kept.years.is_none()
+        && kept.undated == 0
+    {
+        said.push(format!(
+            "INS returned {returned} values for this request and none is {}; their grains: {}. \
+             Leave `frequency` out to read them.",
+            wanted.word(),
+            named(returned_grains)
+        ));
+    }
+    if let Some((from, to)) = local_window {
+        let undated = if kept.undated > 0 {
+            format!(
+                " {} quarterly values carried a period that gives no year and were left out.",
+                kept.undated
+            )
+        } else {
+            String::new()
+        };
+        said.push(format!(
+            "the years {from} to {to} were applied by this server, not by INS: the request was \
+             sent without a period, because the frequency codes this server sends (`Y|M`) name \
+             no quarter.{undated}"
+        ));
+    }
+    said
+}
+
+/// The refusal of a window that runs backwards.
+fn backwards(from: i64, to: i64) -> ToolFailure {
+    ToolFailure::invalid_arguments(format!("`from_year` {from} is after `to_year` {to}"))
+}
+
 /// A year window, if any, and the sentence saying how it was completed, if it was.
 type YearWindow = (Option<(i64, i64)>, Option<String>);
 
@@ -2165,9 +2645,7 @@ fn window(
         .suggesting(format!("Pass `{missing}` as well, or neither."))
     };
     match (from, to, range) {
-        (Some(from), Some(to), _) if from > to => Err(ToolFailure::invalid_arguments(format!(
-            "`from_year` {from} is after `to_year` {to}"
-        ))),
+        (Some(from), Some(to), _) if from > to => Err(backwards(from, to)),
         (Some(from), Some(to), _) => Ok((Some((from, to)), None)),
         (Some(from), None, Some((_, finish))) => {
             let to = finish.max(from);
@@ -2268,6 +2746,7 @@ mod tests {
             &series_of(&["27523489"]),
             "RDS_DICT_INDICATORS_NSO",
             &asked(&["27523489", "99999"]),
+            false,
         );
 
         let empty = status.iter().find(|s| s.source == "99999").expect("named");
@@ -2295,6 +2774,7 @@ mod tests {
             &series_of(&["1", "2"]),
             "RDS_DICT_INDICATORS_NSO",
             &asked(&["1", "2", "2"]),
+            false,
         );
         assert!(status.is_empty() && caveat.is_none());
     }
@@ -2303,14 +2783,19 @@ mod tests {
     fn a_single_indicator_or_an_all_empty_answer_is_left_to_the_outcome() {
         // One indicator, or none with a series: the empty-result outcome already says it.
         for requested in [asked(&["9"]), asked(&["8", "9"])] {
-            let (status, caveat) =
-                indicator_coverage(&series_of(&["1"]), "RDS_DICT_INDICATORS_NSO", &requested);
+            let (status, caveat) = indicator_coverage(
+                &series_of(&["1"]),
+                "RDS_DICT_INDICATORS_NSO",
+                &requested,
+                false,
+            );
             assert!(status.is_empty() && caveat.is_none(), "{requested:?}");
         }
         let (status, caveat) = indicator_coverage(
             &series_of(&[]),
             "RDS_DICT_INDICATORS_NSO",
             &asked(&["8", "9"]),
+            false,
         );
         assert!(status.is_empty() && caveat.is_none());
     }

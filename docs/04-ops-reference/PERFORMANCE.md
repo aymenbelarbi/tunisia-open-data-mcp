@@ -46,7 +46,7 @@ release programs and the comparison with a reference server, which were measured
 | Load | shared on 2026-12-19: other builds were running on the same cores, so timings are noisy; minimum, median and maximum are given. Nothing else was running on 2026-12-21 |
 | Build | release profile (`lto = "thin"`, `codegen-units = 1`, `strip = true`) unless a row says debug |
 | Code | commit `468a586` plus the changes committed as `1ffc668` and `72135c2`; the release programs were built before `72135c2`, which does not touch start-up. The figures of 2026-12-21 are commit `cf71c32` |
-| Version | The figures of 2026-12-19 were measured on development code between versions 0.14.0 and 0.15.0, and those of 2026-12-21 on the code of version 0.17.0. Version 1.0.0 carries that code under a new name, version number and `User-Agent` ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)), and no figure was measured again on it |
+| Version | The figures of 2026-12-19 were measured on development code between versions 0.14.0 and 0.15.0, and those of 2026-12-21 on the code of version 0.17.0. Version 1.0.0 carries that code under a new name, version number and `User-Agent` ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)), and no figure was measured again on it. Version 1.1.0 changes the statistics server: the response sizes that changed with it are among the counts replaced later, below, and no timing was measured again on it |
 | Network | none: portals are sockets on `127.0.0.1` answering from files in the repository, and the release programs run in a network namespace of their own (`unshare -rn`) |
 | Runs | 21 per figure, unless a row says otherwise |
 
@@ -149,9 +149,8 @@ between sessions, and the first `tools/list` of a process pays for it (table abo
 
 ### What the comparison does not show
 
-- It is not a comparison with another server for CKAN portals. None was installed or measured
+- The reference has stub tools and does no portal work. It serves this project's own tool list
   ([OA-42](../01-program/OWNER-ACTIONS.md#oa-42-run-the-protocols-own-conformance-suite-or-allow-the-agent-to-install-it)).
-  The reference has stub tools and does no portal work.
 - It times no call that needs a portal. Both sides answer from memory. The sections below time
   tool calls on recorded portal answers, and a live portal adds its own latency.
 - The HTTP rates are capacity, measured with the program's rate limit lifted. As shipped,
@@ -225,7 +224,7 @@ framing. Requests and bytes are counted by the local portal. The full document, 
 included, is `tests/conformance/perf/baseline-2026-12-19-release.json`, and the table below is
 transcribed from it.
 
-Three later changes replaced counts in that file and in the debug baseline. Every time, CPU and
+Four later changes replaced counts in that file and in the debug baseline. Every time, CPU and
 memory figure is still the 2026-12-19 measurement.
 
 - On 2026-12-20, for #257, whose script labels and caveat add bytes: the six handshake
@@ -239,6 +238,9 @@ memory figure is still the 2026-12-19 measurement.
   formats left the output schemas, and the descriptions of the search tools gained their first
   sentence), and the `response_bytes` of `list_portals` rose by 84 (`checked_at_utc`), in both
   transports.
+- On 2026-12-22, for #504: the `response_bytes` of `list_ins_cubes` rose by 9,360 and of
+  `describe_ins_cube` by 120 (`declared_period`), and of `get_ins_observations` by 54
+  (`frequencies`), in both transports and in the workflow built from them.
 
 | Tool | Cold min / median / max ms | Repeat min / median / max ms | Requests cold / repeat | Bytes down, cold | Response bytes |
 |---|---|---|---|---|---|
@@ -246,10 +248,10 @@ memory figure is still the 2026-12-19 measurement.
 | `get_dataset_metadata` | 0.45 / 0.53 / 9.26 | 0.40 / 0.53 / 15.70 | 1 / 1 | 5,756 | 9,190 |
 | `list_themes` | 0.31 / 0.44 / 11.85 | 0.26 / 0.33 / 4.40 | 1 / 1 | 803 | 2,696 |
 | `list_portals` | 0.11 / 0.12 / 0.22 | 0.07 / 0.08 / 0.40 | 0 / 0 | 0 | 2,422 |
-| `list_ins_cubes` | 1.41 / 1.53 / 13.68 | 0.56 / 0.60 / 10.80 | 1 / 0 | 67,236 | 31,036 |
-| `describe_ins_cube` | 0.99 / 1.14 / 9.22 | 0.12 / 0.14 / 0.25 | 1 / 0 | 67,236 | 2,832 |
+| `list_ins_cubes` | 1.41 / 1.53 / 13.68 | 0.56 / 0.60 / 10.80 | 1 / 0 | 67,236 | 40,396 |
+| `describe_ins_cube` | 0.99 / 1.14 / 9.22 | 0.12 / 0.14 / 0.25 | 1 / 0 | 67,236 | 2,952 |
 | `search_ins_indicators` | 4.73 / 13.90 / 23.63 | 1.35 / 1.46 / 6.15 | 2 / 0 | 303,203 | 3,764 |
-| `get_ins_observations` | 7.89 / 16.54 / 26.88 | 0.71 / 3.12 / 11.46 | 5 / 1 | 472,783 | 6,768 |
+| `get_ins_observations` | 7.89 / 16.54 / 26.88 | 0.71 / 3.12 / 11.46 | 5 / 1 | 472,783 | 6,822 |
 | `list_environment_inventories` | 1.05 / 1.27 / 8.21 | 0.14 / 0.15 / 1.07 | 1 / 0 | 41,580 | 4,510 |
 | `read_environment_inventory` | 3.51 / 10.91 / 30.24 | 0.91 / 0.93 / 6.31 | 2 / 0 | 64,503 | 64,062 |
 | `search_interior_datasets` | 2.68 / 7.76 / 21.49 | 0.21 / 0.25 / 9.62 | 1 / 0 | 51,944 | 8,738 |

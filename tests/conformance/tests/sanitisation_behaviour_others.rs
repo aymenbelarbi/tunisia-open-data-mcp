@@ -753,6 +753,11 @@ async fn ins_sweep(every_optional: bool) {
             (_, "to_year") => Some(json!("2014")),
             (_, "limit") => Some(json!(5)),
             (_, "offset") => Some(json!(0)),
+            (_, "frequency") => Some(json!("annual")),
+            // `root` is the whole tree, so the search reads the poisoned elements; `true`
+            // here would skip `GetData`.
+            (_, "parent") => Some(json!("root")),
+            (_, "availability_only") => Some(json!(false)),
             _ => None,
         },
         vec![(

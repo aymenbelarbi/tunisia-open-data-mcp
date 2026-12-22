@@ -477,6 +477,22 @@ way can still use more memory than its size suggests. A file that does this is s
 the worker's memory ceiling and fails the call
 ([`parser-worker.md`](../05-architecture/parser-worker.md)).
 
+### INS quarters and tree browsing: what is not verified and what is not built
+
+`get_ins_observations` reads a period written `QUARTERS:n.yyyy` as a quarter, and
+`frequency: quarterly` sends its request with no period. This project has not seen INS answer
+either form with data: the portal has refused every request since 2026-12-11. A quarterly
+answer can therefore be empty for a selection that has quarters. The answer says so in a
+caveat, and the specification lists the forms as
+[not verified](../02-server-specs/MCP-03-ins-dataportal-3.md#reconnaissance-forms-this-project-has-not-verified).
+
+`availability_only` returns the first and last year INS reports for the requested keys
+together. It does not check the keys against the dictionary, and it does not say which years
+between the two have a value.
+
+`search_ins_indicators` with `parent` returns at most 50 children and has no offset. To reach
+a child past the limit, add a `query` below the same parent.
+
 ### Three CKAN versions, two of which do not report their version
 
 The portals run 2.11.7 (openculture), 2.9.7 (data.gov.tn) and 2.10.4 (agridata).

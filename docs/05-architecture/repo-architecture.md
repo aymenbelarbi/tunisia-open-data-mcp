@@ -310,7 +310,7 @@ fixtures/
 ├── csv/      2 files
 ├── html/     2 files
 ├── http/     1 file
-├── ins/      24 files
+├── ins/      26 files
 ├── offline/  4 files
 ├── pdf/      1 file
 ├── portals/  3 files

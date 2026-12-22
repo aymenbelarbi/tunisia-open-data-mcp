@@ -413,7 +413,7 @@ and a climate `station` are copied from the listing that names them.
 | `get_administrative_divisions` | `governorate`, `include_delegation_names` | none | no `limit` | the spine dataset's order of the 24 governorates | none; the answer is whole |
 | `get_climate_observations` | `from`, `limit`, `measurement`, `offset`, **`station`**, `to` | `limit` 1–500, default 100 | readings (one row per measurement per hour) | oldest first within the window read | `next_offset` |
 | `get_dataset_metadata` | **`dataset`**, `portal` | none | no `limit` | the portal's order of resources | none |
-| `get_ins_observations` | `cube`, `filters`, `from_year`, **`indicators`**, `limit`, `offset`, `region`, `to_year` | `limit` 1–1000, default 500 | values summed across series; a page also stops at 40 series | series and values as the portal sent them | `next_offset`, a position in the values across series |
+| `get_ins_observations` | `availability_only`, `cube`, `filters`, `frequency`, `from_year`, **`indicators`**, `limit`, `offset`, `region`, `to_year` | `limit` 1–1000, default 500 | values summed across series; a page also stops at 40 series | series and values as the portal sent them | `next_offset`, a position in the values across series |
 | `get_interior_dataset` | `limit`, `offset`, **`slug`**, `table` | `limit` 1–5000, default 1000 | data rows of each table returned; `offset` skips rows of each table | the page's order | `next_offset`, absent when no table was cut |
 | `get_resource_schema` | `portal`, **`resource_id`** | none | no `limit` | the table's column order | none |
 | `list_climate_stations` | `query` | none | no `limit` | by station name | none |
@@ -426,7 +426,7 @@ and a climate `station` are copied from the listing that names them.
 | `read_environment_inventory` | **`agency`**, `limit`, `offset`, `sheet` | `limit` 1–500, default 50 | rows of one sheet | the sheet's row order | `next_offset` |
 | `read_pdf_resource` | `from_page`, `pages`, `portal`, **`resource_id`** | `pages` 1–50, default 10 | `pages` counts pages, not rows | page order | `next_page` for `from_page` |
 | `read_tabular_resource` | `limit`, `offset`, `portal`, **`resource_id`**, `sheet` | `limit` 1–500, default 50 | rows of one sheet | the sheet's row order | `next_offset` |
-| `search_ins_indicators` | `cube`, `dimension`, `limit`, **`query`** | `limit` 1–50, default 10 | indicator hits, up to the cap | shortest name first | none: a narrower query, not a longer list |
+| `search_ins_indicators` | `cube`, `dimension`, `limit`, `parent`, `query` | `limit` 1–50, default 10 | indicator hits, up to the cap | best match first, then shortest name; with `parent` and no `query`, the portal's order | none: a narrower query, not a longer list |
 | `search_interior_datasets` | `category`, `dataset_type`, `limit`, `offset`, `producer`, `query` | `limit` 1–200, default 25 | datasets returned | the catalogue's order | `next_offset` |
 | `search_tunisian_open_data` | `datastore_only`, `format`, `limit`, `offset`, `organization`, `portal`, `query`, `spatial_level`, `spatial_name`, `tags`, `temporal_frequency`, `theme` | `limit` 1–50, default 10 | datasets returned | the portal's own ranking; no sort is sent | `next_offset` |
 | `search` on `tn-environnement-mcp` | **`query`** | none | no `limit` | the server's order of hits | none |
@@ -442,7 +442,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 
 | Tool | Always present | Present, `null` when empty | May be omitted |
 |---|---|---|---|
-| `describe_ins_cube` | `availability`, `dimensions`, `id`, `name` | none | `description` |
+| `describe_ins_cube` | `availability`, `dimensions`, `id`, `name` | none | `declared_period`, `description` |
 | `fetch` on `tn-environnement-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
 | `fetch` on `tn-ins-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
 | `fetch` on `tn-interieur-mcp` | `id`, `text`, `title` | none | `metadata`, `url` |
@@ -457,7 +457,7 @@ which of several shapes the answer has, so fields tied to one shape are in the l
 | `get_administrative_divisions` | `deeper_levels`, `disagreements`, `governorates`, `sources`, `sources_unavailable`, `total_governorates` | `delegations_counted_total`, `delegations_listed_total`, `imadas_total` | none |
 | `get_climate_observations` | `matched`, `measurements`, `observations`, `station`, `unparseable_values`, `unreadable_dates` | none | `next_offset`, `oldest_observation_read`, `value_states`, `window_start_reached` |
 | `get_dataset_metadata` | `id`, `name`, `page_url`, `portal`, `queryable_resource_count`, `resources`, `tags`, `themes`, `title` | none | `created`, `last_modified`, `license`, `notes`, `notes_ar`, `notes_ar_script`, `organization`, `spatial_geo_level`, `spatial_geo_name`, `temporal_end_date`, `temporal_frequency`, `temporal_start_date`, `title_ar`, `title_ar_script` |
-| `get_ins_observations` | `count`, `cube`, `indicator_dimension`, `outcome`, `series` | none | `declared_period`, `next_offset`, `source_status`, `stratified_by` |
+| `get_ins_observations` | `count`, `cube`, `indicator_dimension`, `outcome`, `series` | none | `available_years`, `declared_period`, `frequencies`, `next_offset`, `source_status`, `stratified_by` |
 | `get_interior_dataset` | `files`, `metadata`, `published_totals`, `slug`, `source_page`, `tables`, `title` | none | `next_offset` |
 | `get_resource_schema` | `fields`, `has_schema`, `portal`, `resource` | none | none |
 | `list_climate_stations` | `matched`, `stations` | none | none |
@@ -516,7 +516,7 @@ classification instead.
 
 | Tool | Interface-owned | Source-owned | Inside those: the other kind |
 |---|---|---|---|
-| `describe_ins_cube` | `availability`, `dimensions` | `description`, `id`, `name` | `dimensions[].id`, `name` and `last_updated` are the portal's; `dimensions[].kind` is ours |
+| `describe_ins_cube` | `availability`, `dimensions` | `declared_period`, `description`, `id`, `name` | `dimensions[].id`, `name` and `last_updated` are the portal's; `dimensions[].kind` is ours |
 | `fetch` on `tn-environnement-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
 | `fetch` on `tn-ins-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
 | `fetch` on `tn-interieur-mcp` | `id`, `metadata` | `text`, `title`, `url` | `metadata.portal`, `metadata.retrieved_at`, `metadata.caveats` and `metadata.terms` are ours; `metadata.terms` relays what the source states, which stays the source's wording |
@@ -531,7 +531,7 @@ classification instead.
 | `get_administrative_divisions` | `deeper_levels`, `delegations_counted_total`, `delegations_listed_total`, `disagreements`, `governorates`, `imadas_total`, `sources`, `sources_unavailable`, `total_governorates` | none | `governorates[]` is merged by this product; each figure in it is one source dataset's value: see [nested ownership](#get_administrative_divisions-nested-ownership) |
 | `get_climate_observations` | `matched`, `next_offset`, `observations`, `oldest_observation_read`, `unparseable_values`, `unreadable_dates`, `value_states`, `window_start_reached` | `measurements`, `station` | `observations[].measurement`, `observed_at`, `raw_value` and `unit` are the portal's; `observations[].value` is the number read from `raw_value` (declared in `field_classes`); `oldest_observation_read` is a portal timestamp, as written, chosen by this product as the oldest date read; `measurements` and `window_start_reached` are computed here and `value_states` counts the returned readings whose unit cell was null, blank or a marker (all declared in `field_classes`) |
 | `get_dataset_metadata` | `page_url`, `portal`, `queryable_resource_count`, `resources`, `notes_ar_script`, `title_ar_script` | `created`, `id`, `last_modified`, `license`, `name`, `notes`, `notes_ar`, `organization`, `spatial_geo_level`, `spatial_geo_name`, `tags`, `temporal_end_date`, `temporal_frequency`, `temporal_start_date`, `themes`, `title`, `title_ar` | `resources[].id`, `name`, `format`, `size_bytes`, `url` and `datastore_active` are the portal's; `resources[].access`, `page_url` and `portal` are ours |
-| `get_ins_observations` | `count`, `cube`, `indicator_dimension`, `next_offset`, `outcome`, `series`, `source_status`, `stratified_by` | `declared_period` | the points and the indicator are the portal's; the grouping, the period bounds, the currency and the codes are ours: see [nested ownership](#get_ins_observations-nested-ownership) |
+| `get_ins_observations` | `count`, `cube`, `frequencies`, `indicator_dimension`, `next_offset`, `outcome`, `series`, `source_status`, `stratified_by` | `available_years`, `declared_period` | the points and the indicator are the portal's; the grouping, the period bounds, the currency and the codes are ours: see [nested ownership](#get_ins_observations-nested-ownership) |
 | `get_interior_dataset` | `files`, `metadata`, `next_offset`, `published_totals`, `source_page`, `tables` | `slug`, `title` | `files[].url` and `format`, `metadata[].label` and `value`, `tables[].columns` and `rows` and `published_totals` are the page's, cell by cell; `tables[].index` and `rows_total` are ours |
 | `get_resource_schema` | `fields`, `has_schema`, `portal`, `resource` | none | `fields[].name`, `datastore_type`, `label` and `notes` are the portal's; `resource` is as in `get_dataset_metadata` |
 | `list_climate_stations` | `matched`, `stations` | none | `stations[].name`, `title`, `organization`, `measurements[].name` and `measurements[].units` are the portal's; `stations[].observations` and `measurements[].unit_not_stated` are ours; `stations[]` joins the catalogue record with the rows' vocabulary and `measurements[]` groups the distinct name and unit pairs, both declared in `field_classes` |
@@ -548,7 +548,7 @@ classification instead.
 | `search` on `tn-ins-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
 | `search` on `tn-interieur-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
 | `search` on `tn-opendata-mcp` | `caveats`, `results`, `source_status` | none | `results[].id`, `portal`, `retrieved_at` and `terms` and `source_status[].source` and `status` are ours; `results[].title`, `text` and `url` and `source_status[].reason` are portal text |
-| `search_ins_indicators` | `cube`, `dimension_size`, `matches`, `total_matched` | `dimension` | `matches[].key`, `name`, `path`, `unit` and `attribution` are the portal's; the codes are the gazetteer's: see [nested ownership](#search_ins_indicators-nested-ownership) |
+| `search_ins_indicators` | `cube`, `dimension_size`, `matches`, `total_matched` | `dimension` | `matches[].key`, `name`, `path`, `unit` and `attribution` are the portal's; `children` and `aggregate` are ours, and the codes are the gazetteer's: see [nested ownership](#search_ins_indicators-nested-ownership) |
 | `search_interior_datasets` | `available_categories`, `available_producers`, `available_types`, `datasets`, `matched`, `next_offset`, `returned`, `source_page`, `stated_total`, `total_in_catalogue` | none | `datasets[]` (`slug`, `title`, `title_ar`, `category`, `dataset_type`, `producer`, `published`, `temporal_coverage`) and the values listed in `available_*` are the catalogue's; `datasets[].title_ar_script` is ours |
 | `search_tunisian_open_data` | `datasets`, `next_offset`, `portal`, `returned`, `spellings_searched` | `total_matched` | `datasets[].id`, `name`, `title`, `title_ar`, `notes`, `organization`, `spatial_name`, `temporal_frequency`, `last_modified`, `formats` and `themes` are the portal's; `datasets[].datastore_resource_count`, `resource_count`, `page_url`, `portal`, `title_ar_script` and `terms` are ours |
 
@@ -591,7 +591,10 @@ The portal's own fields:
 
 Ours:
 
-- `series[].frequency` is `annual`, `monthly` or `other` with the portal's tag.
+- `series[].frequency` is `annual`, `quarterly`, `monthly` or `other` with the portal's tag;
+  `frequencies[]` lists those in the answer.
+- A quarter's `points[].period` is written `yyyy-Qn` from the portal's `n.yyyy`, and is then
+  declared in `field_classes`. The quarterly form was not observed by this project.
 - `points[].period_start`, `period_end`, `series[].unit_currency` and `unit_is_subunit` are
   declared in `field_classes`.
 - `series[].region_ins_code` and `region_iso_code` are the gazetteer's codes, merged by this
@@ -609,6 +612,8 @@ Ours:
 - `matches[].ins_code` and `iso_code` are present only on a governorate of the region
   dimension. They repeat that element's key and its `ISO` attribute once the gazetteer
   confirms them.
+- `matches[].children` is this product's count of the element's direct children, and
+  `matches[].aggregate` says whether the portal's `ISCALCULATED` attribute holds text.
 - Outside the indicator dimension every key is a valid selection, so `measurable` is `true`,
   `attribution` says the portal states a source for indicators only, and there is no `unit`
   (#262).
@@ -655,7 +660,7 @@ is named in `field_classes`; the decision and its reasons are in
 | `get_administrative_divisions` | Joins four ministry datasets by governorate name, counts delegations two ways, sums totals, attaches each governorate's capital coordinates and lists every disagreement with the dataset that states each figure. A dataset that cannot be read is left out and named in `sources_unavailable`. [The join](#get_administrative_divisions-the-join). | Each figure as its dataset states it, beside the dataset's slug. | `crates/tn-html-crawl/src/divisions.rs#assemble`, `crates/tn-html-crawl/src/divisions.rs#key_of`, `crates/tn-html-crawl/src/interieur_server.rs#get_administrative_divisions` |
 | `get_climate_observations` | Pages the station's DataStore rows, matches the measurement name, applies `from` and `to` to the rows read, reads the portal's text `valeur` into a number and orders oldest first. [Windowing and parsing](#get_climate_observations-windowing-and-parsing). | `raw_value` is the portal's text beside the number; `unit` and `observed_at` as published, `unit` is `null` when the row states none. | `crates/tn-ckan-server/src/climate.rs#observation_from_row`, `crates/tn-ckan-server/src/climate.rs#resolve_measurement`, `crates/tn-ckan-server/src/climate.rs#within`, `crates/tn-ckan-server/src/climate.rs#oldest_read` |
 | `get_dataset_metadata` | Maps the package record to named fields (the portal's extras to `spatial_*` and `temporal_*`), lists each resource with an `access` sentence naming the next tool and counts the DataStore-queryable ones; links are re-serialised. | Every metadata value as published, including `license` and the dates. | `crates/tn-ckan-server/src/server.rs#get_dataset_metadata`, `crates/tn-ckan-server/src/catalog.rs#summarise_resource`, `crates/tn-ckan-server/src/catalog.rs#access_hint`, `crates/tn-mcp-common/src/routing.rs#next_step`, `crates/tn-ckan-server/src/catalog.rs#link` |
-| `get_ins_observations` | Builds the selection, expands a region that stratifies the cube and says so in `stratified_by`, groups observations into series, adds period bounds and currency fields, reads the value as a number and ends a page at 40 series. A series with no attribution is refused. [The steps](#get_ins_observations-building-the-series). | `period` as sent, `unit` as sent, `raw_value` when the value is not a number, `attribution`, coordinates and their labels. | `crates/tn-ins-client/src/observations.rs#build`, `crates/tn-ins-client/src/observations.rs#period_bounds`, `crates/tn-ins-client/src/observations.rs#period_key`, `crates/tn-ins-client/src/server.rs#get_ins_observations`, `crates/tn-ins-client/src/server.rs#window` |
+| `get_ins_observations` | Builds the selection, expands a region that stratifies the cube and says so in `stratified_by`, groups observations into series, adds period bounds and currency fields, reads the value as a number and ends a page at 40 series. A series with no attribution is refused. [The steps](#get_ins_observations-building-the-series). | `period` as sent, `unit` as sent, `raw_value` when the value is not a number, `attribution`, coordinates and their labels. | `crates/tn-ins-client/src/observations.rs#build`, `crates/tn-ins-client/src/observations.rs#period_bounds`, `crates/tn-ins-client/src/observations.rs#chronological`, `crates/tn-ins-client/src/server.rs#get_ins_observations`, `crates/tn-ins-client/src/server.rs#window` |
 | `get_interior_dataset` | Parses the dataset page into metadata pairs, files, data tables and the separate totals table the ministry prints beside the data; an unknown slug is refused. | Column names and cells exactly as printed; `published_totals` cell by cell. A cell that spans rows or columns is repeated into each position it covers, and a caveat says so: [spanning cells](#get_interior_dataset-spanning-cells). | `crates/tn-html-crawl/src/interieur.rs#parse_detail`, `crates/tn-html-crawl/src/interieur_server.rs#get_interior_dataset` |
 | `get_resource_schema` | Reads the DataStore field list; a resource with no DataStore entry is reported as `has_schema: false` with the tool that can read it. | Field names, types, `label` and `notes` as the portal supplies them. | `crates/tn-ckan-server/src/server.rs#get_resource_schema` |
 | `list_climate_stations` | Groups the climate resources by station and lists the measurement and unit pairs each one states; a measurement with rows that state no unit gets `unit_not_stated` and no placeholder; counts observations per station. | Station slugs, measurement names and every unit seen, as published (`°C` and `°c` are both listed). | `crates/tn-ckan-server/src/climate.rs#measurements_from_pairs` |
@@ -672,7 +677,7 @@ is named in `field_classes`; the decision and its reasons are in
 | `search` on `tn-ins-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-ins-client/src/server.rs#search` |
 | `search` on `tn-interieur-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-html-crawl/src/interieur_server.rs#search` |
 | `search` on `tn-opendata-mcp` | Runs the server's own search tools and returns each hit as an opaque id, title, text snippet and url, with the hit's `terms`; one failing source is named in `source_status` rather than failing the call. | Hit titles and text as the underlying tool returned them. | `crates/tn-ckan-server/src/server.rs#search` |
-| `search_ins_indicators` | Searches the indicator tree ignoring case and accents and ranks hits (exact name, name prefix, name contains, full name contains; measurable leaves before headings; shorter names first); returns the path through the tree and, for the indicator dimension, the attribution the portal states; caps the list. | `key`, `name`, `unit` and `attribution` as the portal states them. | `crates/tn-ins-client/src/elements.rs#search`, `crates/tn-ins-client/src/server.rs#search_ins_indicators` |
+| `search_ins_indicators` | Searches the indicator tree ignoring case and accents and ranks hits (exact name, name prefix, name contains, full name contains; measurable leaves before headings; shorter names first); returns the path through the tree and, for the indicator dimension, the attribution the portal states; caps the list. | `key`, `name`, `unit` and `attribution` as the portal states them. | `crates/tn-ins-client/src/elements.rs#search_under`, `crates/tn-ins-client/src/elements.rs#children_of`, `crates/tn-ins-client/src/server.rs#search_ins_indicators` |
 | `search_interior_datasets` | Parses the catalogue pages into datasets, filters by title, type, category and producer, lists the values each filter accepts and pages. A difference between the index and the stated total is a `partial_coverage` caveat. [The index and its counts](#search_interior_datasets-the-index-and-its-counts). | Titles, dates and coverage text as the catalogue prints them. | `crates/tn-html-crawl/src/interieur.rs#parse_listing`, `crates/tn-html-crawl/src/interieur_server.rs#search_interior_datasets` |
 | `search_tunisian_open_data` | Turns the arguments into the portal's search query and filters (a format name is resolved against the formats the portal holds, an accented query is searched in both spellings and `spellings_searched` says which); reduces each package to a summary with resource counts and a `terms` block. Ranking is the portal's. | Titles, descriptions, tags, organisation and dates as published; `title_ar` and `notes_ar` beside the French. | `crates/tn-ckan-server/src/catalog.rs#search`, `crates/tn-ckan-server/src/catalog.rs#build_filters`, `crates/tn-ckan-server/src/catalog.rs#split_accented`, `crates/tn-ckan-server/src/catalog.rs#resolve_format`, `crates/tn-ckan-server/src/catalog.rs#summarise` |
 
@@ -901,8 +906,9 @@ that `get_dataset_metadata` does not. The three differences it pins:
   the typed tool gives as `total_matched`.
 - `search` on the interior and environment servers has no window and returns every match,
   where `search_interior_datasets` returns 25 by default and states `matched`.
-- INS `search` reads the cubes only (as `list_ins_cubes` does), where `search_ins_indicators`
-  searches the indicator dictionary.
+- INS `search` reads the cubes only (as `list_ins_cubes` does), matching their names, ids and
+  descriptions with name and id matches first, where `search_ins_indicators` searches the
+  indicator dictionary.
 
 ### Provenance without the envelope
 
@@ -1087,10 +1093,10 @@ DataStore status, or downloads that no longer answer.
 
 | Tool | What it does | Arguments |
 |---|---|---|
-| `list_ins_cubes` | The statistical cubes (78 when counted on 2026-08-01) and what each covers. Start here. | none |
+| `list_ins_cubes` | The statistical cubes (78 when counted on 2026-08-01), what each covers and the years it declares (the cube's claim). Start here. | none |
 | `describe_ins_cube` | One cube's dimensions and what can be retrieved from it. An unknown id returns suggestions, not an arbitrary near match. | **`cube`** (for example `C_NSO`) |
-| `search_ins_indicators` | Searches a cube's indicator dictionary, ignoring accents (`irriguee` matches `irriguée`). Returns each hit's numeric key, its full path through the indicator tree, and the source attribution the portal states. | **`query`**, `cube` (default `C_NSO`), `dimension`, `limit` (1–50, default 10) |
-| `get_ins_observations` | The numbers, for one or more indicators, as series: one per indicator and coordinate, with its source, name and unit stated once and the values as period and number. An empty result says either that data exists in other years, naming them, or that the selection has no data. [Reading the answer](#get_ins_observations-reading-the-answer). | **`indicators`** (array of 1 to 20 keys; more is refused, so split the list over calls), `cube`, `region`, `filters` (any other dimension, as dimension id to element key), `from_year`, `to_year` (`yyyy`), `limit` (values, 1–1000, default 500), `offset` |
+| `search_ins_indicators` | Searches a cube's indicator dictionary, ignoring accents (`irriguee` matches `irriguée`), or lists an element's children. Returns each hit's numeric key, its full path through the indicator tree, its number of direct `children`, `aggregate` when the portal sends `ISCALCULATED`, and the source attribution the portal states. | `query`, `parent` (an element key or `root`; give one of the two or both), `cube` (default `C_NSO`), `dimension`, `limit` (1–50, default 10) |
+| `get_ins_observations` | The numbers, for one or more indicators, as series: one per indicator and coordinate, with its source, name and unit stated once and the values as period and number. An empty result says either that data exists in other years, naming them, or that the selection has no data. [Reading the answer](#get_ins_observations-reading-the-answer). | **`indicators`** (array of 1 to 20 keys; more is refused, so split the list over calls), `cube`, `region`, `filters` (any other dimension, as dimension id to element key), `from_year`, `to_year` (`yyyy`), `frequency` (`annual`, `quarterly`, `monthly`), `availability_only`, `limit` (values, 1–1000, default 500), `offset` |
 
 Plus [`search` and `fetch`](#search-and-fetch-the-generic-pair).
 
@@ -1131,7 +1137,8 @@ be certain.
 
 ### `get_ins_observations`: reading the answer
 
-Each period carries ISO `period_start` and `period_end` for the `yyyy` and `m.yyyy` forms. A
+Each period carries ISO `period_start` and `period_end` when it reads as a year, a month
+(`m.yyyy`) or a quarter (written `yyyy-Qn`); any other label carries neither. A
 `Dt`, `DT` or `millime` unit carries `unit_currency: "TND"`, with `unit_is_subunit` for the
 millime. Both sit beside the text as sent and never replace it: nothing is converted.
 
@@ -1142,6 +1149,62 @@ says which year it used and where it came from.
 An empty result says either that data exists in other years, naming them, or that the
 selection has no data. When several indicators are asked for and some return no series, each
 is named in `source_status` (`no_data`) and in a `partial_coverage` caveat.
+
+### One grain, availability, and refusals
+
+`frequency` (`annual`, `quarterly`, `monthly`) keeps one grain of the values INS returns; the
+server filters them. `frequencies` lists the grains of the answer's values, and an answer with
+several says so in a caveat. An answer can have outcome `data` and no value of the grain asked
+for; a caveat then names the grains INS did return. With `quarterly` the request is sent
+without a period, the server applies the years, and a caveat says so. The quarterly form was
+not observed by this project.
+
+`availability_only: true` sends `GetDataBorders` and no `GetData`: the answer is the outcome
+and `available_years`, with no series. It does not say which years between the two have a
+value. `frequency`, `limit` and `offset` are ignored, though an unknown `frequency` is still
+refused.
+
+`declared_period` is the cube's claim; `available_years` is what INS reports for the selection.
+A series of `C_NSO` names its scale in `coordinate_labels.UNITS`, beside the code in
+`coordinates.UNITS`.
+
+When INS refuses a data request with a status and the catalogue came from the portal, the
+`suggestion` names the keys and the cube id to check. INS gives no reason.
+
+### Browsing the indicator tree
+
+With `parent` and no `query`, `search_ins_indicators` lists direct children in the portal's
+order. `root` lists the top level. With both, it searches below `parent` at any depth. A list
+of children has no `offset`, so past 50 narrow it with a `query`. Each hit's `children` counts
+its direct children. `aggregate` is `true` when the portal's `ISCALCULATED` attribute holds a
+formula; `false` means the attribute is empty, which does not show that the element is no
+total.
+
+### Worked examples for the new arguments
+
+The portal refused every request on 2026-12-21, so these calls were not run against it. The
+figures quoted are from the portal answers recorded in
+[`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) § 5.
+
+`parent`, to list the top-level themes of the indicator tree of `C_NSO` (21 when recorded):
+
+```json
+{"parent": "root", "limit": 50}
+```
+
+`frequency`, to keep the annual values of one indicator for Tunisia (15 values, 2000 to 2014,
+when recorded):
+
+```json
+{"indicators": ["27523489"], "region": "0", "from_year": "2000", "to_year": "2014", "frequency": "annual"}
+```
+
+`availability_only`, to ask which years the same selection covers (2000 and 2014 when
+recorded):
+
+```json
+{"indicators": ["27523489"], "region": "0", "availability_only": true}
+```
 
 ### Monthly cubes take whole-year bounds only
 

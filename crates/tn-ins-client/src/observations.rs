@@ -76,8 +76,8 @@ use crate::xml::reject_dtd;
 /// How often a value is measured.
 ///
 /// The portal prefixes every period with one of these, `YEARS:2000`. Only
-/// `YEARS` has been observed on this portal — the API page says the service
-/// "currently provides annual and monthly data" — so anything else is preserved
+/// `YEARS` has been observed on this portal. The API page says the service
+/// "currently provides annual and monthly data". Another tag is preserved
 /// verbatim rather than guessed at.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -87,6 +87,13 @@ pub enum Frequency {
     /// `MONTHS:…`. Documented by the portal; not yet observed here. Pinned only by
     /// hand-built fixtures (`getdata_monthly_handbuilt.xml`, #263).
     Monthly,
+    /// `QUARTERS:n.yyyy`, `n` from 1 to 4.
+    ///
+    /// Reconnaissance-required: not verified by this project. This project has never
+    /// observed the form. It is assumed from the two forms it recorded, `YEARS:yyyy` and
+    /// `MONTHS:m.yyyy`, and is pinned here only by a hand-built fixture
+    /// (`getdata_quarterly_handbuilt.xml`).
+    Quarterly,
     /// Anything else, kept as sent.
     ///
     /// A variant rather than an error: a frequency we have not seen is a reason
@@ -96,10 +103,21 @@ pub enum Frequency {
 }
 
 impl Frequency {
+    /// The word an argument or a sentence uses for this grain; another tag as sent.
+    pub(crate) fn word(&self) -> &str {
+        match self {
+            Self::Annual => "annual",
+            Self::Quarterly => "quarterly",
+            Self::Monthly => "monthly",
+            Self::Other(tag) => tag,
+        }
+    }
+
     fn parse(tag: &str) -> Self {
         match tag {
             "YEARS" => Self::Annual,
             "MONTHS" => Self::Monthly,
+            "QUARTERS" => Self::Quarterly,
             other => Self::Other(other.to_owned()),
         }
     }
@@ -184,6 +202,24 @@ impl Series {
         self.observations.is_empty()
     }
 
+    /// The grains present, each once: annual, quarterly, monthly, then other tags.
+    #[must_use]
+    pub fn frequencies(&self) -> Vec<Frequency> {
+        let mut seen: Vec<Frequency> = Vec::new();
+        for observation in &self.observations {
+            if !seen.contains(&observation.period.frequency) {
+                seen.push(observation.period.frequency.clone());
+            }
+        }
+        seen.sort_by_key(|frequency| match frequency {
+            Frequency::Annual => (0, String::new()),
+            Frequency::Quarterly => (1, String::new()),
+            Frequency::Monthly => (2, String::new()),
+            Frequency::Other(tag) => (3, tag.clone()),
+        });
+        seen
+    }
+
     /// Every distinct dimension seen across the observations.
     #[must_use]
     pub fn dimensions(&self) -> Vec<&str> {
@@ -244,8 +280,8 @@ impl Series {
     /// Compare every observation with the selection and window that were sent.
     ///
     /// A coordinate is compared only for a dimension the selection constrained and only
-    /// when the observation carries it; a period only when its label reads as `yyyy` or
-    /// `m.yyyy`, against the window's years.
+    /// when the observation carries it; a period only when a year can be read from its
+    /// label (`label_year`), against the window's years.
     #[must_use]
     pub fn compare_with_request(
         &self,
@@ -268,7 +304,7 @@ impl Series {
                 }
             }
             if let Some((from, to)) = window
-                && let Some((year, _)) = period_key(&observation.period.label)
+                && let Some(year) = label_year(&observation.period.label)
                 && (i64::from(year) < from || i64::from(year) > to)
             {
                 mismatch
@@ -288,11 +324,16 @@ impl Series {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
 pub enum Outcome {
-    /// Observations were returned.
+    /// INS returned values for the selection, or, with `availability_only`, reports data
+    /// for it. With `frequency`, the answer can still hold no value: none of the grain asked
+    /// for, or, for `quarterly`, none returned at all although INS reports data for the
+    /// selection. A caveat then says so.
     Data,
     /// The selection has data, but not in the requested window.
     ///
-    /// Actionable: the caller should widen the period.
+    /// Actionable: the caller should widen the period. With `frequency: quarterly` the range
+    /// can be that of the quarters returned, and the years asked for can fall in a gap
+    /// inside it.
     OutsideRange {
         /// First period with data.
         available_from: i64,
@@ -323,9 +364,7 @@ pub struct DataBorders {
 
 /// The year in a borders value: a plain integer, or the year of an `m.yyyy` label.
 fn border_year(raw: &str) -> Option<i64> {
-    raw.parse()
-        .ok()
-        .or_else(|| period_key(raw).map(|(year, _)| i64::from(year)))
+    raw.parse().ok().or_else(|| label_year(raw).map(i64::from))
 }
 
 impl DataBorders {
@@ -1018,12 +1057,92 @@ mod tests {
         assert_eq!(only.raw_value, "n/a");
     }
 
+    /// This test used `QUARTERS:2001Q1` as its example of an unseen tag. `QUARTERS` is now
+    /// read as quarterly (#504) and the one form known for it is `n.yyyy`, so the unseen
+    /// tag here is another one, and the old label is tested below as a quarter this code
+    /// cannot date.
     #[test]
     fn an_unseen_frequency_is_preserved_rather_than_guessed() {
-        let period = Period::parse("QUARTERS:2001Q1");
-        assert_eq!(period.frequency, Frequency::Other("QUARTERS".to_owned()));
-        assert_eq!(period.label, "2001Q1");
-        assert_eq!(period.raw, "QUARTERS:2001Q1");
+        let period = Period::parse("HALFYEARS:1.2001");
+        assert_eq!(period.frequency, Frequency::Other("HALFYEARS".to_owned()));
+        assert_eq!(period.label, "1.2001");
+        assert_eq!(period.raw, "HALFYEARS:1.2001");
+    }
+
+    // ---------------------------------------------------------- quarterly (#504)
+    //
+    // The form is not verified by this project: see `Frequency::Quarterly`.
+
+    const QUARTERLY: &str = include_str!("../../../fixtures/ins/getdata_quarterly_handbuilt.xml");
+
+    #[test]
+    fn a_quarter_reads_as_quarterly_with_the_bounds_of_its_three_months() {
+        let series = parse_series(QUARTERLY).expect("the hand-built response parses");
+        assert!(
+            series
+                .observations
+                .iter()
+                .all(|o| o.period.frequency == Frequency::Quarterly)
+        );
+        for (label, shown, start, end) in [
+            ("1.2015", "2015-Q1", "2015-01-01", "2015-03-31"),
+            ("2.2015", "2015-Q2", "2015-04-01", "2015-06-30"),
+            ("3.2015", "2015-Q3", "2015-07-01", "2015-09-30"),
+            ("4.2015", "2015-Q4", "2015-10-01", "2015-12-31"),
+        ] {
+            assert_eq!(display_label(&Frequency::Quarterly, label), shown);
+            assert_eq!(
+                period_bounds(&Frequency::Quarterly, label),
+                Some((start.to_owned(), end.to_owned()))
+            );
+        }
+    }
+
+    /// Before #504 the label of any tag was read as `yyyy` or `m.yyyy`, so the first
+    /// quarter of 2015 was dated January 2015 and the fourth April.
+    #[test]
+    fn a_label_that_is_not_a_year_a_month_or_a_quarter_has_no_bounds() {
+        let other = Frequency::Other("HALFYEARS".to_owned());
+        for (frequency, label) in [
+            (&other, "1.2015"),
+            (&other, "2015"),
+            (&Frequency::Annual, "1.2015"),
+            (&Frequency::Monthly, "2015"),
+            (&Frequency::Monthly, "13.2015"),
+            (&Frequency::Quarterly, "0.2015"),
+            (&Frequency::Quarterly, "5.2015"),
+            (&Frequency::Quarterly, "01.2015"),
+            (&Frequency::Quarterly, "2001Q1"),
+            (&Frequency::Quarterly, "2015"),
+        ] {
+            assert_eq!(
+                period_bounds(frequency, label),
+                None,
+                "{frequency:?} {label}"
+            );
+            assert_eq!(display_label(frequency, label), label);
+        }
+    }
+
+    #[test]
+    fn the_first_days_of_years_months_and_quarters_sort_in_calendar_order() {
+        let start = |frequency, label| period_bounds(&frequency, label).map(|(start, _)| start);
+        let in_order = [
+            start(Frequency::Annual, "2014"),
+            start(Frequency::Quarterly, "1.2015"),
+            start(Frequency::Monthly, "3.2015"),
+            start(Frequency::Quarterly, "2.2015"),
+            start(Frequency::Monthly, "10.2015"),
+            start(Frequency::Annual, "2016"),
+        ];
+        assert!(in_order.iter().all(Option::is_some));
+        assert!(
+            in_order
+                .iter()
+                .zip(in_order.iter().skip(1))
+                .all(|(a, b)| a < b),
+            "{in_order:?}"
+        );
     }
 
     #[test]
@@ -1080,6 +1199,17 @@ mod tests {
             .with("RDS_DICT_REGIONS_NSO", "0")
             .get_data_request(Some(("2019", "2020")));
         assert_eq!(built, recorded.trim());
+    }
+
+    #[test]
+    fn the_quarterly_request_matches_the_hand_built_one() {
+        // No `Period`: the windowed form's mask `Y|M` names no quarter.
+        let built = Selection::new("C_NSO")
+            .with("RDS_DICT_INDICATORS_NSO", "27523489")
+            .with("RDS_DICT_REGIONS_NSO", "0")
+            .get_data_request(None);
+        let written = include_str!("../../../fixtures/ins/getdata_quarterly_handbuilt.request.xml");
+        assert_eq!(built, written.trim());
     }
 
     #[test]
@@ -1190,55 +1320,79 @@ pub struct AttributedLine {
     region_iso_code: Option<&'static str>,
     /// How often.
     frequency: Frequency,
-    /// The values, oldest first when every period reads as `yyyy` or `m.yyyy`; otherwise
-    /// in the order the portal sent them.
+    /// The values, oldest first when every period has a `period_start`; otherwise in the
+    /// order the portal sent them.
     points: Vec<Point>,
 }
 
-/// When a period label falls, as (year, month): `2014` is (2014, 0), `3.2014` (2014, 3).
-///
-/// The two forms INS documents: `yyyy` for annual and `m.yyyy` for monthly data. Anything
-/// else is `None`, because ordering a label this code cannot read would be a guess.
-fn period_key(label: &str) -> Option<(u32, u32)> {
-    let year = |s: &str| {
-        (s.len() == 4 && s.bytes().all(|b| b.is_ascii_digit()))
-            .then(|| s.parse::<u32>().ok())
-            .flatten()
-    };
-    match label.split_once('.') {
-        None => Some((year(label)?, 0)),
-        Some((month, rest)) => {
-            let month: u32 = (!month.is_empty() && month.len() <= 2)
-                .then(|| month.parse().ok())
-                .flatten()?;
-            ((1..=12).contains(&month)).then_some(())?;
-            Some((year(rest)?, month))
-        }
-    }
+/// Four digits, as a year.
+fn four_digit_year(text: &str) -> Option<u32> {
+    (text.len() == 4 && text.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| text.parse().ok())
+        .flatten()
 }
 
-/// The first and last day a period label covers, as ISO 8601 dates: `2014` is `2014-01-01` and
-/// `2014-12-31`, `2.2014` is `2014-02-01` and `2014-02-28` (#233).
-///
-/// Only the two forms INS documents ([`period_key`]); any other label has no bounds, because
-/// a date made up for a label this code cannot read would be a guess. The label itself stays
-/// in `period` as sent: these are companions to it, never replacements.
-fn period_bounds(label: &str) -> Option<(String, String)> {
-    let (year, month) = period_key(label)?;
-    if month == 0 {
-        return Some((format!("{year:04}-01-01"), format!("{year:04}-12-31")));
+/// The number and year of an `n.yyyy` label, `n` from 1 to `most`, written with no more
+/// digits than `most` has.
+fn numbered(label: &str, most: u32) -> Option<(u32, u32)> {
+    let (number, year) = label.split_once('.')?;
+    let digits = if most > 9 { 2 } else { 1 };
+    if number.is_empty() || number.len() > digits || !number.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
     }
+    let number: u32 = number.parse().ok()?;
+    ((1..=most).contains(&number)).then_some(())?;
+    Some((number, four_digit_year(year)?))
+}
+
+/// The year a label falls in, when it reads as `yyyy` or `n.yyyy` (a month or a quarter).
+///
+/// For comparing with a year window and for reading `GetDataBorders`, where only the year
+/// matters and no frequency is stated.
+pub(crate) fn label_year(label: &str) -> Option<u32> {
+    four_digit_year(label).or_else(|| numbered(label, 12).map(|(_, year)| year))
+}
+
+/// The first and last day a period covers, as ISO 8601 dates: `2014` is `2014-01-01` and
+/// `2014-12-31`, month `2.2014` is `2014-02-01` and `2014-02-28` (#233), quarter `2.2014`
+/// is `2014-04-01` and `2014-06-30`.
+///
+/// The label is read as the frequency says and in no other way: a label that is not a year,
+/// a month or a quarter of that frequency has no bounds, because a date made up for a label
+/// this code cannot read would be a guess. The bounds are companions to the label.
+fn period_bounds(frequency: &Frequency, label: &str) -> Option<(String, String)> {
+    let (year, first_month, last_month) = match frequency {
+        Frequency::Annual => (four_digit_year(label)?, 1, 12),
+        Frequency::Monthly => {
+            let (month, year) = numbered(label, 12)?;
+            (year, month, month)
+        }
+        Frequency::Quarterly => {
+            let (quarter, year) = numbered(label, 4)?;
+            (year, quarter * 3 - 2, quarter * 3)
+        }
+        Frequency::Other(_) => return None,
+    };
     let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-    let last = match month {
+    let last = match last_month {
         2 if leap => 29,
         2 => 28,
         4 | 6 | 9 | 11 => 30,
         _ => 31,
     };
     Some((
-        format!("{year:04}-{month:02}-01"),
-        format!("{year:04}-{month:02}-{last:02}"),
+        format!("{year:04}-{first_month:02}-01"),
+        format!("{year:04}-{last_month:02}-{last:02}"),
     ))
+}
+
+/// How a period is written in an answer: a readable quarter as `yyyy-Qn`, every other
+/// label as the portal sent it.
+fn display_label(frequency: &Frequency, label: &str) -> String {
+    match (frequency, numbered(label, 4)) {
+        (Frequency::Quarterly, Some((quarter, year))) => format!("{year:04}-Q{quarter}"),
+        _ => label.to_owned(),
+    }
 }
 
 /// What a unit text says about currency, from the forms the recorded INS data uses (#233):
@@ -1259,24 +1413,25 @@ fn currency_of_unit(unit: &str) -> Option<(&'static str, bool)> {
 
 /// Put a series' values oldest first, when every period can be read as a date.
 ///
-/// Sorted by (year, month), not by the label's text: as text, `10.2014` comes before
-/// `2.2014`, and a monthly series came out of order (review CORR-03). A series holding a
-/// label this code cannot read keeps the portal's own order, which is more likely right
-/// than any order this code could invent for it.
+/// Sorted by the first day of the period, not by the label's text: as text, `10.2014` comes
+/// before `2.2014`, and a monthly series came out of order (review CORR-03). A series
+/// holding a label this code cannot read keeps the portal's own order, which is more likely
+/// right than any order this code could invent for it.
 fn chronological(points: &mut [Point]) {
-    let keys: Option<Vec<(u32, u32)>> = points.iter().map(|p| period_key(&p.period)).collect();
-    if keys.is_some() {
-        points.sort_by_key(|p| period_key(&p.period));
+    if points.iter().all(|p| p.period_start.is_some()) {
+        points.sort_by(|a, b| a.period_start.cmp(&b.period_start));
     }
 }
 
 /// One value of a series.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, schemars::JsonSchema)]
 pub struct Point {
-    /// The period — `2000` for annual data.
+    /// The period: `2000` for annual data and `m.yyyy` for monthly, as the portal sent
+    /// them. A quarter is written `yyyy-Qn`, from the portal's `n.yyyy`. A label of any
+    /// other form is as sent.
     pub period: String,
-    /// First day the period covers, ISO 8601, when the label is one of the two forms INS
-    /// documents (`yyyy`, `m.yyyy`). A normalised companion of `period`, which stays as sent.
+    /// First day the period covers, ISO 8601, when the label reads as a year, a month or a
+    /// quarter of the series' frequency. Absent for any other label.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub period_start: Option<String>,
     /// Last day the period covers; as `period_start`.
@@ -1307,8 +1462,8 @@ impl AttributedLine {
         &self.indicator
     }
 
-    /// The values, oldest first when every period reads as `yyyy` or `m.yyyy`; otherwise
-    /// in the order the portal sent them.
+    /// The values, oldest first when every period has a `period_start`; otherwise in the
+    /// order the portal sent them.
     #[must_use]
     pub fn points(&self) -> &[Point] {
         &self.points
@@ -1357,6 +1512,11 @@ pub struct AttributedSeries {
 }
 
 impl AttributedSeries {
+    /// No series: the answer to a question about availability, which reads no value.
+    pub(crate) const fn none() -> Self {
+        Self { series: Vec::new() }
+    }
+
     /// Group the observations into series and attach attribution to each, or fail.
     ///
     /// `attributions` maps an indicator element key to what is known about it,
@@ -1431,16 +1591,19 @@ impl AttributedSeries {
                 }
                 coordinates.insert(clean.identifier(dimension), clean.text(element));
             }
-            let frequency = match observation.period.frequency {
-                Frequency::Other(tag) => Frequency::Other(clean.text(&tag)),
-                other => other,
+            let frequency = match &observation.period.frequency {
+                Frequency::Other(tag) => Frequency::Other(clean.text(tag)),
+                other => other.clone(),
             };
             // Filtered again here because `Observation` is public and can be built by
             // hand: a non-finite number would serialise as `null` and lose its text.
             let value = observation.value.filter(|v| v.is_finite());
-            let bounds = period_bounds(&observation.period.label);
+            let bounds = period_bounds(&observation.period.frequency, &observation.period.label);
             let point = Point {
-                period: clean.text(&observation.period.label),
+                period: clean.text(&display_label(
+                    &observation.period.frequency,
+                    &observation.period.label,
+                )),
                 period_start: bounds.as_ref().map(|(start, _)| start.clone()),
                 period_end: bounds.map(|(_, end)| end),
                 value,
@@ -1831,27 +1994,38 @@ mod attribution_tests {
     }
 
     /// #233: a period is returned as the portal wrote it and, beside it, as ISO dates, for the
-    /// two forms INS documents; any other label gets no dates rather than a guess.
+    /// forms this code reads; any other label gets no dates rather than a guess. Each label
+    /// is now read as its frequency says (#504). `QUARTERS:2001Q1` below is a quarter written
+    /// in a form this code cannot date: it keeps its label and gets no bounds. It is not the
+    /// `n.yyyy` form, which is tested with the quarterly fixture.
     #[test]
     fn a_period_keeps_its_label_and_gains_iso_bounds() {
+        let bounds = |label: &str| {
+            let frequency = if label.contains('.') {
+                Frequency::Monthly
+            } else {
+                Frequency::Annual
+            };
+            period_bounds(&frequency, label)
+        };
         assert_eq!(
-            period_bounds("2014"),
+            bounds("2014"),
             Some(("2014-01-01".to_owned(), "2014-12-31".to_owned()))
         );
         assert_eq!(
-            period_bounds("2.2016"),
+            bounds("2.2016"),
             Some(("2016-02-01".to_owned(), "2016-02-29".to_owned()))
         );
         assert_eq!(
-            period_bounds("2.1900"),
+            bounds("2.1900"),
             Some(("1900-02-01".to_owned(), "1900-02-28".to_owned()))
         );
         assert_eq!(
-            period_bounds("12.2014"),
+            bounds("12.2014"),
             Some(("2014-12-01".to_owned(), "2014-12-31".to_owned()))
         );
         for unreadable in ["2001Q1", "13.2014", "14", ""] {
-            assert_eq!(period_bounds(unreadable), None, "{unreadable}");
+            assert_eq!(bounds(unreadable), None, "{unreadable}");
         }
         let series = parse_series(&sets(&[("YEARS:2014", "1"), ("QUARTERS:2001Q1", "2")])).unwrap();
         let attributed = AttributedSeries::build(series, DIM, &known()).unwrap();
@@ -2191,5 +2365,27 @@ mod attribution_tests {
             (None, None),
             "nothing was dropped, so nothing is claimed"
         );
+    }
+
+    /// #504: quarters are written `yyyy-Qn`, dated by their three months and put oldest first.
+    #[test]
+    fn a_quarterly_series_is_written_and_ordered_by_quarter() {
+        let series = parse_series(include_str!(
+            "../../../fixtures/ins/getdata_quarterly_handbuilt.xml"
+        ))
+        .unwrap();
+        let attributed = AttributedSeries::build(series, DIM, &known()).unwrap();
+        let line = attributed.series().first().expect("one series");
+        assert_eq!(attributed.series().len(), 1);
+        let periods: Vec<&str> = line.points().iter().map(|p| p.period.as_str()).collect();
+        assert_eq!(
+            periods,
+            [
+                "2015-Q1", "2015-Q2", "2015-Q3", "2015-Q4", "2016-Q1", "2016-Q2"
+            ]
+        );
+        let second = line.points().get(1).expect("Q2");
+        assert_eq!(second.period_start.as_deref(), Some("2015-04-01"));
+        assert_eq!(second.period_end.as_deref(), Some("2015-06-30"));
     }
 }

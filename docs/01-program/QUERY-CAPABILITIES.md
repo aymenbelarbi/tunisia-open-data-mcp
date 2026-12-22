@@ -58,8 +58,8 @@ An empty cell in the first seven columns means the tool takes no argument of tha
 | `find_agricultural_cooperatives` | | | `query` | | | | `limit`, `offset` | server, as `find_crop_production_data` | `limit` ≤ 25 (default 10) |
 | `list_ins_cubes` | | | | | | | | portal | none |
 | `describe_ins_cube` | `cube` | | | | | | | portal | none |
-| `search_ins_indicators` | `cube` | `dimension` | `query` | | | | `limit` | server: the cube's dictionary is fetched, then searched ignoring accents | `limit` ≤ 50 (default 10); no `offset` |
-| `get_ins_observations` | `cube`, `indicators` | `region`, `filters` | | | | `from_year`, `to_year` | `limit`, `offset` | portal evaluates the selection and the years; the server windows the values | `limit` ≤ 1000 (default 500), counted in values; a page also stops at 40 series |
+| `search_ins_indicators` | `cube` | `dimension`, `parent` | `query` | | | | `limit` | server: the cube's dictionary is fetched, then searched ignoring accents | `limit` ≤ 50 (default 10); no `offset` |
+| `get_ins_observations` | `cube`, `indicators` | `region`, `filters`, `frequency` | | | `availability_only` | `from_year`, `to_year` | `limit`, `offset` | portal evaluates the selection and the years; the server windows the values | `limit` ≤ 1000 (default 500), counted in values; a page also stops at 40 series |
 | `list_environment_inventories` | | | | | | | | server: parsed from the ministry's page | none |
 | `read_environment_inventory` | `agency`, `sheet` | | | | | | `limit`, `offset` | server: the workbook is downloaded and parsed, then windowed | `limit` ≤ 500 (default 50) |
 | `search_interior_datasets` | | `dataset_type`, `category`, `producer` | `query` | | | | `limit`, `offset` | server: the portal has no API, so the listing is parsed and matched here | `limit` ≤ 200 (default 25) |

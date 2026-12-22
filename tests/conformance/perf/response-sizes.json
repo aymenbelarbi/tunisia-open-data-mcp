@@ -1,6 +1,6 @@
 {
-  "commit": "b19dea89fcfa07e8cc936eb2110118b34a009108",
-  "date": "2026-12-21",
+  "commit": "7af41fcc67796349e3ac0fb976f567d601c1e9fc",
+  "date": "2026-12-22",
   "rows": [
     {
       "bytes": {
@@ -80,13 +80,13 @@
     {
       "bytes": {
         "caveats": 94,
-        "data": 14030,
+        "data": 18476,
         "other": 0,
         "source": 338,
-        "structured": 14737,
-        "text_mirror": 14737,
+        "structured": 19183,
+        "text_mirror": 19183,
         "warnings": 233,
-        "whole_result": 31036
+        "whole_result": 40396
       },
       "server_family": "ins",
       "tool": "list_ins_cubes",
@@ -95,13 +95,13 @@
     {
       "bytes": {
         "caveats": 94,
-        "data": 605,
+        "data": 662,
         "other": 0,
         "source": 338,
-        "structured": 1312,
-        "text_mirror": 1312,
+        "structured": 1369,
+        "text_mirror": 1369,
         "warnings": 233,
-        "whole_result": 2832
+        "whole_result": 2952
       },
       "server_family": "ins",
       "tool": "describe_ins_cube",
@@ -125,13 +125,13 @@
     {
       "bytes": {
         "caveats": 140,
-        "data": 679,
+        "data": 704,
         "other": 490,
         "source": 337,
-        "structured": 2002,
-        "text_mirror": 2002,
+        "structured": 2027,
+        "text_mirror": 2027,
         "warnings": 297,
-        "whole_result": 4312
+        "whole_result": 4366
       },
       "server_family": "ins",
       "tool": "get_ins_observations",
@@ -140,13 +140,13 @@
     {
       "bytes": {
         "caveats": 140,
-        "data": 1039,
+        "data": 1064,
         "other": 490,
         "source": 337,
-        "structured": 2362,
-        "text_mirror": 2362,
+        "structured": 2387,
+        "text_mirror": 2387,
         "warnings": 297,
-        "whole_result": 5088
+        "whole_result": 5142
       },
       "server_family": "ins",
       "tool": "get_ins_observations",
@@ -155,13 +155,13 @@
     {
       "bytes": {
         "caveats": 94,
-        "data": 1925,
+        "data": 1950,
         "other": 490,
         "source": 337,
-        "structured": 3138,
-        "text_mirror": 3138,
+        "structured": 3163,
+        "text_mirror": 3163,
         "warnings": 233,
-        "whole_result": 6768
+        "whole_result": 6822
       },
       "server_family": "ins",
       "tool": "get_ins_observations",
