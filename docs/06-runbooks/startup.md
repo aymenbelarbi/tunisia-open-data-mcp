@@ -142,6 +142,8 @@ What an operator sets:
 |---|---|---|
 | `TN_MCP_TRANSPORT` | `stdio` | `http` for Streamable HTTP. Anything unrecognised falls back to `stdio`. |
 | `TN_MCP_STDIO` | `auto` | stdio only. `blocking` brings back the standard-stream handles used before 1.2.0, for a client that stops getting answers. |
+| `TN_MCP_STDIO_EOF_GRACE_SECS` | `10` | stdio only. Seconds a program may go on after its input ends, to finish answers it owes. |
+| `TN_MCP_PING_INTERVAL_SECS` | `60` | stdio only. Seconds between pings to a client that used `initialize`; `0` sends none. |
 | `TN_MCP_STDIO_CALL_RPS` | `50` | stdio only. Tool calls answered a second; a call over it is refused, retryable. |
 | `TN_MCP_STDIO_CALL_BURST` | `100` | stdio only. Tool calls answered at once, before the rate applies. |
 | `TN_LOG_FORMAT` | `human` on a terminal, `json` otherwise | `json` for structured logs, `human` for readable lines. Always stderr. |

@@ -589,7 +589,7 @@ changing both. A method of a feature the server does not offer is answered JSON-
 | `server/discover` | server | supported | The `2026-07-28` handshake, stateless: the revisions served, `tools`, and `ttlMs` and `cacheScope` hints | `a_modern_client_is_told_the_surface_is_cacheable`, `discover_names_the_server_in_result_meta_and_lists_the_revisions` |
 | `sessions` | server | supported | Over HTTP, for revisions before `2026-07-28`: `initialize` opens a session, a request without one is refused with `400`, and one that names an unknown session with `404`. Details [below](#sessions-over-http) | `initialize_opens_a_session_whose_id_is_long_and_random`, `a_request_without_the_session_header_is_400`, `a_request_that_names_an_unknown_session_is_404`, `with_sessions_on_a_modern_request_gets_no_session_and_ignores_one_it_names` |
 | `resumable streams` | server | supported | In a session, every event stream starts with an event that has an id and empty data, and a `GET` with `Last-Event-ID` brings the rest of a stream that was cut | `an_event_stream_starts_with_an_event_id_and_empty_data`, `a_dropped_connection_does_not_cancel_the_call_and_the_answer_can_be_fetched` |
-| `ping` | both | supported | Answered with an empty result | `every_method_of_a_declined_feature_is_method_not_found` |
+| `ping` | both | supported | Answered with an empty result. Over stdio, a client that used the `initialize` handshake is also sent one every 60 seconds ([DEPLOYMENT.md](../04-ops-reference/DEPLOYMENT.md#pings)); not answering changes nothing. None is sent over HTTP or at `2026-07-28` | `every_method_of_a_declined_feature_is_method_not_found`, `a_client_is_pinged_after_initialized_and_again_once_it_answered`, `unanswered_pings_do_not_end_the_session`, `a_session_without_a_handshake_is_sent_no_ping` |
 | `tools` | server | supported | `tools/list` and `tools/call`; declared by every server, without `listChanged` | `only_the_tools_capability_is_declared`, `the_capability_register_matches_what_is_declared_and_called` |
 | `tools/list_changed` | server | not supported | No notification, and a subscription is acknowledged with nothing: the list can change across a deploy, and a client may act on a cached list for the five minutes `ttlMs` says | `only_the_tools_capability_is_declared`, `a_tool_list_is_complete_and_public_for_five_minutes` |
 | `pagination` | server | supported | A list is always complete in one page: no `nextCursor`, `resultType: complete`. A `tools/list`, `resources/list` or `resources/templates/list` that carries a cursor is answered `-32602`, since none was issued | `a_tool_list_is_complete_and_public_for_five_minutes`, `tools_list_refuses_a_cursor_on_every_program`, `resources_list_refuses_a_cursor_where_resources_are_declared`, `resources_templates_list_refuses_a_cursor_where_resources_are_declared` |
@@ -650,8 +650,9 @@ a client author meets them:
 - Progress is sent only on request. `notifications/progress` is sent only for a request that
   carries a progress token and only after five seconds; a client that sends none is never sent
   one.
-- No request starts at the server. A server never sends sampling, elicitation or roots
-  requests, nor a `ping`, whatever the client declares
+- The only request that starts at the server is a `ping`, over stdio, in a session opened with
+  `initialize`. A server never sends sampling, elicitation or roots requests, whatever the
+  client declares
   (`a_client_declaring_every_capability_gets_the_same_results_and_no_request`).
 - Nothing is announced. There is no `listChanged`, and a subscription is acknowledged with an
   empty filter and closed at once; a client that wants a fresh tool list asks again after

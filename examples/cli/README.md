@@ -37,6 +37,10 @@ server code would corrupt the protocol.
 A request without the two `_meta` keys, and without an `initialize` before it, is refused
 with `-32602` naming the keys that are missing.
 
+A program whose input has ended has ten seconds to finish its answers. For a call that takes
+longer, such as reading a large file, put `TN_MCP_STDIO_EOF_GRACE_SECS=300` before the
+program's name.
+
 ## What does it support?
 
 ```sh

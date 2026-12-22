@@ -236,10 +236,9 @@ fn first_response_does_not_wait_for_the_portal_probe() {
 #[test]
 fn a_piped_check_that_closes_stdin_still_gets_its_answer() {
     // `examples/cli` asks `list_portals` this way: one line down a pipe, then
-    // end of input. rmcp 3.12 then gives a call still running five seconds
-    // before dropping it, so a `list_portals` that waited longer for the
-    // portals would print nothing at all — which it did, with a ten-second
-    // wait, before this test existed.
+    // end of input. A program then has ten seconds unless
+    // `TN_MCP_STDIO_EOF_GRACE_SECS` says otherwise, so a `list_portals` that
+    // waited longer for the portals would print nothing at all.
     let (proxy, swallowed) = blackhole();
     let mut server = Server::start(&proxy);
     server.send(

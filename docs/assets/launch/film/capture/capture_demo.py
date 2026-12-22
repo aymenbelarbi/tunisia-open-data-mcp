@@ -2,7 +2,8 @@
 """Capture the real tool calls the film shows, from the 1.0.0 build of tn-opendata-mcp."""
 import json, subprocess, sys, os, select, time
 out = sys.argv[2]
-p = subprocess.Popen([sys.argv[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+p = subprocess.Popen([sys.argv[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1,
+                     env={**os.environ, "TN_MCP_PING_INTERVAL_SECS": "0"})  # rpc() takes any line with its id for the answer
 n = [0]
 def rpc(method, params=None, timeout=120):
     n[0] += 1; i = n[0]

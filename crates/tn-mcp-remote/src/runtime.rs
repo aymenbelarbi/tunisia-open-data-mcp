@@ -57,7 +57,6 @@
 use std::sync::Arc;
 
 use rmcp::ServerHandler;
-use rmcp::ServiceExt as _;
 use rmcp::service::ServerInitializeError;
 use rmcp::transport::{stdio, stdio_pipes};
 use tn_observability::{DriftSignal, Metrics};
@@ -65,12 +64,12 @@ use tn_observability::{DriftSignal, Metrics};
 use crate::config::{ConfigError, RemoteConfig, Transport};
 use crate::health::PortalReporter;
 use crate::serve::{RemoteError, serve_http};
+use crate::stdio_session::{Ended, Settings};
 
 /// What can go wrong between a built server and a served one.
 ///
-/// Four distinct failures that were four `anyhow` context strings in three
-/// files. As a type they are the same sentences, said once, and a caller can
-/// still tell a rejected configuration from a transport that would not start.
+/// As a type, a caller can tell a rejected configuration from a transport that would not
+/// start.
 #[derive(Debug, thiserror::Error)]
 pub enum StartupError {
     /// Remote mode was asked for and its configuration was rejected.
@@ -79,6 +78,10 @@ pub enum StartupError {
     /// that came up unauthenticated is the failure this crate exists to prevent.
     #[error("remote mode configuration")]
     Config(#[from] ConfigError),
+
+    /// A setting of stdio mode was rejected.
+    #[error("stdio mode configuration")]
+    StdioConfig(#[source] ConfigError),
 
     /// The Streamable HTTP service failed.
     #[error("the Streamable HTTP service failed")]
@@ -148,9 +151,14 @@ pub fn preflight() -> Result<(), ConfigError> {
 ///
 /// # Errors
 ///
-/// [`StartupError`], which distinguishes a rejected remote configuration from a
-/// transport failure. In stdio mode the configuration is never read, so a
-/// process that never goes remote cannot fail on it.
+/// [`StartupError`], which distinguishes a rejected configuration from a transport
+/// failure. Each mode reads its own settings and not the other's.
+///
+/// # It may not return
+///
+/// Over stdio, a program that still has answers unfinished `TN_MCP_STDIO_EOF_GRACE_SECS`
+/// after its input ended exits here with status 0. So does one that gave up a ping its
+/// client was not reading. `stdio_session.rs` has the reason.
 pub async fn run<S>(
     name: &'static str,
     server: S,
@@ -187,6 +195,9 @@ where
         return Ok(());
     }
 
+    let settings =
+        Settings::resolve(|key| std::env::var(key).ok()).map_err(StartupError::StdioConfig)?;
+
     // Over stdio only, tool calls have a rate (#530): over HTTP the edge charges every
     // request to its caller's bucket.
     tn_observability::PROCESS_ADMISSION.serve_stdio();
@@ -195,37 +206,58 @@ where
     // to the blocking pool (#514). `stdio` says what that covers and what it changes.
     let streams = crate::stdio::choose(crate::stdio::Mode::from_env());
     tracing::debug!(streams = streams.label(), server = name, "standard streams");
-    // Every kind of stream goes through `owed::hold`: when input ends, the library is told
-    // only once every request it was handed has had its answer written (#520).
-    //
-    // `_restore` puts a socket back as it was found, once serving has ended. The type is
+    // `restore` puts a socket back as it was found, once serving has ended. The type is
     // written out because outside Linux no arm holds a value that would fix it.
-    let (service, _restore): (_, Option<crate::stdio::Restore>) = match streams {
+    let (ended, restore): (_, Option<crate::stdio::Restore>) = match streams {
         #[cfg(target_os = "linux")]
         crate::stdio::Streams::Sockets(sockets) => (
-            server
-                .serve(crate::owed::hold(sockets.reader, sockets.writer))
-                .await,
+            crate::stdio_session::serve(server, sockets.reader, sockets.writer, settings).await,
             Some(sockets.restore),
         ),
         crate::stdio::Streams::Library => {
             let (reader, writer) = stdio_pipes();
-            (server.serve(crate::owed::hold(reader, writer)).await, None)
+            (
+                crate::stdio_session::serve(server, reader, writer, settings).await,
+                None,
+            )
         }
         crate::stdio::Streams::Blocking(_) => {
             let (reader, writer) = stdio();
-            (server.serve(crate::owed::hold(reader, writer)).await, None)
+            (
+                crate::stdio_session::serve(server, reader, writer, settings).await,
+                None,
+            )
         }
     };
-    let service = service.map_err(Box::new)?;
-    let reason = service.waiting().await?;
+    let ended = ended?;
 
     // The export path for stdio mode: there is no port to scrape, so the
     // counters are logged once on the way out. A session that answered two
     // hundred calls should not take its latency distribution to the grave.
     metrics.log_snapshot();
-    tracing::info!(?reason, server = name, "stopped");
-    Ok(())
+    match ended {
+        Ended::ByItself {
+            reason,
+            unanswered_pings,
+            write_given_up,
+        } => {
+            tracing::info!(?reason, unanswered_pings, server = name, "stopped");
+            if write_given_up {
+                drop(restore);
+                std::process::exit(0)
+            }
+            Ok(())
+        }
+        Ended::OutOfTime => {
+            tracing::info!(
+                server = name,
+                "stopped: the time after the input ended is up"
+            );
+            // `exit` runs no destructor, and this one is owed to whoever shares the socket.
+            drop(restore);
+            std::process::exit(0)
+        }
+    }
 }
 
 /// Warn if the vendored Sectigo intermediate is nearing expiry.

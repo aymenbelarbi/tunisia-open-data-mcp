@@ -913,48 +913,30 @@ on Node does, never sees the mark: it holds the other end. A wrapper script that
 socket and goes on using it afterwards would find it non-blocking. `TN_MCP_STDIO=blocking`
 never sets the mark ([DEPLOYMENT.md](DEPLOYMENT.md#standard-streams)).
 
-### After input ends, a reader that never reads keeps the program running
+### An answer that is not finished ten seconds after the input ends is dropped
 
-When a client ends a program's input, the program finishes the requests it has read and
-writes their answers at the pace its reader takes them. It stops when everything is written,
-or when its reader closes the output. A reader that keeps the output open and reads nothing
-keeps the program running, as it would keep any filter in a pipeline: close the output, or
-stop the program.
+When a client ends a program's input, the program finishes the requests it has read, writes
+their answers and stops. It has ten seconds for that, or what `TN_MCP_STDIO_EOF_GRACE_SECS`
+says ([DEPLOYMENT.md](DEPLOYMENT.md#when-the-input-ends)). Then it stops with status 0. A call
+still running gets no answer, and an answer its reader has not finished taking is cut in the
+middle of its line. One line on standard error says how many answers were dropped.
 
-The specification's shutdown sequence for stdio covers that reader: the client closes the
-input, waits, sends `SIGTERM`, then `SIGKILL`. Measured on 2026-12-22 on `tn-opendata-mcp` and
-`tn-ins-mcp` from the 1.2.1 release archive: with nothing owed, a program stopped 0.00 s after
-its input closed. With a 600 KiB answer that nobody read, it was still running 3 seconds
-later and stopped 0.00 s after `SIGTERM`; the same after `SIGINT`.
+An MCP client reads its answers before it ends the input. A shell pipeline does not: one that
+asks for a large file, or pages the output through a program that reads as its user scrolls,
+needs the setting raised, to at most 660 seconds.
 
-Measured on 2026-12-22 with a static build of the 1.2.1 code and one answer of 616,004
-bytes, by what the reader did after ending the input. The program of the release archive
-was then given the reader that waits 7 seconds, over pipes and over sockets, and delivered
-the whole answer both times.
+Three cases differ:
 
-| The reader | Over pipes | Over sockets | Plain handles, over pipes |
-|---|---|---|---|
-| Waited 7 seconds, then read | the whole answer | the whole answer | the whole answer |
-| Waited 40 seconds, then read | the whole answer | the whole answer | not run |
-| Read at once, 4,096 bytes every 68 ms | the whole answer, in 10.4 s | the whole answer, in 10.4 s | the whole answer, in 10.4 s |
-| Never read, for 45 seconds | still running; stopped when the reader closed | the same | the same |
-
-Three cases remain:
-
-- **A request that gets no answer.** The program stops eleven minutes after the input
-  ended, or after the last answer since then, with nothing being written. A tool call ends
-  within ten minutes, so only a fault reaches this.
 - **A reader that goes away while a call runs.** The program learns it from the operating
-  system and stops within about six seconds: 6.04 s measured, with a call that had ten
-  seconds left to run. On Windows the output is not watched, and the program learns it when
-  the call's answer fails to be written.
-- **A client that goes away before the handshake ends.** The program exits with status 1,
-  as 1.2.0 did.
-
-Before 1.2.1 a call still running five seconds after the input ended got no answer. On the
-Linux event-loop paths, 1.2.0 also cut an answer its reader had not finished taking by
-then (#520).
-Linux was measured; macOS runs the same code and was not run.
+  system and stops within about six seconds, or when its time is up if that is sooner. On
+  Windows the output is not watched, and the program learns it when the call's answer fails
+  to be written.
+- **An input that ends before the handshake does.** The program exits with status 1.
+- **A client that reads nothing while the program cannot read on.** The program then does not
+  see its input end, and the ten seconds do not start. It reads no further while 1,024 answers
+  to faulty lines, or 16 MiB of them, wait to be written; while the answer to a line over
+  16 MiB waits; and, before the handshake, while any answer waits. It goes on when its reader
+  reads, and stops on `SIGTERM`.
 
 ### A proxy that rewrites `Host` hides the address a browser used
 
@@ -1004,14 +986,16 @@ The [comparison with the specification's text](../07-reference/SPECIFICATION-COM
 of 2026-12-22 lists the 24 statements that version 1.3.0 meets in part or not at all, each with
 what would close it. 19 follow from a decision and 5 from the behaviour of the SDK.
 
-Three behaviours are decided in
+Two behaviours are decided in
 [ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md):
 
 - **A subscription carries nothing.** `subscriptions/listen` is acknowledged with an empty
   filter and closed at once, because no tool list or resource changes while a server runs.
-- **The servers send no ping.** They answer one. A client that hangs without closing its end
-  is not detected.
 - **The server's name is not repeated in every result.** A client gets it when it connects.
+
+Over stdio, a client that stops answering pings is logged and nothing more: the program runs
+until its input ends or it is stopped ([DEPLOYMENT.md](DEPLOYMENT.md#pings)). Over HTTP the
+servers send no ping.
 
 Tool calls over stdio are limited to 100 at once and then 50 a second, unless
 `TN_MCP_STDIO_CALL_BURST` and `TN_MCP_STDIO_CALL_RPS` say otherwise

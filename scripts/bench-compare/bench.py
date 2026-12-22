@@ -169,8 +169,10 @@ STREAMS = "pipes"
 
 def spawn_stdio(subject, home):
     # Many calls must be served: the stdio call rate is set out of the way (#530).
-    unlimited = {"TN_MCP_STDIO_CALL_RPS": "1000000", "TN_MCP_STDIO_CALL_BURST": "1000000"}
-    argv, env = ["unshare", "-rn"] + subject.argv, clean_env(home, dict(unlimited, **subject.env))
+    # And every line read is taken for an answer: the program sends no ping (#537).
+    harness = {"TN_MCP_STDIO_CALL_RPS": "1000000", "TN_MCP_STDIO_CALL_BURST": "1000000",
+               "TN_MCP_PING_INTERVAL_SECS": "0"}
+    argv, env = ["unshare", "-rn"] + subject.argv, clean_env(home, dict(harness, **subject.env))
     if STREAMS == "pipes":
         return subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, env=env, bufsize=0)

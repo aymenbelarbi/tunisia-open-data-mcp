@@ -41,9 +41,9 @@
 //! # What ends with the input
 //!
 //! When input ends, rmcp stops five seconds later, whatever is still in flight. Every
-//! path here is handed to rmcp through the `owed` module, which keeps the end of input
-//! from it until the requests already read are answered and their answers written, at
-//! the pace the reader takes them.
+//! path here is served by `stdio_session.rs`, which keeps the end of input from it until the
+//! requests already read are answered and their answers written (`owed.rs`), and stops the
+//! program when `TN_MCP_STDIO_EOF_GRACE_SECS` have passed.
 //!
 //! # The way back
 //!

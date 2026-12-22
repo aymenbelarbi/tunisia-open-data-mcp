@@ -66,6 +66,8 @@ fn command(settings: &[(&str, &str)]) -> Command {
         .env_remove("NO_PROXY")
         .env_remove("no_proxy")
         .env("TN_DRIFT_BASELINE", baseline)
+        // Every message with an id is taken for an answer: no ping (#537).
+        .env("TN_MCP_PING_INTERVAL_SECS", "0")
         .env("RUST_LOG", "warn")
         .stderr(Stdio::null());
     for (name, value) in settings {

@@ -103,6 +103,29 @@ made calls faster than the server's call rate: `TN_MCP_STDIO_CALL_BURST` (100) a
 client that runs many calls in a batch needs both settings raised
 ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#admission-limits)).
 
+## A one-shot pipeline loses its answer
+
+`echo '…' | tn-opendata-mcp` prints no answer, or half of one, for a call that works from a
+client. Standard error says `1 answer dropped` and names `TN_MCP_STDIO_EOF_GRACE_SECS`.
+
+The pipeline ends the program's input at once, and the program then has ten seconds to finish.
+The call took longer, or the next program in the pipeline was slow to read. Raise the setting,
+to at most 660 seconds:
+
+```sh
+echo '…' | TN_MCP_STDIO_EOF_GRACE_SECS=300 tn-opendata-mcp
+```
+
+The program still stops as soon as the last answer is written
+([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#when-the-input-ends)). If you added
+`2>/dev/null`, take it off to see the line.
+
+## A script reads a `ping` where it expected an answer
+
+The program sends one every 60 seconds to a client that used the `initialize` handshake. Set
+`TN_MCP_PING_INTERVAL_SECS=0`, or have the script skip lines that carry a `method`
+([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#pings)).
+
 ## An XLS or PDF read fails: "its worker process was stopped"
 
 A `read_tabular_resource` or `read_pdf_resource` call fails with `budget_exceeded`. The

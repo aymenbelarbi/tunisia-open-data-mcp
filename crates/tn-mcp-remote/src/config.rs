@@ -55,6 +55,16 @@ pub enum ConfigError {
         /// The largest value accepted.
         most: u32,
     },
+    /// A setting of stdio mode was not a whole number of seconds in its range.
+    #[error("{variable} must be a whole number of seconds from 0 to {most}, not `{value}`")]
+    BadSeconds {
+        /// Which variable.
+        variable: &'static str,
+        /// The most it may be.
+        most: u32,
+        /// What was supplied.
+        value: String,
+    },
     /// `TN_MCP_AUTH` was not `bearer`.
     #[error(
         "TN_MCP_AUTH is `{value}`; the only value is `bearer` (the default: static tokens and \
@@ -629,6 +639,26 @@ where
             value: raw,
         }),
     }
+}
+
+/// A variable in whole seconds, from zero to `most`, or `default` when it is absent.
+pub(crate) fn seconds_up_to(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+    default: u32,
+    most: u32,
+) -> Result<Duration, ConfigError> {
+    let refused = |value| ConfigError::BadSeconds {
+        variable,
+        most,
+        value,
+    };
+    let seconds =
+        number(get, variable, default).map_err(|_| refused(get(variable).unwrap_or_default()))?;
+    if seconds > most {
+        return Err(refused(get(variable).unwrap_or_default()));
+    }
+    Ok(Duration::from_secs(u64::from(seconds)))
 }
 
 /// [`number`], but zero is refused with the same error: a limit of zero is never what

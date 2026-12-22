@@ -80,6 +80,8 @@ These variables apply in both modes. The remote-only variables are in
 | `TN_INS_CACHE_DIR` | unset | `tn-ins-mcp` only: persist the catalogue of INS cubes (78 on 2026-08-01) across restarts. The directory must belong to the user running the server and not be writable by others; see [The cache directory is checked](#the-cache-directory-is-checked) |
 | `TN_MCP_TRANSPORT` | `stdio` | `http` selects remote mode |
 | `TN_MCP_STDIO` | `auto` | stdio mode only. `blocking` reads and writes the standard streams with the plain blocking handles, as every version before 1.2.0 did. See [Standard streams](#standard-streams) |
+| `TN_MCP_STDIO_EOF_GRACE_SECS` | `10` | stdio mode only: how many seconds a program may go on after its input ends, to finish answers it owes. `0` to `660`; `0` stops at once. Any other value is refused at start. See [When the input ends](#when-the-input-ends) |
+| `TN_MCP_PING_INTERVAL_SECS` | `60` | stdio mode only: seconds between the pings sent to a client that used the `initialize` handshake. `0` to `86400`; `0` sends none. Any other value is refused at start. See [Pings](#pings) |
 
 An unrecognised `TN_MCP_TRANSPORT` falls back to stdio, so that a typo costs a confusing
 startup and never an open port. Surrounding spaces are ignored (`"http "` selects HTTP), and
@@ -107,12 +109,6 @@ tells the program that its writer has gone only if a writer was there after that
 program whose input was written and closed before it started answered what it had been sent
 and then waited for ever. With the plain handles it sees the end of input and stops.
 
-When input ends, the program finishes the requests it has read and writes their answers at
-the pace its reader takes them, on every path. It stops when everything is written, or when
-its reader closes the output
-([KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#after-input-ends-a-reader-that-never-reads-keeps-the-program-running)).
-Before 1.2.1 a call still running five seconds after the input ended got no answer.
-
 `TN_MCP_STDIO=blocking` selects the plain handles whatever the streams are. Set it if a
 client stops getting answers after an upgrade to 1.2.0; nothing else changes. A value that is
 neither `auto` nor `blocking` logs a warning naming the variable and means `auto`.
@@ -139,6 +135,44 @@ A server reads two more things from the environment, in both modes:
 - The state folder: when `TN_DRIFT_BASELINE` is unset, the file is
   `tunisia-open-data-mcp/drift-baseline.json` under `XDG_STATE_HOME`, else under `LOCALAPPDATA`,
   else under `$HOME/.local/state`.
+
+#### When the input ends
+
+The program stops at once if it owes no answer. If it owes one, it finishes the requests it
+has read, writes their answers, and stops when the last is written. It has ten seconds for
+that, counted from the end of the input, and `TN_MCP_STDIO_EOF_GRACE_SECS` changes them. When
+the time is up it stops with status 0, whatever is unfinished: a call still running, or an
+answer nobody reads. One line on standard error then says how many answers were dropped and
+names the setting.
+
+An MCP client reads its answers before it ends the input, so the setting matters to a shell
+pipeline. A call that reads a large file can take minutes: raise the setting for it. The
+maximum is a minute more than a tool call may take.
+
+#### Lines that are not messages
+
+A line that is not JSON is answered with the error `-32700`, "Parse error", which carries no
+`id`. A line that is JSON and not a message is answered with `-32600`, "Invalid request",
+with the line's `id` when that is a string or a whole number of 64 bits. An empty line is
+ignored. The session goes on in every case, and such a line before the handshake does not
+open one.
+
+A line over 16 MiB is discarded as it arrives. It is answered `-32600` when its first 8 KiB
+show the `id` and `method` of a request; otherwise it gets no answer.
+
+#### Pings
+
+A client that opened its session with `initialize` is sent a `ping` 60 seconds after its
+`notifications/initialized`, then every 60 seconds. A client of revision `2026-07-28` sends no
+`initialize` and gets no ping: that revision has none.
+
+A ping waits for its answer for 30 seconds, or for one interval when that is shorter, and the
+next is not sent before. The first ping that goes unanswered logs a warning, the next one
+answered logs that the client is back, and the line `stopped` gives the total. An unanswered
+ping never ends the session.
+
+A script that takes every line it reads for an answer to its own request must set
+`TN_MCP_PING_INTERVAL_SECS=0`, or skip the lines that carry a `method`.
 
 ### Plaintext portals
 
