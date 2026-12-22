@@ -77,11 +77,11 @@ The project is **Tunisia Open Data MCP**. Its repository is `aymenbelarbi/tunisi
 | 1.0.0 | (new) | 2026-12-21 | `bf4a9fffd30457e2c4f47c9ccda3487f0c4b3db1` |
 | 1.1.0 | (new) | 2026-12-22 | `7df34127adddb89912fda22413280b80c5b8aac6` |
 | 1.2.0 | (new) | 2026-12-22 | `21d1048f2908d3e59864f3cdc4f2728c977c9a2e` |
-| 1.2.1 | (new) | 2026-12-22 | pending |
+| 1.2.1 | (new) | 2026-12-22 | `3adf3fd7a7cfbcfe2d0c2e5c7256ebf8d7261527` |
 
 The date is the date of the version's changelog heading. The commit is the one the version was cut at; from 0.7.0 on it is also the commit `scripts/release-local.sh` built. The machine-readable copy of this table is [`release-history.txt`](../../../tests/conformance/golden/release-history.txt), and a test holds the changelog headings and this table to it.
 
-Version 1.1.0 was cut on 2026-12-22, after this record was accepted, and never carried another number. Until 2026-12-21 the number 1.1.0 named the version now numbered 0.8.0. Version 1.2.0 was cut the same day, the same way; until 2026-12-21 the number 1.2.0 named the version now numbered 0.9.0. Version 1.2.1 was cut the same day; no earlier version carried that number. Its commit is listed once the change that carries it is on `main`.
+Version 1.1.0 was cut on 2026-12-22, after this record was accepted, and never carried another number. Until 2026-12-21 the number 1.1.0 named the version now numbered 0.8.0. Version 1.2.0 was cut the same day, the same way; until 2026-12-21 the number 1.2.0 named the version now numbered 0.9.0. Version 1.2.1 was cut the same day; no earlier version carried that number.
 
 Every commit of the table is an ancestor of `main`: GitHub's comparison of each with `main` on 2026-12-21 reported it behind by no commit. A clone made with a limited depth does not hold the older ones until it fetches the full history.
 
