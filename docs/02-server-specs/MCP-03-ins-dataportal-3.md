@@ -26,6 +26,9 @@ While the portal refuses, the server lists and describes the cubes from a
 | Scale | 78 cubes: `C_NSO` plus 77 `OBJ*`; an indicator tree of 7,361 nodes |
 | Wire evidence | [`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) § 5 |
 
+The diagram shows a call without `availability_only` and without `frequency` ([arguments added by
+#504](#optional-arguments-and-fields-504)).
+
 ![You list the cubes with list_ins_cubes, then describe one with describe_ins_cube and find its indicators with search_ins_indicators. get_ins_observations first checks every dimension id against the cube's declared dimensions; an id the cube does not have is refused locally and nothing is sent. Otherwise it calls GetData. A result with values is returned with its attribution. An empty result triggers GetDataBorders, which tells a selection with no data at any period from a window that was wrong.](../assets/diagrams/ins-observation-path.svg)
 
 ## Contents
@@ -40,11 +43,15 @@ While the portal refuses, the server lists and describes the cubes from a
 
 ## 0.1 Tools: what the spec asked for and what ships
 
-Status of 2026-08-03, corrected through 2026-12-21. The program is built and merged. It has six
+Status of 2026-08-03, corrected through 2026-12-22. The program is built and merged. It has six
 tools: four over all four WebApi operations, and the generic `search` and `fetch` for clients
-that can call only those two. `search` matches cube names. `fetch` returns what a cube
+that can call only those two. `search` matches cube names, ids and descriptions. `fetch` returns what a cube
 measures and its dimensions, with no `url` because INS has no per-cube page this server could
 verify.
+
+Since issue [#504](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/504), `search`
+also matches a cube's description, after names and ids, and the tools take or return more; see
+[Optional arguments and fields](#optional-arguments-and-fields-504).
 
 Since issue [#502](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/502) the program
 also ships a [recorded catalogue](#the-recorded-catalogue). No tool name, argument or result
@@ -57,6 +64,31 @@ field changed with it.
 | `resolvedimensionelement` | `search_ins_indicators` | Accent-folding search over a 7,361-node tree |
 | `getobservations` | `get_ins_observations` | Pages at 40 series or `limit` values (500 unasked, 1,000 at most); `next_offset` points at the first value left out. Several indicators with no series are named in `source_status` and a caveat (#152) |
 | `refreshcatalogue` | *not a tool* | Caching is internal; a refresh tool would expose an operational lever to a model |
+
+### Optional arguments and fields (#504)
+
+All are additions. No tool, argument or result field was removed or renamed, and the tool count
+did not change. The full argument list of each tool is in the
+[tool reference](../04-ops-reference/TOOL-REFERENCE.md#tn-ins-mcp--national-statistics-6-tools).
+
+| Tool | New argument or field | What it does |
+|---|---|---|
+| `list_ins_cubes`, `describe_ins_cube` | result `declared_period` (`start_year`, `finish_year`) | The years the cube declares, present when the catalogue has both and both are above 0. It is the cube's claim and not a measurement |
+| `search_ins_indicators` | argument `parent`: an element key, or `root` | Without `query`, lists the direct children (for `root`, the top level) in the portal's order, up to `limit`. With `query`, searches the elements below `parent` at any depth. An unknown key is `not_found` |
+| `search_ins_indicators` | argument `query` is now optional | A call with neither `query` nor `parent` is `invalid_arguments` |
+| `search_ins_indicators` | result `matches[].children` | The number of direct children, 0 for a leaf |
+| `search_ins_indicators` | result `matches[].aggregate` | Present when the element carries the portal's `ISCALCULATED` attribute: `true` when it holds text, `false` when it is empty |
+| `get_ins_observations` | argument `frequency`: `annual`, `quarterly` or `monthly` | This server keeps the values of that grain out of what INS returns. Another value is `invalid_arguments` naming the three |
+| `get_ins_observations` | result `frequencies` | The grains of the answer's values over all pages; omitted when there are no values. Several grains add a `partial_coverage` caveat |
+| `get_ins_observations` | argument `availability_only` | After the usual dimension checks, sends `GetDataBorders` and no `GetData` |
+| `get_ins_observations` | result `available_years` (`first_year`, `last_year`) | Set by `availability_only`, absent when INS reports no data |
+
+Two further changes add no argument or field. The generic `search` also matches a cube's
+description, ignoring accents, and lists name and id matches first. A `GetData` or
+`GetDataBorders` request INS answers with a refusing status, with the portal's own catalogue in
+use, fails with a `suggestion` that names what to check. INS gives no reason, and none is
+claimed. A series of `C_NSO` already named its scale in `coordinate_labels.UNITS`, so nothing
+was added for the scale.
 
 ### Four claims of the spec the live portal contradicted
 
@@ -77,8 +109,9 @@ The spec's § 7 requires the two cases to be distinguished, and it took a second
 do so. `GetData` returns an identical 63-byte document for every kind of absence: wrong
 period, nonexistent element, grouping node, nonexistent cube. `GetDataBorders` tells them
 apart. A range of `0..0` means the selection has no data at any period. A real range beside
-an empty `GetData` means the window was wrong. `get_ins_observations` calls it whenever the
-result is empty and reports which case it is. When several indicators are requested, it also
+an empty `GetData` means the window was wrong. `get_ins_observations` calls it whenever INS
+returns no value and reports which case it is. An answer emptied by `frequency` costs no extra
+request, because INS did return values. When several indicators are requested, it also
 reports `source_status` per requested indicator.
 
 ### Attribution comes from the indicator, not from the observation
@@ -166,19 +199,47 @@ wire are contradicted by the live portal and listed under 0.1.
 On 2026-12-21 none of the four operations could be read: each POST answered `IncorrectRequest`,
 and the web pages tried answered 403 or 404.
 
-### Reconnaissance: two request shapes this project has not verified
+### Reconnaissance: forms this project has not verified
 
-Two request shapes are candidates to probe. This project has not seen either of them answer
-`Success`.
+Every item in this subsection is reconnaissance-required: no live probe of this project backs
+it.
+
+**Quarterly periods.** A period `QUARTERS:n.yyyy`, `n` from 1 to 4, is read as a quarter. This
+project has never observed the form. It is assumed from the two forms this project recorded,
+`YEARS:yyyy` and `MONTHS:m.yyyy`. The code reads it, and
+`fixtures/ins/getdata_quarterly_handbuilt.xml` is written by hand with invented values.
+
+With `frequency: quarterly` the request carries no `Period`, because the windowed request sends
+the mask `Y|M`, which names no quarter. No RECON or REVERIFY entry records an answer with data
+to a `GetData` request without a `Period`. The one recorded answer is the `IncorrectRequest`
+of 2026-12-21, when every request was refused
+([`REVERIFY-2026-12-21.md`](../07-reference/REVERIFY-2026-12-21.md)). This server already sent
+that form for a call without years. Whether a `Y|M` window leaves quarters out is not known. Neither is the written form of
+`GetDataBorders` years for a quarterly selection: this code reads `yyyy` and `n.yyyy`.
+
+**Request shapes.** Two shapes are candidates to probe. This project has not seen either of
+them answer `Success`.
 
 - `GetDimensionElements` addressed as
   `<QueryMessage><DataWhere><DimensionId WithData="true">ID</DimensionId></DataWhere></QueryMessage>`.
 - One frequency code per request (`Y`, `Q` or `M`), where this project sends the mask `Y|M`.
+  Whether the portal accepts the mask `Y|Q|M` is not known.
 
-Neither could be tried out on 2026-12-21, because the portal refused everything. The
-`GetDimensionElements` shape was sent that day and was refused like every other request
+This server builds neither. The `GetDimensionElements` shape was sent on 2026-12-21 and was
+refused like every other request
 ([`REVERIFY-2026-12-21.md` § 11](../07-reference/REVERIFY-2026-12-21.md#11-ins-asked-again-with-varied-requests)).
-Both need a live probe by this project once the portal answers.
+
+**Not built.** This server has no has-data flag per indicator. A probe to try for one is
+`GetDataBorders` with an empty block on the measure dimension. Its "no range" stays start and
+finish both 0 ([`RECON-2026-08.md`](../07-reference/RECON-2026-08.md) § 5.5.1). Whether the
+portal ever answers a first year before 1900 for a selection without data is not known; if it
+does, `availability_only` reports it as a year with data.
+
+**Not observed.** Whether a cube other than `C_NSO` sends a `UNITS` attribute in `GetData`, and
+whether the indicator dimension holds a non-empty `ISCALCULATED` outside the 797 elements
+recorded.
+
+All of these need a live probe by this project once the portal answers.
 
 ## Data model and attribution
 
@@ -191,7 +252,22 @@ the portal gives it, `indicator metadata last edited <ISO 8601>`. That time is t
 entry's edit time, not the data vintage, and no time zone is stated. Every result also
 carries `source.terms` (#178).
 
-Declared coverage, actual coverage and availability flags are kept separate.
+Declared coverage, actual coverage and availability flags are kept separate. `declared_period`
+is the declared one. `available_years` is what `GetDataBorders` reports for one selection; it
+does not say that every year between the two has a value.
+
+A period carries a frequency: `annual` (`YEARS`), `quarterly` (`QUARTERS`), `monthly`
+(`MONTHS`), or the portal's own tag for another. A label that reads as a year (`yyyy`), a month
+(`m.yyyy`) or a quarter (`n.yyyy`) of its frequency gets `period_start` and `period_end`. Any
+other label is returned as sent with neither. A series is ordered oldest first when every point
+has a `period_start`, and otherwise keeps the portal's order. A quarter is written `yyyy-Qn`,
+and `series[].points[].period` is then declared `transformed` in `field_classes`. The quarterly
+form is [not verified by this project](#reconnaissance-forms-this-project-has-not-verified).
+
+A dimension element keeps its children and, when the portal sends `ISCALCULATED`, whether that
+attribute holds a formula. In the recorded region dimension seven elements hold one (the root
+and the macro-regions). The recorded indicator sample holds the attribute empty on all of its
+797 elements.
 
 ## Query patterns and caching
 
@@ -200,7 +276,29 @@ observations.
 
 `search_ins_indicators` ignores accents and matches the French names. It does not match by
 similarity, and an English query must be translated first. An unknown cube id returns
-suggestions.
+suggestions. A tree can also be read level by level: `parent: root` lists the top level, and a
+hit's `key` passed as `parent` lists its children. A listing has no `offset`, so children past
+`limit` (50 at most) are reached only with a `query` below the same `parent`.
+
+`get_ins_observations` builds its request as follows:
+
+| Call | Data requests |
+|---|---|
+| Both years, `frequency` absent, `annual` or `monthly` | `GetData` with `<Period From To Frequency='Y|M'>` |
+| One year | `GetDataBorders` to complete the window, then as above |
+| No year | `GetData` with no `Period` |
+| `frequency: quarterly`, with or without years | `GetData` with no `Period`; the years are applied by this server and a caveat says so |
+| `availability_only: true` | `GetDataBorders` alone |
+
+When `GetData` returns no value, one `GetDataBorders` request follows. With `frequency`, an
+answer can have outcome `data` and no value of the grain; a caveat names the grains INS did
+return. With `quarterly` and years, quarters that all fall outside the years give
+`outside_range`, with the first and last year of those quarters; the years asked for can fall
+in a gap between them. When a `quarterly` request gets no value and the years INS reports do
+not miss the years asked for, the outcome is `data` and a caveat says that the answer does not
+show whether quarters exist. `availability_only` ignores `frequency` (an unknown value is still refused,
+and a caveat says it was not applied), `limit` and `offset`. Its range covers all the requested
+keys together, and it does not check the keys against the dictionary.
 
 Catalogue metadata and observations are cached differently:
 
@@ -298,6 +396,13 @@ Tests:
 - Attribution invariant tests.
 - Dictionary-search tests.
 - Fuzz targets over the XML parsers (`ins_xml`, in `fuzz/`).
+- Tool tests of the #504 arguments against a local stand-in portal, in
+  `crates/tn-ins-client/tests/coverage.rs`: the request sent for each `frequency`, the years
+  applied to quarters, browsing by `parent`, `availability_only`, the declared years, the
+  description search and the suggestion on a refusal.
+- Hand-built fixtures, named `*_handbuilt*`, for the monthly, quarterly and other forms no
+  recording shows ([`fixtures/ins/README.md`](../../fixtures/ins/README.md)). They pin what
+  this code does and are not evidence of what the portal sends.
 - Live integration tests behind the `live-tests` feature.
 
 The program is a static binary and speaks stdio by default. The cache directory is optional.

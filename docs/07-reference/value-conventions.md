@@ -247,7 +247,7 @@ count of its returned cells in each state; a blank cell is `empty` there (see
 | Null and empty | A cell the portal lists with no text is kept, with `value` null and `raw_value` empty: "listed and empty" is not "not mentioned". A text that is not a number is kept in `raw_value`, and a point with no value carries `value_state` ([detail](#ins-observations-null-and-empty)). | implemented | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#a_set_with_no_value_is_kept_rather_than_dropped`, `crates/tn-ins-client/src/observations.rs#a_non_numeric_value_is_reported_rather_than_dropped`, `crates/tn-ins-client/src/observations.rs#a_value_that_is_not_a_finite_number_keeps_its_text`, `crates/tn-ins-client/src/observations.rs#ins_values_read_under_the_shared_grammar`, `crates/tn-ins-client/src/observations.rs#a_point_with_no_value_carries_its_state` |
 | Decimal and thousands | The value text is read with the shared grammar (`tn_mcp_common::number::parse_number`): a point or comma decimal and grouped thousands are read; an ambiguous `1,234` and any other text go to `raw_value`. No recorded INS fixture holds a comma decimal, so which forms the portal sends beyond the point decimal is not known. | unknown | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#a_value_that_does_not_parse_keeps_what_the_portal_sent` |
 | Precision and rounding | No rounding. The portal's `9031580.0000000000` is read as 9031580 and the text is kept only when it does not parse, so the portal's trailing zeros are not returned. | implemented | `crates/tn-ins-client/src/observations.rs#parse_series` | `crates/tn-ins-client/src/observations.rs#values_are_parsed_but_the_portals_own_formatting_is_kept` |
-| Dates and periods | `period` is the label as sent (`2014`, `2.2014`). A label in one of those two forms also gets `period_start` and `period_end` as ISO 8601 dates; another form has none. Points are ordered oldest first when every label is one of the two forms, otherwise in the portal's order. | implemented | `crates/tn-ins-client/src/observations.rs#period_bounds`, `crates/tn-ins-client/src/observations.rs#period_key` | `crates/tn-ins-client/src/observations.rs#a_period_keeps_its_label_and_gains_iso_bounds`, `crates/tn-ins-client/src/observations.rs#values_sent_newest_first_come_out_oldest_first`, `crates/tn-ins-client/src/observations.rs#a_series_with_an_unreadable_period_keeps_the_portals_order` |
+| Dates and periods | `period` is the label as sent (`2014`, `2.2014`); a quarter, which INS was not observed to send, is written `yyyy-Qn`. A year, month or quarter also gets `period_start` and `period_end` as ISO 8601 dates; another label has none. Points are ordered oldest first when every label is one of those, otherwise in the portal's order. | implemented | `crates/tn-ins-client/src/observations.rs#period_bounds`, `crates/tn-ins-client/src/observations.rs#chronological` | `crates/tn-ins-client/src/observations.rs#a_period_keeps_its_label_and_gains_iso_bounds`, `crates/tn-ins-client/src/observations.rs#values_sent_newest_first_come_out_oldest_first`, `crates/tn-ins-client/src/observations.rs#a_series_with_an_unreadable_period_keeps_the_portals_order` |
 | Unit and scale | `unit` is the portal's text. `Dt` or `DT` also gets `unit_currency: "TND"`, `millime` and `millimes` get it with `unit_is_subunit: true`. No value is converted to dinars and no scale word in a unit (`Millions de dinars`) is applied to the value: whether a number is already scaled is stated only by the unit text. | implemented | `crates/tn-ins-client/src/observations.rs#build` | `crates/tn-ins-client/src/observations.rs#a_dinar_unit_gets_a_currency_companion_and_a_millime_is_a_subunit` |
 
 #### INS observations: null and empty
@@ -403,10 +403,10 @@ required and nullable, and *omitted when empty* is not required. The meaning col
 | `attribution` | text | always | The source line the portal states for the indicator; a series is never returned without one. |
 | `coordinate_labels` | object | omitted when empty | Dimension id to the element's name, for the coordinates whose names were read. |
 | `coordinates` | object | omitted when empty | The other dimensions: dimension id to element key. |
-| `frequency` | `annual`, `monthly` or an object | always | The period frequency from the portal's period prefix; an unseen prefix is kept as `{ "other": <text> }`. |
+| `frequency` | `annual`, `quarterly`, `monthly` or an object | always | The period frequency from the portal's period prefix; an unseen prefix is kept as `{ "other": <text> }`. |
 | `indicator` | text | always | The indicator's name. |
 | `indicator_key` | text | always | The indicator's numeric key as text. |
-| `points` | list | always | The values, oldest first when every period label reads as `yyyy` or `m.yyyy`. |
+| `points` | list | always | The values, oldest first when every point has a `period_start` (a year, month or quarter); otherwise in the portal's order. |
 | `unit` | text | omitted when empty | The portal's unit text; scale words in it are not applied to the values. |
 | `unit_currency` | text | omitted when empty | `TND` when the unit is `Dt` or `DT`, or `millime` or `millimes`; declared `transformed`. |
 | `unit_is_subunit` | boolean | omitted when empty | `true` for `millime` and `millimes`; declared `transformed`. |
@@ -417,7 +417,7 @@ required and nullable, and *omitted when empty* is not required. The meaning col
 
 | Field | Type | Presence | Meaning |
 |---|---|---|---|
-| `period` | text | always | The period label as the portal sent it (`2014`, `2.2014`). |
+| `period` | text | always | The period label as the portal sent it (`2014`, `2.2014`); a quarter is written `yyyy-Qn` and declared `transformed`. |
 | `period_end` | text | omitted when empty | The last day of the period as an ISO 8601 date, for the two documented label forms; declared `transformed`. |
 | `period_start` | text | omitted when empty | The first day, likewise. |
 | `raw_value` | text | omitted when empty | The value's text, only when it is not a number. |

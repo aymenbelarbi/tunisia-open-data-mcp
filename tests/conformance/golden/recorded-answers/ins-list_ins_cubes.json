@@ -18,6 +18,10 @@
       "count": 78,
       "cubes": [
         {
+          "declared_period": {
+            "finish_year": 2050,
+            "start_year": 1970
+          },
           "description": "Cِette base contient les principaux indicateurs socio-économiques répartis par thèmes",
           "dimensions": [
             "UNITS",
@@ -28,6 +32,10 @@
           "name": "Socio-économique"
         },
         {
+          "declared_period": {
+            "finish_year": 2044,
+            "start_year": 2014
+          },
           "description": "Projections de la population 2014-2044 par tranches d'âges et sexe.<br>De 2016 à 2020, la projection est disponible au niveau gouvernorat.",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -39,6 +47,10 @@
           "name": "Projection de la population 2014-2044"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 1921
+          },
           "description": "Les premiers résultats du recensement qui concernent nombre de la population par sexe, ménages et logements par milieux(communal et non communal) et par unités administratives (régions , gouvernorats, délégations)",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -49,6 +61,10 @@
           "name": "Population, ménages et logements par secteur"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6960669",
@@ -58,6 +74,10 @@
           "name": "Logement par type"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6960779",
@@ -67,6 +87,10 @@
           "name": "Logements selon le nombre des pièces"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6960889",
@@ -76,6 +100,10 @@
           "name": "Logements selon la superficie couverte"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6961909",
@@ -85,6 +113,10 @@
           "name": "Répartition des logements selon le mode d'occupation"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6962049",
@@ -94,6 +126,10 @@
           "name": "Répartition des logements selon le raccordement aux services publiques"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6962169",
@@ -103,6 +139,10 @@
           "name": "Répartition des logements selon l'équipement en facilité sanitaire"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6962379",
@@ -112,6 +152,10 @@
           "name": "Répartition des logements selon la distance par rapport au plus proche jardin d'enfant et école primaire"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6962489",
@@ -121,6 +165,10 @@
           "name": "Répartition des logements selon la distance par rapport au plus proche collège ou lycée"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6962629",
@@ -130,6 +178,10 @@
           "name": "Répartition des logements selon la distance par rapport au plus proche dispensaire ou hopital"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6962739",
@@ -139,6 +191,10 @@
           "name": "Répartition des logements selon la distance par rapport au plus proche centre des jeunes ou centre sportif"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6959889",
@@ -148,6 +204,10 @@
           "name": "Ménages selon les sources d'approvisionnement en eau potable"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6959999",
@@ -157,6 +217,10 @@
           "name": "Ménages selon les sources d'énergie et leurs utilisations"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6960119",
@@ -166,6 +230,10 @@
           "name": "Ménages selon le mode d'occupation des habitations et le type de propriété"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6960229",
@@ -175,6 +243,10 @@
           "name": "Ménages selon la possession des moyens de loisirs"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6960449",
@@ -184,6 +256,10 @@
           "name": "Ménages selon la possession des équipements électroménagers"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6960559",
@@ -193,6 +269,10 @@
           "name": "Ménages selon la possession des TICs"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition de la population par groupe d'âge, milieu et sexe selon le recensement générale de la population et de l'habitat 2014",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -205,6 +285,10 @@
           "name": "Population selon la tranche d'âge"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6957229",
@@ -216,6 +300,10 @@
           "name": "Population selon l'état matrimonial"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition de la population scolarisée de 6 à 14 ans selon le sexe, milieu géographique et tranche d'âge.",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -228,6 +316,10 @@
           "name": "Scolarisation de la population agés de 6 à 14 ans"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition des alphabetes et des analphabetes 10 ans et plus selon le sexe, milieu géographique, tranche d'âge et l'état matrimonial.",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -241,6 +333,10 @@
           "name": "Alphabétisation"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6957369",
@@ -252,6 +348,10 @@
           "name": "Répartition de la population agée de 10 ans et plus selon le niveau d'instruction"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6957489",
@@ -262,6 +362,10 @@
           "name": "Indicateurs éducationnels de la population en 2014"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6958109",
@@ -272,6 +376,10 @@
           "name": "Caractéristiques économiques de la Population en 2014"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6958609",
@@ -283,6 +391,10 @@
           "name": "Répartition de la population occupée agée de 15 ans et plus selon le niveau d'instruction"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6958739",
@@ -294,6 +406,10 @@
           "name": "Répartition de la population occupée agée de 15 ans et plus selon le secteur d'activité"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6958899",
@@ -305,6 +421,10 @@
           "name": "Répartition des chômeurs agés de 15 ans et plus selon les tranches d'âge"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6959019",
@@ -316,6 +436,10 @@
           "name": "Répartition des chômeurs agés de 15 ans et plus selon le niveau d'instruction"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6959169",
@@ -326,6 +450,10 @@
           "name": "Répartition des migrants selon la raison de sortie entre 2009 et 2014"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ6959659",
@@ -336,6 +464,10 @@
           "name": "Répartition des immigrants et des émigrants selon la raison de sortie entre 2009 et 2014"
         },
         {
+          "declared_period": {
+            "finish_year": 2015,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259349",
             "OBJ5259359"
@@ -344,6 +476,10 @@
           "name": "Consommation finale des ménages par produit"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259429",
             "OBJ5259439",
@@ -353,6 +489,10 @@
           "name": "Echanges éxtèrieurs"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5261439",
             "OBJ5261449"
@@ -361,6 +501,10 @@
           "name": "Les comptes des secteurs institutionnels"
         },
         {
+          "declared_period": {
+            "finish_year": 2019,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259749",
             "OBJ5259759"
@@ -369,6 +513,10 @@
           "name": "Ressources et emplois des biens et services"
         },
         {
+          "declared_period": {
+            "finish_year": 2015,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259829",
             "OBJ5259839"
@@ -377,6 +525,10 @@
           "name": "Produit intérieur brut selon l'approche des revenus"
         },
         {
+          "declared_period": {
+            "finish_year": 2019,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259909"
           ],
@@ -384,6 +536,10 @@
           "name": "Principaux agrégats"
         },
         {
+          "declared_period": {
+            "finish_year": 2019,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259979"
           ],
@@ -391,6 +547,10 @@
           "name": "Taux et ratios par habitant"
         },
         {
+          "declared_period": {
+            "finish_year": 2015,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5260049"
           ],
@@ -398,6 +558,10 @@
           "name": "Revenus primaires et disponibles bruts"
         },
         {
+          "declared_period": {
+            "finish_year": 2015,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5260119"
           ],
@@ -405,6 +569,10 @@
           "name": "Opérations agrégées"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5258649",
             "OBJ5258659"
@@ -413,6 +581,10 @@
           "name": "Production par produits"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5258729",
             "OBJ5258739"
@@ -421,6 +593,10 @@
           "name": "Production par secteur d'activité"
         },
         {
+          "declared_period": {
+            "finish_year": 2019,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5258839",
             "OBJ5258849"
@@ -429,6 +605,10 @@
           "name": "Valeur ajoutée par secteur d'activité"
         },
         {
+          "declared_period": {
+            "finish_year": 2015,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5258919",
             "OBJ5258929"
@@ -437,6 +617,10 @@
           "name": "Valeur ajoutée par secteur institutionnel"
         },
         {
+          "declared_period": {
+            "finish_year": 2015,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5258999",
             "OBJ5259009"
@@ -445,6 +629,10 @@
           "name": "Formation Brute de Capital Fixe par produit"
         },
         {
+          "declared_period": {
+            "finish_year": 2015,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259079",
             "OBJ5259089",
@@ -454,6 +642,10 @@
           "name": "Formation Brute de Capital Fixe par secteur d'activité"
         },
         {
+          "declared_period": {
+            "finish_year": 2019,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259169",
             "OBJ5259179",
@@ -463,6 +655,10 @@
           "name": "Formation Brute de Capital Fixe par domaine"
         },
         {
+          "declared_period": {
+            "finish_year": 2020,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259259",
             "OBJ5259269",
@@ -472,6 +668,10 @@
           "name": "Formation Brute de Capital Fixe par secteur institutionnel"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259519",
             "OBJ5259529"
@@ -480,6 +680,10 @@
           "name": "Opérations par secteur d'activité"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259599",
             "OBJ5259609"
@@ -488,6 +692,10 @@
           "name": "Opérations par Secteur institutionnel"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 1997
+          },
           "dimensions": [
             "OBJ5259679"
           ],
@@ -495,6 +703,10 @@
           "name": "Impôts indirects et transferts sociaux"
         },
         {
+          "declared_period": {
+            "finish_year": 2022,
+            "start_year": 2000
+          },
           "dimensions": [
             "OBJ5263019",
             "OBJ5263029"
@@ -503,6 +715,10 @@
           "name": "PIB et valeurs ajoutées par secteurs d'activité (2010)"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2000
+          },
           "dimensions": [
             "OBJ5263079",
             "OBJ5263089"
@@ -511,6 +727,10 @@
           "name": "L'équilibre général"
         },
         {
+          "declared_period": {
+            "finish_year": 2015,
+            "start_year": 2015
+          },
           "dimensions": [
             "OBJ7279019",
             "OBJ7279029"
@@ -519,6 +739,10 @@
           "name": "Enquête Budgétaire 2015"
         },
         {
+          "declared_period": {
+            "finish_year": 2015,
+            "start_year": 2015
+          },
           "dimensions": [
             "OBJ7280809",
             "OBJ7280819"
@@ -527,6 +751,10 @@
           "name": "Consommation des produits alimentaires 2015"
         },
         {
+          "declared_period": {
+            "finish_year": 2020,
+            "start_year": 1960
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ9105619",
@@ -539,6 +767,10 @@
           "name": "Indicateurs Démographiques du Genre"
         },
         {
+          "declared_period": {
+            "finish_year": 2020,
+            "start_year": 1966
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ9106709",
@@ -550,6 +782,10 @@
           "name": "Santé et services connexes"
         },
         {
+          "declared_period": {
+            "finish_year": 2020,
+            "start_year": 1959
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ9106829",
@@ -561,6 +797,10 @@
           "name": "Vie publique et prise de décision"
         },
         {
+          "declared_period": {
+            "finish_year": 2020,
+            "start_year": 1980
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ9106949",
@@ -573,6 +813,10 @@
           "name": "Droits fondamentaux des femmes"
         },
         {
+          "declared_period": {
+            "finish_year": 2020,
+            "start_year": 1994
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ10027429",
@@ -588,6 +832,10 @@
           "name": "Participation économique"
         },
         {
+          "declared_period": {
+            "finish_year": 2020,
+            "start_year": 1990
+          },
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
             "OBJ10330139",
@@ -601,6 +849,10 @@
           "name": "Education"
         },
         {
+          "declared_period": {
+            "finish_year": 2030,
+            "start_year": 2010
+          },
           "dimensions": [
             "OBJ10957849",
             "OBJ10957859"
@@ -609,6 +861,10 @@
           "name": "PIB et valeurs ajoutées par secteurs d'activité (2015)"
         },
         {
+          "declared_period": {
+            "finish_year": 2030,
+            "start_year": 2015
+          },
           "dimensions": [
             "OBJ11278929",
             "OBJ11278939"
@@ -617,6 +873,10 @@
           "name": "Ressources et emplois des biens et services (2015)"
         },
         {
+          "declared_period": {
+            "finish_year": 2030,
+            "start_year": 2015
+          },
           "dimensions": [
             "OBJ11279089",
             "OBJ11279099"
@@ -625,6 +885,10 @@
           "name": "Valeur ajoutée par secteur d'activité (2015)"
         },
         {
+          "declared_period": {
+            "finish_year": 2030,
+            "start_year": 2015
+          },
           "dimensions": [
             "OBJ11288499"
           ],
@@ -632,6 +896,10 @@
           "name": "Principaux agrégats (2015)"
         },
         {
+          "declared_period": {
+            "finish_year": 2030,
+            "start_year": 2015
+          },
           "dimensions": [
             "OBJ11288569"
           ],
@@ -639,6 +907,10 @@
           "name": "Taux et ratios par habitant (2015)"
         },
         {
+          "declared_period": {
+            "finish_year": 2030,
+            "start_year": 2015
+          },
           "dimensions": [
             "OBJ11288639",
             "OBJ11288649",
@@ -648,6 +920,10 @@
           "name": "Formation Brute de Capital Fixe par domaine (2015)"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition de logement par gouvernorat, milieu géographique, type, raccordement au STEG, raccordement au GAZ, raccordement au SONEDE, équipement de citerne et méthode d’assainissement.",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -664,6 +940,10 @@
           "name": "Raccordement des logement"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition de logement par gouvernorat, milieu<br>géographique, type, nombre de pièces, superficie et nombre de ménage.",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -678,6 +958,10 @@
           "name": "Caractéristique des logement"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition des ménages par gouvernorat, milieu géographique et source d'énergie par type d'utilisation",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -691,6 +975,10 @@
           "name": "Sources d'énergie des ménages"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition des ménages par gouvernorat, milieu géographique, type, mode d'occupation et nombre de pièces utilisées.",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -704,6 +992,10 @@
           "name": "Caractéristiques des ménages"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition des ménages par gouvernorat, milieu géographique et possession de différents moyens de transport (Bicyclette, Moto, Voiture).",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -717,6 +1009,10 @@
           "name": "Possession des moyens de transport"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition des ménages par gouvernorat, milieu géographique et possession de différents moyens de confort et de loisir (Radio, Télévision, Parabole, Antenne terrestre, Bibliothèque).",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -732,6 +1028,10 @@
           "name": "Possession des moyens de confort et de loisirs"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition des ménages par gouvernorat, milieu géographique, type, principal source d'eau, principal source d'eau à boire et source d'éclairage.",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -745,6 +1045,10 @@
           "name": "Accès des ménages aux sources d'eau et d'éclairage"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition des ménages par gouvernorat, milieu géographique et possession de différents moyens de TIC (Téléphone fixe, Ordinateur, Connexion Internet et Téléphone portable).",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -759,6 +1063,10 @@
           "name": "Possession des TICs"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 2014
+          },
           "description": "Répartition des ménages par gouvernorat, milieu géographique et possession de différents moyens d'électroménager (Réfrigérateur, Cuisinière à four, Machine à laver, Climatiseur, Chauffage central).",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",
@@ -774,6 +1082,10 @@
           "name": "Equipement en électroménager"
         },
         {
+          "declared_period": {
+            "finish_year": 2014,
+            "start_year": 1994
+          },
           "description": "Répartition de la population tunisienne par gouvernorat, milieu géographique, sexe, tranche d’âge, état matrimonial et nationalité.",
           "dimensions": [
             "RDS_DICT_REGIONS_NSO",

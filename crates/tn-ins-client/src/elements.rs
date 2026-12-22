@@ -148,6 +148,13 @@ pub struct Element {
     pub iso: Option<String>,
     /// Provenance metadata.
     pub attribution: Attribution,
+    /// Whether the portal gives this element a formula, from its `ISCALCULATED` attribute
+    /// (which the dictionary labels `Formule`): `Some(true)` when the attribute holds text,
+    /// `Some(false)` when it is empty, `None` when the element carries none. In the recorded
+    /// region dimension the root and the macro-regions hold a formula; in the recorded
+    /// indicator sample the attribute is empty on every element.
+    #[serde(default)]
+    pub calculated: Option<bool>,
     /// Nested elements.
     pub children: Vec<Element>,
 }
@@ -317,6 +324,12 @@ pub struct Match {
     pub path: String,
     /// Whether it is a leaf that plausibly carries numbers.
     pub measurable: bool,
+    /// How many direct children the element has; 0 for a leaf.
+    #[serde(default)]
+    pub children: usize,
+    /// [`Element::calculated`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calculated: Option<bool>,
     /// Where its numbers come from.
     pub attribution: Attribution,
     /// The institute's governorate code, when this element is one of the 24 governorates of
@@ -392,9 +405,37 @@ impl DimensionElements {
     /// confidently is the failure mode that matters.
     #[must_use]
     pub fn search(&self, query: &str, limit: usize) -> SearchHits {
+        self.search_under(None, query, limit).unwrap_or_default()
+    }
+
+    /// [`Self::search`] over the elements below the one with the key `parent`, at any
+    /// depth, or over the whole dimension for `None`. `None` when no element has that key.
+    #[must_use]
+    pub fn search_under(
+        &self,
+        parent: Option<&str>,
+        query: &str,
+        limit: usize,
+    ) -> Option<SearchHits> {
         let needle = fold(query);
+        let scope: Vec<(Vec<&str>, &Element)> = match parent {
+            None => self.roots.iter().flat_map(Element::walk).collect(),
+            Some(key) => {
+                let (above, element) = self.located(key)?;
+                element
+                    .walk()
+                    .into_iter()
+                    .skip(1)
+                    .map(|(below, node)| {
+                        let mut path = above.clone();
+                        path.extend(below.into_iter().skip(1));
+                        (path, node)
+                    })
+                    .collect()
+            }
+        };
         if needle.is_empty() {
-            return SearchHits::default();
+            return Some(SearchHits::default());
         }
 
         // A hit is ranked on what the scan already holds; the answer's `Match`, with its
@@ -402,48 +443,74 @@ impl DimensionElements {
         // query on the 7,361-element indicator dimension matches thousands of elements and
         // returns twenty (#198).
         let mut hits: Vec<(u8, usize, Vec<&str>, &Element)> = Vec::new();
-        for root in &self.roots {
-            for (path, element) in root.walk() {
-                let name = fold(&element.name);
-                let full = element.full_name.as_deref().map(fold).unwrap_or_default();
+        for (path, element) in scope {
+            let name = fold(&element.name);
+            let full = element.full_name.as_deref().map(fold).unwrap_or_default();
 
-                // Rank: exact name, then name prefix, then name contains, then
-                // full-name contains. Leaves outrank headings at equal rank.
-                let rank = if name == needle {
-                    0
-                } else if name.starts_with(&needle) {
-                    1
-                } else if name.contains(&needle) {
-                    2
-                } else if full.contains(&needle) {
-                    3
-                } else {
-                    continue;
-                };
-                let rank = rank * 2 + u8::from(!element.is_measurable());
-                hits.push((rank, element.name.len(), path, element));
-            }
+            // Rank: exact name, then name prefix, then name contains, then
+            // full-name contains. Leaves outrank headings at equal rank.
+            let rank = if name == needle {
+                0
+            } else if name.starts_with(&needle) {
+                1
+            } else if name.contains(&needle) {
+                2
+            } else if full.contains(&needle) {
+                3
+            } else {
+                continue;
+            };
+            let rank = rank * 2 + u8::from(!element.is_measurable());
+            hits.push((rank, element.name.len(), path, element));
         }
 
         // Stable: equal ranks keep the walk's order.
         hits.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
         let total_matched = hits.len();
-        SearchHits {
+        Some(SearchHits {
             matches: hits
                 .into_iter()
                 .take(limit)
-                .map(|(_, _, path, element)| Match {
-                    key: element.key.clone(),
-                    name: xml::tidy(&element.name),
-                    path: path.join(" > "),
-                    measurable: element.is_measurable(),
-                    attribution: element.attribution.clone(),
-                    ins_code: governorate_of(element).map(|g| g.ins_code.to_owned()),
-                    iso_code: governorate_of(element).map(|g| g.iso_code.to_owned()),
-                })
+                .map(|(_, _, path, element)| match_of(&path, element))
                 .collect(),
             total_matched,
-        }
+        })
+    }
+
+    /// The direct children of the element with the key `parent`, or the top level for
+    /// `None`, in the portal's order. `total_matched` counts them all. `None` when no
+    /// element has that key.
+    #[must_use]
+    pub fn children_of(&self, parent: Option<&str>, limit: usize) -> Option<SearchHits> {
+        let (above, children): (Vec<&str>, &[Element]) = match parent {
+            None => (Vec::new(), &self.roots),
+            Some(key) => {
+                let (path, element) = self.located(key)?;
+                (path, &element.children)
+            }
+        };
+        Some(SearchHits {
+            matches: children
+                .iter()
+                .take(limit)
+                .map(|child| {
+                    let mut path = above.clone();
+                    path.push(&child.name);
+                    match_of(&path, child)
+                })
+                .collect(),
+            total_matched: children.len(),
+        })
+    }
+
+    /// The first element with `key`, as [`Self::by_key`] finds it, with its path of names
+    /// from the top level down to itself.
+    fn located(&self, key: &str) -> Option<(Vec<&str>, &Element)> {
+        let found = self.by_key(key)?;
+        self.roots
+            .iter()
+            .flat_map(Element::walk)
+            .find(|(_, element)| std::ptr::eq(*element, found))
     }
 
     /// Resolve a query to exactly one element, or fail with suggestions.
@@ -485,7 +552,27 @@ fn element_from(e: &quick_xml::events::BytesStart<'_>) -> Element {
             comment: xml::opt_attr(e, "COMMENT"),
             timestamp: xml::opt_attr(e, "TIMESTAMP"),
         },
+        calculated: e
+            .attributes()
+            .flatten()
+            .find(|a| a.key.as_ref() == "ISCALCULATED")
+            .map(|a| !a.value.trim().is_empty()),
         children: Vec::new(),
+    }
+}
+
+/// The hit an element makes, given its path of names from the top level down to itself.
+fn match_of(path: &[&str], element: &Element) -> Match {
+    Match {
+        key: element.key.clone(),
+        name: xml::tidy(&element.name),
+        path: path.join(" > "),
+        measurable: element.is_measurable(),
+        children: element.children.len(),
+        calculated: element.calculated,
+        attribution: element.attribution.clone(),
+        ins_code: governorate_of(element).map(|g| g.ins_code.to_owned()),
+        iso_code: governorate_of(element).map(|g| g.iso_code.to_owned()),
     }
 }
 
@@ -654,6 +741,7 @@ mod tests {
                 name: name.to_owned(),
                 full_name: None,
                 iso: None,
+                calculated: None,
                 attribution: super::Attribution {
                     sources: None,
                     unit: None,
@@ -874,6 +962,7 @@ mod tests {
                     comment: None,
                     timestamp: None,
                 },
+                calculated: None,
                 children,
             }
         }

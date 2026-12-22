@@ -22,6 +22,7 @@ get_climate_observations value_states calculated
 get_ins_observations series[] calculated
 get_ins_observations series[].attribution transformed
 get_ins_observations stratified_by[] calculated
+get_ins_observations series[].points[].period transformed
 get_ins_observations series[].points[].period_start transformed
 get_ins_observations series[].points[].period_end transformed
 get_ins_observations series[].unit_currency transformed

@@ -10,13 +10,27 @@ number each one carried before.
 
 ## Unreleased
 
+## v1.1.0 — 2026-12-22
+
+Version 1.1.0 is the first version after 1.0.0. Most of it is the statistics server, `tn-ins-mcp`: it answers catalogue questions from a recorded catalogue while INS refuses requests, and its tools take new optional arguments and return new fields, listed under Added. No tool, argument or result field was removed or renamed, so a client written for 1.0.0 needs no change.
+
 ### Added
 
+- `get_ins_observations` takes `frequency` (`annual`, `quarterly`, `monthly`). The server keeps that grain from what INS returns, and the result lists the grains in `frequencies`; an answer of several grains says so in a caveat (#504).
+- `get_ins_observations` takes `availability_only`: it asks INS for the first and last year of a selection, reads no value, and returns them as `available_years` (#504).
+- A period written `QUARTERS:n.yyyy` is read as a quarter and shown as `yyyy-Qn`, with its first and last day. This project has not seen INS send the form, and the specification marks it reconnaissance-required (#504).
+- `list_ins_cubes` and `describe_ins_cube` return `declared_period`, the years each cube claims. The recorded `list_ins_cubes` answer grows from 31,036 to 40,396 bytes (#504).
+- `search_ins_indicators` takes `parent`, an element key or `root`, to list the children of an element or to search below it, and `query` becomes optional. Each hit carries `children`, and `aggregate` when the portal sends `ISCALCULATED` (#504).
 - The statistics server ships the catalogue it recorded from INS on 2026-08-02. When the portal refuses or does not answer, `list_ins_cubes`, `describe_ins_cube`, `search` and `fetch` answer from it, dated and marked as recorded: at once when the portal refuses, after 20 seconds when it stays silent, and at once for the minute that follows. Indicator search and observations still need the portal. [ADR-0017](docs/05-architecture/decisions/ADR-0017-recorded-ins-catalogue.md) has the decision (#502).
 - The launch film of version 1.0.0: 56 seconds, with its poster, its README cover and the project that renders it, under `docs/assets/launch/`. [`LAUNCH-FILM.md`](docs/07-reference/LAUNCH-FILM.md) records what it shows, which replies in it are real and how to render it again (#489).
 
 ### Changed
 
+- The contract check lists an argument whose type only gains `null`, as when a required argument becomes optional, and asks for no migration note: every call that was valid still is. Before, it read any change of an argument's type as breaking, which the versioning table does not (#504).
+- The `search` tool of the statistics server also matches cube descriptions, after names and identifiers (#504).
+- A data request that INS refuses while it serves its catalogue carries a suggestion: INS gives no reason, and the suggestion says what to check (#504).
+- The descriptions of `get_ins_observations`, `search_ins_indicators` and their arguments are shorter, so the tool list stays within its size budget (#504).
+- The instructions of the statistics server say what an empty result means with `frequency`, and that `availability_only` returns no figures (#504).
 - Four frames of the launch film open the README sections they illustrate: the portals, connecting an assistant, a first question and reading an answer. The README's remote-mode section now points to `DEPLOYMENT.md` for the two variables that start it, and its developer section is one paragraph, so the page stays within its length limit. The archive README drops the stills (#503).
 - A failed `search_ins_indicators` or `get_ins_observations` says when INS is not serving its catalogue either, so the caller knows the arguments are not the cause. A refusal decided from the recorded catalogue names it. An HTTP 404 from an INS operation is reported as the portal's refusal, not as something the caller named that does not exist (#502).
 - 2026-12-21: INS was asked again from the development network, with varied request shapes. It refused every request, well-formed or not, and its web pages answered 403 or 404, so the cause is at the portal and not in the request. OA-45 carries one command to run from a network in Tunisia (#502).
@@ -30,6 +44,9 @@ number each one carried before.
 
 ### Fixed
 
+- The contract check compares a version that is cut and not built yet with the release before it. Before, it took the newest commit whose subject named the same number, which after the renumbering is an older version: for 1.1.0 it picked the commit now numbered 0.8.0 (#508).
+- A period label that is not a year, a month or a quarter no longer gets `period_start` and `period_end`. Before, a label of the form `n.yyyy` under any tag was dated as a month (#504).
+- When INS returns nothing for a request sent without years, the answer no longer says the available range misses the years asked for. It says INS returned no value and gives the range (#504).
 - A script's check could read a line that is there as absent when the machine was busy: ten scripts piped into `grep -q` under `pipefail`, and one conformance run lost the schedule of `portal-drift.yml` from a derived table that way. They now search a here-string, and a conformance test refuses the pipe (#506).
 - The `fetch` text of the statistics server ends its availability sentence with one full stop, not two (#502).
 - The diagram of the server implementations draws its group of shared crates, which no earlier image of it showed, and the diagram of the test layers spaces its tests evenly (#500).
@@ -717,8 +734,12 @@ so that the first public release is 1.0.0. The decision and each version's commi
 [ADR-0016](docs/05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md). The
 notes above are unchanged apart from the version numbers.
 
+Version 1.1.0 was cut on 2026-12-22, after the renumbering, and never carried another number.
+Until 2026-12-21 the number 1.1.0 named the version now numbered 0.8.0.
+
 | Version | Numbered until 2026-12-21 | Date |
 |---|---|---|
+| 1.1.0 | (new) | 2026-12-22 |
 | 1.0.0 | (new) | 2026-12-21 |
 | 0.17.0 | 1.10.0 | 2026-12-21 |
 | 0.16.0 | 1.9.0 | 2026-12-21 |

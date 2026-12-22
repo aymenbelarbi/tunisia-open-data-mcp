@@ -443,6 +443,57 @@ fn the_release_history_table_names_the_commit_of_a_renumbered_version() {
 }
 
 #[test]
+fn a_version_cut_and_not_built_yet_is_compared_with_the_release_before_it() {
+    // The gate runs without `--release`. Once the changelog has the heading of the version
+    // being cut, that heading is the newest, and the release history lists it as pending.
+    // Its old namesake, renumbered since, has a subject that names the same number.
+    let repo = Repo::new();
+    repo.golden(&[OLD, NEW]);
+    repo.changelog(&log("", &["0.8.0"]));
+    repo.commit("Version 1.1.0: the namesake, renumbered 0.8.0 since (#7)");
+    let namesake = repo.git(&["rev-parse", "HEAD"]);
+    repo.golden(&[OLD]);
+    repo.changelog(&log("", &["1.0.0", "0.8.0"]));
+    repo.commit("Cut version 1.0.0");
+    let first = repo.git(&["rev-parse", "HEAD"]);
+    let history = repo
+        .dir
+        .join("tests/conformance/golden/release-history.txt");
+    std::fs::write(
+        &history,
+        format!(
+            "# version formerly date commit\n0.8.0 1.1.0 2026-12-19 {namesake}\n\
+             1.0.0 - 2026-12-21 {first}\n1.1.0 - 2026-12-22 pending\n"
+        ),
+    )
+    .expect("write the history table");
+
+    // The working tree removes a tool that 1.0.0 had and the namesake also had.
+    repo.golden(&[]);
+    repo.changelog(&log("", &["1.1.0", "1.0.0", "0.8.0"]));
+    let (code, out) = repo.run(&[]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains(&first), "compared with 1.0.0: {out}");
+    assert!(!out.contains(&namesake), "not with the namesake: {out}");
+    assert!(out.contains("tool removed: `old_tool`"), "{out}");
+    assert!(
+        !out.contains("new_tool"),
+        "1.0.0 had no new_tool, the namesake had: {out}"
+    );
+
+    // Asked for by number, the namesake is still not the baseline: nothing else names
+    // 1.1.0, so the comparison is skipped and never passes on the wrong commit.
+    std::fs::write(
+        &history,
+        format!("0.8.0 1.1.0 2026-12-19 {namesake}\n1.0.0 - 2026-12-21 {first}\n"),
+    )
+    .expect("write the history table");
+    let (code, out) = repo.run(&[]);
+    assert_eq!(code, 3, "{out}");
+    assert!(out.contains("SKIPPED"), "{out}");
+}
+
+#[test]
 fn a_tag_is_the_baseline_when_one_exists() {
     let repo = Repo::new();
     repo.golden(&[OLD, NEW]);

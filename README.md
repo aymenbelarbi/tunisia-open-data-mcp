@@ -36,8 +36,8 @@ Questions you can ask:
 - "What does this PDF report on the agriculture portal say?"
 
 <!-- release-status:start -->
-**Release status.** Version 1.0.0, dated 2026-12-21, is the first release made for the
-public. The versions before it, 0.1.0 to 0.17.0, were never published.
+**Release status.** Version 1.1.0, dated 2026-12-22, is the latest release; 1.0.0, dated
+2026-12-21, was the first made for the public, and 0.1.0 to 0.17.0 were never published.
 Its release page may not be published yet: publishing the page is a step the repository
 owner performs. [Install](#1-install) says what to do in both cases.
 <!-- release-status:end -->
@@ -71,7 +71,7 @@ are under [Which program to install](#which-program-to-install). New to MCP?
 <!-- release-option-a:start -->
 ### Option A — download a pre-built binary
 
-Look at the [Releases page](../../releases). If it lists v1.0.0, download the archive for
+Look at the [Releases page](../../releases). If it lists v1.1.0, download the archive for
 your machine from it, and `SHA256SUMS` with it. If it does not, the release page has not
 been published yet: use [Option B](#option-b--build-from-source).
 <!-- release-option-a:end -->
@@ -87,7 +87,7 @@ In the folder holding both downloaded files, check the archive, unpack it and in
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS            # prints "<archive name>: OK"
-A=tunisia-open-data-mcp-1.0.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
+A=tunisia-open-data-mcp-1.1.0-x86_64-unknown-linux-musl    # the archive's name, without .tar.gz
 tar -xzf "$A.tar.gz"
 sudo install -m 755 "$A/tn-opendata-mcp" /usr/local/bin/
 ```

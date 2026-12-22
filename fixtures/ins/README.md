@@ -3,13 +3,15 @@
 These files are the responses of the institute's data portal (`dataportal.ins.tn`) that the
 offline tests of `tn-ins-client` replay. `crates/tn-ins-client/tests/record_fixtures.rs` recorded
 them from the live portal, unless the file name ends `_handbuilt`. In that case the file was
-written by hand from the portal's documented response shape, because no such response
-had been observed, and the file says so in a comment at its top.
+written by hand, because no such response had been observed, and the file says so in a comment
+at its top. The shape comes from the portal's documentation, except for the quarterly file,
+whose row below names its source.
 
 | File | Origin |
 |---|---|
 | `get_structure.xml`, `dimension_*.xml` (not `_handbuilt`), `getdata_series`, `getdata_empty`, `getdata_incorrect_request`, `getdataborders_range`, `getdataborders_none` (each with its `.request.xml`) | recorded |
 | `getdata_monthly_handbuilt`, `getdataborders_monthly_handbuilt`, `getdataborders_monthly_years_handbuilt` | hand-built (#263) |
+| `getdata_quarterly_handbuilt` (with its `.request.xml`) | hand-built 2026-12-22 (#504): quarters written `QUARTERS:n.yyyy`. Reconnaissance-required: not verified by this project. The form is assumed from the two forms this project recorded, `YEARS:yyyy` and `MONTHS:m.yyyy`; the rows here are invented. The request file is what this code builds for `frequency: quarterly` (no `Period`); no answer with data to a `GetData` request without a `Period` is recorded (the one recorded answer is the `IncorrectRequest` of 2026-12-21, when every request was refused) |
 | `getdata_stratified_handbuilt` | hand-built 2026-12-19 (#276): a response to a request that leaves one dimension (`RDS_DICT_SEX_NSO`) open |
 | `dimension_regions_arabic_handbuilt` | hand-built 2026-12-19 (#276): Arabic, apostrophe and accented names |
 | calculated nodes | recorded: the root and the macro-regions of `dimension_regions.xml` carry a non-empty `ISCALCULATED` formula |

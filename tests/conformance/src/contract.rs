@@ -77,6 +77,9 @@ pub enum Kind {
     OutputRemoved,
     /// An argument or output field changed type.
     TypeChanged,
+    /// An argument's type gained `null` and lost nothing, so every call that was valid
+    /// still is. A required argument made optional reads this way.
+    InputWidened,
     /// An argument that was optional is now required.
     NowRequired,
     /// A description now starts with the deprecation marker.
@@ -138,6 +141,7 @@ impl Change {
             Kind::InputRemoved => "argument removed",
             Kind::OutputRemoved => "output field removed",
             Kind::TypeChanged => "type changed",
+            Kind::InputWidened => "argument type widened",
             Kind::NowRequired => "argument now required",
             Kind::Deprecated => "marked deprecated",
             Kind::MalformedMarker => "malformed deprecation marker",
@@ -200,6 +204,27 @@ fn type_of(node: &Value) -> String {
         },
         Value::to_string,
     )
+}
+
+/// The type names of a `type` keyword as [`type_of`] wrote it: one name or a list of names.
+/// `None` for a keyword that is not a `type` (`anyOf`, `$ref`, ...).
+fn type_names(ty: &str) -> Option<BTreeSet<String>> {
+    match serde_json::from_str::<Value>(ty).ok()? {
+        Value::String(name) => Some(BTreeSet::from([name])),
+        Value::Array(names) => names
+            .into_iter()
+            .map(|name| name.as_str().map(str::to_owned))
+            .collect(),
+        _ => None,
+    }
+}
+
+/// Whether `new` is `old` plus `null` and nothing else.
+fn only_gained_null(old: &str, new: &str) -> bool {
+    let (Some(old), Some(mut new)) = (type_names(old), type_names(new)) else {
+        return false;
+    };
+    !old.contains("null") && new.remove("null") && new == old
 }
 
 /// Every property under `node`, by dotted path.
@@ -397,7 +422,15 @@ pub fn compare(baseline: &Snapshot, current: &Snapshot) -> Vec<Change> {
                         is_deprecated(&old_field.description),
                     )),
                     Some(new_field) if new_field.ty != old_field.ty => {
-                        changes.push(change(Kind::TypeChanged, binary, tool, path, false));
+                        // An input that also accepts `null` refuses nothing it accepted
+                        // before. An output is not treated this way: a field that may now
+                        // be null is a weaker promise to the caller.
+                        let kind = if only_gained_null(&old_field.ty, &new_field.ty) {
+                            Kind::InputWidened
+                        } else {
+                            Kind::TypeChanged
+                        };
+                        changes.push(change(kind, binary, tool, path, false));
                     }
                     Some(_) => {}
                 }
@@ -582,7 +615,85 @@ pub fn check(baseline: &Snapshot, current: &Snapshot, changelog: &str) -> Report
 
 #[cfg(test)]
 mod tests {
-    use super::{Change, Kind, entries, is_noted, marker_is_well_formed};
+    use super::{
+        Change, Field, Kind, Snapshot, ToolRecord, compare, entries, is_noted,
+        marker_is_well_formed, only_gained_null,
+    };
+    use std::collections::BTreeMap;
+
+    fn one_tool(input: &str, output: &str, required: &[&str]) -> Snapshot {
+        let field = |ty: &str| Field {
+            ty: ty.to_owned(),
+            description: String::new(),
+        };
+        let tool = ToolRecord {
+            description: "Does a thing.".to_owned(),
+            inputs: BTreeMap::from([("q".to_owned(), field(input))]),
+            required: required.iter().map(|name| (*name).to_owned()).collect(),
+            outputs: BTreeMap::from([("data.value".to_owned(), field(output))]),
+            names_only: false,
+        };
+        Snapshot {
+            tools: BTreeMap::from([(
+                "tn-a-mcp".to_owned(),
+                BTreeMap::from([("a_tool".to_owned(), tool)]),
+            )]),
+            instructions: BTreeMap::new(),
+        }
+    }
+
+    #[test]
+    fn an_argument_made_optional_is_a_widening_and_needs_no_entry() {
+        let before = one_tool(r#""string""#, r#""string""#, &["q"]);
+        let after = one_tool(r#"["string","null"]"#, r#""string""#, &[]);
+        let changes = compare(&before, &after);
+        assert_eq!(changes.len(), 1, "{changes:?}");
+        assert_eq!(changes[0].kind, Kind::InputWidened);
+        assert_eq!(changes[0].needs_entry(), None);
+        assert_eq!(
+            changes[0].describe(),
+            "argument type widened: `a_tool.q` in `tn-a-mcp`"
+        );
+    }
+
+    #[test]
+    fn an_output_that_may_now_be_null_and_an_input_of_another_type_stay_breaking() {
+        let before = one_tool(r#""string""#, r#""string""#, &[]);
+        let nullable_output = one_tool(r#""string""#, r#"["string","null"]"#, &[]);
+        let retyped_input = one_tool(r#"["integer","null"]"#, r#""string""#, &[]);
+        let narrowed_input = one_tool(r#""string""#, r#""string""#, &[]);
+        for after in [&nullable_output, &retyped_input] {
+            let changes = compare(&before, after);
+            assert_eq!(changes.len(), 1, "{changes:?}");
+            assert_eq!(changes[0].kind, Kind::TypeChanged);
+            assert_eq!(changes[0].needs_entry(), Some("breaking"));
+        }
+        // Losing `null` is a narrowing: a call that sent null is now refused.
+        let changes = compare(
+            &one_tool(r#"["string","null"]"#, r#""string""#, &[]),
+            &narrowed_input,
+        );
+        assert_eq!(changes[0].kind, Kind::TypeChanged);
+    }
+
+    #[test]
+    fn only_a_type_that_gains_null_and_keeps_the_rest_is_a_widening() {
+        assert!(only_gained_null(r#""string""#, r#"["string","null"]"#));
+        assert!(only_gained_null(
+            r#"["string","integer"]"#,
+            r#"["integer","null","string"]"#
+        ));
+        assert!(!only_gained_null(r#""string""#, r#"["integer","null"]"#));
+        assert!(!only_gained_null(
+            r#"["string","null"]"#,
+            r#"["string","null"]"#
+        ));
+        assert!(!only_gained_null(
+            r#""string""#,
+            r#"["string","integer","null"]"#
+        ));
+        assert!(!only_gained_null("anyOf", r#"["string","null"]"#));
+    }
 
     #[test]
     fn the_marker_has_one_form() {

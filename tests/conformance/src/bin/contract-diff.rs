@@ -54,6 +54,8 @@ fn run() -> Result<ExitCode, String> {
     for change in &report.changes {
         let note = if informative(&change.kind) {
             " (reworded text is a patch change; read the diff)"
+        } else if change.kind == Kind::InputWidened {
+            " (it also accepts null now; a minor change, no entry needed)"
         } else {
             ""
         };

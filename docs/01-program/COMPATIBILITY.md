@@ -69,6 +69,7 @@ library.
 | Enum variant removed from a caveat or status | **major** | required |
 | New tool | minor | no |
 | New optional input field | minor | no |
+| Input field's type widened: it also accepts `null`, as when a required argument becomes optional | minor | no |
 | New output field | minor | no |
 | New enum variant added | minor | see below |
 | Description reworded | patch | no |
@@ -232,12 +233,16 @@ the newest commit whose subject starts `Cut version X.Y.Z` (on the development b
 `Version X.Y.Z` (the squash merge that lands the release on `main`). The list serves the
 versions renumbered on 2026-12-21, whose commit subjects still carry the numbers they were cut
 with ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
+A commit the list gives to another version is never taken for a subject that names the same
+number. When the newest heading is a version the list marks `pending`, cut and not built yet,
+the release before it is the one compared with.
 It compares the golden contract record at that commit (`tests/conformance/golden/`: the tool
 objects of all eight binaries, and each `instructions` string) with the record now.
 
 It requires the entries above for each removed tool, removed or retyped argument or output
 field, newly required argument and newly deprecated tool. Added tools and reworded
-descriptions or instructions are listed and need no entry: rewording is a patch change by the
+descriptions or instructions are listed and need no entry, and so is an argument whose type
+only gains `null`: every call that was valid still is. Rewording is a patch change by the
 [versioning table](#semantic-versioning-with-tools-as-api), and the golden diff in review is
 what reads it. The check proves a note exists and names the item, not that the note is right.
 
@@ -433,7 +438,7 @@ of its other fields are the portal's own values. Declared as of 2026-12-21:
 | `find_cultural_sites`, `find_cultural_events`, `find_transport_stops` | `places[]` merged; `places[].distance_km` calculated when a point was given |
 | `get_administrative_divisions` | `governorates[]` merged |
 | `find_taxi_lines` | `lines[]` merged from several resources; `governorate`, `match_kind` and `from_consumed_header` calculated; `ins_code` and `iso_code` merged from the gazetteer |
-| `get_ins_observations` | `series[]` and `stratified_by[]` calculated; `series[].attribution` transformed; the ISO period bounds and currency fields transformed; the region codes merged |
+| `get_ins_observations` | `series[]` and `stratified_by[]` calculated; `series[].attribution` transformed; the ISO period bounds and currency fields transformed; the region codes merged; since 2026-12-22 (#504), `series[].points[].period` transformed in an answer that holds a quarter |
 | `get_climate_observations` | `observations[].value` transformed; `measurements`, `oldest_observation_read`, `window_start_reached` and `value_states` calculated |
 | `list_climate_stations` | `stations[]` merged; `measurements[]` and `unit_not_stated` calculated |
 | `read_tabular_resource` | `columns[].inferred_type` and `columns[].value_states` calculated |
@@ -459,6 +464,25 @@ These output changes are additive except the first, which changes a value:
 No conversion is made: a millime is tagged as a sub-unit of the dinar and not divided. The
 representations are in [value-conventions](../07-reference/value-conventions.md). Spreadsheet
 years already read as integers and the number grammar was already shared (#196, #382).
+
+### Optional arguments and fields on the INS tools (#504)
+
+No tool name changed and nothing was removed, renamed or newly required, so this is a minor
+change. Each part counts as follows.
+
+| Change | Counted as |
+|---|---|
+| `get_ins_observations` takes `frequency` and `availability_only`; `search_ins_indicators` takes `parent` | minor: new optional input fields |
+| `query` of `search_ins_indicators` is no longer required; a call with neither `query` nor `parent` is `invalid_arguments` | minor: the input is widened, and a call that was valid stays valid |
+| `get_ins_observations` returns `frequencies` and `available_years`; `list_ins_cubes` and `describe_ins_cube` return `declared_period`; each `search_ins_indicators` hit returns `children`, and `aggregate` when the portal sends `ISCALCULATED` | minor: new output fields |
+| `series[].frequency` can be `quarterly` | minor: new enum variant |
+| `search` on `tn-ins-mcp` also matches cube descriptions, after names and ids, so a call can return more hits than before | minor: additional results, same shape |
+| A quarter's `points[].period` is written `yyyy-Qn` and listed in `field_classes`; before, it was the portal's `n.yyyy` under the tag `QUARTERS` | minor, with the new variant. The quarterly form was not observed by this project |
+| A period label that is not a year, a month or a quarter carries no `period_start` or `period_end`; before, some were dated as months | patch: a bug fix with an unchanged shape |
+| A refused data request carries a `suggestion`; argument and tool descriptions are reworded | patch |
+
+`count` and `outcome` keep their meaning for a call that passes none of the new arguments. With
+`frequency`, `count` is the number of values of that grain.
 
 ## Protocol version
 

@@ -2,7 +2,7 @@
 
 This runbook is for the person who runs `scripts/release-local.sh`: it lists what to install,
 the command, what to read in the output, how to publish by hand and how to withdraw a release.
-Every version from 0.7.0 to 1.0.0 is built and checked on a maintainer's machine by that one
+Every version from 0.7.0 to 1.1.0 is built and checked on a maintainer's machine by that one
 script. The script publishes nothing. The tag, the GitHub release and the upload are a
 separate step, taken by the owner ([Publishing](#publishing)).
 
@@ -174,7 +174,10 @@ Publishing cannot be undone, so it is a separate step done by hand. Tags are nev
 Version 1.0.0 is the first version published. Each version before it gets an annotated tag and
 no release page, on the commit that
 [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for it
-([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)). The
+([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
+Version 1.1.0 (2026-12-22) is published after it, the same way: the loop tags it once the list
+gives its commit, and its release page is created by the same `gh release create` command
+with 1.1.0 in place of 1.0.0, from its own folder of files. The
 loop below tags every version the list gives a commit for, oldest first and one second apart
 so that the tags sort in that order. The push and the release page follow it. The loop was run
 in a scratch clone on 2026-12-21. The push and the release page were not run here: the session
@@ -226,7 +229,7 @@ tag pushed while `release.yml` can run starts that workflow as well, and it buil
 set of archives and attestations beside these. The workflow has been disabled in the
 repository's Actions settings since 2026-12-21, so a pushed tag starts nothing. Turn it back
 on with `gh workflow enable release.yml` (not run here) once the tags of the earlier versions
-are pushed and the release page of 1.0.0 exists.
+are pushed and the release pages of 1.0.0 and 1.1.0 exist.
 
 ## Withdrawing a release
 
