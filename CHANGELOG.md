@@ -10,14 +10,25 @@ number each one carried before.
 
 ## Unreleased
 
+## v1.2.1 — 2026-12-22
+
+Version 1.2.1 changes no tool, argument, result or setting. It fixes two things a released program did when it was used outside an MCP client: after its input ended it dropped the answers that took more than five seconds, and with no network it made a call wait ten seconds. [`STANDARDS.md`](docs/04-ops-reference/STANDARDS.md) now opens with the bar the servers are held to, each line with its measure.
+
+### Fixed
+
+- After its input ends, a program answers every request it has already read and writes each answer whole, at the pace its reader takes it. It used to stop five seconds after the end of input: a call that took longer got no answer, and a large answer read slowly was cut in the middle of its line. The program stops when nothing is owed, or when its reader closes the output; a request that gets no answer for eleven minutes is given up (#520).
+- With no route to any name server, a static Linux program refuses a lookup at once, as a build against glibc does by itself. A call with no network is answered `portal_unavailable` in about three seconds and the next one at once; in 1.0.0 to 1.2.0 the first call waited ten seconds and the next up to ten. A name server that has a route and never answers is waited for as before (#518).
+
 ### Changed
 
+- `scripts/release-local.sh` makes one call with no network on each `tn-opendata-mcp` it builds, and drops the archive when the answer takes more than eight seconds. The manifest records what happened for each target: the time, a failure, or that the machine could not make the call (#518).
 - 2026-12-22: version 1.2.0 was built from commit `21d1048` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run (#515).
 
 ### Documentation
 
+- `STANDARDS.md` opens with the bar the servers are held to: each claim with its pass line, the result on the static programs, the date and the command that repeats it (#521).
+- `PERFORMANCE.md` carries the runs of 2026-12-22 beside the reference servers for the code of this version (#521).
 - The conformance record and the SDK client record carry the runs of 2026-12-22 against the static programs of the 1.2.0 release archive: the same results as against the build of the tree (#515).
-- `KNOWN-LIMITATIONS.md` records that, with no name server in reach, each call of a static Linux program waits ten seconds while the first portal check runs, with the measurements of 2026-12-22. No code changed (#518).
 
 ## v1.2.0 — 2026-12-22
 
@@ -32,7 +43,7 @@ Version 1.2.0 changes no tool, argument or result. It is the first version check
 
 ### Changed
 
-- On Linux a program reads and writes its standard streams on its event loop when they are anonymous pipes or connected Unix stream sockets. A `ping` over stdio took 0.033 to 0.047 ms where 1.1.0 took 0.081 to 0.100 ms, and back-to-back calls rose from 8,457 to 10,144 per second to 19,759 to 23,599. On other systems, and for a terminal, a file or a named pipe, nothing changes. After input ends, an answer the client has not finished reading within five seconds is cut on those paths, where the blocking handles wait for the reader; [`KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md#after-input-ends-an-answer-not-read-within-five-seconds-is-cut) has the entry (#514).
+- On Linux a program reads and writes its standard streams on its event loop when they are anonymous pipes or connected Unix stream sockets. A `ping` over stdio took 0.033 to 0.047 ms where 1.1.0 took 0.081 to 0.100 ms, and back-to-back calls rose from 8,457 to 10,144 per second to 19,759 to 23,599. On other systems, and for a terminal, a file or a named pipe, nothing changes. After input ends, an answer the client has not finished reading within five seconds is cut on those paths, where the blocking handles wait for the reader (#514). Version 1.2.1 removes the cut: [`KNOWN-LIMITATIONS.md`](docs/04-ops-reference/KNOWN-LIMITATIONS.md#after-input-ends-a-reader-that-never-reads-keeps-the-program-running).
 - In remote mode a server reached at a loopback name serves a request whose `Origin` is the address it was sent to. Every other origin is still refused unless it is listed, and a request for another host is still refused whatever its origin. The rule is off for a request that carries a forwarding header or a `Sec-Fetch-Site` that is not `same-origin`, and when the Host allowlist names no loopback address. Behind a proxy, pass `Host` through. [ADR-0019](docs/05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md) records the rule (#512).
 - 2026-12-22: OA-42 is done. The protocol's conformance suite and the MCP Inspector were run against all eight programs, and the item is removed from the owner's page (#511).
 - 2026-12-22: version 1.1.0 was built from commit `7df3412` by the local release script. The release history, ADR-0016 and the release runbook name the commit and record the run (#508).
@@ -772,9 +783,11 @@ Version 1.1.0 was cut on 2026-12-22, after the renumbering, and never carried an
 Until 2026-12-21 the number 1.1.0 named the version now numbered 0.8.0.
 Version 1.2.0 was cut the same day and never carried another number either.
 Until 2026-12-21 the number 1.2.0 named the version now numbered 0.9.0.
+Version 1.2.1 was cut the same day. No earlier version carried that number.
 
 | Version | Numbered until 2026-12-21 | Date |
 |---|---|---|
+| 1.2.1 | (new) | 2026-12-22 |
 | 1.2.0 | (new) | 2026-12-22 |
 | 1.1.0 | (new) | 2026-12-22 |
 | 1.0.0 | (new) | 2026-12-21 |

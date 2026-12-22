@@ -40,10 +40,10 @@
 //!
 //! # What ends with the input
 //!
-//! When input ends, rmcp gives the answers still being written five seconds and then
-//! stops. On the reactor paths an answer the client has not finished reading by then is cut
-//! where it stands, however steadily the client reads. The plain handles wait for the
-//! reader instead. `KNOWN-LIMITATIONS.md` has the entry.
+//! When input ends, rmcp stops five seconds later, whatever is still in flight. Every
+//! path here is handed to rmcp through the `owed` module, which keeps the end of input
+//! from it until the requests already read are answered and their answers written, at
+//! the pace the reader takes them.
 //!
 //! # The way back
 //!

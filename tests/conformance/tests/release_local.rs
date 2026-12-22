@@ -85,6 +85,50 @@ fn the_smoke_test_speaks_mcp_and_keeps_off_the_network() {
     );
 }
 
+/// A static program with no network once made every call wait ten seconds, and nothing in
+/// the gate can show it: the gate builds against glibc, which does not wait (#518). The
+/// release script builds the static programs, so it is the one place that can.
+#[test]
+fn the_smoke_test_times_a_call_made_with_no_network() {
+    let code = code(&script());
+    for (needle, why) in [
+        (
+            "\"method\":\"tools/call\"",
+            "it must make a call, not only list the tools",
+        ),
+        (
+            "[ \"$took\" -le \"$OFFLINE_CALL_SECONDS\" ]",
+            "the time the call took must be held to the limit",
+        ),
+        (
+            "offline_call \"$bin\"",
+            "the check must run on a built program",
+        ),
+        (
+            "a call made with no network got no answer",
+            "a program that drops the call when its input ends must fail the run (#520)",
+        ),
+        (
+            "unshare -rn env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY",
+            "behind a proxy a program looks no name up, so the call would show nothing",
+        ),
+        (
+            "not made, no network namespace here",
+            "a machine that cannot make the check must say so in the manifest",
+        ),
+    ] {
+        assert!(
+            code.contains(needle),
+            "the smoke test lacks `{needle}`: {why}"
+        );
+    }
+    assert!(
+        code.lines()
+            .any(|line| line.trim() == "OFFLINE_CALL_SECONDS=8"),
+        "the limit must stay under the ten seconds a call once waited"
+    );
+}
+
 #[test]
 fn the_script_never_publishes() {
     let code = code(&script());

@@ -31,7 +31,7 @@ come back. A finished item is removed; the last section says how.
 
 | Id | Item | Kind | From | What waits on it |
 |---|---|---|---|---|
-| OA-01 | Publish versions 1.0.0, 1.1.0 and 1.2.0, the first public releases | publish | #55, #68, #483, #485, #508, #515 | The first release pages anyone can download from, and a tag for every version |
+| OA-01 | Publish versions 1.0.0, 1.1.0, 1.2.0 and 1.2.1, the first public releases | publish | #55, #68, #483, #485, #508, #515, #522 | The first release pages anyone can download from, and a tag for every version |
 | OA-03 | Turn on Dependabot alerts and check private vulnerability reporting | account setting | #68 | Security alerts reaching you; the reporting route in `SECURITY.md` |
 | OA-04 | Delete eight leftover branches | account setting | #68 | A clean branch list |
 | OA-05 | Ask publishers in writing for their reuse terms | letter to a publisher | #169 | Register entries that say "not established"; input to OA-07 |
@@ -75,21 +75,23 @@ come back. A finished item is removed; the last section says how.
 
 ## Publish the release
 
-![You start from the files handed over for versions 1.0.0, 1.1.0 and 1.2.0. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of RELEASE-GUIDE.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of each of the three versions with its files. Once the pages exist you can list the servers in the MCP Registry, which also needs your sign-in.](../assets/diagrams/owner-publish-path.svg)
+![You start from the files handed over for versions 1.0.0, 1.1.0, 1.2.0 and 1.2.1. Check the files against SHA256SUMS. From a clone with ordinary git access, run the commands of RELEASE-GUIDE.md in order: fetch main, create the tags on the commits it names, push them, then create the release page of each of the four versions with its files. Once the pages exist you can list the servers in the MCP Registry, which also needs your sign-in.](../assets/diagrams/owner-publish-path.svg)
 
-### OA-01 Publish versions 1.0.0, 1.1.0 and 1.2.0, the first public releases
+### OA-01 Publish versions 1.0.0, 1.1.0, 1.2.0 and 1.2.1, the first public releases
 
-Push the tags and create the release pages of versions 1.0.0, 1.1.0 and 1.2.0, because the
-agent's session is refused both. No tag and no release page exist on GitHub (checked 2026-12-22): the
+Push the tags and create the release pages of versions 1.0.0, 1.1.0, 1.2.0 and 1.2.1, because
+the agent's session is refused both. No tag and no release page exist on GitHub (checked 2026-12-22): the
 session's push of the eighteen tags of the earlier versions was refused on 2026-12-21 with
 HTTP 403.
 
 Version 1.0.0 (2026-12-21) is the first release made for the public. Version 1.1.0
 (2026-12-22) adds a statistics server that answers from a recorded catalogue while INS refuses
-requests. Version 1.2.0 (2026-12-22) is the latest: it passes the two checks of the protocol's
-official conformance suite that 1.1.0 failed, and on Linux it reads its standard streams
-faster. Publish all three, oldest first, so that every released number has its page and 1.2.0
-is the one GitHub shows as latest.
+requests. Version 1.2.0 (2026-12-22) passes the two checks of the protocol's official
+conformance suite that 1.1.0 failed, and on Linux it reads its standard streams faster.
+Version 1.2.1 (2026-12-22) is the latest: after its input ends a program still answers what
+it was asked, and with no network a call is refused in three seconds, not ten. Publish all
+four, oldest first, so that every released number has its page and 1.2.1 is the one GitHub
+shows as latest.
 
 Each version is built in the agent's session, from the commit that carries it on `main`, and
 handed to you as a folder of files. One `RELEASE-GUIDE.md` holds every command below with its
@@ -117,7 +119,7 @@ Two things you did on 2026-12-21, and one to leave as it is:
 
 Then publish:
 
-1. In each of the three folders of handed-over files, check them. The command prints `OK` for
+1. In each of the four folders of handed-over files, check them. The command prints `OK` for
    each file:
 
    ```sh
@@ -126,12 +128,13 @@ Then publish:
    ```
 
 2. From a clone with ordinary git access, run the commands of `RELEASE-GUIDE.md` in order: fetch
-   `main`, create one annotated tag for each of the twenty-one versions on the commit that
+   `main`, create one annotated tag for each of the twenty-two versions on the commit that
    [`release-history.txt`](../../tests/conformance/golden/release-history.txt) lists for it
-   (`v0.1.0` to `v0.17.0`, then `v1.0.0`, `v1.1.0` and `v1.2.0`), push the tags, then create
-   the release pages of `v1.0.0`, `v1.1.0` and `v1.2.0`, each with the files of its folder.
+   (`v0.1.0` to `v0.17.0`, then `v1.0.0`, `v1.1.0`, `v1.2.0` and `v1.2.1`), push the tags,
+   then create the release pages of `v1.0.0`, `v1.1.0`, `v1.2.0` and `v1.2.1`, each with the
+   files of its folder.
 
-Only 1.0.0, 1.1.0 and 1.2.0 get a release page. The earlier versions were never published: each gets a tag,
+Only 1.0.0, 1.1.0, 1.2.0 and 1.2.1 get a release page. The earlier versions were never published: each gets a tag,
 so that its source stays reachable under the number the changelog gives it
 ([ADR-0016](../05-architecture/decisions/ADR-0016-project-name-and-release-numbering.md)).
 
@@ -157,7 +160,7 @@ runbook, and later versions are published the same way. To let a later tag build
 GitHub, turn the workflow back on with `gh workflow enable release.yml` (not run here).
 
 From #55, from #68 (item 7, the tag route, and the comment of 2026-12-19 asking to publish the
-versions then numbered 1.6.0 and 1.7.0), and from #483, #485, #508 and #515.
+versions then numbered 1.6.0 and 1.7.0), and from #483, #485, #508, #515 and #522.
 
 ### OA-40 List the servers in the MCP Registry
 

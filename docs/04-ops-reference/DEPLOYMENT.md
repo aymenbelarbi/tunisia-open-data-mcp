@@ -107,10 +107,11 @@ tells the program that its writer has gone only if a writer was there after that
 program whose input was written and closed before it started answered what it had been sent
 and then waited for ever. With the plain handles it sees the end of input and stops.
 
-When input ends, answers still being written get five seconds. On the event-loop paths an
-answer the client has not finished reading by then is cut, however steadily the client reads;
-the plain handles wait for the reader
-([KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#after-input-ends-an-answer-not-read-within-five-seconds-is-cut)).
+When input ends, the program finishes the requests it has read and writes their answers at
+the pace its reader takes them, on every path. It stops when everything is written, or when
+its reader closes the output
+([KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md#after-input-ends-a-reader-that-never-reads-keeps-the-program-running)).
+Before 1.2.1 a call still running five seconds after the input ended got no answer.
 
 `TN_MCP_STDIO=blocking` selects the plain handles whatever the streams are. Set it if a
 client stops getting answers after an upgrade to 1.2.0; nothing else changes. A value that is

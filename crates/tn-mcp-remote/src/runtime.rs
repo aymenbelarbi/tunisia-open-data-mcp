@@ -191,16 +191,27 @@ where
     // to the blocking pool (#514). `stdio` says what that covers and what it changes.
     let streams = crate::stdio::choose(crate::stdio::Mode::from_env());
     tracing::debug!(streams = streams.label(), server = name, "standard streams");
+    // Every kind of stream goes through `owed::hold`: when input ends, the library is told
+    // only once every request it was handed has had its answer written (#520).
+    //
     // `_restore` puts a socket back as it was found, once serving has ended. The type is
     // written out because outside Linux no arm holds a value that would fix it.
     let (service, _restore): (_, Option<crate::stdio::Restore>) = match streams {
         #[cfg(target_os = "linux")]
         crate::stdio::Streams::Sockets(sockets) => (
-            server.serve((sockets.reader, sockets.writer)).await,
+            server
+                .serve(crate::owed::hold(sockets.reader, sockets.writer))
+                .await,
             Some(sockets.restore),
         ),
-        crate::stdio::Streams::Library => (server.serve(stdio_pipes()).await, None),
-        crate::stdio::Streams::Blocking(_) => (server.serve(stdio()).await, None),
+        crate::stdio::Streams::Library => {
+            let (reader, writer) = stdio_pipes();
+            (server.serve(crate::owed::hold(reader, writer)).await, None)
+        }
+        crate::stdio::Streams::Blocking(_) => {
+            let (reader, writer) = stdio();
+            (server.serve(crate::owed::hold(reader, writer)).await, None)
+        }
     };
     let service = service.map_err(Box::new)?;
     let reason = service.waiting().await?;

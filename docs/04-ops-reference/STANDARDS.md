@@ -7,6 +7,38 @@ check a claim against its proof. A row whose proof cannot be named is in
 `cargo test --workspace --locked` unless the row says otherwise; `./scripts/ci-local.sh` runs
 them all and is the gate a change must pass.
 
+## The bar
+
+No measure of a good MCP server is agreed, so this page fixes one. A release meets the bar
+when every line below passes on the programs it ships.
+
+| # | Claim | Pass line | Last result | How to repeat |
+|---|---|---|---|---|
+| 1 | The programs conform to the protocol | The official conformance suite and the MCP Inspector, at revisions `2025-11-25` and `2026-07-28`: no check fails or warns outside the recorded baseline, and no baseline entry is left over | Pass: 18 suite runs, and the Inspector check held for 8 of 8 programs | `tests/official-conformance/run.sh --programs DIR` |
+| 2 | The official SDK clients work with them | The Python and TypeScript clients, over stdio and Streamable HTTP, with both handshakes: no check fails | Pass: 1,368 passed, none failed, 160 did not apply | `sh tests/sdk-interop/run.sh OUT --programs DIR` |
+| 3 | They start faster than the reference servers | Every program's median cold start is below the fastest reference server's, in the same run | Pass in two runs: 8.08 to 23.52 ms against 113.43 to 536.66 ms | `scripts/bench-compare/outside.sh DIR OUT` |
+| 4 | They hold less memory than the reference servers | Every program's resident memory after the timed loops is below the smallest reference server's, in the same run | Pass in two runs: 9,244 to 17,060 kB against 72,872 to 131,852 kB | the same |
+| 5 | They answer `ping` at least as fast | Every program's median `ping` is at or below the fastest reference server's, in the same run | Pass in two runs, by 0.007 ms: 0.040 to 0.047 ms against 0.054 to 0.548 ms | the same |
+| 6 | With no network a call is answered, not hung | `tn-opendata-mcp` answers a `search` with `portal_unavailable` and stops within 8 seconds, in a network namespace with no route | Pass: 3.18 s | `scripts/release-local.sh`, which drops an archive that fails |
+| 7 | After the input ends, every request read is answered whole | A 600 KiB answer read 7 seconds late arrives whole over pipes, sockets and the plain handles | Pass | `cargo test -p tn-environnement-mcp --test standard_streams` |
+| 8 | The budgets hold and the gate passes | Size, start-up, `tools/list` time and memory at rest stay within `tests/conformance/perf/release-budgets.json`, and `./scripts/ci-local.sh` passes every step on the released commit | Recorded with each release in the [release runbook](../06-runbooks/release-local.md) | `./scripts/ci-local.sh` |
+
+The results are of a static Linux build of the 1.2.1 tree, measured on 2026-12-22 before the
+release archive was built.
+
+The reference servers are the four that the protocol's maintainers publish;
+[PERFORMANCE.md](PERFORMANCE.md#beside-reference-servers-written-by-the-protocols-maintainers)
+names them and has every figure. What the bar does not show:
+
+- **Another machine, client or system.** Lines 3 to 5 compare medians from one harness on one
+  Linux machine. No line was run on macOS or Windows.
+- **A wide margin on `ping`.** Line 5 passed by seven thousandths of a millisecond, and the
+  p99 ranges overlap.
+- **A call that reads data.** No portal is reached in any of these runs.
+
+The release script enforces line 6, and the gate enforces lines 7 and 8. Lines 1 to 5 are run
+by hand after each release build.
+
 ## Which protocol revision the page covers
 
 The specification revision is `2026-07-28`, the newest revision that
@@ -69,8 +101,8 @@ table does not name, and when the table names one that no program declares.
 
 ## Run with outside clients
 
-The tests above use the servers' own SDK. Five dated runs used software this project did not
-write. One script repeats each. None needs a network while it runs; the two of 2026-12-22
+The tests above use the servers' own SDK. Five dated runs used the protocol's official tooling
+or a client application instead. One script repeats each. None needs a network while it runs; the two of 2026-12-22
 first download the packages they use.
 
 | What was run | Date | Result | Record |

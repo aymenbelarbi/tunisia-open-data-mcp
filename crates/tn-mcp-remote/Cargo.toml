@@ -44,6 +44,8 @@ tokio = { workspace = true, features = [
     "macros",
     # stdin/stdout, for the stdio transport `runtime::run` falls back to.
     "io-std",
+    # `Notify`, which wakes the wait for the answers still owed when input ends (#520).
+    "sync",
 ] }
 tokio-util.workspace = true
 tower-service.workspace = true

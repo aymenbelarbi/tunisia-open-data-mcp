@@ -6,9 +6,10 @@
 //! except the parse worker, a separate process whose standard output is a pipe to the server
 //! that started it, never the client's (`crates/tn-tabular/src/isolation.rs`), and the answer
 //! to `--version` or `--help`, after which the program exits without serving
-//! (`crates/tn-mcp-remote/src/cli.rs`). One more file names the handle and writes nothing:
-//! it duplicates the descriptor for the transport (`crates/tn-mcp-remote/src/stdio.rs`). The release
-//! programs are also checked running: `release_programs_stay_within_their_budgets` in
+//! (`crates/tn-mcp-remote/src/cli.rs`). Two more files name the handle and write nothing.
+//! `crates/tn-mcp-remote/src/stdio.rs` duplicates the descriptor for the transport, and
+//! `crates/tn-mcp-remote/src/owed.rs` duplicates it to learn that its reader has gone (#520).
+//! The release programs are also checked running: `release_programs_stay_within_their_budgets` in
 //! `tests/conformance/tests/release_programs.rs` requires exactly one line on standard output
 //! per request.
 
@@ -31,6 +32,11 @@ const ALLOWED: &[(&str, &str)] = &[
         "crates/tn-mcp-remote/src/stdio.rs",
         "names the handle to duplicate its descriptor for the transport when the stream is a \
          socket; nothing is written through it",
+    ),
+    (
+        "crates/tn-mcp-remote/src/owed.rs",
+        "names the handle to duplicate its descriptor and watch for the reader closing its \
+         end, after the input has ended; nothing is written through it",
     ),
 ];
 

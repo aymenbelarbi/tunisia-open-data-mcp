@@ -106,8 +106,8 @@ Two behaviours are worth knowing and are not defects:
 - With no portal reachable, the first `search` waits for the portal check before it answers
   `portal_unavailable`. Over the 64 calls that were timed in the recorded run, it took between
   1.7 ms and 13.5 s, 9.1 s at the median.
-  [KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#with-no-name-server-in-reach-a-static-programs-calls-wait-ten-seconds)
-  says why a static program takes that long.
+  [KNOWN-LIMITATIONS.md](../04-ops-reference/KNOWN-LIMITATIONS.md#a-name-server-that-never-answers-makes-a-call-wait-ten-seconds)
+  says why a static program took that long, and what 1.2.1 changed.
 
 Not exercised: prompts, completions, logging and tasks, which no program declares; progress
 and cancellation; any call that needs a portal to succeed; tools other than `list_portals`
