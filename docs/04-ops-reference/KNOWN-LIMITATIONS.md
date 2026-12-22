@@ -709,8 +709,9 @@ A call waits up to ten seconds for a portal's first check and then answers
 long that takes depends on how the machine fails to resolve a name.
 
 Measured on 2026-12-22 with `tn-opendata-mcp` in a network namespace, with no proxy
-variable, one run each. "Static" is the static Linux program of 1.2.1, and "glibc" is the
-same code built from source.
+variable, one run each. "Static" is a static Linux build of the 1.2.1 code, and "glibc" is
+the same code linked against glibc. With no route, the program of the release archive
+answered the first `search` in 2.99 s and the second in 0.00 s.
 
 | The machine | Resolver file | Program | First `search` | Second `search` |
 |---|---|---|---|---|
@@ -920,8 +921,10 @@ or when its reader closes the output. A reader that keeps the output open and re
 keeps the program running, as it would keep any filter in a pipeline: close the output, or
 stop the program.
 
-Measured on 2026-12-22 with the static `tn-opendata-mcp` of 1.2.1 and one answer of 616,004
-bytes, by what the reader did after ending the input:
+Measured on 2026-12-22 with a static build of the 1.2.1 code and one answer of 616,004
+bytes, by what the reader did after ending the input. The program of the release archive
+was then given the reader that waits 7 seconds, over pipes and over sockets, and delivered
+the whole answer both times.
 
 | The reader | Over pipes | Over sockets | Plain handles, over pipes |
 |---|---|---|---|
@@ -969,7 +972,7 @@ field that may be absent. Such a field is declared with a type list, for example
 providers accept a narrower dialect. The schemas keep the spelling: `anyOf` says the same in
 more bytes, and dropping `null` would declare a field as always present when it is not. No
 client run so far has refused a schema
-([OFFICIAL-CONFORMANCE-RUN.md](../07-reference/OFFICIAL-CONFORMANCE-RUN.md#recorded-run-version-120)).
+([OFFICIAL-CONFORMANCE-RUN.md](../07-reference/OFFICIAL-CONFORMANCE-RUN.md#recorded-run-version-121)).
 
 ### The official conformance run is a pre-release step
 

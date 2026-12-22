@@ -22,7 +22,7 @@ official SDK clients are in [SECOND-CLIENT-RUN.md](SECOND-CLIENT-RUN.md).
 
 - [What is run](#what-is-run)
 - [How to repeat it](#how-to-repeat-it)
-- [Recorded run, version 1.2.0](#recorded-run-version-120)
+- [Recorded run, version 1.2.1](#recorded-run-version-121)
 - [What the baseline holds](#what-the-baseline-holds)
 - [What the suite found, and what was fixed](#what-the-suite-found-and-what-was-fixed)
 - [The test fixture](#the-test-fixture)
@@ -72,15 +72,10 @@ not part of `cargo test` or of the merge gate. What needs no Node is held by
 `tests/conformance/tests/official_conformance.rs` on every gate run: the pins, the form of
 every baseline entry, and the fixture's answers.
 
-## Recorded run, version 1.2.0
+## Recorded run, version 1.2.1
 
-Run on 2026-12-22 from 14:00:00 to 14:00:45 UTC, on Linux, against the release
-build of the 1.2.0 tree. Node 22.23.5. Result: pass.
-
-The run was repeated that day, from 14:37:22 to 14:38:10 UTC, against the eight static
-programs of the 1.2.0 release archive (x86_64) and the fixture built from the same commit.
-Result: pass, with the same counts in every row of the two suite tables below, and no schema
-error from the Inspector.
+Run on 2026-12-22 from 17:05:12 to 17:06:00 UTC, on Linux, against the release
+build of the 1.2.1 tree. Node 22.23.5. Result: pass.
 
 ### Suite at `--spec-version 2025-11-25`
 
@@ -156,9 +151,9 @@ A test refuses a baseline that lists either of the two suite findings below.
 ## What the suite found, and what was fixed
 
 The first runs, against the 1.1.0 programs, reported two defects. A third came from the
-Inspector's schema check. All three are fixed in 1.2.0.
+Inspector's schema check. All three are fixed in 1.2.1.
 
-| Finding | Check | What 1.1.0 did | What 1.2.0 does | Issue |
+| Finding | Check | What 1.1.0 did | What 1.2.1 does | Issue |
 |---|---|---|---|---|
 | A request from the server's own `localhost` address was refused | `dns-rebinding-protection:localhost-host-valid-accepted` | Answered `403` to any request with an `Origin` header that was not listed | Serves a request whose `Origin` is the loopback address it was sent to; every other origin is refused as before ([ADR-0019](../05-architecture/decisions/ADR-0019-a-server-is-its-own-origin-on-loopback.md)) | #512 |
 | A resource-not-found error did not name the resource | `sep-2164-resource-not-found:sep-2164-data-uri` | Answered `-32002` with no `data.uri` | Answers `-32002` with the address asked for in `data.uri` | #513 |
