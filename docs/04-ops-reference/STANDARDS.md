@@ -16,14 +16,14 @@ when every line below passes on the programs it ships.
 |---|---|---|---|---|
 | 1 | The programs conform to the protocol | The official conformance suite and the MCP Inspector, at revisions `2025-11-25` and `2026-07-28`: no check fails or warns outside the recorded baseline, and no baseline entry is left over | Pass: 1,575 checks in 18 suite runs, none outside the baseline, and the Inspector check held for 8 of 8 programs | `tests/official-conformance/run.sh --programs DIR` |
 | 2 | The official SDK clients work with them | The Python and TypeScript clients, over stdio and Streamable HTTP, with both handshakes: no check fails | Pass: 1,368 passed, none failed, 160 did not apply | `sh tests/sdk-interop/run.sh OUT --programs DIR` |
-| 3 | They start faster than the reference servers | Every program's median cold start is below the fastest reference server's, in the same run | Pass in two runs: 8.71 to 22.93 ms against 115.14 to 526.40 ms | `scripts/bench-compare/outside.sh DIR OUT` |
-| 4 | They hold less memory than the reference servers | Every program's resident memory after the timed loops is below the smallest reference server's, in the same run | Pass in two runs: 9,808 to 16,228 kB against 72,968 to 131,912 kB | the same |
-| 5 | They answer `ping` at least as fast | Every program's median `ping` is at or below the fastest reference server's, in the same run | Pass in two runs, by 0.005 ms: 0.037 to 0.048 ms against 0.053 to 0.568 ms | the same |
+| 3 | They start faster than the reference servers | Every program's median cold start is below the fastest reference server's, in the same run | Pass in two runs: 6.64 to 17.92 ms against 100.22 to 458.40 ms | `scripts/bench-compare/outside.sh DIR OUT` |
+| 4 | They hold less memory than the reference servers | Every program's resident memory after the timed loops is below the smallest reference server's, in the same run | Pass in two runs: 9,868 to 15,988 kB against 73,104 to 130,632 kB | the same |
+| 5 | They answer `ping` at least as fast | Every program's median `ping` is at or below the fastest reference server's, in the same run | Pass in two runs, by 0.013 ms: 0.037 to 0.039 ms against 0.051 to 0.482 ms | the same |
 | 6 | With no network a call is answered, not hung | `tn-opendata-mcp` answers a `search` with `portal_unavailable` and stops within 8 seconds, in a network namespace with no route | Pass: 3 s for the x86_64 program and 3 s for the ARM one under emulation, from the release manifest | `scripts/release-local.sh`, which drops an archive that fails |
 | 7 | After the input ends, every request read is answered whole | A 600 KiB answer read 7 seconds late arrives whole over pipes, sockets and the plain handles | Pass | `cargo test -p tn-environnement-mcp --test standard_streams` |
 | 8 | The budgets hold and the gate passes | Size, start-up, `tools/list` time and memory at rest stay within `tests/conformance/perf/release-budgets.json`, and `./scripts/ci-local.sh` passes every step on the released commit | Pass: 24 of 24 steps on the released commit. Each release's run is in the [release runbook](../06-runbooks/release-local.md) | `./scripts/ci-local.sh` |
 
-The results are of the programs in the 1.2.1 release archive, measured on 2026-12-22.
+The results are of the programs in the 1.3.0 release archive, measured on 2026-12-22.
 
 Lines 1 and 2 rest on a measure someone else set: the protocol's own conformance suite,
 Inspector and SDK clients. Lines 3 to 5 are this page's own comparison, and lines 6 to 8 are
@@ -35,7 +35,7 @@ names them and has every figure. What the bar does not show:
 
 - **Another machine, client or system.** Lines 3 to 5 compare medians from one harness on one
   Linux machine. No line was run on macOS or Windows.
-- **A wide margin on `ping`.** Line 5 passed by 0.005 ms, and the p99 ranges overlap.
+- **A wide margin on `ping`.** Line 5 passed by 0.013 ms, and the p99 ranges overlap.
 - **A call that reads data.** No portal is reached in any of these runs.
 - **Every statement of the specification.** The suite checks what it has scenarios for. The
   [comparison with the specification's text](../07-reference/SPECIFICATION-COMPARISON.md) reads 319 statements against the servers, and
@@ -117,11 +117,11 @@ first download the packages they use.
 
 | What was run | Date | Result | Record |
 |---|---|---|---|
-| The official Python SDK client (`mcp` 2.3.0) and the official TypeScript client (2.6.0), against all eight programs, over stdio and Streamable HTTP, with both handshakes | 2026-12-21, and 2026-12-22 against 1.2.0 and 1.2.1 | 1,368 checks passed, none failed, 160 did not apply, each time | [SECOND-CLIENT-RUN.md](../07-reference/SECOND-CLIENT-RUN.md#recorded-run-2026-12-21) |
+| The official Python SDK client (`mcp` 2.3.0) and the official TypeScript client (2.6.0), against all eight programs, over stdio and Streamable HTTP, with both handshakes | 2026-12-21, and 2026-12-22 against 1.2.0, 1.2.1 and 1.3.0 | 1,368 checks passed, none failed, 160 did not apply, each time | [SECOND-CLIENT-RUN.md](../07-reference/SECOND-CLIENT-RUN.md#recorded-run-2026-12-21) |
 | Claude Code 2.1.353, with `tn-opendata-mcp` and `tn-ins-mcp` installed together | 2026-12-21 | Connected to both, listed every tool, kept each server's `search` and `fetch` apart, read a designed failure, printed no warning | [CLIENT-VERIFICATION.md](../07-reference/CLIENT-VERIFICATION.md#claude-code) |
 | A reference server written with the official Python SDK, serving the same tool list, measured beside the programs | 2026-12-21 | `tools/list` in 0.72 ms over stdio against 2.76 ms, and 1,338 to 2,953 requests per second over HTTP against 371 to 410. The program also started faster and held less memory | [PERFORMANCE.md](PERFORMANCE.md#compared-with-a-reference-server-on-the-official-python-sdk) |
-| The official conformance suite (`@modelcontextprotocol/conformance` 0.2.0), against all eight programs and a test fixture, at revisions `2025-11-25` and `2026-07-28`; then the MCP Inspector command line (`@modelcontextprotocol/inspector` 2.20.0), against each program over stdio | 2026-12-22, against 1.2.1 | 1,575 checks: 960 passed, 539 are baselined as not applying, 76 are information only. None failed or warned outside the baseline. The Inspector listed every tool and reported no schema error | [OFFICIAL-CONFORMANCE-RUN.md](../07-reference/OFFICIAL-CONFORMANCE-RUN.md#recorded-run-version-121) |
-| Four reference servers that the protocol's maintainers publish (three on the TypeScript SDK, one on the Python SDK), measured beside the programs over stdio | 2026-12-22, against 1.2.1 | Cold start: 8.71 to 22.93 ms against 115.14 to 526.40 ms. Resident memory: 9,808 to 16,228 kB against 72,968 to 131,912 kB. Median `ping`: 0.037 to 0.048 ms against 0.053 to 0.568 ms. Every program was ahead of every reference server on the first two in both runs, and on `ping` too | [PERFORMANCE.md](PERFORMANCE.md#the-same-measure-on-121) |
+| The official conformance suite (`@modelcontextprotocol/conformance` 0.2.0), against all eight programs and a test fixture, at revisions `2025-11-25` and `2026-07-28`; then the MCP Inspector command line (`@modelcontextprotocol/inspector` 2.20.0), against each program over stdio | 2026-12-22, against 1.3.0 | 1,575 checks: 984 passed, 539 are baselined as not applying, 52 are information only. None failed or warned outside the baseline. The Inspector listed every tool and reported no schema error | [OFFICIAL-CONFORMANCE-RUN.md](../07-reference/OFFICIAL-CONFORMANCE-RUN.md#recorded-run-version-130) |
+| Four reference servers that the protocol's maintainers publish (three on the TypeScript SDK, one on the Python SDK), measured beside the programs over stdio | 2026-12-22, against 1.3.0 | Cold start: 6.64 to 17.92 ms against 100.22 to 458.40 ms. Resident memory: 9,868 to 15,988 kB against 73,104 to 130,632 kB. Median `ping`: 0.037 to 0.039 ms against 0.051 to 0.482 ms. Every program was ahead of every reference server on the first two in both runs, and on `ping` too | [PERFORMANCE.md](PERFORMANCE.md#the-same-measure-on-130) |
 
 ## Not proven or not done
 

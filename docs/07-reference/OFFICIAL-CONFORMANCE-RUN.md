@@ -2,7 +2,7 @@
 
 On 2026-12-22 the protocol's own conformance suite ran against all eight programs and a test
 fixture, at two revisions of the specification, with no network. It made 1,575 checks:
-960 passed, 539 are in the baseline as not applying, and 76 are information only. None
+984 passed, 539 are in the baseline as not applying, and 52 are information only. None
 failed or warned outside the baseline, and no baseline entry was left over. The MCP Inspector's
 command line then listed every program's tools at both handshakes and reported no schema error.
 
@@ -22,7 +22,7 @@ official SDK clients are in [SECOND-CLIENT-RUN.md](SECOND-CLIENT-RUN.md).
 
 - [What is run](#what-is-run)
 - [How to repeat it](#how-to-repeat-it)
-- [Recorded run, version 1.2.1](#recorded-run-version-121)
+- [Recorded run, version 1.3.0](#recorded-run-version-130)
 - [What the baseline holds](#what-the-baseline-holds)
 - [What the suite found, and what was fixed](#what-the-suite-found-and-what-was-fixed)
 - [The test fixture](#the-test-fixture)
@@ -72,11 +72,16 @@ not part of `cargo test` or of the merge gate. What needs no Node is held by
 `tests/conformance/tests/official_conformance.rs` on every gate run: the pins, the form of
 every baseline entry, and the fixture's answers.
 
-## Recorded run, version 1.2.1
+## Recorded run, version 1.3.0
 
-Run on 2026-12-22 from 17:05:12 to 17:06:00 UTC, on Linux, against the eight programs of
-the 1.2.1 release archive (static `x86_64-unknown-linux-musl`) and the test fixture built
+Run on 2026-12-22 from 20:38:39 to 20:39:21 UTC, on Linux, against the eight programs of
+the 1.3.0 release archive (static `x86_64-unknown-linux-musl`) and the test fixture built
 from the same commit. Node 22.23.5. Result: pass.
+
+At revision `2026-07-28` each program passes three checks that the run against 1.2.1
+skipped: `sep-2575-server-sends-subscription-ack`, `sep-2575-server-tags-subscription-id` and
+`sep-2575-server-honors-notification-filter`. Version 1.3.0 answers `subscriptions/listen`,
+which 1.2.1 answered with "method not found" (#532).
 
 ### Suite at `--spec-version 2025-11-25`
 
@@ -96,14 +101,14 @@ from the same commit. Node 22.23.5. Result: pass.
 
 | Subject | Checks | Passed | Failed, baselined | Warnings, baselined | Info | Outside the baseline |
 |---|---|---|---|---|---|---|
-| `tn-opendata-mcp` | 113 | 74 | 31 | 2 | 6 | 0 |
-| `tn-agridata-mcp` | 113 | 74 | 31 | 2 | 6 | 0 |
-| `tn-datagovtn-mcp` | 113 | 74 | 31 | 2 | 6 | 0 |
-| `tn-openculture-mcp` | 113 | 74 | 31 | 2 | 6 | 0 |
-| `tn-transport-mcp` | 113 | 74 | 31 | 2 | 6 | 0 |
-| `tn-ins-mcp` | 113 | 68 | 34 | 4 | 7 | 0 |
-| `tn-interieur-mcp` | 113 | 68 | 34 | 4 | 7 | 0 |
-| `tn-environnement-mcp` | 113 | 68 | 34 | 4 | 7 | 0 |
+| `tn-opendata-mcp` | 113 | 77 | 31 | 2 | 3 | 0 |
+| `tn-agridata-mcp` | 113 | 77 | 31 | 2 | 3 | 0 |
+| `tn-datagovtn-mcp` | 113 | 77 | 31 | 2 | 3 | 0 |
+| `tn-openculture-mcp` | 113 | 77 | 31 | 2 | 3 | 0 |
+| `tn-transport-mcp` | 113 | 77 | 31 | 2 | 3 | 0 |
+| `tn-ins-mcp` | 113 | 71 | 34 | 4 | 4 | 0 |
+| `tn-interieur-mcp` | 113 | 71 | 34 | 4 | 4 | 0 |
+| `tn-environnement-mcp` | 113 | 71 | 34 | 4 | 4 | 0 |
 | `tn-conformance-fixture` | 113 | 72 | 30 | 4 | 7 | 0 |
 
 "Failed, baselined" and "Warnings, baselined" are checks the baseline lists as not applying.
