@@ -281,7 +281,7 @@ impl Series {
     ///
     /// A coordinate is compared only for a dimension the selection constrained and only
     /// when the observation carries it; a period only when a year can be read from its
-    /// label ([`label_year`]), against the window's years.
+    /// label (`label_year`), against the window's years.
     #[must_use]
     pub fn compare_with_request(
         &self,

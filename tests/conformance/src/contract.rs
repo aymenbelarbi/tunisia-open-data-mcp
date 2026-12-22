@@ -648,10 +648,11 @@ mod tests {
         let after = one_tool(r#"["string","null"]"#, r#""string""#, &[]);
         let changes = compare(&before, &after);
         assert_eq!(changes.len(), 1, "{changes:?}");
-        assert_eq!(changes[0].kind, Kind::InputWidened);
-        assert_eq!(changes[0].needs_entry(), None);
+        let change = changes.first().expect("one change");
+        assert_eq!(change.kind, Kind::InputWidened);
+        assert_eq!(change.needs_entry(), None);
         assert_eq!(
-            changes[0].describe(),
+            change.describe(),
             "argument type widened: `a_tool.q` in `tn-a-mcp`"
         );
     }
@@ -665,15 +666,19 @@ mod tests {
         for after in [&nullable_output, &retyped_input] {
             let changes = compare(&before, after);
             assert_eq!(changes.len(), 1, "{changes:?}");
-            assert_eq!(changes[0].kind, Kind::TypeChanged);
-            assert_eq!(changes[0].needs_entry(), Some("breaking"));
+            let change = changes.first().expect("one change");
+            assert_eq!(change.kind, Kind::TypeChanged);
+            assert_eq!(change.needs_entry(), Some("breaking"));
         }
         // Losing `null` is a narrowing: a call that sent null is now refused.
         let changes = compare(
             &one_tool(r#"["string","null"]"#, r#""string""#, &[]),
             &narrowed_input,
         );
-        assert_eq!(changes[0].kind, Kind::TypeChanged);
+        assert_eq!(
+            changes.first().map(|change| &change.kind),
+            Some(&Kind::TypeChanged)
+        );
     }
 
     #[test]
