@@ -187,6 +187,10 @@ where
         return Ok(());
     }
 
+    // Over stdio only, tool calls have a rate (#530): over HTTP the edge charges every
+    // request to its caller's bucket.
+    tn_observability::PROCESS_ADMISSION.serve_stdio();
+
     // On the reactor where the streams are pipes or sockets, so a message costs no hand-off
     // to the blocking pool (#514). `stdio` says what that covers and what it changes.
     let streams = crate::stdio::choose(crate::stdio::Mode::from_env());

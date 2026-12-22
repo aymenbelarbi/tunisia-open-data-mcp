@@ -24,13 +24,23 @@
 //!   32 MiB body limit. A caller waits up to [`FILE_WAIT`] for a permit, then is refused,
 //!   retryable. The count of bytes held is in the metrics snapshot
 //!   (`download_bytes_held`).
+//! - **Calls a second, over stdio only** (#530): a token bucket holding
+//!   [`CallRate::burst`] calls (`TN_MCP_STDIO_CALL_BURST`) that fills again at
+//!   [`CallRate::per_second`] (`TN_MCP_STDIO_CALL_RPS`). It is off unless the process is
+//!   marked as serving stdio ([`AdmissionGauges::serve_stdio`]), which the stdio start-up
+//!   does and nothing else: over HTTP every request is already charged to the caller's own
+//!   bucket at the edge. Both settings are read once, at the first call. A call over the
+//!   rate is refused before the in-flight caps are looked at, with the same
+//!   kind of answer. Only tool calls are charged, and only those that reach admission: a
+//!   call refused before it, for an unknown name, an unknown argument or a value over a
+//!   declared limit, runs nothing and is not charged.
 //!
 //! The defaults are the first measured guesses, not tuned values; the owner sets them
 //! after measuring a real deployment.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tn_observability::{AdmissionGauges, PROCESS_ADMISSION};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
@@ -47,6 +57,96 @@ pub const DEFAULT_PER_PORTAL: usize = 16;
 pub const DEFAULT_MAX_FILES_HELD: usize = 4;
 /// How long a caller waits for a file permit before it is refused.
 pub const FILE_WAIT: Duration = Duration::from_secs(15);
+
+/// Tool calls a second over stdio.
+pub const DEFAULT_STDIO_CALL_RPS: u32 = 50;
+/// Tool calls at once over stdio: the most the bucket holds.
+pub const DEFAULT_STDIO_CALL_BURST: u32 = 100;
+
+/// One call, in the bucket's units: a nanosecond of refill at one call a second adds one,
+/// so the arithmetic is exact and in whole numbers.
+const ONE_CALL: u128 = 1_000_000_000;
+
+/// The rate of tool calls over stdio.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CallRate {
+    /// Calls a second.
+    pub per_second: u32,
+    /// Calls at once.
+    pub burst: u32,
+}
+
+impl CallRate {
+    /// The rate the environment sets, the defaults where it sets none. A value that is not
+    /// a positive whole number is ignored with a warning, as in [`Limits::from_lookup`].
+    #[must_use]
+    pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Self {
+        Self {
+            per_second: positive(&get, "TN_MCP_STDIO_CALL_RPS", DEFAULT_STDIO_CALL_RPS),
+            burst: positive(&get, "TN_MCP_STDIO_CALL_BURST", DEFAULT_STDIO_CALL_BURST),
+        }
+    }
+}
+
+/// The variable `name` as a positive whole number, or `default`.
+fn positive<N>(get: &impl Fn(&str) -> Option<String>, name: &str, default: N) -> N
+where
+    N: std::str::FromStr + Default + PartialOrd + std::fmt::Display + Copy,
+{
+    match get(name) {
+        None => default,
+        Some(text) => match text.trim().parse::<N>() {
+            Ok(n) if n > N::default() => n,
+            _ => {
+                tracing::warn!(
+                    variable = name,
+                    "not a positive whole number; using {default}"
+                );
+                default
+            }
+        },
+    }
+}
+
+/// The token bucket of tool calls.
+#[derive(Debug)]
+struct Bucket {
+    rate: CallRate,
+    /// What is left, in [`ONE_CALL`] units.
+    level: u128,
+    refilled: Instant,
+}
+
+impl Bucket {
+    fn full(rate: CallRate, now: Instant) -> Self {
+        Self {
+            rate,
+            level: u128::from(rate.burst) * ONE_CALL,
+            refilled: now,
+        }
+    }
+
+    /// Take one call at `now`, or say how long until there is one to take.
+    fn take(&mut self, now: Instant) -> Result<(), Duration> {
+        // `now` may be a moment older than another caller's: that adds nothing.
+        let passed = now.saturating_duration_since(self.refilled).as_nanos();
+        let per_second = u128::from(self.rate.per_second);
+        let full = u128::from(self.rate.burst) * ONE_CALL;
+        self.level = self
+            .level
+            .saturating_add(passed.saturating_mul(per_second))
+            .min(full);
+        self.refilled = self.refilled.max(now);
+        if let Some(left) = self.level.checked_sub(ONE_CALL) {
+            self.level = left;
+            return Ok(());
+        }
+        let nanos = (ONE_CALL - self.level).div_ceil(per_second.max(1));
+        Err(Duration::from_nanos(
+            u64::try_from(nanos).unwrap_or(u64::MAX),
+        ))
+    }
+}
 
 /// The limits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,23 +176,10 @@ impl Limits {
     /// refusing to start: a typo must not take the server down, and the default is safe.
     #[must_use]
     pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Self {
-        let number = |name: &str, default: usize| match get(name) {
-            None => default,
-            Some(text) => match text.trim().parse::<usize>() {
-                Ok(n) if n > 0 => n,
-                _ => {
-                    tracing::warn!(
-                        variable = name,
-                        "not a positive whole number; using {default}"
-                    );
-                    default
-                }
-            },
-        };
         Self {
-            max_in_flight: number("TN_MCP_MAX_IN_FLIGHT", DEFAULT_MAX_IN_FLIGHT),
-            per_portal: number("TN_MCP_MAX_IN_FLIGHT_PER_PORTAL", DEFAULT_PER_PORTAL),
-            max_files_held: number("TN_MCP_MAX_FILES_HELD", DEFAULT_MAX_FILES_HELD),
+            max_in_flight: positive(&get, "TN_MCP_MAX_IN_FLIGHT", DEFAULT_MAX_IN_FLIGHT),
+            per_portal: positive(&get, "TN_MCP_MAX_IN_FLIGHT_PER_PORTAL", DEFAULT_PER_PORTAL),
+            max_files_held: positive(&get, "TN_MCP_MAX_FILES_HELD", DEFAULT_MAX_FILES_HELD),
         }
     }
 }
@@ -105,6 +192,8 @@ pub struct Admission {
     calls: Mutex<BTreeMap<String, usize>>,
     files: Arc<Semaphore>,
     file_wait: Duration,
+    /// `None` until the first call of a process that serves stdio.
+    rate: Mutex<Option<Bucket>>,
 }
 
 /// The process's own controller, built from the environment on first use.
@@ -132,6 +221,7 @@ impl Admission {
             calls: Mutex::new(BTreeMap::new()),
             files: Arc::new(Semaphore::new(limits.max_files_held)),
             file_wait: FILE_WAIT,
+            rate: Mutex::new(None),
         }
     }
 
@@ -148,12 +238,51 @@ impl Admission {
         self.limits
     }
 
+    /// Charge one call to the rate, over stdio only.
+    fn charge(&self, now: Instant) -> Result<(), ToolFailure> {
+        let mut rate = self.rate.lock().unwrap_or_else(PoisonError::into_inner);
+        if rate.is_none() && self.gauges.over_stdio() {
+            let settings = CallRate::from_lookup(|name| std::env::var(name).ok());
+            *rate = Some(Bucket::full(settings, now));
+        }
+        let Some(bucket) = rate.as_mut() else {
+            return Ok(());
+        };
+        let CallRate { per_second, burst } = bucket.rate;
+        bucket.take(now).map_err(|wait| {
+            // Whole seconds, rounded up: never sooner than there is a call to take.
+            let seconds = wait.as_secs() + u64::from(wait.subsec_nanos() > 0);
+            ToolFailure::new(
+                ToolErrorKind::BudgetExceeded,
+                format!(
+                    "this server is limiting tool calls: over stdio it answers {burst} at once \
+                     (TN_MCP_STDIO_CALL_BURST) and then {per_second} a second \
+                     (TN_MCP_STDIO_CALL_RPS). Wait {seconds} s before the next call. Nothing \
+                     was run and no request was made."
+                ),
+            )
+            .retryable()
+            .suggesting(format!("Try again in {seconds} s."))
+        })
+    }
+
     /// Admit a call for `portal` (`None`: the server's own), or refuse it at once.
     ///
     /// # Errors
     ///
-    /// A retryable [`ToolErrorKind::BudgetExceeded`] naming the cap that was reached.
+    /// A retryable [`ToolErrorKind::BudgetExceeded`] naming the limit that was reached: the
+    /// call rate, where one is on, then the caps on calls in flight.
     pub fn try_enter(&self, portal: Option<&str>) -> Result<CallPermit<'_>, ToolFailure> {
+        self.try_enter_at(portal, Instant::now())
+    }
+
+    /// [`Self::try_enter`] at a given instant, so the rate can be tested exactly.
+    fn try_enter_at(
+        &self,
+        portal: Option<&str>,
+        now: Instant,
+    ) -> Result<CallPermit<'_>, ToolFailure> {
+        self.charge(now)?;
         let key: String = portal
             .map(|p| p.trim().to_ascii_lowercase())
             .unwrap_or_default()
@@ -301,6 +430,85 @@ mod tests {
             per_portal: portal,
             max_files_held: files,
         }
+    }
+
+    #[test]
+    fn the_burst_is_served_the_next_call_is_refused_and_tokens_come_back_at_the_rate() {
+        let admission = admission!(limits(8, 8, 1));
+        let start = Instant::now();
+        let rate = CallRate {
+            per_second: 2,
+            burst: 3,
+        };
+        *admission.rate.lock().expect("unpoisoned") = Some(Bucket::full(rate, start));
+        let at = |ms| start + Duration::from_millis(ms);
+        for _ in 0..3 {
+            admission.try_enter_at(None, start).expect("the burst");
+        }
+        let refused = admission
+            .try_enter_at(None, start)
+            .expect_err("the fourth is over the rate");
+        assert!(refused.is_retryable());
+        assert_eq!(refused.kind(), ToolErrorKind::BudgetExceeded);
+        let message = refused.message();
+        assert!(message.contains("TN_MCP_STDIO_CALL_RPS"), "{message}");
+        assert!(message.contains("TN_MCP_STDIO_CALL_BURST"), "{message}");
+        assert!(message.contains("Wait 1 s"), "{message}");
+
+        // Two a second: one call is back after half a second and not before.
+        admission
+            .try_enter_at(None, at(499))
+            .expect_err("not yet back");
+        admission.try_enter_at(None, at(500)).expect("one is back");
+        admission
+            .try_enter_at(None, at(500))
+            .expect_err("only one was");
+        // A long rest fills the bucket to the burst and no further.
+        for _ in 0..3 {
+            admission.try_enter_at(None, at(60_000)).expect("refilled");
+        }
+        admission
+            .try_enter_at(None, at(60_000))
+            .expect_err("the burst is the most");
+    }
+
+    #[test]
+    fn the_call_rate_is_off_unless_the_process_serves_stdio() {
+        static GAUGES: AdmissionGauges = AdmissionGauges::new();
+        let admission = Admission::new(limits(8, 8, 1), &GAUGES);
+        let now = Instant::now();
+        for _ in 0..1_000 {
+            admission.try_enter_at(None, now).expect("no rate");
+        }
+        GAUGES.serve_stdio();
+        // The suite runs with neither setting, so the defaults apply.
+        for _ in 0..DEFAULT_STDIO_CALL_BURST {
+            admission.try_enter_at(None, now).expect("the burst");
+        }
+        admission.try_enter_at(None, now).expect_err("over it");
+    }
+
+    #[test]
+    fn the_call_rate_comes_from_the_environment_and_a_bad_value_falls_back() {
+        let set = |name: &str| match name {
+            "TN_MCP_STDIO_CALL_RPS" => Some(" 7 ".to_owned()),
+            "TN_MCP_STDIO_CALL_BURST" => Some("0".to_owned()),
+            _ => None,
+        };
+        assert_eq!(
+            CallRate::from_lookup(set),
+            CallRate {
+                per_second: 7,
+                burst: DEFAULT_STDIO_CALL_BURST,
+            }
+        );
+        assert_eq!(
+            CallRate::from_lookup(|_| None),
+            CallRate {
+                per_second: 50,
+                burst: 100,
+            }
+        );
     }
 
     #[test]

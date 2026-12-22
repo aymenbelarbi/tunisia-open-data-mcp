@@ -2137,9 +2137,11 @@ impl ServerHandler for CkanMcpServer {
     /// one surface while clients receive another.
     async fn list_tools(
         &self,
-        _request: Option<rmcp::model::PaginatedRequestParams>,
+        request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
+        // One page and no cursor issued, so any cursor is invalid (#529).
+        rmcp::handler::server::common::reject_cursor(request.as_ref())?;
         // The very list the conformance suite certifies, not a second
         // expression that happens to agree with it today.
         Ok(tn_mcp_common::tool_list(self.tool_router_surface()))
@@ -2157,10 +2159,24 @@ impl ServerHandler for CkanMcpServer {
     /// The one resource this server has: the table preview page (ADR-0014).
     async fn list_resources(
         &self,
-        _request: Option<rmcp::model::PaginatedRequestParams>,
+        request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListResourcesResult, rmcp::ErrorData> {
+        // One page and no cursor issued, so any cursor is invalid (#529).
+        rmcp::handler::server::common::reject_cursor(request.as_ref())?;
         Ok(crate::widget::resource_list())
+    }
+
+    /// No templates: the SDK's own empty answer, after the cursor is checked, which the
+    /// SDK's default does not do.
+    async fn list_resource_templates(
+        &self,
+        request: Option<rmcp::model::PaginatedRequestParams>,
+        _context: rmcp::service::RequestContext<rmcp::RoleServer>,
+    ) -> Result<rmcp::model::ListResourceTemplatesResult, rmcp::ErrorData> {
+        // One page and no cursor issued, so any cursor is invalid (#529).
+        rmcp::handler::server::common::reject_cursor(request.as_ref())?;
+        Ok(rmcp::model::ListResourceTemplatesResult::default())
     }
 
     /// The page, for its exact address. Any other address is refused: no resource here

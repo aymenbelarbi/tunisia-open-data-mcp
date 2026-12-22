@@ -32,6 +32,11 @@ machinery exists, and none of it is reachable unless a binary is asked for remot
 things are on the stdio path: the choice itself, and the shared runtime that makes it. That
 is why `tn-mcp-remote` is a dependency of servers that will never serve HTTP.
 
+Over stdio, tool calls have a rate: 100 at once, then 50 a second, set by
+`TN_MCP_STDIO_CALL_BURST` and `TN_MCP_STDIO_CALL_RPS`
+([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#admission-limits)). Over HTTP the edge
+charges every request to its caller instead, and these two settings are not read.
+
 ## HTTP+SSE is not implemented
 
 The current specification deprecates HTTP+SSE. Streamable HTTP is the only remote transport

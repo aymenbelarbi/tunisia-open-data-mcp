@@ -162,6 +162,9 @@ between sessions, and the first `tools/list` of a process pays for it (table abo
   tool calls on recorded portal answers, and a live portal adds its own latency.
 - The HTTP rates are capacity, measured with the program's rate limit lifted. As shipped,
   remote mode allows each token 10 requests per second with a burst of 20.
+- The stdio rates are capacity too. As shipped, a program over stdio answers 100 tool calls
+  at once and then 50 a second (`TN_MCP_STDIO_CALL_BURST`, `TN_MCP_STDIO_CALL_RPS`), and
+  `scripts/bench-compare/bench.py` raises both.
 - The two sides do not do equal work per request. The program checks a bearer token and writes
   its log lines, and the reference checks no token. The reference runs as one process on one
   core, and the program used about three of the four cores at 8 and 32 connections. In a rough

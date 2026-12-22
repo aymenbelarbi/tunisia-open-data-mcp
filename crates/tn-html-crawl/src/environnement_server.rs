@@ -793,9 +793,11 @@ impl ServerHandler for EnvironnementMcpServer {
     /// one surface while clients receive another.
     async fn list_tools(
         &self,
-        _request: Option<rmcp::model::PaginatedRequestParams>,
+        request: Option<rmcp::model::PaginatedRequestParams>,
         _context: rmcp::service::RequestContext<rmcp::RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, rmcp::ErrorData> {
+        // One page and no cursor issued, so any cursor is invalid (#529).
+        rmcp::handler::server::common::reject_cursor(request.as_ref())?;
         // The very list the conformance suite certifies, not a second
         // expression that happens to agree with it today.
         Ok(tn_mcp_common::tool_list(self.tool_router_surface()))

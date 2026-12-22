@@ -65,7 +65,7 @@ holds its detail.
 | **Log forging through text a client or a portal sent** | Text this process did not write never starts a log line: the human log format escapes control and hidden characters in every field. [Detail](#log-forging-through-text-a-client-or-a-portal-sent). | Misleading text without control characters; a log viewer that interprets escapes. |
 | **Path traversal** | Cache keys become filenames, so they are a `SafeKey` or they do not exist: `tn_mcp_security::validate::cache_key` rejects separators, `..`, absolute paths, NUL and control characters. Traversal is a type error, not a review comment. | Nothing known. The newtype is the boundary; a path built any other way would not compile against the cache API. |
 | **File-parser abuse** | Size caps, ratio caps and format sniffing before any parse, a memory model of a PDF before the parser sees it, a cell cap for sheets, and a worker process for legacy XLS and PDF. [Detail](#file-parser-abuse). | Parser bugs in the libraries themselves, and CPU time only in part. [Detail](#what-file-parser-handling-does-not-cover). |
-| **Repeated-call DoS** | Per-portal rate limits, per-call budgets, a 30 s parse deadline, one response-byte ceiling for every tool, and in remote mode per-token limits and a 512-connection cap. [Detail](#repeated-call-dos). | A valid token making expensive but legal calls; a client that holds all 512 connections open. |
+| **Repeated-call DoS** | Per-portal rate limits, per-call budgets, a 30 s parse deadline, one response-byte ceiling for every tool, over stdio a rate of tool calls, and in remote mode per-token limits and a 512-connection cap. [Detail](#repeated-call-dos). | A valid token making expensive but legal calls; a client that holds all 512 connections open. |
 | **Supply-chain compromise** | `cargo-deny` (licence allowlist, yanked = deny, no unknown registries) and `cargo-audit` in CI; a CycloneDX SBOM with every release, and SLSA build provenance for a release built by GitHub Actions (the local route, which has built every release so far, produces none, see [`RELEASE.md`](../04-ops-reference/RELEASE.md)); `Cargo.lock` committed and `--locked` in release builds. | A compromise upstream of crates.io that predates the advisory. Provenance proves what this repository built, not that what it built was clean. |
 
 The PDF reader is the one dependency added for a feature: `pdf-extract` and its dependency
@@ -282,11 +282,15 @@ Every server applies these limits:
 
 - per-portal rate limiting and retry-with-backoff in `tn-http`;
 - per-call row and page budgets;
+- at most 32 tool calls in flight at once, and 16 for one portal;
 - parsing on the blocking pool, two files at a time with a 30 s deadline, so slow files cannot
   occupy the async workers;
 - every call stopped when its client cancels it, or after ten minutes;
 - one response-byte ceiling for every tool, enforced in `tn_mcp_common::dispatch` and not per
   tool, because a limit each tool decides is a limit the next tool will not have.
+
+Over stdio, tool calls have a rate of their own: 100 at once, then 50 a second
+(`TN_MCP_STDIO_CALL_RPS`, `TN_MCP_STDIO_CALL_BURST`).
 
 Remote mode adds RPS, burst and body caps at the edge, per token (one bucket for each token
 label, in front of one for the whole server) and never per peer address, because behind a

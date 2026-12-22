@@ -238,6 +238,8 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 | `TN_MCP_MAX_IN_FLIGHT` | `32` | Tool calls in flight at once, all portals together. A call over it is refused at once with a retryable `budget_exceeded` that says the limit was reached; nothing runs and no portal is contacted. Read by every server, stdio included. See [Admission limits](#admission-limits) |
 | `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` | `16` | The share of that limit one portal (the call's `portal` argument, or the server's own portal) may use, so a portal that never answers cannot take every place |
 | `TN_MCP_MAX_FILES_HELD` | `4` | Downloaded spreadsheets and PDFs held at once, from before the download to the end of the parse: at most that many times the 32 MiB body limit is resident while files wait for one of the two parsing slots. A caller waits 15 s for a place, then is refused, retryable |
+| `TN_MCP_STDIO_CALL_RPS` | `50` | stdio only: tool calls answered a second. A call over the rate is refused at once with a retryable `budget_exceeded` that names both settings and says how long to wait; nothing runs and no portal is contacted. Not read over HTTP, where `TN_MCP_RPS` applies. See [Admission limits](#admission-limits) |
+| `TN_MCP_STDIO_CALL_BURST` | `100` | stdio only: tool calls answered at once, before the rate applies |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
 
 A request the protocol library refuses, such as a `Host` that is not allowed (`403`), a method
@@ -555,7 +557,8 @@ rule.
 
 ### Admission limits
 
-Beyond the request rate, three limits bound what a process accepts at once (#161). They are
+Beyond the request rate over HTTP, three limits bound what a process accepts at once (#161),
+and over stdio a fourth bounds how many tool calls it answers a second (#530). They are
 first measured guesses, not tuned values; set them after measuring your own host.
 
 - Calls in flight: `TN_MCP_MAX_IN_FLIGHT` (32) in all, `TN_MCP_MAX_IN_FLIGHT_PER_PORTAL` (16)
@@ -567,6 +570,12 @@ first measured guesses, not tuned values; set them after measuring your own host
 - The wait for a portal's rate limit is cut at 20 s: a request still queued then fails with
   a retryable `budget_exceeded` error, without being sent and without counting against the
   portal.
+- Calls a second, over stdio only: a token bucket of `TN_MCP_STDIO_CALL_BURST` (100) calls
+  that fills again at `TN_MCP_STDIO_CALL_RPS` (50) a second. Only tool calls are charged:
+  `initialize`, `ping` and `tools/list` are not, and nor is a call refused before admission,
+  for an unknown tool name, an unknown argument or a value over a declared limit. A call over the rate is refused with a retryable
+  `budget_exceeded` that says how long to wait, and is counted as a call outcome, not in
+  `tool_calls_refused_busy`. Both settings are read once, at the first tool call.
 
 The metrics snapshot reports `tool_calls_in_flight`, `tool_calls_refused_busy`,
 `download_bytes_held` and `download_bytes_peak` ([`OBSERVABILITY.md`](OBSERVABILITY.md)). A

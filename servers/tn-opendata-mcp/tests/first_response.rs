@@ -88,6 +88,9 @@ impl Server {
             .env_remove("NO_PROXY")
             .env_remove("no_proxy")
             .env("TN_MCP_TRANSPORT", "stdio")
+            // Many calls must be served: the stdio call rate is set out of the way (#530).
+            .env("TN_MCP_STDIO_CALL_RPS", "1000000")
+            .env("TN_MCP_STDIO_CALL_BURST", "1000000")
             .env("TN_DRIFT_BASELINE", &baseline)
             .env("RUST_LOG", "info")
             .stdin(Stdio::piped())

@@ -545,7 +545,9 @@ async def run_stdio(prog_path: str, program: str, mode: str, workdir: Path, expe
     # `exec unshare -rn <program>`: the program's every start is in its own network namespace.
     params = StdioServerParameters(
         command="sh", args=["-c", 'exec unshare -rn "$0" 2>>"$1"', prog_path, str(logfile)],
-        env={"HOME": str(home), "XDG_CACHE_HOME": str(home / "cache")})
+        # Many calls must be served: the stdio call rate is set out of the way (#530).
+        env={"HOME": str(home), "XDG_CACHE_HOME": str(home / "cache"),
+             "TN_MCP_STDIO_CALL_RPS": "1000000", "TN_MCP_STDIO_CALL_BURST": "1000000"})
     wire: list = []
     devnull = open(os.devnull, "w")  # the program's stderr goes to logfile via the shell; this is the SDK's own
     t0 = time.perf_counter()
