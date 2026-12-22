@@ -245,6 +245,10 @@ pub struct RemoteConfig {
     /// How many sessions may be open at once. [`DEFAULT_SESSION_MAX`] unless
     /// `TN_MCP_SESSION_MAX` changes it.
     pub session_max: usize,
+    /// How long after a client opened its session's stream it is sent a `ping`, and how long
+    /// after each answer the next. Zero sends none. [`DEFAULT_PING_INTERVAL_SECS`] seconds
+    /// unless `TN_MCP_PING_INTERVAL_SECS` or a test changes it.
+    pub ping_interval: Duration,
     /// OAuth mode, when it is on: access tokens of this issuer are accepted, and no static
     /// token is ([`crate::oauth`]).
     pub oauth: Option<crate::oauth::OauthConfig>,
@@ -256,6 +260,9 @@ pub const DEFAULT_SESSION_IDLE_SECS: u32 = 300;
 /// Default number of sessions open at once: half of [`MAX_CONNECTIONS`], since a client of an
 /// earlier revision may hold one connection for its stream and use another for its calls.
 pub const DEFAULT_SESSION_MAX: u32 = 256;
+
+/// Default time between the pings of a session, in seconds.
+pub const DEFAULT_PING_INTERVAL_SECS: u32 = 60;
 
 /// How many connections remote mode keeps open at once.
 ///
@@ -316,6 +323,7 @@ impl std::fmt::Debug for RemoteConfig {
             .field("legacy_sessions", &self.legacy_sessions)
             .field("session_idle", &self.session_idle)
             .field("session_max", &self.session_max)
+            .field("ping_interval", &self.ping_interval)
             .finish()
     }
 }
@@ -359,6 +367,7 @@ impl RemoteConfig {
     /// | `TN_MCP_LEGACY_SESSIONS` | on; `0` serves clients of earlier revisions without sessions |
     /// | `TN_MCP_SESSION_IDLE_SECS` | `300`, from 10 to 86400 |
     /// | `TN_MCP_SESSION_MAX` | `256`, from 1 to 65536 |
+    /// | `TN_MCP_PING_INTERVAL_SECS` | `60`, from 0 to 86400; `0` sends no ping |
     /// | `TN_MCP_OAUTH_ISSUER` | unset; the authorization server whose access tokens are accepted, instead of static tokens |
     /// | `TN_MCP_OAUTH_RESOURCE` | required with the issuer; this server's own URI |
     /// | `TN_MCP_OAUTH_JWKS_URL` | found from the issuer's metadata |
@@ -484,6 +493,7 @@ impl RemoteConfig {
                 (1, 65_536),
             )?)
             .unwrap_or(usize::MAX),
+            ping_interval: Duration::from_secs(u64::from(ping_interval_secs(&get)?)),
             readyz_detail: get("TN_MCP_READYZ_DETAIL")
                 .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
         })
@@ -700,6 +710,22 @@ fn within(
     })
 }
 
+/// `TN_MCP_PING_INTERVAL_SECS`. Whatever is not a whole number in the range is refused with
+/// the range in the message.
+fn ping_interval_secs(get: &impl Fn(&str) -> Option<String>) -> Result<u32, ConfigError> {
+    let variable = "TN_MCP_PING_INTERVAL_SECS";
+    let range = (0, 86_400);
+    within(get, variable, DEFAULT_PING_INTERVAL_SECS, range).map_err(|error| match error {
+        ConfigError::BadNumber { variable, value } => ConfigError::OutOfRange {
+            variable,
+            value: format!("`{}`", value.trim()),
+            least: range.0,
+            most: range.1,
+        },
+        other => other,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
@@ -791,6 +817,28 @@ mod tests {
             }
             let err = RemoteConfig::resolve(env(&[token, (variable, "many")])).unwrap_err();
             assert!(matches!(err, ConfigError::BadNumber { .. }), "{err}");
+        }
+    }
+
+    /// #546: the interval of the pings has a default and a range, `0` is in it, and every
+    /// other value is refused with a message that names the setting and the range.
+    #[test]
+    fn the_ping_interval_has_a_default_and_a_range() {
+        let token = ("TN_MCP_TOKEN", GOOD);
+        let read = |value: &str| {
+            RemoteConfig::resolve(env(&[token, ("TN_MCP_PING_INTERVAL_SECS", value)]))
+                .map(|config| config.ping_interval.as_secs())
+        };
+        let unset = RemoteConfig::resolve(env(&[token])).expect("defaults");
+        assert_eq!(unset.ping_interval, Duration::from_secs(60));
+        for (value, seconds) in [("", 60), ("0", 0), (" 1 ", 1), ("86400", 86_400)] {
+            assert_eq!(read(value).expect(value), seconds, "{value:?}");
+        }
+        for value in ["-1", "86401", "1.5", "often", "99999999999"] {
+            let message = read(value).unwrap_err().to_string();
+            for part in ["TN_MCP_PING_INTERVAL_SECS", value, "from 0 to 86400"] {
+                assert!(message.contains(part), "{value:?}: {message}");
+            }
         }
     }
 

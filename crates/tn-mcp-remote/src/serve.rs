@@ -360,6 +360,7 @@ where
     let sessions = Arc::new(Sessions::new(
         config.session_max,
         config.session_idle,
+        config.ping_interval,
         Arc::clone(&metrics),
     ));
     let mcp = StreamableHttpService::new(move || factory(), Arc::clone(&sessions), http);

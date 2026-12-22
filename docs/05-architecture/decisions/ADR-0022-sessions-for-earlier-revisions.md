@@ -89,6 +89,9 @@ listed five statements that a server without sessions cannot meet for those clie
   tells it to.
 - A caller whose connection is lost keeps a place among the calls in flight until its call
   ends. The limits on calls in flight bound that.
+- A client connected to its stream is sent a `ping` every `TN_MCP_PING_INTERVAL_SECS` (60). One
+  that goes unanswered is counted and logged and does not end the session, so a client that hangs
+  with its stream open keeps its place.
 - The places are shared by all callers. One valid credential can take them all, up to its rate
   limit; each comes back after the idle time.
 - A credential without a label is known by its position in the list. When the list changes, a
@@ -112,8 +115,9 @@ Reconsider if:
 
 - [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md) says the servers keep no
   session over HTTP and names sessions as a reason to look at pings again. For the earlier
-  revisions this record replaces that sentence. The servers still send no ping: an open stream
-  carries a comment line every 15 seconds, and an idle session ends by itself.
+  revisions this record replaces that sentence. In a session the servers do send pings, on the
+  stream the client holds open
+  ([#546](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/546)).
 - [ADR-0007](ADR-0007-remote-edge-identity-and-authorisation.md): the label a session is bound
   to.
 - `crates/tn-mcp-remote/src/sessions.rs` and `crates/tn-mcp-remote/tests/sessions.rs`.

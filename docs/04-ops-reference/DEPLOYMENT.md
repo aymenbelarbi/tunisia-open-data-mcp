@@ -280,9 +280,10 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 | `TN_MCP_STDIO_CALL_RPS` | `50` | stdio only: tool calls answered a second. A call over the rate is refused at once with a retryable `budget_exceeded` that names both settings and says how long to wait; nothing runs and no portal is contacted. Not read over HTTP, where `TN_MCP_RPS` applies. See [Admission limits](#admission-limits) |
 | `TN_MCP_STDIO_CALL_BURST` | `100` | stdio only: tool calls answered at once, before the rate applies |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
-| `TN_MCP_LEGACY_SESSIONS` | on | `0` keeps no session for any client. See [Sessions for clients of earlier revisions](#sessions-for-clients-of-earlier-revisions), as for the next two |
+| `TN_MCP_LEGACY_SESSIONS` | on | `0` keeps no session for any client. See [Sessions for clients of earlier revisions](#sessions-for-clients-of-earlier-revisions), as for the next three |
 | `TN_MCP_SESSION_IDLE_SECS` | `300` | How long a session may serve nothing before it is ended, from 10 to 86400 |
 | `TN_MCP_SESSION_MAX` | `256` | Sessions open at once, from 1 to 65536 |
+| `TN_MCP_PING_INTERVAL_SECS` | `60` | Seconds between the pings of a session, from 0 to 86400; `0` sends none. Any other value is refused at start. See [Pings in a session](#pings-in-a-session) |
 
 A request the protocol library refuses, such as a `Host` that is not allowed (`403`), a method
 other than `POST`, `GET` and `DELETE` (`405`; other than `POST` with sessions off), a wrong `Accept` or `Content-Type` (`406`, `415`) or an oversized body
@@ -484,6 +485,23 @@ A session belongs to the token that opened it, by the token's label. Give each t
 (see [Token rotation and compromise](#token-rotation-and-compromise)): a token without one is
 known by its place in the list. When the list changes, a token that moves loses its sessions,
 and the token that takes its place could use them if it knew their ids.
+
+#### Pings in a session
+
+A client that holds its session's event stream open (its `GET`) is sent a `ping` on it. The first
+comes `TN_MCP_PING_INTERVAL_SECS` after the stream opened, and the next as long after the last was
+answered or given up. A ping waits for its answer for 30 seconds, or for one interval when that is
+shorter, and no other is sent meanwhile. A client without an open stream gets none, and neither
+does a `2026-07-28` client.
+
+A ping without an answer changes nothing: the session goes on, and the open stream still counts as
+use. The first one in a row logs a warning with the token's label, and the next answer logs that the
+client is back. `sessions.pings_unanswered` in `/readyz` counts them all. A ping whose stream closed
+before the answer came is not counted.
+
+The answer is a `POST` like any other: it gets `202`, counts against the rate limit and has its
+`request` line in the log. With `0` there is no ping, and the stream still carries a comment line
+every 15 seconds, so nothing between server and client takes it for dead.
 
 ### The token file is checked
 

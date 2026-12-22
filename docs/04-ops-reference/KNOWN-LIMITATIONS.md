@@ -992,9 +992,10 @@ server runs
 ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md),
 [ADR-0023](../05-architecture/decisions/ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md)).
 
-Over stdio, a client that stops answering pings is logged and nothing more: the program runs
-until its input ends or it is stopped ([DEPLOYMENT.md](DEPLOYMENT.md#pings)). Over HTTP the
-servers send no ping.
+A client that stops answering pings is logged and counted, and nothing more. Over stdio the
+program runs until its input ends or it is stopped ([DEPLOYMENT.md](DEPLOYMENT.md#pings)); over
+HTTP the session lives while its stream is open
+([DEPLOYMENT.md](DEPLOYMENT.md#pings-in-a-session)).
 
 Tool calls over stdio are limited to 100 at once and then 50 a second, unless
 `TN_MCP_STDIO_CALL_BURST` and `TN_MCP_STDIO_CALL_RPS` say otherwise

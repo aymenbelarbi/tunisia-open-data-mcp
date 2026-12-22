@@ -14,6 +14,9 @@
 //!   request arrived, a call is running, or a client is connected to a stream. The SDK's own
 //!   timer does not count a running call whose client has gone, and would stop it.
 //!
+//! It also sends each client a `ping` now and then on the stream it holds open
+//! (`session_pings`).
+//!
 //! The SDK's interface names a session and nothing about the request that asks, so the edge
 //! puts the request in [`Asking`] for the time the SDK handles it, and reads back from there
 //! why something was refused.
@@ -45,6 +48,8 @@ use tn_observability::Metrics;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
+
+use crate::session_pings::{Pinger, Pings};
 
 /// The longest a request without an answer keeps its session. A tool call ends within ten
 /// minutes (`TOOL_DEADLINE` in `tn-mcp-common`); past this one, its answer is not coming.
@@ -89,6 +94,7 @@ pub(crate) struct Attached {
     listener: Listener,
     /// Whether it is a stream of its own, not the rest of a call's answer.
     standalone: bool,
+    pinger: Option<Pinger>,
 }
 
 impl Asking {
@@ -128,6 +134,7 @@ impl Asking {
         *lock(&self.stream) = Some(Attached {
             listener: Listener::new(activity),
             standalone,
+            pinger: standalone.then(|| Pinger::new(&activity.pings)).flatten(),
         });
     }
 }
@@ -138,14 +145,16 @@ struct Activity {
     last: Mutex<Instant>,
     unanswered: Mutex<HashMap<RequestId, Instant>>,
     listeners: AtomicUsize,
+    pings: Arc<Pings>,
 }
 
 impl Activity {
-    fn new() -> Self {
+    fn new(pings: Arc<Pings>) -> Self {
         Self {
             last: Mutex::new(Instant::now()),
             unanswered: Mutex::new(HashMap::new()),
             listeners: AtomicUsize::new(0),
+            pings,
         }
     }
 
@@ -285,12 +294,20 @@ pub(crate) struct Sessions {
     records: Mutex<HashMap<SessionId, Record>>,
     slots: Arc<Semaphore>,
     idle: Duration,
+    ping_interval: Duration,
     metrics: Arc<Metrics>,
 }
 
 impl Sessions {
-    /// At most `most` sessions at once, each ended after `idle` without serving anything.
-    pub(crate) fn new(most: usize, idle: Duration, metrics: Arc<Metrics>) -> Self {
+    /// At most `most` sessions at once, each ended after `idle` without serving anything. A
+    /// client connected to its stream is sent a ping every `ping_interval`, or none when that
+    /// is zero.
+    pub(crate) fn new(
+        most: usize,
+        idle: Duration,
+        ping_interval: Duration,
+        metrics: Arc<Metrics>,
+    ) -> Self {
         let mut sdk = LocalSessionManager::default();
         // `Tracked` ends an idle session; the SDK's timer would end one whose call is
         // still running for a client that lost its connection.
@@ -300,6 +317,7 @@ impl Sessions {
             records: Mutex::new(HashMap::new()),
             slots: Arc::new(Semaphore::new(most.min(Semaphore::MAX_PERMITS))),
             idle,
+            ping_interval,
             metrics,
         }
     }
@@ -358,7 +376,11 @@ impl SessionManager for Sessions {
         let (id, transport) = self.sdk.create_session().await?;
         // Nothing is awaited from here until the SDK holds the transport, so a client that
         // goes away cannot leave a session behind that nobody ends.
-        let activity = Arc::new(Activity::new());
+        let activity = Arc::new(Activity::new(Pings::new(
+            self.ping_interval,
+            Arc::clone(&asking.caller),
+            Arc::clone(&self.metrics),
+        )));
         lock(&self.records).insert(
             Arc::clone(&id),
             Record {
@@ -499,6 +521,9 @@ impl<T: Transport<RoleServer>> Transport<RoleServer> for Tracked<T> {
                 message = self.inner.receive() => {
                     if let Some(message) = &message {
                         self.activity.received(message);
+                        if self.activity.pings.takes(message) {
+                            continue;
+                        }
                     }
                     return message;
                 }
@@ -515,10 +540,12 @@ impl<T: Transport<RoleServer>> Transport<RoleServer> for Tracked<T> {
 
 /// The body of a stream a client is connected to: the session is in use while it exists. A
 /// standalone stream also ends when the server begins to stop, because nothing would ever
-/// come on it again and it would hold the drain for its whole window.
+/// come on it again and it would hold the drain for its whole window. Until then it carries the
+/// session's pings.
 pub(crate) struct StreamBody {
     inner: BoxBody<Bytes, Infallible>,
     stopping: Option<Pin<Box<dyn Future<Output = ()> + Send + Sync>>>,
+    pinger: Option<Pinger>,
     _listener: Listener,
 }
 
@@ -534,6 +561,7 @@ impl StreamBody {
             stopping: attached
                 .standalone
                 .then(|| Box::pin(stopping.cancelled_owned()) as Pin<Box<_>>),
+            pinger: attached.pinger,
             _listener: attached.listener,
         }
     }
@@ -553,10 +581,19 @@ impl Body for StreamBody {
         {
             // Not polled again once ready.
             this.stopping = None;
+            this.pinger = None;
             this.inner = BoxBody::default();
             return Poll::Ready(None);
         }
-        Pin::new(&mut this.inner).poll_frame(cx)
+        // Each frame of the SDK's is whole events, so a ping between two of them is an event
+        // of its own.
+        let polled = Pin::new(&mut this.inner).poll_frame(cx);
+        if polled.is_pending()
+            && let Some(pinger) = &mut this.pinger
+        {
+            return pinger.poll(cx).map(|ping| Some(Ok(Frame::data(ping))));
+        }
+        polled
     }
 
     fn is_end_stream(&self) -> bool {
@@ -578,7 +615,8 @@ mod tests {
 
     fn sessions(most: usize) -> (Sessions, Arc<Metrics>) {
         let metrics = Arc::new(Metrics::new());
-        (Sessions::new(most, IDLE, Arc::clone(&metrics)), metrics)
+        let sessions = Sessions::new(most, IDLE, Duration::ZERO, Arc::clone(&metrics));
+        (sessions, metrics)
     }
 
     #[tokio::test]
@@ -641,7 +679,8 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn what_a_session_serves_keeps_it_and_a_lost_answer_does_not_for_ever() {
-        let activity = Arc::new(Activity::new());
+        let pings = Pings::new(Duration::ZERO, Arc::from("alice"), Arc::new(Metrics::new()));
+        let activity = Arc::new(Activity::new(pings));
         let listener = Listener::new(&activity);
         tokio::time::advance(IDLE * 3).await;
         assert_eq!(activity.time_left(IDLE), Some(IDLE));

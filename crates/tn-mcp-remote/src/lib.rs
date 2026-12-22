@@ -83,6 +83,7 @@ pub mod refusals;
 pub mod reload;
 pub mod runtime;
 pub mod serve;
+mod session_pings;
 mod sessions;
 mod slow;
 mod stdio;

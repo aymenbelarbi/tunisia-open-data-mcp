@@ -141,7 +141,7 @@ pub struct HealthReport {
     pub parsing: ParseCounts,
 }
 
-/// HTTP sessions (#542): one gauge, `open`, and four counts since startup. All zero with
+/// HTTP sessions (#542): one gauge, `open`, and five counts since startup. All zero with
 /// `TN_MCP_LEGACY_SESSIONS=0`.
 #[derive(Debug, Clone, Copy, Default, Serialize)]
 pub struct SessionCounts {
@@ -155,6 +155,8 @@ pub struct SessionCounts {
     pub ended_idle: u64,
     /// Requests refused with `404` because another credential opened the session they named.
     pub refused_credential: u64,
+    /// Pings that got no answer in time.
+    pub pings_unanswered: u64,
 }
 
 /// The process's parsing slots (#321): gauges, so they fall as parses end.
@@ -260,6 +262,7 @@ impl HealthReport {
                 refused_full: snapshot.sessions_refused_full,
                 ended_idle: snapshot.sessions_ended_idle,
                 refused_credential: snapshot.sessions_refused_credential,
+                pings_unanswered: snapshot.session_pings_unanswered,
             },
             parsing: ParseCounts {
                 slots_held: snapshot.parse_slots_held,
@@ -335,13 +338,16 @@ mod tests {
         for _ in 0..5 {
             metrics.record_session_refused_credential();
         }
+        for _ in 0..6 {
+            metrics.record_session_ping_unanswered();
+        }
         let report = HealthReport::build("tn-opendata-mcp", "bearer", &metrics, Vec::new());
         let json: serde_json::Value = serde_json::from_str(&report.to_json()).expect("JSON");
         assert_eq!(
             json.get("sessions"),
             Some(&serde_json::json!({
                 "open": 2, "opened": 3, "refused_full": 4, "ended_idle": 1,
-                "refused_credential": 5
+                "refused_credential": 5, "pings_unanswered": 6
             })),
             "{json}"
         );

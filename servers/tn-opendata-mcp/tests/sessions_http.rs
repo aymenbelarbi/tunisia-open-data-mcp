@@ -80,28 +80,42 @@ fn list_portals(id: u32) -> Value {
            "params": {"name": "list_portals", "arguments": {}}})
 }
 
-#[test]
-fn cancelling_a_call_in_a_session_frees_its_in_flight_slot() {
-    let proxy = blackhole();
+/// The program serving HTTP, and where its log goes.
+struct Serving {
+    program: Program,
+    address: String,
+    token: String,
+    log: std::path::PathBuf,
+}
+
+impl Serving {
+    /// Stop it; what it logged.
+    fn stop(self) -> String {
+        drop(self.program);
+        let written = std::fs::read_to_string(&self.log).expect("the log");
+        let _ = std::fs::remove_file(&self.log);
+        written
+    }
+}
+
+/// Start the program behind `proxy`, with `settings` on top of what every test needs.
+fn start(proxy: &str, test: &str, settings: &[(&str, &str)]) -> Serving {
     let token = "0123456789abcdef".repeat(4);
     let address = TcpListener::bind("127.0.0.1:0")
         .and_then(|listener| listener.local_addr())
         .expect("a free port")
         .to_string();
-    let baseline =
-        std::env::temp_dir().join(format!("tn-opendata-mcp-sessions-{}", std::process::id()));
-    let log = std::env::temp_dir().join(format!(
-        "tn-opendata-mcp-sessions-{}.log",
-        std::process::id()
-    ));
+    let name = format!("tn-opendata-mcp-sessions-{test}-{}", std::process::id());
+    let baseline = std::env::temp_dir().join(&name);
+    let log = std::env::temp_dir().join(format!("{name}.log"));
     let program = Program(
         Command::new(env!("CARGO_BIN_EXE_tn-opendata-mcp"))
-            .env("HTTPS_PROXY", &proxy)
-            .env("https_proxy", &proxy)
-            .env("HTTP_PROXY", &proxy)
-            .env("http_proxy", &proxy)
-            .env("ALL_PROXY", &proxy)
-            .env("all_proxy", &proxy)
+            .env("HTTPS_PROXY", proxy)
+            .env("https_proxy", proxy)
+            .env("HTTP_PROXY", proxy)
+            .env("http_proxy", proxy)
+            .env("ALL_PROXY", proxy)
+            .env("all_proxy", proxy)
             .env_remove("NO_PROXY")
             .env_remove("no_proxy")
             .env("TN_DRIFT_BASELINE", baseline)
@@ -111,7 +125,7 @@ fn cancelling_a_call_in_a_session_frees_its_in_flight_slot() {
             .env("TN_MCP_TOKEN", &token)
             .env("TN_MCP_RPS", "1000")
             .env("TN_MCP_BURST", "1000")
-            .env("TN_MCP_MAX_IN_FLIGHT", "1")
+            .envs(settings.iter().copied())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(std::fs::File::create(&log).expect("a log file"))
@@ -123,11 +137,20 @@ fn cancelling_a_call_in_a_session_frees_its_in_flight_slot() {
         assert!(Instant::now() < deadline, "the program never listened");
         std::thread::sleep(Duration::from_millis(50));
     }
+    Serving {
+        program,
+        address,
+        token,
+        log,
+    }
+}
 
+/// Open a session at `2025-11-25`; its id.
+fn handshake(address: &str, token: &str) -> String {
     let initialize = json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": "2025-11-25", "capabilities": {},
         "clientInfo": {"name": "sessions-test", "version": "0"}}});
-    let opened = read(send(&address, &token, "", &initialize));
+    let opened = read(send(address, token, "", &initialize));
     let session = opened
         .lines()
         .find_map(|line| line.strip_prefix("mcp-session-id: "))
@@ -135,27 +158,42 @@ fn cancelling_a_call_in_a_session_frees_its_in_flight_slot() {
         .unwrap_or_else(|| panic!("no session: {opened}"))
         .to_owned();
     let initialized = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
-    read(send(&address, &token, &session, &initialized));
+    read(send(address, token, &session, &initialized));
+    session
+}
+
+/// Read `stream` until it holds `wanted`, or fail.
+fn read_until(stream: &mut TcpStream, wanted: &str) -> String {
+    let mut text = String::new();
+    while !text.contains(wanted) {
+        let mut buffer = [0_u8; 1024];
+        let read = stream.read(&mut buffer).expect("read");
+        assert!(read > 0, "the stream ended without `{wanted}`: {text:?}");
+        text.push_str(&String::from_utf8_lossy(&buffer[..read]));
+    }
+    text
+}
+
+#[test]
+fn cancelling_a_call_in_a_session_frees_its_in_flight_slot() {
+    let proxy = blackhole();
+    let serving = start(&proxy, "cancel", &[("TN_MCP_MAX_IN_FLIGHT", "1")]);
+    let (address, token) = (&serving.address, &serving.token);
+    let session = handshake(address, token);
 
     let began = Instant::now();
-    let mut running = send(&address, &token, &session, &list_portals(2));
+    let mut running = send(address, token, &session, &list_portals(2));
     // The first event of its stream says the session has the call; the dispatch takes the
     // slot right after. Asking sooner could give the slot to the call that asks.
-    let mut start = Vec::new();
-    while !String::from_utf8_lossy(&start).contains("data:") {
-        let mut buffer = [0_u8; 1024];
-        let read = running.read(&mut buffer).expect("read");
-        assert!(read > 0, "the stream ended: {start:?}");
-        start.extend_from_slice(&buffer[..read]);
-    }
+    read_until(&mut running, "data:");
     std::thread::sleep(Duration::from_millis(300));
     let mut id = 10;
-    let busy = read(send(&address, &token, &session, &list_portals(id)));
+    let busy = read(send(address, token, &session, &list_portals(id)));
     assert!(busy.contains("budget_exceeded"), "the slot is free: {busy}");
 
     let cancel = json!({"jsonrpc": "2.0", "method": "notifications/cancelled",
                         "params": {"requestId": 2, "reason": "no longer needed"}});
-    let accepted = read(send(&address, &token, &session, &cancel));
+    let accepted = read(send(address, token, &session, &cancel));
     assert!(accepted.starts_with("HTTP/1.1 202"), "{accepted}");
     let silent = read(running);
     assert!(
@@ -167,7 +205,7 @@ fn cancelling_a_call_in_a_session_frees_its_in_flight_slot() {
     loop {
         id += 1;
         let asked = Instant::now();
-        let answer = read(send(&address, &token, &session, &list_portals(id)));
+        let answer = read(send(address, token, &session, &list_portals(id)));
         if !answer.contains("budget_exceeded") {
             assert!(answer.contains("\"result\""), "{answer}");
             assert!(
@@ -181,12 +219,48 @@ fn cancelling_a_call_in_a_session_frees_its_in_flight_slot() {
         std::thread::sleep(Duration::from_millis(20));
     }
 
-    drop(program);
-    let written = std::fs::read_to_string(&log).expect("the log");
-    let _ = std::fs::remove_file(&log);
+    let written = serving.stop();
     assert!(
         written.contains("no longer needed"),
         "the reason is not in the log: {written}"
     );
+    assert!(!written.contains(&session), "the id is logged: {written}");
+}
+
+/// #546: the setting reaches the program, whose log says once that a client fell silent and
+/// once that it is back, without the session's id.
+#[test]
+fn a_session_is_pinged_and_its_id_is_not_in_the_lines_about_it() {
+    let proxy = blackhole();
+    let serving = start(&proxy, "pings", &[("TN_MCP_PING_INTERVAL_SECS", "1")]);
+    let (address, token) = (&serving.address, &serving.token);
+    let session = handshake(address, token);
+
+    let mut stream = TcpStream::connect(address).expect("connect");
+    stream.set_read_timeout(Some(PATIENCE)).expect("timeout");
+    write!(
+        stream,
+        "GET /mcp HTTP/1.1\r\nHost: {address}\r\nAuthorization: Bearer {token}\r\n\
+         Accept: text/event-stream\r\nMCP-Protocol-Version: 2025-11-25\r\n\
+         Mcp-Session-Id: {session}\r\n\r\n"
+    )
+    .expect("write");
+    // The second goes out once the first was given up; the third once the second was answered.
+    for (ping, answered) in [("ping-1", false), ("ping-2", true), ("ping-3", false)] {
+        read_until(&mut stream, ping);
+        if answered {
+            let answer = json!({"jsonrpc": "2.0", "id": ping, "result": {}});
+            let accepted = read(send(address, token, &session, &answer));
+            assert!(accepted.starts_with("HTTP/1.1 202"), "{accepted}");
+        }
+    }
+
+    let written = serving.stop();
+    for line in [
+        "the client did not answer a ping",
+        "the client answers pings again",
+    ] {
+        assert_eq!(written.matches(line).count(), 1, "{line}: {written}");
+    }
     assert!(!written.contains(&session), "the id is logged: {written}");
 }

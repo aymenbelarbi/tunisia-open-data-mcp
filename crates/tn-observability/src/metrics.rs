@@ -287,6 +287,8 @@ pub struct MetricsSnapshot {
     /// Requests refused with `404` because the session they named was opened with another
     /// credential.
     pub sessions_refused_credential: u64,
+    /// Pings sent in an HTTP session that got no answer in time.
+    pub session_pings_unanswered: u64,
     /// Parsing slots held right now, of the two this process has. See
     /// [`crate::parse_slots`].
     pub parse_slots_held: u64,
@@ -345,6 +347,7 @@ pub struct Metrics {
     sessions_refused_full: AtomicU64,
     sessions_ended_idle: AtomicU64,
     sessions_refused_credential: AtomicU64,
+    session_pings_unanswered: AtomicU64,
 }
 
 impl Default for Metrics {
@@ -378,6 +381,7 @@ impl Metrics {
             sessions_refused_full: AtomicU64::new(0),
             sessions_ended_idle: AtomicU64::new(0),
             sessions_refused_credential: AtomicU64::new(0),
+            session_pings_unanswered: AtomicU64::new(0),
         }
     }
 
@@ -514,7 +518,7 @@ impl Metrics {
         self.origin_refused.fetch_add(1, Ordering::Relaxed);
     }
 
-    /// An HTTP session slot was taken. Called by `tn-mcp-remote`, as are the four below.
+    /// An HTTP session slot was taken. Called by `tn-mcp-remote`, as are the five below.
     pub fn session_slot_taken(&self) {
         self.sessions_open.fetch_add(1, Ordering::Relaxed);
     }
@@ -542,6 +546,12 @@ impl Metrics {
     /// A request named a session that another credential opened.
     pub fn record_session_refused_credential(&self) {
         self.sessions_refused_credential
+            .fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// A ping sent in an HTTP session got no answer in time.
+    pub fn record_session_ping_unanswered(&self) {
+        self.session_pings_unanswered
             .fetch_add(1, Ordering::Relaxed);
     }
 
@@ -578,6 +588,7 @@ impl Metrics {
             sessions_refused_full: self.sessions_refused_full.load(Ordering::Relaxed),
             sessions_ended_idle: self.sessions_ended_idle.load(Ordering::Relaxed),
             sessions_refused_credential: self.sessions_refused_credential.load(Ordering::Relaxed),
+            session_pings_unanswered: self.session_pings_unanswered.load(Ordering::Relaxed),
             parse_slots_held: crate::PROCESS_PARSE_SLOTS.held(),
             parses_abandoned: crate::PROCESS_PARSE_SLOTS.abandoned(),
             tool_calls_in_flight: crate::PROCESS_ADMISSION.in_flight(),

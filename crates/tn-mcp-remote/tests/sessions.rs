@@ -645,3 +645,365 @@ async fn shutdown_answers_a_running_call_then_ends_every_session() {
     assert!(began.elapsed() < PATIENCE);
     assert_eq!(server.metrics.snapshot().sessions_open, 0);
 }
+
+/// A session's standalone stream, read event by event.
+struct Listening {
+    response: reqwest::Response,
+    unread: String,
+}
+
+impl Listening {
+    /// Open the stream of `session`, or take it up again after the event `last`.
+    async fn open(server: &Running, token: &str, session: &str, last: Option<&str>) -> Self {
+        let mut get = request(reqwest::Method::GET, &server.url, token).header(SESSION, session);
+        if let Some(last) = last {
+            get = get.header("Last-Event-ID", last);
+        }
+        let response = get.send().await.expect("a stream");
+        assert_eq!(response.status(), 200);
+        Self {
+            response,
+            unread: String::new(),
+        }
+    }
+
+    /// The next message that arrives within `patience`. Events without one are passed over.
+    async fn message(&mut self, patience: Duration) -> Option<Value> {
+        let deadline = tokio::time::Instant::now() + patience;
+        loop {
+            while let Some((event, rest)) = self.unread.split_once("\n\n") {
+                let data = event.lines().find_map(|line| line.strip_prefix("data:"));
+                let message = data.and_then(|data| serde_json::from_str(data.trim()).ok());
+                self.unread = rest.to_owned();
+                if message.is_some() {
+                    return message;
+                }
+            }
+            let chunk = tokio::time::timeout_at(deadline, self.response.chunk());
+            let chunk = chunk.await.ok()?.expect("readable")?;
+            self.unread.push_str(&String::from_utf8_lossy(&chunk));
+        }
+    }
+
+    /// The id of the ping that arrives within [`PATIENCE`].
+    async fn ping(&mut self) -> Value {
+        let ping = self.message(PATIENCE).await.expect("no ping in time");
+        let id = ping["id"].clone();
+        assert!(id.is_string() || id.is_number(), "{ping}");
+        assert_eq!(ping, json!({"jsonrpc": "2.0", "id": id, "method": "ping"}));
+        id
+    }
+}
+
+/// The configuration of [`config`] with a ping every `interval`.
+fn pinging(interval: Duration) -> RemoteConfig {
+    let mut config = config(&[]);
+    config.ping_interval = interval;
+    config
+}
+
+fn answer(id: &Value) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "result": {}})
+}
+
+fn unanswered(server: &Running) -> u64 {
+    server.metrics.snapshot().session_pings_unanswered
+}
+
+#[tokio::test]
+async fn an_open_stream_is_pinged_an_interval_after_it_opened_and_after_each_answer() {
+    let interval = Duration::from_millis(800);
+    let server = start(pinging(interval)).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut since = Instant::now();
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    let mut ids = Vec::new();
+    // A result and an error are both an answer.
+    for answered_with in ["result", "error"] {
+        let id = stream.ping().await;
+        assert!(since.elapsed() >= interval, "after {:?}", since.elapsed());
+        assert!(!ids.contains(&id), "{id} was sent twice");
+        // Late, and still in time: the next interval starts with the answer.
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        let answer = match answered_with {
+            "result" => answer(&id),
+            _ => json!({"jsonrpc": "2.0", "id": id,
+                        "error": {"code": -32601, "message": "Method not found"}}),
+        };
+        since = Instant::now();
+        assert_eq!(
+            status(post(&server.url, TOKEN, &session, &answer)).await,
+            202
+        );
+        ids.push(id);
+    }
+    stream.ping().await;
+    assert!(since.elapsed() >= interval, "after {:?}", since.elapsed());
+    assert_eq!(unanswered(&server), 0);
+}
+
+#[tokio::test]
+async fn unanswered_pings_are_counted_and_leave_the_session_as_it_is() {
+    let interval = Duration::from_millis(300);
+    let mut config = pinging(interval);
+    config.session_idle = Duration::from_millis(400);
+    let server = start(config).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    for before in 0..3 {
+        stream.ping().await;
+        assert!(
+            unanswered(&server) >= before,
+            "a second ping was sent while one was outstanding"
+        );
+    }
+    assert!(eventually(|| unanswered(&server) >= 3).await);
+    assert_eq!(server.metrics.snapshot().sessions_open, 1);
+    assert_eq!(
+        status(post(&server.url, TOKEN, &session, &call(2, "echo"))).await,
+        200
+    );
+    // The connected client is what kept it. Once that goes the idle rule ends the session,
+    // and no ping is sent or given up any more.
+    drop(stream);
+    assert!(
+        eventually(|| server.metrics.snapshot().sessions_ended_idle == 1).await,
+        "the pings kept a session nobody uses"
+    );
+    let counted = unanswered(&server);
+    tokio::time::sleep(interval * 3).await;
+    assert_eq!(unanswered(&server), counted);
+}
+
+#[tokio::test]
+async fn no_ping_is_sent_when_the_interval_is_zero() {
+    let server = start(pinging(Duration::ZERO)).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    assert_eq!(stream.message(Duration::from_millis(1000)).await, None);
+    assert_eq!(unanswered(&server), 0);
+}
+
+#[tokio::test]
+async fn no_ping_is_sent_without_an_open_stream() {
+    let interval = Duration::from_millis(500);
+    let server = start(pinging(interval)).await;
+    let session = open(&server.url, TOKEN).await;
+    tokio::time::sleep(interval * 3).await;
+    assert_eq!(unanswered(&server), 0);
+    // None was kept for the stream either: its first comes an interval after it opened.
+    let opened = Instant::now();
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    stream.ping().await;
+    assert!(opened.elapsed() >= interval, "{:?}", opened.elapsed());
+}
+
+#[tokio::test]
+async fn a_stream_that_is_opened_again_is_pinged_again_and_gets_no_old_ping() {
+    let interval = Duration::from_millis(500);
+    let server = start(pinging(interval)).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut old = Vec::new();
+    for last in [None, Some("0"), None] {
+        let opened = Instant::now();
+        let mut stream = Listening::open(&server, TOKEN, &session, last).await;
+        let id = stream.ping().await;
+        assert!(
+            opened.elapsed() >= interval,
+            "{last:?}: {:?}",
+            opened.elapsed()
+        );
+        assert!(!old.contains(&id), "{last:?}: {id} was sent again");
+        old.push(id);
+        drop(stream);
+        // Long enough for the server to see it closed.
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+#[tokio::test]
+async fn of_two_open_streams_one_gets_the_ping() {
+    let interval = Duration::from_millis(500);
+    let server = start(pinging(interval)).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut first = Listening::open(&server, TOKEN, &session, None).await;
+    let mut second = Listening::open(&server, TOKEN, &session, None).await;
+    let id = second.ping().await;
+    assert_eq!(first.message(Duration::from_millis(200)).await, None);
+    assert_eq!(
+        status(post(&server.url, TOKEN, &session, &answer(&id))).await,
+        202
+    );
+    drop(second);
+    first.ping().await;
+}
+
+#[tokio::test]
+async fn a_response_to_a_request_never_sent_is_accepted_and_changes_nothing() {
+    let interval = Duration::from_millis(600);
+    let server = start(pinging(interval)).await;
+    let session = open(&server.url, TOKEN).await;
+    let opened = Instant::now();
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    let mut strangers = vec![
+        json!(0),
+        json!(7),
+        json!("ping-1"),
+        json!("ping-99"),
+        json!("?"),
+    ];
+    for id in &strangers {
+        assert_eq!(
+            status(post(&server.url, TOKEN, &session, &answer(id))).await,
+            202
+        );
+    }
+    let id = stream.ping().await;
+    assert!(opened.elapsed() >= interval);
+    strangers.retain(|stranger| *stranger != id);
+    for stranger in &strangers {
+        status(post(&server.url, TOKEN, &session, &answer(stranger))).await;
+    }
+    assert!(
+        eventually(|| unanswered(&server) == 1).await,
+        "another id was taken for the answer"
+    );
+    // Too late, and harmless.
+    assert_eq!(
+        status(post(&server.url, TOKEN, &session, &answer(&id))).await,
+        202
+    );
+    assert_eq!(
+        status(post(&server.url, TOKEN, &session, &call(2, "echo"))).await,
+        200
+    );
+}
+
+#[tokio::test]
+async fn a_request_of_2026_07_28_is_sent_no_ping() {
+    let interval = Duration::from_millis(200);
+    let server = start(pinging(interval)).await;
+    let running = request(reqwest::Method::POST, &server.url, TOKEN)
+        .header("MCP-Protocol-Version", "2026-07-28")
+        .header("Mcp-Method", "tools/call")
+        .header("Mcp-Name", "wait")
+        .json(&json!({
+            "jsonrpc": "2.0", "id": 7, "method": "tools/call",
+            "params": {
+                "name": "wait", "arguments": {},
+                "_meta": {
+                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                    "io.modelcontextprotocol/clientInfo": {"name": "session-test", "version": "0"},
+                    "io.modelcontextprotocol/clientCapabilities": {}
+                }
+            }
+        }));
+    let running = tokio::spawn(async move {
+        let response = running.send().await.expect("answered");
+        response.text().await.expect("body")
+    });
+    assert!(eventually(|| server.fixture.started.load(Ordering::SeqCst)).await);
+    tokio::time::sleep(interval * 4).await;
+    server.fixture.release.notify_one();
+    let text = running.await.expect("task");
+    assert!(text.contains("\"resultType\""), "{text}");
+    assert!(!text.contains("\"ping\""), "{text}");
+    assert_eq!(unanswered(&server), 0);
+}
+
+#[tokio::test]
+async fn no_ping_is_sent_once_the_server_has_begun_to_stop() {
+    let interval = Duration::from_millis(500);
+    let server = start(pinging(interval)).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    // Holds the drain open past the time of the first ping.
+    let running = post(&server.url, TOKEN, &session, &call(7, "wait"))
+        .send()
+        .await
+        .expect("a stream");
+    assert!(eventually(|| server.fixture.started.load(Ordering::SeqCst)).await);
+    server.stop.send(()).expect("running");
+    assert_eq!(stream.message(interval * 3).await, None);
+    server.fixture.release.notify_one();
+    assert!(running.text().await.expect("body").contains("\"result\""));
+    assert_eq!(server.metrics.snapshot().session_pings_unanswered, 0);
+}
+
+/// Only the standalone stream carries pings, not the rest of a call's answer.
+#[tokio::test]
+async fn the_resumed_stream_of_a_call_is_sent_no_ping() {
+    let interval = Duration::from_millis(200);
+    let server = start(pinging(interval)).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut running = post(&server.url, TOKEN, &session, &call(7, "wait"))
+        .send()
+        .await
+        .expect("a stream");
+    let last = assert_primed(&read_until(&mut running, "\n\n").await);
+    assert!(eventually(|| server.fixture.started.load(Ordering::SeqCst)).await);
+    drop(running);
+    let mut resumed = Listening::open(&server, TOKEN, &session, Some(&last)).await;
+    assert_eq!(resumed.message(interval * 4).await, None);
+    server.fixture.release.notify_one();
+    let answer = resumed.message(PATIENCE).await.expect("the answer");
+    assert_eq!(answer["id"], 7, "{answer}");
+    assert_eq!(unanswered(&server), 0);
+}
+
+#[tokio::test]
+async fn an_answer_counts_in_its_own_session_only() {
+    let server = start(pinging(Duration::from_millis(1000))).await;
+    let answering = open(&server.url, TOKEN).await;
+    let silent = open(&server.url, TOKEN).await;
+    let mut streams = [
+        Listening::open(&server, TOKEN, &answering, None).await,
+        Listening::open(&server, TOKEN, &silent, None).await,
+    ];
+    for stream in &mut streams {
+        assert_eq!(stream.ping().await, "ping-1");
+    }
+    // The ids are the same in both, and both answers come in the one.
+    for _ in 0..2 {
+        let answer = post(&server.url, TOKEN, &answering, &answer(&json!("ping-1")));
+        assert_eq!(status(answer).await, 202);
+    }
+    assert!(eventually(|| unanswered(&server) > 0).await);
+    assert_eq!(unanswered(&server), 1);
+}
+
+/// Each session is sent its own pings, and once the sessions have ended no task of theirs is
+/// left.
+#[tokio::test]
+async fn many_pinged_sessions_leave_nothing_behind() {
+    const SESSIONS: usize = 30;
+    let server = start(pinging(Duration::from_millis(300))).await;
+    let alive = || {
+        tokio::runtime::Handle::current()
+            .metrics()
+            .num_alive_tasks()
+    };
+    let before = alive();
+    let mut sessions = Vec::new();
+    for _ in 0..SESSIONS {
+        let session = open(&server.url, TOKEN).await;
+        let stream = Listening::open(&server, TOKEN, &session, None).await;
+        sessions.push((session, stream));
+    }
+    for (_, stream) in &mut sessions {
+        // A ping written to the stream of another session would make a number come twice.
+        assert_eq!(stream.ping().await, "ping-1");
+        assert_eq!(stream.ping().await, "ping-2");
+    }
+    for (session, stream) in sessions {
+        drop(stream);
+        let delete = request(reqwest::Method::DELETE, &server.url, TOKEN).header(SESSION, session);
+        assert_eq!(status(delete).await, 202);
+    }
+    assert!(
+        eventually(|| alive() <= before).await,
+        "{} tasks are left, there were {before}",
+        alive()
+    );
+    assert_eq!(server.metrics.snapshot().sessions_open, 0);
+}
