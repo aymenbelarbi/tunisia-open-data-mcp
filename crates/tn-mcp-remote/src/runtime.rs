@@ -158,7 +158,8 @@ pub fn preflight() -> Result<(), ConfigError> {
 ///
 /// Over stdio, a program that still has answers unfinished `TN_MCP_STDIO_EOF_GRACE_SECS`
 /// after its input ended exits here with status 0. So does one that gave up a ping its
-/// client was not reading. `stdio_session.rs` has the reason.
+/// client was not reading, and one whose client left too many pings unanswered.
+/// `stdio_session.rs` has the reason.
 pub async fn run<S>(
     name: &'static str,
     server: S,
@@ -239,19 +240,20 @@ where
         Ended::ByItself {
             reason,
             unanswered_pings,
-            write_given_up,
+            must_exit,
         } => {
             tracing::info!(?reason, unanswered_pings, server = name, "stopped");
-            if write_given_up {
+            if must_exit {
                 drop(restore);
                 std::process::exit(0)
             }
             Ok(())
         }
-        Ended::OutOfTime => {
+        Ended::OutOfTime { unanswered_pings } => {
             tracing::info!(
+                unanswered_pings,
                 server = name,
-                "stopped: the time after the input ended is up"
+                "stopped: the time to finish what was in progress is up"
             );
             // `exit` runs no destructor, and this one is owed to whoever shares the socket.
             drop(restore);

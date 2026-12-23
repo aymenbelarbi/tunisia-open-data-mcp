@@ -10,7 +10,7 @@
 //! | a message | the SDK is handed it |
 //! | not JSON | answered `-32700` "Parse error", with no `id` |
 //! | JSON and not a message | answered `-32600` "Invalid request", with the line's `id` where it is one |
-//! | longer than [`DEFAULT_MAX_LINE_LENGTH`] | left to the SDK, which discards it as it comes |
+//! | longer than [`DEFAULT_MAX_LINE_LENGTH`] | discarded as it comes, and answered `-32600` with the limit and no `id` when it ends (#547) |
 //!
 //! Whether a line is a message is decided by reading it as the SDK's own message type, once:
 //! the result is what the SDK is handed. So nothing is parsed twice, and nothing passes here
@@ -21,10 +21,9 @@
 //!
 //! # How a line gets past the SDK's own reader
 //!
-//! The SDK's transport stays in use for what it writes, and for the lines that are too long.
-//! It reads through a [`Sieve`], which keeps every line of ordinary length to itself and
-//! leaves what it found in a slot. [`Lines::receive`] looks in the slot whenever the SDK's
-//! reader says that it has nothing yet.
+//! The SDK's transport stays in use for what it writes. It reads through a [`Sieve`], which
+//! keeps every line to itself and leaves what it found in a slot. [`Lines::receive`] looks in
+//! the slot whenever the SDK's reader says that it has nothing yet.
 
 use std::future::{Future, poll_fn};
 use std::io;
@@ -101,6 +100,19 @@ fn judge(line: &[u8]) -> Option<Found> {
     Some(Found::Faulty(answer))
 }
 
+/// The answer to a line of more than `longest` bytes. It has no `id`: the line is not read.
+fn too_long(longest: usize) -> Found {
+    tracing::debug!(
+        longest,
+        "a line on standard input is too long; discarded, and answered with an error"
+    );
+    let message = format!("Invalid request: a line may be at most {longest} bytes long");
+    Found::Faulty(JsonRpcMessage::error(
+        ErrorData::invalid_request(message, None),
+        None,
+    ))
+}
+
 /// Where the sieve leaves what it found, for [`Lines::receive`] to take.
 type Slot = Arc<Mutex<Option<Found>>>;
 
@@ -135,7 +147,7 @@ impl<R: AsyncRead + Unpin> Source<R> {
     }
 }
 
-/// The input as the SDK reads it: only the lines that are too long, and the end.
+/// The input as the SDK reads it: nothing but the end.
 ///
 /// `poll_read` answers "nothing yet" when it has put something in the slot, without
 /// arranging to be woken. Whoever polls it must look in the slot, and [`Lines`] does.
@@ -144,8 +156,8 @@ struct Sieve<R> {
     source: Source<R>,
     /// The line so far.
     line: Vec<u8>,
-    /// While a line that is too long passes through: how much of `line` has.
-    passing: Option<usize>,
+    /// Whether the line so far was too long. The rest of it is discarded.
+    discarding: bool,
     longest: usize,
     slot: Slot,
 }
@@ -160,43 +172,10 @@ impl<R: AsyncRead + Unpin> Sieve<R> {
                 used: 0,
             },
             line: Vec::new(),
-            passing: None,
+            discarding: false,
             longest,
             slot,
         }
-    }
-
-    /// Hand `buf` the next part of the line that is too long, of which `already` bytes of
-    /// what had been kept were handed over before.
-    fn poll_pass(
-        &mut self,
-        already: usize,
-        cx: &mut Context<'_>,
-        buf: &mut ReadBuf<'_>,
-    ) -> Poll<io::Result<()>> {
-        let room = buf.remaining();
-        // First what had been kept of it.
-        let kept = self.line.get(already..).unwrap_or_default();
-        if !kept.is_empty() {
-            let part = kept.get(..room).unwrap_or(kept);
-            buf.put_slice(part);
-            self.passing = Some(already + part.len());
-            return Poll::Ready(Ok(()));
-        }
-        self.line.clear();
-        self.line.shrink_to(KEPT);
-        self.passing = Some(0);
-        // Then the rest as it comes, up to its end and no further.
-        let unused = ready!(self.source.poll_unused(cx))?;
-        let end = unused.iter().position(|byte| *byte == b'\n');
-        let rest = end.map_or(unused.len(), |at| at + 1);
-        let taken = rest.min(room);
-        buf.put_slice(unused.get(..taken).unwrap_or_default());
-        self.source.used += taken;
-        if end.is_some() && taken == rest {
-            self.passing = None;
-        }
-        Poll::Ready(Ok(()))
     }
 }
 
@@ -204,13 +183,10 @@ impl<R: AsyncRead + Unpin> AsyncRead for Sieve<R> {
     fn poll_read(
         self: Pin<&mut Self>,
         cx: &mut Context<'_>,
-        buf: &mut ReadBuf<'_>,
+        _buf: &mut ReadBuf<'_>,
     ) -> Poll<io::Result<()>> {
         let this = self.get_mut();
         loop {
-            if let Some(already) = this.passing {
-                return this.poll_pass(already, cx, buf);
-            }
             let unused = ready!(this.source.poll_unused(cx))?;
             if unused.is_empty() {
                 // The end. A last line with no end of its own is not a line.
@@ -218,17 +194,23 @@ impl<R: AsyncRead + Unpin> AsyncRead for Sieve<R> {
             }
             let end = unused.iter().position(|byte| *byte == b'\n');
             let taken = end.map_or(unused.len(), |at| at + 1);
-            if this.line.len().saturating_add(taken) > this.longest {
-                this.passing = Some(0);
-                continue;
+            if this.discarding || this.line.len().saturating_add(taken) > this.longest {
+                this.discarding = true;
+                this.line.clear();
+                this.line.shrink_to(KEPT);
+            } else {
+                this.line
+                    .extend_from_slice(unused.get(..taken).unwrap_or_default());
             }
-            this.line
-                .extend_from_slice(unused.get(..taken).unwrap_or_default());
             this.source.used += taken;
             if end.is_none() {
                 continue;
             }
-            let found = judge(&this.line);
+            let found = if std::mem::take(&mut this.discarding) {
+                Some(too_long(this.longest))
+            } else {
+                judge(&this.line)
+            };
             this.line.clear();
             this.line.shrink_to(KEPT);
             if found.is_some() {
@@ -274,7 +256,7 @@ where
         let slot = Slot::default();
         let sieve = Sieve::new(reader, longest, Arc::clone(&slot));
         Self {
-            inner: AsyncRwTransport::new_server(sieve, writer).with_max_line_length(longest),
+            inner: AsyncRwTransport::new_server(sieve, writer),
             slot,
             ledger,
             answering: JoinSet::new(),
@@ -353,7 +335,7 @@ where
             match next {
                 Ok(Found::Message(message)) => return Some(message),
                 Ok(Found::Faulty(answer)) => self.answer(answer),
-                // The end, or what the SDK made of a line that was too long.
+                // The end: the SDK is given no byte to make a message of.
                 Err(message) => return message,
             }
         }
@@ -538,21 +520,22 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_line_over_the_cap_is_left_to_the_sdk_and_the_next_one_is_read() {
+    async fn a_line_over_the_cap_is_answered_once_without_an_id_and_the_next_one_is_read() {
         let (mut client, mut answers, mut lines) = over_a_pipe(100, 1 << 16);
         let padding = "x".repeat(CHUNK + 500);
-        // The SDK finds the id of a request that is too long and answers it once; a line it
-        // can make nothing of it discards.
-        let long = format!(
-            "{{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"ping\",\"params\":{{\"x\":\"{padding}\"}}}}\n"
+        // A request whose id is in plain sight, and a line that is nothing at all: neither is
+        // looked into. The last one never ends, and is no line.
+        let request = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"ping\",\"params\":{{\"x\":\"{padding}\"}}}}"
         );
         client
-            .write_all(format!("{long}{padding}\n{PING}").as_bytes())
+            .write_all(format!("{request}\n{padding}\n{PING}{padding}").as_bytes())
             .await
             .expect("sent");
         drop(client);
         assert_eq!(id_of(lines.receive().await), Some(RequestId::Number(7)));
         assert!(lines.receive().await.is_none(), "the end");
+        while lines.answering.join_next().await.is_some() {}
         drop(lines);
         let mut written = String::new();
         answers.read_to_string(&mut written).await.expect("read");
@@ -560,7 +543,21 @@ mod tests {
             .lines()
             .map(|line| serde_json::from_str(line).expect("JSON"))
             .collect();
-        assert_eq!(written, [invalid_with(&json!(9))]);
+        let expected = json!({"jsonrpc": "2.0", "error": {
+            "code": -32600,
+            "message": "Invalid request: a line may be at most 100 bytes long",
+        }});
+        assert_eq!(written, [expected.clone(), expected]);
+    }
+
+    #[tokio::test]
+    async fn a_line_as_long_as_the_cap_is_read_and_one_byte_more_is_not() {
+        for (longest, received) in [(PING.len(), true), (PING.len() - 1, false)] {
+            let (mut client, _answers, mut lines) = over_a_pipe(longest, 1 << 16);
+            client.write_all(PING.as_bytes()).await.expect("sent");
+            drop(client);
+            assert_eq!(lines.receive().await.is_some(), received, "{longest}");
+        }
     }
 
     /// Nobody reads the answers: past the bound, the input is no longer read either.

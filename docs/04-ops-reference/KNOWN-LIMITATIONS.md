@@ -934,9 +934,10 @@ Three cases differ:
 - **An input that ends before the handshake does.** The program exits with status 1.
 - **A client that reads nothing while the program cannot read on.** The program then does not
   see its input end, and the ten seconds do not start. It reads no further while 1,024 answers
-  to faulty lines, or 16 MiB of them, wait to be written; while the answer to a line over
-  16 MiB waits; and, before the handshake, while any answer waits. It goes on when its reader
-  reads, and stops on `SIGTERM`.
+  to faulty lines, or 16 MiB of them, wait to be written; and, before the handshake, while any
+  answer waits. It goes on when its reader reads, and stops on `SIGTERM`. After a handshake it
+  also stops once three pings in a row have gone unanswered
+  ([DEPLOYMENT.md](DEPLOYMENT.md#pings)).
 
 ### A proxy that rewrites `Host` hides the address a browser used
 
@@ -992,9 +993,10 @@ server runs
 ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md),
 [ADR-0023](../05-architecture/decisions/ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md)).
 
-A client that stops answering pings is logged and counted, and nothing more. Over stdio the
-program runs until its input ends or it is stopped ([DEPLOYMENT.md](DEPLOYMENT.md#pings)); over
-HTTP the session lives while its stream is open
+Over stdio, a client that opened its session with `initialize` and answers no ping loses the
+session after three in a row, about three and a half minutes with the default settings.
+`TN_MCP_PING_MISSES=0` turns that off ([DEPLOYMENT.md](DEPLOYMENT.md#pings)). Over HTTP an
+unanswered ping is logged and counted, and the session lives while its stream is open
 ([DEPLOYMENT.md](DEPLOYMENT.md#pings-in-a-session)).
 
 Tool calls over stdio are limited to 100 at once and then 50 a second, unless

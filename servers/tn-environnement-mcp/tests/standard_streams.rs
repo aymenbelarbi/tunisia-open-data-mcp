@@ -724,6 +724,8 @@ fn a_ping_nobody_reads_does_not_keep_the_program() {
         .env(GRACE, LONG_GRACE)
         .env("TN_MCP_STDIO", "blocking")
         .env("TN_MCP_PING_INTERVAL_SECS", "1")
+        // The end of the input is what stops this one, and not the pings it misses.
+        .env("TN_MCP_PING_MISSES", "0")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -749,4 +751,51 @@ fn a_ping_nobody_reads_does_not_keep_the_program() {
     );
     assert_eq!(code, Some(0), "{log}");
     assert!(log.contains("did not answer a ping"), "{log}");
+}
+
+/// Pings that are missed end the program though its input is open and its reader reads
+/// nothing (#547). With the plain handles one thread is in a read then, and another may be in
+/// a write, and the runtime waits for both before `main` returns.
+#[test]
+fn missed_pings_end_the_program_with_its_input_open() {
+    std::thread::scope(|scope| {
+        // Several at once: whether the cancellation of the last ping was given up part way is
+        // decided by a race, and that alone would make the program exit.
+        for _ in 0..8 {
+            scope.spawn(|| stops_for_a_missed_ping("nothing owed", 1, 0));
+        }
+        // The answer is more than a pipe holds.
+        scope.spawn(|| stops_for_a_missed_ping("an answer nobody reads", 200 << 10, 1));
+    });
+}
+
+/// Start a program that allows no missed ping, ask it for one answer of `length` bytes, and
+/// read nothing. It must stop, and say that `dropped` answers were dropped.
+fn stops_for_a_missed_ping(what: &str, length: usize, dropped: usize) {
+    let mut child = program()
+        .env(GRACE, LONG_GRACE)
+        .env("TN_MCP_STDIO", "blocking")
+        .env("TN_MCP_PING_INTERVAL_SECS", "1")
+        .env("TN_MCP_PING_MISSES", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program starts");
+    let log = log_of(&mut child);
+    let mut input = child.stdin.take().expect("stdin");
+    let _unread = child.stdout.take().expect("stdout");
+    let id = "x".repeat(length);
+    writeln!(
+        input,
+        "{INITIALIZE}\n{INITIALIZED}\n{{\"jsonrpc\":\"2.0\",\"id\":\"{id}\",\"method\":\"ping\"}}"
+    )
+    .expect("sent");
+    let (code, log) = stopped(child, log, what);
+    assert_eq!(code, Some(0), "{what}: {log}");
+    assert!(log.contains("TN_MCP_PING_MISSES"), "{what}: {log}");
+    assert!(log.contains("unanswered_pings"), "{what}: {log}");
+    let said = log.matches("1 answer dropped").count();
+    assert_eq!(said, dropped, "{what}: {log}");
+    drop(input);
 }

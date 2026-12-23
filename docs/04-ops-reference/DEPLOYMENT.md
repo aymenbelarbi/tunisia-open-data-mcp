@@ -82,6 +82,7 @@ These variables apply in both modes. The remote-only variables are in
 | `TN_MCP_STDIO` | `auto` | stdio mode only. `blocking` reads and writes the standard streams with the plain blocking handles, as every version before 1.2.0 did. See [Standard streams](#standard-streams) |
 | `TN_MCP_STDIO_EOF_GRACE_SECS` | `10` | stdio mode only: how many seconds a program may go on after its input ends, to finish answers it owes. `0` to `660`; `0` stops at once. Any other value is refused at start. See [When the input ends](#when-the-input-ends) |
 | `TN_MCP_PING_INTERVAL_SECS` | `60` | In stdio mode: seconds between the pings sent to a client that used the `initialize` handshake. In HTTP mode the same setting paces the pings of a session ([Pings in a session](#pings-in-a-session)). `0` to `86400`; `0` sends none. Any other value is refused at start. See [Pings](#pings) |
+| `TN_MCP_PING_MISSES` | `3` | stdio mode only: how many pings in a row may go unanswered before the program stops. `0` to `100`; `0` never stops it for this reason. Any other value is refused at start. See [Pings](#pings) |
 
 An unrecognised `TN_MCP_TRANSPORT` falls back to stdio, so that a typo costs a confusing
 startup and never an open port. Surrounding spaces are ignored (`"http "` selects HTTP), and
@@ -157,8 +158,10 @@ with the line's `id` when that is a string or a whole number of 64 bits. An empt
 ignored. The session goes on in every case, and such a line before the handshake does not
 open one.
 
-A line over 16 MiB is discarded as it arrives. It is answered `-32600` when its first 8 KiB
-show the `id` and `method` of a request; otherwise it gets no answer.
+A line longer than 16 MiB (16,777,216 bytes, its line end included) is discarded as it arrives,
+and nothing of it is kept. When it ends it is answered once with `-32600` and a message that
+names the limit. The answer never carries an `id`, because the line is not read. An input that
+ends inside such a line gets no answer to it.
 
 #### Pings
 
@@ -168,8 +171,20 @@ A client that opened its session with `initialize` is sent a `ping` 60 seconds a
 
 A ping waits for its answer for 30 seconds, or for one interval when that is shorter, and the
 next is not sent before. The first ping that goes unanswered logs a warning, the next one
-answered logs that the client is back, and the line `stopped` gives the total. An unanswered
-ping never ends the session.
+answered logs that the client is back, and the line `stopped` gives the total in
+`unanswered_pings`.
+
+After three unanswered pings in a row the program takes the connection for failed and stops.
+With the default interval that is about three and a half minutes after the last ping the client
+answered. `TN_MCP_PING_MISSES` sets the number, and `0` keeps the session open however many are
+missed. Any answer to a ping starts the count again: an error does, and so does an answer that
+comes late. A request from the client does not, because it does not show that the client reads.
+
+One line on standard error says that the program stops for this reason and names
+`TN_MCP_PING_MISSES` and `TN_MCP_PING_INTERVAL_SECS`. The program reads no further, gives the
+calls in progress up to five seconds to finish and be written, and exits with status 0, within
+about six seconds even if nothing reads its output. When answers were left unfinished, a line on
+standard error says how many were dropped. `TN_MCP_STDIO_EOF_GRACE_SECS` does not apply here.
 
 A script that takes every line it reads for an answer to its own request must set
 `TN_MCP_PING_INTERVAL_SECS=0`, or skip the lines that carry a `method`.

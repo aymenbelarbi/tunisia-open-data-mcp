@@ -22,11 +22,13 @@ const PATIENCE: Duration = Duration::from_secs(60);
 
 const GRACE: &str = "TN_MCP_STDIO_EOF_GRACE_SECS";
 const PING_INTERVAL: &str = "TN_MCP_PING_INTERVAL_SECS";
+const PING_MISSES: &str = "TN_MCP_PING_MISSES";
 
 const INITIALIZE: &str = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"stdio-session-test","version":"0"}}}"#;
 const INITIALIZED: &str = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
 const PING_2: &str = r#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#;
 const PORTALS_3: &str = r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_portals","arguments":{}}}"#;
+const LISTEN_5: &str = r#"{"jsonrpc":"2.0","id":5,"method":"subscriptions/listen","params":{"notifications":{"toolsListChanged":true},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}"#;
 /// Revision `2026-07-28`: no handshake, the revision in every request.
 const MODERN_LIST_4: &str = r#"{"jsonrpc":"2.0","id":4,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}"#;
 
@@ -76,7 +78,14 @@ impl Program {
         ] {
             command.env(name, &proxy);
         }
-        for name in ["NO_PROXY", "no_proxy", "TN_MCP_STDIO", GRACE, PING_INTERVAL] {
+        for name in [
+            "NO_PROXY",
+            "no_proxy",
+            "TN_MCP_STDIO",
+            GRACE,
+            PING_INTERVAL,
+            PING_MISSES,
+        ] {
             command.env_remove(name);
         }
         command
@@ -309,7 +318,79 @@ fn faulty_lines_are_answered_though_the_session_is_then_refused() {
     }
 }
 
+/// One line over the limit, before the handshake and after it (#547).
+#[test]
+fn a_line_over_the_limit_gets_one_answer_and_the_next_line_is_read() {
+    const LIMIT: usize = 16 * 1024 * 1024;
+    // It reads as a request with an id, and is not looked into.
+    let start = r#"{"jsonrpc":"2.0","id":9,"method":"ping","params":{"x":""#;
+    let long = format!("{start}{}\"}}}}", "x".repeat(LIMIT));
+    let expected = json!({"jsonrpc": "2.0", "error": {
+        "code": -32600,
+        "message": format!("Invalid request: a line may be at most {LIMIT} bytes long"),
+    }});
+    let mut program = Program::start(&[]);
+    let messages = program.messages();
+    program.send(&[&long]);
+    assert_eq!(messages.next(), expected);
+    program.send(&[INITIALIZE, INITIALIZED]);
+    assert!(has_id(&messages.next(), 1));
+    program.send(&[&long]);
+    assert_eq!(messages.next(), expected);
+    program.send(&[PING_2]);
+    assert_eq!(
+        messages.next(),
+        json!({"jsonrpc": "2.0", "id": 2, "result": {}})
+    );
+    program.end_the_input();
+    assert!(messages.rest().is_empty(), "one answer for each line");
+    let (_, code, log) = program.stopped();
+    assert_eq!(code, Some(0), "{log}");
+}
+
 // #536
+
+/// The cancellation of the client's own request is not a ping's, and is written though the
+/// input has ended (#547).
+#[test]
+fn a_subscription_is_cancelled_and_answered_after_the_input_ended() {
+    for handles in HANDLES {
+        for _ in 0..5 {
+            let mut program = Program::start(&[("TN_MCP_STDIO", handles)]);
+            let messages = program.messages();
+            program.send(&[LISTEN_5]);
+            program.end_the_input();
+            let written = messages.rest();
+            let [acknowledged, cancelled, last] = written.as_slice() else {
+                panic!("{handles}: three messages, not {written:?}");
+            };
+            let method = |message: &Value| {
+                let method = message.get("method").and_then(Value::as_str);
+                method.map(ToOwned::to_owned)
+            };
+            assert_eq!(
+                method(acknowledged).as_deref(),
+                Some("notifications/subscriptions/acknowledged"),
+                "{handles}"
+            );
+            assert_eq!(
+                method(cancelled).as_deref(),
+                Some("notifications/cancelled"),
+                "{handles}"
+            );
+            assert_eq!(
+                cancelled.pointer("/params/requestId"),
+                Some(&json!(5)),
+                "{handles}"
+            );
+            assert!(has_id(last, 5), "{handles}: {last}");
+            assert!(last.get("result").is_some(), "{handles}: {last}");
+            let (_, code, log) = program.stopped();
+            assert_eq!(code, Some(0), "{handles}: {log}");
+            assert!(!log.contains(GRACE), "{handles}: {log}");
+        }
+    }
+}
 
 #[test]
 fn with_nothing_owed_the_program_stops_without_using_its_time() {
@@ -391,6 +472,9 @@ fn a_bad_value_is_refused_at_the_start() {
         (GRACE, "661"),
         (PING_INTERVAL, "-1"),
         (PING_INTERVAL, "86401"),
+        (PING_MISSES, "-1"),
+        (PING_MISSES, "three"),
+        (PING_MISSES, "101"),
     ] {
         let mut program = Program::start(&[(name, value)]);
         let (_, code, log) = program.stopped();
@@ -452,15 +536,17 @@ fn a_session_without_a_handshake_is_sent_no_ping() {
     assert!(sent.is_none(), "{sent:?}");
 }
 
+/// With `TN_MCP_PING_MISSES=0`, however many there are.
 #[test]
 fn unanswered_pings_do_not_end_the_session() {
-    let mut program = Program::start(&[(PING_INTERVAL, "1")]);
+    let mut program = Program::start(&[(PING_INTERVAL, "1"), (PING_MISSES, "0")]);
     let messages = program.messages();
     program.send(&[INITIALIZE, INITIALIZED]);
     assert!(has_id(&messages.next(), 1));
-    // Two pass by. A missed ping is followed by its cancellation, which is not one.
+    // One more than the default allows. A missed ping is followed by its cancellation, which
+    // is not one.
     let mut unanswered = 0;
-    while unanswered < 2 {
+    while unanswered < 4 {
         unanswered += usize::from(is_ping(&messages.next()));
     }
     let ping = loop {
@@ -479,6 +565,107 @@ fn unanswered_pings_do_not_end_the_session() {
     assert_eq!(code, Some(0), "{log}");
     assert_eq!(log.matches("did not answer a ping").count(), 1, "{log}");
     assert_eq!(log.matches("answers pings again").count(), 1, "{log}");
+}
+
+/// The next ping the program sends.
+fn next_ping(messages: &Messages) -> Value {
+    loop {
+        let message = messages.next();
+        if is_ping(&message) {
+            return message;
+        }
+    }
+}
+
+/// The default. The input stays open throughout: it is the program that ends the session.
+#[test]
+fn three_pings_in_a_row_without_an_answer_end_the_session() {
+    for handles in HANDLES {
+        let mut program = Program::start(&[(PING_INTERVAL, "1"), ("TN_MCP_STDIO", handles)]);
+        let messages = program.messages();
+        program.send(&[INITIALIZE, INITIALIZED]);
+        assert!(has_id(&messages.next(), 1), "{handles}");
+        // One is missed, and the answer to the second starts the count again. An error is an
+        // answer.
+        next_ping(&messages);
+        let ping = next_ping(&messages);
+        let id = ping.get("id").expect("a ping is a request");
+        let error = json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32601, "message": "no"}});
+        program.send(&[&error.to_string()]);
+        // Then three are missed. The client's own requests do not count as answers: one is sent
+        // after the second, where starting again would let two more pings follow.
+        next_ping(&messages);
+        next_ping(&messages);
+        program.send(&[PING_2]);
+        // Not `rest`, which would never end if the session did not.
+        let mut written: Vec<Value> = Vec::new();
+        while let Ok(line) = messages.0.recv_timeout(PATIENCE) {
+            written.push(serde_json::from_str(&line).expect("one JSON message per line"));
+            assert!(pings(&written) <= 1, "{handles}: {written:?}");
+        }
+        assert_eq!(pings(&written), 1, "{handles}: {written:?}");
+        assert!(
+            written.iter().any(|message| has_id(message, 2)),
+            "{handles}"
+        );
+
+        let (_, code, log) = program.stopped();
+        assert_eq!(code, Some(0), "{handles}: {log}");
+        let said: Vec<&str> = log.lines().filter(|it| it.contains(PING_MISSES)).collect();
+        assert_eq!(said.len(), 1, "{handles}: {log}");
+        assert!(said.iter().all(|it| it.contains(PING_INTERVAL)), "{said:?}");
+        let stopped = log.lines().find(|it| it.contains("\"stopped"));
+        let stopped = stopped.expect("the line `stopped`");
+        // Five where the machine was too slow to have the answer read within its second.
+        assert!(
+            ["4", "5"]
+                .iter()
+                .any(|n| stopped.contains(&format!("\"unanswered_pings\":{n}"))),
+            "{handles}: {stopped}"
+        );
+    }
+}
+
+/// A call still running when the pings end the session has five seconds, and the log says when
+/// that was not enough.
+#[test]
+fn a_call_cut_off_by_missed_pings_is_logged() {
+    let mut program = Program::start(&[(PING_INTERVAL, "1"), (PING_MISSES, "1")]);
+    let messages = program.messages();
+    // Its portals answer nothing, so it runs for longer than that.
+    let search = r#"{"jsonrpc":"2.0","id":"slow","method":"tools/call","params":{"name":"search_tunisian_open_data","arguments":{"query":"eau"}}}"#;
+    program.send(&[INITIALIZE, INITIALIZED, search]);
+    let written = messages.rest();
+    assert!(
+        !written
+            .iter()
+            .any(|it| it.get("id") == Some(&json!("slow"))),
+        "{written:?}"
+    );
+    let (_, code, log) = program.stopped();
+    assert_eq!(code, Some(0), "{log}");
+    assert_eq!(log.matches("1 answer dropped").count(), 1, "{log}");
+    assert!(!log.contains(GRACE), "{log}");
+}
+
+/// A client that takes longer than a ping waits is slow and not gone.
+#[test]
+fn an_answer_that_comes_late_starts_the_count_again() {
+    let mut program = Program::start(&[(PING_INTERVAL, "1"), (PING_MISSES, "2")]);
+    let messages = program.messages();
+    program.send(&[INITIALIZE, INITIALIZED]);
+    assert!(has_id(&messages.next(), 1));
+    let mut last = next_ping(&messages);
+    for _ in 0..3 {
+        // The next one goes out only when this one is given up.
+        let next = next_ping(&messages);
+        answer_ping(&mut program, &last);
+        last = next;
+    }
+    program.end_the_input();
+    let (_, code, log) = program.stopped();
+    assert_eq!(code, Some(0), "{log}");
+    assert!(!log.contains(PING_MISSES), "{log}");
 }
 
 #[test]

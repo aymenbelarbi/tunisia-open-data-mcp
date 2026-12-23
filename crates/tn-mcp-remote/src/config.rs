@@ -671,6 +671,24 @@ pub(crate) fn seconds_up_to(
     Ok(Duration::from_secs(u64::from(seconds)))
 }
 
+/// A variable that counts something, from zero to `most`, or `default` when it is absent.
+pub(crate) fn count_up_to(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+    default: u32,
+    most: u32,
+) -> Result<u32, ConfigError> {
+    match number(get, variable, default) {
+        Ok(count) if count <= most => Ok(count),
+        _ => Err(ConfigError::OutOfRange {
+            variable,
+            value: get(variable).unwrap_or_default(),
+            least: 0,
+            most,
+        }),
+    }
+}
+
 /// [`number`], but zero is refused with the same error: a limit of zero is never what
 /// the operator meant, and the edge would either coerce it or fail every request.
 fn positive<T>(

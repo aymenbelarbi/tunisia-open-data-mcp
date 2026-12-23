@@ -7,7 +7,7 @@
 | Decided | 2026-12-22. After version 1.3.0 the comparison with the specification's text still listed statements the servers met in part or not at all. Seven of them concern a session over stdio and the content of a result. The AI agent working on this repository, as Technical Lead, decided them on the owner's standing instruction to decide such questions |
 | Decision owner | Technical Lead |
 | Questions | None from the audit of 2026-12-12 |
-| Decision issue | [#535](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/535), [#536](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/536), [#537](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/537), [#538](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/538), [#539](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/539), [#540](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/540) and [#541](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/541) |
+| Decision issue | [#535](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/535), [#536](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/536), [#537](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/537), [#538](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/538), [#539](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/539), [#540](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/540), [#541](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/541) and [#547](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/547) |
 
 ## Context and problem
 
@@ -49,7 +49,8 @@ statements, which fall under seven questions:
 
 - A (chosen): answer it in front of the SDK. A line that is not JSON gets `-32700` with no
   `id`. A line that is JSON and not a message gets `-32600` with its `id` when one can be
-  read. The session goes on.
+  read. A line longer than 16 MiB is discarded as it comes and gets `-32600` with no `id` and
+  a message that names the limit. The session goes on.
 - B: leave it to the SDK. The client that sent a faulty request waits for an answer that
   never comes.
 
@@ -66,10 +67,13 @@ statements, which fall under seven questions:
 ### Pings
 
 - A (chosen): over stdio, ping a session that opened with `initialize`, every 60 seconds,
-  set by `TN_MCP_PING_INTERVAL_SECS`. A ping that goes unanswered is logged and counted. It
-  never ends the session.
+  set by `TN_MCP_PING_INTERVAL_SECS`. A ping that goes unanswered is logged and counted.
+  Three in a row end the session, as a failed connection does. `TN_MCP_PING_MISSES` sets the
+  number, and `0` never ends it.
 - B: send none, as ADR-0020 decided. It leaves a SHOULD of revision `2025-11-25` unmet.
-- C: end the session after missed pings. A client that waits for its user would be dropped.
+- C: log the missed pings and never end the session. The specification's ping page says that
+  timeouts should be treated as connection failures, and a program whose client has stopped
+  reading would run until someone stops it.
 
 ### A count outside its range
 
@@ -102,13 +106,18 @@ statements, which fall under seven questions:
 ## Decision
 
 1. **A faulty line over stdio is answered.** It gets `-32700` or `-32600` as above, exactly
-   one answer for each line, and the session goes on. A faulty line before the handshake
-   does not open a session.
+   one answer for each line, and the session goes on. A line longer than 16 MiB is one of
+   them: it never reaches the SDK, nothing of it is kept, and its answer carries no `id`. A
+   faulty line before the handshake does not open a session.
 2. **A program stops within a stated time after its input ends.** Ten seconds by default,
    `0` to `660` by setting. One line on standard error says how many answers were dropped.
 3. **The servers send pings over stdio.** This replaces decision 2 of ADR-0020. A session of
    revision `2026-07-28` gets none, because that revision has no `ping`. Over HTTP the
    event stream of a session carries a keep-alive (ADR-0022), and no ping is sent.
+   **Pings that go unanswered end the session**: three in a row by default, `0` to `100` by
+   setting, where `0` never does. Any answer to a ping starts the count again, an error or a
+   late answer included. A client's own requests do not. The program then stops with status 0,
+   as it does when its client has gone.
 4. **A count publishes no bound it does not enforce.** Every bound left in a schema is
    refused when broken, and a test proves it for every tool of every program.
 5. **The metadata keys have a reverse DNS prefix.** Both pairs are written until the next
@@ -117,7 +126,8 @@ statements, which fall under seven questions:
    ADR-0020. Results of earlier revisions are unchanged.
 7. **The end of a subscription is announced.** This amends decision 1 of ADR-0020: the
    stream still carries nothing and closes at once, and it now says so with
-   `notifications/cancelled` before the final result.
+   `notifications/cancelled` before the final result. It is sent as well when the client has
+   already ended its input: only a ping and the cancellation of a ping are held back then.
 
 ## Consequences and trade-offs
 
@@ -126,6 +136,9 @@ statements, which fall under seven questions:
   the input and is not affected.
 - A client that takes every message with an `id` for an answer would misread a ping. The
   official SDK clients answer it. A harness that reads raw lines sets the interval to `0`.
+- A client that used `initialize` and answers no ping loses its session about three and a half
+  minutes after its handshake, though it may still send requests. So does a client stopped for
+  that long in a debugger. Its operator raises `TN_MCP_PING_MISSES` or sets it to `0`.
 - A client written against the published bounds of a count sees them gone and reads the
   range in the description. A call it made before still works.
 - Results of revision `2026-07-28` grow by the server's name. The size baselines were
@@ -134,13 +147,14 @@ statements, which fall under seven questions:
   reported a clean close. The reason in the notification says why.
 - The comparison changes for ten rows: B-03, B-11, B-32, B-49, B-74, B-82, B-132 and T-16
   become met. B-42 is met for the new keys, with the two old keys written until the next
-  major version.
+  major version. B-136 did not apply while no ping was sent, and is met.
 
 ## Review this decision when
 
 Reconsider if:
 
-- a client is found that fails on a ping or on the cancellation of a subscription;
+- a client is found that fails on a ping or on the cancellation of a subscription, or that a
+  user still needs after it missed three pings;
 - a deployment shows ten seconds cutting off answers in ordinary use, in which case the
   default goes up;
 - the next major version is cut: the two old metadata keys leave then.
@@ -151,6 +165,6 @@ Reconsider if:
   rows named above.
 - [ADR-0020](ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md): decisions 1 to 3,
   which this record amends or replaces.
-- [`DEPLOYMENT.md`](../../04-ops-reference/DEPLOYMENT.md): the two settings.
+- [`DEPLOYMENT.md`](../../04-ops-reference/DEPLOYMENT.md): the three settings.
 - [`COMPATIBILITY.md`](../../01-program/COMPATIBILITY.md): the deprecated keys and the
   changed answers.

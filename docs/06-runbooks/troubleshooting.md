@@ -126,6 +126,22 @@ The program sends one every 60 seconds to a client that used the `initialize` ha
 `TN_MCP_PING_INTERVAL_SECS=0`, or have the script skip lines that carry a `method`
 ([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#pings)).
 
+## The program stops after a few minutes though its client is still there
+
+The program exits with status 0, about three and a half minutes after the client connected or
+last answered a ping. Standard error says that three pings in a row had no answer and names
+`TN_MCP_PING_MISSES`.
+
+The client used the `initialize` handshake and does not answer `ping`, which the protocol
+requires of it. The program takes the connection for failed. If the client cannot be corrected,
+there are two ways out:
+
+- `TN_MCP_PING_INTERVAL_SECS=0` sends no ping. Use it for a script that reads raw lines.
+- `TN_MCP_PING_MISSES=0` sends pings and logs the unanswered ones, and never stops for them. A
+  higher number, up to 100, waits longer instead.
+
+[`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#pings) has the timing.
+
 ## An XLS or PDF read fails: "its worker process was stopped"
 
 A `read_tabular_resource` or `read_pdf_resource` call fails with `budget_exceeded`. The
