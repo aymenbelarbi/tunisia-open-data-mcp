@@ -49,8 +49,8 @@ statements, which fall under seven questions:
 
 - A (chosen): answer it in front of the SDK. A line that is not JSON gets `-32700` with no
   `id`. A line that is JSON and not a message gets `-32600` with its `id` when one can be
-  read. A line longer than 16 MiB is discarded as it comes and gets `-32600` with no `id` and
-  a message that names the limit. The session goes on.
+  read. A line longer than 16 MiB is discarded as it comes and gets `-32600` with a message
+  that names the limit, and with its `id` when its first 8 KiB show one. The session goes on.
 - B: leave it to the SDK. The client that sent a faulty request waits for an answer that
   never comes.
 
@@ -107,8 +107,10 @@ statements, which fall under seven questions:
 
 1. **A faulty line over stdio is answered.** It gets `-32700` or `-32600` as above, exactly
    one answer for each line, and the session goes on. A line longer than 16 MiB is one of
-   them: it never reaches the SDK, nothing of it is kept, and its answer carries no `id`. A
-   faulty line before the handshake does not open a session.
+   them: it never reaches the SDK, and only its first 8 KiB are read, for its `id`. The answer
+   carries the `id` when they show exactly one at the top level of a JSON object, complete, and
+   a string or a whole number. Nothing else of the line is kept. A faulty line before the
+   handshake does not open a session.
 2. **A program stops within a stated time after its input ends.** Ten seconds by default,
    `0` to `660` by setting. One line on standard error says how many answers were dropped.
 3. **The servers send pings over stdio.** This replaces decision 2 of ADR-0020. A session of

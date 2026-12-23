@@ -158,10 +158,16 @@ with the line's `id` when that is a string or a whole number of 64 bits. An empt
 ignored. The session goes on in every case, and such a line before the handshake does not
 open one.
 
-A line longer than 16 MiB (16,777,216 bytes, its line end included) is discarded as it arrives,
-and nothing of it is kept. When it ends it is answered once with `-32600` and a message that
-names the limit. The answer never carries an `id`, because the line is not read. An input that
+A line longer than 16 MiB (16,777,216 bytes, its line end included) is discarded as it arrives.
+When it ends it is answered once with `-32600` and a message that names the limit. An input that
 ends inside such a line gets no answer to it.
+
+The answer to such a line carries its `id` when the first 8 KiB of the line show it. They must
+begin a JSON object with one member `id` at its top level, complete there, whose value is a
+string or a whole number of 64 bits, written without a fraction or an exponent. In every other
+case the answer has no `id`: the member comes later, is cut at that point, appears twice, or
+stands only inside another value such as `params`. A client that writes `id` before `params` gets
+it back. Nothing else of the line is kept.
 
 #### Pings
 

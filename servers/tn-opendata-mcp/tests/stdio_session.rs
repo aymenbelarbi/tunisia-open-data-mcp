@@ -318,25 +318,34 @@ fn faulty_lines_are_answered_though_the_session_is_then_refused() {
     }
 }
 
-/// One line over the limit, before the handshake and after it (#547).
+/// Lines over the limit, before the handshake and after it: the answer carries the id that the
+/// start of the line shows (#547).
 #[test]
 fn a_line_over_the_limit_gets_one_answer_and_the_next_line_is_read() {
     const LIMIT: usize = 16 * 1024 * 1024;
-    // It reads as a request with an id, and is not looked into.
-    let start = r#"{"jsonrpc":"2.0","id":9,"method":"ping","params":{"x":""#;
-    let long = format!("{start}{}\"}}}}", "x".repeat(LIMIT));
-    let expected = json!({"jsonrpc": "2.0", "error": {
+    let padding = "x".repeat(LIMIT);
+    let with_id =
+        format!(r#"{{"jsonrpc":"2.0","id":7,"method":"ping","params":{{"x":"{padding}"}}}}"#);
+    // Its id comes after the part that is looked into. The one in `params` is not the line's.
+    let without = format!(
+        r#"{{"jsonrpc":"2.0","method":"ping","params":{{"id":8,"x":"{padding}"}},"id":9}}"#
+    );
+    let error = json!({
         "code": -32600,
         "message": format!("Invalid request: a line may be at most {LIMIT} bytes long"),
-    }});
+    });
+    let expected_with_id = json!({"jsonrpc": "2.0", "id": 7, "error": error});
+    let expected_without = json!({"jsonrpc": "2.0", "error": error});
     let mut program = Program::start(&[]);
     let messages = program.messages();
-    program.send(&[&long]);
-    assert_eq!(messages.next(), expected);
+    program.send(&[&with_id]);
+    assert_eq!(messages.next(), expected_with_id);
     program.send(&[INITIALIZE, INITIALIZED]);
     assert!(has_id(&messages.next(), 1));
-    program.send(&[&long]);
-    assert_eq!(messages.next(), expected);
+    program.send(&[&with_id]);
+    assert_eq!(messages.next(), expected_with_id);
+    program.send(&[&without]);
+    assert_eq!(messages.next(), expected_without);
     program.send(&[PING_2]);
     assert_eq!(
         messages.next(),
