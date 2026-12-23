@@ -115,6 +115,8 @@ The threat model, with assets, actors, boundaries and abuse cases per tool, is i
 
 - An outbound host allowlist; no arbitrary URL is fetched. The one request outside it is the fetch
   of an authorization server's public keys, from the address the operator set, in OAuth mode.
+- In OAuth mode, no listener beyond loopback until the operator states that a proxy ends TLS in
+  front of it.
 - Size caps and timeouts on every request.
 - A format allowlist for file parsing; no macro or formula is evaluated.
 - XML parsing that is safe against external entities (XXE).

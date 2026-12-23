@@ -287,6 +287,7 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 | `TN_MCP_OAUTH_JWKS_URL` | found from the issuer's metadata | Where the issuer's public keys are |
 | `TN_MCP_OAUTH_SCOPES` | none | Scopes, separated by spaces, that every request to `/mcp` must hold. `offline_access` is refused |
 | `TN_MCP_OAUTH_SCOPE_IMPLIES` | none | Pairs `broader>narrower`, separated by spaces, such as `mcp:admin>mcp:read`: a token with the first scope is taken to hold the second. At most 64. See [Scopes that imply others](#scopes-that-imply-others) |
+| `TN_MCP_TLS_AT_PROXY` | unset | `1` states that a proxy ends TLS in front of this listener and that the hop between the two is private. [OAuth mode](#tls-in-front-of-oauth-mode) needs it when `TN_MCP_BIND` is not loopback; static tokens make no use of it. Any other value refuses the start, in both modes |
 | `TN_MCP_AUTH` | `bearer` | The only value; static tokens and OAuth access tokens are both bearer tokens. `public` (removed) and anything else refuse to start |
 | `TN_MCP_PUBLIC_ACK` | unset | Removed with public mode. Setting it refuses to start, with a message that says why |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
@@ -634,7 +635,29 @@ to start, naming the settings, when:
   and the client decides whether to ask for a refresh token;
 - `TN_MCP_OAUTH_SCOPE_IMPLIES` holds more than 64 pairs, a pair that is not two scopes with one
   `>` between them, or one that names the same scope twice;
+- `TN_MCP_BIND` is not a loopback address and `TN_MCP_TLS_AT_PROXY=1` is not set
+  ([below](#tls-in-front-of-oauth-mode));
 - the issuer's keys cannot be fetched, or none of them can check a token.
+
+#### TLS in front of OAuth mode
+
+An access token must not cross a network unencrypted, and this server speaks plain HTTP. There
+are two ways to run it:
+
+- **The proxy is on the same host.** Leave `TN_MCP_BIND` at a loopback address, as the example
+  above does. Nothing else is needed.
+- **The proxy reaches the server over a network**, such as a container network. The listener is
+  then not loopback, and the server starts only when you state that TLS is in front of it:
+
+```sh
+export TN_MCP_BIND=0.0.0.0:8080     # reachable by the proxy
+export TN_MCP_TLS_AT_PROXY=1        # a proxy ends TLS, and the hop to here is private
+```
+
+The container image listens on `0.0.0.0:8080`, so OAuth mode needs the variable there. The
+addresses that count as loopback are `127.0.0.0/8` and `::1`; `0.0.0.0` and `::` do not. The
+server cannot check the statement. It logs it at start. Before you set it, make sure that nothing
+but the proxy can reach the port.
 
 #### What the authorization server must issue
 
@@ -720,6 +743,12 @@ of this shape already have a proxy that renews certificates and knows the real c
 address, and a second certificate story would be one more thing to let expire. The project
 already tracks one pinned certificate.
 
+A bearer token of either kind can be read by whoever sees the hop between the proxy and this
+server, so keep that hop on the same host or on a private network. In
+[OAuth mode](#tls-in-front-of-oauth-mode) the server refuses to listen beyond loopback until you
+state with `TN_MCP_TLS_AT_PROXY=1` that this is so. With static tokens it starts, and logs a
+warning that it is bound beyond loopback.
+
 For the same reason the rate limit is never keyed by the peer address. Behind a proxy every
 request appears to come from the proxy, and trusting `X-Forwarded-For` without knowing the
 hop count is a spoofing vector. Limits per client address belong at the layer that knows who
@@ -790,6 +819,7 @@ routing problem.
 | `TN_MCP_TRANSPORT` | No port open; the process serves stdio and waits | Set it to `http`; an unrecognised value falls back to stdio, with a warning naming the variable (surrounding spaces are ignored) |
 | The token, client side | `401` with `WWW-Authenticate: Bearer`; `400` if the header holds no token after `Bearer` | Configure the credential in the client |
 | TLS | The client refuses a plaintext URL before it sends anything | Terminate at the proxy; this server does not |
+| `TN_MCP_TLS_AT_PROXY`, in OAuth mode | The server does not start: `OAuth mode does not listen on 0.0.0.0:8080 as it stands` | Set it to `1` once the TLS proxy is in front ([TLS in front of OAuth mode](#tls-in-front-of-oauth-mode)) |
 
 Two kinds of client cannot connect at all:
 

@@ -443,6 +443,12 @@ where
         origins = %origin_policy(&config.allowed_origins, edge.own_origin_served),
         "remote mode listening"
     );
+    if config.oauth.is_some() && config.tls_at_proxy {
+        tracing::info!(
+            "TN_MCP_TLS_AT_PROXY=1: the operator states that a proxy ends TLS in front of this \
+             listener and that the hop between the two is private"
+        );
+    }
     if config.is_publicly_bound() {
         // Not an error — plenty of deployments should. Logged because "I did
         // not realise it was reachable" is how this goes wrong.

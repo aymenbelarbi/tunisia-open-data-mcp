@@ -792,6 +792,12 @@ The authorization server is trusted for who gets a token. A stolen token works u
 nothing ties it to the client it was issued to, and this server does not ask whether it was
 withdrawn. A short life is the control, and it is set at the authorization server.
 
+An access token must also not cross a network unencrypted. The listener is plain HTTP and a proxy
+ends TLS in front of it, so OAuth mode listens beyond loopback only when the operator sets
+`TN_MCP_TLS_AT_PROXY=1`, which states that such a proxy is there and that the hop behind it is
+private. The server cannot verify the statement; it logs it at start
+([`DEPLOYMENT.md`](../04-ops-reference/DEPLOYMENT.md#tls-in-front-of-oauth-mode)).
+
 ### What OAuth mode fetches
 
 The issuer's public keys, and the metadata document that says where they are. Each fetch is a `GET`

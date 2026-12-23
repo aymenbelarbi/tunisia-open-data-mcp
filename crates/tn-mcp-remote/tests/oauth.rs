@@ -998,7 +998,11 @@ async fn no_log_line_holds_a_token_or_the_value_of_a_claim() {
         .with_ansi(false)
         .with_writer(move || writer.clone())
         .init();
-    let (url, _, issuer, key) = edge(&[("TN_MCP_OAUTH_SCOPES", "mcp:read")]).await;
+    let (url, _, issuer, key) = edge(&[
+        ("TN_MCP_OAUTH_SCOPES", "mcp:read"),
+        ("TN_MCP_TLS_AT_PROXY", "1"),
+    ])
+    .await;
     let secret = "claim-value-9f86d081";
     let unknown = SigningKey::new("kid-value-9f86d081");
     let tokens = [
@@ -1023,6 +1027,7 @@ async fn no_log_line_holds_a_token_or_the_value_of_a_claim() {
         "token_wrong_issuer",
         "insufficient_scope",
         "status=403",
+        "the operator states that a proxy ends TLS",
     ] {
         assert!(log.contains(needed), "{needed} is not in the log:\n{log}");
     }

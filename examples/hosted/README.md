@@ -94,7 +94,9 @@ break it.
 ## What this does not cover
 
 OAuth: this example uses a static token. A client that requires OAuth needs the server in
-[OAuth mode](../../docs/04-ops-reference/DEPLOYMENT.md#oauth-mode).
+[OAuth mode](../../docs/04-ops-reference/DEPLOYMENT.md#oauth-mode). `env.example` shows its
+settings, `TN_MCP_TLS_AT_PROXY=1` among them: the address in that file is not loopback, so the
+server asks you to state that a proxy ends TLS in front of it.
 [`COMPATIBILITY.md` § Clients](../../docs/01-program/COMPATIBILITY.md#clients) says what
 each client family needs and what it gets.
 

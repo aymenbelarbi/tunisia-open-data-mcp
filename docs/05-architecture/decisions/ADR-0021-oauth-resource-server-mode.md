@@ -7,7 +7,7 @@
 | Decided | 2026-12-22. The comparison of the servers with the specification's text, made that day, listed the authorization statements that static tokens leave unmet. The AI agent working on this repository, as Technical Lead, decided them on the owner's standing instruction to decide such questions |
 | Decision owner | Technical Lead |
 | Questions | None from the audit of 2026-12-12 |
-| Decision issue | [#544](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/544); scope hierarchies, the canonical form of the resource, `offline_access` and headers of another scheme: [#547](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/547) |
+| Decision issue | [#544](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/544); scope hierarchies, the canonical form of the resource, `offline_access`, headers of another scheme and who provides TLS: [#547](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/547) |
 
 ## Context and problem
 
@@ -94,6 +94,13 @@ the largest part of it that they left out.
    both, as RFC 6750 says. A header of another scheme is a missing credential in both: `401` and a
    challenge without an error code, as OAuth 2.1 section 5.3 says for a client that used a method
    the server does not support.
+7. **A proxy provides TLS, and the operator says so.** The specification has access tokens
+   protected in transit (OAuth 2.1 section 1.5). This server speaks plain HTTP in both modes and
+   leaves TLS to a proxy in front of it. On a loopback address that needs nothing more: the proxy
+   is on the same host. On any other address OAuth mode starts only with `TN_MCP_TLS_AT_PROXY=1`,
+   by which the operator states that a proxy ends TLS in front of the listener and that the hop
+   between the two is private. The server cannot see whether that is true, so it refuses to assume
+   it and logs the statement at start. Static tokens start as before, with a warning in the log.
 
 This record amends decision 4 of ADR-0007. The rest of that record stands.
 
@@ -107,6 +114,8 @@ This record amends decision 4 of ADR-0007. The rest of that record stands.
   a caller to read-only tools over public data.
 - The number of callers is not known in advance. The ceiling for all of them together is sized for
   four, and a deployment that needs more raises `TN_MCP_RPS`.
+- An operator who runs OAuth mode in a container sets one more variable. A false statement in it
+  exposes tokens, and nothing here can detect that.
 - A client that sent a `Bearer` header without a token and expected `401` now gets `400`.
 - The mode is tested with a stand-in authorization server on loopback. No commercial one, and no
   OAuth client product, has been run against it.

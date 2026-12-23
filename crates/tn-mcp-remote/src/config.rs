@@ -148,6 +148,27 @@ pub enum ConfigError {
     /// The OAuth settings are incomplete, mixed with static tokens, or not usable.
     #[error(transparent)]
     Oauth(#[from] crate::oauth::OauthSettingsError),
+    /// OAuth mode would listen beyond loopback, and nothing says that TLS is in front.
+    #[error(
+        "OAuth mode does not listen on {bind} as it stands. That address is not loopback and this \
+         server speaks plain HTTP, so an access token could cross a network unencrypted. Either \
+         set TN_MCP_BIND to a loopback address, such as 127.0.0.1:8080, with the TLS proxy on \
+         this host, or put a proxy that ends TLS in front of this listener, keep the hop between \
+         the two private, and set TN_MCP_TLS_AT_PROXY=1 to say so."
+    )]
+    OauthWithoutTls {
+        /// The address it was to listen on.
+        bind: SocketAddr,
+    },
+    /// `TN_MCP_TLS_AT_PROXY` was not `1`.
+    #[error(
+        "TN_MCP_TLS_AT_PROXY is `{value}`; the only value is `1`, which states that a proxy ends \
+         TLS in front of this server. Leave it unset otherwise."
+    )]
+    BadTlsAtProxy {
+        /// What was supplied.
+        value: String,
+    },
 }
 
 /// Shortest token accepted.
@@ -255,6 +276,10 @@ pub struct RemoteConfig {
     /// OAuth mode, when it is on: access tokens of this issuer are accepted, and no static
     /// token is ([`crate::oauth`]).
     pub oauth: Option<crate::oauth::OauthConfig>,
+    /// The operator's statement that a proxy ends TLS in front of this listener and that the
+    /// hop between the two is private. OAuth mode needs it to listen beyond loopback
+    /// (ADR-0021); static tokens make no use of it.
+    pub tls_at_proxy: bool,
 }
 
 /// Default idle time of a session, in seconds: five minutes.
@@ -331,6 +356,7 @@ impl std::fmt::Debug for RemoteConfig {
             .field("session_max", &self.session_max)
             .field("ping_interval", &self.ping_interval)
             .field("ping_misses", &self.ping_misses)
+            .field("tls_at_proxy", &self.tls_at_proxy)
             .finish()
     }
 }
@@ -381,12 +407,14 @@ impl RemoteConfig {
     /// | `TN_MCP_OAUTH_JWKS_URL` | found from the issuer's metadata |
     /// | `TN_MCP_OAUTH_SCOPES` | none; the scopes every request must hold |
     /// | `TN_MCP_OAUTH_SCOPE_IMPLIES` | none; pairs `broader>narrower`: a token with the first is taken to hold the second |
+    /// | `TN_MCP_TLS_AT_PROXY` | unset; `1` states that a proxy ends TLS in front, which OAuth mode needs beyond loopback |
     /// | `TN_REFUSE_PLAINTEXT` | read by `tn-http`: remote mode refuses plaintext portals unless it is `0` (#371); only noted here |
     ///
     /// # Errors
     ///
     /// [`ConfigError`] if a token is missing or too short, or a value does not
-    /// parse, or a setting of the removed public mode is present. Starting anyway with a
+    /// parse, or a setting of the removed public mode is present, or OAuth mode would listen
+    /// beyond loopback without the statement that TLS is in front. Starting anyway with a
     /// default token is not an option this function offers, and neither is serving
     /// without one.
     pub fn from_env() -> Result<Self, ConfigError> {
@@ -455,6 +483,10 @@ impl RemoteConfig {
         let bind = raw_bind
             .parse()
             .map_err(|_| ConfigError::BadBind { value: raw_bind })?;
+        let tls_at_proxy = tls_at_proxy(&get)?;
+        if oauth.is_some() {
+            refuse_oauth_without_tls(bind, tls_at_proxy)?;
+        }
 
         let mut allowed_hosts = split_list(get("TN_MCP_ALLOWED_HOSTS").as_deref());
         if allowed_hosts.is_empty() {
@@ -466,6 +498,7 @@ impl RemoteConfig {
 
         Ok(Self {
             oauth,
+            tls_at_proxy,
             bind,
             tokens,
             token_labels,
@@ -592,6 +625,28 @@ fn refuse_removed_public_mode(get: &impl Fn(&str) -> Option<String>) -> Result<(
             value: other.to_owned(),
         }),
     }
+}
+
+/// Read `TN_MCP_TLS_AT_PROXY`. Any value but `1` is refused, in both modes as a bad number
+/// is: `true` or `0` leaves open what the operator meant to state.
+fn tls_at_proxy(get: &impl Fn(&str) -> Option<String>) -> Result<bool, ConfigError> {
+    let value = get("TN_MCP_TLS_AT_PROXY").unwrap_or_default();
+    match value.trim() {
+        "" => Ok(false),
+        "1" => Ok(true),
+        other => Err(ConfigError::BadTlsAtProxy {
+            value: other.to_owned(),
+        }),
+    }
+}
+
+/// OAuth 2.1 section 1.5: an access token must not cross a network unencrypted. The listener
+/// is plain HTTP, so beyond loopback the operator has to state that TLS is in front of it.
+const fn refuse_oauth_without_tls(bind: SocketAddr, tls_at_proxy: bool) -> Result<(), ConfigError> {
+    if bind.ip().is_loopback() || tls_at_proxy {
+        return Ok(());
+    }
+    Err(ConfigError::OauthWithoutTls { bind })
 }
 
 /// Split a comma-separated list, dropping blanks.
@@ -1143,6 +1198,79 @@ mod tests {
             let error = RemoteConfig::resolve(env(&pairs)).unwrap_err();
             assert!(matches!(error, ConfigError::Oauth(_)), "{error}");
             assert!(error.to_string().contains(variable), "{error}");
+        }
+    }
+
+    /// OAuth mode listening on `bind`, with `TN_MCP_TLS_AT_PROXY` set to `stated`, if given.
+    fn oauth_on(bind: &str, stated: Option<&str>) -> Result<RemoteConfig, ConfigError> {
+        let mut pairs = vec![
+            ("TN_MCP_OAUTH_ISSUER", "https://login.example.org"),
+            ("TN_MCP_OAUTH_RESOURCE", "https://mcp.example.org/mcp"),
+            ("TN_MCP_BIND", bind),
+        ];
+        pairs.extend(stated.map(|value| ("TN_MCP_TLS_AT_PROXY", value)));
+        RemoteConfig::resolve(env(&pairs))
+    }
+
+    /// #547: an access token must not cross a network unencrypted, and the listener is plain
+    /// HTTP. Beyond loopback the operator has to say that a proxy ends TLS in front of it.
+    #[test]
+    fn oauth_beyond_loopback_needs_the_statement_that_a_proxy_ends_tls() {
+        for bind in ["0.0.0.0:8080", "[::]:8080", "192.0.2.7:8080"] {
+            // A blank value, easily written in a compose file, states nothing.
+            for stated in [None, Some(""), Some(" ")] {
+                let error = oauth_on(bind, stated).expect_err(bind).to_string();
+                for needed in [
+                    "TN_MCP_TLS_AT_PROXY=1",
+                    "loopback",
+                    "TN_MCP_BIND",
+                    bind,
+                    "unencrypted",
+                ] {
+                    assert!(error.contains(needed), "{needed} is not in: {error}");
+                }
+            }
+            for stated in ["1", " 1 "] {
+                let config = oauth_on(bind, Some(stated)).expect(bind);
+                assert_eq!(config.bind.to_string(), bind);
+            }
+        }
+    }
+
+    #[test]
+    fn oauth_on_loopback_needs_no_statement_about_tls() {
+        for bind in ["127.0.0.1:8080", "127.0.0.2:8080", "[::1]:8080"] {
+            for stated in [None, Some("1")] {
+                assert!(oauth_on(bind, stated).is_ok(), "{bind} {stated:?}");
+            }
+        }
+    }
+
+    /// As a bad number does, a bad statement refuses the start in both modes and on every
+    /// address.
+    #[test]
+    fn a_tls_statement_other_than_1_is_refused() {
+        for bad in ["0", "true", "yes", "11", "nginx"] {
+            let outcomes = [
+                oauth_on("0.0.0.0:8080", Some(bad)),
+                oauth_on("127.0.0.1:8080", Some(bad)),
+                RemoteConfig::resolve(env(&[("TN_MCP_TOKEN", GOOD), ("TN_MCP_TLS_AT_PROXY", bad)])),
+            ];
+            for outcome in outcomes {
+                let error = outcome.expect_err(bad).to_string();
+                let named = format!("TN_MCP_TLS_AT_PROXY is `{bad}`");
+                assert!(error.contains(&named), "{error}");
+            }
+        }
+    }
+
+    #[test]
+    fn static_tokens_beyond_loopback_need_no_statement_about_tls() {
+        for bind in ["0.0.0.0:8080", "[::]:8080"] {
+            let mut pairs = vec![("TN_MCP_TOKEN", GOOD), ("TN_MCP_BIND", bind)];
+            assert!(RemoteConfig::resolve(env(&pairs)).is_ok(), "{bind}");
+            pairs.push(("TN_MCP_TLS_AT_PROXY", "1"));
+            assert!(RemoteConfig::resolve(env(&pairs)).is_ok(), "{bind}");
         }
     }
 
