@@ -135,8 +135,11 @@ impl Streams {
 pub(crate) type Restore = sockets::Restore;
 /// What puts the streams back as they were found. Outside Linux nothing is ever changed on
 /// a stream, so the type has no value: it exists so that `run` names one type everywhere.
+/// It is its own type and not `Infallible`, which is `Copy`: `run` drops what it holds
+/// before it exits, and dropping a `Copy` value is refused as an error.
 #[cfg(not(target_os = "linux"))]
-pub(crate) type Restore = std::convert::Infallible;
+#[derive(Debug)]
+pub(crate) enum Restore {}
 
 /// Look at what this process was handed and choose. Must run inside the runtime, which the
 /// sockets are registered with.

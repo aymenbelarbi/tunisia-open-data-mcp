@@ -6,7 +6,7 @@
 //! server issued for it, and nothing else: no static token is configured in this mode. It
 //! publishes its protected resource metadata (RFC 9728), so a client can find that server,
 //! and checks every request's token itself: signature, issuer, audience, time and scopes
-//! ([`jwt`]), with keys it fetches from the issuer ([`keys`]).
+//! (the `jwt` module), with keys it fetches from the issuer (the `keys` module).
 //!
 //! # What it does not do
 //!
@@ -17,7 +17,7 @@
 //! # What is written down
 //!
 //! Neither a token nor the value of a claim is logged, answered or counted. A caller is
-//! named by a hash of who it is ([`caller_label`]), and a refusal by its class.
+//! named by a hash of who it is (`caller_label`), and a refusal by its class.
 
 mod jwt;
 mod keys;
