@@ -156,8 +156,8 @@ What an operator sets:
 | `TN_LOG_UNTRUSTED` | unset | `1` lets the MCP library log whole requests and results at `debug`, portal text included. For a protocol diagnosis only |
 
 Remote mode adds `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` (one is required, unless
-`TN_MCP_OAUTH_ISSUER` and `TN_MCP_OAUTH_RESOURCE` turn OAuth mode on; `TN_MCP_OAUTH_JWKS_URL` and
-`TN_MCP_OAUTH_SCOPES` go with those), `TN_MCP_READYZ_DETAIL`,
+`TN_MCP_OAUTH_ISSUER` and `TN_MCP_OAUTH_RESOURCE` turn OAuth mode on; `TN_MCP_OAUTH_JWKS_URL`,
+`TN_MCP_OAUTH_SCOPES` and `TN_MCP_OAUTH_SCOPE_IMPLIES` go with those), `TN_MCP_READYZ_DETAIL`,
 `TN_MCP_BIND`, `TN_MCP_RPS`, `TN_MCP_BURST`, `TN_MCP_MAX_BODY_BYTES`, `TN_MCP_BODY_SECONDS`,
 `TN_MCP_ALLOWED_HOSTS`, `TN_MCP_ALLOWED_ORIGINS`, `TN_MCP_DRAIN_SECONDS`, `TN_MCP_LEGACY_SESSIONS`,
 `TN_MCP_SESSION_IDLE_SECS`, `TN_MCP_SESSION_MAX` and `TN_MCP_PING_INTERVAL_SECS`. Defaults and effects

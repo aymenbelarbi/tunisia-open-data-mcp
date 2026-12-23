@@ -7,7 +7,7 @@
 | Decided | 2026-12-22. The comparison of the servers with the specification's text, made that day, listed the authorization statements that static tokens leave unmet. The AI agent working on this repository, as Technical Lead, decided them on the owner's standing instruction to decide such questions |
 | Decision owner | Technical Lead |
 | Questions | None from the audit of 2026-12-12 |
-| Decision issue | [#544](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/544) |
+| Decision issue | [#544](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/544); scope hierarchies, the canonical form of the resource, `offline_access` and headers of another scheme: [#547](https://github.com/aymenbelarbi/tunisia-open-data-mcp/issues/547) |
 
 ## Context and problem
 
@@ -72,14 +72,28 @@ the largest part of it that they left out.
 3. **A token is a signed JWT for this server.** Its signature, issuer, audience, times and
    required scopes are checked on every request. The algorithms are a fixed list of asymmetric
    ones. Opaque tokens and tokens bound to a client's key are not supported.
+   - **Scopes may imply others.** The operator says which in `TN_MCP_OAUTH_SCOPE_IMPLIES`, as pairs
+     `broader>narrower`. A token is enough when, for each required scope, it holds that scope or
+     one that implies it, directly or through other pairs. The server cannot know the hierarchy of
+     an authorization server, so without the setting no scope implies another. The challenge and
+     the metadata document name the required scopes only.
+   - **The resource has one canonical form**: scheme and host in lower case, no trailing slash on
+     the path. It is what is published and what a token's audience, brought to the same form, is
+     compared with. Only one slash is dropped, and a resource whose path ends in more is refused at
+     start. Nothing else is normalised. The issuer is compared character for character.
+   - **`offline_access` is not a scope to require.** A server asks for the scopes of its
+     operations, and the client decides about refresh tokens. A start with it is refused.
 4. **The keys are fetched with a `GET` from the host the operator configured**, or the one that
    host's metadata names, at start, every ten minutes, and at most once a minute for a key not
    held. A server that cannot fetch them at start does not start. One that loses the host later
    keeps the last good keys. This is the only request to a host that is not a portal.
 5. **A caller is a hash of the token's issuer, subject and client.** It takes the place of the
    token label in the rate limit and the logs.
-6. **A header that holds no token is a `400` in both modes**, and a wrong token is named
-   `invalid_token` in the challenge of both, as RFC 6750 says.
+6. **A `Bearer` header without exactly one well-formed token is a `400` in both modes**, as is an
+   `Authorization` header sent twice. A wrong token is named `invalid_token` in the challenge of
+   both, as RFC 6750 says. A header of another scheme is a missing credential in both: `401` and a
+   challenge without an error code, as OAuth 2.1 section 5.3 says for a client that used a method
+   the server does not support.
 
 This record amends decision 4 of ADR-0007. The rest of that record stands.
 
@@ -93,7 +107,7 @@ This record amends decision 4 of ADR-0007. The rest of that record stands.
   a caller to read-only tools over public data.
 - The number of callers is not known in advance. The ceiling for all of them together is sized for
   four, and a deployment that needs more raises `TN_MCP_RPS`.
-- A client that sent a header without a token and expected `401` now gets `400`.
+- A client that sent a `Bearer` header without a token and expected `401` now gets `400`.
 - The mode is tested with a stand-in authorization server on loopback. No commercial one, and no
   OAuth client product, has been run against it.
 

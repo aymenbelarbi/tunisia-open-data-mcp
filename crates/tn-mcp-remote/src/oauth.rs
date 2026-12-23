@@ -52,6 +52,11 @@ const ISSUER: &str = "TN_MCP_OAUTH_ISSUER";
 const RESOURCE: &str = "TN_MCP_OAUTH_RESOURCE";
 const JWKS_URL: &str = "TN_MCP_OAUTH_JWKS_URL";
 const SCOPES: &str = "TN_MCP_OAUTH_SCOPES";
+const SCOPE_IMPLIES: &str = "TN_MCP_OAUTH_SCOPE_IMPLIES";
+/// The most pairs `TN_MCP_OAUTH_SCOPE_IMPLIES` may hold.
+const MAXIMUM_SCOPE_PAIRS: usize = 64;
+/// The scope a client adds to ask for a refresh token.
+const OFFLINE_ACCESS: &str = "offline_access";
 
 /// The OAuth settings cannot be used as they stand.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -93,6 +98,21 @@ pub enum OauthSettingsError {
          without `\"` or `\\`"
     )]
     BadScope,
+    /// `TN_MCP_OAUTH_SCOPES` holds `offline_access`.
+    #[error(
+        "TN_MCP_OAUTH_SCOPES must not hold offline_access. A server asks for the scopes of its \
+         operations; whether to ask for a refresh token is the client's decision. Remove it."
+    )]
+    OfflineAccess,
+    /// `TN_MCP_OAUTH_SCOPE_IMPLIES` cannot be read.
+    #[error(
+        "TN_MCP_OAUTH_SCOPE_IMPLIES {reason}. It is a list of pairs broader>narrower separated \
+         by spaces, for example mcp:admin>mcp:read"
+    )]
+    BadScopePairs {
+        /// What is wrong with it.
+        reason: &'static str,
+    },
 }
 
 /// What OAuth mode was configured with.
@@ -100,12 +120,16 @@ pub enum OauthSettingsError {
 pub struct OauthConfig {
     /// The issuer identifier, exactly as given: tokens must carry the same text.
     pub issuer: String,
-    /// This server's own URI, exactly as given: tokens must name it as their audience.
+    /// This server's own URI, in its canonical form (scheme and host in lower case, no
+    /// trailing slash): tokens must name it as their audience.
     pub resource: String,
     /// The key set's URL, when it is not to be discovered from the issuer.
     pub jwks_url: Option<String>,
     /// The scopes every request must hold, in the order given.
     pub scopes: Vec<String>,
+    /// The scopes that stand for another: each pair is the broader one and the narrower one
+    /// it implies. A token that holds the first is taken to hold the second.
+    pub scope_implies: Vec<(String, String)>,
     /// How often the key set is fetched again. [`KEY_REFRESH_INTERVAL`] unless a test
     /// changes it.
     pub key_refresh_interval: Duration,
@@ -115,7 +139,7 @@ pub struct OauthConfig {
 }
 
 impl OauthConfig {
-    /// Read the four settings; `None` when none of them is given.
+    /// Read the five settings; `None` when none of them is given.
     ///
     /// # Errors
     ///
@@ -134,8 +158,8 @@ impl OauthConfig {
             (Some(_), None) => return Err(incomplete(ISSUER, RESOURCE)),
             (None, Some(_)) => return Err(incomplete(RESOURCE, ISSUER)),
             (None, None) => {
-                // Alone, these two would look as if they were in force.
-                return match [JWKS_URL, SCOPES]
+                // Alone, these three would look as if they were in force.
+                return match [JWKS_URL, SCOPES, SCOPE_IMPLIES]
                     .into_iter()
                     .find(|key| read(key).is_some())
                 {
@@ -157,6 +181,14 @@ impl OauthConfig {
             });
         }
         usable_url(RESOURCE, &resource)?;
+        let resource = canonical_uri(&resource);
+        // One slash was dropped. Another would name a path no token's audience can match.
+        if canonical_uri(&resource) != resource {
+            return Err(OauthSettingsError::BadUrl {
+                variable: RESOURCE,
+                reason: "must not end its path in more than one slash",
+            });
+        }
         let jwks_url = read(JWKS_URL);
         if let Some(url) = &jwks_url {
             usable_url(JWKS_URL, url)?;
@@ -169,11 +201,20 @@ impl OauthConfig {
         if !scopes.iter().all(|scope| is_scope(scope)) {
             return Err(OauthSettingsError::BadScope);
         }
+        // In any case: `Offline_Access` is the same mistake.
+        if scopes
+            .iter()
+            .any(|scope| scope.eq_ignore_ascii_case(OFFLINE_ACCESS))
+        {
+            return Err(OauthSettingsError::OfflineAccess);
+        }
+        let scope_implies = scope_pairs(&read(SCOPE_IMPLIES).unwrap_or_default())?;
         Ok(Some(Self {
             issuer,
             resource,
             jwks_url,
             scopes,
+            scope_implies,
             key_refresh_interval: KEY_REFRESH_INTERVAL,
             unknown_key_interval: UNKNOWN_KEY_INTERVAL,
         }))
@@ -189,6 +230,80 @@ fn is_scope(scope: &str) -> bool {
     scope
         .bytes()
         .all(|b| b.is_ascii_graphic() && b != b'"' && b != b'\\')
+}
+
+/// Read `TN_MCP_OAUTH_SCOPE_IMPLIES`. `>` may stand in a scope by RFC 6749, but a pair with two
+/// of them could be read two ways, so it is refused.
+fn scope_pairs(value: &str) -> Result<Vec<(String, String)>, OauthSettingsError> {
+    let bad = |reason| OauthSettingsError::BadScopePairs { reason };
+    let mut pairs = Vec::new();
+    for pair in value.split_ascii_whitespace() {
+        let (broader, narrower) = pair
+            .split_once('>')
+            .ok_or_else(|| bad("holds a pair without a >"))?;
+        if broader.is_empty() || narrower.is_empty() {
+            return Err(bad("holds a pair without a scope on each side of the >"));
+        }
+        if narrower.contains('>') {
+            return Err(bad("holds a pair with more than one >"));
+        }
+        if !is_scope(broader) || !is_scope(narrower) {
+            return Err(bad(
+                "holds a scope that is not printable ASCII without `\"` or `\\`",
+            ));
+        }
+        if broader == narrower {
+            return Err(bad("holds a pair that names the same scope on both sides"));
+        }
+        pairs.push((broader.to_owned(), narrower.to_owned()));
+    }
+    if pairs.len() > MAXIMUM_SCOPE_PAIRS {
+        return Err(bad("holds more than 64 pairs"));
+    }
+    Ok(pairs)
+}
+
+/// The scopes any one of which is enough where `required` is: itself, and each that implies it,
+/// directly or through other pairs.
+fn sufficient_for(required: &str, implies: &[(String, String)]) -> BTreeSet<String> {
+    let mut enough = BTreeSet::from([required.to_owned()]);
+    loop {
+        let before = enough.len();
+        for (broader, narrower) in implies {
+            if enough.contains(narrower) {
+                enough.insert(broader.clone());
+            }
+        }
+        // A pass that adds nothing is the last, also when the pairs make a circle.
+        if enough.len() == before {
+            return enough;
+        }
+    }
+}
+
+/// A URI with its scheme and host in lower case and without the slash its path ends in: the one
+/// form in which the resource is published and compared with a token's audience.
+///
+/// Only one slash is dropped: a path that ends in two is another path. Nothing else is changed:
+/// not the port, not the case of the path, not percent-encoding. Text
+/// that is not a URI with a host is returned as it is.
+fn canonical_uri(uri: &str) -> String {
+    let Some((scheme, rest)) = uri.split_once("://") else {
+        return uri.to_owned();
+    };
+    let split = |text: &'_ str, at: &[char]| {
+        let end = text.find(at).unwrap_or(text.len());
+        let (head, tail) = text.split_at_checked(end).unwrap_or((text, ""));
+        (head.to_owned(), tail.to_owned())
+    };
+    let (location, query) = split(rest, &['?', '#']);
+    let (host, path) = split(&location, &['/']);
+    format!(
+        "{}://{}{}{query}",
+        scheme.to_ascii_lowercase(),
+        host.to_ascii_lowercase(),
+        path.strip_suffix('/').unwrap_or(&path),
+    )
 }
 
 /// Parse a setting as a URL that is `https`, or `http` to a loopback host, with no fragment
@@ -235,6 +350,8 @@ pub(crate) struct ResourceServer {
     issuer: String,
     resource: String,
     scopes: Vec<String>,
+    /// For each required scope, the scopes any one of which is enough.
+    sufficient: Vec<BTreeSet<String>>,
     /// The metadata document, ready to send.
     metadata: String,
     /// The second path the document is served at: [`METADATA_PATH`] and the resource's own.
@@ -276,6 +393,11 @@ impl ResourceServer {
             issuer: config.issuer.clone(),
             resource: config.resource.clone(),
             scopes: config.scopes.clone(),
+            sufficient: config
+                .scopes
+                .iter()
+                .map(|scope| sufficient_for(scope, &config.scope_implies))
+                .collect(),
             metadata: metadata.to_string(),
             metadata_path,
             metadata_url: url.to_string(),
@@ -305,9 +427,9 @@ impl ResourceServer {
         claims.check(&self.issuer, &self.resource, jwt::now())?;
         let held = claims.scopes();
         if !self
-            .scopes
+            .sufficient
             .iter()
-            .all(|scope| held.contains(scope.as_str()))
+            .all(|enough| held.iter().any(|scope| enough.contains(*scope)))
         {
             return Err(AuthFailure::InsufficientScope);
         }
@@ -394,6 +516,7 @@ mod tests {
         assert_eq!(config.issuer, ISSUER_URL);
         assert_eq!(config.resource, RESOURCE_URL);
         assert_eq!(config.scopes, ["mcp:read", "mcp:search"]);
+        assert!(config.scope_implies.is_empty());
         assert_eq!(config.key_refresh_interval, Duration::from_secs(600));
         assert_eq!(config.unknown_key_interval, Duration::from_secs(60));
     }
@@ -405,6 +528,7 @@ mod tests {
             (&[(RESOURCE, RESOURCE_URL)][..], RESOURCE, ISSUER),
             (&[(JWKS_URL, ISSUER_URL)][..], JWKS_URL, ISSUER),
             (&[(SCOPES, "a")][..], SCOPES, ISSUER),
+            (&[(SCOPE_IMPLIES, "a>b")][..], SCOPE_IMPLIES, ISSUER),
         ] {
             let error = resolve(pairs).unwrap_err();
             assert_eq!(error, incomplete(present, missing));
@@ -482,6 +606,60 @@ mod tests {
                 "{bad}"
             );
         }
+    }
+
+    /// #547: only the scheme, the host and the end of the path are changed.
+    #[test]
+    fn a_uri_has_one_canonical_form() {
+        for (written, canonical) in [
+            ("https://Example.COM/", "https://example.com"),
+            ("https://example.com", "https://example.com"),
+            ("https://example.com/mcp/", "https://example.com/mcp"),
+            (
+                "HTTPS://Example.com:443/A%2fb/",
+                "https://example.com:443/A%2fb",
+            ),
+            (
+                "https://example.com/Mcp/?Q=/",
+                "https://example.com/Mcp?Q=/",
+            ),
+            ("https://example.com?Q=A/", "https://example.com?Q=A/"),
+            ("http://[::1]:80/", "http://[::1]:80"),
+            ("Some-Audience/", "Some-Audience/"),
+            ("", ""),
+        ] {
+            assert_eq!(canonical_uri(written), canonical, "{written}");
+            assert_eq!(canonical_uri(canonical), canonical, "stable");
+        }
+        // Two slashes are another path, which no setting may name.
+        assert_eq!(
+            canonical_uri("https://example.com/mcp//"),
+            "https://example.com/mcp/"
+        );
+        for doubled in ["https://example.com//", "https://example.com/mcp//?x"] {
+            assert!(
+                matches!(
+                    resolve(&[(ISSUER, ISSUER_URL), (RESOURCE, doubled)]),
+                    Err(OauthSettingsError::BadUrl {
+                        variable: RESOURCE,
+                        ..
+                    })
+                ),
+                "{doubled}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_circle_of_scopes_ends_and_makes_them_equal() {
+        let pairs = scope_pairs("a>b b>c c>a d>e").unwrap();
+        for scope in ["a", "b", "c"] {
+            assert_eq!(
+                sufficient_for(scope, &pairs),
+                ["a", "b", "c"].map(str::to_owned).into()
+            );
+        }
+        assert_eq!(sufficient_for("d", &pairs), ["d"].map(str::to_owned).into());
     }
 
     #[test]

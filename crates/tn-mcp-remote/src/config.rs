@@ -372,6 +372,7 @@ impl RemoteConfig {
     /// | `TN_MCP_OAUTH_RESOURCE` | required with the issuer; this server's own URI |
     /// | `TN_MCP_OAUTH_JWKS_URL` | found from the issuer's metadata |
     /// | `TN_MCP_OAUTH_SCOPES` | none; the scopes every request must hold |
+    /// | `TN_MCP_OAUTH_SCOPE_IMPLIES` | none; pairs `broader>narrower`: a token with the first is taken to hold the second |
     /// | `TN_REFUSE_PLAINTEXT` | read by `tn-http`: remote mode refuses plaintext portals unless it is `0` (#371); only noted here |
     ///
     /// # Errors

@@ -19,7 +19,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rmcp::ServerHandler;
 use serde_json::{Value, json};
-use tn_mcp_remote::{PortalReporter, RemoteConfig, RemoteError, serve_on};
+use tn_mcp_remote::{ConfigError, PortalReporter, RemoteConfig, RemoteError, serve_on};
 use tn_observability::Metrics;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::TcpListener;
@@ -184,6 +184,10 @@ impl Issuer {
 // ------------------------------------------------------------------ the edge
 
 fn config(issuer: &Issuer, more: &[(&str, &str)]) -> RemoteConfig {
+    resolve(issuer, more).expect("valid configuration")
+}
+
+fn resolve(issuer: &Issuer, more: &[(&str, &str)]) -> Result<RemoteConfig, ConfigError> {
     let mut all: Vec<(String, String)> = more
         .iter()
         .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
@@ -199,7 +203,6 @@ fn config(issuer: &Issuer, more: &[(&str, &str)]) -> RemoteConfig {
         all.push((key.to_owned(), value));
     }
     RemoteConfig::resolve(move |key| all.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone()))
-        .expect("valid configuration")
 }
 
 async fn start(config: RemoteConfig) -> (String, Arc<Metrics>) {
@@ -512,6 +515,144 @@ async fn a_token_without_a_required_scope_is_forbidden() {
     );
 }
 
+/// #547: "Servers MUST account for scope hierarchies, where a broader scope implies narrower
+/// ones, when deciding whether a token is sufficient for an operation."
+#[tokio::test]
+async fn a_broader_scope_stands_for_the_narrower_ones_it_implies() {
+    let (url, metrics, issuer, key) = edge(&[
+        ("TN_MCP_OAUTH_SCOPES", "mcp:read mcp:more"),
+        (
+            "TN_MCP_OAUTH_SCOPE_IMPLIES",
+            " mcp:admin>mcp:write  mcp:write>mcp:read mcp:admin>mcp:more mcp:read>mcp:admin2",
+        ),
+    ])
+    .await;
+    for (scope, status) in [
+        // Directly for `mcp:more`, through `mcp:write` for `mcp:read`.
+        ("mcp:admin", 200),
+        ("mcp:write mcp:more", 200),
+        ("mcp:read mcp:more", 200),
+        // One required scope is still missing.
+        ("mcp:write", 403),
+        // A narrower scope does not stand for the broader one, nor does a like name.
+        ("mcp:admin2 mcp:more", 403),
+        ("mcp:admi mcp:administrator", 403),
+    ] {
+        let token = key.token(&claims(&issuer, &json!({"scope": scope})));
+        let response = call(&url, &token).await;
+        assert_eq!(response.status(), status, "{scope}");
+        if status == 403 {
+            // The required scopes only: the pairs are the operator's own business.
+            assert_eq!(
+                challenge(&response),
+                format!(
+                    "Bearer error=\"insufficient_scope\", resource_metadata=\"{METADATA_URL}\", \
+                     scope=\"mcp:read mcp:more\""
+                )
+            );
+        }
+    }
+    assert_eq!(
+        metadata(&url, "").await.get("scopes_supported"),
+        Some(&json!(["mcp:read", "mcp:more"]))
+    );
+    assert_eq!(
+        metrics.snapshot().auth_refusals.get("insufficient_scope"),
+        Some(&3)
+    );
+}
+
+#[tokio::test]
+async fn without_the_setting_no_scope_implies_another() {
+    let (url, _, issuer, key) = edge(&[("TN_MCP_OAUTH_SCOPES", "mcp:read")]).await;
+    let token = key.token(&claims(&issuer, &json!({"scope": "mcp:admin mcp"})));
+    let response = call(&url, &token).await;
+    assert_eq!(response.status(), 403);
+    assert!(challenge(&response).starts_with("Bearer error=\"insufficient_scope\""));
+}
+
+#[tokio::test]
+async fn a_scope_setting_that_cannot_be_used_refuses_the_start() {
+    let issuer = Issuer::start().await;
+    let pairs = |count: usize| {
+        (0..count)
+            .map(|n| format!("a{n}>b"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let implies = "TN_MCP_OAUTH_SCOPE_IMPLIES";
+    assert!(resolve(&issuer, &[(implies, &pairs(64))]).is_ok());
+    for value in [
+        "mcp:admin",
+        "mcp:admin>",
+        ">mcp:read",
+        ">",
+        "a>b>c",
+        "a > b",
+        "a>b,c\"d>e",
+        "a>caf\u{e9}",
+        "mcp:read>mcp:read",
+        &pairs(65),
+    ] {
+        let error = resolve(&issuer, &[(implies, value)]).expect_err(value);
+        assert!(error.to_string().contains(implies), "{value}: {error}");
+    }
+
+    // #547: the client decides about refresh tokens, so a server does not ask for this one.
+    for scopes in ["mcp:read offline_access", "Offline_Access"] {
+        let error = resolve(&issuer, &[("TN_MCP_OAUTH_SCOPES", scopes)]).expect_err(scopes);
+        let shown = error.to_string();
+        for needed in ["TN_MCP_OAUTH_SCOPES", "offline_access", "refresh token"] {
+            assert!(shown.contains(needed), "{shown}");
+        }
+    }
+}
+
+/// #547: one form of the resource is published and compared, whichever the operator or the
+/// authorization server wrote.
+#[tokio::test]
+async fn the_resource_has_one_form_whatever_its_case_or_trailing_slash() {
+    let (url, _, issuer, key) =
+        edge(&[("TN_MCP_OAUTH_RESOURCE", "HTTPS://MCP.Example.ORG/mcp/")]).await;
+    for path in ["", "/mcp"] {
+        assert_eq!(
+            metadata(&url, path).await.get("resource"),
+            Some(&json!(RESOURCE)),
+            "{path}"
+        );
+    }
+    assert!(challenge(&post(&format!("{url}/mcp"), &[]).await).contains(METADATA_URL));
+
+    for (audience, status) in [
+        (json!(RESOURCE), 200),
+        (json!("HTTPS://mcp.example.org/mcp"), 200),
+        (json!("https://MCP.example.ORG/mcp"), 200),
+        (json!("https://mcp.example.org/mcp/"), 200),
+        (
+            json!(["https://other.example", "https://MCP.example.org/mcp/"]),
+            200,
+        ),
+        (json!("https://mcp.example.org"), 401),
+        (json!("https://mcp.example.org/mcp//"), 401),
+        (json!("https://mcp.example.org/mcp/more"), 401),
+        (json!("https://mcp.example.org/MCP"), 401),
+        (json!("https://mcp.example.org/%6dcp"), 401),
+        (json!("https://mcp.example.org:443/mcp"), 401),
+        (json!("https://mcp.example.org:8443/mcp"), 401),
+        (json!("http://mcp.example.org/mcp"), 401),
+        (json!("https://mcp.example.org/mcp?x"), 401),
+        (json!("https://mcp.example.org./mcp"), 401),
+        (json!("mcp.example.org/mcp"), 401),
+    ] {
+        let token = key.token(&claims(&issuer, &json!({"aud": audience})));
+        assert_eq!(call(&url, &token).await.status(), status, "{audience}");
+    }
+    // The issuer is still compared exactly.
+    let slashed = format!("{}/", issuer.url);
+    let token = key.token(&claims(&issuer, &json!({"iss": slashed})));
+    assert_eq!(call(&url, &token).await.status(), 401);
+}
+
 #[tokio::test]
 async fn a_header_that_is_not_one_bearer_token_is_a_bad_request() {
     let (url, _, issuer, key) = edge(&[]).await;
@@ -519,12 +660,13 @@ async fn a_header_that_is_not_one_bearer_token_is_a_bad_request() {
     let good = format!("Bearer {token}");
     let mcp = format!("{url}/mcp");
     for headers in [
-        &[token.as_str()][..],
-        &["Bearer"],
-        &[""],
-        &[&format!("Basic {token}")],
+        &["Bearer"][..],
+        &[&format!("Bearer: {token}")],
         &[&format!("Bearer {token} {token}")],
+        &[&format!("Bearer {token}, Bearer {token}")],
+        &[&format!("Bearer \"{token}\"")],
         &[&good, &good],
+        &["Basic dTpw", "Basic dTpw"],
     ] {
         let response = post(&mcp, headers).await;
         assert_eq!(response.status(), 400);
@@ -534,6 +676,34 @@ async fn a_header_that_is_not_one_bearer_token_is_a_bad_request() {
             challenge(&response)
         );
     }
+}
+
+/// #547, OAuth 2.1 section 5.3: a client that used another method has sent no credential of
+/// this kind, and is told where to get one, with no error code.
+#[tokio::test]
+async fn a_header_of_another_scheme_is_answered_like_no_header() {
+    let (url, metrics, issuer, key) = edge(&[("TN_MCP_OAUTH_SCOPES", "mcp:read")]).await;
+    let token = key.token(&claims(&issuer, &json!({"scope": "mcp:read"})));
+    let mcp = format!("{url}/mcp");
+    let others = [
+        "Basic dTpw".to_owned(),
+        format!("Basic {token}"),
+        format!("DPoP {token}"),
+        format!("Bearers {token}"),
+        token.clone(),
+        String::new(),
+    ];
+    let expected = format!("Bearer resource_metadata=\"{METADATA_URL}\", scope=\"mcp:read\"");
+    for header in &others {
+        let response = post(&mcp, &[header]).await;
+        assert_eq!(response.status(), 401, "{header:?}");
+        assert_eq!(challenge(&response), expected, "{header:?}");
+    }
+    assert_eq!(challenge(&post(&mcp, &[]).await), expected);
+    assert_eq!(
+        metrics.snapshot().auth_refusals,
+        [("no_authorization_header", others.len() as u64 + 1)].into()
+    );
 }
 
 #[tokio::test]
@@ -598,6 +768,18 @@ async fn callers_have_their_own_rate_limit_and_the_full_readiness_report() {
 
 // ------------------------------------------------------------------ metadata
 
+/// The metadata document at its well-known path followed by `own`.
+async fn metadata(url: &str, own: &str) -> Value {
+    client()
+        .get(format!("{url}/.well-known/oauth-protected-resource{own}"))
+        .send()
+        .await
+        .expect("metadata")
+        .json()
+        .await
+        .expect("json")
+}
+
 #[tokio::test]
 async fn the_metadata_document_is_at_both_paths_without_a_token() {
     let (url, _, issuer, _) = edge(&[("TN_MCP_OAUTH_SCOPES", "mcp:read")]).await;
@@ -649,15 +831,7 @@ async fn the_metadata_document_is_at_both_paths_without_a_token() {
 #[tokio::test]
 async fn without_scopes_the_metadata_document_names_none() {
     let (url, _, _, _) = edge(&[]).await;
-    let document: Value = client()
-        .get(format!("{url}/.well-known/oauth-protected-resource"))
-        .send()
-        .await
-        .expect("metadata")
-        .json()
-        .await
-        .expect("json");
-    assert_eq!(document.get("scopes_supported"), None);
+    assert_eq!(metadata(&url, "").await.get("scopes_supported"), None);
 }
 
 // ------------------------------------------------------------------ keys

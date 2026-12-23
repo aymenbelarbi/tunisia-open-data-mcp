@@ -54,6 +54,7 @@ argument, a result row or a token.
 | `host`, `attempt`, `delay_ms`, `error` | the line `retrying portal request` | The portal's host, the attempt number, the wait and the transport error, which names the host and status and, for a 4xx, a redacted excerpt of the portal's reply |
 | `kind`, `recorded_on` | the line `INS would not serve its catalogue; answering from the recorded one` | The kind of failure and the date of the recorded catalogue |
 | `stage`, `detail`, `duration_us` | `debug` stage lines | A step of the call, its host (never a path or argument) and its time |
+| `request_id`, `reason` | the `debug` line `ending a subscription` | The id the client gave its `subscriptions/listen`, cut at 64 characters, and the server's own fixed reason |
 | `event`, `server`, `bind`, `auth`, `tokens`, `rps`, `endpoint`, `origins` | the `startup` event | Configuration the operator set |
 | `token`, `peer`, `status`, `reason` | the `request` event | The token label (in OAuth mode, a hash that stands for the caller), the peer address as the server sees it (a proxy's, behind one), the response status |
 | `refused_from_peer_this_minute`, `lines_left_out` | `auth_refused`, `origin_refused` | Counts of refusals and of lines not written |

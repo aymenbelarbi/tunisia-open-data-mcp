@@ -1353,15 +1353,14 @@ async fn post_with_header(url: &str, authorization: &str) -> reqwest::Response {
 #[tokio::test]
 async fn a_malformed_authorization_header_is_a_bad_request() {
     // The unit tests in `auth.rs` prove the parser; this proves the route uses it. OAuth 2.1
-    // section 5.3 gives a header that is not one bearer credential `400` and
-    // `invalid_request` (#544).
+    // section 5.3 gives a `Bearer` header that is not one token `400` and `invalid_request`
+    // (#544). A header of another scheme is below.
     let (url, metrics) = start(config(&[])).await;
     let cases = [
-        ("no scheme", TOKEN.to_owned()),
         ("scheme only", "Bearer".to_owned()),
         ("scheme and a space", "Bearer ".to_owned()),
-        ("wrong scheme", format!("Basic {TOKEN}")),
-        ("empty value", String::new()),
+        ("scheme and a colon", format!("Bearer: {TOKEN}")),
+        ("not a token's characters", format!("Bearer \"{TOKEN}\"")),
         ("two tokens", format!("Bearer {TOKEN} {TOKEN}")),
         ("two credentials", format!("Bearer {TOKEN}, Bearer {TOKEN}")),
     ];
@@ -1405,6 +1404,47 @@ async fn a_malformed_authorization_header_is_a_bad_request() {
         Some(&malformed)
     );
     assert_eq!(snapshot.auth_refusals.get("token_rejected"), Some(&1));
+}
+
+/// #547, OAuth 2.1 section 5.3: a client that used another authentication method has sent no
+/// bearer credential, so the challenge carries no error code.
+#[tokio::test]
+async fn a_header_of_another_scheme_is_answered_like_no_header() {
+    let challenge = |response: &reqwest::Response| {
+        response
+            .headers()
+            .get("www-authenticate")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned)
+    };
+    let (url, metrics) = start(config(&[])).await;
+    let missing = post(&url, None).await;
+    assert_eq!(missing.status(), 401);
+    let expected = challenge(&missing);
+    assert_eq!(expected.as_deref(), Some(r#"Bearer realm="mcp""#));
+    let body = missing.text().await.expect("body");
+    let others = [
+        format!("Basic {TOKEN}"),
+        format!("BASIC {TOKEN}"),
+        format!("Digest username=\"{TOKEN}\", realm=\"mcp\""),
+        format!("BearerToken {TOKEN}"),
+        // Without a scheme before it, the token is where the scheme would be.
+        TOKEN.to_owned(),
+        String::new(),
+    ];
+    for header in &others {
+        let response = post_with_header(&url, header).await;
+        assert_eq!(response.status(), 401, "{header:?}");
+        assert_eq!(challenge(&response), expected, "{header:?}");
+        assert_eq!(response.text().await.expect("body"), body, "{header:?}");
+    }
+    let snapshot = metrics.snapshot();
+    let refused = others.len() as u64 + 1;
+    assert_eq!(snapshot.auth_failures, refused);
+    assert_eq!(
+        snapshot.auth_refusals.get("no_authorization_header"),
+        Some(&refused)
+    );
 }
 
 #[tokio::test]

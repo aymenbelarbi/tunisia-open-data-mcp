@@ -208,14 +208,16 @@ pub(crate) struct Claims {
 }
 
 impl Claims {
-    /// Check who issued the token, for whom, and when.
+    /// Check who issued the token, for whom, and when. `resource` is in its canonical form,
+    /// and each audience is brought to it; the issuer is compared as it is.
     pub(crate) fn check(&self, issuer: &str, resource: &str, now: f64) -> Result<(), TokenProblem> {
         if self.iss != issuer {
             return Err(TokenProblem::WrongIssuer);
         }
+        let is_us = |audience: &String| super::canonical_uri(audience) == resource;
         let for_us = match &self.aud {
-            Some(OneOrMany::One(audience)) => audience == resource,
-            Some(OneOrMany::Many(audiences)) => audiences.iter().any(|a| a == resource),
+            Some(OneOrMany::One(audience)) => is_us(audience),
+            Some(OneOrMany::Many(audiences)) => audiences.iter().any(is_us),
             None => false,
         };
         if !for_us {
@@ -684,14 +686,19 @@ mod tests {
     }
 
     #[test]
-    fn issuer_and_audience_are_compared_exactly() {
+    fn the_issuer_is_compared_exactly_and_the_audience_in_its_canonical_form() {
         let check = |body: Value| claims(body).check("https://i", "https://r/mcp", 0.0);
         let ok = json!({"iss": "https://i", "aud": "https://r/mcp", "exp": 1});
         assert_eq!(check(ok.clone()), Ok(()));
+        for audience in ["https://r/mcp/", "HTTPS://R/mcp"] {
+            let body = json!({"iss": "https://i", "aud": audience, "exp": 1});
+            assert_eq!(check(body), Ok(()), "{audience}");
+        }
         for (member, value, problem) in [
             ("iss", json!("https://i/"), TokenProblem::WrongIssuer),
             ("aud", json!("https://r"), TokenProblem::WrongAudience),
-            ("aud", json!("https://r/mcp/"), TokenProblem::WrongAudience),
+            ("iss", json!("HTTPS://i"), TokenProblem::WrongIssuer),
+            ("aud", json!("https://r/MCP"), TokenProblem::WrongAudience),
             ("aud", json!([]), TokenProblem::WrongAudience),
             ("aud", Value::Null, TokenProblem::WrongAudience),
         ] {

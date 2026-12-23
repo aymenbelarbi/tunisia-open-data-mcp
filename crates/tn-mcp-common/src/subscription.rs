@@ -11,8 +11,13 @@ use rmcp::model::{
 };
 use rmcp::service::SubscriptionContext;
 
+use crate::instrument::clipped;
+
 /// Why the subscription ends, as the client is told.
 pub const NOTHING_TO_SEND: &str = "The server has no notifications to send on this subscription.";
+
+/// How much of a request's id the log quotes: the client chose it.
+const ID_CHARS: usize = 64;
 
 /// Tell the client that the server is ending `subscription`, on the subscription's own
 /// stream and before its final result.
@@ -20,8 +25,19 @@ pub const NOTHING_TO_SEND: &str = "The server has no notifications to send on th
 /// The notification carries the subscription's id in `_meta` as well as in `requestId`,
 /// because the revision asks that of every message on the stream. A send that fails means
 /// the client is gone, so there is nobody to tell and nothing to report.
+///
+/// Nothing is sent when the client has already cancelled the request (#547): the revision
+/// allows no further message for it. The SDK then drops the final result as well.
 pub async fn announce_end(subscription: &SubscriptionContext) {
     let request = subscription.request_context();
+    if request.ct.is_cancelled() {
+        return;
+    }
+    tracing::debug!(
+        request_id = clipped(&request.id.to_string(), ID_CHARS),
+        reason = NOTHING_TO_SEND,
+        "ending a subscription"
+    );
     let mut params =
         CancelledNotificationParam::new(Some(request.id.clone()), Some(NOTHING_TO_SEND.to_owned()));
     let mut meta = NotificationMetaObject::new();

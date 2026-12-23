@@ -357,7 +357,7 @@ pub(crate) struct Wire {
 }
 
 impl Wire {
-    fn to<S>(server: S) -> Self
+    pub(crate) fn to<S>(server: S) -> Self
     where
         S: ServerHandler + Send + 'static,
     {

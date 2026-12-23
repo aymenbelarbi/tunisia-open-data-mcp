@@ -105,14 +105,14 @@ nothing.
 
 | `reason` | Status | Mode | What it means |
 |---|---|---|---|
-| `no_authorization_header` | `401` | both | No credential was sent |
-| `not_a_bearer_token` | `400` | both | The header is not `Bearer` and one token, or it was sent twice |
+| `no_authorization_header` | `401` | both | No `Authorization` header was sent, or one of another scheme than `Bearer` |
+| `not_a_bearer_token` | `400` | both | A `Bearer` header without exactly one well-formed token, or an `Authorization` header sent twice |
 | `token_rejected` | `401` | static tokens | The token is not one the operator configured |
 | `token_expired`, `token_not_yet_valid` | `401` | OAuth | The time is outside the token's own, by more than a minute |
 | `token_wrong_issuer`, `token_wrong_audience` | `401` | OAuth | Another authorization server issued it, or it is for another service |
 | `token_bad_signature`, `token_unknown_key` | `401` | OAuth | The signature does not verify, or no key the issuer publishes fits the token |
 | `token_malformed` | `401` | OAuth | It is not a signed JWT this server can read, or it has no expiry |
-| `insufficient_scope` | `403` | OAuth | The token is valid and does not hold a required scope |
+| `insufficient_scope` | `403` | OAuth | The token is valid and does not hold a required scope or one that implies it |
 
 ### Stages of a call
 

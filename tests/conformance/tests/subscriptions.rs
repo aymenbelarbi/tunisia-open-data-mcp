@@ -17,10 +17,10 @@ mod common;
 
 use std::time::Duration;
 
-use common::{every_program, every_program_on_the_wire};
-use rmcp::ServiceError;
+use common::{Wire, every_program, every_program_on_the_wire};
 use rmcp::model::{ErrorCode, ProtocolVersion, SubscriptionFilter};
-use rmcp::service::SubscriptionEnd;
+use rmcp::service::{SubscriptionContext, SubscriptionEnd};
+use rmcp::{ServerHandler, ServiceError};
 use serde_json::json;
 
 /// Everything a client can ask to hear about.
@@ -107,6 +107,48 @@ async fn the_server_acknowledges_then_cancels_then_answers() {
         // Nothing more was written: the next message answers the next request.
         let next = wire.request(&version, "tools/list", json!({})).await;
         assert_eq!(wire.next().await["id"], next, "{name}");
+    }
+}
+
+/// A server that ends a subscription as the programs do, but only once the client has
+/// cancelled it.
+struct EndsLate;
+
+impl ServerHandler for EndsLate {
+    fn accepted_subscription_filter(&self, _: &SubscriptionFilter) -> Option<SubscriptionFilter> {
+        Some(SubscriptionFilter::default())
+    }
+
+    async fn listen(&self, context: SubscriptionContext) -> Result<(), rmcp::ErrorData> {
+        context.cancelled().await;
+        tn_mcp_common::announce_end(&context).await;
+        Ok(())
+    }
+}
+
+/// #547: a server "MUST NOT send any further messages" for a request the client cancelled:
+/// neither its own cancellation nor the final result.
+#[tokio::test]
+async fn nothing_more_is_sent_on_a_subscription_the_client_cancelled() {
+    let version = ProtocolVersion::V_2026_07_28;
+    let mut wire = Wire::to(EndsLate);
+    let filter = json!({"notifications": {"toolsListChanged": true}});
+    let id = wire.request(&version, "subscriptions/listen", filter).await;
+    let acknowledged = wire.next().await;
+    assert_eq!(
+        acknowledged["method"],
+        "notifications/subscriptions/acknowledged"
+    );
+    wire.send(&json!({
+        "jsonrpc": "2.0", "method": "notifications/cancelled",
+        "params": {"requestId": id, "reason": "changed my mind"},
+    }))
+    .await;
+    // Whatever the server still had to say would come before the answers to these.
+    for _ in 0..3 {
+        let next = wire.request(&version, "tools/list", json!({})).await;
+        let message = wire.next().await;
+        assert_eq!(message["id"], next, "{message}");
     }
 }
 

@@ -277,9 +277,10 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 | `TN_MCP_TOKEN_FILE` | unset | A file holding the tokens, one per line or comma-separated, read at start and again whenever it changes. Keeps them out of the environment, where `docker inspect` and `/proc/<pid>/environ` show them. Setting this and `TN_MCP_TOKEN` is refused. See [Token rotation](#token-rotation-and-compromise) and [The token file is checked](#the-token-file-is-checked) |
 | `TN_MCP_READYZ_DETAIL` | unset | `1`, `true` or `yes` shows the full `/readyz` report to callers without a token; any other value does not. See [Endpoints](#endpoints) |
 | `TN_MCP_OAUTH_ISSUER` | unset | Turns on [OAuth mode](#oauth-mode): the issuer identifier of the authorization server whose access tokens are accepted. Needs the next one. Refused beside `TN_MCP_TOKEN` or `TN_MCP_TOKEN_FILE` |
-| `TN_MCP_OAUTH_RESOURCE` | required in OAuth mode | This server's own canonical URI, such as `https://tn-mcp.example.org/mcp`: the audience a token must be issued for |
+| `TN_MCP_OAUTH_RESOURCE` | required in OAuth mode | This server's own canonical URI, such as `https://tn-mcp.example.org/mcp`: the audience a token must be issued for. The scheme and host are put in lower case and a trailing slash is dropped |
 | `TN_MCP_OAUTH_JWKS_URL` | found from the issuer's metadata | Where the issuer's public keys are |
-| `TN_MCP_OAUTH_SCOPES` | none | Scopes, separated by spaces, that every request to `/mcp` must hold |
+| `TN_MCP_OAUTH_SCOPES` | none | Scopes, separated by spaces, that every request to `/mcp` must hold. `offline_access` is refused |
+| `TN_MCP_OAUTH_SCOPE_IMPLIES` | none | Pairs `broader>narrower`, separated by spaces, such as `mcp:admin>mcp:read`: a token with the first scope is taken to hold the second. At most 64. See [Scopes that imply others](#scopes-that-imply-others) |
 | `TN_MCP_AUTH` | `bearer` | The only value; static tokens and OAuth access tokens are both bearer tokens. `public` (removed) and anything else refuse to start |
 | `TN_MCP_PUBLIC_ACK` | unset | Removed with public mode. Setting it refuses to start, with a message that says why |
 | `TN_MCP_BIND` | `127.0.0.1:8080` | Loopback until you say otherwise |
@@ -602,6 +603,11 @@ to start, naming the settings, when:
 - a static token is configured too;
 - the issuer, the resource or the key address is not an `https` URL (`http` is allowed for a
   loopback host only), holds a user name or a fragment, or, for the issuer, a query;
+- the path of the resource ends in more than one slash;
+- `TN_MCP_OAUTH_SCOPES` holds `offline_access`, in any letter case: a server asks for the scopes of its operations,
+  and the client decides whether to ask for a refresh token;
+- `TN_MCP_OAUTH_SCOPE_IMPLIES` holds more than 64 pairs, a pair that is not two scopes with one
+  `>` between them, or one that names the same scope twice;
 - the issuer's keys cannot be fetched, or none of them can check a token.
 
 #### What the authorization server must issue
@@ -609,11 +615,15 @@ to start, naming the settings, when:
 - A signed JWT access token. The algorithms accepted are `RS256`, `RS384`, `RS512`, `PS256`,
   `PS384`, `PS512`, `ES256`, `ES384` and `EdDSA` with Ed25519. An RSA key has at least 2048 bits.
 - `iss` equal to `TN_MCP_OAUTH_ISSUER`, character for character.
-- `aud` equal to `TN_MCP_OAUTH_RESOURCE`, or a list that holds it. A client asks for it with the
-  `resource` parameter of RFC 8707. Many authorization servers need the resource registered first.
+- `aud` equal to `TN_MCP_OAUTH_RESOURCE`, or a list that holds it. Both are compared in one
+  canonical form: scheme and host in lower case, without the slash the path ends in. The port, the
+  rest of the path and its case must match exactly. The metadata document publishes that form:
+  `https://TN-MCP.example.org/mcp/` is published as `https://tn-mcp.example.org/mcp`. A client
+  asks for it with the `resource` parameter of RFC 8707. Many authorization servers need the
+  resource registered first.
 - `exp`, always. `nbf` and `iat` are checked when present. The clocks may differ by 60 seconds.
-- The scopes of `TN_MCP_OAUTH_SCOPES`, if set, in `scope` (separated by spaces) or `scp` (a list
-  or a string).
+- The scopes of `TN_MCP_OAUTH_SCOPES`, if set, or scopes that imply them, in `scope` (separated by
+  spaces) or `scp` (a list or a string).
 - At most 8 KiB for the whole token.
 - Any `typ` header: it is not checked, because many authorization servers do not write
   `at+jwt`. The audience is what keeps out a token made for another server.
@@ -627,6 +637,20 @@ work. A token it withdraws is accepted here until it expires, so give tokens a s
 Not supported: opaque tokens and token introspection, tokens bound to a client's key (DPoP or
 mutual TLS), and more than one issuer.
 
+#### Scopes that imply others
+
+By default a token must hold each required scope by its own name. If your authorization server
+has a broader scope that includes a narrower one, say so:
+
+```sh
+export TN_MCP_OAUTH_SCOPES=mcp:read
+export TN_MCP_OAUTH_SCOPE_IMPLIES="mcp:admin>mcp:write mcp:write>mcp:read"
+```
+
+A token with only `mcp:admin` is then enough: a pair also counts through other pairs. Quote the
+value, because `>` redirects output in a shell. A scope whose own name holds `>` cannot be in a
+pair. The challenge and the metadata document name the required scopes only.
+
 #### How a request is answered
 
 A client sends `Authorization: Bearer <access token>`. A token in the query string is not read.
@@ -635,10 +659,10 @@ document that names the authorization server, and with `scope` when scopes are r
 
 | The request | Status | `error` in the challenge |
 |---|---|---|
-| No `Authorization` header | `401` | none |
-| A header that is not `Bearer` and one token, or that is sent twice | `400` | `invalid_request` |
+| No `Authorization` header, or one of another scheme, such as `Basic` | `401` | none |
+| A `Bearer` header without exactly one well-formed token, or an `Authorization` header sent twice | `400` | `invalid_request` |
 | A token that is expired, not yet valid, from another issuer, for another audience, badly signed, signed with an unknown key, or malformed | `401` | `invalid_token`, with an `error_description` that names which |
-| A valid token without a required scope | `403` | `insufficient_scope` |
+| A valid token without a required scope or one that implies it | `403` | `insufficient_scope` |
 
 The default mode answers the first three the same way, with `realm="mcp"` in place of
 `resource_metadata` and with no description.

@@ -775,11 +775,14 @@ A token is accepted only when all of these hold. The tests are in
   needs, so a public key can never be used as a shared secret.
 - Its signature verifies with a key the issuer publishes. A token that names a key is checked with
   that key only.
-- Its issuer is the configured one, and its audience holds this server's own URI. A token issued
-  for another service is refused, which keeps a client or another service from passing one on.
+- Its issuer is the configured one, character for character, and its audience holds this server's
+  own URI. The case of the scheme and host and a trailing slash make no difference to the audience;
+  another port or path does. A token issued for another service is refused, which keeps a client or
+  another service from passing one on.
 - It has not expired and is not from the future, within 60 seconds.
-- It holds every scope the operator requires. Without that setting any token of the issuer for
-  this server is enough.
+- It holds every scope the operator requires, or a scope the operator said implies it
+  (`TN_MCP_OAUTH_SCOPE_IMPLIES`). Without required scopes any token of the issuer for this server
+  is enough.
 
 A refusal names the class of what is wrong and never a value from the token. The keys in a token's
 own header (`jwk`, `jku`, `x5u`) are ignored.

@@ -472,7 +472,7 @@ fn described(result: &Result<CallToolResponse, ErrorData>) -> (String, String) {
 }
 
 /// `text`, cut to `limit` characters with an ellipsis if it was longer.
-fn clipped(text: &str, limit: usize) -> String {
+pub(crate) fn clipped(text: &str, limit: usize) -> String {
     match text.char_indices().nth(limit) {
         Some((cut, _)) => format!("{}…", text.get(..cut).unwrap_or(text)),
         None => text.to_owned(),

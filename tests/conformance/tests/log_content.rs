@@ -12,6 +12,8 @@
     clippy::indexing_slicing
 )]
 
+mod common;
+
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -54,8 +56,13 @@ async fn call(
         .await
 }
 
-/// Everything logged while `run` runs, as JSON lines, at every level.
+/// Everything logged while `run` runs, as JSON lines, at `info` and above.
 async fn logged<F: std::future::Future>(run: F) -> (F::Output, String) {
+    logged_at(tracing::Level::INFO, run).await
+}
+
+/// Everything logged while `run` runs, as JSON lines, at `level` and above.
+async fn logged_at<F: std::future::Future>(level: tracing::Level, run: F) -> (F::Output, String) {
     #[derive(Clone, Default)]
     struct Sink(Arc<std::sync::Mutex<Vec<u8>>>);
     impl std::io::Write for Sink {
@@ -75,6 +82,7 @@ async fn logged<F: std::future::Future>(run: F) -> (F::Output, String) {
     let subscriber = tracing_subscriber::fmt()
         .json()
         .with_span_list(true)
+        .with_max_level(level)
         .with_writer(move || writer.clone())
         .finish();
     // See `instrumentation.rs::logged` for why a second dispatcher is kept alive.
@@ -232,6 +240,55 @@ async fn every_field_a_call_logs_is_named_on_the_data_handling_page() {
         assert!(
             table.contains(&format!("`{name}`")),
             "a call logs the field `{name}`, which {PAGE} does not list"
+        );
+    }
+}
+
+/// #547: "Both parties SHOULD log cancellation reasons for debugging."
+#[tokio::test]
+async fn the_end_of_a_subscription_is_logged_with_its_request_and_reason() {
+    let long = "i".repeat(5_000);
+    let ((), log) = logged_at(tracing::Level::DEBUG, async {
+        let version = rmcp::model::ProtocolVersion::V_2026_07_28;
+        let (_, mut wire) = common::every_program_on_the_wire().await.remove(0);
+        for id in ["sub-1", &long] {
+            wire.send(&serde_json::json!({
+                "jsonrpc": "2.0", "id": id, "method": "subscriptions/listen",
+                "params": {"notifications": {}, "_meta": {
+                    "io.modelcontextprotocol/protocolVersion": version.as_str(),
+                    "io.modelcontextprotocol/clientCapabilities": {},
+                    "io.modelcontextprotocol/clientInfo": {"name": "wire", "version": "0"},
+                }},
+            }))
+            .await;
+            // The acknowledgment, the cancellation and the final result.
+            for _ in 0..3 {
+                wire.next().await;
+            }
+        }
+    })
+    .await;
+    let lines: Vec<_> = events(&log)
+        .into_iter()
+        .filter(|event| event.pointer("/fields/message") == Some(&"ending a subscription".into()))
+        .collect();
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert_eq!(lines[0]["level"], "DEBUG");
+    assert_eq!(lines[0]["fields"]["request_id"], "sub-1");
+    assert_eq!(lines[0]["fields"]["reason"], tn_mcp_common::NOTHING_TO_SEND);
+    // The client chose the id, so it is cut.
+    let shown = lines[1]["fields"]["request_id"].as_str().expect("text");
+    assert!(shown.chars().count() <= 65, "{shown}");
+
+    let page = std::fs::read_to_string(root().join(PAGE)).unwrap_or_else(|e| panic!("{PAGE}: {e}"));
+    let row = page
+        .lines()
+        .find(|line| line.contains("`ending a subscription`"))
+        .unwrap_or_else(|| panic!("{PAGE} does not describe the line"));
+    for name in lines[0]["fields"].as_object().expect("fields").keys() {
+        assert!(
+            name == "message" || row.contains(&format!("`{name}`")),
+            "{PAGE} does not name `{name}` in: {row}"
         );
     }
 }

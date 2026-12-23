@@ -17,8 +17,8 @@
 //! constant time. The other mode, [`crate::oauth`], is chosen by its own settings and
 //! accepts access tokens an external authorization server issued for this server. The two
 //! are never on together, and neither issues a token: a token-issuing endpoint nobody
-//! needs would add attack surface, not remove it. Both read the `Authorization` header with
-//! [`bearer_token`] and name a refusal with [`AuthFailure`].
+//! needs would add attack surface, not remove it. Both read the `Authorization` header by the
+//! same rules and name a refusal with [`AuthFailure`].
 //!
 //! # There is no mode without a token
 //!
@@ -81,9 +81,9 @@ impl std::fmt::Debug for Authenticator {
 /// Why a request was refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AuthFailure {
-    /// No `Authorization` header.
+    /// No `Authorization` header, or one of another scheme than `Bearer`.
     Missing,
-    /// Present, but not `Bearer` and one token, or sent more than once.
+    /// `Bearer` without one well-formed token, or a header sent more than once.
     Malformed,
     /// Well-formed and wrong.
     Rejected,
@@ -96,8 +96,8 @@ pub enum AuthFailure {
 impl AuthFailure {
     /// The status this failure deserves.
     ///
-    /// OAuth 2.1 section 5.3 and RFC 6750 section 3.1: `400` for a header that is not a
-    /// bearer credential, `403` for a valid token that is not enough, `401` for the rest.
+    /// OAuth 2.1 section 5.3 and RFC 6750 section 3.1: `400` for a malformed bearer
+    /// credential, `403` for a valid token that is not enough, `401` for the rest.
     #[must_use]
     pub const fn status(self) -> u16 {
         match self {
@@ -107,8 +107,8 @@ impl AuthFailure {
         }
     }
 
-    /// The `error` parameter of the challenge. A request with no credential gets none
-    /// (RFC 6750 section 3.1): it did nothing wrong yet.
+    /// The `error` parameter of the challenge. A request with no credential, or with one of a
+    /// method not supported here, gets none (OAuth 2.1 section 5.3): it did nothing wrong yet.
     #[must_use]
     pub const fn error_code(self) -> Option<&'static str> {
         match self {
@@ -137,18 +137,40 @@ impl AuthFailure {
 /// # Errors
 ///
 /// [`AuthFailure::Missing`] when there is none, [`AuthFailure::Malformed`] when there is
-/// more than one or it is not text: two values are two claims, and the edge does not choose.
+/// more than one: two values are two claims, and the edge does not choose. A value that is not
+/// text is malformed after `Bearer`, and missing after another scheme.
 pub fn authorization(headers: &HeaderMap) -> Result<&str, AuthFailure> {
     let mut values = headers.get_all(AUTHORIZATION).iter();
     let first = values.next().ok_or(AuthFailure::Missing)?;
     if values.next().is_some() {
         return Err(AuthFailure::Malformed);
     }
-    first.to_str().map_err(|_| AuthFailure::Malformed)
+    first.to_str().map_err(|_| {
+        if is_bearer(first.as_bytes()) {
+            AuthFailure::Malformed
+        } else {
+            AuthFailure::Missing
+        }
+    })
+}
+
+/// Whether an `Authorization` value is of the `Bearer` scheme. The scheme ends at the first
+/// character RFC 9110 does not allow in one, so `Bearer:` is a malformed `Bearer` and not
+/// another scheme.
+fn is_bearer(value: &[u8]) -> bool {
+    value
+        .split(|b| !(b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(b)))
+        .next()
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case(b"bearer"))
 }
 
 /// What follows `Bearer` in an `Authorization` value, not yet known to be one token.
 fn bearer_value(header: &str) -> Result<&str, AuthFailure> {
+    // OAuth 2.1 section 5.3: a client that used another method is told where to get a
+    // credential, as one that sent none.
+    if !is_bearer(header.as_bytes()) {
+        return Err(AuthFailure::Missing);
+    }
     // `Bearer` is case-insensitive per RFC 7235; the token is not.
     let (scheme, presented) = header.split_once(' ').ok_or(AuthFailure::Malformed)?;
     let presented = presented.trim();
@@ -158,16 +180,21 @@ fn bearer_value(header: &str) -> Result<&str, AuthFailure> {
     Ok(presented)
 }
 
-/// Whether a value is one token: no space, and no comma, which would join two.
+/// Whether a value is one token as RFC 6750 section 2.1 writes it (`b64token`).
 fn is_one_token(value: &str) -> bool {
-    value.bytes().all(|b| b.is_ascii_graphic() && b != b',')
+    let body = value.trim_end_matches('=');
+    !body.is_empty()
+        && body
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-._~+/".contains(&b))
 }
 
 /// The token in an `Authorization` value.
 ///
 /// # Errors
 ///
-/// [`AuthFailure::Malformed`] when it is not `Bearer` and one token.
+/// [`AuthFailure::Missing`] when the scheme is not `Bearer`, [`AuthFailure::Malformed`] when
+/// what follows it is not one token.
 pub fn bearer_token(header: &str) -> Result<&str, AuthFailure> {
     bearer_value(header).and_then(|value| {
         is_one_token(value)
@@ -389,6 +416,7 @@ mod tests {
             assert_eq!(bearer_token(&header), Err(AuthFailure::Malformed));
         }
         assert_eq!(bearer_token(&format!("bearer  {A}")), Ok(A));
+        assert_eq!(bearer_token("Bearer aZ09-._~+/=="), Ok("aZ09-._~+/=="));
 
         let mut headers = HeaderMap::new();
         assert_eq!(authorization(&headers), Err(AuthFailure::Missing));
@@ -407,16 +435,48 @@ mod tests {
         );
     }
 
+    /// #547: another scheme is no bearer credential at all.
     #[test]
-    fn other_schemes_are_malformed_not_rejected() {
+    fn other_schemes_are_missing_not_malformed() {
         let authenticator = auth();
         for header in [
             format!("Basic {A}"),
             format!("token {A}"),
+            format!("Bearers {A}"),
             A.to_owned(),
+            String::new(),
+        ] {
+            assert_eq!(
+                authenticator.check(Some(&header)),
+                Err(AuthFailure::Missing),
+                "{header:?}"
+            );
+            assert_eq!(bearer_token(&header), Err(AuthFailure::Missing));
+        }
+        // Text or not, the scheme decides.
+        for (bytes, failure) in [
+            (&b"Basic \xff"[..], AuthFailure::Missing),
+            (&b"bearer \xff"[..], AuthFailure::Malformed),
+        ] {
+            let mut headers = HeaderMap::new();
+            headers.insert(AUTHORIZATION, http::HeaderValue::from_bytes(bytes).unwrap());
+            assert_eq!(authorization(&headers), Err(failure));
+        }
+    }
+
+    #[test]
+    fn a_bearer_header_without_a_well_formed_token_is_malformed() {
+        let authenticator = auth();
+        for header in [
             "Bearer".to_owned(),
             "Bearer ".to_owned(),
             "Bearer    ".to_owned(),
+            format!("Bearer:{A}"),
+            format!("Bearer: {A}"),
+            format!("Bearer\t{A}"),
+            format!("Bearer \"{A}\""),
+            format!("Bearer ={A}"),
+            "Bearer ==".to_owned(),
         ] {
             assert_eq!(
                 authenticator.check(Some(&header)),
