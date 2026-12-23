@@ -26,7 +26,7 @@ use std::collections::HashMap;
 use std::convert::Infallible;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Context, Poll};
 use std::time::Duration;
@@ -50,7 +50,10 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
-use crate::events::{INITIALIZE_EVENT, belongs_to_a_request};
+use crate::events::{
+    INITIALIZE_EVENT, STANDALONE_START, belongs_to_a_request, is_standalone_event,
+    name_first_event, standalone_event,
+};
 use crate::session_pings::{Pinger, Pings};
 
 /// The longest a request without an answer keeps its session. A tool call ends within ten
@@ -97,6 +100,8 @@ pub(crate) struct Attached {
     listener: Listener,
     /// Whether it is a stream of its own, not the rest of a call's answer.
     standalone: bool,
+    /// The id for its first event, if that would have the SDK's `0`.
+    first_event: Option<String>,
     pinger: Option<Pinger>,
 }
 
@@ -139,10 +144,11 @@ impl Asking {
         lock(&self.stream).take()
     }
 
-    fn attach(&self, activity: &Arc<Activity>, standalone: bool) {
+    fn attach(&self, activity: &Arc<Activity>, standalone: bool, first_event: Option<String>) {
         *lock(&self.stream) = Some(Attached {
             listener: Listener::new(activity),
             standalone,
+            first_event,
             pinger: standalone.then(|| Pinger::new(&activity.pings)).flatten(),
         });
     }
@@ -154,6 +160,8 @@ struct Activity {
     last: Mutex<Instant>,
     unanswered: Mutex<HashMap<RequestId, Instant>>,
     listeners: AtomicUsize,
+    /// How many standalone streams were opened, not counting those taken up again.
+    standalone_opened: AtomicU64,
     pings: Arc<Pings>,
 }
 
@@ -163,8 +171,14 @@ impl Activity {
             last: Mutex::new(Instant::now()),
             unanswered: Mutex::new(HashMap::new()),
             listeners: AtomicUsize::new(0),
+            standalone_opened: AtomicU64::new(0),
             pings,
         }
+    }
+
+    /// The id for the first event of a standalone stream that opens now.
+    fn next_standalone_event(&self) -> String {
+        standalone_event(self.standalone_opened.fetch_add(1, Ordering::AcqRel) + 1)
     }
 
     fn touch(&self) {
@@ -353,6 +367,15 @@ impl Sessions {
         Some(Arc::clone(&record.activity))
     }
 
+    /// [`Self::known`], for a request that was let in to the session: without it the session has
+    /// ended since, which is noted for the edge.
+    fn still_known(&self, id: &SessionId) -> Result<Arc<Activity>, SessionsError> {
+        self.known(id).ok_or_else(|| {
+            let _ = ASKING.try_with(|asking| asking.gone.store(true, Ordering::Release));
+            SessionsError::Gone
+        })
+    }
+
     /// `result`, noting for the edge when the session ended under the request.
     fn noting_gone<T>(result: Result<T, LocalSessionManagerError>) -> Result<T, SessionsError> {
         let result = result.map_err(SessionsError::from);
@@ -469,7 +492,10 @@ impl SessionManager for Sessions {
 
     async fn create_standalone_stream(&self, id: &SessionId) -> Result<EventStream, Self::Error> {
         let stream = Self::noting_gone(self.sdk.create_standalone_stream(id).await)?;
-        self.attach(id, true);
+        // A standalone stream the edge cannot wrap is not sent: it may hold a late response.
+        let activity = self.still_known(id)?;
+        let first_event = Some(activity.next_standalone_event());
+        let _ = ASKING.try_with(|asking| asking.attach(&activity, true, first_event));
         Ok(Box::pin(stream))
     }
 
@@ -481,21 +507,24 @@ impl SessionManager for Sessions {
         if last_event_id == INITIALIZE_EVENT {
             return Err(SessionsError::Delivered);
         }
+        // One the edge never gave goes on as it is. The SDK cannot read it, and answers with an
+        // empty stream that ends at once.
+        let opened = self
+            .still_known(id)?
+            .standalone_opened
+            .load(Ordering::Acquire);
+        let last_event_id = if is_standalone_event(&last_event_id, opened) {
+            STANDALONE_START.to_owned()
+        } else {
+            last_event_id
+        };
         // The SDK's event ids are `<index>` on the standalone stream and `<index>/<request>`
         // on the stream of a call.
         let standalone = !last_event_id.contains('/');
         let stream = Self::noting_gone(self.sdk.resume(id, last_event_id).await)?;
-        self.attach(id, standalone);
+        let activity = self.still_known(id)?;
+        let _ = ASKING.try_with(|asking| asking.attach(&activity, standalone, None));
         Ok(Box::pin(stream))
-    }
-}
-
-impl Sessions {
-    /// Tell the edge that its request was given a stream of session `id`.
-    fn attach(&self, id: &SessionId, standalone: bool) {
-        if let Some(activity) = self.known(id) {
-            let _ = ASKING.try_with(|asking| asking.attach(&activity, standalone));
-        }
     }
 }
 
@@ -578,6 +607,7 @@ pub(crate) struct StreamBody {
     stopping: Option<Pin<Box<dyn Future<Output = ()> + Send + Sync>>>,
     pinger: Option<Pinger>,
     standalone: bool,
+    first_event: Option<String>,
     /// How many events were left out.
     dropped: u64,
     _listener: Listener,
@@ -597,6 +627,7 @@ impl StreamBody {
                 .then(|| Box::pin(stopping.cancelled_owned()) as Pin<Box<_>>),
             pinger: attached.pinger,
             standalone: attached.standalone,
+            first_event: attached.first_event,
             dropped: 0,
             _listener: attached.listener,
         }
@@ -645,7 +676,14 @@ impl Body for StreamBody {
         {
             return pinger.poll(cx).map(|ping| Some(Ok(Frame::data(ping))));
         }
-        polled
+        match &this.first_event {
+            Some(id) => polled.map(|next| {
+                next.map(|frame| {
+                    frame.map(|frame| frame.map_data(|event| name_first_event(event, id)))
+                })
+            }),
+            None => polled,
+        }
     }
 
     fn is_end_stream(&self) -> bool {
@@ -731,6 +769,82 @@ mod tests {
         assert_eq!(asking.refused(), Some(Refused::Gone));
     }
 
+    /// A session past its handshake, whose SDK holds a response that nobody waits for.
+    async fn with_a_late_response(
+        sessions: &Sessions,
+        asking: &Arc<Asking>,
+    ) -> (SessionId, Tracked<SessionTransport>) {
+        let (id, mut transport) = asking.during(sessions.create_session()).await.expect("one");
+        let initialize = serde_json::json!({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {"protocolVersion": "2025-11-25", "capabilities": {},
+                       "clientInfo": {"name": "unit-test", "version": "0"}}
+        });
+        let initialize = serde_json::from_value(initialize).expect("a request");
+        let response = |id: u32| -> ServerJsonRpcMessage {
+            serde_json::from_value(serde_json::json!({"jsonrpc": "2.0", "id": id, "result": {}}))
+                .expect("a response")
+        };
+        let (answered, ()) = tokio::join!(sessions.initialize_session(&id, initialize), async {
+            transport.receive().await.expect("the request");
+            transport.send(response(1)).await.expect("sent");
+        });
+        answered.expect("initialized");
+        transport.send(response(99)).await.expect("sent");
+        (id, transport)
+    }
+
+    #[tokio::test]
+    async fn a_standalone_stream_opened_as_its_session_ends_is_refused_and_brings_nothing() {
+        for last in [None, Some("0"), Some("get-1")] {
+            let (sessions, _) = sessions(1);
+            let asking = Asking::new(Arc::from("alice"));
+            let (id, _transport) = with_a_late_response(&sessions, &asking).await;
+            // The SDK's own stream does hold the response.
+            let mut kept = asking
+                .during(sessions.create_standalone_stream(&id))
+                .await
+                .expect("a stream");
+            let first = std::future::poll_fn(|cx| kept.as_mut().poll_next(cx)).await;
+            assert!(
+                first.is_some_and(|event| matches!(
+                    event.message.as_deref(),
+                    Some(JsonRpcMessage::Response(_))
+                )),
+                "nothing was kept"
+            );
+            drop(kept);
+
+            let asking = Asking::new(Arc::from("alice"));
+            assert!(
+                asking
+                    .during(sessions.has_session(&id))
+                    .await
+                    .expect("asked")
+            );
+            let opening = async {
+                match last {
+                    None => sessions.create_standalone_stream(&id).await,
+                    Some(last) => sessions.resume(&id, last.to_owned()).await,
+                }
+            };
+            let mut opening = std::pin::pin!(asking.during(opening));
+            {
+                // Held, so that the session ends while the SDK is opening the stream.
+                let _held = sessions.sdk.sessions.write().await;
+                let waited = tokio::time::timeout(Duration::from_millis(20), &mut opening).await;
+                assert!(waited.is_err(), "the opening did not wait");
+                lock(&sessions.records).get_mut(&id).expect("one").ending = true;
+            }
+            assert!(
+                matches!(opening.await, Err(SessionsError::Gone)),
+                "{last:?}"
+            );
+            assert_eq!(asking.refused(), Some(Refused::Gone), "{last:?}");
+            assert!(asking.take_stream().is_none(), "{last:?}");
+        }
+    }
+
     /// The bytes of a stream given `events`, one frame each.
     async fn carried(standalone: bool, events: &[&'static str]) -> Bytes {
         let pings = Pings::new(
@@ -742,6 +856,7 @@ mod tests {
         let attached = Attached {
             listener: Listener::new(&Arc::new(Activity::new(pings))),
             standalone,
+            first_event: None,
             pinger: None,
         };
         let events: std::collections::VecDeque<Bytes> =

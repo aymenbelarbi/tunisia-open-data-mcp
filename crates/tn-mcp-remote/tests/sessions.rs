@@ -639,8 +639,78 @@ async fn the_streams_of_a_session_start_with_different_event_ids() {
         .await
         .expect("a stream");
     ids.push(assert_primed(&read_until(&mut listening, "\n\n").await));
+    drop(listening);
+    // A second one, and a third while the second is open.
+    let mut open = Vec::new();
+    for _ in 0..2 {
+        let mut again = request(reqwest::Method::GET, &server.url, TOKEN)
+            .header(SESSION, &session)
+            .send()
+            .await
+            .expect("a stream");
+        ids.push(assert_primed(&read_until(&mut again, "\n\n").await));
+        open.push(again);
+    }
     let different: std::collections::BTreeSet<_> = ids.iter().collect();
     assert_eq!(different.len(), ids.len(), "{ids:?}");
+}
+
+#[tokio::test]
+async fn resuming_with_the_first_id_of_a_standalone_stream_is_resuming_from_its_start() {
+    let server = start(config(&[])).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut firsts = Vec::new();
+    for _ in 0..2 {
+        let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+        firsts.push(assert_primed(
+            &read_until(&mut stream.response, "\n\n").await,
+        ));
+    }
+    assert_eq!(firsts, ["get-1", "get-2"]);
+    // Kept for whoever takes the standalone stream up again.
+    text(post(&server.url, TOKEN, &session, &call(2, "announce"))).await;
+    let mut brought = Vec::new();
+    for last in ["0", "get-1", "get-2"] {
+        // Until the server has seen the stream before this one close.
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let mut resumed = Listening::open(&server, TOKEN, &session, Some(last)).await;
+        brought.push(read_until(&mut resumed.response, "list_changed\"}").await);
+    }
+    assert!(
+        brought.iter().all(|text| *text == brought[0]),
+        "{brought:?}"
+    );
+}
+
+#[tokio::test]
+async fn resuming_with_a_standalone_id_that_was_never_given_brings_an_empty_stream() {
+    let server = start(config(&[])).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    read_until(&mut stream.response, "id: get-1\n").await;
+    drop(stream);
+    // Another session's count is its own.
+    let other = open(&server.url, TOKEN).await;
+    for (session, last) in [
+        (&session, "get-2"),
+        (&session, "get-0"),
+        (&session, "get-01"),
+        (&session, "get-+1"),
+        (&session, "get-"),
+        (&session, "get-1/0"),
+        (&session, "get-99999999999999999999999"),
+        (&other, "get-1"),
+    ] {
+        // Something is kept that must not come.
+        text(post(&server.url, TOKEN, session, &call(2, "announce"))).await;
+        let resumed = request(reqwest::Method::GET, &server.url, TOKEN)
+            .header(SESSION, session)
+            .header("Last-Event-ID", last);
+        let resumed = tokio::time::timeout(PATIENCE, text(resumed))
+            .await
+            .unwrap_or_else(|_| panic!("the stream after `{last}` stays open"));
+        assert_eq!(resumed, "", "{last}");
+    }
 }
 
 #[tokio::test]

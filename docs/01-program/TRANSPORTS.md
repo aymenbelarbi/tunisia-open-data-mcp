@@ -76,8 +76,9 @@ internet. The edge adds the following.
 - A refusal of every request whose `MCP-Protocol-Version` header names a revision the server
   does not serve, `initialize` included: `400`, with `-32020` when the body names another
   revision and otherwise `-32022` with the supported revisions.
-- For sessions: an event id of its own for the first event of the `initialize` stream, and a
-  standalone stream that carries nothing of a call. The library does neither.
+- For sessions: an event id of its own for the first event of the `initialize` stream and of each
+  standalone stream, and a standalone stream that carries nothing of a call. The library does
+  neither.
 
 The defaults make the unconfigured outcome the safe one: loopback, and a refusal to start
 with no token.

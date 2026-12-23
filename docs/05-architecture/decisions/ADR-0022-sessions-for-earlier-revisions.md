@@ -77,13 +77,16 @@ listed five statements that a server without sessions cannot meet for those clie
 8. **Nothing in front of the protocol changes.** `Origin`, the credential, the rate limit, the
    `Host` check, the limit on calls in flight and the time limits apply to a request in a
    session as to any other.
-9. **An event id belongs to one stream.** The SDK gives the first event of the `initialize`
-   stream the id that starts the standalone stream (the one a `GET` opens), so the edge gives it
-   the id `initialize`. A `GET` that names it gets an empty stream, because the answer to
-   `initialize` has no sequel.
+9. **An event id is unique in its session.** The SDK starts the `initialize` stream and every
+   standalone stream (the one a `GET` opens) with the id `0`. The edge gives the first the id
+   `initialize`, and the others `get-1`, `get-2` and so on, counted in the session. A `GET` that
+   names `initialize` gets an empty stream, because the answer to `initialize` has no sequel. One
+   that names `get-<n>` gets what the session has kept for the standalone stream, from the start,
+   as one that names `0` does. A `get-<n>` the session never gave gets an empty stream.
 10. **The standalone stream carries nothing that belongs to a request.** When a cancellation
     crosses the end of its call, the SDK puts the late response or progress there. The edge drops
-    both: the request was cancelled, and nothing is owed.
+    both: the request was cancelled, and nothing is owed. A `GET` whose session ends while its
+    stream is being opened gets the `404` of an ended session, and nothing the SDK had kept.
 11. **A version header is compared with the body before anything else is said about it.** If the
     two name different revisions the answer is `400` with `-32020`, whichever of them is served.
     If they agree, or the body names none, a revision that is not served gets `400` with `-32022`.
@@ -107,8 +110,8 @@ listed five statements that a server without sessions cannot meet for those clie
   session, and the call it had running, after four and a half minutes. So does one that does not
   answer pings at all, though it may still send requests. Its operator raises
   `TN_MCP_PING_MISSES` or sets it to `0`.
-- The edge changes bytes the SDK wrote: the id of one event, and which events leave on one
-  stream. It relies on the SDK writing one whole event at a time. The tests in
+- The edge changes bytes the SDK wrote: the id of the first event of some streams, and which
+  events leave on one stream. It relies on the SDK writing one whole event at a time. The tests in
   `crates/tn-mcp-remote/tests/sessions.rs` fail when an SDK upgrade changes that.
 - The places are shared by all callers. One valid credential can take them all, up to its rate
   limit; each comes back after the idle time.

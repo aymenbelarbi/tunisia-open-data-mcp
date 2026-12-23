@@ -756,8 +756,12 @@ where
             answer.map(|body| StreamBody::new(body, stream, stopping).boxed())
         } else if asking.opened_session() {
             answer.map(|body| {
-                body.map_frame(|frame| frame.map_data(crate::events::name_initialize_event))
-                    .boxed()
+                body.map_frame(|frame| {
+                    frame.map_data(|event| {
+                        crate::events::name_first_event(event, crate::events::INITIALIZE_EVENT)
+                    })
+                })
+                .boxed()
             })
         } else {
             answer

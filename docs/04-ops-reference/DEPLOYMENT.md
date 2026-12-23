@@ -497,11 +497,16 @@ A session ends when nothing has used it for `TN_MCP_SESSION_IDLE_SECS`. A call t
 and a client connected to the stream both count as use. A session also ends when its client
 leaves [three pings in a row](#pings-in-a-session) unanswered. Shutdown ends every session.
 
-Each stream of a session numbers its events in its own way, so an event id says which stream it
-came from. The stream that answers `initialize` has one event with an id, `initialize`. A `GET`
-that carries it as `Last-Event-ID` gets an empty stream that ends at once, since nothing follows
-that answer. The stream a `GET` opens carries no response and no progress of a call. If a call is
-cancelled just as it ends, its late answer is dropped.
+An event id names one event of a session. The stream that answers `initialize` has one event
+with an id, `initialize`. A `GET` that carries it as `Last-Event-ID` gets an empty stream that
+ends at once, since nothing follows that answer. The streams opened by a `GET` without
+`Last-Event-ID` start with the ids `get-1`, `get-2` and so on. A `GET` that carries one of these
+gets what the session has kept for that stream, from the start; one the session never gave gets
+an empty stream.
+
+The stream a `GET` opens carries no response and no progress of a call. If a call is cancelled
+just as it ends, its late answer is dropped. If the session ends while the stream is being
+opened, the answer is `404`.
 
 **Behind a load balancer**, a session lives in the process that opened it. Route each client to
 one instance, for example by hashing the `Authorization` header, or set
