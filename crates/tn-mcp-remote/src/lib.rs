@@ -72,6 +72,7 @@ mod answers;
 pub mod auth;
 mod cli;
 pub mod config;
+mod events;
 pub mod health;
 pub mod limits;
 mod lines;

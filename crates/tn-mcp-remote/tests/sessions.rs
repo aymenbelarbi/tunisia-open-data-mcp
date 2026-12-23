@@ -17,7 +17,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ServerCapabilities, ServerConfig, Tool,
+    CallToolRequestParams, CallToolResponse, CallToolResult, NumberOrString,
+    ProgressNotificationParam, ProgressToken, ServerCapabilities, ServerConfig, Tool,
 };
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
@@ -33,8 +34,9 @@ const OTHER: &str = "fedcba9876543210fedcba9876543210";
 const SESSION: &str = "mcp-session-id";
 const PATIENCE: Duration = Duration::from_secs(5);
 
-/// A server with an `echo` tool, and a `wait` tool that runs until it is released or
-/// cancelled and records which.
+/// A server with an `echo` tool, a `wait` tool that runs until it is released or cancelled and
+/// records which, and an `announce` tool that sends the progress of a request nobody made and
+/// then that the tools have changed, neither of which belongs to a request the SDK knows.
 #[derive(Debug, Clone, Default)]
 struct Fixture {
     started: Arc<AtomicBool>,
@@ -51,7 +53,7 @@ impl ServerHandler for Fixture {
         let Value::Object(schema) = json!({"type": "object", "properties": {}}) else {
             unreachable!("built as an object")
         };
-        matches!(name, "echo" | "wait")
+        matches!(name, "echo" | "wait" | "announce")
             .then(|| Tool::new(name.to_owned(), "A fixture.", Arc::new(schema)))
     }
 
@@ -66,6 +68,12 @@ impl ServerHandler for Fixture {
                 () = self.release.notified() => {}
                 () = context.ct.cancelled() => self.cancelled.store(true, Ordering::SeqCst),
             }
+        }
+        if request.name == "announce" {
+            let token = ProgressToken(NumberOrString::String("nobody".into()));
+            let progress = ProgressNotificationParam::new(token, 1.0);
+            context.peer.notify_progress(progress).await.expect("sent");
+            context.peer.notify_tool_list_changed().await.expect("sent");
         }
         Ok(CallToolResponse::Complete(CallToolResult::success(vec![])))
     }
@@ -594,6 +602,91 @@ async fn an_event_stream_starts_with_an_event_id_and_empty_data() {
     assert_primed(&read_until(&mut listening, "\n\n").await);
 }
 
+/// The `initialize` of a new session: its id, and the whole of its stream.
+async fn opened(server: &Running) -> (String, String) {
+    let answer = initialize(&server.url, TOKEN)
+        .send()
+        .await
+        .expect("answered");
+    let session = answer.headers()[SESSION].to_str().expect("text").to_owned();
+    let stream = answer.text().await.expect("body");
+    let initialized = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
+    let accepted = post(&server.url, TOKEN, &session, &initialized);
+    assert_eq!(status(accepted).await, 202);
+    (session, stream)
+}
+
+/// The text of `request`'s answer.
+async fn text(request: reqwest::RequestBuilder) -> String {
+    let answer = request.send().await.expect("answered");
+    assert_eq!(answer.status(), 200);
+    answer.text().await.expect("body")
+}
+
+#[tokio::test]
+async fn the_streams_of_a_session_start_with_different_event_ids() {
+    let server = start(config(&[])).await;
+    let (session, stream) = opened(&server).await;
+    let mut ids = vec![assert_primed(&stream)];
+    for id in [2, 3] {
+        ids.push(assert_primed(
+            &text(post(&server.url, TOKEN, &session, &call(id, "echo"))).await,
+        ));
+    }
+    let mut listening = request(reqwest::Method::GET, &server.url, TOKEN)
+        .header(SESSION, &session)
+        .send()
+        .await
+        .expect("a stream");
+    ids.push(assert_primed(&read_until(&mut listening, "\n\n").await));
+    let different: std::collections::BTreeSet<_> = ids.iter().collect();
+    assert_eq!(different.len(), ids.len(), "{ids:?}");
+}
+
+#[tokio::test]
+async fn resuming_the_stream_of_initialize_brings_nothing_of_another_stream() {
+    let server = start(config(&[])).await;
+    let (session, stream) = opened(&server).await;
+    let last = assert_primed(&stream);
+    // Kept for the standalone stream, which nobody has opened yet.
+    text(post(&server.url, TOKEN, &session, &call(2, "announce"))).await;
+    let resumed = request(reqwest::Method::GET, &server.url, TOKEN)
+        .header(SESSION, &session)
+        .header("Last-Event-ID", last);
+    let resumed = tokio::time::timeout(PATIENCE, text(resumed))
+        .await
+        .expect("the stream stays open, though nothing can come on it");
+    assert_eq!(resumed, "");
+    let mut standalone = Listening::open(&server, TOKEN, &session, None).await;
+    let kept = standalone.message(PATIENCE).await.expect("what was kept");
+    assert_eq!(kept["method"], "notifications/tools/list_changed", "{kept}");
+    // To another caller there is no such session, whatever the event id.
+    let foreign = request(reqwest::Method::GET, &server.url, OTHER)
+        .header(SESSION, &session)
+        .header("Last-Event-ID", assert_primed(&stream));
+    refused(foreign, 404).await;
+}
+
+#[tokio::test]
+async fn a_late_progress_notification_is_not_sent_on_the_standalone_stream() {
+    let server = start(config(&[])).await;
+    let session = open(&server.url, TOKEN).await;
+    let announce = |id| text(post(&server.url, TOKEN, &session, &call(id, "announce")));
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    // Once as it happens, and once from what the session kept for the next stream.
+    announce(2).await;
+    let message = stream.message(PATIENCE).await.expect("the announcement");
+    assert_eq!(message["method"], "notifications/tools/list_changed");
+    drop(stream);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    announce(3).await;
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    for _ in 0..2 {
+        let message = stream.message(PATIENCE).await.expect("the announcement");
+        assert_eq!(message["method"], "notifications/tools/list_changed");
+    }
+}
+
 #[tokio::test]
 async fn a_request_in_a_session_meets_the_same_checks_as_any_other() {
     let server = start(config(&[("TN_MCP_RPS", "1"), ("TN_MCP_BURST", "3")])).await;
@@ -702,6 +795,13 @@ fn pinging(interval: Duration) -> RemoteConfig {
     config
 }
 
+/// As [`pinging`], ending a session after `misses` unanswered pings.
+fn pinging_up_to(interval: Duration, misses: &str) -> RemoteConfig {
+    let mut config = config(&[("TN_MCP_PING_MISSES", misses)]);
+    config.ping_interval = interval;
+    config
+}
+
 fn answer(id: &Value) -> Value {
     json!({"jsonrpc": "2.0", "id": id, "result": {}})
 }
@@ -742,23 +842,80 @@ async fn an_open_stream_is_pinged_an_interval_after_it_opened_and_after_each_ans
     assert_eq!(unanswered(&server), 0);
 }
 
+fn ended_unanswered(server: &Running) -> u64 {
+    server.metrics.snapshot().sessions_ended_unanswered_pings
+}
+
+#[tokio::test]
+async fn three_unanswered_pings_in_a_row_end_the_session_by_default() {
+    let server = start(pinging(Duration::from_millis(400))).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    // A call that is running does not keep it: nobody is there to read the answer.
+    let running = post(&server.url, TOKEN, &session, &call(7, "wait"))
+        .send()
+        .await
+        .expect("a stream");
+    for _ in 0..3 {
+        stream.ping().await;
+    }
+    assert_eq!((unanswered(&server), ended_unanswered(&server)), (2, 0));
+    // The stream ends rather than bringing a fourth.
+    let ended = tokio::time::timeout(PATIENCE, stream.response.chunk());
+    let ended = ended.await.expect("the stream is still open");
+    assert_eq!(ended.expect("a clean end"), None);
+    refused(post(&server.url, TOKEN, &session, &call(2, "echo")), 404).await;
+    let _ = tokio::time::timeout(PATIENCE, running.text())
+        .await
+        .expect("the stream of the call is still open");
+    assert!(
+        eventually(|| server.metrics.snapshot().sessions_open == 0).await,
+        "its slot is still taken"
+    );
+    let counted = server.metrics.snapshot();
+    assert_eq!((unanswered(&server), ended_unanswered(&server)), (3, 1));
+    assert_eq!(counted.sessions_ended_idle, 0, "counted twice");
+}
+
+#[tokio::test]
+async fn an_answered_ping_starts_the_count_of_unanswered_ones_again() {
+    let server = start(pinging_up_to(Duration::from_millis(400), "2")).await;
+    let session = open(&server.url, TOKEN).await;
+    let mut stream = Listening::open(&server, TOKEN, &session, None).await;
+    stream.ping().await;
+    let second = stream.ping().await;
+    let answered = post(&server.url, TOKEN, &session, &answer(&second));
+    assert_eq!(status(answered).await, 202);
+    // The first of these is the second without an answer, and not the second in a row.
+    for _ in 0..2 {
+        stream.ping().await;
+    }
+    assert_eq!((unanswered(&server), ended_unanswered(&server)), (2, 0));
+    assert!(eventually(|| ended_unanswered(&server) == 1).await);
+    assert_eq!(unanswered(&server), 3);
+    refused(post(&server.url, TOKEN, &session, &call(2, "echo")), 404).await;
+}
+
+/// With `TN_MCP_PING_MISSES=0`, however many there are.
 #[tokio::test]
 async fn unanswered_pings_are_counted_and_leave_the_session_as_it_is() {
     let interval = Duration::from_millis(300);
-    let mut config = pinging(interval);
+    let mut config = pinging_up_to(interval, "0");
     config.session_idle = Duration::from_millis(400);
     let server = start(config).await;
     let session = open(&server.url, TOKEN).await;
     let mut stream = Listening::open(&server, TOKEN, &session, None).await;
-    for before in 0..3 {
+    // One more than would end it by default.
+    for before in 0..4 {
         stream.ping().await;
         assert!(
             unanswered(&server) >= before,
             "a second ping was sent while one was outstanding"
         );
     }
-    assert!(eventually(|| unanswered(&server) >= 3).await);
+    assert!(eventually(|| unanswered(&server) >= 4).await);
     assert_eq!(server.metrics.snapshot().sessions_open, 1);
+    assert_eq!(ended_unanswered(&server), 0);
     assert_eq!(
         status(post(&server.url, TOKEN, &session, &call(2, "echo"))).await,
         200
@@ -973,11 +1130,12 @@ async fn an_answer_counts_in_its_own_session_only() {
 }
 
 /// Each session is sent its own pings, and once the sessions have ended no task of theirs is
-/// left.
+/// left. How many pings go unanswered while the sessions are opened one by one depends on the
+/// machine, so here they end none.
 #[tokio::test]
 async fn many_pinged_sessions_leave_nothing_behind() {
     const SESSIONS: usize = 30;
-    let server = start(pinging(Duration::from_millis(300))).await;
+    let server = start(pinging_up_to(Duration::from_millis(300), "0")).await;
     let alive = || {
         tokio::runtime::Handle::current()
             .metrics()

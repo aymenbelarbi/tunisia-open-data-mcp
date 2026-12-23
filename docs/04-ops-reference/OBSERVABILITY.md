@@ -78,10 +78,17 @@ In OAuth mode one more event is written when the issuer's keys cannot be fetched
 `boot` is the boot identifier: the time the process started, in seconds since the Unix epoch,
 the same on every line of one run and different after a restart.
 
-Two more lines carry the token's label and no `event`: `the client did not answer a ping; the
-session goes on`, at `warn`, for the first of the
-[pings in a session](DEPLOYMENT.md#pings-in-a-session) that goes unanswered, and `the client answers
-pings again`, at `info`, with how many it `missed`.
+Three more lines carry the token's label and no `event`. They are about the
+[pings in a session](DEPLOYMENT.md#pings-in-a-session):
+
+- `the client did not answer a ping; the session goes on`, at `warn`, for the first that goes
+  unanswered.
+- `the client answers pings again`, at `info`, with how many it `missed`.
+- `the client left its last pings unanswered; the session is ended (TN_MCP_PING_MISSES)`, at
+  `warn`, with how many it `missed`.
+
+At `debug`, `left out of a standalone stream what belongs to a request` counts in `dropped` the
+late answers and progress notifications kept off the stream a `GET` opened. It names no session.
 
 `token` is the label from the token file (`token-1`, `token-2`, ... for a plain list), never
 the token. In [OAuth mode](DEPLOYMENT.md#oauth-mode) it is `oauth-` and a hash of the token's
@@ -203,10 +210,11 @@ The process-wide counters:
 | `oauth_key_refresh_failures` | OAuth mode: fetches of the issuer's keys that failed after the start (also in the readiness report) | the remote edge |
 | `rate_limited` | remote mode: requests refused with `429` because a rate limit was spent (also the readiness report's `rate_limited`) | the remote edge |
 | `origin_refused` | remote mode: requests refused with `403` for their `Origin` (also the readiness report's `origin_refused`) | the remote edge |
-| `sessions_open` | remote mode: HTTP sessions open right now, for clients of revisions before `2026-07-28`: a gauge (in the readiness report, `sessions.open`; the next five are beside it) | the remote edge |
+| `sessions_open` | remote mode: HTTP sessions open right now, for clients of revisions before `2026-07-28`: a gauge (in the readiness report, `sessions.open`; the next six are beside it) | the remote edge |
 | `sessions_opened` | remote mode: sessions opened by an `initialize` | the remote edge |
 | `sessions_refused_full` | remote mode: `initialize` requests refused with `503` because `TN_MCP_SESSION_MAX` sessions were open | the remote edge |
 | `sessions_ended_idle` | remote mode: sessions ended because they served nothing for `TN_MCP_SESSION_IDLE_SECS` | the remote edge |
+| `sessions_ended_unanswered_pings` | remote mode: sessions ended because `TN_MCP_PING_MISSES` pings in a row got no answer | the remote edge |
 | `sessions_refused_credential` | remote mode: requests refused with `404` because another token opened the session they named | the remote edge |
 | `session_pings_unanswered` | remote mode: pings sent in a session that got no answer in time (in the readiness report, `sessions.pings_unanswered`) | the remote edge |
 | `parse_slots_held` | parsing slots held right now, of the two each process has: gauges, not counts, so they fall | `tn_mcp_common::off_the_workers`; a process-wide value, carrying no file name |

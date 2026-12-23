@@ -3,7 +3,8 @@
 //! While a client holds its session's standalone stream open (the one it opened with `GET`),
 //! a `ping` goes out on that stream: the first one interval after the stream opened, the next
 //! one interval after the last was answered or given up. A ping that is not answered in time
-//! is counted and logged, and changes nothing else.
+//! is counted and logged. So many of them in a row, and the client is taken for gone
+//! ([`Pings::have_failed`]): `sessions` then ends the session as it ends an idle one (#547).
 //!
 //! The ping is written into the stream the client is connected to, not handed to the SDK as a
 //! message of the session. The SDK keeps the messages of a session and repeats the last of
@@ -23,6 +24,7 @@ use bytes::Bytes;
 use rmcp::model::{ClientJsonRpcMessage, JsonRpcMessage, RequestId};
 use tn_observability::Metrics;
 use tokio::time::{Instant, Sleep};
+use tokio_util::sync::CancellationToken;
 
 /// The longest a ping waits for its answer. A shorter interval makes the wait as short.
 const LONGEST_WAIT: Duration = Duration::from_secs(30);
@@ -35,6 +37,10 @@ const ID_PREFIX: &str = "ping-";
 pub(crate) struct Pings {
     /// Zero sends none.
     interval: Duration,
+    /// How many in a row may go unanswered. Zero sets no limit.
+    most_missed: u32,
+    /// Cancelled when that many have.
+    failed: CancellationToken,
     /// The label of the caller whose session it is, for the log.
     caller: Arc<str>,
     metrics: Arc<Metrics>,
@@ -53,7 +59,7 @@ struct State {
     due: Instant,
     outstanding: Option<Outstanding>,
     /// How many in a row had no answer.
-    missed: u64,
+    missed: u32,
 }
 
 /// A ping that waits for its answer.
@@ -71,9 +77,16 @@ enum Next {
 }
 
 impl Pings {
-    pub(crate) fn new(interval: Duration, caller: Arc<str>, metrics: Arc<Metrics>) -> Arc<Self> {
+    pub(crate) fn new(
+        interval: Duration,
+        most_missed: u32,
+        caller: Arc<str>,
+        metrics: Arc<Metrics>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             interval,
+            most_missed,
+            failed: CancellationToken::new(),
             caller,
             metrics,
             state: Mutex::new(State {
@@ -91,8 +104,18 @@ impl Pings {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Whether so many pings in a row went unanswered that the session is over.
+    pub(crate) fn have_failed(&self) -> bool {
+        self.failed.is_cancelled()
+    }
+
+    /// Resolves once [`Self::have_failed`] is true.
+    pub(crate) async fn failure(&self) {
+        self.failed.cancelled().await;
+    }
+
     /// Whether `message` answers a ping of this session, whichever and whenever it was sent.
-    /// An error is an answer: something is there and reads.
+    /// An error is an answer, and so is one that comes late: something is there and reads.
     pub(crate) fn takes(&self, message: &ClientJsonRpcMessage) -> bool {
         let id = match message {
             JsonRpcMessage::Response(response) => Some(&response.id),
@@ -116,6 +139,9 @@ impl Pings {
         {
             state.outstanding = None;
             state.due = Instant::now() + self.interval;
+        }
+        // The answer to a ping never sent says nothing.
+        if (1..=state.sent).contains(&number) {
             let missed = std::mem::take(&mut state.missed);
             if missed > 0 {
                 tracing::info!(token = %self.caller, missed, "the client answers pings again");
@@ -129,6 +155,9 @@ impl Pings {
         let now = Instant::now();
         let wait = self.interval.min(LONGEST_WAIT);
         let mut state = self.lock();
+        if self.have_failed() {
+            return Next::Wait(now + self.interval);
+        }
         if let Some(ping) = &state.outstanding {
             if now < ping.until {
                 return Next::Wait(ping.until);
@@ -137,6 +166,17 @@ impl Pings {
             state.due = now + self.interval;
             state.missed += 1;
             self.metrics.record_session_ping_unanswered();
+            if state.missed == self.most_missed {
+                self.metrics.record_session_ended_unanswered_pings();
+                tracing::warn!(
+                    token = %self.caller,
+                    missed = state.missed,
+                    "the client left its last pings unanswered; the session is ended \
+                     (TN_MCP_PING_MISSES)"
+                );
+                self.failed.cancel();
+                return Next::Wait(now + self.interval);
+            }
             if state.missed == 1 {
                 tracing::warn!(
                     token = %self.caller,
@@ -247,14 +287,16 @@ mod tests {
     fn pings_of(caller: &str, interval: Duration) -> (Arc<Pings>, Arc<Metrics>) {
         log();
         let metrics = Arc::new(Metrics::new());
-        let pings = Pings::new(interval, Arc::from(caller), Arc::clone(&metrics));
+        let pings = Pings::new(interval, 0, Arc::from(caller), Arc::clone(&metrics));
         (pings, metrics)
     }
 
     /// How long until `pinger` sends one, and the number in its id.
     async fn sent(pinger: &mut Pinger) -> (Duration, u64) {
         let began = Instant::now();
-        let event = poll_fn(|cx| pinger.poll(cx)).await;
+        // Without a limit, a session ended too early would keep a test waiting for ever.
+        let event = tokio::time::timeout(INTERVAL * 10, poll_fn(|cx| pinger.poll(cx)));
+        let event = event.await.expect("no ping was sent");
         let text = std::str::from_utf8(&event).expect("text");
         let json = text.strip_prefix("data: ").expect("an event");
         let json: serde_json::Value = serde_json::from_str(json).expect("JSON");
@@ -311,6 +353,36 @@ mod tests {
         assert!(pings.takes(&answer(number + 98)));
         sent(&mut pinger).await;
         assert_eq!(metrics.snapshot().session_pings_unanswered, 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_answer_that_comes_late_starts_the_count_again() {
+        let metrics = Arc::new(Metrics::new());
+        let pings = Pings::new(INTERVAL, 2, Arc::from("alice"), Arc::clone(&metrics));
+        let mut pinger = Pinger::new(&pings).expect("pings are on");
+        let (_, first) = sent(&mut pinger).await;
+        // Given up, and answered while the second waits.
+        sent(&mut pinger).await;
+        assert!(pings.takes(&answer(first)));
+        sent(&mut pinger).await;
+        assert!(!pings.have_failed(), "one in a row was taken for two");
+        // The third is the second in a row.
+        tokio::select! {
+            () = pings.failure() => {}
+            _ = sent(&mut pinger) => panic!("another was sent"),
+        }
+        assert_eq!(metrics.snapshot().session_pings_unanswered, 3);
+        assert_eq!(metrics.snapshot().sessions_ended_unanswered_pings, 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_ping_whose_stream_closed_is_not_one_of_those_in_a_row() {
+        let pings = Pings::new(INTERVAL, 1, Arc::from("alice"), Arc::new(Metrics::new()));
+        for _ in 0..3 {
+            let mut pinger = Pinger::new(&pings).expect("pings are on");
+            sent(&mut pinger).await;
+        }
+        assert!(!pings.have_failed());
     }
 
     #[tokio::test(start_paused = true)]

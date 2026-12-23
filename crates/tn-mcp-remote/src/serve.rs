@@ -35,7 +35,8 @@
 //!    without a required scope. Then the rate limit: `429`.
 //! 4. More than one `Host`: `400`.
 //! 5. An `MCP-Protocol-Version` this server does not serve: `400`, after rmcp's own check
-//!    of `Host` (#543).
+//!    of `Host` (#543). It is `-32020` when the body names another revision and `-32022`
+//!    otherwise (#547).
 //! 6. rmcp, which checks `Host` and `Origin` itself.
 //!
 //! Authentication comes before the rate limit, deliberately. The resource being protected is not this
@@ -361,6 +362,7 @@ where
         config.session_max,
         config.session_idle,
         config.ping_interval,
+        config.ping_misses,
         Arc::clone(&metrics),
     ));
     let mcp = StreamableHttpService::new(move || factory(), Arc::clone(&sessions), http);
@@ -746,6 +748,11 @@ where
         } else if let Some(stream) = asking.take_stream() {
             let stopping = edge.stopping.clone();
             answer.map(|body| StreamBody::new(body, stream, stopping).boxed())
+        } else if asking.opened_session() {
+            answer.map(|body| {
+                body.map_frame(|frame| frame.map_data(crate::events::name_initialize_event))
+                    .boxed()
+            })
         } else {
             answer
         };
@@ -791,8 +798,10 @@ fn unserved_version<S>(edge: &Edge<S>, headers: &http::HeaderMap) -> Option<Prot
 }
 
 /// `400` for a request whose header names the revision `requested`, which this server does
-/// not serve, whatever its method and its body say (#543). rmcp negotiates an `initialize`
-/// without reading the header in some of its modes.
+/// not serve, whatever its method (#543). rmcp negotiates an `initialize` without reading the
+/// header in some of its modes. A body that names another revision makes it a mismatch, which
+/// is judged before whether either is served (#547); rmcp does the same for a header that
+/// names a served one.
 async fn refuse_version<S>(
     edge: &mut Edge<S>,
     request: Request<Incoming>,
@@ -821,18 +830,25 @@ where
     if verdict.status() != StatusCode::METHOD_NOT_ALLOWED {
         return crate::answers::as_json_rpc(verdict, || (edge.supported_versions)()).await;
     }
-    // Only for its id: a client drops an error that names no request.
+    // For the revision it names, and for its id: a client drops an error that names no request.
     let body = crate::slow::TimedBody::new(body, edge.slow_client_timeout, edge.body_timeout);
-    let id = Limited::new(body, edge.max_body_bytes)
+    let body = Limited::new(body, edge.max_body_bytes)
         .collect()
         .await
-        .ok()
-        .and_then(|body| crate::answers::id_in(&body.to_bytes()));
-    crate::answers::error_response_to(
-        id,
-        StatusCode::BAD_REQUEST,
-        ErrorData::unsupported_protocol_version(requested, &(edge.supported_versions)()),
-    )
+        .map(http_body_util::Collected::to_bytes)
+        .unwrap_or_default();
+    // rmcp reads a body of a `POST` only.
+    let mismatch = parts.method == Method::POST
+        && crate::answers::version_in(&body).is_some_and(|named| named != requested);
+    let error = if mismatch {
+        ErrorData::header_mismatch(
+            "MCP-Protocol-Version header does not match the revision the request's body names",
+            None,
+        )
+    } else {
+        ErrorData::unsupported_protocol_version(requested, &(edge.supported_versions)())
+    };
+    crate::answers::error_response_to(crate::answers::id_in(&body), StatusCode::BAD_REQUEST, error)
 }
 
 /// The answer to a request that got no session: `503` when every slot is taken, `404` when

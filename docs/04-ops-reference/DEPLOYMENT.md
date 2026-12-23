@@ -82,7 +82,7 @@ These variables apply in both modes. The remote-only variables are in
 | `TN_MCP_STDIO` | `auto` | stdio mode only. `blocking` reads and writes the standard streams with the plain blocking handles, as every version before 1.2.0 did. See [Standard streams](#standard-streams) |
 | `TN_MCP_STDIO_EOF_GRACE_SECS` | `10` | stdio mode only: how many seconds a program may go on after its input ends, to finish answers it owes. `0` to `660`; `0` stops at once. Any other value is refused at start. See [When the input ends](#when-the-input-ends) |
 | `TN_MCP_PING_INTERVAL_SECS` | `60` | In stdio mode: seconds between the pings sent to a client that used the `initialize` handshake. In HTTP mode the same setting paces the pings of a session ([Pings in a session](#pings-in-a-session)). `0` to `86400`; `0` sends none. Any other value is refused at start. See [Pings](#pings) |
-| `TN_MCP_PING_MISSES` | `3` | stdio mode only: how many pings in a row may go unanswered before the program stops. `0` to `100`; `0` never stops it for this reason. Any other value is refused at start. See [Pings](#pings) |
+| `TN_MCP_PING_MISSES` | `3` | In stdio mode: how many pings in a row may go unanswered before the program stops. In HTTP mode the same setting ends a session ([Pings in a session](#pings-in-a-session)). `0` to `100`; `0` never stops it for this reason. Any other value is refused at start. See [Pings](#pings) |
 
 An unrecognised `TN_MCP_TRANSPORT` falls back to stdio, so that a typo costs a confusing
 startup and never an open port. Surrounding spaces are ignored (`"http "` selects HTTP), and
@@ -296,16 +296,22 @@ There is no public mode (ADR-0001, ADR-0007). A start with `TN_MCP_AUTH=public` 
 | `TN_MCP_STDIO_CALL_RPS` | `50` | stdio only: tool calls answered a second. A call over the rate is refused at once with a retryable `budget_exceeded` that names both settings and says how long to wait; nothing runs and no portal is contacted. Not read over HTTP, where `TN_MCP_RPS` applies. See [Admission limits](#admission-limits) |
 | `TN_MCP_STDIO_CALL_BURST` | `100` | stdio only: tool calls answered at once, before the rate applies |
 | `TN_MCP_DRAIN_SECONDS` | `20` | Grace period for in-flight requests |
-| `TN_MCP_LEGACY_SESSIONS` | on | `0` keeps no session for any client. See [Sessions for clients of earlier revisions](#sessions-for-clients-of-earlier-revisions), as for the next three |
+| `TN_MCP_LEGACY_SESSIONS` | on | `0` keeps no session for any client. See [Sessions for clients of earlier revisions](#sessions-for-clients-of-earlier-revisions), as for the next four |
 | `TN_MCP_SESSION_IDLE_SECS` | `300` | How long a session may serve nothing before it is ended, from 10 to 86400 |
 | `TN_MCP_SESSION_MAX` | `256` | Sessions open at once, from 1 to 65536 |
-| `TN_MCP_PING_INTERVAL_SECS` | `60` | Seconds between the pings of a session, from 0 to 86400; `0` sends none. Any other value is refused at start. See [Pings in a session](#pings-in-a-session) |
+| `TN_MCP_PING_INTERVAL_SECS` | `60` | Seconds between the pings of a session, from 0 to 86400; `0` sends none. Any other value is refused at start. See [Pings in a session](#pings-in-a-session), as for the next one |
+| `TN_MCP_PING_MISSES` | `3` | How many pings in a row may go unanswered in a session before it is ended, from 0 to 100; `0` never ends one for that. Any other value is refused at start |
 
 A request the protocol library refuses, such as a `Host` that is not allowed (`403`), a method
 other than `POST`, `GET` and `DELETE` (`405`; other than `POST` with sessions off), a wrong `Accept` or `Content-Type` (`406`, `415`) or an oversized body
-(`413`), is answered with a JSON-RPC error with no `id`. A request whose `MCP-Protocol-Version` header
-names a revision the server does not serve gets `400` with JSON-RPC error `-32022`, which lists
-the revisions it does serve. `initialize` is no exception, whatever its body says.
+(`413`), is answered with a JSON-RPC error with no `id`.
+
+A wrong `MCP-Protocol-Version` header gets `400`, on `initialize` as on any other request:
+
+- `-32020` when the header and the body name different revisions, whichever of them is served,
+  and when the header is not text.
+- `-32022`, with the revisions the server serves, when the header names one it does not serve
+  and the body names the same one or none.
 
 The bind is loopback by default because exposing the port to a network should be something
 someone typed. When you do expose it, the server logs a warning saying so.
@@ -426,7 +432,7 @@ The body carries the process-wide counters from
 - `parsing`: `slots_held` and `abandoned`, the two parsing slots and those held by a parse
   whose caller was answered at the deadline.
 - `sessions`: `open` now, and since the start `opened`, `refused_full` (an `initialize` past
-  `TN_MCP_SESSION_MAX`), `ended_idle` and `refused_credential` (a session named with another
+  `TN_MCP_SESSION_MAX`), `ended_idle`, `ended_unanswered_pings` and `refused_credential` (a session named with another
   token than the one that opened it).
 
 `upstream.failures` counts requests a portal did not serve: unreachable, server errors or
@@ -481,7 +487,14 @@ What a session gives the client:
   after the call has ended.
 
 A session ends when nothing has used it for `TN_MCP_SESSION_IDLE_SECS`. A call that is running
-and a client connected to the stream both count as use. Shutdown ends every session.
+and a client connected to the stream both count as use. A session also ends when its client
+leaves [three pings in a row](#pings-in-a-session) unanswered. Shutdown ends every session.
+
+Each stream of a session numbers its events in its own way, so an event id says which stream it
+came from. The stream that answers `initialize` has one event with an id, `initialize`. A `GET`
+that carries it as `Last-Event-ID` gets an empty stream that ends at once, since nothing follows
+that answer. The stream a `GET` opens carries no response and no progress of a call. If a call is
+cancelled just as it ends, its late answer is dropped.
 
 **Behind a load balancer**, a session lives in the process that opened it. Route each client to
 one instance, for example by hashing the `Authorization` header, or set
@@ -510,10 +523,17 @@ answered or given up. A ping waits for its answer for 30 seconds, or for one int
 shorter, and no other is sent meanwhile. A client without an open stream gets none, and neither
 does a `2026-07-28` client.
 
-A ping without an answer changes nothing: the session goes on, and the open stream still counts as
-use. The first one in a row logs a warning with the token's label, and the next answer logs that the
-client is back. `sessions.pings_unanswered` in `/readyz` counts them all. A ping whose stream closed
-before the answer came is not counted.
+After three unanswered pings in a row the server takes the client for gone and ends the session: its
+streams close, and a later request that names the session gets `404`. A call that is running loses
+its answer and is stopped five seconds later. With the default interval that is four and a half minutes after the stream opened or the
+client last answered. `TN_MCP_PING_MISSES` sets the number, and `0` keeps the session however many
+are missed. Any answer to a ping starts the count again: an error does, and so does an answer that
+comes late. Another request from the client does not.
+
+The first unanswered ping in a row logs a warning with the token's label, and the next answer logs
+that the client is back. Another warning says that the session is ended. In `/readyz`,
+`sessions.pings_unanswered` counts the pings and `sessions.ended_unanswered_pings` the sessions
+ended for them. A ping whose stream closed before the answer came is not counted.
 
 The answer is a `POST` like any other: it gets `202`, counts against the rate limit and has its
 `request` line in the log. With `0` there is no ping, and the stream still carries a comment line

@@ -141,7 +141,7 @@ pub struct HealthReport {
     pub parsing: ParseCounts,
 }
 
-/// HTTP sessions (#542): one gauge, `open`, and five counts since startup. All zero with
+/// HTTP sessions (#542): one gauge, `open`, and six counts since startup. All zero with
 /// `TN_MCP_LEGACY_SESSIONS=0`.
 #[derive(Debug, Clone, Copy, Default, Serialize)]
 pub struct SessionCounts {
@@ -153,6 +153,8 @@ pub struct SessionCounts {
     pub refused_full: u64,
     /// Ended because they served nothing for `TN_MCP_SESSION_IDLE_SECS`.
     pub ended_idle: u64,
+    /// Ended because `TN_MCP_PING_MISSES` pings in a row got no answer.
+    pub ended_unanswered_pings: u64,
     /// Requests refused with `404` because another credential opened the session they named.
     pub refused_credential: u64,
     /// Pings that got no answer in time.
@@ -261,6 +263,7 @@ impl HealthReport {
                 opened: snapshot.sessions_opened,
                 refused_full: snapshot.sessions_refused_full,
                 ended_idle: snapshot.sessions_ended_idle,
+                ended_unanswered_pings: snapshot.sessions_ended_unanswered_pings,
                 refused_credential: snapshot.sessions_refused_credential,
                 pings_unanswered: snapshot.session_pings_unanswered,
             },
@@ -341,13 +344,16 @@ mod tests {
         for _ in 0..6 {
             metrics.record_session_ping_unanswered();
         }
+        for _ in 0..7 {
+            metrics.record_session_ended_unanswered_pings();
+        }
         let report = HealthReport::build("tn-opendata-mcp", "bearer", &metrics, Vec::new());
         let json: serde_json::Value = serde_json::from_str(&report.to_json()).expect("JSON");
         assert_eq!(
             json.get("sessions"),
             Some(&serde_json::json!({
                 "open": 2, "opened": 3, "refused_full": 4, "ended_idle": 1,
-                "refused_credential": 5, "pings_unanswered": 6
+                "ended_unanswered_pings": 7, "refused_credential": 5, "pings_unanswered": 6
             })),
             "{json}"
         );

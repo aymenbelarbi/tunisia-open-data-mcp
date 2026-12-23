@@ -6,7 +6,8 @@
 //! changes two things: a refusal the SDK writes as plain text leaves as a JSON-RPC error
 //! (#528, `src/answers.rs`), recognised for the malformed version header by the SDK's text,
 //! which these tests pin; and a version header naming a revision the server does not serve
-//! is refused before the SDK reads the request (#543).
+//! is refused before the SDK reads the request (#543), as a mismatch when the body names
+//! another (#547).
 //!
 //! A client of a revision before `2026-07-28` gets a session, which `sessions.rs` pins. The
 //! tests here that need a server without sessions start one with `TN_MCP_LEGACY_SESSIONS=0`.
@@ -786,27 +787,117 @@ async fn answers_are_plain_json_not_an_event_stream() {
     );
 }
 
-/// The revisions whose `initialize` is refused for the header, with the body beside it.
+/// The code depends on the body, and the refusal does not (#547).
 #[tokio::test]
 async fn an_initialize_with_an_unserved_version_header_is_400_whatever_its_body_says() {
     for sessions in ["1", "0"] {
         let server = start_with(false, sessions).await;
-        for body_version in ["2099-01-01", "2025-11-25"] {
-            let mut body = initialize();
-            body["params"]["protocolVersion"] = json!(body_version);
+        for (body_version, code) in [("2099-01-01", -32022), ("2025-11-25", -32020)] {
+            let answer = send(initialize_at(&server.url(), "2099-01-01", body_version)).await;
+            assert_eq!(answer.status, 400, "{body_version}: {}", answer.text);
+            assert_eq!(answer.error_code(), code, "{}", answer.text);
+            if code == -32022 {
+                let error = &answer.json()["error"];
+                assert_eq!(error["data"]["requested"], "2099-01-01");
+                assert_eq!(error["data"]["supported"], json!(SUPPORTED));
+            }
+            assert_eq!(answer.json()["id"], 1, "the request's own id");
+            assert!(answer.headers.get("mcp-session-id").is_none());
+        }
+    }
+}
+
+/// An `initialize` whose header names `header` and whose body names `body`.
+fn initialize_at(url: &str, header: &str, body: &str) -> reqwest::RequestBuilder {
+    let mut message = initialize();
+    message["params"]["protocolVersion"] = json!(body);
+    post(url)
+        .header("MCP-Protocol-Version", header)
+        .json(&message)
+}
+
+/// #547: a body that names no version contradicts no header.
+#[tokio::test]
+async fn an_unserved_header_beside_a_body_that_names_no_version_is_32022() {
+    let server = start_with(false, "1").await;
+    let mut unnamed = initialize();
+    unnamed["params"]
+        .as_object_mut()
+        .expect("an object")
+        .remove("protocolVersion");
+    let list = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"});
+    for body in [unnamed, list] {
+        let request = post(&server.url()).header("MCP-Protocol-Version", "2099-01-01");
+        let answer = send(request.json(&body)).await;
+        assert_eq!(answer.status, 400, "{body}: {}", answer.text);
+        assert_eq!(answer.error_code(), -32022, "{body}: {}", answer.text);
+        assert_eq!(answer.json()["id"], 1, "{body}: {}", answer.text);
+    }
+}
+
+/// #547: the mismatch is judged first, so it does not matter which of the two is served.
+#[tokio::test]
+async fn a_header_and_a_body_that_name_different_versions_are_32020_whichever_is_served() {
+    for sessions in ["1", "0"] {
+        let server = start_with(false, sessions).await;
+        let url = server.url();
+        for (header, body) in [
+            ("2099-01-01", "2025-11-25"),
+            ("2099-01-01", "2026-07-28"),
+            ("2025-11-25", "2099-01-01"),
+            ("2025-06-18", "2025-11-25"),
+            ("2026-07-28", "2025-11-25"),
+            ("2099-01-01", "2098-01-01"),
+        ] {
+            let list = json!({
+                "jsonrpc": "2.0", "id": 7, "method": "tools/list",
+                "params": { "_meta": meta(body) }
+            });
+            let list = post(&url)
+                .header("MCP-Protocol-Version", header)
+                .header("Mcp-Method", "tools/list")
+                .json(&list);
+            for (request, id) in [(initialize_at(&url, header, body), 1), (list, 7)] {
+                let answer = send(request).await;
+                let what = format!("{header}, {body}, sessions {sessions}: {}", answer.text);
+                assert_eq!(answer.status, 400, "{what}");
+                assert_eq!(answer.error_code(), -32020, "{what}");
+                assert_eq!(answer.json()["id"], id, "{what}");
+                assert_eq!(
+                    answer.headers["content-length"],
+                    answer.text.len().to_string().as_str(),
+                    "{what}"
+                );
+                assert!(answer.headers.get("mcp-session-id").is_none(), "{what}");
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_version_header_that_is_not_text_is_32020_on_every_kind_of_request() {
+    let header = reqwest::header::HeaderValue::from_bytes(b"2025-11-25\xff").expect("bytes");
+    for sessions in ["1", "0"] {
+        let server = start_with(false, sessions).await;
+        let list = json!({
+            "jsonrpc": "2.0", "id": 7, "method": "tools/list",
+            "params": { "_meta": meta("2026-07-28") }
+        });
+        for body in [initialize(), list] {
             let answer = send(
                 post(&server.url())
-                    .header("MCP-Protocol-Version", "2099-01-01")
+                    .header("MCP-Protocol-Version", header.clone())
+                    .header("Mcp-Method", body["method"].as_str().expect("text"))
                     .json(&body),
             )
             .await;
-            assert_eq!(answer.status, 400, "{body_version}: {}", answer.text);
-            assert_eq!(answer.error_code(), -32022, "{}", answer.text);
-            let error = &answer.json()["error"];
-            assert_eq!(error["data"]["requested"], "2099-01-01");
-            assert_eq!(error["data"]["supported"], json!(SUPPORTED));
-            assert_eq!(answer.json()["id"], 1, "the request's own id");
-            assert!(answer.headers.get("mcp-session-id").is_none());
+            assert_eq!(answer.status, 400, "{}", answer.text);
+            assert_eq!(
+                answer.error_code(),
+                -32020,
+                "{sessions}: {body}: {}",
+                answer.text
+            );
         }
     }
 }

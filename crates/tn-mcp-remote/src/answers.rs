@@ -3,7 +3,9 @@
 //! rmcp writes several refusals as plain text: a disallowed `Host`, `405`, `406`, `415`,
 //! `413` and an `MCP-Protocol-Version` header it does not accept. [`as_json_rpc`] gives
 //! each of them the body a client can read, keeping the status and the other headers.
-//! An answer that is JSON or an event stream already is passed on untouched.
+//! An answer that is JSON or an event stream already is passed on untouched, but for one: the
+//! wrong version header of an `initialize`, which rmcp answers with another code than the
+//! wrong version header of any other request (#547).
 
 use std::borrow::Cow;
 use std::convert::Infallible;
@@ -13,7 +15,10 @@ use http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use http::{HeaderValue, Response, StatusCode};
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt as _, Full};
-use rmcp::model::{ErrorCode, ErrorData, ProtocolVersion, RequestId};
+use rmcp::model::{
+    ClientJsonRpcMessage, ClientRequest, ErrorCode, ErrorData, GetMeta as _, ProtocolVersion,
+    RequestId,
+};
 use serde::{Deserialize, Serialize};
 
 /// The most of a plain-text refusal that is read.
@@ -22,6 +27,10 @@ const MAX_TEXT: usize = 4 * 1024;
 const UNSUPPORTED: &str = "Bad Request: Unsupported MCP-Protocol-Version: ";
 /// rmcp's text for a version header that is not text.
 const MALFORMED: &str = "Bad Request: Invalid MCP-Protocol-Version header encoding";
+
+/// The start of rmcp's text for the version header of an `initialize` that contradicts its body
+/// or is not text; what is wrong with the header follows (#547).
+const INITIALIZE_HEADER: &str = "MCP-Protocol-Version header ";
 
 /// A JSON-RPC error. Its id is null when the request is refused before one is read.
 #[derive(Serialize)]
@@ -35,6 +44,27 @@ struct Refusal {
 #[derive(Deserialize)]
 struct Named {
     id: RequestId,
+}
+
+/// A JSON-RPC error that rmcp wrote.
+#[derive(Deserialize)]
+struct Written {
+    id: Option<RequestId>,
+    error: ErrorData,
+}
+
+/// The revision the JSON-RPC request in `body` names, read as rmcp reads it: an `initialize`
+/// in its parameters, any other request in its `_meta`.
+pub(crate) fn version_in(body: &[u8]) -> Option<ProtocolVersion> {
+    let ClientJsonRpcMessage::Request(request) = serde_json::from_slice(body).ok()? else {
+        return None;
+    };
+    match &request.request {
+        ClientRequest::InitializeRequest(initialize) => {
+            Some(initialize.params.protocol_version.clone())
+        }
+        other => other.get_meta().protocol_version(),
+    }
 }
 
 /// The id of the JSON-RPC request in `body`, if that is what it holds.
@@ -77,17 +107,26 @@ pub(crate) fn error_response_to(
     response
 }
 
-/// Whether the answer is already something a client reads as JSON-RPC.
-fn is_readable(response: &Response<BoxBody<Bytes, Infallible>>) -> bool {
+/// Whether the answer's media type is `wanted`.
+fn is_a(response: &Response<BoxBody<Bytes, Infallible>>, wanted: &str) -> bool {
     response
         .headers()
         .get(CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
         .is_some_and(|value| {
             let essence = value.split(';').next().unwrap_or(value).trim();
-            essence.eq_ignore_ascii_case("application/json")
-                || essence.eq_ignore_ascii_case("text/event-stream")
+            essence.eq_ignore_ascii_case(wanted)
         })
+}
+
+/// Whether the answer is one JSON message.
+fn is_json(response: &Response<BoxBody<Bytes, Infallible>>) -> bool {
+    is_a(response, "application/json")
+}
+
+/// Whether the answer is already something a client reads as JSON-RPC.
+fn is_readable(response: &Response<BoxBody<Bytes, Infallible>>) -> bool {
+    is_json(response) || is_a(response, "text/event-stream")
 }
 
 /// The first [`MAX_TEXT`] bytes of a body.
@@ -134,12 +173,42 @@ fn error_for(
     ErrorData::new(code, Cow::Owned(text), None)
 }
 
-/// `response`, with a plain-text refusal turned into a JSON-RPC error.
+/// What replaces `body`, a JSON-RPC error rmcp wrote: rmcp calls a wrong version header an
+/// invalid request when it comes with an `initialize`, and a mismatch with any other request.
+fn mismatch_in(body: &[u8]) -> Option<Bytes> {
+    let written: Written = serde_json::from_slice(body).ok()?;
+    if written.error.code != ErrorCode::INVALID_REQUEST {
+        return None;
+    }
+    let text = written.error.message.strip_prefix("Invalid Request: ")?;
+    text.starts_with(INITIALIZE_HEADER).then(|| {
+        body_of(
+            written.id,
+            ErrorData::header_mismatch(text.to_owned(), None),
+        )
+    })
+}
+
+/// `response`, with a plain-text refusal turned into a JSON-RPC error, and a wrong version
+/// header given its own code.
 pub(crate) async fn as_json_rpc(
     response: Response<BoxBody<Bytes, Infallible>>,
     supported: impl FnOnce() -> Vec<ProtocolVersion>,
 ) -> Response<BoxBody<Bytes, Infallible>> {
     let status = response.status();
+    if status == StatusCode::BAD_REQUEST && is_json(&response) {
+        let (mut parts, body) = response.into_parts();
+        let mut body = body
+            .collect()
+            .await
+            .unwrap_or_else(|never| match never {})
+            .to_bytes();
+        if let Some(mismatch) = mismatch_in(&body) {
+            parts.headers.remove(CONTENT_LENGTH);
+            body = mismatch;
+        }
+        return Response::from_parts(parts, Full::new(body).boxed());
+    }
     if !(status.is_client_error() || status.is_server_error()) || is_readable(&response) {
         return response;
     }
@@ -206,6 +275,25 @@ mod tests {
             assert_eq!(parts.status.as_u16(), status);
             assert_eq!(parts.headers, headers, "{status}");
             assert_eq!(body, "as written", "{status}");
+        }
+    }
+
+    #[tokio::test]
+    async fn only_the_version_header_of_an_initialize_gets_another_code() {
+        let error = |code: i32, message: &str| {
+            format!(r#"{{"jsonrpc":"2.0","id":1,"error":{{"code":{code},"message":"{message}"}}}}"#)
+        };
+        let wrong = "MCP-Protocol-Version header (a) does not match";
+        let written = error(-32600, &format!("Invalid Request: {wrong}"));
+        let (parts, body) = rewritten(answer(400, Some("application/json"), &written)).await;
+        assert_eq!(parts.status.as_u16(), 400);
+        assert_eq!(body, error(-32020, wrong));
+        for untouched in [
+            error(-32600, "Invalid Request: something else"),
+            error(-32602, &format!("Invalid Request: {wrong}")),
+        ] {
+            let same = answer(400, Some("application/json"), &untouched);
+            assert_eq!(rewritten(same).await.1, untouched);
         }
     }
 

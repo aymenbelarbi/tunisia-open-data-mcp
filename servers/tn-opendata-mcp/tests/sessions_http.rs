@@ -264,3 +264,48 @@ fn a_session_is_pinged_and_its_id_is_not_in_the_lines_about_it() {
     }
     assert!(!written.contains(&session), "the id is logged: {written}");
 }
+
+/// #547: the number of unanswered pings that ends a session reaches the program too. Its log
+/// says so once, with the token's label and without the session's id.
+#[test]
+fn a_session_whose_pings_go_unanswered_is_ended_and_its_id_is_not_in_the_log() {
+    let proxy = blackhole();
+    let settings = [
+        ("TN_MCP_PING_INTERVAL_SECS", "1"),
+        ("TN_MCP_PING_MISSES", "1"),
+    ];
+    let serving = start(&proxy, "missed-pings", &settings);
+    let (address, token) = (&serving.address, &serving.token);
+    let session = handshake(address, token);
+
+    let mut stream = TcpStream::connect(address).expect("connect");
+    stream.set_read_timeout(Some(PATIENCE)).expect("timeout");
+    write!(
+        stream,
+        "GET /mcp HTTP/1.1\r\nHost: {address}\r\nAuthorization: Bearer {token}\r\n\
+         Accept: text/event-stream\r\nMCP-Protocol-Version: 2025-11-25\r\n\
+         Mcp-Session-Id: {session}\r\nConnection: close\r\n\r\n"
+    )
+    .expect("write");
+    // To its end, which is the server's doing.
+    let events = read(stream);
+    assert!(events.contains("ping-1") && !events.contains("ping-2"));
+    let ping = json!({"jsonrpc": "2.0", "id": 5, "method": "ping"});
+    let answer = read(send(address, token, &session, &ping));
+    assert!(answer.starts_with("HTTP/1.1 404"), "{answer}");
+
+    let written = serving.stop();
+    let lines: Vec<&str> = written
+        .lines()
+        .filter(|line| line.contains("the session is ended"))
+        .collect();
+    let [line] = lines.as_slice() else {
+        panic!("one line: {written}");
+    };
+    assert!(line.contains("WARN") && line.contains("token-1"), "{line}");
+    assert!(
+        !written.contains("the session goes on"),
+        "it does not: {written}"
+    );
+    assert!(!written.contains(&session), "the id is logged: {written}");
+}

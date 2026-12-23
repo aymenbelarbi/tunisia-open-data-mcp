@@ -249,6 +249,9 @@ pub struct RemoteConfig {
     /// after each answer the next. Zero sends none. [`DEFAULT_PING_INTERVAL_SECS`] seconds
     /// unless `TN_MCP_PING_INTERVAL_SECS` or a test changes it.
     pub ping_interval: Duration,
+    /// How many pings in a row may go unanswered in a session before it is ended. Zero never
+    /// ends one for that. [`DEFAULT_PING_MISSES`] unless `TN_MCP_PING_MISSES` changes it.
+    pub ping_misses: u32,
     /// OAuth mode, when it is on: access tokens of this issuer are accepted, and no static
     /// token is ([`crate::oauth`]).
     pub oauth: Option<crate::oauth::OauthConfig>,
@@ -263,6 +266,9 @@ pub const DEFAULT_SESSION_MAX: u32 = 256;
 
 /// Default time between the pings of a session, in seconds.
 pub const DEFAULT_PING_INTERVAL_SECS: u32 = 60;
+
+/// Default number of unanswered pings in a row that end a session.
+pub const DEFAULT_PING_MISSES: u32 = 3;
 
 /// How many connections remote mode keeps open at once.
 ///
@@ -324,6 +330,7 @@ impl std::fmt::Debug for RemoteConfig {
             .field("session_idle", &self.session_idle)
             .field("session_max", &self.session_max)
             .field("ping_interval", &self.ping_interval)
+            .field("ping_misses", &self.ping_misses)
             .finish()
     }
 }
@@ -368,6 +375,7 @@ impl RemoteConfig {
     /// | `TN_MCP_SESSION_IDLE_SECS` | `300`, from 10 to 86400 |
     /// | `TN_MCP_SESSION_MAX` | `256`, from 1 to 65536 |
     /// | `TN_MCP_PING_INTERVAL_SECS` | `60`, from 0 to 86400; `0` sends no ping |
+    /// | `TN_MCP_PING_MISSES` | `3`, from 0 to 100; `0` never ends a session for its unanswered pings |
     /// | `TN_MCP_OAUTH_ISSUER` | unset; the authorization server whose access tokens are accepted, instead of static tokens |
     /// | `TN_MCP_OAUTH_RESOURCE` | required with the issuer; this server's own URI |
     /// | `TN_MCP_OAUTH_JWKS_URL` | found from the issuer's metadata |
@@ -494,7 +502,18 @@ impl RemoteConfig {
                 (1, 65_536),
             )?)
             .unwrap_or(usize::MAX),
-            ping_interval: Duration::from_secs(u64::from(ping_interval_secs(&get)?)),
+            ping_interval: Duration::from_secs(u64::from(within_or_range(
+                &get,
+                "TN_MCP_PING_INTERVAL_SECS",
+                DEFAULT_PING_INTERVAL_SECS,
+                (0, 86_400),
+            )?)),
+            ping_misses: within_or_range(
+                &get,
+                "TN_MCP_PING_MISSES",
+                DEFAULT_PING_MISSES,
+                (0, 100),
+            )?,
             readyz_detail: get("TN_MCP_READYZ_DETAIL")
                 .is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes")),
         })
@@ -729,12 +748,14 @@ fn within(
     })
 }
 
-/// `TN_MCP_PING_INTERVAL_SECS`. Whatever is not a whole number in the range is refused with
-/// the range in the message.
-fn ping_interval_secs(get: &impl Fn(&str) -> Option<String>) -> Result<u32, ConfigError> {
-    let variable = "TN_MCP_PING_INTERVAL_SECS";
-    let range = (0, 86_400);
-    within(get, variable, DEFAULT_PING_INTERVAL_SECS, range).map_err(|error| match error {
+/// [`within`], and what is not a whole number is refused with the range in the message too.
+fn within_or_range(
+    get: &impl Fn(&str) -> Option<String>,
+    variable: &'static str,
+    default: u32,
+    range: (u32, u32),
+) -> Result<u32, ConfigError> {
+    within(get, variable, default, range).map_err(|error| match error {
         ConfigError::BadNumber { variable, value } => ConfigError::OutOfRange {
             variable,
             value: format!("`{}`", value.trim()),
@@ -856,6 +877,27 @@ mod tests {
         for value in ["-1", "86401", "1.5", "often", "99999999999"] {
             let message = read(value).unwrap_err().to_string();
             for part in ["TN_MCP_PING_INTERVAL_SECS", value, "from 0 to 86400"] {
+                assert!(message.contains(part), "{value:?}: {message}");
+            }
+        }
+    }
+
+    /// #547: the same for the number of unanswered pings that end a session.
+    #[test]
+    fn the_number_of_missed_pings_has_a_default_and_a_range() {
+        let token = ("TN_MCP_TOKEN", GOOD);
+        let read = |value: &str| {
+            RemoteConfig::resolve(env(&[token, ("TN_MCP_PING_MISSES", value)]))
+                .map(|config| config.ping_misses)
+        };
+        let unset = RemoteConfig::resolve(env(&[token])).expect("defaults");
+        assert_eq!(unset.ping_misses, 3);
+        for (value, misses) in [("", 3), ("0", 0), (" 1 ", 1), ("100", 100)] {
+            assert_eq!(read(value).expect(value), misses, "{value:?}");
+        }
+        for value in ["-1", "101", "1.5", "three"] {
+            let message = read(value).unwrap_err().to_string();
+            for part in ["TN_MCP_PING_MISSES", value, "from 0 to 100"] {
                 assert!(message.contains(part), "{value:?}: {message}");
             }
         }

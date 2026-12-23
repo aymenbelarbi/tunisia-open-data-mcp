@@ -12,10 +12,11 @@
 //!   names one, whatever its method.
 //! - **How long.** A session that serves nothing for the idle time is ended. Serving means a
 //!   request arrived, a call is running, or a client is connected to a stream. The SDK's own
-//!   timer does not count a running call whose client has gone, and would stop it.
+//!   timer does not count a running call whose client has gone, and would stop it. So is one
+//!   whose client leaves too many pings in a row unanswered, whatever it serves.
 //!
 //! It also sends each client a `ping` now and then on the stream it holds open
-//! (`session_pings`).
+//! (`session_pings`), and corrects two things in the streams the SDK writes (`events`).
 //!
 //! The SDK's interface names a session and nothing about the request that asks, so the edge
 //! puts the request in [`Asking`] for the time the SDK handles it, and reads back from there
@@ -49,6 +50,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
+use crate::events::{INITIALIZE_EVENT, belongs_to_a_request};
 use crate::session_pings::{Pinger, Pings};
 
 /// The longest a request without an answer keeps its session. A tool call ends within ten
@@ -74,6 +76,7 @@ pub(crate) struct Asking {
     full: AtomicBool,
     foreign: AtomicBool,
     gone: AtomicBool,
+    opened: AtomicBool,
     stream: Mutex<Option<Attached>>,
 }
 
@@ -105,6 +108,7 @@ impl Asking {
             full: AtomicBool::new(false),
             foreign: AtomicBool::new(false),
             gone: AtomicBool::new(false),
+            opened: AtomicBool::new(false),
             stream: Mutex::new(None),
         })
     }
@@ -123,6 +127,11 @@ impl Asking {
         ]
         .into_iter()
         .find_map(|(flag, why)| flag.load(Ordering::Acquire).then_some(why))
+    }
+
+    /// Whether the request opened a session, so that its answer is the `initialize` stream.
+    pub(crate) fn opened_session(&self) -> bool {
+        self.opened.load(Ordering::Acquire)
     }
 
     /// The stream the request was given, once.
@@ -270,6 +279,10 @@ pub(crate) enum SessionsError {
     /// this holds the session's id, and the SDK logs what it is given.
     #[error("the session has ended")]
     Gone,
+    /// The stream of `initialize` was asked for again. The SDK answers with an empty stream
+    /// that ends at once, and logs this.
+    #[error("nothing follows the answer to `initialize` on its stream")]
+    Delivered,
     /// The SDK's own error.
     #[error(transparent)]
     Sdk(LocalSessionManagerError),
@@ -295,17 +308,20 @@ pub(crate) struct Sessions {
     slots: Arc<Semaphore>,
     idle: Duration,
     ping_interval: Duration,
+    ping_misses: u32,
     metrics: Arc<Metrics>,
 }
 
 impl Sessions {
     /// At most `most` sessions at once, each ended after `idle` without serving anything. A
     /// client connected to its stream is sent a ping every `ping_interval`, or none when that
-    /// is zero.
+    /// is zero, and its session is ended when `ping_misses` in a row go unanswered, or never
+    /// when that is zero.
     pub(crate) fn new(
         most: usize,
         idle: Duration,
         ping_interval: Duration,
+        ping_misses: u32,
         metrics: Arc<Metrics>,
     ) -> Self {
         let mut sdk = LocalSessionManager::default();
@@ -318,6 +334,7 @@ impl Sessions {
             slots: Arc::new(Semaphore::new(most.min(Semaphore::MAX_PERMITS))),
             idle,
             ping_interval,
+            ping_misses,
             metrics,
         }
     }
@@ -326,7 +343,9 @@ impl Sessions {
     fn known(&self, id: &SessionId) -> Option<Arc<Activity>> {
         let asking = ASKING.try_with(Arc::clone).ok()?;
         let records = lock(&self.records);
-        let record = records.get(id).filter(|record| !record.ending)?;
+        let record = records
+            .get(id)
+            .filter(|record| !record.ending && !record.activity.pings.have_failed())?;
         if record.caller != asking.caller {
             asking.foreign.store(true, Ordering::Release);
             return None;
@@ -378,6 +397,7 @@ impl SessionManager for Sessions {
         // goes away cannot leave a session behind that nobody ends.
         let activity = Arc::new(Activity::new(Pings::new(
             self.ping_interval,
+            self.ping_misses,
             Arc::clone(&asking.caller),
             Arc::clone(&self.metrics),
         )));
@@ -391,6 +411,7 @@ impl SessionManager for Sessions {
             },
         );
         self.metrics.record_session_opened();
+        asking.opened.store(true, Ordering::Release);
         let transport = Tracked {
             inner: transport,
             activity,
@@ -457,6 +478,9 @@ impl SessionManager for Sessions {
         id: &SessionId,
         last_event_id: String,
     ) -> Result<EventStream, Self::Error> {
+        if last_event_id == INITIALIZE_EVENT {
+            return Err(SessionsError::Delivered);
+        }
         // The SDK's event ids are `<index>` on the standalone stream and `<index>/<request>`
         // on the stream of a call.
         let standalone = !last_event_id.contains('/');
@@ -476,7 +500,8 @@ impl Sessions {
 }
 
 /// A session's transport, which notes what the session is serving and reports the end of its
-/// input when it has served nothing for the idle time. The SDK then ends the session.
+/// input when it has served nothing for the idle time, or its client has answered none of its
+/// last pings. The SDK then ends the session.
 pub(crate) struct Tracked<T> {
     inner: T,
     activity: Arc<Activity>,
@@ -512,6 +537,10 @@ impl<T: Transport<RoleServer>> Transport<RoleServer> for Tracked<T> {
     // another branch is ready. The time left is read from the activity each time.
     async fn receive(&mut self) -> Option<RxJsonRpcMessage<RoleServer>> {
         while !self.ended {
+            if self.activity.pings.have_failed() {
+                self.ended = true;
+                break;
+            }
             let Some(left) = self.activity.time_left(self.idle) else {
                 self.ended = true;
                 self.metrics.record_session_ended_idle();
@@ -527,6 +556,7 @@ impl<T: Transport<RoleServer>> Transport<RoleServer> for Tracked<T> {
                     }
                     return message;
                 }
+                () = self.activity.pings.failure() => {}
                 () = tokio::time::sleep(left) => {}
             }
         }
@@ -541,11 +571,15 @@ impl<T: Transport<RoleServer>> Transport<RoleServer> for Tracked<T> {
 /// The body of a stream a client is connected to: the session is in use while it exists. A
 /// standalone stream also ends when the server begins to stop, because nothing would ever
 /// come on it again and it would hold the drain for its whole window. Until then it carries the
-/// session's pings.
+/// session's pings, and nothing that belongs to a request: the SDK puts a response there when
+/// the call was cancelled as it ended, and nobody is owed that one.
 pub(crate) struct StreamBody {
     inner: BoxBody<Bytes, Infallible>,
     stopping: Option<Pin<Box<dyn Future<Output = ()> + Send + Sync>>>,
     pinger: Option<Pinger>,
+    standalone: bool,
+    /// How many events were left out.
+    dropped: u64,
     _listener: Listener,
 }
 
@@ -562,6 +596,8 @@ impl StreamBody {
                 .standalone
                 .then(|| Box::pin(stopping.cancelled_owned()) as Pin<Box<_>>),
             pinger: attached.pinger,
+            standalone: attached.standalone,
+            dropped: 0,
             _listener: attached.listener,
         }
     }
@@ -587,7 +623,23 @@ impl Body for StreamBody {
         }
         // Each frame of the SDK's is whole events, so a ping between two of them is an event
         // of its own.
-        let polled = Pin::new(&mut this.inner).poll_frame(cx);
+        let polled = loop {
+            let polled = Pin::new(&mut this.inner).poll_frame(cx);
+            if this.standalone
+                && let Poll::Ready(Some(Ok(frame))) = &polled
+                && frame
+                    .data_ref()
+                    .is_some_and(|event| belongs_to_a_request(event))
+            {
+                this.dropped += 1;
+                tracing::debug!(
+                    dropped = this.dropped,
+                    "left out of a standalone stream what belongs to a request"
+                );
+                continue;
+            }
+            break polled;
+        };
         if polled.is_pending()
             && let Some(pinger) = &mut this.pinger
         {
@@ -609,13 +661,15 @@ impl Body for StreamBody {
 mod tests {
     #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
+    use http_body_util::BodyExt as _;
+
     use super::*;
 
     const IDLE: Duration = Duration::from_secs(300);
 
     fn sessions(most: usize) -> (Sessions, Arc<Metrics>) {
         let metrics = Arc::new(Metrics::new());
-        let sessions = Sessions::new(most, IDLE, Duration::ZERO, Arc::clone(&metrics));
+        let sessions = Sessions::new(most, IDLE, Duration::ZERO, 0, Arc::clone(&metrics));
         (sessions, metrics)
     }
 
@@ -677,9 +731,93 @@ mod tests {
         assert_eq!(asking.refused(), Some(Refused::Gone));
     }
 
+    /// The bytes of a stream given `events`, one frame each.
+    async fn carried(standalone: bool, events: &[&'static str]) -> Bytes {
+        let pings = Pings::new(
+            Duration::ZERO,
+            0,
+            Arc::from("alice"),
+            Arc::new(Metrics::new()),
+        );
+        let attached = Attached {
+            listener: Listener::new(&Arc::new(Activity::new(pings))),
+            standalone,
+            pinger: None,
+        };
+        let events: std::collections::VecDeque<Bytes> =
+            events.iter().map(|event| Bytes::from(*event)).collect();
+        let body = StreamBody::new(Frames(events).boxed(), attached, CancellationToken::new());
+        body.collect().await.expect("infallible").to_bytes()
+    }
+
+    /// A body of the frames it holds.
+    struct Frames(std::collections::VecDeque<Bytes>);
+
+    impl Body for Frames {
+        type Data = Bytes;
+        type Error = Infallible;
+
+        fn poll_frame(
+            mut self: Pin<&mut Self>,
+            _: &mut Context<'_>,
+        ) -> Poll<Option<Result<Frame<Bytes>, Infallible>>> {
+            Poll::Ready(self.0.pop_front().map(|event| Ok(Frame::data(event))))
+        }
+    }
+
+    #[tokio::test]
+    async fn a_late_response_is_left_out_of_a_standalone_stream_and_of_no_other() {
+        let response = "data: {\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{}}\nid: 1\n\n";
+        let error = "data: {\"jsonrpc\":\"2.0\",\"id\":8,\"error\":{\"code\":-32603,\
+                     \"message\":\"m\"}}\nid: 2\n\n";
+        let other = "data: {\"jsonrpc\":\"2.0\",\"method\":\
+                     \"notifications/tools/list_changed\"}\nid: 3\n\n";
+        let events = [
+            "data: \nid: 0\n\n",
+            response,
+            error,
+            ":\n\n",
+            other,
+            response,
+        ];
+        let kept = format!("data: \nid: 0\n\n:\n\n{other}");
+        assert_eq!(carried(true, &events).await, kept);
+        assert_eq!(carried(false, &events).await, events.concat());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_session_whose_pings_failed_is_unknown_before_the_sdk_has_ended_it() {
+        let metrics = Arc::new(Metrics::new());
+        let sessions = Sessions::new(1, IDLE, Duration::from_secs(60), 1, Arc::clone(&metrics));
+        let asking = Asking::new(Arc::from("alice"));
+        let (id, _transport) = asking.during(sessions.create_session()).await.expect("one");
+        let known = || async {
+            asking
+                .during(sessions.has_session(&id))
+                .await
+                .expect("asked")
+        };
+        assert!(known().await);
+        let activity = asking.during(async { sessions.known(&id) }).await;
+        let pings = Arc::clone(&activity.expect("known").pings);
+        let mut pinger = Pinger::new(&pings).expect("pings are on");
+        std::future::poll_fn(|cx| pinger.poll(cx)).await;
+        tokio::select! {
+            () = pings.failure() => {}
+            _ = std::future::poll_fn(|cx| pinger.poll(cx)) => panic!("another was sent"),
+        }
+        assert!(!known().await);
+        assert_eq!(metrics.snapshot().sessions_open, 1, "its slot went early");
+    }
+
     #[tokio::test(start_paused = true)]
     async fn what_a_session_serves_keeps_it_and_a_lost_answer_does_not_for_ever() {
-        let pings = Pings::new(Duration::ZERO, Arc::from("alice"), Arc::new(Metrics::new()));
+        let pings = Pings::new(
+            Duration::ZERO,
+            0,
+            Arc::from("alice"),
+            Arc::new(Metrics::new()),
+        );
         let activity = Arc::new(Activity::new(pings));
         let listener = Listener::new(&activity);
         tokio::time::advance(IDLE * 3).await;

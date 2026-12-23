@@ -993,11 +993,11 @@ server runs
 ([ADR-0020](../05-architecture/decisions/ADR-0020-subscriptions-pings-and-the-stdio-call-limit.md),
 [ADR-0023](../05-architecture/decisions/ADR-0023-stdio-edges-result-metadata-and-the-end-of-a-subscription.md)).
 
-Over stdio, a client that opened its session with `initialize` and answers no ping loses the
-session after three in a row, about three and a half minutes with the default settings.
-`TN_MCP_PING_MISSES=0` turns that off ([DEPLOYMENT.md](DEPLOYMENT.md#pings)). Over HTTP an
-unanswered ping is logged and counted, and the session lives while its stream is open
-([DEPLOYMENT.md](DEPLOYMENT.md#pings-in-a-session)).
+A client of an earlier revision that answers no ping loses its session after three in a row.
+Over stdio the program then stops, about three and a half minutes after the last ping it
+answered with the default settings ([DEPLOYMENT.md](DEPLOYMENT.md#pings)). Over HTTP the session
+is ended, four and a half minutes with the default settings, and with it a call that is running
+([DEPLOYMENT.md](DEPLOYMENT.md#pings-in-a-session)). `TN_MCP_PING_MISSES=0` turns that off.
 
 Tool calls over stdio are limited to 100 at once and then 50 a second, unless
 `TN_MCP_STDIO_CALL_BURST` and `TN_MCP_STDIO_CALL_RPS` say otherwise

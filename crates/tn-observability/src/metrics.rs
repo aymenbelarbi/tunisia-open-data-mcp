@@ -284,6 +284,8 @@ pub struct MetricsSnapshot {
     pub sessions_refused_full: u64,
     /// HTTP sessions ended because they served nothing for `TN_MCP_SESSION_IDLE_SECS`.
     pub sessions_ended_idle: u64,
+    /// HTTP sessions ended because `TN_MCP_PING_MISSES` pings in a row got no answer.
+    pub sessions_ended_unanswered_pings: u64,
     /// Requests refused with `404` because the session they named was opened with another
     /// credential.
     pub sessions_refused_credential: u64,
@@ -346,6 +348,7 @@ pub struct Metrics {
     sessions_opened: AtomicU64,
     sessions_refused_full: AtomicU64,
     sessions_ended_idle: AtomicU64,
+    sessions_ended_unanswered_pings: AtomicU64,
     sessions_refused_credential: AtomicU64,
     session_pings_unanswered: AtomicU64,
 }
@@ -380,6 +383,7 @@ impl Metrics {
             sessions_opened: AtomicU64::new(0),
             sessions_refused_full: AtomicU64::new(0),
             sessions_ended_idle: AtomicU64::new(0),
+            sessions_ended_unanswered_pings: AtomicU64::new(0),
             sessions_refused_credential: AtomicU64::new(0),
             session_pings_unanswered: AtomicU64::new(0),
         }
@@ -543,6 +547,12 @@ impl Metrics {
         self.sessions_ended_idle.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// An HTTP session was ended because too many pings in a row got no answer.
+    pub fn record_session_ended_unanswered_pings(&self) {
+        self.sessions_ended_unanswered_pings
+            .fetch_add(1, Ordering::Relaxed);
+    }
+
     /// A request named a session that another credential opened.
     pub fn record_session_refused_credential(&self) {
         self.sessions_refused_credential
@@ -587,6 +597,9 @@ impl Metrics {
             sessions_opened: self.sessions_opened.load(Ordering::Relaxed),
             sessions_refused_full: self.sessions_refused_full.load(Ordering::Relaxed),
             sessions_ended_idle: self.sessions_ended_idle.load(Ordering::Relaxed),
+            sessions_ended_unanswered_pings: self
+                .sessions_ended_unanswered_pings
+                .load(Ordering::Relaxed),
             sessions_refused_credential: self.sessions_refused_credential.load(Ordering::Relaxed),
             session_pings_unanswered: self.session_pings_unanswered.load(Ordering::Relaxed),
             parse_slots_held: crate::PROCESS_PARSE_SLOTS.held(),

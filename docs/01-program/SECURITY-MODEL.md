@@ -293,7 +293,8 @@ header ([ADR-0022](../05-architecture/decisions/ADR-0022-sessions-for-earlier-re
   and logged as `session_refused`.
 - **An id is not in the log**, unless the operator sets `TN_LOG_UNTRUSTED=1`.
 - **Sessions cannot pile up.** At most `TN_MCP_SESSION_MAX` are open (256), and one that serves
-  nothing for `TN_MCP_SESSION_IDLE_SECS` (300) is ended. A place is taken before the session is
+  nothing for `TN_MCP_SESSION_IDLE_SECS` (300) is ended. So is one whose client holds its stream
+  open and leaves `TN_MCP_PING_MISSES` pings in a row (3) unanswered. A place is taken before the session is
   created and comes back when it has ended, also when the client left in the middle.
 - **A session is no way round a limit.** `Origin`, the token, the rate limit, the `Host` check
   and the limit on calls in flight apply to a request in a session as to any other.

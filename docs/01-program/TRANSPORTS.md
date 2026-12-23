@@ -67,14 +67,17 @@ internet. The edge adds the following.
   through a proxy.
 - A global rate limit, tuned to what the portals can absorb rather than to what this process
   could serve.
-- For sessions: a limit on their number, an idle time, and the rule that only the token that
-  opened one may use it
+- For sessions: a limit on their number, an idle time, a limit on unanswered pings, and the rule that
+  only the token that opened one may use it
   ([ADR-0022](../05-architecture/decisions/ADR-0022-sessions-for-earlier-revisions.md)).
 - A request body cap and a graceful drain window on shutdown.
 - A JSON-RPC error body for each refusal the library writes as plain text, with the status and
   the other headers kept. An `MCP-Protocol-Version` header that is not text is `-32020`.
 - A refusal of every request whose `MCP-Protocol-Version` header names a revision the server
-  does not serve, `initialize` included: `400` and `-32022` with the supported revisions.
+  does not serve, `initialize` included: `400`, with `-32020` when the body names another
+  revision and otherwise `-32022` with the supported revisions.
+- For sessions: an event id of its own for the first event of the `initialize` stream, and a
+  standalone stream that carries nothing of a call. The library does neither.
 
 The defaults make the unconfigured outcome the safe one: loopback, and a refusal to start
 with no token.
